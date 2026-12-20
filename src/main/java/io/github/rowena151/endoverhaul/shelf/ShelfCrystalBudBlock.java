@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.shelf;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.ShelfHomeConfig;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import java.util.List;
 import java.util.function.Supplier;
@@ -21,8 +22,9 @@ import net.minecraft.world.level.storage.loot.LootParams;
 
 /**
  * A Shelf Crystal Bud (Crystal Shelf): small, medium, large, then a full cluster, shaped like amethyst buds and placed
- * on any face. It grows one stage at a time, but only inside a natural Drift Crystal's field: the field does the job of
- * a budding block. A full cluster mined without Silk Touch drops {@code shelf.clusterDrops} Shelf Crystal.
+ * on any face. It grows one stage at a time, but only inside a Drift Crystal's field: the field does the job of a
+ * budding block. A grown crystal's field grows it at {@code shelf.budGrowthChance}; a working placed one's at
+ * {@code shelfHome.placedBudGrowth} of that, and only while the crystal can pay {@code shelfHome.budXp} from its store. A full cluster mined without Silk Touch drops {@code shelf.clusterDrops} Shelf Crystal.
  */
 public class ShelfCrystalBudBlock extends AmethystClusterBlock {
     /** The next stage, or null for the full cluster. */
@@ -46,8 +48,26 @@ public class ShelfCrystalBudBlock extends AmethystClusterBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
-        if (next == null || r.nextDouble() >= EndOverhaulConfig.shelfBudGrowth() || !DriftFields.inNaturalField(level, pos)) return;
-        grow(level, pos, state);
+        if (next == null) return;
+        double roll = r.nextDouble(), chance = EndOverhaulConfig.shelfBudGrowth();
+        if (roll >= chance) return;
+        if (DriftFields.inNaturalField(level, pos)) {
+            grow(level, pos, state);
+            return;
+        }
+        // A working placed field grows it at a share of the chance, and its crystal pays the stage from its XP store.
+        if (roll >= chance * ShelfHomeConfig.placedBudGrowth()) return;
+        int cost = ShelfHomeConfig.budXp();
+        DriftFields.payingFieldAt(level, pos, cost).ifPresent(be -> {
+            be.spend(cost);
+            grow(level, pos, state);
+            // Whoever stands in the home field saw it pay for the growth.
+            BlockPos c = be.getBlockPos();
+            double rad = DriftFields.radius(be.getBlockState());
+            for (var p : level.players())
+                if (p.distanceToSqr(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5) <= rad * rad)
+                    io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.HOME_FIELD_BUD);
+        });
     }
 
     /** Grows this bud one stage in place, keeping its facing and water. */

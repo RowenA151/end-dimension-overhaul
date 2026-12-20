@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {"item": "endoverhaul:fen_ash"},
+    {"item": "endoverhaul:fen_ash"},
+    {"item": "endoverhaul:fen_ash"},
+    {"item": "endoverhaul:fen_ash"},
+    {"item": "endoverhaul:breath_gel"}
+  ],
+  "result": {
+    "count": 2,
+    "id": "endoverhaul:breath_moss"
+  }
+}

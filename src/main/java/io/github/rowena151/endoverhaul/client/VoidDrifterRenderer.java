@@ -10,6 +10,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> {
     public VoidDrifterRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("void_drifter", "void_drifter", true));
+        addRenderLayer(new SaddleLayer<>(this, "void_drifter"));
     }
 
     @Override

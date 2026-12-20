@@ -1,0 +1,36 @@
+{
+  "parent": "minecraft:story/follow_ender_eye",
+  "display": {
+    "icon": {
+      "id": "minecraft:white_banner"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.surveyed.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.surveyed.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "entered": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "endoverhaul:threshold_stronghold"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

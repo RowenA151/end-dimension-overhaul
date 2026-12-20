@@ -16,10 +16,12 @@ import net.minecraft.world.item.Items;
 public final class EndInfo {
     private EndInfo() {}
 
-    public record Page(ItemStack item, Component text) {}
+    /** One page: the stack it is on, its text, and its key (the item id, or {@code enchantment/<id>} for a Void book). */
+    public record Page(ItemStack item, Component text, String key) {}
 
     private static final String[] IDS = {
             "void_tears_bottle",
+            "end_guide",
             "trial_key",
             "rift_gate",
             "broken_rift_gate",
@@ -27,6 +29,7 @@ public final class EndInfo {
             "tuning_fork",
             "dragon_scale",
             "wing_membrane",
+            "music_disc_lattice",
             "dragon_heart",
             "draconic_compass",
             "drifting_ender_eye",
@@ -35,10 +38,14 @@ public final class EndInfo {
             "amethyst_spyglass",
             "void_enchantment",
             "void_altar",
+            "golden_chorus_fruit",
             "guarded_vault",
             "cracked_vault",
             "top_vault",
+            "eyrie_vault",
+            "ruin_vault",
             "ender_relay",
+            "crafted_ender_relay",
             "ender_bundle",
             "end_respawn_anchor",
             "void_tears_bucket",
@@ -63,6 +70,14 @@ public final class EndInfo {
             "cracked_shulker_shell",
             "end_brewer_spawn_egg",
             "ingestor_spawn_egg",
+            "puffwisp_spawn_egg",
+            "onlooker_spawn_egg",
+            "young_dragon_spawn_egg",
+            "scutter_spawn_egg",
+            "chorus_moth_spawn_egg",
+            "shardmole_spawn_egg",
+            "chainbound_crawler_spawn_egg",
+            "shellward_spawn_egg",
             "chain_post",
             "tear_frog_spawn_egg",
             "tear_cube_spawn_egg",
@@ -74,14 +89,32 @@ public final class EndInfo {
             "chorus_bale",
             "tendril_pods",
             "tendril_mat",
+            "duskcap",
             "breathbloom",
             "breath_moss",
+            "ashen_moss",
+            "fen_ash",
+            "fen_silt",
             "grove_sprout",
             "aberrant_enderman_spawn_egg",
             "architectural_fragment",
+            "first_trinket",
             "bleached_domain_coral",
             "breath_grazer_spawn_egg",
-            "breath_bulb",
+            "breath_gel",
+            "breath_gel_block",
+            "grazer_flank",
+            "cooked_grazer_flank",
+            "drifter_fillet",
+            "cooked_drifter_fillet",
+            "moth_dust",
+            "grazer_stew",
+            "duskcap_stew",
+            "driftberry_jelly",
+            "seared_grazer_flank",
+            "breath_glazed_grazer",
+            "breath_glazed_grazer_block",
+            "wyrm_scale",
             "brewer_cage",
             "chorus_button",
             "chorus_door",
@@ -100,6 +133,7 @@ public final class EndInfo {
             "domain_coral_block",
             "fragment_rubble",
             "peeled_spawn_egg",
+            "custodian_spawn_egg",
             "rift_tether",
             "sealed_first_liquid",
             "severed_tether",
@@ -113,13 +147,92 @@ public final class EndInfo {
             "void_tendril",
             "well_heart",
             "worn_end_stone",
+            "chorus_loam",
+            "pebbled_loam",
+            "crusted_end_stone",
+            "breath_moss_carpet",
+            "void_slate",
+            "hoard_crystal",
+            "pinstone",
+            "cobbled_void_slate",
+            "polished_void_slate",
+            "void_slate_bricks",
+            "void_slate_tiles",
+            "cobbled_void_slate_stairs",
+            "cobbled_void_slate_slab",
+            "cobbled_void_slate_wall",
+            "polished_void_slate_stairs",
+            "polished_void_slate_slab",
+            "polished_void_slate_wall",
+            "void_slate_brick_stairs",
+            "void_slate_brick_slab",
+            "void_slate_brick_wall",
+            "void_slate_tile_stairs",
+            "void_slate_tile_slab",
+            "void_slate_tile_wall",
+            "scorched_end_stone",
+            "scorched_end_stone_bricks",
+            "scorched_end_stone_brick_stairs",
+            "scorched_end_stone_brick_slab",
+            "scorched_end_stone_brick_wall",
+            "lith_spawn_egg",
             "wyrm_spawn_egg",
             "chorus_nest",
             "chorus_hive",
             "chorus_crawler_spawn_egg",
             "seam_crawler_spawn_egg",
             "crawler_sac",
-            "wyrm_egg"
+            "wyrm_egg",
+            "unstable_chorus_plant",
+            "unstable_chorus_flower",
+            "unstable_chorus_fruit",
+            "stable_grove_sprout",
+            "unstable_grove_sprout",
+            "stable_chorus_litter",
+            "unstable_chorus_litter",
+            "chorus_litter_block",
+            "chorus_litter_bricks",
+            "chorus_litter_brick_stairs",
+            "chorus_litter_brick_slab",
+            "chorus_litter_brick_wall",
+            "stable_chorus_litter_block",
+            "stable_chorus_litter_bricks",
+            "stable_chorus_litter_brick_stairs",
+            "stable_chorus_litter_brick_slab",
+            "stable_chorus_litter_brick_wall",
+            "unstable_chorus_litter_block",
+            "unstable_chorus_litter_bricks",
+            "unstable_chorus_litter_brick_stairs",
+            "unstable_chorus_litter_brick_slab",
+            "unstable_chorus_litter_brick_wall",
+            "pith_joint",
+            "driftberries",
+            "lift_pad",
+            "scale_pile",
+            "vaulter_spawn_egg",
+            "wyrm_shadow_spawn_egg",
+            "elder_wyrm_spawn_egg",
+            "breathbloom_on_a_stick",
+            "husk_segment",
+            "chorus_saddle",
+            "tether_lead",
+            "end_stone_stairs",
+            "end_stone_slab",
+            "end_cobblestone",
+            "end_cobblestone_stairs",
+            "end_cobblestone_slab",
+            "end_cobblestone_wall",
+            "mossy_end_cobblestone",
+            "mossy_end_cobblestone_stairs",
+            "mossy_end_cobblestone_slab",
+            "mossy_end_cobblestone_wall",
+            "cracked_end_stone_bricks",
+            "chiseled_end_stone_bricks",
+            "mossy_end_stone_bricks",
+            "mossy_end_stone_brick_stairs",
+            "mossy_end_stone_brick_slab",
+            "mossy_end_stone_brick_wall",
+            "end_furnace"
     };
 
     /** Every item id with a page (for tests). */
@@ -127,13 +240,61 @@ public final class EndInfo {
         return List.of(IDS);
     }
 
+    /**
+     * Pages about something that is not an item of its own, shown on the item that leads to it (key, item id): the
+     * Hollow (no spawn egg; a freed mote saves it) on the Bottled Void Mote. Text under {@code info.endoverhaul.<key>}.
+     */
+    private static final String[][] ON_OTHER_ITEMS = {{"hollow", "bottled_void_mote"}};
+
+    /** The keys of the pages that sit on another item's stack (for tests). */
+    public static List<String> extraKeys() {
+        List<String> out = new ArrayList<>();
+        for (String[] e : ON_OTHER_ITEMS) out.add(e[0]);
+        out.add("cluster_chart");
+        out.add("keeper_survey");
+        return out;
+    }
+
     public static List<Page> pages() {
         List<Page> out = new ArrayList<>();
         for (String id : IDS) {
             Item item = BuiltInRegistries.ITEM.get(EndOverhaul.id(id));
             if (item == Items.AIR) continue;
-            out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id)));
+            out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id), id));
         }
+        for (String[] e : ON_OTHER_ITEMS) {
+            Item item = BuiltInRegistries.ITEM.get(EndOverhaul.id(e[1]));
+            if (item != Items.AIR) out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + e[0]), e[0]));
+        }
+        // The Cluster Chart is a Filled Map made by loot (loot/ClusterChartFunction): its page sits on a map with its name.
+        ItemStack chart = new ItemStack(Items.FILLED_MAP);
+        chart.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.cluster_chart"));
+        out.add(new Page(chart, Component.translatable("info.endoverhaul.cluster_chart"), "cluster_chart"));
+        // The Keeper's Survey likewise (loot/KeeperSurveyFunction).
+        ItemStack survey = new ItemStack(Items.FILLED_MAP);
+        survey.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.keeper_survey"));
+        out.add(new Page(survey, Component.translatable("info.endoverhaul.keeper_survey"), "keeper_survey"));
         return out;
     }
+
+    /**
+     * Every item page, plus one per Void enchantment (T18) on its book at its top level, text under
+     * {@code info.endoverhaul.enchantment.<id>} (Void enchantments are data, so they need the world's registries).
+     */
+    public static List<Page> pages(@javax.annotation.Nullable net.minecraft.core.HolderLookup.Provider registries) {
+        List<Page> out = pages();
+        if (registries == null) return out;
+        registries.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidBinding.VOID))
+                .ifPresent(tag -> tag.forEach(h -> h.unwrapKey().ifPresent(k -> {
+                    if (!k.location().getNamespace().equals(EndOverhaul.MODID)) return;
+                    ItemStack book = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                            new net.minecraft.world.item.enchantment.EnchantmentInstance(h, h.value().getMaxLevel()));
+                    out.add(new Page(book, Component.translatable("info.endoverhaul.enchantment." + k.location().getPath()), "enchantment/" + k.location().getPath()));
+                })));
+        return out;
+    }
+
+    /** The Void enchantments with info pages (for tests). */
+    public static final List<String> ENCHANTMENTS = List.of("voidstep", "first_sight", "voidbane", "homing", "pinning");
 }

@@ -23,6 +23,7 @@ public final class ModWorldgen {
             DENSITY_TYPES.register("cluster_islands", () -> ClusterIslandsDensity.MAP_CODEC);
     static {
         DENSITY_TYPES.register("big_spire", () -> io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.MAP_CODEC);
+        DENSITY_TYPES.register("tall_terrain", () -> io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.MAP_CODEC);
         DENSITY_TYPES.register("cave_mask", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Mask.MAP_CODEC);
         DENSITY_TYPES.register("cave_room", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Room.MAP_CODEC);
         DENSITY_TYPES.register("cave_gate", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Gate.MAP_CODEC);
@@ -32,9 +33,15 @@ public final class ModWorldgen {
     }
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ClusterStructurePlacement>> CLUSTER_PLACEMENT =
             PLACEMENTS.register("cluster", () -> () -> ClusterStructurePlacement.CODEC);
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.EyriePillarPlacement>> EYRIE_PILLAR_PLACEMENT =
+            PLACEMENTS.register("eyrie_pillar", () -> () -> io.github.rowena151.endoverhaul.worldgen.EyriePillarPlacement.CODEC);
 
-    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement>> LATTICE_GATE_PLACEMENT =
-            PLACEMENTS.register("lattice_gate", () -> () -> io.github.rowena151.endoverhaul.worldgen.LatticeGatePlacement.CODEC);
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.KeeperDungeonPlacement>> KEEPER_DUNGEON_PLACEMENT =
+            PLACEMENTS.register("keeper_dungeon", () -> () -> io.github.rowena151.endoverhaul.worldgen.KeeperDungeonPlacement.CODEC);
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.FirstWellPlacement>> FIRST_WELL_PLACEMENT =
+            PLACEMENTS.register("first_well", () -> () -> io.github.rowena151.endoverhaul.worldgen.FirstWellPlacement.CODEC);
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.RiftOutpostPlacement>> RIFT_OUTPOST_PLACEMENT =
+            PLACEMENTS.register("rift_outpost", () -> () -> io.github.rowena151.endoverhaul.worldgen.RiftOutpostPlacement.CODEC);
 
     public static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
             DeferredRegister.create(Registries.BIOME_SOURCE, EndOverhaul.MODID);
@@ -48,6 +55,12 @@ public final class ModWorldgen {
     /** Rough terrain outside the domains: shears, steps, spires and tear-pool craters (once per chunk, before anything else). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature> ROUGH_WASTES =
             FEATURES.register("rough_wastes", () -> new io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    /** Small standalone void-tear pools on island tops outside the deep Wastes (T11): where Grove and Wastes Tear Frogs spawn. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearPoolFeature> TEAR_POOL =
+            FEATURES.register("tear_pool", io.github.rowena151.endoverhaul.worldgen.TearPoolFeature::new);
+    /** The breath zone's scoured ground round every perch (T13): last in decoration, in every End biome. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.BreathScourFeature> BREATH_SCOUR =
+            FEATURES.register("breath_scour", io.github.rowena151.endoverhaul.worldgen.BreathScourFeature::new);
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.block.VoidTendrilBlock> VOID_TENDRIL = BLOCKS.register("void_tendril",
@@ -74,13 +87,5 @@ public final class ModWorldgen {
         FEATURES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
-        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
-                e.accept(VOID_TENDRIL_ITEM.get());
-                e.accept(TENDRIL_MAT_ITEM.get());
-            } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.FOOD_AND_DRINKS) {
-                e.accept(TENDRIL_PODS.get());
-            }
-        });
     }
 }

@@ -1,6 +1,6 @@
 {
   "type": "endoverhaul:xp_altar",
-  "biomes": "#minecraft:is_overworld",
+  "biomes": "#endoverhaul:has_structure/xp_altar",
   "step": "surface_structures",
   "spawn_overrides": {},
   "terrain_adaptation": "beard_thin"

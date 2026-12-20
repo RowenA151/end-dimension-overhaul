@@ -27,12 +27,14 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModRift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModItems.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCreativeTab.register(modBus);
+        io.github.rowena151.endoverhaul.guide.GuideGift.register(); // the guide book, once per player
         io.github.rowena151.endoverhaul.registry.ModPotions.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEntities.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragon.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDomain.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCities.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEnchanting.register(modBus);
+        io.github.rowena151.endoverhaul.firstsight.FirstSight.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModOvercharge.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRelay.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLattice.register(modBus);
@@ -41,43 +43,92 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModDrifters.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLith.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGrazers.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModPuffwisps.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModPrey.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModWyrms.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModVaulters.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModElderWyrms.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModMounts.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCoral.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShelf.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModPatchBiomes.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModFen.register(modBus); // docs/20: the Breath Fen
         io.github.rowena151.endoverhaul.registry.ModSounds.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMotes.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHollow.register(modBus);
+        io.github.rowena151.endoverhaul.advancement.ModTriggers.register(modBus); // the advancement tree's triggers
         io.github.rowena151.endoverhaul.registry.ModPeeled.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModCustodian.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModOnlookers.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModYoungDragons.register(modBus); // docs/20: young dragons, dragon ages
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTearPond.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModWeather.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
+        io.github.rowena151.endoverhaul.mite.EndermitePearlLoot.register(modBus);
         io.github.rowena151.endoverhaul.compat.Trinkets.construct();
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.compat.Trinkets::register));
         io.github.rowena151.endoverhaul.compat.EtfPack.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTear.register(modBus);
         io.github.rowena151.endoverhaul.preset.PresetGuards.register();
         io.github.rowena151.endoverhaul.registry.ModChorus.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModMaterials.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModFoods.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModChorusWood.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBloom.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModHoard.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModLift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
+        io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.register();
         io.github.rowena151.endoverhaul.shellless.ShulkerAim.register();
         io.github.rowena151.endoverhaul.sound.VoidEcho.register();
+        io.github.rowena151.endoverhaul.sound.EyrieAmbience.register();
+        io.github.rowena151.endoverhaul.dragon.BreathZoneLife.register();
+        io.github.rowena151.endoverhaul.first.VillageSculk.register();
+        io.github.rowena151.endoverhaul.first.WellListening.register(); // ticket A: horns, music, an Aberrant laid to rest
+        io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.register();
+        io.github.rowena151.endoverhaul.fen.FenLife.register(); // docs/20: no spawns in a dead Breath Fen
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onJoin);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onDeath);
-        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) ->
-                EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> EndLattice.clearActiveSeed());
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+            EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed());
+            // The patch biomes' terrain (rough ground, spires) only where this world's End biome source has them.
+            var end = e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)
+                    .get(net.minecraft.world.level.dimension.LevelStem.END);
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(end != null
+                    && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasPatchBiomes());
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(end != null
+                    && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasInvertedShelf());
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setFen(end != null
+                    && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasFen());
+            // Again at start, with this world's flags set: a C2ME worker still finishing the last world's chunk after its
+            // stop could have cached a cell under the reset flags.
+            io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
+            io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            EndLattice.clearActiveSeed();
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(true);
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(true);
+            io.github.rowena151.endoverhaul.worldgen.EndBiomes.setFen(true);
+            io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
+            io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
+        });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
     }
 

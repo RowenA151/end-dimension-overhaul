@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:rift_gate",
+    "endoverhaul:brewer_cage",
+    "endoverhaul:fragment_rubble",
+    "endoverhaul:chain_post",
+    "endoverhaul:threshold_frame",
+    "endoverhaul:threshold_portal",
+    "endoverhaul:dead_portal",
+    "endoverhaul:dimensional_tear",
+    "endoverhaul:ender_relay",
+    "endoverhaul:void_altar",
+    "endoverhaul:cracked_vault",
+    "endoverhaul:guarded_vault",
+    "endoverhaul:top_vault",
+    "endoverhaul:eyrie_vault",
+    "endoverhaul:ruin_vault",
+    "endoverhaul:void_well",
+    "endoverhaul:well_heart"
+  ]
+}

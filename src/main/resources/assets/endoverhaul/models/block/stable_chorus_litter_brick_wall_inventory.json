@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "endoverhaul:block/stable_chorus_litter_bricks"
+  }
+}

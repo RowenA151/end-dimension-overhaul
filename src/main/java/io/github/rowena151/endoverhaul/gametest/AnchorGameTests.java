@@ -114,6 +114,32 @@ public class AnchorGameTests {
         h.succeed();
     }
 
+    /** Sealed First Liquid (audit 2026-12-17): on an anchor, a full charge; sneak-used anywhere else, unsealed into First Liquid. */
+    @GameTest(template = "empty5")
+    public static void sealedFirstLiquidChargesAnAnchorFullyOrUnseals(GameTestHelper h) {
+        h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.MOTES, 2));
+        ServerPlayer p = player(h, new BlockPos(0, 1, 0));
+        p.getInventory().clearContent();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModFirst.SEALED_FIRST_LIQUID.get(), 3));
+        h.useBlock(ANCHOR, p);
+        BlockState s = h.getBlockState(ANCHOR);
+        h.assertTrue(EndRespawnAnchorBlock.charge(s) == EndRespawnAnchorBlock.maxCharge() && s.getValue(EndRespawnAnchorBlock.MOTES) == 0,
+                "a sealed liquid did not charge the anchor fully: " + s);
+        h.assertTrue(p.getMainHandItem().getCount() == 2, "the sealed liquid was not used up");
+        // A full anchor takes no more: the use sets the spawn instead, and nothing is spent.
+        h.useBlock(ANCHOR, p);
+        h.assertTrue(p.getMainHandItem().getCount() == 2, "a full anchor took a sealed liquid");
+        // Sneak-used in the air it unseals into First Liquid (a plain use drinks it, in the End only).
+        p.setShiftKeyDown(true);
+        p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        int yield = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.sealedLiquidYield();
+        h.assertTrue(p.getInventory().countItem(ModFirst.SEALED_FIRST_LIQUID.get()) == 1, "unsealing did not use one sealed liquid");
+        h.assertTrue(p.getInventory().countItem(ModFirst.FIRST_LIQUID.get()) == yield,
+                "unsealing gave " + p.getInventory().countItem(ModFirst.FIRST_LIQUID.get()) + " First Liquid, expected " + yield);
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void theAnchorComesFromTheFirstAndTheCraft(GameTestHelper h) {
         h.assertTrue(FirstWell.gift(Offerings.Response.ANCHOR).is(ModFirst.END_RESPAWN_ANCHOR_ITEM.get()), "the rare answer is not an anchor");

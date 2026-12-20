@@ -1,5 +1,18 @@
 {
+  "replace": false,
   "values": [
-    "endoverhaul:crumbled_purpur_slab"
+    "endoverhaul:crumbled_purpur_slab",
+    "endoverhaul:cobbled_void_slate_slab",
+    "endoverhaul:polished_void_slate_slab",
+    "endoverhaul:void_slate_brick_slab",
+    "endoverhaul:void_slate_tile_slab",
+    "endoverhaul:scorched_end_stone_brick_slab",
+    "endoverhaul:chorus_litter_brick_slab",
+    "endoverhaul:stable_chorus_litter_brick_slab",
+    "endoverhaul:unstable_chorus_litter_brick_slab",
+    "endoverhaul:end_stone_slab",
+    "endoverhaul:end_cobblestone_slab",
+    "endoverhaul:mossy_end_cobblestone_slab",
+    "endoverhaul:mossy_end_stone_brick_slab"
   ]
 }

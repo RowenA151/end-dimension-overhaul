@@ -56,8 +56,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * The per-cluster fight controller that replaces vanilla's singleton. For every cluster with a player near its perch it
- * keeps the arena loaded and makes sure the cluster's dragon exists while the domain is active; it shows a boss bar to
- * players inside that domain only; and when the dragon dies it marks the domain slain and snaps the chains on every
+ * keeps the arena loaded and makes sure the cluster's dragon exists while the domain is active; it shows a boss bar only to
+ * players who have attacked the dragon and stay near it; and when the dragon dies it marks the domain slain and snaps the chains on every
  * Eyrie link of the cluster, one after another.
  */
 public final class ClusterFights {
@@ -69,6 +69,8 @@ public final class ClusterFights {
     private static final class Fight {
         final ServerBossEvent bar;
         final ChunkPos perchChunk;
+        /** The arena ticket's radius, kept so the ticket taken is the one let go if the config changes between. */
+        final int ticketRadius = ticketRadius();
         boolean ticket;
         int missingTicks;
         final Roost.Timers roost = new Roost.Timers();
@@ -87,6 +89,23 @@ public final class ClusterFights {
     private record Snap(UUID pair, int side, boolean chain) {}
 
     private static final Map<Long, Fight> FIGHTS = new HashMap<>();
+
+    /** A wild nest with a player near it: its chunk kept loaded, its dragon fetched or raised. No boss bar: not the portal fight. */
+    private static final class WildFight {
+        final io.github.rowena151.endoverhaul.lattice.Domain domain;
+        final ChunkPos nestChunk;
+        boolean ticket;
+        int missingTicks;
+
+        WildFight(io.github.rowena151.endoverhaul.lattice.Domain domain, int e) {
+            this.domain = domain;
+            this.nestChunk = new ChunkPos((domain.centerX() * e) >> 4, (domain.centerZ() * e) >> 4);
+        }
+    }
+
+    private static final Map<Long, WildFight> WILD = new HashMap<>();
+    /** The ticket that keeps a wild nest's chunks loaded while a player is near it. */
+    private static final int WILD_TICKET = 3;
     private static final Deque<Snap> SNAPS = new ArrayDeque<>();
     private static int snapCooldown;
 
@@ -107,18 +126,19 @@ public final class ClusterFights {
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             FIGHTS.clear();
+            WILD.clear();
             SNAPS.clear();
         });
     }
 
     private static void tick(ServerLevel end) {
         tickSnaps(end);
+        if (end.getGameTime() % EndOverhaulConfig.wildReturnCheckTicks() == 0) tickReturns(end);
         if (end.getGameTime() % 20 != 0) return;
         MinecraftServer server = end.getServer();
         ClusterLattice l = EndLattice.get(server);
         int e = l.settings().endScale();
         DomainRegistry domains = DomainRegistry.get(server);
-        Map<Long, List<ServerPlayer>> inDomain = new HashMap<>();
         Set<Long> nearPerch = new HashSet<>();
         Set<Long> inRoost = new HashSet<>();
         Map<Long, Cluster> clusters = new HashMap<>();
@@ -128,13 +148,13 @@ public final class ClusterFights {
             Cluster c = l.nearestCluster(p.getX() / e, p.getZ() / e);
             long key = c.cell().key();
             clusters.put(key, c);
-            if (c.inDomain(p.getX() / e, p.getZ() / e)) inDomain.computeIfAbsent(key, k -> new ArrayList<>()).add(p);
             int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
             double dx = p.getX() - perch[0], dz = p.getZ() - perch[1];
             if (dx * dx + dz * dz <= (double) arena * arena) nearPerch.add(key);
             if (DragonArena.inRoost(p.getX(), p.getZ(), perch[0], perch[1], EndOverhaulConfig.roostRadius())) inRoost.add(key);
         }
         for (Long key : clusters.keySet()) FIGHTS.computeIfAbsent(key, k -> new Fight(perchChunk(clusters.get(k), e)));
+        tickWild(end, l, e, domains);
 
         for (Map.Entry<Long, Fight> entry : FIGHTS.entrySet()) {
             long key = entry.getKey();
@@ -142,7 +162,7 @@ public final class ClusterFights {
             CellPos cell = CellPos.fromKey(key);
             boolean active = domains.touch(cell, end.getGameTime()).state() == DomainState.ACTIVE;
             if (nearPerch.contains(key)) {
-                end.getChunkSource().addRegionTicket(TicketType.DRAGON, f.perchChunk, 9, Unit.INSTANCE);
+                end.getChunkSource().addRegionTicket(TicketType.DRAGON, f.perchChunk, f.ticketRadius, Unit.INSTANCE);
                 f.ticket = true;
                 if (active && arenaLoaded(end, f.perchChunk)) {
                     // Spawns only when the cluster has no recorded dragon; a recorded one that is merely unloaded
@@ -159,7 +179,7 @@ public final class ClusterFights {
                     }
                 }
             } else if (f.ticket) {
-                end.getChunkSource().removeRegionTicket(TicketType.DRAGON, f.perchChunk, 9, Unit.INSTANCE);
+                end.getChunkSource().removeRegionTicket(TicketType.DRAGON, f.perchChunk, f.ticketRadius, Unit.INSTANCE);
                 f.ticket = false;
             }
             if (!active && nearPerch.contains(key) && arenaLoaded(end, f.perchChunk)) {
@@ -169,12 +189,112 @@ public final class ClusterFights {
             if (d != null && d.dragonDeathTime == 0 && inRoost.contains(key) && arenaLoaded(end, f.perchChunk)) {
                 Roost.tick(end, cell, DragonArena.perch(l.cluster(cell), e, EndOverhaulConfig.perchOffset()), d, f.roost, 20);
             }
-            f.bar.setVisible(d != null);
-            if (d != null) f.bar.setProgress(d.getHealth() / d.getMaxHealth());
-            Set<ServerPlayer> want = new HashSet<>(d == null ? List.of() : inDomain.getOrDefault(key, List.of()));
+            // The bar (and with it the fight music, which the client plays while a boss bar asks for it) shows only
+            // to players who have attacked this dragon: one flying by is scenery, not a fight. Dying or going
+            // dragon.barRange blocks away ends a player's fight.
+            Set<ServerPlayer> want = new HashSet<>();
+            if (d != null) {
+                d.fighters().prune(d, end.players(), EndOverhaulConfig.dragonBarRange());
+                for (ServerPlayer p : end.players()) if (d.fighters().has(p.getUUID())) want.add(p);
+                f.bar.setProgress(d.getHealth() / d.getMaxHealth());
+            }
+            f.bar.setVisible(!want.isEmpty());
             for (ServerPlayer p : new ArrayList<>(f.bar.getPlayers())) if (!want.contains(p)) f.bar.removePlayer(p);
             for (ServerPlayer p : want) f.bar.addPlayer(p);
         }
+    }
+
+    /**
+     * The wild nests (V1-A): each one a player comes within {@code wildDragons.wakeDistance} of keeps its chunks loaded
+     * and, while its domain is active, has its dragon: the recorded one fetched (its last chunk loaded), or a new one
+     * raised over the nest, the first time, as the Eyrie's dragon is.
+     */
+    private static void tickWild(ServerLevel end, ClusterLattice l, int e, DomainRegistry domains) {
+        MinecraftServer server = end.getServer();
+        Set<Long> near = new HashSet<>();
+        double wake = EndOverhaulConfig.wildWakeDistance();
+        for (ServerPlayer p : end.players()) {
+            if (p.isSpectator()) continue;
+            for (io.github.rowena151.endoverhaul.lattice.Domain w : l.domainsAround(p.getX() / e, p.getZ() / e)) {
+                if (!w.isWild()) continue;
+                if (Math.hypot(p.getX() - w.centerX() * e, p.getZ() - w.centerZ() * e) > wake) continue;
+                near.add(w.key());
+                WILD.computeIfAbsent(w.key(), k -> new WildFight(w, e));
+            }
+        }
+        for (var it = WILD.entrySet().iterator(); it.hasNext();) {
+            var entry = it.next();
+            long key = entry.getKey();
+            WildFight f = entry.getValue();
+            if (!near.contains(key)) {
+                if (f.ticket) end.getChunkSource().removeRegionTicket(TicketType.DRAGON, f.nestChunk, WILD_TICKET, Unit.INSTANCE);
+                it.remove();
+                continue;
+            }
+            if (!f.ticket) {
+                end.getChunkSource().addRegionTicket(TicketType.DRAGON, f.nestChunk, WILD_TICKET, Unit.INSTANCE);
+                f.ticket = true;
+            }
+            boolean active = domains.touch(key, end.getGameTime()).state() == DomainState.ACTIVE;
+            if (!active || !arenaLoaded(end, f.nestChunk)) continue;
+            ClusterDragon d = ensureWild(end, f.domain, false);
+            DragonData data = DragonData.get(server);
+            if (d != null) {
+                f.missingTicks = 0;
+                data.setLastSeen(key, d.chunkPosition().toLong());
+            } else if ((f.missingTicks += 20) >= EndOverhaulConfig.dragonSeekSeconds() * 20 && data.lastSeen(key) != null) {
+                ChunkPos seen = new ChunkPos(data.lastSeen(key));
+                end.getChunkSource().addRegionTicket(SEEK, seen, 2, seen);
+                f.missingTicks = 0;
+            }
+        }
+    }
+
+    /**
+     * A wild nest's dragon: the recorded one, a dragon of this nest near it (adopted), or, when {@code spawn} is set or
+     * none was ever recorded, a new one over the nest (its nest laid first). Null if the domain is not active, or if
+     * there is none and not spawning.
+     */
+    public static ClusterDragon ensureWild(ServerLevel end, io.github.rowena151.endoverhaul.lattice.Domain w, boolean spawn) {
+        DragonData data = DragonData.get(end.getServer());
+        if (DomainRegistry.get(end.getServer()).touch(w, end.getGameTime()).state() != DomainState.ACTIVE) return null;
+        ClusterDragon d = find(end, w.key());
+        if (d != null) return d;
+        int e = EndLattice.get(end.getServer()).settings().endScale();
+        int x = w.centerX() * e, z = w.centerZ() * e;
+        List<ClusterDragon> near = end.getEntitiesOfClass(ClusterDragon.class,
+                new AABB(x, end.getMinBuildHeight(), z, x, end.getMaxBuildHeight(), z).inflate(192, 0, 192),
+                o -> !o.isRemoved() && o.domainKey() == w.key());
+        if (!near.isEmpty()) {
+            data.setDragon(w.key(), near.get(0).getUUID());
+            return near.get(0);
+        }
+        if (!spawn && data.dragon(w.key()) != null) return null;
+        end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        BlockPos nest = WildNest.lay(end, x, z);
+        if (nest == null) {
+            EndOverhaul.LOGGER.warn("Wild nest {} has no ground at {} {} (void); no dragon", w, x, z);
+            return null;
+        }
+        d = ModDragon.CLUSTER_DRAGON.get().create(end);
+        if (d == null) return null;
+        d.setCell(w.cell());
+        d.setWild(w.wild());
+        d.setFightOrigin(nest);
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.moveTo(x + 0.5, nest.getY() + EndOverhaulConfig.dragonSpawnHeight(), z + 0.5, end.random.nextFloat() * 360.0F, 0.0F);
+        end.addFreshEntity(d);
+        data.setDragon(w.key(), d.getUUID());
+        EndOverhaul.LOGGER.info("Wild dragon {} rises over its nest at {} {} {}", w, x, nest.getY(), z);
+        return d;
+    }
+
+    /**
+     * Chunks round the perch an occupied arena keeps loaded: vanilla's 9, or enough to hold every pillar's crystal (they
+     * scatter up to {@code pillarRingMax} out), so the dragon heals from them and a resummon can count them.
+     */
+    public static int ticketRadius() {
+        return Math.max(9, Math.min(32, (EndOverhaulConfig.pillarRingMax() + 8) / 16 + 2));
     }
 
     private static ChunkPos perchChunk(Cluster c, int e) {
@@ -190,7 +310,12 @@ public final class ClusterFights {
 
     /** The cluster's living dragon if it is loaded, or null. */
     public static ClusterDragon find(ServerLevel end, CellPos cell) {
-        UUID id = DragonData.get(end.getServer()).dragon(cell);
+        return find(end, cell.key());
+    }
+
+    /** The living dragon of domain {@code key} (a cluster's own or a wild one) if it is loaded, or null. */
+    public static ClusterDragon find(ServerLevel end, long key) {
+        UUID id = DragonData.get(end.getServer()).dragon(key);
         if (id == null) return null;
         Entity found = end.getEntity(id);
         return found instanceof ClusterDragon d && !d.isRemoved() ? d : null;
@@ -198,15 +323,15 @@ public final class ClusterFights {
 
     /** Whether this dragon is its cluster's recorded dragon in a domain that still has one. */
     static boolean isCurrent(ServerLevel end, ClusterDragon dragon) {
-        UUID id = DragonData.get(end.getServer()).dragon(dragon.cell());
-        if (id == null) return DomainRegistry.get(end.getServer()).touch(dragon.cell(), end.getGameTime()).state() == DomainState.ACTIVE;
+        UUID id = DragonData.get(end.getServer()).dragon(dragon.domainKey());
+        if (id == null) return DomainRegistry.get(end.getServer()).touch(dragon.domainKey(), end.getGameTime()).state() == DomainState.ACTIVE;
         return id.equals(dragon.getUUID());
     }
 
     /** A dragon discarded by a command or as a duplicate: if it was the recorded one, the cluster may raise another. */
     static void onDiscarded(ServerLevel end, ClusterDragon dragon) {
         DragonData data = DragonData.get(end.getServer());
-        if (dragon.getUUID().equals(data.dragon(dragon.cell()))) data.setDragon(dragon.cell(), null);
+        if (dragon.getUUID().equals(data.dragon(dragon.domainKey()))) data.setDragon(dragon.domainKey(), null);
     }
 
     /**
@@ -223,7 +348,7 @@ public final class ClusterFights {
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
         List<ClusterDragon> near = end.getEntitiesOfClass(ClusterDragon.class,
                 new AABB(perch[0], end.getMinBuildHeight(), perch[1], perch[0], end.getMaxBuildHeight(), perch[1]).inflate(192, 0, 192),
-                x -> !x.isRemoved() && x.cell().equals(c.cell()));
+                x -> !x.isRemoved() && x.cell().equals(c.cell()) && !x.isWild());
         if (!near.isEmpty()) {
             data.setDragon(c.cell(), near.get(0).getUUID());
             return near.get(0);
@@ -235,9 +360,9 @@ public final class ClusterFights {
     private static ClusterDragon spawn(ServerLevel end, Cluster c, int[] perch) {
         end.getChunk(perch[0] >> 4, perch[1] >> 4, ChunkStatus.FULL, true);
         int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, perch[0], perch[1]);
-        // The dragon lands on the post itself, never on a Heart standing on its pedestal.
+        // The dragon lies on the socket in its nest's hollow, never on a Heart standing on it.
         BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
-        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) y = EyrieRewards.pedestal(floor).getY();
+        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) y = EyrieRewards.pedestal(end, floor).getY();
         if (y <= end.getMinBuildHeight() + 10) {
             EndOverhaul.LOGGER.warn("Cluster {} has no perch at {} {} (void); no dragon", c.cell(), perch[0], perch[1]);
             return null;
@@ -257,6 +382,10 @@ public final class ClusterFights {
     /** The dragon died: the domain is slain, the bar goes, and every Eyrie link of the cluster snaps its chains. */
     static void onKilled(ServerLevel end, ClusterDragon dragon) {
         MinecraftServer server = end.getServer();
+        if (dragon.wild() != 0) {
+            onWildKilled(end, dragon);
+            return;
+        }
         CellPos cell = dragon.cell();
         if (!dragon.getUUID().equals(DragonData.get(server).dragon(cell))) {
             EndOverhaul.LOGGER.info("A stray dragon of cluster {} died; the cluster's fight is unchanged", cell);
@@ -269,8 +398,8 @@ public final class ClusterFights {
         DomainRegistry.get(server).setState(cell, DomainState.SLAIN, end.getGameTime());
         BlockPos origin = dragon.getFightOrigin();
         BlockPos floor = EyrieRewards.floor(end, origin.getX(), origin.getZ());
-        EyrieRewards.drop(end, floor, firstKill, age, true);
-        if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) EyrieRewards.exitPortal(end, floor, true);
+        EyrieRewards.drop(end, floor, firstKill, age, true, dragon.rewardFighters());
+        // No exit portal opens (Rowen, 2026-12-16): the Eyrie's arrival portal is the way home, and the nest is not a portal.
         Fight f = FIGHTS.get(cell.key());
         if (f != null) {
             f.bar.removeAllPlayers();
@@ -278,6 +407,68 @@ public final class ClusterFights {
         }
         EndOverhaul.LOGGER.info("Dragon of cluster {} slain; lighting its Eyrie links", cell);
         lightAllLinks(server, EndLattice.get(server).cluster(cell));
+    }
+
+    /**
+     * A wild dragon died: its domain is slain (its life fades from now, over {@code life.fadeDays}) and its lesser
+     * drops lie on its nest. No links snap and no Heart drops: it was never the portal's dragon.
+     */
+    private static void onWildKilled(ServerLevel end, ClusterDragon dragon) {
+        MinecraftServer server = end.getServer();
+        long key = dragon.domainKey();
+        if (!dragon.getUUID().equals(DragonData.get(server).dragon(key))) {
+            EndOverhaul.LOGGER.info("A stray wild dragon of {} died; nothing changes", key);
+            return;
+        }
+        DragonData.get(server).markKilled(key);
+        DragonData.get(server).setKiller(key, dragon.slayer());
+        DomainRegistry.get(server).setState(key, DomainState.SLAIN, end.getGameTime());
+        var w = EndLattice.get(server).cluster(dragon.cell()).domain(dragon.wild());
+        if (w != null) DomainRegistry.get(server).noteWild(w); // so a dragon can find its way back (wildDragons.returns)
+        io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key); // docs/20: its young scatter, their domains fade
+        BlockPos o = dragon.getFightOrigin();
+        EyrieRewards.dropWild(end, end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o), dragon.rewardFighters());
+        EndOverhaul.LOGGER.info("Wild dragon {}/wild{} slain", dragon.cell(), dragon.wild());
+    }
+
+    /**
+     * Slain wild domains recover (docs/04, wildDragons.returns): {@code wildDragons.returnDays} after its kill, with no
+     * player within {@code wildDragons.wakeDistance} of its nest, a wild domain lives again. Its life comes back full
+     * from now, its posts hold and are replanted, its coral and creatures recover as in any living domain, and a new
+     * wild dragon rises over the nest the next time a player comes near (as the first one did). A First colony that
+     * moved in stays as neighbours. Returns how many domains came back.
+     */
+    public static int tickReturns(ServerLevel end) {
+        if (!EndOverhaulConfig.wildReturns()) return 0;
+        MinecraftServer server = end.getServer();
+        DomainRegistry domains = DomainRegistry.get(server);
+        ClusterLattice l = EndLattice.get(server);
+        int e = l.settings().endScale();
+        long now = end.getGameTime();
+        int back = 0;
+        for (var ref : domains.wilds().entrySet()) {
+            DomainRegistry.Entry entry = domains.peek(ref.getKey());
+            if (entry == null || entry.state() == DomainState.ACTIVE) continue;
+            var w = l.cluster(CellPos.fromKey(ref.getValue().cell())).domain(ref.getValue().wild());
+            if (w == null || w.key() != ref.getKey()) continue;
+            boolean watched = false;
+            double wake = EndOverhaulConfig.wildWakeDistance();
+            for (ServerPlayer p : end.players())
+                if (!p.isSpectator() && Math.hypot(p.getX() - w.centerX() * e, p.getZ() - w.centerZ() * e) <= wake) watched = true;
+            if (!io.github.rowena151.endoverhaul.lattice.DomainLife.wildReturnDue(true, now - entry.stateSince(), EndOverhaulConfig.wildReturnTicks(), watched)) continue;
+            returnWild(end, w);
+            back++;
+        }
+        return back;
+    }
+
+    /** A new wild dragon takes slain wild domain {@code w}'s nest: the domain is ACTIVE from now (fresh life, no seeding). */
+    public static void returnWild(ServerLevel end, io.github.rowena151.endoverhaul.lattice.Domain w) {
+        MinecraftServer server = end.getServer();
+        DomainRegistry.get(server).setState(w, DomainState.ACTIVE, end.getGameTime());
+        // the old dragon is gone for good: the nest raises a new one when a player next comes near
+        DragonData.get(server).setDragon(w.key(), null);
+        EndOverhaul.LOGGER.info("A new wild dragon returns to the nest of {}; its domain lives again", w);
     }
 
     /**
@@ -296,10 +487,9 @@ public final class ClusterFights {
         if (!end.hasChunk(perch[0] >> 4, perch[1] >> 4)) return false;
         BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
         if (!end.getBlockState(floor.above()).is(Blocks.BEDROCK)) return false;
-        BlockPos pedestal = EyrieRewards.pedestal(floor);
+        BlockPos pedestal = EyrieRewards.pedestal(end, floor);
         if (!end.getBlockState(pedestal).is(ModDomain.DRAGON_HEART.get())) return false;
-        List<DragonArena.Pillar> pillars = DragonArena.pillars(server.overworld().getSeed(), c.cell(), EndOverhaulConfig.pillarCount(),
-                EndOverhaulConfig.pillarRing());
+        List<DragonArena.Pillar> pillars = io.github.rowena151.endoverhaul.worldgen.EyriePillars.forFight(end, c, floor);
         List<EndCrystal> placed = new ArrayList<>();
         List<BlockPos> tops = new ArrayList<>();
         int crowned = 0;
@@ -328,11 +518,10 @@ public final class ClusterFights {
         if (d != null && d.tickCount == 0) d.markReborn(); // only a dragon that rises now, not a stray already flying
         if (d == null) {
             // Nowhere for a dragon to rise: nothing is spent and the domain stays as it was.
-            domains.setState(c.cell(), before.state(), before.stateSince());
+            domains.restore(c.cell().key(), before);
             return false;
         }
         for (EndCrystal x : placed) x.discard();
-        EyrieRewards.exitPortal(end, floor, false); // the way home closes again while the new dragon lives
         io.github.rowena151.endoverhaul.domain.BreathStormFog.end(end, floor); // the risen dragon draws its storm back in
         for (BlockPos top : tops) {
             BlockPos at = top.above();

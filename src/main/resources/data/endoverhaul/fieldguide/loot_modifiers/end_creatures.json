@@ -1,0 +1,53 @@
+{
+  "replace": false,
+  "additions": [
+    {
+      "entry": "endoverhaul:breath_grazer",
+      "value": "endoverhaul:breath_gel"
+    },
+    {
+      "entry": "endoverhaul:void_mote",
+      "value": "endoverhaul:bottled_void_mote"
+    },
+    {
+      "entry": "endoverhaul:shellward",
+      "value": "endoverhaul:cracked_shulker_shell"
+    },
+    {
+      "entry": "endoverhaul:hollow",
+      "value": "minecraft:echo_shard"
+    },
+    {
+      "entry": "endoverhaul:chorus_crawler",
+      "values": ["minecraft:chorus_fruit", "endoverhaul:stabilised_chorus_fruit"]
+    },
+    {
+      "entry": "endoverhaul:tear_cube",
+      "value": "endoverhaul:void_tears_bottle"
+    },
+    {
+      "entry": "endoverhaul:tear_frog#violet",
+      "value": "endoverhaul:violet_void_froglight"
+    },
+    {
+      "entry": "endoverhaul:tear_frog#teal",
+      "value": "endoverhaul:teal_void_froglight"
+    },
+    {
+      "entry": "endoverhaul:tear_frog#pale",
+      "value": "endoverhaul:pale_void_froglight"
+    },
+    {
+      "entry": "endoverhaul:cluster_dragon",
+      "values": ["endoverhaul:dragon_scale", "endoverhaul:dragon_heart", "minecraft:dragon_head", "endoverhaul:wing_membrane"]
+    },
+    {
+      "entry": "endoverhaul:scutter",
+      "value": "minecraft:chorus_fruit"
+    },
+    {
+      "entry": "endoverhaul:shardmole",
+      "value": "endoverhaul:small_shelf_crystal_bud"
+    }
+  ]
+}

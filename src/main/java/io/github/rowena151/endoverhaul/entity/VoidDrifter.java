@@ -43,10 +43,11 @@ import net.minecraft.world.phys.Vec3;
  * The Void Drifter (bestiary sphere 2): the End's fish. It drifts on the void-tear ocean rather than swims, turning
  * slowly. The large kind carries a rider over the tears without the tears carrying them home (see
  * {@link io.github.rowena151.endoverhaul.fluid.VoidTearsBlock}), steered with Chorus Fruit on a Stick the way a Strider
- * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. No drops. Ethereal: a wild one
+ * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. Drops Drifter Fillets (loot table: one from a small one, one or two from a large one). Ethereal: a wild one
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
-public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, software.bernie.geckolib.animatable.GeoEntity {
+public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, software.bernie.geckolib.animatable.GeoEntity,
+        io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
     private static final String MODEL = "void_drifter";
     private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
             RIDDEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "ridden"),
@@ -55,7 +56,18 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             TURN_RIGHT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "turn_right"),
             STRANDED = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "stranded"),
             LOVE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "love"),
+            SWIM = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swim"),
+            LEAP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "leap"),
+            LEAP_FALL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "leap_fall"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    /** Drifting at rest: its main drift, a lazy roll, a yawn, a fan of its filaments, a dip of the head under the tears. */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_yawn", "drift_filaments", "drift_dip");
+    /** Client: in the air (a leap out of the tears, or thrown off a ledge), and coming down, checked once a tick. */
+    private boolean inAir, falling;
+    /** Client: its turn, smoothed (degrees a tick, + to the right), and the turn clip it plays (-1 left, 1 right, 0 none). */
+    private float turnRate;
+    private int turning;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** Client: out of the tears (checked once a tick, not every frame). */
@@ -66,6 +78,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     private static final EntityDataAccessor<Integer> DATA_BOOST_TIME = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_STEERABLE = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FROM_BUCKET = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
+    /** Wearing a Chorus Saddle (T17), and the server's saddle handling (Mounts.handling()). */
+    private static final EntityDataAccessor<Boolean> DATA_SADDLED = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_HANDLING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_TURNING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
     /** How far below the surface each kind floats: the large one rides high enough to keep a rider's feet dry. */
     private static final double LARGE_DRAFT = 0.35, SMALL_DRAFT = 1.2;
     /** How far up a Drifter under the surface looks for it. */
@@ -80,6 +96,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** Controlling side: the charged leap waiting for the next travel tick (0..1), and whether it is in the air from one. */
     private float pendingLeap;
     private boolean leaping;
+    /** Controlling side: the sideways speed it left the tears at (a leap keeps it the whole way), and ticks left of the glide after one lands. */
+    private double carryX, carryZ;
+    private int glideTicks;
     /** Server: ticks left in which a leap that comes down over land flings the rider ashore; where the leap took off. */
     private int flingTicks;
     private double takeoffX, takeoffZ, lastServerY;
@@ -92,6 +111,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     public VoidDrifter(EntityType<? extends VoidDrifter> type, Level level) {
         super(type, level);
         setNoGravity(true); // it floats; travel() applies its own fall when out of the tears
+        if (!level.isClientSide) {
+            entityData.set(DATA_HANDLING, io.github.rowena151.endoverhaul.mount.Mounts.handling());
+            entityData.set(DATA_TURNING, io.github.rowena151.endoverhaul.mount.Mounts.turning(EndOverhaulConfig.drifterTurnDegrees(), EndOverhaulConfig.drifterPitchShare()));
+        }
         driftYaw = getYRot();
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.setBaseValue(EndOverhaulConfig.drifterSpeed());
@@ -100,20 +123,33 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(basePose())));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 6, state -> {
+            var pose = basePose();
+            state.setControllerSpeed(poseSpeed(pose));
+            return state.setAndContinue(pose);
+        }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "splash"));
     }
 
-    /** Dead, stranded out of the tears, boosted, ridden, in love, turning, or drifting. */
+    /** The swimming clips play at the speed it moves (each made for the blocks per second given here). */
+    private float poseSpeed(software.bernie.geckolib.animation.RawAnimation pose) {
+        if (pose == SWIM) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 3.0, 0.7F, 1.5F);
+        if (pose == RIDDEN) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 8.0, 0.45F, 1.6F);
+        if (pose == BOOST) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 13.0, 0.7F, 1.5F);
+        return 1.0F;
+    }
+
+    /** Dead, in the air from a leap (rising or coming down), stranded out of the tears, boosted, ridden, in love, turning, swimming, or drifting. */
     private software.bernie.geckolib.animation.RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
+        if (inAir) return falling ? LEAP_FALL : LEAP;
         if (stranded) return STRANDED;
         if (isVehicle()) return steering.boostFactor() > 1.0F ? BOOST : RIDDEN;
         if (loveTicks > 0) return LOVE;
-        float turn = net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO);
-        if (turn > 1.5F) return TURN_RIGHT;
-        if (turn < -1.5F) return TURN_LEFT;
-        return DRIFT;
+        if (turning != 0) return turning > 0 ? TURN_RIGHT : TURN_LEFT;
+        double dx = getX() - xo, dz = getZ() - zo;
+        if (dx * dx + dz * dz > 0.012) return SWIM; // hurrying (fleeing, led, pushed along): the strong stroke
+        return IDLES.pick(this);
     }
 
     @Override
@@ -130,12 +166,35 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public void tick() {
         super.tick();
+        io.github.rowena151.endoverhaul.mount.Mounts.keepRidersSoft(this);
         if (loveTicks > 0) loveTicks--;
-        if (level().isClientSide) stranded = Double.isNaN(tearsSurface());
+        if (level().isClientSide) {
+            stranded = Double.isNaN(tearsSurface());
+            // Latched: once out of the tears and moving fast it stays in the air (through the slow top of a leap) until it
+            // is back in the tears or on the ground. (Only the rider's client knows `leaping`.)
+            if (onGround() || isInFluidType()) inAir = leaping;
+            else if (leaping || Math.abs(getY() - yo) > 0.12) inAir = true;
+            falling = inAir && getY() - yo < -0.02;
+            // A turn held a moment plays its curling turn clip (with hysteresis, so it doesn't flicker in and out).
+            turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.35F;
+            if (Math.abs(turnRate) > 1.6F) turning = turnRate > 0 ? 1 : -1;
+            else if (Math.abs(turnRate) < 0.7F || Math.signum(turnRate) != turning) turning = 0;
+        }
+    }
+
+    /**
+     * Frog food (ticket D, docs/12): a small or baby Drifter no one keeps (not named, leashed, ridden, carrying or from a
+     * bucket). Called from {@link io.github.rowena151.endoverhaul.mixin.FrogCanEatMixin}.
+     */
+    public boolean frogFood() {
+        return io.github.rowena151.endoverhaul.config.SmallLifeConfig.frogsEatSmallDrifters() && isAlive() && (!isLarge() || isBaby())
+                && !hasCustomName() && !isLeashed() && !fromBucket() && !isPassenger() && !isVehicle();
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // A frog's tongue swallows a small one whole (a frog's bite is 10, a Drifter has 12).
+        if (source.getEntity() instanceof net.minecraft.world.entity.animal.frog.Frog && frogFood()) amount = Math.max(amount, getHealth() + 1.0F);
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !level().isClientSide) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
         return hit;
@@ -152,6 +211,50 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         b.define(DATA_BOOST_TIME, 0);
         b.define(DATA_STEERABLE, true); // no saddle: a large Drifter can always be steered
         b.define(DATA_FROM_BUCKET, false);
+        b.define(DATA_SADDLED, false);
+        b.define(DATA_HANDLING, new org.joml.Vector3f(1.15F, 1.5F, 0.0F));
+        b.define(DATA_TURNING, new org.joml.Vector3f(12.0F, 0.35F, 0.5F));
+    }
+
+    // ---- the Chorus Saddle (T17) ----
+
+    @Override
+    public boolean isChorusSaddled() {
+        return entityData.get(DATA_SADDLED);
+    }
+
+    @Override
+    public void setChorusSaddled(boolean saddled) {
+        entityData.set(DATA_SADDLED, saddled);
+    }
+
+    @Override
+    public boolean canWearChorusSaddle() {
+        return carries(this);
+    }
+
+    @Override
+    public org.joml.Vector3f mountHandling() {
+        return entityData.get(DATA_HANDLING);
+    }
+
+    @Override
+    public org.joml.Vector3f mountTurning() {
+        return entityData.get(DATA_TURNING);
+    }
+
+    /** Eaten by a frog, it leaves a Void Froglight in the frog's colour (pale for a vanilla frog), as a small Tear Cube does. */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        if (source.getEntity() instanceof io.github.rowena151.endoverhaul.pond.TearFrog frog) spawnAtLocation(frog.colour().froglight());
+        else if (source.getEntity() instanceof net.minecraft.world.entity.animal.frog.Frog) spawnAtLocation(io.github.rowena151.endoverhaul.pond.TearFrog.Colour.PALE.froglight());
+    }
+
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        io.github.rowena151.endoverhaul.mount.Mounts.dropSaddle(this);
     }
 
     /** A mount the tears let a rider keep: a grown large Drifter. */
@@ -185,6 +288,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Large", isLarge());
         tag.putBoolean("FromBucket", fromBucket());
+        if (isChorusSaddled()) tag.putBoolean("ChorusSaddle", true);
     }
 
     @Override
@@ -192,6 +296,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         super.readAdditionalSaveData(tag);
         setLarge(tag.getBoolean("Large"));
         setFromBucket(tag.getBoolean("FromBucket"));
+        setChorusSaddled(tag.getBoolean("ChorusSaddle"));
         refreshDimensions();
         // Speed is config: a kept Drifter takes the current value rather than the one saved with it.
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
@@ -217,10 +322,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     // ---- the tears ----
 
-    /** Height of the void-tear surface in this column, searched from just above to a few blocks below; NaN if none. */
+    /**
+     * Height of the void-tear surface in this column, searched from just above to a few blocks below (further when
+     * falling fast, so a long breach can't drop past the surface in one tick); NaN if none.
+     */
     public double tearsSurface() {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int top = Mth.floor(getY() + 2), bottom = Mth.floor(getY()) - 3;
+        int top = Mth.floor(getY() + 2), bottom = Mth.floor(getY()) - 3 - Mth.ceil(Math.max(0.0, -getDeltaMovement().y));
         for (int y = top; y >= bottom; y--) {
             p.set(getBlockX(), y, getBlockZ());
             FluidState f = level().getFluidState(p);
@@ -271,6 +379,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             leaping = true;
             float rad = getYRot() * Mth.DEG_TO_RAD;
             double fwd = EndOverhaulConfig.drifterLeapForward() * power;
+            // The speed it keeps through the leap is at most its own top speed: chained leaps cannot bank more.
+            double top = getSpeed() * 0.25 * 10.0, hv = v.horizontalDistance(), cap = hv > top ? top / hv : 1.0;
+            carryX = v.x * cap;
+            carryZ = v.z * cap;
             setDeltaMovement(v.x - Mth.sin(rad) * fwd, EndOverhaulConfig.drifterLeapPower() * power, v.z + Mth.cos(rad) * fwd);
             v = getDeltaMovement();
         }
@@ -278,30 +390,50 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             // In the air from a leap: carried along by its own momentum, steered a little, falling back to the tears.
             if (ridden) moveRelative(getSpeed() * 0.05F, input);
             v = getDeltaMovement();
-            Vec3 step = new Vec3(v.x * DrifterLeap.DRAG, v.y - DrifterLeap.GRAVITY, v.z * DrifterLeap.DRAG);
+            // The launch's push fades; the speed it was going at when it left the tears does not.
+            Vec3 step = new Vec3(DrifterLeap.keep(v.x, carryX), v.y - EndOverhaulConfig.drifterLeapGravity(), DrifterLeap.keep(v.z, carryZ));
             // It comes down onto the tears, not through them: the fall stops at its float line.
             boolean lands = step.y < 0 && !Double.isNaN(surface) && getY() + step.y <= surface - draft;
             if (lands) step = new Vec3(step.x, Math.min(0.0, surface - draft - getY()), step.z);
             setDeltaMovement(step);
             move(MoverType.SELF, step);
             resetFallDistance();
+            // Stopped against a wall: the speed it was carrying is gone, not waiting to come back past the wall.
+            if (horizontalCollision) {
+                Vec3 after = getDeltaMovement();
+                if (Math.abs(after.x) < 1.0E-7) carryX = 0;
+                if (Math.abs(after.z) < 1.0E-7) carryZ = 0;
+            }
             if (lands) setDeltaMovement(step.x, 0.0, step.z);
             double s2 = tearsSurface();
-            if (lands || onGround() || (!Double.isNaN(s2) && getDeltaMovement().y <= 0 && getY() <= s2 - draft + 0.2))
+            if (lands || onGround() || (!Double.isNaN(s2) && getDeltaMovement().y <= 0 && getY() <= s2 - draft + 0.2)) {
                 leaping = false;
+                glideTicks = lands || !Double.isNaN(s2) ? EndOverhaulConfig.drifterLandingGlide() : 0;
+            }
         } else if (!Double.isNaN(surface)) {
             leaping = false;
             dryTicks = 0;
             resetFallDistance();
             // Steered: the rider's speed; drifting: a slow push forward. Friction 0.9 makes the top speed ten times this.
             float push = ridden ? getSpeed() * 0.25F : isNoAi() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.0375);
-            moveRelative(push, ridden ? input : new Vec3(0, 0, 1));
+            // Just down from a leap and still going faster than it swims: it skims on, its speed fading slowly down to
+            // its own top speed, rather than stopping dead in the tears.
+            double top = push * 10.0, h = getDeltaMovement().horizontalDistance();
+            boolean gliding = ridden && glideTicks > 0 && h > top && input.z >= 0; // holding back brakes out of it
+            if (gliding) glideTicks--;
+            else glideTicks = 0;
+            if (gliding) {
+                // Skimming: no stroke of its own, but it goes where it faces, so the rider still steers.
+                float yaw = getYRot() * Mth.DEG_TO_RAD;
+                setDeltaMovement(-Mth.sin(yaw) * h, getDeltaMovement().y, Mth.cos(yaw) * h);
+            } else moveRelative(push, ridden ? input : new Vec3(0, 0, 1));
             v = getDeltaMovement();
             // It floats like a boat and never dives: pushed under (a hard landing, a current), it bobs straight back up.
             double target = surface - draft, under = target - getY();
             setDeltaMovement(v.x, under > 0.5 ? Math.min(under * 0.3, RESURFACE_SPEED) : Mth.clamp(under * 0.1, -SETTLE_SPEED, SETTLE_SPEED), v.z);
             move(MoverType.SELF, getDeltaMovement());
-            setDeltaMovement(getDeltaMovement().multiply(0.9, 1.0, 0.9));
+            double friction = gliding ? DrifterLeap.GLIDE_FRICTION : 0.9;
+            setDeltaMovement(getDeltaMovement().multiply(friction, 1.0, friction));
         } else {
             // Out of the tears: it falls and slides like a stranded fish.
             setDeltaMovement(v.x * 0.8, v.y - 0.08, v.z * 0.8);
@@ -437,19 +569,24 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         return super.mobInteract(player, hand);
     }
 
-    /** Ridden like a horse: whoever sits on a large Drifter steers it (a Chorus Fruit on a Stick still gives a burst). */
+    /**
+     * Ridden like a horse: whoever sits on a large Drifter steers it (a Chorus Fruit on a Stick still gives a burst),
+     * unless config mounts.saddleRequired asks for a Chorus Saddle (T17); then an unsaddled one drifts on with its rider.
+     */
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
-        if (carries(this) && getFirstPassenger() instanceof Player p) return p;
+        if (carries(this) && io.github.rowena151.endoverhaul.mount.Mounts.steers(this) && getFirstPassenger() instanceof Player p) return p;
         return super.getControllingPassenger();
     }
 
     @Override
     protected void tickRidden(Player player, Vec3 input) {
-        // Turns toward where the rider looks, a little slower than a horse: it is a big, soft thing.
-        setYRot(Mth.approachDegrees(getYRot(), player.getYRot(), 12.0F));
-        setXRot(player.getXRot() * 0.5F);
+        // Turns toward where the rider looks, a little slower than a horse: it is a big, soft thing. The turn eases out
+        // and the nose follows the rider's pitch gently, rather than snapping to it (a saddle turns it faster).
+        setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot()));
+        org.joml.Vector3f turning = mountTurning();
+        setXRot(io.github.rowena151.endoverhaul.mount.MountMath.ease(getXRot(), player.getXRot() * turning.z, turning.y));
         yBodyRot = yHeadRot = getYRot();
         driftYaw = getYRot();
         steering.tickBoost();
@@ -465,7 +602,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     protected float getRiddenSpeed(Player player) {
         double sprint = player.isSprinting() ? EndOverhaulConfig.drifterSprintFactor() : 1.0;
-        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.55 * sprint * steering.boostFactor());
+        return (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * EndOverhaulConfig.drifterRiddenSpeed() * sprint * steering.boostFactor() * io.github.rowena151.endoverhaul.mount.Mounts.speed(this));
     }
 
     /** The rider may sprint on it (vanilla only lets that happen for a vehicle that says so). */
@@ -490,7 +627,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public void handleStartJump(int jumpPower) {
         // Long enough for the whole arc of a full leap at the configured power, plus a little.
-        flingTicks = DrifterLeap.arc(EndOverhaulConfig.drifterLeapPower(), EndOverhaulConfig.drifterLeapForward()).ticks() + 10;
+        flingTicks = DrifterLeap.arc(EndOverhaulConfig.drifterLeapPower(), EndOverhaulConfig.drifterLeapForward(), EndOverhaulConfig.drifterLeapGravity()).ticks() + 10;
         takeoffX = getX();
         takeoffZ = getZ();
         lastServerY = getY();
@@ -514,11 +651,23 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         airborne = false;
         flingTicks = 0;
         sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), getSoundSource(), 1.2F, 0.9F);
+        triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "splash");
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), surface + 0.1, getZ(), 50, getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.2);
     }
 
     @Override
     public void handleStopJump() {
+    }
+
+    /** Off its back in the middle of a leap: Slow Falling long enough to come down from the top of one (T17). */
+    @Override
+    protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
+        super.removePassenger(passenger);
+        if (!level().isClientSide && (leaping || airborne) && passenger instanceof LivingEntity l && EndOverhaulConfig.drifterDismountSlowFall() > 0) {
+            l.resetFallDistance();
+            l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,
+                    EndOverhaulConfig.drifterDismountSlowFall(), 0, false, false, true));
+        }
     }
 
     @Override
@@ -557,10 +706,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         thrown = rider;
         flingTicks = 0;
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), 1.0F, 1.0F);
-        // Back to the sea in a 20-tick arc (air friction 0.98 a tick keeps about 83% of the distance).
+        // Back toward the sea in a hop of 20 ticks or more (a longer leap gets a longer hop, so the way back is never much
+        // faster than about 3 blocks a tick; air drag is allowed for), then down the drop to the tears far below the islands.
         double dx = takeoffX - getX(), dz = takeoffZ - getZ();
-        int t = 20;
-        setDeltaMovement(dx / (t * 0.83), 0.08 * t / 2, dz / (t * 0.83));
+        int t = Mth.clamp(Mth.ceil(Math.sqrt(dx * dx + dz * dz) / 3.0), 20, 60);
+        double kept = (1.0 - Math.pow(DrifterLeap.DRAG, t)) / ((1.0 - DrifterLeap.DRAG) * t); // share of the distance drag leaves
+        carryX = carryZ = 0;
+        setDeltaMovement(dx / (t * kept), EndOverhaulConfig.drifterLeapGravity() * t / 2, dz / (t * kept));
         leaping = true;
     }
 

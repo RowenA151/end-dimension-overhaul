@@ -92,10 +92,15 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** Gives {@code f} the role its village needs next (the Wellkeeper first, unless the well is quiet). */
     private void assignRole(ServerLevel level, TheFirst f) {
+        assignRole(level, f, true);
+    }
+
+    /** As {@link #assignRole(ServerLevel, TheFirst)}; with {@code elderAllowed} false it never rolls for Elder. */
+    private void assignRole(ServerLevel level, TheFirst f, boolean elderAllowed) {
         java.util.List<io.github.rowena151.endoverhaul.first.FirstRole> held = new java.util.ArrayList<>();
         for (TheFirst m : first(level)) if (m != f) held.add(m.role());
         if (keeper != null || quiet(level.getGameTime())) held.add(io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER); // the role is taken, or mourned
-        var role = io.github.rowena151.endoverhaul.first.FirstRole.next(held, population, EndOverhaulConfig.elderMinPopulation(), EndOverhaulConfig.elderChance(),
+        var role = io.github.rowena151.endoverhaul.first.FirstRole.next(held, population, EndOverhaulConfig.elderMinPopulation(), elderAllowed ? EndOverhaulConfig.elderChance() : 0.0,
                 level.random.nextDouble(), level.random.nextDouble());
         f.setRole(role);
         if (role == io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER) keeper = f.getUUID();
@@ -209,7 +214,108 @@ public class WellHeartBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WellHeartBlockEntity be) {
-        if (level instanceof ServerLevel sl && level.getGameTime() % 20 == 0) be.update(sl);
+        if (!(level instanceof ServerLevel sl)) return;
+        if (be.pendingFirst > 0 && level.getGameTime() >= be.stepOutAt) be.stepOut(sl);
+        if (level.getGameTime() % 20 == 0) be.update(sl);
+    }
+
+    /** First still to step out of the well, one for each Peeled that stepped in (docs/19), and when the next one does. */
+    private int pendingFirst;
+    private long stepOutAt;
+
+    /** How many First this village has or has coming: its number, its living members, and any still to step out. */
+    public int headcount(ServerLevel level) {
+        return Math.max(Math.max(population, 0), first(level).size()) + pendingFirst;
+    }
+
+    public int pendingFirst() {
+        return pendingFirst;
+    }
+
+    /**
+     * A Peeled stepped into the well (docs/19, "A Peeled led into a Void Well becomes a First"): unless the village is
+     * at its ceiling ({@code peeled.villageCap}), a full First steps out {@code peeled.stepOutTicks} later. True if
+     * one is coming.
+     */
+    public boolean peeledSteppedIn(ServerLevel level) {
+        settle(level);
+        if (headcount(level) >= EndOverhaulConfig.peeledVillageCap()) return false;
+        if (pendingFirst == 0) stepOutAt = level.getGameTime() + EndOverhaulConfig.peeledStepOutTicks();
+        pendingFirst++;
+        setChanged();
+        if (EndOverhaulConfig.peeledStepOutTicks() == 0) stepOut(level);
+        return true;
+    }
+
+    /**
+     * The First the Peeled became steps out: it rises out of a well block with the First's arrival (as a census
+     * First does), else stands beside the well, and joins the village the way a restored Hollow does: counted, kept,
+     * and given the role the village needs next, never Elder. Nothing comes out of a village that has since reached
+     * its ceiling, or emptied. Null if none came out (no room yet: it tries again in a second).
+     */
+    @javax.annotation.Nullable
+    public TheFirst stepOut(ServerLevel level) {
+        if (pendingFirst <= 0) return null;
+        // Just loaded (a save, or the player back from away): the block can tick before the village's First are in,
+        // and an empty-looking village would drop the First still to come. Wait for them as the census does.
+        if (first(level).isEmpty() && !surroundingsLoaded(level)) {
+            stepOutAt = level.getGameTime() + 20;
+            return null;
+        }
+        pendingFirst--;
+        setChanged();
+        if (hidden(level.getGameTime()) || first(level).isEmpty() || headcount(level) >= EndOverhaulConfig.peeledVillageCap()) {
+            pendingFirst = 0; // the ceiling, or no village left to join: no one comes
+            return null;
+        }
+        TheFirst f = arrive(level);
+        if (f == null) {
+            pendingFirst++;
+            stepOutAt = level.getGameTime() + 20;
+            return null;
+        }
+        if (pendingFirst > 0) stepOutAt = level.getGameTime() + EndOverhaulConfig.peeledStepOutTicks();
+        return f;
+    }
+
+    /** One First out of the well for good: over a free well block if there is one, else on open ground beside it. */
+    @javax.annotation.Nullable
+    private TheFirst arrive(ServerLevel level) {
+        int k = level.random.nextInt(8);
+        for (int i = 0; i < 8; i++) {
+            int[] d = RING[(k + i) % 8];
+            BlockPos at = worldPosition.offset(d[0], 0, d[1]);
+            if (!level.getBlockState(at).is(ModFirst.VOID_WELL.get())) continue;
+            TheFirst f = ModFirst.THE_FIRST.get().create(level);
+            if (f == null) return null;
+            f.moveTo(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+            if (level.noCollision(f)) return welcome(level, f);
+        }
+        int r = Math.max(2, EndOverhaulConfig.firstWellRadius() / 2);
+        for (int d = 2; d <= r; d++)
+            for (int dx = -d; dx <= d; dx++)
+                for (int dz = -d; dz <= d; dz++) {
+                    if (Math.abs(dx) != d && Math.abs(dz) != d) continue;
+                    int x = worldPosition.getX() + dx, z = worldPosition.getZ() + dz;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (Math.abs(y - worldPosition.getY()) > 6) continue;
+                    TheFirst f = ModFirst.THE_FIRST.get().create(level);
+                    if (f == null) return null;
+                    f.moveTo(x + 0.5, y, z + 0.5, level.random.nextFloat() * 360, 0);
+                    if (level.noCollision(f)) return welcome(level, f);
+                }
+        return null;
+    }
+
+    private TheFirst welcome(ServerLevel level, TheFirst f) {
+        f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
+        assignRole(level, f, false); // the role its village needs next, but never Elder: no farming generous offerings
+        join(level, f); // as a restored Hollow does: one more of them, counted and kept
+        f.setPersistenceRequired();
+        level.addFreshEntity(f);
+        portal(level, f.position());
+        f.playAction("phase_in");
+        return f;
     }
 
     /** Once a second: refill, forget drainings, bring back those who left, drift toward a drainer. */
@@ -230,9 +336,18 @@ public class WellHeartBlockEntity extends BlockEntity {
             be.lastDrainDecay += k * memory;
             be.setChanged();
         } else if (be.drains == 0) be.lastDrainDecay = now;
+        if (now % 200 == 0 && Level.END.equals(sl.dimension())) {
+            // What they have made here: the starter cairns learnt once, and every few minutes what still stands.
+            var cairns = io.github.rowena151.endoverhaul.first.Cairns.get(sl);
+            if (sl.isAreaLoaded(pos, 10)) {
+                cairns.seed(sl, pos);
+                if (now % 1200 == 0) cairns.check(sl, pos);
+            }
+        }
         if (be.hidden(now) || now % 200 != 0) return;
         be.census(sl);
         be.promote(sl);
+        be.mendGates(sl);
         if (be.drains >= EndOverhaulConfig.wellInsistentDrains()) {
             Player p = sl.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, EndOverhaulConfig.firstWellRadius() * 2, true);
             if (p != null) for (TheFirst f : be.first(sl)) f.drift(p);
@@ -245,13 +360,18 @@ public class WellHeartBlockEntity extends BlockEntity {
      * only after a shriek has emptied it or when it is new.
      */
     public void census(ServerLevel sl) {
+        if (surroundingsLoaded(sl)) count(sl);
+    }
+
+    /** Whether every entity the village could have about its well is loaded. */
+    private boolean surroundingsLoaded(ServerLevel sl) {
         int r = EndOverhaulConfig.firstWellRadius() * 3;
         net.minecraft.world.level.ChunkPos c = new net.minecraft.world.level.ChunkPos(worldPosition);
         int cr = (r >> 4) + 1;
         for (int dx = -cr; dx <= cr; dx++)
             for (int dz = -cr; dz <= cr; dz++)
-                if (!sl.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(c.x + dx, c.z + dz))) return;
-        count(sl);
+                if (!sl.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(c.x + dx, c.z + dz))) return false;
+        return true;
     }
 
     /** {@link #census} without waiting for the surroundings to load (tests, and the census itself once they have). */
@@ -285,8 +405,54 @@ public class WellHeartBlockEntity extends BlockEntity {
         quietUntil -= ticks;
     }
 
-    /** Spawns one First near the well, on a random spot or else the nearest free one; false if there was no room. */
+    /**
+     * Spawns one First: it rises out of the well (the well is their portal), else, the well blocked, appears on a
+     * random spot near it or the nearest free one; false if there was no room.
+     */
     private boolean spawnOne(ServerLevel level) {
+        int k = level.random.nextInt(8);
+        for (int i = 0; i < 8; i++) {
+            int[] d = RING[(k + i) % 8];
+            if (riseAt(level, worldPosition.offset(d[0], 0, d[1]))) return true;
+        }
+        return spawnNear(level);
+    }
+
+    private static final int[][] RING = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+
+    /** One of this well's First rising out of the well block at {@code at}, if there is room over it. */
+    private boolean riseAt(ServerLevel level, BlockPos at) {
+        if (!level.getBlockState(at).is(ModFirst.VOID_WELL.get())) return false;
+        TheFirst f = ModFirst.THE_FIRST.get().create(level);
+        if (f == null) return false;
+        f.moveTo(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+        if (!level.noCollision(f)) return false;
+        f.setWell(worldPosition);
+        members.add(f.getUUID());
+        f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.STRUCTURE, null);
+        assignRole(level, f);
+        level.addFreshEntity(f);
+        portal(level, f.position());
+        f.playAction("phase_in");
+        return true;
+    }
+
+    /** The well as a portal: a First comes or goes through it at {@code at}. */
+    public static void portal(ServerLevel level, Vec3 at) {
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.3, at.z, 6, 0.3, 0.1, 0.3, 0.02);
+        level.playSound(null, at.x, at.y, at.z, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), SoundSource.NEUTRAL, 0.8F, 0.8F);
+    }
+
+    /** {@code f} leaves through the well: it is gone from where it stood, with the well's sound and light. */
+    public void leave(ServerLevel level, TheFirst f) {
+        portal(level, f.position());
+        portal(level, Vec3.atCenterOf(worldPosition));
+        f.discard();
+    }
+
+    /** Spawns one First near the well, on a random spot or else the nearest free one; false if there was no room. */
+    private boolean spawnNear(ServerLevel level) {
         int r = Math.max(2, EndOverhaulConfig.firstWellRadius() / 2);
         for (int tries = 0; tries < 12; tries++) {
             int x = worldPosition.getX() + level.random.nextInt(2 * r + 1) - r, z = worldPosition.getZ() + level.random.nextInt(2 * r + 1) - r;
@@ -357,6 +523,158 @@ public class WellHeartBlockEntity extends BlockEntity {
         return overflow;
     }
 
+    // ---- the First's table (ticket A, 2026-12-19): small gifts, horns, notes, a jukebox, an Aberrant laid to rest, scales ----
+
+    private long smallGiftAt = -1, hornAt = -1, noteAt = -1, jukeboxAt = -1, aberrantAt = -1, scaleDayStart = -1, lastMend = -1, fragmentAt = -1,
+            fragmentDayStart = -1;
+    private double hornValue, noteSway, jukeboxValue;
+    private int scalesTaken, fragmentsTaken;
+
+    /** An Architectural Fragment was given back: the First are a little warmer for a while. */
+    public void fragmentGiven(long now) {
+        fragmentAt = now;
+        setChanged();
+    }
+
+    /** Whether the well takes one more Architectural Fragment today; counts it if so. */
+    public boolean takeFragment(long now) {
+        int cap = io.github.rowena151.endoverhaul.config.FirstConfig.fragmentsPerDay();
+        if (fragmentDayStart < 0 || now < fragmentDayStart || now - fragmentDayStart >= 24000L) {
+            fragmentDayStart = now;
+            fragmentsTaken = 0;
+        }
+        if (fragmentsTaken >= cap) return false;
+        fragmentsTaken++;
+        setChanged();
+        return true;
+    }
+
+    /** A small End gift was taken: the First are warmer for a while. */
+    public void smallGift(long now) {
+        smallGiftAt = now;
+        setChanged();
+    }
+
+    /** A goat horn worth {@code value} was heard: it replaces any earlier horn's sway. */
+    public void hornHeard(long now, double value) {
+        hornAt = now;
+        hornValue = value;
+        setChanged();
+    }
+
+    /** A note block played {@code note} near the well; returns the notes' sway now. */
+    public double noteHeard(long now, int note) {
+        boolean fresh = noteAt >= 0 && now - noteAt < io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks();
+        noteSway = io.github.rowena151.endoverhaul.first.WellMusic.addNote(noteSway, fresh, note, io.github.rowena151.endoverhaul.config.FirstConfig.noteStep(),
+                io.github.rowena151.endoverhaul.config.FirstConfig.noteMax());
+        noteAt = now;
+        setChanged();
+        return noteSway;
+    }
+
+    /** A jukebox near the well is playing (a pulse each second): {@code value} while it plays. */
+    public void jukeboxHeard(long now, double value) {
+        jukeboxAt = now;
+        jukeboxValue = value;
+        setChanged();
+    }
+
+    /** An Aberrant the First here saw was laid to rest by a player. */
+    public void aberrantLaidToRest(long now) {
+        aberrantAt = now;
+        setChanged();
+    }
+
+    private static boolean within(long at, long now, long ticks) {
+        return at >= 0 && now >= at && now - at < ticks;
+    }
+
+    /** What small gifts, horns, notes, a jukebox and an Aberrant laid to rest add to offerings at this well now. */
+    public double tableGenerosity(long now) {
+        double g = 0;
+        if (within(smallGiftAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftGenerosity();
+        if (within(fragmentAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.fragmentTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.fragmentGenerosity();
+        if (within(hornAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.hornTicks())) g += hornValue;
+        if (within(noteAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks())) g += noteSway;
+        if (within(jukeboxAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.jukeboxLingerTicks())) g += jukeboxValue;
+        if (within(aberrantAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.aberrantCreditTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.aberrantGenerosity();
+        return g;
+    }
+
+    /** Whether the well takes one more Dragon Scale today; counts it if so. */
+    public boolean takeScale(long now) {
+        int cap = io.github.rowena151.endoverhaul.config.FirstConfig.scalesPerDay();
+        if (scaleDayStart < 0 || now < scaleDayStart || now - scaleDayStart >= 24000L) {
+            scaleDayStart = now;
+            scalesTaken = 0;
+        }
+        if (scalesTaken >= cap) return false;
+        scalesTaken++;
+        setChanged();
+        return true;
+    }
+
+    /**
+     * The First mend a worn Rift Gate half placed near their well (bestiary sphere 1, "passive repair"): every
+     * {@code firstTable.gateMendTicks} (half with a Mender), one move of wear off each placed half within
+     * {@code gateMendRadius}, while the well is heard (not quiet, not emptied by a shriek) and its First are about.
+     * Returns how many halves were mended.
+     */
+    public int mendGates(ServerLevel level) {
+        int every = io.github.rowena151.endoverhaul.config.FirstConfig.gateMendTicks();
+        if (every <= 0) return 0;
+        long now = level.getGameTime();
+        List<TheFirst> fs = first(level);
+        if (fs.isEmpty() || quiet(now) || hidden(now)) return 0;
+        if (fs.stream().anyMatch(f -> f.role() == io.github.rowena151.endoverhaul.first.FirstRole.MENDER)) every = Math.max(1, every / 2);
+        if (lastMend < 0 || now < lastMend) {
+            lastMend = now;
+            setChanged();
+            return 0;
+        }
+        if (now - lastMend < every) return 0;
+        lastMend = now;
+        setChanged();
+        return mendNow(level);
+    }
+
+    /** One step of mending, now (tests, and {@link #mendGates} when it is time). */
+    public int mendNow(ServerLevel level) {
+        int r = io.github.rowena151.endoverhaul.config.FirstConfig.gateMendRadius();
+        String dim = level.dimension().location().toString();
+        var server = level.getServer();
+        var net = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
+        List<int[]> todo = new java.util.ArrayList<>();
+        List<java.util.UUID> ids = new java.util.ArrayList<>();
+        for (var pair : net.pairs())
+            for (int side = 0; side < 2; side++) {
+                var h = pair.half(side);
+                var at = h.placed();
+                if (at == null || h.moves() <= 0 || !dim.equals(at.dimension())) continue;
+                if (Math.abs(at.x() - worldPosition.getX()) > r || Math.abs(at.y() - worldPosition.getY()) > r || Math.abs(at.z() - worldPosition.getZ()) > r) continue;
+                todo.add(new int[] {side, at.x(), at.y(), at.z()});
+                ids.add(pair.id());
+            }
+        int mended = 0;
+        for (int i = 0; i < todo.size(); i++) {
+            java.util.UUID id = ids.get(i);
+            int[] t = todo.get(i);
+            Integer moves = io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.mendPlaced(id, t[0]));
+            if (moves == null) continue;
+            mended++;
+            BlockPos at = new BlockPos(t[1], t[2], t[3]);
+            BlockState s = level.getBlockState(at);
+            if (s.hasProperty(RiftGateBlock.CRACKS))
+                level.setBlock(at, s.setValue(RiftGateBlock.CRACKS, io.github.rowena151.endoverhaul.rift.RiftNetwork.crackStage(moves, EndOverhaulConfig.riftMoveLimit())), 3);
+            Vec3 c = Vec3.atCenterOf(at);
+            level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.6, c.z, 6, 0.3, 0.3, 0.3, 0.02);
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 12, 0.3, 0.4, 0.3, 0.02);
+            level.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6F, 1.3F);
+        }
+        return mended;
+    }
+
+
     /** When a Bottled Void Mote was last released by the well (-1: never). */
     private long moteReleasedAt = -1;
 
@@ -399,9 +717,8 @@ public class WellHeartBlockEntity extends BlockEntity {
             // Never the Wellkeeper while another could go.
             first(level).stream().min(java.util.Comparator.comparing(f -> f.getUUID().equals(keeper))).ifPresent(f -> {
                 if (f.getUUID().equals(keeper)) keeper = null;
-                f.phaseTo(f.getX(), f.getY(), f.getZ()); // the sound of going
                 members.remove(f.getUUID());
-                f.discard();
+                leave(level, f); // back through the well, for good
             });
         }
         setChanged();
@@ -417,6 +734,7 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** The Heart is gone: the well runs dry and its First belong nowhere. */
     public void abandon(ServerLevel level) {
+        io.github.rowena151.endoverhaul.first.Cairns.get(level).forget(worldPosition);
         VoidWellBlock.setFull(level, worldPosition, false);
         for (TheFirst f : first(level)) f.setWell(null);
         members.clear();
@@ -438,7 +756,7 @@ public class WellHeartBlockEntity extends BlockEntity {
             double x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
             if (attacker.randomTeleport(x, c.y + level.random.nextInt(16) - 4, z, true)) break;
         }
-        for (TheFirst f : first(level)) f.discard();
+        for (TheFirst f : first(level)) leave(level, f); // into the well, all of them
         members.clear(); // they come back, the same number, next day
         keeper = null; // and take their roles again
         long t = level.getServer().overworld().getDayTime() % 24000L;
@@ -458,6 +776,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("MoteReleasedAt", moteReleasedAt);
         tag.putLong("SuperchargedUntil", superchargedUntil);
         tag.putInt("Overflow", overflow);
+        tag.putInt("PendingFirst", pendingFirst);
+        tag.putLong("StepOutAt", stepOutAt);
         tag.putLong("HiddenUntil", hiddenUntil);
         net.minecraft.nbt.ListTag ids = new net.minecraft.nbt.ListTag();
         for (java.util.UUID id : members) ids.add(net.minecraft.nbt.NbtUtils.createUUID(id));
@@ -469,6 +789,20 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("Gathered", gathered);
         tag.putLong("WelcomedAt", welcomedAt);
         tag.putLong("RecoiledAt", recoiledAt);
+        tag.putLong("SmallGiftAt", smallGiftAt);
+        tag.putLong("HornAt", hornAt);
+        tag.putDouble("HornValue", hornValue);
+        tag.putLong("NoteAt", noteAt);
+        tag.putDouble("NoteSway", noteSway);
+        tag.putLong("JukeboxAt", jukeboxAt);
+        tag.putDouble("JukeboxValue", jukeboxValue);
+        tag.putLong("AberrantAt", aberrantAt);
+        tag.putLong("ScaleDayStart", scaleDayStart);
+        tag.putInt("ScalesTaken", scalesTaken);
+        tag.putLong("FragmentAt", fragmentAt);
+        tag.putLong("FragmentDayStart", fragmentDayStart);
+        tag.putInt("FragmentsTaken", fragmentsTaken);
+        tag.putLong("LastMend", lastMend);
     }
 
     @Override
@@ -483,6 +817,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         moteReleasedAt = tag.contains("MoteReleasedAt") ? tag.getLong("MoteReleasedAt") : -1;
         superchargedUntil = tag.contains("SuperchargedUntil") ? tag.getLong("SuperchargedUntil") : -1;
         overflow = tag.getInt("Overflow");
+        pendingFirst = tag.getInt("PendingFirst");
+        stepOutAt = tag.getLong("StepOutAt");
         hiddenUntil = tag.getLong("HiddenUntil");
         members.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("Members", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) members.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
@@ -493,6 +829,20 @@ public class WellHeartBlockEntity extends BlockEntity {
         gathered = tag.getLong("Gathered");
         welcomedAt = tag.contains("WelcomedAt") ? tag.getLong("WelcomedAt") : -1;
         recoiledAt = tag.contains("RecoiledAt") ? tag.getLong("RecoiledAt") : -1;
+        smallGiftAt = tag.contains("SmallGiftAt") ? tag.getLong("SmallGiftAt") : -1;
+        hornAt = tag.contains("HornAt") ? tag.getLong("HornAt") : -1;
+        hornValue = tag.getDouble("HornValue");
+        noteAt = tag.contains("NoteAt") ? tag.getLong("NoteAt") : -1;
+        noteSway = tag.getDouble("NoteSway");
+        jukeboxAt = tag.contains("JukeboxAt") ? tag.getLong("JukeboxAt") : -1;
+        jukeboxValue = tag.getDouble("JukeboxValue");
+        aberrantAt = tag.contains("AberrantAt") ? tag.getLong("AberrantAt") : -1;
+        scaleDayStart = tag.contains("ScaleDayStart") ? tag.getLong("ScaleDayStart") : -1;
+        scalesTaken = tag.getInt("ScalesTaken");
+        fragmentAt = tag.contains("FragmentAt") ? tag.getLong("FragmentAt") : -1;
+        fragmentDayStart = tag.contains("FragmentDayStart") ? tag.getLong("FragmentDayStart") : -1;
+        fragmentsTaken = tag.getInt("FragmentsTaken");
+        lastMend = tag.contains("LastMend") ? tag.getLong("LastMend") : -1;
     }
 
     /** The heart of the well at or around {@code pos} (a Void Well block or the heart itself), or null. */

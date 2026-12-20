@@ -14,6 +14,8 @@ public class RiftGateBlockEntity extends BlockEntity {
     @Nullable private UUID pair;
     private int side;
     @Nullable private String lattice;
+    /** A satellite's extra gate ({@code RiftExtras}): its ref, else null. */
+    @Nullable private String extra;
 
     public RiftGateBlockEntity(BlockPos pos, BlockState state) {
         super(ModRift.RIFT_GATE_BE.get(), pos, state);
@@ -23,7 +25,19 @@ public class RiftGateBlockEntity extends BlockEntity {
         this.pair = pair;
         this.side = side;
         this.lattice = lattice;
+        this.extra = null;
         setChanged();
+    }
+
+    /** Marks this half as one of a satellite's extra gates (world generation). */
+    public void setExtra(@Nullable String extra) {
+        this.extra = extra;
+        setChanged();
+    }
+
+    @Nullable
+    public String extra() {
+        return extra;
     }
 
     @Nullable
@@ -46,6 +60,7 @@ public class RiftGateBlockEntity extends BlockEntity {
         if (pair != null) tag.putUUID("pair", pair);
         tag.putInt("side", side);
         if (lattice != null) tag.putString("lattice", lattice);
+        if (extra != null) tag.putString("extra", extra);
     }
 
     @Override
@@ -54,5 +69,6 @@ public class RiftGateBlockEntity extends BlockEntity {
         pair = tag.hasUUID("pair") ? tag.getUUID("pair") : null;
         side = tag.getInt("side");
         lattice = tag.contains("lattice") ? tag.getString("lattice") : null;
+        extra = tag.contains("extra") ? tag.getString("extra") : null;
     }
 }

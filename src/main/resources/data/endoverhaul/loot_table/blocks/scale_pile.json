@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                { "condition": "minecraft:match_tool", "predicate": { "predicates": { "minecraft:enchantments": [ { "enchantments": "minecraft:silk_touch", "levels": { "min": 1 } } ] } } }
+              ],
+              "name": "endoverhaul:scale_pile"
+            },
+            {
+              "type": "minecraft:item",
+              "conditions": [ { "condition": "minecraft:survives_explosion" } ],
+              "name": "endoverhaul:dragon_scale"
+            }
+          ]
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "endoverhaul:blocks/scale_pile"
+}

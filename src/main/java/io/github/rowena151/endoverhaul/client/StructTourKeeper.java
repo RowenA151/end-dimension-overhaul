@@ -1,0 +1,130 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.command.LocateStructures;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.registry.ModBlocks;
+import io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece;
+import io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure;
+import io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+
+/**
+ * Dev-only stops for the Threshold Stronghold and the Keeper's dungeon. {@code ENDOVERHAUL_TOUR_ONLY=st-strong}: the
+ * strongholds under satellites of clusters no smoke check touches (fresh with the current code): the pillagers' camp
+ * from above and on the ground, the stair, corridor, library, storeroom and portal room. {@code st-keeper}: the
+ * nearest dungeons past the spawn domain: the shaft's mouth on the island, the corridor and spawner alcove, the hall
+ * with its Keeper (lit and as it is), the reward room.
+ */
+final class StructTourKeeper {
+    private StructTourKeeper() {}
+
+    private static final String OW = "execute in minecraft:overworld run ";
+    private static final String END = "execute in minecraft:the_end run ";
+
+    static void strongholdStops(MinecraftServer server, ClusterLattice l, Cluster spawn, VisualPassTour.Sink sink) {
+        ServerLevel ow = server.overworld();
+        List<Satellite> picks = new ArrayList<>();
+        for (int[] d : new int[][] {{2, 0}, {0, 2}, {-2, 1}}) {
+            var c = l.cluster(spawn.cell().i() + d[0], spawn.cell().j() + d[1]);
+            if (!c.satellites().isEmpty()) picks.add(c.satellites().get(0));
+        }
+        List<String> base = List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
+                "effect give @s minecraft:night_vision infinite 0 true");
+        int n = 0;
+        for (Satellite s : picks) {
+            ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.FULL, true);
+            int fy = -999;
+            for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
+                if (ow.getBlockState(new BlockPos(s.x() - 1, y, s.z())).is(ModBlocks.THRESHOLD_FRAME.get())) {
+                    fy = y;
+                    break;
+                }
+            if (fy == -999) continue;
+            int ox = s.x() - ThresholdStrongholdPiece.FRAME_X, oy = fy - 1, oz = s.z() - ThresholdStrongholdPiece.FRAME_Z;
+            for (int cx = -2; cx <= 2; cx++)
+                for (int cz = -2; cz <= 3; cz++) ow.getChunk(((ox + 11) >> 4) + cx, (oz >> 4) + cz, ChunkStatus.FULL, true);
+            int ground = ow.getMaxBuildHeight() - 1;
+            while (ground > ow.getMinBuildHeight() && !ow.getBlockState(new BlockPos(ox + 11, ground, oz - 8)).blocksMotion()) ground--;
+            ground++;
+            String name = "st-strong-" + (++n);
+            EndOverhaul.LOGGER.info("TOUR {}: stronghold origin {} {} {}, camp ground {}", name, ox, oy, oz, ground);
+            List<String> go = new ArrayList<>(base);
+            go.add(OW + "tp @s " + (ox + 11.5) + " " + (ground + 20) + " " + (oz - 34.5) + " facing " + (ox + 11) + " " + ground + " " + (oz - 6));
+            sink.add(name + "-camp-high", go, n == 1 ? 400 : 300, null);
+            sink.add(name + "-camp", List.of(OW + "tp @s " + (ox + 27.5) + " " + (ground + 3) + " " + (oz - 21.5) + " facing " + (ox + 10) + " " + (ground + 1) + " " + (oz - 6)), 60, null);
+            sink.add(name + "-camp2", List.of(OW + "tp @s " + (ox - 5.5) + " " + (ground + 4) + " " + (oz - 2.5) + " facing " + (ox + 12) + " " + (ground + 1) + " " + (oz - 12)), 60, null);
+            sink.add(name + "-mouth", List.of(OW + "tp @s " + (ox + 11.5) + " " + (ground + 4) + " " + (oz - 7.5) + " facing " + (ox + 11) + " " + (ground - 3) + " " + (oz + 3)), 60, null);
+            sink.add(name + "-stair", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 12.5) + " " + (oz + 2.5) + " 0 30"), 80, null);
+            sink.add(name + "-corridor", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 2.2) + " " + (oz + 15.5) + " 0 5"), 60, null);
+            sink.add(name + "-library", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 22.5) + " facing " + (ox + 11) + " " + (oy + 1) + " " + (oz + 29)), 60, null);
+            sink.add(name + "-library2", List.of(OW + "tp @s " + (ox + 17.5) + " " + (oy + 5) + " " + (oz + 29.5) + " facing " + (ox + 6) + " " + (oy + 1) + " " + (oz + 23)), 60, null);
+            sink.add(name + "-storeroom", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 20"), 60, null);
+            sink.add(name + "-portal", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 38.5) + " facing " + (ox + 12) + " " + (oy + 1) + " " + (oz + 44)), 60, null);
+            sink.add(name + "-portal2", List.of(OW + "tp @s " + (ox + 16.5) + " " + (oy + 6) + " " + (oz + 47.5) + " facing " + (ox + 10) + " " + (oy + 1) + " " + (oz + 40)), 60, null);
+            sink.add(name + "-guardroom", List.of(OW + "tp @s " + (ox + 1.5) + " " + (oy + 4) + " " + (oz + 18.5) + " facing " + (ox - 6) + " " + (oy + 1) + " " + (oz + 13)), 60, null);
+            sink.add(name + "-cistern", List.of(OW + "tp @s " + (ox - 2.5) + " " + (oy + 4) + " " + (oz + 29.5) + " facing " + (ox - 8) + " " + oy + " " + (oz + 25)), 60, null);
+            sink.add(name + "-maproom", List.of(OW + "tp @s " + (ox + 24.5) + " " + (oy + 3) + " " + (oz + 22.5) + " facing " + (ox + 31) + " " + (oy + 1) + " " + (oz + 29)), 60, null);
+            sink.add(name + "-cells", List.of(OW + "tp @s " + (ox + 22.5) + " " + (oy + 3) + " " + (oz + 32.5) + " facing " + (ox + 30) + " " + (oy + 1) + " " + (oz + 40)), 60, null);
+            sink.add(name + "-portal-dark", List.of("effect clear @s minecraft:night_vision"), 60, null);
+            sink.add(name + "-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
+            if (n >= 2) break;
+        }
+    }
+
+    /** The nearest dungeons past the spawn domain, {@code prefix}-N-... for each. */
+    static void keeperStops(MinecraftServer server, String prefix, VisualPassTour.Sink sink) {
+        ServerLevel end = server.getLevel(Level.END);
+        if (end == null) return;
+        ClusterLattice l = EndLattice.get(server);
+        int e = l.settings().endScale();
+        Cluster spawn = l.cluster(0, 0);
+        BlockPos from = new BlockPos(spawn.centerX() * e + spawn.domainRadius() * e + EndOverhaulConfig.keeperDungeonDomainDistance(), 64, spawn.centerZ() * e);
+        var holder = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(KeeperDungeonStructure.KEY);
+        var hits = LocateStructures.nearest(end, holder, from, prefix.startsWith("st") ? 2 : 1, 24000);
+        int n = 0;
+        for (var hit : hits) {
+            var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+            var start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
+            if (start == null || !start.isValid() || !(start.getPieces().get(0) instanceof KeeperDungeonPiece piece)) continue;
+            var box = piece.getBoundingBox();
+            for (int cx = (box.minX() >> 4) - 2; cx <= (box.maxX() >> 4) + 2; cx++)
+                for (int cz = (box.minZ() >> 4) - 2; cz <= (box.maxZ() >> 4) + 2; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            BlockPos m = piece.mouth(), post = piece.post();
+            int ox = box.minX(), oy = post.getY() - 1, oz = box.minZ() + 2;
+            String name = prefix + "-" + (++n);
+            EndOverhaul.LOGGER.info("TOUR {}: keeper dungeon origin {} {} {}, mouth {}", name, ox, oy, oz, m);
+            sink.add(name + "-island", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon",
+                    "effect give @s minecraft:night_vision infinite 0 true",
+                    END + "tp @s " + (m.getX() + 30.5) + " " + (m.getY() + 22) + " " + (m.getZ() - 30.5) + " facing " + m.getX() + " " + m.getY() + " " + (m.getZ() + 10)), n == 1 ? 300 : 200, null);
+            sink.add(name + "-mouth", List.of(END + "tp @s " + (m.getX() + 6.5) + " " + (m.getY() + 4) + " " + (m.getZ() - 6.5) + " facing " + m.getX() + " " + (m.getY() - 1) + " " + m.getZ()), 60, null);
+            sink.add(name + "-shaft", List.of(END + "tp @s " + (m.getX() + 0.5) + " " + (m.getY() - 3) + " " + (m.getZ() + 0.5) + " 0 85"), 60, null);
+            sink.add(name + "-corridor", List.of(END + "tp @s " + (ox + 11.5) + " " + (oy + 2.2) + " " + (oz + 5.5) + " 0 5"), 60, null);
+            sink.add(name + "-alcove", List.of(END + "tp @s " + (ox + 11.5) + " " + (oy + 2.5) + " " + (oz + 9.5) + " facing " + (ox + 15.5) + " " + (oy + 1.5) + " " + (oz + 9.5)), 60, null);
+            sink.add(name + "-hall", List.of(END + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5) + " 0 12"), 80, null);
+            sink.add(name + "-hall2", List.of(END + "tp @s " + (ox + 19.5) + " " + (oy + 7) + " " + (oz + 29.5) + " facing " + (ox + 6) + " " + (oy + 1) + " " + (oz + 17)), 60, null);
+            // Dormant, the Keeper lies sunk in its floor (the first frame of its rising): wake it for the close shot.
+            sink.add(name + "-awake", List.of("execute in minecraft:the_end positioned " + (post.getX() + 0.5) + " " + post.getY() + " " + (post.getZ() + 0.5)
+                    + " run data merge entity @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..32] {Phase:1}"), 100, null);
+            sink.add(name + "-keeper", List.of("execute in minecraft:the_end positioned " + (post.getX() + 0.5) + " " + post.getY() + " " + (post.getZ() + 0.5)
+                    + " as @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..32] at @s run tp @p ^ ^2 ^7 facing entity @s eyes"), 80, null);
+            sink.add(name + "-hall-dark", List.of("effect clear @s minecraft:night_vision",
+                    END + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5) + " 0 12"), 80, null);
+            sink.add(name + "-reward", List.of("effect give @s minecraft:night_vision infinite 0 true",
+                    END + "tp @s " + (ox + 11.5) + " " + (oy + 3) + " " + (oz + 32.5) + " 0 20"), 60, null);
+            sink.add(name + "-reward-dark", List.of("effect clear @s minecraft:night_vision"), 60, null);
+        }
+    }
+}

@@ -1,0 +1,48 @@
+package io.github.rowena151.endoverhaul.registry;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.weather.DomainWeather;
+import io.github.rowena151.endoverhaul.weather.DragonLightning;
+import io.github.rowena151.endoverhaul.weather.MoteLightBlock;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Domain weather (T14): the storm's purple lightning, the weather's particles, and a caught mote set down as a light. */
+public final class ModWeather {
+    private ModWeather() {}
+
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, EndOverhaul.MODID);
+    public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, EndOverhaul.MODID);
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<DragonLightning>> DRAGON_LIGHTNING = ENTITIES.register("dragon_lightning",
+            () -> EntityType.Builder.<DragonLightning>of(DragonLightning::new, MobCategory.MISC).noSave().sized(0.0F, 0.0F).clientTrackingRange(16)
+                    .updateInterval(Integer.MAX_VALUE).build("dragon_lightning"));
+
+    /** An Ember Fall's warm drifting mote. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
+    /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_MOTE = PARTICLES.register("swarm_mote", () -> new SimpleParticleType(false));
+
+    public static final DeferredBlock<MoteLightBlock> MOTE_LIGHT = BLOCKS.register("mote_light",
+            () -> new MoteLightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).instabreak().noOcclusion().sound(ModSounds.MOTE_LIGHT)
+                    .lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.moteLightLevel()).pushReaction(PushReaction.DESTROY)));
+
+    public static void register(IEventBus bus) {
+        ENTITIES.register(bus);
+        PARTICLES.register(bus);
+        BLOCKS.register(bus);
+        DomainWeather.register(bus);
+    }
+}

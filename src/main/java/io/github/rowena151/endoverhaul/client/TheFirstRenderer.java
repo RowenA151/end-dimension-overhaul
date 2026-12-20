@@ -40,6 +40,30 @@ public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
             }
         });
         shadowRadius = 0.4F;
+        // What it carries (a Gatherer's block for a cairn, a Mender's chorus): held in its right hand.
+        addRenderLayer(new software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer<>(this) {
+            @Override
+            protected net.minecraft.world.item.ItemStack getStackForBone(software.bernie.geckolib.cache.object.GeoBone bone, TheFirst first) {
+                return "hand_right".equals(bone.getName()) && !first.getMainHandItem().isEmpty() ? first.getMainHandItem() : null;
+            }
+
+            @Override
+            protected net.minecraft.world.item.ItemDisplayContext getTransformTypeForStack(software.bernie.geckolib.cache.object.GeoBone bone,
+                    net.minecraft.world.item.ItemStack stack, TheFirst first) {
+                return net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            }
+
+            @Override
+            protected void renderStackForBone(PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone, net.minecraft.world.item.ItemStack stack,
+                    TheFirst first, MultiBufferSource buffers, float partialTick, int light, int overlay) {
+                pose.pushPose();
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+                pose.translate(0, 0.1, -0.15);
+                pose.scale(0.8F, 0.8F, 0.8F);
+                super.renderStackForBone(pose, bone, stack, first, buffers, partialTick, light, overlay);
+                pose.popPose();
+            }
+        });
     }
 
     /** Width and height for each role's build. */
@@ -71,6 +95,14 @@ public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
         }
         super.preRender(pose, first, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }
+
+    /** A visitor to the Overworld is tinted toward sculk (a cold teal cast over the plain First). */
+    @Override
+    public software.bernie.geckolib.util.Color getRenderColor(TheFirst first, float partialTick, int packedLight) {
+        return first.pilgrim() ? PILGRIM_TINT : super.getRenderColor(first, partialTick, packedLight);
+    }
+
+    private static final software.bernie.geckolib.util.Color PILGRIM_TINT = software.bernie.geckolib.util.Color.ofRGB(0.62F, 0.86F, 0.90F);
 
     /** It falls by its own death animation, not vanilla's sideways tip. */
     @Override

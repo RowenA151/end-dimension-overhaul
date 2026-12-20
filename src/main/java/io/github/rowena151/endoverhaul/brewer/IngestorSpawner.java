@@ -37,18 +37,17 @@ public final class IngestorSpawner {
     /** One wild Ingestor near the Roost of the old domain {@code p} stands in, if it has room for one. Public for tests. */
     @Nullable
     public static Ingestor trySpawnNear(ServerLevel level, ServerPlayer p) {
-        Cluster c = Domains.activeAt(level, p.getX(), p.getZ());
+        io.github.rowena151.endoverhaul.lattice.Domain c = Domains.activeAt(level, p.getX(), p.getZ());
         if (c == null) return null;
-        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c.cell());
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(c);
         long now = level.getGameTime();
         // A domain first seen active has stood since the world began; a resummoned one since its resummon.
         long age = entry == null || entry.stateSince() == entry.firstSeen() ? now : now - entry.stateSince();
         if (age < EndOverhaulConfig.ingestorWildDays() * 24000L) return null;
-        int scale = EndLattice.get(level.getServer()).settings().endScale();
-        int[] perch = DragonArena.perch(c, scale, EndOverhaulConfig.perchOffset());
+        int[] perch = Domains.perch(level, c);
         int roost = EndOverhaulConfig.roostRadius(), reach = roost + 96;
         if (Mth.lengthSquared(p.getX() - perch[0], p.getZ() - perch[1]) > (double) reach * reach) return null;
-        long cell = ((long) c.cell().i() << 32) | (c.cell().j() & 0xFFFFFFFFL), since = entry == null ? 0 : entry.stateSince();
+        long cell = c.key(), since = entry == null ? 0 : entry.stateSince();
         Wild wild = wild(level);
         if (wild.count(cell, since) >= EndOverhaulConfig.ingestorWildCap()) return null;
         RandomSource r = level.random;

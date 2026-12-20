@@ -72,6 +72,8 @@ public final class RiftNetwork {
         boolean taken;
         /** A lattice pair lit with a Trial Key: the key's reward, which a resummon leaves lit. */
         boolean keyed;
+        /** For a satellite's extra gates ({@link RiftExtras}): "i,j,k,n", else null. Never chained. */
+        String extra;
 
         Pair(UUID id) {
             this.id = id;
@@ -116,6 +118,15 @@ public final class RiftNetwork {
 
         public boolean keyed() {
             return keyed;
+        }
+
+        public String extra() {
+            return extra;
+        }
+
+        /** Placed by world generation (a lattice link or an extra gate): its halves stand where generation put them until moved. */
+        public boolean generated() {
+            return lattice != null || extra != null;
         }
     }
 
@@ -189,6 +200,17 @@ public final class RiftNetwork {
             Pair p = new Pair(k);
             p.chained = true;
             p.lattice = latticeRef;
+            p.halves[0].everPlaced = true;
+            p.halves[1].everPlaced = true;
+            return p;
+        });
+    }
+
+    /** A satellite's extra gate pair (lit from the start), registered the first time either half is touched. */
+    public Pair ensureExtra(UUID id, String extraRef) {
+        return pairs.computeIfAbsent(id, k -> {
+            Pair p = new Pair(k);
+            p.extra = extraRef;
             p.halves[0].everPlaced = true;
             p.halves[1].everPlaced = true;
             return p;
@@ -285,6 +307,19 @@ public final class RiftNetwork {
         return true;
     }
 
+    /**
+     * The First mend a placed half beside their well (bestiary sphere 1): one move of wear off it. Returns its moves
+     * after, or null if it is not placed or has no wear.
+     */
+    public Integer mendPlaced(UUID id, int side) {
+        Pair p = pairs.get(id);
+        if (p == null) return null;
+        Half h = p.halves[side];
+        if (h.placed == null || h.moves <= 0) return null;
+        h.moves--;
+        return h.moves;
+    }
+
     /** XP Altar: clear the moves (and the break) of a loose half. */
     public Result<Loose> repair(Loose l) {
         Refusal r = check(l);
@@ -360,6 +395,50 @@ public final class RiftNetwork {
         return Refusal.NONE;
     }
 
+    /** One thing a placed half still lacks before it carries a traveller (the Tuning Fork's reading). */
+    public enum Need {
+        /** Chained: a Trial Key (or its dragon's death) lights the link. */
+        CHAINS,
+        /** Its partner is broken: mend it at an XP Altar, then place it. */
+        PARTNER_BROKEN,
+        /** Its partner was placed once and taken up again: place it back, or fuse this orphan with another. */
+        PARTNER_TAKEN,
+        /** Its partner (the Tether) has never been placed. */
+        PARTNER_UNPLACED,
+        /** The pair must be tuned to {@code dimension} to work where a half stands. */
+        TUNING,
+        /** The halves stand in two different non-End dimensions: a pair holds one tuning, so one half must move. */
+        ONE_WORLD
+    }
+
+    /** A need and, for {@link Need#TUNING}, the dimension the pair must be tuned to (else null). */
+    public record Missing(Need need, String dimension) {}
+
+    /**
+     * What the placed half on {@code side} still lacks before the link works, in the order to fix it; empty when it is
+     * complete. Empty too for a pair or half that does not exist (there is nothing to read).
+     */
+    public java.util.List<Missing> missing(UUID id, int side) {
+        Pair p = pairs.get(id);
+        java.util.List<Missing> out = new java.util.ArrayList<>();
+        if (p == null || p.halves[side].placed == null) return out;
+        Half here = p.halves[side], there = p.halves[1 - side];
+        if (p.chained) out.add(new Missing(Need.CHAINS, null));
+        // A world-generated lattice half nobody has touched yet is not in the registry, but still stands where
+        // generation put it (in the End), as SkyGraph.where reads it: it is there, not taken up.
+        boolean untouchedLattice = there.placed == null && p.generated() && !there.moved && !there.broken;
+        if (there.placed == null && !untouchedLattice)
+            out.add(new Missing(there.broken ? Need.PARTNER_BROKEN : there.everPlaced ? Need.PARTNER_TAKEN : Need.PARTNER_UNPLACED, null));
+        // Where the partner stands; null when it stands nowhere yet (it may go anywhere, so it sets no world of its own).
+        String a = here.placed.dimension(), b = there.placed != null ? there.placed.dimension() : untouchedLattice ? END : null;
+        if (b != null && !END.equals(a) && !END.equals(b) && !a.equals(b)) out.add(new Missing(Need.ONE_WORLD, null));
+        else {
+            String need = !END.equals(a) ? a : b;
+            if (need != null && !END.equals(need) && !need.equals(p.tuning)) out.add(new Missing(Need.TUNING, need));
+        }
+        return out;
+    }
+
     /** A pair always works in the End; elsewhere only in the dimension it is tuned to. */
     public static boolean reaches(Pair p, String dimension) {
         return END.equals(dimension) || dimension.equals(p.tuning);
@@ -382,6 +461,10 @@ public final class RiftNetwork {
         h.moves = moves;
         h.everPlaced = everPlaced;
         h.broken = broken;
+    }
+
+    public static void restoreExtra(Pair p, String extra) {
+        p.extra = extra;
     }
 
     public static void restorePair(Pair p, int generation, String tuning, boolean chained, boolean t0, boolean t1, String lattice, boolean taken, boolean keyed) {

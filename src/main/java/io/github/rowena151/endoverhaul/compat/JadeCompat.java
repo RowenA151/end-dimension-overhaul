@@ -42,8 +42,17 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockDataProvider(DriftInfo.INSTANCE, DriftCrystalBlock.class);
         r.registerBlockDataProvider(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
         r.registerEntityDataProvider(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
+        r.registerEntityDataProvider(JadeLines.OnlookerInfo.INSTANCE, io.github.rowena151.endoverhaul.onlooker.Onlooker.class);
         r.registerBlockDataProvider(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
         r.registerBlockDataProvider(JadeLines.HiveInfo.INSTANCE, io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.class);
+        r.registerBlockDataProvider(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
+        r.registerBlockDataProvider(JadeLines.LiftInfo.INSTANCE, io.github.rowena151.endoverhaul.lift.LiftPadBlock.class);
+        r.registerBlockDataProvider(JadeLines.HeartInfo.INSTANCE, io.github.rowena151.endoverhaul.block.DragonHeartBlock.class);
+        r.registerBlockDataProvider(JadeLines.SteepedInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.class);
+        r.registerBlockDataProvider(JadeLines.HoardInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.class);
+        r.registerBlockDataProvider(JadeLines.WyrmEggInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmEggBlock.class);
+        r.registerEntityDataProvider(JadeLines.WyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Wyrm.class);
+        r.registerEntityDataProvider(JadeLines.YoungDragonInfo.INSTANCE, io.github.rowena151.endoverhaul.young.YoungDragon.class);
     }
 
     @Override
@@ -54,15 +63,41 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
         r.registerBlockComponent(BloomInfo.INSTANCE, io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.RIFT_GATE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
+        r.registerBlockComponent(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
         r.registerBlockComponent(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
         r.registerBlockComponent(JadeLines.HiveInfo.INSTANCE, io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.class);
         r.registerBlockComponent(JadeLines.TearInfo.INSTANCE, io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VAULT, io.github.rowena151.endoverhaul.block.GuardedVaultBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.VAULT_OPENS, io.github.rowena151.endoverhaul.block.CrackedVaultBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.VAULT_OPENS, io.github.rowena151.endoverhaul.block.KeyedVaultBlock.class);
         r.registerEntityComponent(JadeLines.FrogInfo.INSTANCE, io.github.rowena151.endoverhaul.pond.TearFrog.class);
         r.registerEntityComponent(JadeLines.CrackedInfo.INSTANCE, net.minecraft.world.entity.monster.Shulker.class);
         r.registerEntityComponent(JadeLines.DrifterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.VoidDrifter.class);
+        r.registerEntityComponent(JadeLines.VaulterInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Vaulter.class);
+        r.registerEntityComponent(JadeLines.ElderWyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.elder.ElderWyrm.class);
+        r.registerEntityComponent(JadeLines.PuffwispInfo.INSTANCE, io.github.rowena151.endoverhaul.puffwisp.Puffwisp.class);
+        r.registerEntityComponent(JadeLines.OnlookerInfo.INSTANCE, io.github.rowena151.endoverhaul.onlooker.Onlooker.class);
+        r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.Scutter.class);
+        r.registerEntityComponent(JadeLines.KeeperCompanionInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Shellward.class);
+        r.registerEntityComponent(JadeLines.KeeperCompanionInfo.INSTANCE, io.github.rowena151.endoverhaul.crawler.ChainboundCrawler.class);
+        r.registerEntityComponent(JadeLines.KeeperCompanionInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class);
+        r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.ChorusMoth.class);
+        r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.Shardmole.class);
         r.registerEntityComponent(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
+        r.registerBlockComponent(JadeLines.LiftInfo.INSTANCE, io.github.rowena151.endoverhaul.lift.LiftPadBlock.class);
+        r.registerBlockComponent(JadeLines.CageInfo.INSTANCE, io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.class);
+        r.registerEntityComponent(JadeLines.WyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Wyrm.class);
+        r.registerBlockComponent(JadeLines.AltarInfo.INSTANCE, io.github.rowena151.endoverhaul.block.VoidAltarBlock.class);
+        r.registerBlockComponent(JadeLines.HeartInfo.INSTANCE, io.github.rowena151.endoverhaul.block.DragonHeartBlock.class);
+        r.registerBlockComponent(JadeLines.SteepedInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.class);
+        r.registerBlockComponent(JadeLines.HoardInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.class);
+        r.registerEntityComponent(JadeLines.HollowInfo.INSTANCE, io.github.rowena151.endoverhaul.hollow.Hollow.class);
+        r.registerEntityComponent(JadeLines.PeeledInfo.INSTANCE, io.github.rowena151.endoverhaul.peeled.Peeled.class);
+        r.registerEntityComponent(JadeLines.WyrmShadowInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmShadow.class);
+        r.registerEntityComponent(JadeLines.AberrantInfo.INSTANCE, io.github.rowena151.endoverhaul.aberrant.Aberrant.class);
+        r.registerBlockComponent(JadeLines.WyrmEggInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmEggBlock.class);
+        r.registerEntityComponent(JadeLines.YoungDragonInfo.INSTANCE, io.github.rowena151.endoverhaul.young.YoungDragon.class);
     }
 
     enum BrewerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
@@ -72,7 +107,7 @@ public class JadeCompat implements IWailaPlugin {
         public void appendServerData(CompoundTag data, EntityAccessor a) {
             if (!(a.getEntity() instanceof EndBrewer b)) return;
             data.putBoolean("Feral", b.feral());
-            data.putInt("Breath", EndOverhaulConfig.ingestorBreath());
+            data.putInt("Breath", EndOverhaulConfig.ingestorGel());
             data.putInt("Cap", EndOverhaulConfig.ingestorStock());
             data.putBoolean("Budding", b.budding());
             int total = Math.max(1, EndOverhaulConfig.brewerBrewTicks()); // the server's config: clients don't get STARTUP values
@@ -159,18 +194,30 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
             data.putBoolean("Field", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.holdsField(sl, a.getPosition(), a.getBlockState()));
+            // A placed crystal: what it runs on (a Heart, or its stored XP).
+            if (!a.getBlockState().getValue(DriftCrystalBlock.NATURAL) && a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity be) {
+                data.putBoolean("Heart", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.heartPowered(sl, a.getPosition()));
+                data.putBoolean("EndCrystal", be.endCrystalPowered());
+                data.putInt("Xp", be.storedXp());
+            }
         }
 
         @Override
         public boolean shouldRequestData(BlockAccessor a) {
-            return true; // a placed crystal holds a field when a Heart powers it
+            return true; // a placed crystal holds a field when a Heart powers it or it has XP
         }
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
-            if (!a.getServerData().contains("Field")) return;
-            boolean field = a.getServerData().getBoolean("Field");
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Field")) return;
+            boolean field = d.getBoolean("Field");
             t.add(Component.translatable(field ? "jade.endoverhaul.drift.field" : "jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
+            if (!d.contains("Xp")) return;
+            if (d.getBoolean("Heart")) t.add(Component.translatable("jade.endoverhaul.drift.heart").withStyle(ChatFormatting.GRAY));
+            else if (d.getBoolean("EndCrystal")) t.add(Component.translatable("jade.endoverhaul.drift.end_crystal").withStyle(ChatFormatting.GRAY));
+            else if (d.getInt("Xp") > 0) t.add(Component.translatable("jade.endoverhaul.drift.xp", d.getInt("Xp")).withStyle(ChatFormatting.GRAY));
+            else t.add(Component.translatable("jade.endoverhaul.drift.unfed").withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -179,13 +226,19 @@ public class JadeCompat implements IWailaPlugin {
         }
     }
 
-    /** A Shelf Crystal Bud: growing inside a natural Drift field, stopped outside one, or fully grown. */
+    /**
+     * A Shelf Crystal Bud: a line only when it is growing (inside a Drift field; a placed one says whether it can pay) or fully grown. Most buds on the
+     * Shelf stand outside any field, so a "not growing" line showed on nearly every one; the item tooltip says where they grow.
+     */
     enum BudInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
-            data.putBoolean("Field", a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && DriftFields.inNaturalField(sl, a.getPosition()));
+            if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            boolean natural = DriftFields.inNaturalField(sl, a.getPosition());
+            data.putBoolean("Field", natural || DriftFields.budGrows(sl, a.getPosition()));
+            data.putBoolean("Home", !natural && DriftFields.inPlacedField(sl, a.getPosition()));
         }
 
         @Override
@@ -195,9 +248,10 @@ public class JadeCompat implements IWailaPlugin {
                 t.add(Component.translatable("jade.endoverhaul.bud.grown").withStyle(ChatFormatting.GRAY));
                 return;
             }
-            if (!a.getServerData().contains("Field")) return;
-            t.add(Component.translatable(a.getServerData().getBoolean("Field") ? "jade.endoverhaul.bud.growing" : "jade.endoverhaul.bud.stopped")
-                    .withStyle(ChatFormatting.GRAY));
+            CompoundTag d = a.getServerData();
+            // In a placed field: growing slowly while its crystal can pay, or waiting for XP.
+            if (d.getBoolean("Home")) t.add(Component.translatable(d.getBoolean("Field") ? "jade.endoverhaul.bud.growing_home" : "jade.endoverhaul.bud.unpaid").withStyle(ChatFormatting.GRAY));
+            else if (d.getBoolean("Field")) t.add(Component.translatable("jade.endoverhaul.bud.growing").withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -218,6 +272,8 @@ public class JadeCompat implements IWailaPlugin {
                     : !s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN) ? "shut"
                     : s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.POWER) > 0 ? "open" : "heart";
             t.add(Component.translatable("jade.endoverhaul.breathbloom." + key).withStyle(ChatFormatting.GRAY));
+            int held = s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.STORED);
+            if (held > 0) t.add(Component.translatable("jade.endoverhaul.breathbloom.stored", held * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomXpAmount()).withStyle(ChatFormatting.GREEN));
         }
 
         @Override

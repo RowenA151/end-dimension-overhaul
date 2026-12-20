@@ -50,16 +50,6 @@ public final class EndCities {
     }
 
     /**
-     * Whether an End City starting in the chunk centred on (x, z) would stand within {@code cities.gateClearance} End
-     * blocks of a Lattice Gate. Such a city doesn't start, so no tower walls in or buries a gate. Pure lattice maths.
-     */
-    public static boolean nearGate(long seed, int x, int z) {
-        Integer forced = GATE_CLEARANCE_OVERRIDE.get();
-        int r = forced != null ? forced : EndOverhaulConfig.cityGateClearance();
-        return r > 0 && !EndLattice.gates(seed).near(x, z, r).isEmpty();
-    }
-
-    /**
      * Whether an End City may start at End (x, z): never inside {@code cities.innerLimit} of its domain's radius (so
      * never on an Eyrie or among its satellites; cities ring a domain's outer edge or stand in the Wastes beyond), and
      * never within {@code cities.satelliteClearance} End blocks of a satellite island's edge.
@@ -75,9 +65,6 @@ public final class EndCities {
             if (Math.hypot(s.x() - lx, s.z() - lz) < clear) return false;
         return true;
     }
-
-    /** For tests: a clearance for this thread only, leaving world-gen threads on the config value. */
-    public static final ThreadLocal<Integer> GATE_CLEARANCE_OVERRIDE = new ThreadLocal<>();
 
     private static final String TAG = "endoverhaul_city";
 
@@ -124,6 +111,22 @@ public final class EndCities {
         return CityState.choose(true, cleared, since, EndOverhaulConfig.cityDecayDays() * 24000L);
     }
 
+    /** {@link #domainKey}'s answer for a city out in the Wastes, which no dragon's death decays. */
+    public static final long NO_DOMAIN = Long.MIN_VALUE;
+
+    /**
+     * The registry key of the domain whose dragon's death decays a city at End (x, z), as {@link #stateAt} decides it
+     * (the nearest cluster, within its radius times {@code cities.domainEdge}); {@link #NO_DOMAIN} in the Wastes.
+     * Pure lattice maths.
+     */
+    public static long domainKey(long seed, double x, double z) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        double lx = x / e, lz = z / e;
+        Cluster c = l.nearestCluster(lx, lz);
+        return c.distance(lx, lz) <= c.domainRadius() * EndOverhaulConfig.cityDomainEdge() ? c.cell().key() : NO_DOMAIN;
+    }
+
     public static CityState stateAt(WorldGenLevel level, BlockPos pos) {
         return stateAt(level.getSeed(), pos.getX(), pos.getZ(), level.getLevelData().getGameTime());
     }
@@ -145,16 +148,30 @@ public final class EndCities {
         return s;
     }
 
-    /** The settings a decaying piece is placed with: the vanilla ones plus crumbling, harder on ships. */
-    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed) {
+    /** The city base (the start's lowest block) of the city whose piece this thread is placing. */
+    public static final ThreadLocal<Integer> BASE_Y = new ThreadLocal<>();
+
+    /**
+     * The settings a decaying piece is placed with: the vanilla ones plus age (docs/10; {@link CityRuin}): crumbling
+     * and breaches, towers broken off in the ruined quarters, sagging, heaps and overgrowth. A ship is wreck: harder
+     * worn, never collapsed with the towers (it flies apart from them), never grown over.
+     */
+    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY) {
+        return decaying(vanilla, template, seed, baseY, CityPiece.NO_CUT);
+    }
+
+    /** As {@link #decaying(StructurePlaceSettings, String, long, int)}, for a piece of a tower whose top leans or fell from {@code leanCut} up. */
+    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY, int leanCut) {
         boolean ship = "ship".equals(template);
         StructurePlaceSettings s = vanilla.copy();
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
+        var ruin = new CityDecayProcessor.Ruin(baseY, ship ? 0f : (float) EndOverhaulConfig.cityCollapse(), (float) EndOverhaulConfig.citySag(),
+                (float) EndOverhaulConfig.cityDebris(), ship ? 0f : (float) EndOverhaulConfig.cityOvergrowth(), "base_floor".equals(template), leanCut);
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
                 (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
                 (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble(),
                 "base_floor".equals(template) ? (float) EndOverhaulConfig.cityTearPools() : 0f, false,
-                ship ? 0f : (float) EndOverhaulConfig.cityFirstGrowth())); // a crashed ship is wreck, not a place the First build
+                ship ? 0f : (float) EndOverhaulConfig.cityFirstGrowth(), ruin)); // a crashed ship is wreck, not a place the First build
         return s;
     }
 
@@ -198,6 +215,8 @@ public final class EndCities {
             var vault = top ? io.github.rowena151.endoverhaul.registry.ModEnchanting.TOP_VAULT.get() : io.github.rowena151.endoverhaul.registry.ModEnchanting.GUARDED_VAULT.get();
             level.setBlock(chest, vault.defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);
+            // The top vault's keeper: a First the city set rigid (docs/19).
+            if (top && EndOverhaulConfig.custodianEnabled()) io.github.rowena151.endoverhaul.custodian.Custodian.placeAtVault(level, chest, facing, box);
         } else {
             level.setBlock(chest, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing), 2);
@@ -271,6 +290,29 @@ public final class EndCities {
             b.setFeral(broken);
             b.setPersistenceRequired();
             level.addFreshEntity(b);
+        }
+    }
+
+    /**
+     * Sometimes a spent Void Altar beside a city room's vault (an End City room as a point of interest for Overcharge):
+     * on the first open floor spot next to it, never in front of it, rolled from the seed. A Domain City's charges at
+     * full strength.
+     */
+    public static void roomAltar(ServerLevelAccessor level, BlockPos vault, net.minecraft.world.level.levelgen.structure.BoundingBox box, CityState state) {
+        if (state == null || !box.isInside(vault)) return;
+        long seed = level instanceof WorldGenLevel w ? w.getSeed() : level.getLevel().getSeed();
+        if (CityState.roll(seed, vault.getX(), vault.getY(), vault.getZ(), 5) >= EndOverhaulConfig.cityOverchargeAltarChance()) return;
+        var v = level.getBlockState(vault);
+        if (!v.hasProperty(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING)) return; // no vault went in
+        Direction front = v.getValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (d == front) continue;
+            BlockPos at = vault.relative(d);
+            if (!box.isInside(at)) continue;
+            if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) continue;
+            if (!level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) continue;
+            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at, state == CityState.DOMAIN);
+            return;
         }
     }
 

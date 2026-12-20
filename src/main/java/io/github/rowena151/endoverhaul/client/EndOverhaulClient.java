@@ -49,6 +49,10 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get(), ThresholdKeeperRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWeather.DRAGON_LIGHTNING.get(), DragonLightningRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE_BE.get(), RiftGateRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD_BE.get(), LiftBeamRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_BE.get(), ChainPostRenderer::new);
     }
 
     @SubscribeEvent
@@ -57,19 +61,30 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get(), VoidDrifterRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModLith.LITH.get(), LithRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), BreathGrazerRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), PuffwispRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get(), OnlookerRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModYoungDragons.YOUNG_DRAGON.get(), YoungDragonRenderer::new); // docs/20
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), PreyRenderer::scutter);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get(), PreyRenderer::moth);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SHARDMOLE.get(), PreyRenderer::shardmole);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get(), WyrmRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModVaulters.VAULTER.get(), VaulterRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(), ElderWyrmRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get(), WyrmShadowRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get(), EndBrewerRenderer::brewer);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBrewer.INGESTOR.get(), EndBrewerRenderer::ingestor);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), VoidMoteRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModHollow.HOLLOW.get(), HollowRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), PeeledRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), CustodianRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_FROG.get(), TearFrogRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_CUBE.get(), TearCubeRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), ChorusCrawlerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), SeamCrawlerRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), SeamCrawlerRenderer::chainbound);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), ShellwardRenderer::new);
     }
 
     @SubscribeEvent
@@ -92,6 +107,9 @@ public final class EndOverhaulClient {
         if (shulker instanceof net.minecraft.client.renderer.entity.ShulkerRenderer sr) sr.addLayer(new CrackedShellLayer(sr));
         var stand = e.getRenderer(net.minecraft.world.entity.EntityType.ARMOR_STAND);
         if (stand instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer lr) lr.addLayer(new DragonwingLayer(lr, e.getEntityModels()));
+        // With Entity Texture Features: its emissive layers on our GeckoLib mobs (it draws them on vanilla models only).
+        if (net.neoforged.fml.ModList.get().isLoaded(io.github.rowena151.endoverhaul.compat.EtfPack.MODID))
+            io.github.rowena151.endoverhaul.compat.EtfGlowLayer.addTo(e);
     }
 
     @SubscribeEvent
@@ -121,6 +139,14 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void dimensionEffects(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) {
         LatticeClient.effects(e);
+        // The End keeps vanilla's sky; only the weather's light in the dark is added (T14).
+        e.register(net.minecraft.world.level.dimension.BuiltinDimensionTypes.END_EFFECTS, new WeatherClient.EndEffects());
+    }
+
+    @SubscribeEvent
+    static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
     }
 
     @SubscribeEvent
@@ -129,18 +155,26 @@ public final class EndOverhaulClient {
         LatticeClient.register();
         GroveFog.register();
         StormFog.register();
+        WeatherClient.register();
+        WeatherSounds.register();
         GroveAmbience.register();
+        PatchBiomeAmbience.register();
+        FenAmbience.register(); // docs/20: the Breath Fen's air
         EndMusic.register();
         SkyRenderer.register();
+        FirstSightClient.register();
+        // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
+        // and the dome wall must draw over them.
+        PackPass.register();
+        VoidSurface.register();
         BreathSky.register();
         DomeEdge.register();
-        VoidSurface.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
-            ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE_PORTAL.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_VOID_TEARS.get(), RenderType.translucent());
+            EndInstrumentsClient.register();
             // The Draconic Compass turns like a lodestone compass towards the target the server keeps on it.
             net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModItems.DRACONIC_COMPASS.get(),
                     ResourceLocation.withDefaultNamespace("angle"), new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> {

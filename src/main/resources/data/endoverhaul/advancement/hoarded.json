@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:hoard_crystal"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.hoarded.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.hoarded.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "hoarded": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "hoard_made"
+      }
+    }
+  }
+}

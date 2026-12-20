@@ -1,0 +1,36 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:chiseled_stone_bricks"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.stones_that_waited.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.stones_that_waited.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "stones_that_waited": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "endoverhaul:arrival_room"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.domain;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModDomain;
 import io.github.rowena151.endoverhaul.worldgen.ChainPostFeature;
@@ -15,7 +16,6 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -42,10 +42,10 @@ public final class PostReplant {
 
     /** One replant near {@code near}: a random one of the loaded chunks around it that has lost its post. */
     public static BlockPos tick(ServerLevel end, BlockPos near) {
-        Cluster c = Domains.activeAt(end, near.getX(), near.getZ());
+        var c = Domains.activeAt(end, near.getX(), near.getZ());
         if (c == null) return null;
         // the dragon's own replanting stands in for the timer while it keeps at it
-        var dragon = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, c.cell());
+        var dragon = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, c.key());
         if (dragon != null && dragon.replantedWithin(EndOverhaulConfig.postReplantInterval())) return null;
         int r = EndOverhaulConfig.postReplantChunks();
         java.util.List<ChunkPos> missing = new java.util.ArrayList<>();
@@ -85,10 +85,15 @@ public final class PostReplant {
 
     /** A loaded chunk of domain {@code c} that should hold a post and has none. */
     public static boolean lostPost(ServerLevel end, Cluster c, int cx, int cz) {
+        return lostPost(end, c.main(), cx, cz);
+    }
+
+    /** A loaded chunk of domain {@code d} (main or wild) that should hold a post and has none. */
+    public static boolean lostPost(ServerLevel end, io.github.rowena151.endoverhaul.lattice.Domain d, int cx, int cz) {
         if (!end.hasChunk(cx, cz)) return false;
         ClusterLattice l = EndLattice.get(end.getServer());
         int e = l.settings().endScale();
-        if (!l.nearestCluster((cx * 16 + 8.0) / e, (cz * 16 + 8.0) / e).cell().equals(c.cell())) return false;
+        if (!l.domainAt((cx * 16 + 8.0) / e, (cz * 16 + 8.0) / e).map(d::equals).orElse(false)) return false;
         if (!ChainPostFeature.holdsPost(end.getSeed(), l, cx, cz)) return false;
         return end.getPoiManager().getInChunk(h -> h.is(ModDomain.CHAIN_POST_POI), new ChunkPos(cx, cz), PoiManager.Occupancy.ANY).findAny().isEmpty();
     }
@@ -120,7 +125,7 @@ public final class PostReplant {
                 BlockPos q = ground.offset(dx, 0, dz);
                 if (!end.hasChunk(q.getX() >> 4, q.getZ() >> 4)) return false; // never load a neighbour to look
                 var s = end.getBlockState(q);
-                if (dx == 0 && dz == 0 ? !s.is(Blocks.END_STONE) : !(s.is(Blocks.END_STONE) || s.isAir())) return false;
+                if (dx == 0 && dz == 0 ? !ModGround.postGround(s) : !(ModGround.postGround(s) || s.isAir())) return false;
             }
         return true;
     }

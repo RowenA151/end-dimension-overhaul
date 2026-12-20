@@ -1,8 +1,8 @@
 {
   "type": "endoverhaul:tear_spire",
   "config": {
-    "rise_min": 5,
-    "rise_max": 20,
+    "rise_min": 2,
+    "rise_max": 8,
     "base_min": 2.6,
     "base_max": 4.4,
     "lean": 0.12,

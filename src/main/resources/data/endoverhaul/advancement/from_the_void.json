@@ -1,0 +1,60 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.from_the_void.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.from_the_void.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "voidstep": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "endoverhaul:voidstep"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "voidbane": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "endoverhaul:voidbane"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "voidstep",
+      "voidbane"
+    ]
+  ]
+}

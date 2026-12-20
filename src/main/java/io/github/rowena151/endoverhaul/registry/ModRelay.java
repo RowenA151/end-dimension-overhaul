@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.registry;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EnderRelayBlock;
 import io.github.rowena151.endoverhaul.relay.EnderRelays;
-import io.github.rowena151.endoverhaul.relay.VillageRelays;
 import io.github.rowena151.endoverhaul.structure.EnderRelayPiece;
 import io.github.rowena151.endoverhaul.structure.EnderRelayStructure;
 import net.minecraft.core.registries.Registries;
@@ -21,7 +20,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The Ender Relay (docs/10): block, its End shrine, and its place in villages. */
+/** The Ender Relay (docs/10): block and its End shrine. */
 public final class ModRelay {
     private ModRelay() {}
 
@@ -37,11 +36,28 @@ public final class ModRelay {
             ATTACHMENTS.register("relay_store", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> new io.github.rowena151.endoverhaul.relay.RelayStore())
                     .serialize(io.github.rowena151.endoverhaul.relay.RelayStore.CODEC).copyOnDeath().build());
 
-    /** Generated, never crafted: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
+    /** A found (generated) Relay: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
     public static final DeferredBlock<EnderRelayBlock> ENDER_RELAY = BLOCKS.register("ender_relay",
             () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
                     .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(ENDER_RELAY);
+    /**
+     * A player-made Relay: the same drop point (it joins whatever pool its spot uses), but a separate block so it can
+     * have a hardness and drop itself while generated Relays keep strength -1. Drills, quarries and explosions read
+     * the block's destroy speed, so one shared block could never be both mineable and safe from them.
+     */
+    public static final DeferredBlock<EnderRelayBlock> CRAFTED_ENDER_RELAY = BLOCKS.register("crafted_ender_relay",
+            () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
+                    .requiresCorrectToolForDrops().strength(22.5F, 600.0F).sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
+    public static final DeferredItem<BlockItem> CRAFTED_ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(CRAFTED_ENDER_RELAY);
+    /** Relays as points of interest, so a First coming to the Overworld finds one near a player without a block search (docs/07). */
+    public static final DeferredRegister<net.minecraft.world.entity.ai.village.poi.PoiType> POI_TYPES =
+            DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType> RELAY_POI =
+            net.minecraft.resources.ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.id("ender_relay"));
+    public static final DeferredHolder<net.minecraft.world.entity.ai.village.poi.PoiType, net.minecraft.world.entity.ai.village.poi.PoiType> RELAY_POI_TYPE =
+            POI_TYPES.register("ender_relay", () -> new net.minecraft.world.entity.ai.village.poi.PoiType(com.google.common.collect.ImmutableSet.<net.minecraft.world.level.block.state.BlockState>builder()
+                    .addAll(ENDER_RELAY.get().getStateDefinition().getPossibleStates()).addAll(CRAFTED_ENDER_RELAY.get().getStateDefinition().getPossibleStates()).build(), 0, 1));
 
     /** A carried Relay on the personal pool (docs/10); crafted like a bundle (rabbit hide and string; the vanilla Bundle is feature-flagged in 1.21.1) around an Echo Shard and a First fragment. */
     public static final DeferredItem<io.github.rowena151.endoverhaul.relay.EnderBundleItem> ENDER_BUNDLE = ITEMS.register("ender_bundle",
@@ -59,11 +75,8 @@ public final class ModRelay {
         TYPES.register(bus);
         PIECES.register(bus);
         ATTACHMENTS.register(bus);
+        POI_TYPES.register(bus);
         EnderRelays.register();
         io.github.rowena151.endoverhaul.relay.RelayView.register(bus);
-        bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ENDER_BUNDLE.get());
-        });
-        VillageRelays.register();
     }
 }

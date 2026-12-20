@@ -1,0 +1,12 @@
+{
+  "placement": {
+    "type": "endoverhaul:eyrie_pillar",
+    "salt": 2210
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:eyrie_pillar",
+      "weight": 1
+    }
+  ]
+}

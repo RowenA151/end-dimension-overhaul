@@ -51,20 +51,25 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         return switch (zone) {
             case GROVE -> 0;
             case MARGIN -> EndOverhaulConfig.roughMargin();
-            case WASTES, SHELF -> EndOverhaulConfig.roughWastes();
+            case WASTES, SHELF, RIBBON, OBSIDIAN -> EndOverhaulConfig.roughWastes();
+            case MUSHROOM -> EndOverhaulConfig.roughMargin(); // gentler ground under the stalks
+            case INVERTED -> EndOverhaulConfig.roughMargin(); // calm tops: the drama hangs underneath
+            case FEN -> 0; // calm ground round the fen's hollows (docs/20)
             case DEEP -> EndOverhaulConfig.roughDeep();
         };
     }
 
+    /** The zone roughness goes by: a dragon's domain stays as smooth as its Grove, whatever its biome. */
     private static EndZones.Zone zone(ClusterLattice l, double x, double z) {
-        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(), EndOverhaulConfig.shelfStart());
+        if (EndBiomes.inDomain(l, x, z)) return EndZones.Zone.GROVE;
+        return EndBiomes.zone(l, x, z);
     }
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
-        if (!EndOverhaulConfig.roughTerrain() || !EndLattice.hasActive()) return false;
+        ClusterLattice lattice = EndLattice.activeOrNull();
+        if (!EndOverhaulConfig.roughTerrain() || lattice == null) return false;
         WorldGenLevel level = ctx.level();
-        ClusterLattice lattice = EndLattice.active();
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         int x0 = cx << 4, z0 = cz << 4;
         EndZones.Zone zone = zone(lattice, x0 + 8, z0 + 8);
@@ -79,9 +84,12 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
             }
         long seed = lattice.seed();
         int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight() - 1;
-        boolean sheared = shear(level, lattice, seed, x0, z0, minY, maxY);
+        // V1-J: a lifted island's cliffs are already the rough ground; shears and steps would only shred them
+        boolean lifted = TallTerrainDensity.liftedIn(lattice, cx, cz);
+        // 1.0.0: nor under the Inverted Shelf's hanging range, which a shear would lift whole (spires, shelves and all)
+        boolean sheared = !lifted && !TallTerrainDensity.hangingIn(lattice, cx, cz) && shear(level, lattice, seed, x0, z0, minY, maxY);
         if (sheared) STATS.incrementAndGet(0);
-        boolean stepped = terrace(level, seed, x0, z0, rough, minY);
+        boolean stepped = !lifted && terrace(level, seed, x0, z0, rough, minY);
         if (stepped) STATS.incrementAndGet(1);
         boolean changed = sheared | stepped;
         // Per-chunk features roll from the seed and the chunk, not the decorator's random: same world, same spires.
@@ -138,6 +146,27 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     // ---- shears ----
+
+    /**
+     * The most a shear may lift column (x, z): the largest {@link RoughShapes.Shear#shift} of the shears seeded in the
+     * 3x3 cells round the column's chunk (the ones {@link #shear} looks at) that pass their zone's chance. Pure lattice
+     * maths, for checks (a bound: the chunk may still skip its shears, near a structure or on a lifted island).
+     */
+    public static int shearRiseBound(ClusterLattice lattice, int x, int z) {
+        if (!EndOverhaulConfig.roughTerrain()) return 0;
+        int cell = EndOverhaulConfig.roughShearCell();
+        double radius = EndOverhaulConfig.roughShearRadius();
+        long seed = lattice.seed();
+        int ci = Math.floorDiv((x >> 4 << 4) + 8, cell), cj = Math.floorDiv((z >> 4 << 4) + 8, cell);
+        int rise = 0;
+        for (int i = ci - 1; i <= ci + 1; i++)
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax());
+                if (RoughShapes.shearRoll(seed, i, j) >= EndOverhaulConfig.roughShearChance() * roughness(zone(lattice, s.cx(), s.cz()))) continue;
+                rise = Math.max(rise, s.shift(x, z));
+            }
+        return rise;
+    }
 
     private static boolean shear(WorldGenLevel level, ClusterLattice lattice, long seed, int x0, int z0, int minY, int maxY) {
         int cell = EndOverhaulConfig.roughShearCell();

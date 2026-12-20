@@ -19,6 +19,9 @@ public final class ModLoot {
             FUNCTIONS.register("void_enchantment", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.VoidEnchantmentFunction.CODEC));
     public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.BindKeyFunction>> BIND_KEY =
             FUNCTIONS.register("bind_key", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.BindKeyFunction.CODEC));
+    /** The Threshold builders' survey books (structure audit ticket D). */
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.ThresholdLoreFunction>> THRESHOLD_LORE =
+            FUNCTIONS.register("threshold_lore", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.ThresholdLoreFunction.CODEC));
 
     public static final DeferredRegister<net.minecraft.world.level.storage.loot.predicates.LootItemConditionType> CONDITIONS =
             DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, EndOverhaul.MODID);
@@ -26,6 +29,13 @@ public final class ModLoot {
             net.minecraft.world.level.storage.loot.predicates.LootItemConditionType> FIRST_VAULT_OPENER = CONDITIONS.register("first_vault_opener",
                     () -> new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(
                             io.github.rowena151.endoverhaul.loot.FirstVaultOpenerCondition.CODEC));
+
+    public static final DeferredHolder<net.minecraft.world.level.storage.loot.predicates.LootItemConditionType,
+            net.minecraft.world.level.storage.loot.predicates.LootItemConditionType> KEEPER_FIGHTER = CONDITIONS.register("keeper_fighter",
+                    () -> new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(
+                            io.github.rowena151.endoverhaul.loot.KeeperFighterCondition.CODEC));
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.KeeperSurveyFunction>> KEEPER_SURVEY =
+            FUNCTIONS.register("keeper_survey", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.KeeperSurveyFunction.CODEC));
 
     public static void register(IEventBus bus) {
         FUNCTIONS.register(bus);

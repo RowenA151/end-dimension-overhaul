@@ -28,7 +28,7 @@ sourceSets.main.resources {
 
 repositories {
     // GeckoLib (animated models for the Keeper and the creatures).
-    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } } // JEI
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } } // JEI (and its config library)
     maven { url = 'https://maven.shedaniel.me/'; content { includeGroupByRegex 'me\\.shedaniel.*' } } // REI and Cloth
     maven { url = 'https://maven.architectury.dev/'; content { includeGroup 'dev.architectury' } } // REI's Architectury
     maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'dev.emi' } } // EMI
@@ -101,6 +101,8 @@ neoForge {
             client()
             systemProperty 'endoverhaul.clientTour', 'true'
             programArguments.addAll '--quickPlaySingleplayer', 'tour', '--width', '1280', '--height', '720'
+            // The tour box is shared: a capped heap (-PtourHeap=3g for a heavy shader pack under -PwithIris).
+            jvmArgument "-Xmx${project.findProperty('tourHeap') ?: '2200m'}"
             gameDirectory = project.file('run-tour')
         }
 
@@ -150,6 +152,21 @@ neoForge {
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    // -PwithIris (below): Sodium on the client runs' extra classpath only. Sodium ships as a launcher plugin that
+    // finds its own inner mod jar from there; as a plain classpath mod FML picks its outer jar and its classes go missing.
+    sodiumClientRuntime { canBeConsumed = false; canBeResolved = false }
+}
+neoForge.runs.matching { it.name in ['client', 'tourClient'] }.configureEach {
+    it.additionalRuntimeClasspathConfiguration.extendsFrom configurations.sodiumClientRuntime
+}
+// -PwithIris (below) is for the client runs only. Iris is a client mod and must sit on the shared runtime classpath
+// for FML to find it (a run's extra classpath only holds libraries), so any other task asked for in the same
+// invocation (build, test, game tests, smoke, server) is refused.
+if (project.hasProperty('withIris')) {
+    def clientRuns = ['runClient', 'runTourClient']
+    def others = gradle.startParameter.taskNames.collect { it.substring(it.lastIndexOf(':') + 1) }.findAll { !(it in clientRuns) }
+    if (!others.isEmpty())
+        throw new GradleException("-PwithIris is for runClient/runTourClient only, not for ${others}: run those without it.")
 }
 
 dependencies {
@@ -178,7 +195,7 @@ dependencies {
         // Caelus shares its version number with its Forge build, so its NeoForge file is named by Modrinth version id.
         localRuntime "maven.modrinth:caelus:KsfI4QsR"
     }
-    // -PwithFD: Farmer's Delight in the dev runs, to check the cutting-board recipes load.
+    // -PwithFD: Farmer's Delight in the dev runs, to check the cutting-board and Cooking Pot recipes load and the dishes' effects.
     if (project.hasProperty('withFD')) localRuntime "maven.modrinth:farmers-delight:1.21.1-1.3.4"
     // -PwithCreate: Create in the dev runs, to check its processing recipes load.
     if (project.hasProperty('withCreate')) localRuntime "maven.modrinth:create:6.0.10+mc1.21.1"
@@ -186,6 +203,52 @@ dependencies {
     if (project.hasProperty('withQuark')) {
         localRuntime "maven.modrinth:quark:4.1-490"
         localRuntime "maven.modrinth:zeta:1.1-41"
+    }
+    // -PwithDnt: Dungeons and Taverns (a datapack in a mod jar, mod id mr_dungeons_andtaverns) in the dev runs, to check
+    // its End structures stay out of our End. Pinned by Modrinth version id (v4.4.4+mod for NeoForge 1.21.1).
+    if (project.hasProperty('withDnt')) localRuntime "maven.modrinth:dungeons-and-taverns:BYUUUeZA"
+    // -PwithMetalBundles: Metal Bundles (with its Puzzles Lib; Item Interactions is jar-in-jar) in the dev runs, to check
+    // the Ender Bundle's bundle recipe and that its click handling leaves the Ender Bundle alone. Data only: no API use.
+    if (project.hasProperty('withMetalBundles')) {
+        localRuntime "maven.modrinth:metal-bundles:mgj2i08c"   // v21.1.1-1.21.1-NeoForge
+        localRuntime "maven.modrinth:puzzles-lib:kmN5PWk9"     // v21.1.66, NeoForge 1.21.1
+    }
+    // -PwithSpelunkery: Spelunkery (and its Moonlight Lib) in the dev runs, to check its tags, grindstone tables and
+    // recipes against the End's stones. Both are pinned by Modrinth version id (their Fabric files share version numbers).
+    if (project.hasProperty('withSpelunkery')) {
+        localRuntime "maven.modrinth:spelunkery:A9ac6DN7"
+        localRuntime "maven.modrinth:moonlight:RPo9xKin"
+    }
+    // Field Guide (optional): written entries for every End creature, its biomes, drops and variants; all data but one
+    // game-test probe (compat/fieldguide). -PwithFieldGuide puts it in the dev runs with what it needs on Modrinth
+    // (Item Descriptions, Immersive Overlays, whose Asphodel API needs YACL).
+    compileOnly "maven.modrinth:field-guide:1.27.3+1.21.1-neoforge"
+    if (project.hasProperty('withFieldGuide')) {
+        localRuntime "maven.modrinth:field-guide:1.27.3+1.21.1-neoforge"
+        localRuntime "maven.modrinth:item-descriptions:2.8.0+1.21.1-neoforge"
+        localRuntime "maven.modrinth:immersive-overlays:1.8.9+1.21.1-neoforge"
+        localRuntime "maven.modrinth:asphodel-api:1.4.4+1.21.1-neoforge"
+        localRuntime "maven.modrinth:yacl:3.8.2+1.21.1-neoforge"
+    }
+    // -PwithC2me: C2ME (Concurrent Chunk Management Engine, NeoForge port, mod id c2me) in the dev runs, to check our
+    // world gen under its parallel chunk system (runSmokeTest -PwithC2me). No API use. Pinned by Modrinth version id
+    // (0.4.0-alpha.0.124+1.21.1); its config lands in run*/config/c2me.toml on the first run.
+    if (project.hasProperty('withC2me')) localRuntime "maven.modrinth:c2me-neoforge:VACgDPOc"
+    // Entity Texture Features (optional, client): the bundled mob-variant pack (resourcepacks/etf_variants) and one
+    // bridge (compat/EtfGlowLayer) that draws ETF's emissive _e layers on our GeckoLib mobs, which ETF only does for
+    // vanilla models. -PwithEtf puts it in the dev runs (runClient/runTourClient to see the variants). Pinned by
+    // Modrinth version id (7.2.10 for NeoForge 1.21-1.21.1).
+    compileOnly "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    if (project.hasProperty('withEtf')) localRuntime "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    // -PwithIris: Iris (shader packs) and the Sodium it needs in the CLIENT runs only (runClient, runTourClient, enforced
+    // above), to check First-sight's grade and the storm deck's cached mesh fall back when a shader pack draws the world.
+    // Never in the game-test or smoke runs (both are client-only mods). No API use: DeckMesh.shaderPackInUse looks Iris up by
+    // reflection. Pinned by Modrinth version id: Iris 1.8.14-beta.1+1.21.1-neoforge (KduFYu4t) and the Sodium it
+    // declares, mc1.21.1-0.8.13-neoforge (uMOpc5uV). A shader pack goes in run*/shaderpacks/, chosen in
+    // run*/config/iris.properties (shaderPack=..., enableShaders=true).
+    if (project.hasProperty('withIris')) {
+        localRuntime "maven.modrinth:iris:KduFYu4t"
+        sodiumClientRuntime "maven.modrinth:sodium:uMOpc5uV"
     }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
@@ -277,6 +340,8 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 // The smoke-test server starts from a fresh world with a fixed seed and an accepted EULA.
 def smokeDir = file('run-smoke')
 def smokeSeed = providers.gradleProperty('smokeSeed').getOrElse('20261214')
+// -PsmokePort=N lets several smoke servers run side by side.
+def smokePort = providers.gradleProperty('smokePort').getOrElse('25565')
 tasks.matching { it.name == 'runSmokeTest' }.configureEach {
     doFirst {
         new File(smokeDir, 'world').deleteDir()
@@ -284,7 +349,7 @@ tasks.matching { it.name == 'runSmokeTest' }.configureEach {
         new File(smokeDir, 'config').listFiles({ f -> f.name.startsWith('endoverhaul-') } as FileFilter)?.each { it.delete() }
         smokeDir.mkdirs()
         new File(smokeDir, 'eula.txt').text = 'eula=true\n'
-        new File(smokeDir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\n"
+        new File(smokeDir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\nserver-port=${smokePort}\n"
     }
 }
 

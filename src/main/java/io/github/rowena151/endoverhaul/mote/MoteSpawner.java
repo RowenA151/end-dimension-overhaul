@@ -19,7 +19,20 @@ public final class MoteSpawner {
     public static void onLevelTick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         if (level.getGameTime() % Math.max(1, EndOverhaulConfig.moteInterval()) != 0 || EndOverhaulConfig.moteCap() <= 0) return;
-        for (ServerPlayer p : level.players()) if (!p.isSpectator()) trySpawn(level, p.blockPosition(), true);
+        for (ServerPlayer p : level.players())
+            if (!p.isSpectator() && trySpawn(level, p.blockPosition(), true).isEmpty()) trySpawnAtFroglight(level, p.blockPosition(), true);
+    }
+
+    /**
+     * Ticket D: Void Motes also gather by a Void Froglight (fewer, {@code smallLife.froglightMoteCap}), so a froglight pond at
+     * a base is a mote lure. Tries one spawn by the nearest froglight to {@code near}; returns the motes spawned. Public for tests.
+     */
+    public static List<VoidMote> trySpawnAtFroglight(ServerLevel level, BlockPos near, boolean tickingOnly) {
+        int cap = io.github.rowena151.endoverhaul.config.SmallLifeConfig.froglightMoteCap();
+        if (cap <= 0) return new ArrayList<>();
+        var light = BottledVoidMoteItem.nearest(level, near, EndOverhaulConfig.moteRange(), h -> h.is(ModMotes.VOID_FROGLIGHT_POI));
+        if (light.isEmpty()) return new ArrayList<>();
+        return spawnAt(level, light.get(), cap, Math.max(2, io.github.rowena151.endoverhaul.config.SmallLifeConfig.froglightLureRange()), tickingOnly);
     }
 
     /** Tries one spawn by the nearest Void Well to {@code near}; returns the motes spawned. Public for tests. */
@@ -29,10 +42,15 @@ public final class MoteSpawner {
         var well = BottledVoidMoteItem.nearest(level, near, EndOverhaulConfig.moteRange(),
                 h -> h.is(ModMotes.VOID_WELL_POI) || h.is(io.github.rowena151.endoverhaul.registry.ModTear.TEAR_POI));
         if (well.isEmpty()) return out;
-        BlockPos w = well.get();
+        return spawnAt(level, well.get(), EndOverhaulConfig.moteCap(), EndOverhaulConfig.moteCapRadius(), tickingOnly);
+    }
+
+    /** One mote by {@code w}, unless {@code cap} are already within {@code capRadius} of it. */
+    private static List<VoidMote> spawnAt(ServerLevel level, BlockPos w, int cap, double capRadius, boolean tickingOnly) {
+        List<VoidMote> out = new ArrayList<>();
         if (tickingOnly ? !level.isPositionEntityTicking(w) : !level.isLoaded(w)) return out;
-        int here = level.getEntitiesOfClass(VoidMote.class, new AABB(w).inflate(EndOverhaulConfig.moteCapRadius())).size();
-        if (here >= EndOverhaulConfig.moteCap()) return out;
+        int here = level.getEntitiesOfClass(VoidMote.class, new AABB(w).inflate(capRadius)).size();
+        if (here >= cap) return out;
         var r = level.random;
         double roam = EndOverhaulConfig.moteRoam();
         VoidMote m = ModMotes.VOID_MOTE.get().create(level);

@@ -11,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -19,7 +18,6 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -53,8 +51,10 @@ public final class ModBrewer {
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.brewer.BrewerCageBlock> BREWER_CAGE = BLOCKS.register("brewer_cage",
             () -> new io.github.rowena151.endoverhaul.brewer.BrewerCageBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_MAGENTA).requiresCorrectToolForDrops().strength(3.0F, 6.0F)
-                    .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
-    public static final DeferredItem<net.minecraft.world.item.BlockItem> BREWER_CAGE_ITEM = ITEMS.registerSimpleBlockItem(BREWER_CAGE);
+                    .sound(io.github.rowena151.endoverhaul.registry.ModSounds.BREWER_CAGE).noOcclusion()));
+    /** The cage as an item (T17): empty, it catches a calm Brewer; holding one, it places the cage with the Brewer in it. */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.brewer.BrewerCageItem> BREWER_CAGE_ITEM = ITEMS.register("brewer_cage",
+            () -> new io.github.rowena151.endoverhaul.brewer.BrewerCageItem(BREWER_CAGE.get(), new Item.Properties().stacksTo(16)));
 
     public static final DeferredItem<PotionClumpItem> POTION_CLUMP = ITEMS.register("potion_clump", () -> new PotionClumpItem(new Item.Properties()));
     public static final DeferredItem<Item> BREWER_RESIDUE = ITEMS.register("brewer_residue", () -> new TooltipItem(new Item.Properties()));
@@ -79,14 +79,7 @@ public final class ModBrewer {
             e.put(INGESTOR.get(), io.github.rowena151.endoverhaul.brewer.Ingestor.createAttributes().build());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.brewer.IngestorSpawner::onLevelTick);
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
-                e.accept(END_BREWER_SPAWN_EGG.get());
-                e.accept(INGESTOR_SPAWN_EGG.get());
-            }
-            else if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) e.accept(BREWER_RESIDUE.get());
-            else if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(BREWER_CAGE_ITEM.get());
-        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.brewer.GroveBrewerSpawner::onLevelTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent e) ->
                 e.getBuilder().addRecipe(ClumpBottlingRecipe.CONTAINER));
     }

@@ -50,8 +50,25 @@ public class ClusterChartFunction extends LootItemConditionalFunction {
     protected ItemStack run(ItemStack stack, LootContext ctx) {
         Vec3 origin = ctx.getParamOrNull(LootContextParams.ORIGIN);
         ServerLevel level = ctx.getLevel();
-        if (origin == null || level.dimension() != Level.OVERWORLD) return stack;
-        return chart(level, origin.x, origin.z);
+        if (origin == null) return stack;
+        // A vault's display roll (no player): a plain chart, no new map data each time the display cycles.
+        if (!ctx.hasParam(LootContextParams.THIS_ENTITY)
+                && level.getBlockEntity(BlockPos.containing(origin)) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity) {
+            ItemStack plain = new ItemStack(Items.MAP);
+            plain.set(DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.cluster_chart"));
+            return plain;
+        }
+        ItemStack chart = chartAt(level, origin.x, origin.z);
+        return chart == null ? stack : chart;
+    }
+
+    /** The chart of the cluster under (x, z) in {@code level}'s own coordinates (mapped to the Overworld), or null. */
+    public static ItemStack chartAt(ServerLevel level, double x, double z) {
+        if (level.dimension() == Level.OVERWORLD) return chart(level, x, z);
+        // Elsewhere (the Keeper's vault in the End): the chart of the cluster under this spot, mapped down to the Overworld.
+        var xz = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.scale().scale(level.dimension().location().toString(),
+                Level.OVERWORLD.location().toString(), x, z);
+        return xz.isPresent() ? chart(level.getServer().overworld(), xz.get()[0], xz.get()[1]) : null;
     }
 
     public static ItemStack chart(ServerLevel level, double x, double z) {

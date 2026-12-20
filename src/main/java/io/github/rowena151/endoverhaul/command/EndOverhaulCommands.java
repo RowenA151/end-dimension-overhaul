@@ -45,6 +45,7 @@ public final class EndOverhaulCommands {
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("endoverhaul").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("where").executes(EndOverhaulCommands::where))
+                .then(LocateStructures.node())
                 .then(Commands.literal("lattice")
                         .then(Commands.literal("dump")
                                 .executes(c -> dump(c, 2))
@@ -67,6 +68,7 @@ public final class EndOverhaulCommands {
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                                 java.util.Arrays.stream(DomainState.values()).map(DomainState::id), b))
                                                         .executes(EndOverhaulCommands::setState))))))
+                .then(weatherCommands())
                 .then(dragonCommands())
                 .then(Commands.literal("lith").then(Commands.literal("find").executes(EndOverhaulCommands::findLith))));
     }
@@ -149,11 +151,15 @@ public final class EndOverhaulCommands {
         sb.append(String.format("Nearest cluster %s: stronghold %d, %d / Eyrie %d, %d, %.0f Overworld blocks away%n",
                 nearest.cell(), nearest.centerX(), nearest.centerZ(), nearest.centerX() * e, nearest.centerZ() * e,
                 nearest.distance(ow[0], ow[1])));
-        if (nearest.inDomain(ow[0], ow[1])) {
-            DomainRegistry.Entry entry = DomainRegistry.get(server).touch(nearest.cell(), now);
-            sb.append(String.format("Inside its domain (radius %d / End %d): %s, first seen %d ticks ago, in this state %d ticks%n",
-                    nearest.domainRadius(), nearest.domainRadius() * e, entry.state().id(), now - entry.firstSeen(),
-                    now - entry.stateSince()));
+        var inside = lattice.domainAt(ow[0], ow[1]);
+        if (inside.isPresent()) {
+            var dom = inside.get();
+            DomainRegistry.Entry entry = DomainRegistry.get(server).touch(dom, now);
+            ServerLevel endLevel = server.getLevel(Level.END);
+            double life = endLevel == null ? 0 : io.github.rowena151.endoverhaul.domain.Domains.life(endLevel, ow[0] * e, ow[1] * e);
+            sb.append(String.format("Inside %s domain %s (radius %d / End %d): %s, first seen %d ticks ago, in this state %d ticks, life here %.2f%n",
+                    dom.isWild() ? "the wild" : "its", dom, dom.radius(), dom.radius() * e, entry.state().id(), now - entry.firstSeen(),
+                    now - entry.stateSince(), life));
         } else {
             sb.append("In the Wastes, outside every domain\n");
         }
@@ -182,6 +188,11 @@ public final class EndOverhaulCommands {
                     cl.centerZ() * e, cl.domainRadius(), cl.domainRadius() * e, entry == null ? "active (untouched)" : entry.state().id()));
             for (Satellite s : cl.satellites())
                 sb.append(String.format(" #%d %d %d -> %d %d;", s.index(), s.x(), s.z(), s.x() * e, s.z() * e));
+            for (var w : cl.wild()) {
+                DomainRegistry.Entry we = reg.peek(w);
+                sb.append(String.format(" wild%d nest %d %d -> %d %d radius %d/%d %s;", w.wild(), w.centerX(), w.centerZ(), w.centerX() * e,
+                        w.centerZ() * e, w.radius(), w.radius() * e, we == null ? "active (untouched)" : we.state().id()));
+            }
             sb.append('\n');
         }
         Path out = server.getWorldPath(LevelResource.ROOT).resolve("endoverhaul").resolve("lattice-dump.txt");
@@ -233,6 +244,82 @@ public final class EndOverhaulCommands {
         CellPos cell = new CellPos(IntegerArgumentType.getInteger(c, "i"), IntegerArgumentType.getInteger(c, "j"));
         DomainRegistry.get(src.getServer()).setState(cell, s, src.getServer().overworld().getGameTime());
         src.sendSuccess(() -> Component.literal("Domain " + cell + " is now " + s.id()), true);
+        return 1;
+    }
+
+    /**
+     * {@code weather here} tells the weather of the domain you stand in; {@code weather here <type> [seconds]} and
+     * {@code weather <i> <j> <type> [seconds]} force one (clear ends it, with no cooldown). With no seconds, a length
+     * is rolled from the weather's config.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> weatherCommands() {
+        com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> kinds = (c, b) -> SharedSuggestionProvider.suggest(
+                java.util.Arrays.stream(io.github.rowena151.endoverhaul.weather.WeatherKind.values()).map(io.github.rowena151.endoverhaul.weather.WeatherKind::id), b);
+        return Commands.literal("weather")
+                .then(Commands.literal("here").executes(c -> weatherHere(c))
+                        .then(Commands.argument("type", StringArgumentType.word()).suggests(kinds).executes(c -> forceWeather(c, true, 0))
+                                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 360000))
+                                        .executes(c -> forceWeather(c, true, IntegerArgumentType.getInteger(c, "seconds"))))))
+                .then(Commands.argument("i", IntegerArgumentType.integer()).then(Commands.argument("j", IntegerArgumentType.integer())
+                        .then(Commands.argument("type", StringArgumentType.word()).suggests(kinds).executes(c -> forceWeather(c, false, 0))
+                                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 360000))
+                                        .executes(c -> forceWeather(c, false, IntegerArgumentType.getInteger(c, "seconds")))))));
+    }
+
+    private static int weatherHere(CommandContext<CommandSourceStack> c) {
+        CommandSourceStack src = c.getSource();
+        ServerLevel end = src.getServer().getLevel(Level.END);
+        Vec3 at = src.getPosition();
+        var cl = end == null || src.getLevel() != end ? null : io.github.rowena151.endoverhaul.domain.Domains.livingAt(end, at.x, at.z);
+        if (cl == null) {
+            src.sendFailure(Component.literal("You are not in a living domain"));
+            return 0;
+        }
+        var data = io.github.rowena151.endoverhaul.weather.DomainWeather.get(src.getServer());
+        var st = data.state(cl);
+        long now = end.getGameTime();
+        var k = io.github.rowena151.endoverhaul.weather.DomainWeather.active(st, now, io.github.rowena151.endoverhaul.weather.WeatherMath.night(end.getDayTime()));
+        String msg = "Domain " + cl + " (age " + String.format(java.util.Locale.ROOT, "%.1f", io.github.rowena151.endoverhaul.weather.DomainWeather.ageDays(end, cl))
+                + " days): " + k.id() + (k == io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR
+                        ? ", next roll allowed in " + Math.max(0, st.nextAllowed() - now) / 20 + " s"
+                        : ", " + io.github.rowena151.endoverhaul.weather.WeatherMath.remaining(st, now) / 20 + " s left");
+        src.sendSuccess(() -> Component.literal(msg), false);
+        return k.ordinal();
+    }
+
+    private static int forceWeather(CommandContext<CommandSourceStack> c, boolean here, int seconds) {
+        CommandSourceStack src = c.getSource();
+        ServerLevel end = src.getServer().getLevel(Level.END);
+        var k = io.github.rowena151.endoverhaul.weather.WeatherKind.byId(StringArgumentType.getString(c, "type"));
+        if (end == null || k == null) {
+            src.sendFailure(Component.literal(end == null ? "No End" : "Unknown weather; one of clear, dragon_storm, ember_fall, hush, mote_swarm"));
+            return 0;
+        }
+        if (k == io.github.rowena151.endoverhaul.weather.WeatherKind.MOTE_SWARM && !io.github.rowena151.endoverhaul.weather.WeatherMath.night(end.getDayTime())) {
+            src.sendFailure(Component.literal("A Mote Swarm comes only at night (it ends at dawn); set the time to night first"));
+            return 0;
+        }
+        Object cell;
+        long key;
+        if (here) {
+            Vec3 at = src.getPosition();
+            var cl = src.getLevel() != end ? null : io.github.rowena151.endoverhaul.domain.Domains.livingAt(end, at.x, at.z);
+            if (cl == null) {
+                src.sendFailure(Component.literal("You are not in a living domain"));
+                return 0;
+            }
+            cell = cl;
+            key = cl.key();
+        } else {
+            CellPos cp = new CellPos(IntegerArgumentType.getInteger(c, "i"), IntegerArgumentType.getInteger(c, "j"));
+            cell = cp;
+            key = cp.key();
+        }
+        int ticks = seconds > 0 ? seconds * 20
+                : io.github.rowena151.endoverhaul.weather.WeatherMath.duration(k, end.random.nextDouble(), EndOverhaulConfig.weatherTiming());
+        io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, key, k, ticks);
+        String msg = "Domain " + cell + " weather: " + k.id() + (k == io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR ? "" : " for " + ticks / 20 + " s");
+        src.sendSuccess(() -> Component.literal(msg), true);
         return 1;
     }
 }

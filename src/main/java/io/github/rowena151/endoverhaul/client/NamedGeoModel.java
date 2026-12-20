@@ -6,13 +6,20 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.model.GeoModel;
 
-/** A GeckoLib model read from geo/, animations/ and textures/entity/ under one name; translucent if asked. */
+/** A GeckoLib model read from geo/, animations/ and textures/entity/ under one name; translucent if asked; with its life layer. */
 public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
+    private final String name;
     private final ResourceLocation geo, texture, animations;
     private final boolean translucent;
 
     public NamedGeoModel(String name, String texture, boolean translucent) {
-        this.geo = EndOverhaul.id("geo/" + name + ".geo.json");
+        this(name, name, texture, translucent);
+    }
+
+    /** A model with a geo of its own over another's bones: clips and life layer from {@code name}, the geo from {@code geoName}. */
+    public NamedGeoModel(String name, String geoName, String texture, boolean translucent) {
+        this.name = name;
+        this.geo = EndOverhaul.id("geo/" + geoName + ".geo.json");
         this.texture = EndOverhaul.id("textures/entity/" + texture + ".png");
         this.animations = EndOverhaul.id("animations/" + name + ".animation.json");
         this.translucent = translucent;
@@ -36,6 +43,20 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
     public ResourceLocation getAnimationResource(T animatable) {
         return animations;
     }
+
+    /** Subclasses that override this call super first, then change bones: the life layer goes on before their changes. */
+    @Override
+    public void setCustomAnimations(T animatable, long instanceId, software.bernie.geckolib.animation.AnimationState<T> state) {
+        super.setCustomAnimations(animatable, instanceId, state);
+        beforeLife(animatable, state);
+        LifeLayer.apply(this, animatable, instanceId, state, name);
+    }
+
+    /**
+     * Changes to the clips' pose that the life layer should go on top of (it adds look, breath and sway to whatever
+     * the bones hold by then), e.g. a pose scaled by a synced value. Nothing by default.
+     */
+    protected void beforeLife(T animatable, software.bernie.geckolib.animation.AnimationState<T> state) {}
 
     @Override
     public RenderType getRenderType(T animatable, ResourceLocation texture) {

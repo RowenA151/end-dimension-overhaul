@@ -9,7 +9,6 @@ import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
@@ -19,8 +18,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class WyrmShadow extends Phantom implements GeoEntity {
     private static final String MODEL = "wyrm_shadow";
-    private static final RawAnimation GLIDE = Anims.loop(MODEL, "glide"), CIRCLE = Anims.loop(MODEL, "circle"),
-            SWOOP = Anims.loop(MODEL, "swoop"), DEATH = Anims.hold(MODEL, "death");
+    /** Its glide and the glide's variations (it never perches: its idles are in the air). */
+    private static final Anims.Idles GLIDES = Anims.idles(MODEL, "glide", "glide_ripple", "glide_roll", "glide_snap", "glide_soar");
+    private static final RawAnimation CIRCLE_LEFT = Anims.loop(MODEL, "circle_left"), CIRCLE_RIGHT = Anims.loop(MODEL, "circle_right"),
+            SWOOP = Anims.loop(MODEL, "swoop"), CLIMB = Anims.loop(MODEL, "climb"), DEATH = Anims.hold(MODEL, "death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     public WyrmShadow(EntityType<? extends WyrmShadow> type, Level level) {
@@ -29,15 +30,48 @@ public class WyrmShadow extends Phantom implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "base", 5, state -> state.setAndContinue(basePose())));
+        controllers.add(Anims.gaitController(this, "base", 6, state -> {
+            RawAnimation pose = basePose();
+            state.setControllerSpeed(poseSpeed(pose));
+            return state.setAndContinue(pose);
+        }));
         controllers.add(Anims.actions(this, MODEL, "spawn", "bite", "recoil", "hurt"));
     }
 
-    /** Dead, swooping (diving fast), circling (turning) or gliding straight. */
+    /**
+     * The beats follow its speed through the air, the climb and dive included (it flies with gravity off but is not
+     * NoGravity): the glide, circles and climb made for ~5 blocks/s, the dive for ~10; the death and the glide's
+     * variations (idles, sized to an idle slot) at their own pace.
+     */
+    private float poseSpeed(RawAnimation pose) {
+        if (pose == DEATH || (pose != GLIDES.clips().get(0) && GLIDES.clips().contains(pose))) return 1.0F;
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        double speed = Math.sqrt(dx * dx + dy * dy + dz * dz) * 20;
+        return pose == SWOOP ? Anims.gaitFor(speed, 10.0, 0.8F, 1.4F) : Anims.gaitFor(speed, 5.0, 0.75F, 1.4F);
+    }
+
+    /** Client: its turn rate (degrees a tick, smoothed; + to the right) and which way it is circling (0 straight). */
+    private float turnRate;
+    private int turning;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.3F;
+            if (Math.abs(turnRate) > 1.6F) turning = turnRate > 0 ? 1 : -1;
+            else if (Math.abs(turnRate) < 0.7F || Math.signum(turnRate) != turning) turning = 0;
+        }
+    }
+
+    /** Dead, diving on its prey, climbing away after it, circling (banked into the turn), or gliding (with its idles). */
     private RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
-        if (getDeltaMovement().y < -0.15) return SWOOP;
-        return Math.abs(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO)) > 1.0F ? CIRCLE : GLIDE;
+        double dy = getY() - yo;
+        if (dy < -0.15) return SWOOP;
+        if (dy > 0.12) return CLIMB;
+        if (turning != 0) return turning > 0 ? CIRCLE_RIGHT : CIRCLE_LEFT;
+        return GLIDES.pick(this);
     }
 
     @Override
@@ -51,6 +85,15 @@ public class WyrmShadow extends Phantom implements GeoEntity {
     }
 
     /** A shadow is the End's only phantom: its slayer gets the phantom's lines in Monster Hunter and Monsters Hunted. */
+    /** However it spawns (a spawn egg too), it is a Wyrm's shadow: tagged, smaller, half the health and bite (T22a). */
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType type, @javax.annotation.Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, type, data);
+        WyrmShadows.shade(this);
+        return out;
+    }
+
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {

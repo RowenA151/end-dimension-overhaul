@@ -76,7 +76,7 @@ public final class Colonies {
             if (Destabilisation.deadDomain(end, x, z) == null || Destabilisation.inHeartZone(end, Vec3.atBottomCenterOf(at))) continue;
             if (end.getNearestPlayer(x + 0.5, y, z + 0.5, minD, false) != null) continue; // out of the way, not at your elbow
             var ground = end.getBlockState(at.below());
-            if (y <= end.getMinBuildHeight() + 1 || !(ground.is(Blocks.END_STONE) || ground.is(Blocks.SCULK))) continue;
+            if (y <= end.getMinBuildHeight() + 1 || !(ground.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) || ground.is(Blocks.SCULK))) continue;
             TheFirst f = ModFirst.THE_FIRST.get().create(end);
             if (f == null) return null;
             f.moveTo(x + 0.5, y, z + 0.5, end.random.nextFloat() * 360F, 0);
@@ -91,7 +91,13 @@ public final class Colonies {
         return null;
     }
 
+    /**
+     * The key arrivals are counted under: the dead domain's own (a wild nest's apart from its cluster's, so the two
+     * never reset each other's count), by the same rule {@link Destabilisation#deadDomain} found it with.
+     */
     private static long cellAt(ServerLevel end, BlockPos p) {
+        var d = io.github.rowena151.endoverhaul.domain.Domains.at(end, p.getX(), p.getZ());
+        if (d != null) return d.key();
         var l = EndLattice.get(end.getServer());
         int s = l.settings().endScale();
         var c = EndZones.domainCluster(l, p.getX() / (double) s, p.getZ() / (double) s).cell();

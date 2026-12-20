@@ -24,6 +24,7 @@ public class FirstRoleGameTests {
         h.setBlock(HEART, ModFirst.WELL_HEART.get());
         WellHeartBlockEntity be = (WellHeartBlockEntity) h.getBlockEntity(HEART);
         be.settle(h.getLevel());
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         be.count(h.getLevel());
         return be;
     }
@@ -102,7 +103,7 @@ public class FirstRoleGameTests {
         f.setPersistenceRequired();
         f.setRole(FirstRole.WAYFINDER);
         f.restrictTo(f.blockPosition(), 16); // settled here, as a colonist
-        // Outside the End (no Lattice Gates here) the mote is kept.
+        // Outside the End (no wells here) the mote is kept.
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()));
         f.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
         h.assertTrue(p.getMainHandItem().is(io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()) && !f.escorting(),

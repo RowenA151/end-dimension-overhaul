@@ -1,0 +1,137 @@
+package io.github.rowena151.endoverhaul.structure;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModStructures;
+import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
+import io.github.rowena151.endoverhaul.worldgen.KeeperDungeonSites;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+
+/**
+ * The Keeper's dungeon (docs/03): far out in the Wastes, past every domain, cut into the stone of a big island. A shaft
+ * from the island's top, a corridor (with a spawner alcove), the Keeper's hall and the reward room with its vault.
+ * One may start per {@code keeper.dungeonSpacing} square ({@link io.github.rowena151.endoverhaul.worldgen.KeeperDungeonPlacement});
+ * the start looks for island ground thick enough round the placement chunk and gives up where there is none.
+ *
+ * <p>Thread safe: reads only the immutable lattice, the island density and the generator's noise columns.
+ *
+ * <p>Hook for Rift Gates and anything else that wants to send a player here: the structure tag
+ * {@link #TARGETS} ({@code #endoverhaul:rift_gate_targets}), {@link #KEY}, and {@link #arrival(StructureStart)}.
+ */
+public class KeeperDungeonStructure extends Structure {
+    public static final MapCodec<KeeperDungeonStructure> CODEC = simpleCodec(KeeperDungeonStructure::new);
+    public static final ResourceKey<Structure> KEY = ResourceKey.create(Registries.STRUCTURE, EndOverhaul.id("keeper_dungeon"));
+    /** Structures an extra Rift Gate may lead to (the Keeper's dungeon is one). */
+    public static final TagKey<Structure> TARGETS = TagKey.create(Registries.STRUCTURE, EndOverhaul.id("rift_gate_targets"));
+
+    private static final int[][] SAMPLES = KeeperDungeonSites.SAMPLES;
+
+    public KeeperDungeonStructure(StructureSettings settings) {
+        super(settings);
+    }
+
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+        int x0 = ctx.chunkPos().getMinBlockX(), z0 = ctx.chunkPos().getMinBlockZ();
+        ClusterLattice l = EndLattice.forSeed(ctx.seed());
+        // the seed-only sites in the order the start tries them (the vertical terrain keeps the first few's ground as it was)
+        for (KeeperDungeonSites.Site c : KeeperDungeonSites.candidates(l, ctx.chunkPos().x, ctx.chunkPos().z)) {
+            int sx = c.x(), sz = c.z();
+            int[] site = site(ctx, l, sx, sz);
+            if (site == null) continue;
+            BlockPos origin = new BlockPos(sx, site[0], sz);
+            long seed = ctx.seed();
+            int top = site[1];
+            int murals = ctx.random().nextInt(RuinBuild.MURALS.length);
+            return Optional.of(new GenerationStub(origin.offset(11, 1, 23), b -> b.addPiece(new KeeperDungeonPiece(origin, seed, top, murals))));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Whether a dungeon could start in the chunk at (cx, cz), from the seed alone (no chunk generated): far enough
+     * from every domain, and an island under the footprint of at least one site the start would try, clear of every First well.
+     * False means it surely does not start there; true still needs the start itself (noise columns) to agree.
+     * Thread safe.
+     */
+    public static boolean mayStart(ClusterLattice l, int cx, int cz) {
+        return !KeeperDungeonSites.candidates(l, cx, cz).isEmpty();
+    }
+
+    static boolean nearWell(long seed, int sx, int sz) {
+        return KeeperDungeonSites.nearWell(seed, sx, sz);
+    }
+
+    /** Whether End block (x, z) lies at least {@code keeper.dungeonDomainDistance} past the nearest domain's edge. */
+    public static boolean farFromDomains(ClusterLattice l, double x, double z) {
+        return KeeperDungeonSites.farFromDomains(l, x, z);
+    }
+
+    /**
+     * The floor y and the shaft's top (relative to the floor) for a dungeon with its origin at (sx, sz), or null where
+     * the island isn't there or isn't thick enough: every footprint sample must have stone under the floor and at
+     * least {@code keeper.dungeonCover} blocks of it over the hall's ceiling, under open air (not the void-tear sea).
+     */
+    private static int[] site(GenerationContext ctx, ClusterLattice l, int sx, int sz) {
+        for (int[] p : SAMPLES) if (ClusterIslandsDensity.height(l, sx + p[0], sz + p[1]) <= 0) return null; // cheap first: no island here
+        var gen = ctx.chunkGenerator();
+        int min = ctx.heightAccessor().getMinBuildHeight(), max = ctx.heightAccessor().getMaxBuildHeight();
+        NoiseColumn[] cols = new NoiseColumn[SAMPLES.length];
+        int minTop = Integer.MAX_VALUE, shaftTop = 0;
+        for (int i = 0; i < SAMPLES.length; i++) {
+            cols[i] = gen.getBaseColumn(sx + SAMPLES[i][0], sz + SAMPLES[i][1], ctx.heightAccessor(), ctx.randomState());
+            int top = Integer.MIN_VALUE;
+            for (int y = max - 1; y > min; y--) {
+                var s = cols[i].getBlock(y);
+                if (!s.getFluidState().isEmpty()) return null; // the void-tear sea over it
+                if (!s.isAir()) {
+                    top = y;
+                    break;
+                }
+            }
+            if (top == Integer.MIN_VALUE) return null;
+            minTop = Math.min(minTop, top);
+            if (i == 0) shaftTop = top;
+        }
+        int floor = minTop - KeeperDungeonPiece.CEILING - EndOverhaulConfig.keeperDungeonCover();
+        if (floor < min + 6) return null;
+        for (NoiseColumn c : cols)
+            for (int y : new int[] {floor - 3, floor - 1, floor + KeeperDungeonPiece.CEILING / 2}) {
+                var s = c.getBlock(y);
+                if (s.isAir() || !s.getFluidState().isEmpty()) return null;
+            }
+        return new int[] {floor, shaftTop + 1 - floor};
+    }
+
+    /** Where someone sent to a dungeon stands: the corridor floor at the shaft's foot. */
+    public static Optional<BlockPos> arrival(StructureStart start) {
+        if (start == null || !start.isValid()) return Optional.empty();
+        return start.getPieces().stream().filter(p -> p instanceof KeeperDungeonPiece).map(p -> ((KeeperDungeonPiece) p).arrival()).findFirst();
+    }
+
+    /** The start of the dungeon nearest {@code from} in the End within {@code maxBlocks}, if any (generates structure starts). */
+    public static Optional<BlockPos> nearest(ServerLevel end, BlockPos from, int maxBlocks) {
+        var holder = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(KEY);
+        if (holder.isEmpty()) return Optional.empty();
+        var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder.get(), from, 1, maxBlocks);
+        return hits.isEmpty() ? Optional.empty() : Optional.of(hits.get(0).pos());
+    }
+
+    @Override
+    public StructureType<?> type() {
+        return ModStructures.KEEPER_DUNGEON.get();
+    }
+}

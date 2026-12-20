@@ -1,0 +1,65 @@
+package io.github.rowena151.endoverhaul.advancement;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * Things that happen to a player in the End that no vanilla trigger sees, each fired server-side by the code that makes
+ * it happen ({@link EndMomentTrigger}, criterion {@code "trigger": "endoverhaul:end_moment", "conditions": {"moment": ...}}).
+ * An advancement naming an unknown moment fails to load, so a typo shows up in the load test, not in play.
+ */
+public enum Moment implements StringRepresentable {
+    /** Entered a living dragon's domain. */
+    DOMAIN_ENTERED("domain_entered"),
+    /** Dragged out of the sky by a Chain Post. */
+    GROUNDED("grounded"),
+    /** Left a living dragon's domain (not the domain dying round them). */
+    THE_AIR_CLEARS("the_air_clears"),
+    /** Filled a bottle from a breath cloud settled over a domain. */
+    BREATH_BOTTLED("breath_bottled"),
+    /** Opened the Eyrie Vault. */
+    THE_SPIRES_HOARD("the_spires_hoard"),
+    /** Led a Puffwisp on a lead. */
+    LIGHTER_THAN_AIR("lighter_than_air"),
+    /** Slew a cluster's own dragon (not a wild one). */
+    DOMAIN_DRAGON_SLAIN("domain_dragon_slain"),
+    /** Slew a wild dragon. */
+    WILD_DRAGON_SLAIN("wild_dragon_slain"),
+    /** Stepped through a Rift Gate to its partner. */
+    RIFT_TRAVEL("rift_travel"),
+    /** Put something into an Ender Relay. */
+    RELAY_DEPOSIT("relay_deposit"),
+    /** Poured XP into End Stone until it set as a Hoard Crystal. */
+    HOARD_MADE("hoard_made"),
+    /** Led a Peeled to a living village's well. */
+    PEELED_RETURNED("peeled_returned"),
+    /** Killed an Aberrant the First could see. */
+    ABERRANT_LAID_TO_REST("aberrant_laid_to_rest"),
+    /** Sounded a goat horn a well heard. */
+    WELL_HORN("well_horn"),
+    /** Drew XP back out of an Onlooker's ledger. */
+    ONLOOKER_LEDGER("onlooker_ledger"),
+    /** Fed a young dragon its food by hand. */
+    YOUNG_DRAGON_FED("young_dragon_fed"),
+    /** Fed Breath Gel to a tended Wyrm (one hatched from an egg a player set down) and it shed for it. */
+    TENDED_WYRM_FED("tended_wyrm_fed"),
+    /** Set (or steeped) a Hoard Crystal touching a placed Drift Crystal or a Lift Pad, to feed it as a battery. */
+    HOARD_BATTERY("hoard_battery"),
+    /** Was within a player-placed Drift Crystal's field when it paid for a Shelf Crystal Bud to grow. */
+    HOME_FIELD_BUD("home_field_bud"),
+    /** A Scutter they fed Chorus Fruit dug up a find. */
+    SCUTTER_DIG("scutter_dig");
+
+    public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
+
+    private final String name;
+
+    Moment(String name) {
+        this.name = name;
+    }
+
+    @Override
+    public String getSerializedName() {
+        return name;
+    }
+}

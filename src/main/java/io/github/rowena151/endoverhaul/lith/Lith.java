@@ -43,6 +43,12 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     /** What its model shows: drifting its lane, docked at an end, or limping to an end to crumble. */
     private static final EntityDataAccessor<Integer> DATA_MODE = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     public static final int DRIFTING = 0, DOCKED = 1, DYING = 2;
+    /** Brought down and limping to shore (synced for its listing pose). */
+    private static final EntityDataAccessor<Boolean> DATA_LIMPING = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.BOOLEAN);
+    /** Its facing, synced exactly (rotation packets round to 1.4 degrees, which would jolt what stands on it). */
+    private static final EntityDataAccessor<Float> DATA_YAW = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.FLOAT);
+    /** Width of one body column (LithPart) at full size. */
+    public static final float PART_SIZE = 1.0F;
     /** Ticks its crumble animation runs after it dies, before it is removed. */
     private static final int DEATH_TICKS = 64;
     /** Ticks a full-grown regrown Lith takes to reach full size. */
@@ -59,11 +65,65 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     @Nullable
     private Vec3 lastShore;
 
+    /**
+     * Its body as block-wide columns on a 5 by 5 grid, corners left off (the model's corners are cut): what you stand
+     * on, bump into and hit, turned with it (LithPart).
+     */
+    private final LithPart[] parts;
+
     public Lith(EntityType<? extends Lith> type, Level level) {
         super(type, level);
         setNoGravity(true);
         noPhysics = true;
         setPersistenceRequired(); // it never despawns the vanilla way; LithManager takes it away
+        java.util.List<LithPart> list = new java.util.ArrayList<>();
+        for (int i = -2; i <= 2; i++)
+            for (int j = -2; j <= 2; j++)
+                if (Math.abs(i) != 2 || Math.abs(j) != 2) list.add(new LithPart(this, i * PART_SIZE, j * PART_SIZE));
+        parts = list.toArray(new LithPart[0]);
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1); // part ids follow the Lith's, as the dragon's do
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public LithPart[] getParts() {
+        return parts;
+    }
+
+    /** Where part {@code p}'s centre is (at its feet) for a Lith at {@code at} facing {@code yaw}. */
+    public Vec3 partCentre(LithPart p, Vec3 at, float yaw) {
+        float g = growth();
+        Vec3 local = new Vec3(p.localX * g, 0, p.localZ * g).yRot(-yaw * Mth.DEG_TO_RAD);
+        return at.add(local);
+    }
+
+    private void placeParts() {
+        if (parts == null) return;
+        Vec3 at = position();
+        float yaw = getYRot();
+        for (LithPart p : parts) {
+            Vec3 c = partCentre(p, at, yaw);
+            p.xo = p.xOld = p.getX();
+            p.yo = p.yOld = p.getY();
+            p.zo = p.zOld = p.getZ();
+            p.setPos(c.x, c.y, c.z);
+        }
+    }
+
+    @Override
+    public void setPos(double x, double y, double z) {
+        super.setPos(x, y, z);
+        placeParts();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -78,6 +138,8 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         b.define(DATA_LANE, 0);
         b.define(DATA_GROWTH, 1.0F);
         b.define(DATA_MODE, DRIFTING);
+        b.define(DATA_LIMPING, false);
+        b.define(DATA_YAW, 0.0F);
     }
 
     public int mode() {
@@ -85,7 +147,10 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     }
 
     private void setMode(int mode) {
-        if (mode() != mode) entityData.set(DATA_MODE, mode);
+        if (mode() == mode) return;
+        // leaving a shore it heaves itself up off it (an action over the drift it blends into)
+        if (mode() == DOCKED && mode == DRIFTING && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "undock");
+        entityData.set(DATA_MODE, mode);
     }
 
     // ---- model (GeckoLib) ----
@@ -94,17 +159,28 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
+    private static final software.bernie.geckolib.animation.RawAnimation BREATHE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "breathe"),
+            CRUMBLE = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crumble"),
+            DOCK = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dock"),
+            LIMP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "limp");
+    /** Under way: its drift, a slow list, its loose chunks stirring, its tendrils sweeping (T13a). */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles DRIFTS =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_stir", "drift_tendrils");
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Its seams breathe whatever else it does; over that it drifts, settles against a shore, or crumbles.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "breathe", 0,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "breathe"))));
+                state -> state.setAndContinue(BREATHE)));
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> {
-            if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crumble"));
-            if (mode() == DOCKED) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dock"));
-            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"));
+            String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
+            if (tour != null) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, tour));
+            if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(CRUMBLE);
+            if (mode() == DOCKED) return state.setAndContinue(DOCK);
+            if (entityData.get(DATA_LIMPING)) return state.setAndContinue(LIMP);
+            return state.setAndContinue(DRIFTS.pick(this));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "undock"));
     }
 
     @Override
@@ -145,7 +221,13 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_GROWTH.equals(key)) refreshDimensions();
+        if (DATA_GROWTH.equals(key)) {
+            refreshDimensions();
+            if (parts != null) {
+                for (LithPart p : parts) p.refreshDimensions();
+                placeParts();
+            }
+        }
     }
 
     @Override
@@ -165,6 +247,29 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         updateGrowth(lane, now);
         Vec3 at = where(lane, now);
         moveTo(at.x, at.y, at.z, yawOf(lane), 0.0F);
+        setYaw(getYRot());
+    }
+
+    private void setYaw(float yaw) {
+        setYRot(yaw);
+        yBodyRot = yHeadRot = yaw;
+        entityData.set(DATA_YAW, yaw);
+        placeParts();
+    }
+
+    /**
+     * The way it faces this tick: its lane's heading plus a slow sway while it crosses (none near the ends, where it
+     * sits against a shore), turned toward at most {@code lith.turnRate} degrees a tick, so a redrawn lane turns it
+     * round gradually instead of at once.
+     */
+    private float nextYaw(LithLanes.Lane lane, Vec3 at, long now) {
+        double nearEnd = Math.min(at.distanceTo(lane.a), at.distanceTo(lane.b));
+        double fade = Mth.clamp((nearEnd - 2.0) / 8.0, 0.0, 1.0);
+        int period = Math.max(20, EndOverhaulConfig.lithSwayPeriod());
+        double sway = EndOverhaulConfig.lithSwayDegrees() * fade * Math.sin((now + lane.id * 977L) * (Math.PI * 2) / period);
+        float target = yawOf(lane) + (float) sway;
+        float rate = (float) EndOverhaulConfig.lithTurnRate();
+        return getYRot() + Mth.clamp(Mth.wrapDegrees(target - getYRot()), -rate, rate);
     }
 
     private void updateGrowth(LithLanes.Lane lane, long now) {
@@ -205,8 +310,22 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
 
     @Override
     public void tick() {
+        Vec3 from = position();
+        float fromYaw = getYRot();
         super.tick();
+        if (!level().isClientSide && tickCount % 10 == 0 && entityData.get(DATA_LIMPING) != limping()) entityData.set(DATA_LIMPING, limping());
+        if (level().isClientSide) {
+            // Its yaw comes exactly from the server; its own player stands on it here, as only this side moves them.
+            float yaw = entityData.get(DATA_YAW);
+            setYRot(yaw);
+            yBodyRot = yHeadRot = yaw;
+            placeParts();
+            if (!isDeadOrDying()) LithCarry.carry(this, from, fromYaw, position(), yaw);
+            return;
+        }
+        placeParts();
         if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling on the shore it was put on
+        if (io.github.rowena151.endoverhaul.anim.Anims.tourPose(this) != null) return; // a dev tour's laneless model
         LithLanes lanes = LithLanes.get(sl);
         LithLanes.Lane lane = lanes.lane(laneId);
         if (lane == null || !lane.alive()) {
@@ -264,10 +383,10 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
             }
         }
         setPos(next.x, next.y, next.z);
-        float yaw = yawOf(lane);
-        setYRot(yaw);
-        yBodyRot = yHeadRot = yaw;
+        setYaw(nextYaw(lane, next, now));
         setDeltaMovement(Vec3.ZERO);
+        // What stands on its back moves and turns with it.
+        LithCarry.carry(this, from, fromYaw, position(), getYRot());
         lastShore = nearerShore(lane);
         // What lodged in its pits moves with it this tick, not a tick behind (whichever of them ticked first).
         if (Lith.pitCount() > 0)
@@ -377,9 +496,52 @@ public class Lith extends Mob implements software.bernie.geckolib.animatable.Geo
         return null; // nobody steers it
     }
 
+    /** Its parts are what is solid and what is hit; its own (unturned) box is not. */
     @Override
     public boolean canBeCollidedWith() {
-        return isAlive();
+        return false;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return false;
+    }
+
+    /** Positions straight from the server, no 3-tick smoothing: what stands on it is carried by exactly its steps. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        super.lerpTo(x, y, z, getYRot(), xRot, 1);
+    }
+
+    @Override
+    public void lerpHeadTo(float yaw, int steps) {
+    }
+
+    /**
+     * A Lith from a spawn egg or /summon has no lane: it gets one of its own, from where it is put to
+     * {@code lith.eggLaneLength} blocks the way the nearest player faces (or its own way), and sets off at once.
+     */
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType type,
+            @Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, type, data);
+        if (laneId == 0 && level.getLevel() instanceof ServerLevel sl) {
+            Player near = sl.getNearestPlayer(this, 8.0);
+            float facing = near != null ? near.getYRot() : getYRot();
+            Vec3 dir = Vec3.directionFromRotation(0.0F, facing);
+            Vec3 a = position(), b = a.add(dir.scale(EndOverhaulConfig.lithEggLaneLength()));
+            long now = sl.getGameTime();
+            LithLanes lanes = LithLanes.get(sl);
+            LithVariant[] all = LithVariant.values();
+            LithLanes.Lane lane = lanes.add(a, b, all[random.nextInt(all.length)], (float) EndOverhaulConfig.lithHealth(), now - GROW_TICKS);
+            lane.placed = true;
+            lane.held = now - LithPath.clockFor(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 0.0, true);
+            lanes.changed();
+            bind(lane, now);
+            lane.entity = getUUID();
+        }
+        return out;
     }
 
     @Override

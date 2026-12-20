@@ -58,9 +58,14 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         int age = state.getValue(AGE);
         if (age >= RIPE) return;
+        // A bud picked by hand (set back to RIPE - 1) ripens again where it stands, fed or not.
+        if (age == RIPE - 1) {
+            if (r.nextDouble() < EndOverhaulConfig.stabilisedGrowChance()) ripen(level, pos);
+            return;
+        }
         if (!fed(level, pos)) {
             // Outside stable space it is only chorus: on bare End Stone it grows as the ordinary kind; on its own stem it waits.
-            if (level.getBlockState(pos.below()).is(Blocks.END_STONE))
+            if (rootsIn(level.getBlockState(pos.below())))
                 level.setBlock(pos, Blocks.CHORUS_FLOWER.defaultBlockState().setValue(AGE, Math.min(age, 4)), Block.UPDATE_ALL);
             return;
         }
@@ -82,6 +87,12 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         return ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState().setValue(AGE, age).setValue(TENDED, tendedAt(level, pos));
     }
 
+    /** What a stabilised trunk roots in: End ground, Breath Moss (a grown sprout) or a pith tree's Pith Joint. */
+    public static boolean rootsIn(BlockState s) {
+        return s.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) || s.is(ModChorus.PITH_JOINT.get())
+                || s.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get());
+    }
+
     /** Trunk stems straight below {@code pos} down to End Stone (or -1 if the column doesn't reach End Stone). */
     private static int trunk(LevelAccessor level, BlockPos pos) {
         int n = 0;
@@ -90,7 +101,17 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
             n++;
             q = q.below();
         }
-        return level.getBlockState(q).is(Blocks.END_STONE) ? n : -1;
+        return rootsIn(level.getBlockState(q)) ? n : -1;
+    }
+
+    /**
+     * Moth Dust: one step of the shape now, fed or not, with no chance roll (outside stable space it grows tended, as a
+     * Crawler's tending does); a picked bud ripens. Returns whether it did anything (a ripe flower takes no dust).
+     */
+    public static boolean dustStep(LevelAccessor level, BlockPos pos, int age) {
+        if (age >= RIPE) return false;
+        if (age == RIPE - 1) return ripen(level, pos);
+        return grow(level, pos, age);
     }
 
     /** One step of the shape for the flower of {@code age} at {@code pos}; returns whether it grew. Public for tests. */
@@ -182,7 +203,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         BlockPos pos = e.getPos();
         if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER)) pos = pos.below();
         // Only one rooted in End Stone: a vanilla stem below would not carry the new kind.
-        if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER) || !level.getBlockState(pos.below()).is(Blocks.END_STONE) || !fed(level, pos)) return;
+        if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER) || !rootsIn(level.getBlockState(pos.below())) || !fed(level, pos)) return;
         level.setBlock(pos, flower(level, pos, TRUNK), Block.UPDATE_ALL);
         e.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
     }

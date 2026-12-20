@@ -4,13 +4,11 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.item.RiftItems;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.item.VoidTearsBottleItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -22,6 +20,9 @@ public final class ModItems {
     /** The kind of sky light an Amethyst Spyglass shows (a SkyGraph.Kind ordinal), -1 or absent for all. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<Integer>> SKY_FILTER =
             COMPONENTS.registerComponentType("sky_filter", b -> b.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+    /** The Wayfarer's Guide to the End: the in-game guide book (Rowen, 2026-12-19). */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.guide.GuideBookItem> END_GUIDE = ITEMS.register("end_guide",
+            () -> new io.github.rowena151.endoverhaul.guide.GuideBookItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.AmethystSpyglassItem> AMETHYST_SPYGLASS = ITEMS.register("amethyst_spyglass",
             () -> new io.github.rowena151.endoverhaul.item.AmethystSpyglassItem(new Item.Properties().stacksTo(1)));
 
@@ -44,6 +45,11 @@ public final class ModItems {
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> DRAGON_HEART = ITEMS.register("dragon_heart",
             () -> new net.minecraft.world.item.BlockItem(ModDomain.DRAGON_HEART.get(), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    /** The End's music disc (Keeper dungeon and Eyrie vaults): plays the jukebox song endoverhaul:lattice. */
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.item.JukeboxSong> LATTICE_SONG = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.JUKEBOX_SONG, io.github.rowena151.endoverhaul.EndOverhaul.id("lattice"));
+    public static final DeferredItem<TooltipItem> MUSIC_DISC_LATTICE = ITEMS.register("music_disc_lattice",
+            () -> new TooltipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(LATTICE_SONG)));
     public static final DeferredItem<TooltipItem> WING_MEMBRANE = ITEMS.register("wing_membrane",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final DeferredItem<io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem> DRAGONWING_ELYTRA = ITEMS.register("dragonwing_elytra",
@@ -70,49 +76,5 @@ public final class ModItems {
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
         COMPONENTS.register(bus);
-        // Stabilised Chorus Fruit comes from its own plant (registry/ModChorus); ordinary chorus stays ordinary.
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-                e.accept(VOID_TEARS_BOTTLE.get());
-                e.accept(TRIAL_KEY.get());
-                e.accept(RIFT_GATE.get());
-                e.accept(TUNING_FORK.get());
-                e.accept(DRAGON_SCALE.get());
-                e.accept(WING_MEMBRANE.get());
-                e.accept(DRAGONWING_ELYTRA.get());
-                e.accept(AMETHYST_SPYGLASS.get());
-                e.accept(DRAGON_HEART.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(STABILISED_CHORUS_FRUIT.get());
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-                e.accept(DRACONIC_COMPASS.get());
-                e.accept(DRIFTING_ENDER_EYE.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-                e.accept(CRUMBLED_PURPUR.get());
-                e.accept(CRUMBLED_PURPUR_STAIRS.get());
-                e.accept(CRUMBLED_PURPUR_SLAB.get());
-                e.accept(CRUMBLED_PURPUR_PILLAR.get());
-                e.accept(FRAGMENT_RUBBLE.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-                e.accept(ModEnchanting.CRACKED_VAULT_ITEM.get());
-                e.accept(ModEnchanting.GUARDED_VAULT_ITEM.get());
-                e.accept(ModEnchanting.TOP_VAULT_ITEM.get());
-                e.accept(ModEnchanting.VOID_ALTAR_ITEM.get());
-                e.accept(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY_ITEM.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS)
-                e.getParameters().holders().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
-                        .ifPresent(tag -> tag.forEach(h -> {
-                            ItemStack s = new ItemStack(ModEnchanting.VOID_ENCHANTMENT_ITEM.get());
-                            s.set(ModEnchanting.VOID_ENCHANTMENT.get(), h);
-                            e.accept(s);
-                        }));
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-                e.accept(XP_ALTAR.get());
-                e.accept(CHAIN_POST.get());
-            }
-        });
     }
 }

@@ -176,12 +176,10 @@ public final class Destabilisation {
     /** The registry entry of the dead (slain or abandoned) domain covering End block (x, z), or null. */
     public static DomainRegistry.Entry deadDomain(ServerLevel end, double x, double z) {
         if (end.dimension() != Level.END) return null;
-        ClusterLattice l = EndLattice.get(end.getServer());
-        int s = l.settings().endScale();
-        // The same nearest-edge rule as Domains and the biomes, so "dead" and "active" never disagree near a border.
-        Cluster c = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / s, z / s);
-        if (!c.inDomain(x / s, z / s)) return null;
-        var entry = DomainRegistry.get(end.getServer()).peek(c.cell());
+        // The one rule Domains uses (main and wild domains alike), so "dead" and "active" never disagree near a border.
+        var c = Domains.at(end, x, z);
+        if (c == null) return null;
+        var entry = DomainRegistry.get(end.getServer()).peek(c);
         return entry != null && entry.state() != DomainState.ACTIVE ? entry : null;
     }
 
@@ -192,7 +190,10 @@ public final class Destabilisation {
         List<BlockPos> posts = end.getPoiManager()
                 .getInSquare(h -> h.is(ModDomain.CHAIN_POST_POI), center, r, PoiManager.Occupancy.ANY)
                 .map(poi -> poi.getPos()).filter(end::isLoaded).filter(p -> deadDomain(end, p.getX(), p.getZ()) != null).toList();
-        for (BlockPos p : posts) end.destroyBlock(p, false);
+        for (BlockPos p : posts) {
+            io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, p); // a post at the loaded area's edge
+            end.destroyBlock(p, false);
+        }
         return posts.size();
     }
 }

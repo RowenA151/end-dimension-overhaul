@@ -43,10 +43,36 @@ public abstract class BuildPiece extends StructurePiece {
         tag.putLong("seed", seed);
     }
 
-    protected void begin(WorldGenLevel level, BoundingBox clip) {
+    /**
+     * Runs {@link #build} with this thread's level and clip set, and puts back what was there before (nothing, as a
+     * rule) once it is done, even if it throws: a C2ME or vanilla worker thread lives on, and must not keep the
+     * WorldGenRegion (and its chunks) alive, nor hand a stale one to the next piece.
+     */
+    @Override
+    public final void postProcess(WorldGenLevel level, net.minecraft.world.level.StructureManager structures,
+            net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.util.RandomSource random, BoundingBox box,
+            net.minecraft.world.level.ChunkPos chunk, BlockPos pivot) {
+        WorldGenLevel outerLevel = LEVEL.get();
+        BoundingBox outerClip = CLIP.get();
         LEVEL.set(level);
-        CLIP.set(clip);
+        CLIP.set(box);
+        try {
+            build(level, structures, gen, random, box, chunk, pivot);
+        } finally {
+            if (outerLevel == null) {
+                LEVEL.remove();
+                CLIP.remove();
+            } else {
+                LEVEL.set(outerLevel);
+                CLIP.set(outerClip);
+            }
+        }
     }
+
+    /** The piece's work for one chunk ({@code box} is the clip); {@link #level()} and the helpers are set while it runs. */
+    protected abstract void build(WorldGenLevel level, net.minecraft.world.level.StructureManager structures,
+            net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.util.RandomSource random, BoundingBox box,
+            net.minecraft.world.level.ChunkPos chunk, BlockPos pivot);
 
     protected WorldGenLevel level() {
         return LEVEL.get();
@@ -58,6 +84,13 @@ public abstract class BuildPiece extends StructurePiece {
 
     protected boolean inClip(int x, int y, int z) {
         return CLIP.get().isInside(at(x, y, z));
+    }
+
+    /** Whether column (x, z) lies within {@code margin} blocks of the clip: neighbouring chunks a feature may read. */
+    protected boolean nearClip(int x, int z, int margin) {
+        BlockPos p = at(x, 0, z);
+        BoundingBox c = CLIP.get();
+        return p.getX() >= c.minX() - margin && p.getX() <= c.maxX() + margin && p.getZ() >= c.minZ() - margin && p.getZ() <= c.maxZ() + margin;
     }
 
     protected void set(int x, int y, int z, BlockState state) {

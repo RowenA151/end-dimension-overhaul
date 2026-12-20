@@ -6,7 +6,8 @@ import java.util.List;
 /**
  * Where a light sits in the viewer's sky and how it looks (docs/06): its direction is the compass direction from the
  * viewer's own position in End space to the node, and its elevation falls with distance, from the zenith overhead to
- * the horizon far away. Lights within about 2° merge into one. Pure Java.
+ * the horizon far away. Gates are merged into stars in world space first ({@link SkyStars}); the sky then draws each
+ * star alone (merge angle 0), though the angular merge is still here for any caller that wants one. Pure Java.
  */
 public final class SkyMath {
     private SkyMath() {}
@@ -40,30 +41,40 @@ public final class SkyMath {
      * the strongest tint among them, whether any flickers, how many, a seed from the lead (stable, for its figure and
      * its flicker) and how far the lead is, as a share of its kind's halfway distance (1 = 45 degrees up).
      */
-    public record Light(Dir dir, SkyGraph.Kind kind, SkyGraph.Tint tint, boolean flicker, int count, long seed, double reach) {}
+    public record Light(Dir dir, SkyGraph.Kind kind, SkyGraph.Tint tint, boolean flicker, int count, long seed, double reach,
+            long id, double x, double z, double halfway) {
+        /**
+         * This light as seen from End (x, z): its lead's direction and reach worked out again (the merge is kept).
+         * The sky draws every frame from the camera where it is that frame, so lights glide as you walk instead of
+         * stepping each time the merged list is rebuilt.
+         */
+        public Light seenFrom(double viewerX, double viewerZ) {
+            Dir d = direction(viewerX, viewerZ, x, z, halfway);
+            double r = Math.hypot(x - viewerX, z - viewerZ) / Math.max(1.0E-9, halfway);
+            return new Light(d, kind, tint, flicker, count, seed, r, id, x, z, halfway);
+        }
+    }
 
     /**
      * The graph seen from End (x, z), lights within {@code mergeRadians} merged. Directions are bucketed in cube cells
      * the merge angle wide, so merging stays close to linear for thousands of lights.
      */
     public static List<Light> lights(List<SkyGraph.Node> graph, double viewerX, double viewerZ, double halfway, double mergeRadians) {
-        return lights(graph, viewerX, viewerZ, halfway, halfway, Double.POSITIVE_INFINITY, mergeRadians);
+        return lights(graph, viewerX, viewerZ, halfway, Double.POSITIVE_INFINITY, mergeRadians);
     }
 
     /**
-     * As above, but Lattice Gates (tens of thousands of blocks apart, so a whole route of them would crowd one patch of
-     * horizon) use their own {@code latticeHalfway}, and a node further than {@code horizon} times its kind's halfway
-     * distance is below the horizon: not drawn.
+     * As above, but a node further than {@code horizon} times the halfway distance is below the horizon: not drawn.
      * <p>
      * A light always sits exactly at its lead node's own direction, and the lead of a merge is its largest kind (then
      * the first given): so a looser merge, a kind filter or a further horizon (a spyglass) only adds or hides lights,
      * it never moves one (Rowen: holding a spyglass moved the stars).
      */
-    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway,
             double horizon, double mergeRadians) {
         List<SkyGraph.Node> graph = new ArrayList<>(all.size());
         for (SkyGraph.Node node : all) {
-            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double h = halfway;
             if (Math.hypot(node.x() - viewerX, node.z() - viewerZ) <= horizon * h) graph.add(node);
         }
         // Largest kind first (stable: the given order within a kind), so each merge is led by its largest kind.
@@ -73,7 +84,7 @@ public final class SkyMath {
         double[] reach = new double[n];
         for (int i = 0; i < n; i++) {
             SkyGraph.Node node = graph.get(i);
-            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double h = halfway;
             dirs[i] = direction(viewerX, viewerZ, node.x(), node.z(), h);
             reach[i] = Math.hypot(node.x() - viewerX, node.z() - viewerZ) / Math.max(1.0E-9, h);
         }
@@ -89,7 +100,7 @@ public final class SkyMath {
             SkyGraph.Node lead = graph.get(i);
             SkyGraph.Tint tint = lead.tint();
             boolean flicker = lead.flicker();
-            int count = 1;
+            int count = lead.count();
             if (mergeRadians > 0) {
                 for (long k : neighbours(dirs[i], cell)) {
                     List<Integer> b = buckets.get(k);
@@ -100,11 +111,12 @@ public final class SkyMath {
                         SkyGraph.Node m = graph.get(j);
                         if (m.tint().ordinal() > tint.ordinal()) tint = m.tint();
                         flicker |= m.flicker();
-                        count++;
+                        count += m.count();
                     }
                 }
             }
-            out.add(new Light(dirs[i], lead.kind(), tint, flicker, count, seed(lead), reach[i]));
+            double h = halfway;
+            out.add(new Light(dirs[i], lead.kind(), tint, flicker, count, seed(lead), reach[i], lead.id(), lead.x(), lead.z(), h));
         }
         return out;
     }
@@ -116,17 +128,17 @@ public final class SkyMath {
      * a node within the naked-eye merge of a light already shown joins that light (its count and tint) rather than
      * standing beside it. So a light seen by eye never vanishes or jumps when the glass is held.
      */
-    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway, double latticeHalfway,
+    public static List<Light> lights(List<SkyGraph.Node> all, double viewerX, double viewerZ, double halfway,
             double horizon, double merge, double glassHorizon, double glassMerge) {
-        List<Light> base = lights(all, viewerX, viewerZ, halfway, latticeHalfway, horizon, merge);
+        List<Light> base = lights(all, viewerX, viewerZ, halfway, horizon, merge);
         List<SkyGraph.Node> far = new ArrayList<>();
         for (SkyGraph.Node node : all) {
-            double h = node.kind() == SkyGraph.Kind.LATTICE ? latticeHalfway : halfway;
+            double h = halfway;
             double d = Math.hypot(node.x() - viewerX, node.z() - viewerZ);
             if (d > horizon * h && d <= glassHorizon * h) far.add(node);
         }
         if (far.isEmpty()) return base;
-        List<Light> extra = lights(far, viewerX, viewerZ, halfway, latticeHalfway, glassHorizon, glassMerge);
+        List<Light> extra = lights(far, viewerX, viewerZ, halfway, glassHorizon, glassMerge);
         List<Light> out = new ArrayList<>(base);
         double cos = Math.cos(merge);
         double cell = Math.max(merge, 1.0E-3);
@@ -147,7 +159,8 @@ public final class SkyMath {
             }
             Light l = out.get(into);
             SkyGraph.Tint tint = x.tint().ordinal() > l.tint().ordinal() ? x.tint() : l.tint();
-            out.set(into, new Light(l.dir(), l.kind(), tint, l.flicker() || x.flicker(), l.count() + x.count(), l.seed(), l.reach()));
+            out.set(into, new Light(l.dir(), l.kind(), tint, l.flicker() || x.flicker(), l.count() + x.count(), l.seed(), l.reach(), l.id(), l.x(), l.z(),
+                    l.halfway()));
         }
         return out;
     }
@@ -177,65 +190,18 @@ public final class SkyMath {
         return out;
     }
 
-    /**
-     * The constellations' numbers (config {@code sky.figure*}): star counts, the radius (degrees) of an Eyrie's figure
-     * at its halfway distance, and how much brighter one overhead is than one at its halfway distance.
-     */
-    public record Figure(int minStars, int maxStars, double degrees, double near) {
-        public static final Figure DEFAULT = new Figure(4, 7, 2.4, 0.35);
-    }
-
-    /** One star of a light's constellation: its direction, its size (the lead is 1) and the star it is joined to (-1: none). */
-    public record Star(Dir dir, float size, int link) {}
-
-    /** A light's figure on the sky: its radius in degrees, larger for larger kinds and for nearer lights. */
-    public static double figureDegrees(SkyGraph.Kind k, double reach, Figure f) {
-        double kind = switch (k) {
-            case SATELLITE -> 0.75;
-            case SIFT -> 0.9;
-            case EYRIE -> 1.0;
-            case LATTICE -> 1.35;
-        };
-        return f.degrees() * kind * (0.55 + 0.9 / (1 + Math.max(0, reach)));
-    }
-
-    /** How bright a light's figure is for its reach: 1 at its halfway distance, more overhead, less far off (never under half). */
-    public static float nearness(double reach, Figure f) {
-        return (float) Math.max(0.5, Math.min(1 + f.near(), 1 + f.near() * (1 - Math.max(0, reach)) / (1 + Math.max(0, reach) * 0.5)));
+    /** How bright a star is for its reach: 1 at its halfway distance, up to {@code 1 + near} overhead, less far off (never under half). */
+    public static float nearness(double reach, double near) {
+        return (float) Math.max(0.5, Math.min(1 + near, 1 + near * (1 - Math.max(0, reach)) / (1 + Math.max(0, reach) * 0.5)));
     }
 
     /**
-     * The constellation a light stands for: 4 to 7 stars from the light's own seed (so every gate has its own, stable
-     * figure), the lead star exactly at the light (so aiming at it aims at the gate), the rest round it within
-     * {@code degrees}, joined by the shortest tree over them. Upright on the sky, turned by the seed.
+     * How much a star standing for {@code count} gates swells: 1 for one gate, {@code growth} more for every doubling,
+     * no more after {@code maxCount} gates. Its size and brightness both follow it.
      */
-    public static Star[] figure(Light l, double degrees, Figure f) {
-        int lo = Math.max(1, Math.min(f.minStars(), f.maxStars())), hi = Math.max(lo, f.maxStars());
-        int n = lo + (int) (ConstellationShape.unit(l.seed(), 7) * (hi - lo + 1));
-        ConstellationShape.Point[] pts = ConstellationShape.figure(l.seed(), Math.min(n, hi));
-        double turn = ConstellationShape.unit(l.seed(), 8) * Math.PI * 2, c = Math.cos(turn), s = Math.sin(turn);
-        Dir d = l.dir();
-        // A frame on the sky at the light: a along the horizon, b up the sky (straight overhead: any fixed pair).
-        double ax, ay, az;
-        double h = Math.hypot(d.x(), d.z());
-        if (h < 1.0E-6) {
-            ax = 1;
-            ay = 0;
-            az = 0;
-        } else {
-            ax = -d.z() / h;
-            ay = 0;
-            az = d.x() / h;
-        }
-        double bx = d.y() * az - d.z() * ay, by = d.z() * ax - d.x() * az, bz = d.x() * ay - d.y() * ax;
-        double r = Math.tan(Math.toRadians(degrees));
-        Star[] out = new Star[pts.length];
-        for (int i = 0; i < pts.length; i++) {
-            double u = (pts[i].u() * c - pts[i].v() * s) * r, v = (pts[i].u() * s + pts[i].v() * c) * r;
-            double x = d.x() + ax * u + bx * v, y = d.y() + ay * u + by * v, z = d.z() + az * u + bz * v, len = Math.sqrt(x * x + y * y + z * z);
-            out[i] = new Star(i == 0 ? d : new Dir(x / len, y / len, z / len), pts[i].size(), pts[i].link());
-        }
-        return out;
+    public static float grow(int count, double growth, int maxCount) {
+        int c = Math.max(1, Math.min(Math.max(1, maxCount), count));
+        return (float) (1 + Math.max(0, growth) * Math.log(c) / Math.log(2));
     }
 
     /** How a light reads: the name key of its kind (sky.endoverhaul.<kind>). */
@@ -243,15 +209,14 @@ public final class SkyMath {
         return "sky.endoverhaul." + k.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** Size (half-width at 100 blocks) of a light of this kind standing for {@code count} nodes. */
-    public static float size(SkyGraph.Kind k, int count, float scale) {
+    /** Size (half-width at 100 blocks) of a star of this kind swollen by {@code grow} ({@link #grow}). */
+    public static float size(SkyGraph.Kind k, float grow, float scale) {
         float base = switch (k) {
-            case SATELLITE -> 0.55F;
+            case SATELLITE -> 0.75F;
             case SIFT -> 0.75F;
             case EYRIE -> 0.95F;
-            case LATTICE -> 1.4F;
         };
-        return base * scale * (1.0F + 0.15F * Math.min(4, count - 1));
+        return base * scale * grow;
     }
 
     /** r, g, b and alpha for a kind with its state tint. */
@@ -260,7 +225,6 @@ public final class SkyMath {
             case SATELLITE -> new float[] {0.9F, 0.9F, 1.0F, 0.85F};
             case SIFT -> new float[] {1.0F, 0.45F, 0.75F, 1.0F};
             case EYRIE -> new float[] {0.75F, 0.35F, 1.0F, 1.0F};
-            case LATTICE -> new float[] {1.0F, 0.7F, 0.2F, 1.0F};
         };
         switch (t) {
             case OVERWORLD -> mix(c, 0.35F, 1.0F, 0.4F, 0.55F);
@@ -269,6 +233,11 @@ public final class SkyMath {
                 c[3] *= 0.75F;
             }
             case ORPHAN -> mix(c, 1.0F, 0.25F, 0.25F, 0.6F);
+            case DORMANT -> {
+                // Not lit yet: a dim, greyed point of its own kind's colour, so the figure shows but reads as asleep.
+                mix(c, 0.7F, 0.7F, 0.75F, 0.45F);
+                c[3] *= 0.45F;
+            }
             default -> {}
         }
         return c;
@@ -278,6 +247,50 @@ public final class SkyMath {
         c[0] += (r - c[0]) * w;
         c[1] += (g - c[1]) * w;
         c[2] += (b - c[2]) * w;
+    }
+
+    /**
+     * How far a light may be and still be drawn, as a share of its kind's halfway distance (the units of
+     * {@link Light#reach} and of the {@code horizon} of {@link #lights}): {@code range} End blocks.
+     */
+    public static double horizon(double range, double halfway) {
+        return Math.max(0, range) / Math.max(1.0E-9, halfway);
+    }
+
+    /**
+     * How much of a light shows near the edge of what is drawn ({@code horizon}, in halfway units): fully within
+     * {@code 1 - fade} of it, easing to nothing at it, nothing past it. So the far stars thin out towards the horizon
+     * instead of ending on a hard ring, and a spyglass that sees further brings them up gently.
+     */
+    public static float rangeFade(double reach, double horizon, double fade) {
+        if (reach >= horizon) return 0;
+        double f = Math.max(0, Math.min(1, fade));
+        if (f <= 0) return 1;
+        double t = (horizon - reach) / (horizon * f);
+        if (t >= 1) return 1;
+        return (float) (t * t * (3 - 2 * t));
+    }
+
+    /**
+     * Whether a light at End ({@code x}, {@code z}) of {@code kind} is drawn at all from End ({@code viewerX},
+     * {@code viewerZ}) through a lens that reaches {@code range} End blocks: the client's own test (its reach, in its
+     * kind's halfway units, short of the horizon {@link #horizon}{@code (range, halfway)}, where {@link #rangeFade} is
+     * still above nothing). The server asks the same of a scan, so no client reads a star its glass could not show.
+     */
+    public static boolean inRange(double x, double z, SkyGraph.Kind kind, double viewerX, double viewerZ, double halfway,
+            double range) {
+        double h = halfway;
+        return Math.hypot(x - viewerX, z - viewerZ) / Math.max(1.0E-9, h) < horizon(range, halfway);
+    }
+
+    /**
+     * Vanilla's star brightness (0 by day to 0.5 at night) for a time of day (0 to 1, as {@code getTimeOfDay}):
+     * {@code ClientLevel#getStarBrightness}, which a server level lacks.
+     */
+    public static float starBrightness(float timeOfDay) {
+        float f = 1.0F - ((float) Math.cos(timeOfDay * (float) (Math.PI * 2)) * 2.0F + 0.25F);
+        f = Math.max(0.0F, Math.min(1.0F, f));
+        return f * f * 0.5F;
     }
 
     /** How bright the lights are: vanilla's star brightness (0 to 0.5 at night) brought to 0 to 1, less any rain. */

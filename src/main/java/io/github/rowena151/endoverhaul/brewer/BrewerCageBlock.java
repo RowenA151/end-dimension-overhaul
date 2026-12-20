@@ -24,7 +24,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A Brewer's cage (docs/10, Rowen's caged ship Brewer): iron bars on a purpur base, standing where an End City's
  * brewing stand stood. A Domain City's is whole and keeps its Brewer in (a hollow shell a little taller than a block,
  * like a fence, as a Brewer is); a Decaying City's is broken open and its Brewer has gone feral. Using the cage uses
- * the Brewer inside, so it brews through the bars. Breaking it frees the Brewer.
+ * the Brewer inside, so it brews through the bars. Breaking it frees the Brewer (a whole one drops itself, T17; a
+ * broken one, iron bars). Crafted, an empty cage catches a calm Brewer and sets it down again: {@link BrewerCageItem}.
  */
 public class BrewerCageBlock extends TooltipBlock {
     public static final BooleanProperty BROKEN = BooleanProperty.create("broken");

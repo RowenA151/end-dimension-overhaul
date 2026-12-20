@@ -103,4 +103,23 @@ public class EndermiteGameTests {
             m.discard();
         });
     }
+
+    /** A player-killed Endermite drops an Ender Pearl at the config chance (loot modifier); one that fell drops none (above). */
+    @GameTest(template = "empty5")
+    public static void playerKilledEndermitesDropAPearlNowAndThen(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        Endermite m = h.spawn(EntityType.ENDERMITE, new BlockPos(2, 1, 2));
+        var table = h.getLevel().getServer().reloadableRegistries().getLootTable(EntityType.ENDERMITE.getDefaultLootTable());
+        LootParams byPlayer = new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.THIS_ENTITY, m)
+                .withParameter(LootContextParams.ORIGIN, m.position()).withParameter(LootContextParams.DAMAGE_SOURCE, h.getLevel().damageSources().playerAttack(p))
+                .withParameter(LootContextParams.ATTACKING_ENTITY, p).withParameter(LootContextParams.LAST_DAMAGE_PLAYER, p).create(LootContextParamSets.ENTITY);
+        int kills = 2000, pearls = 0;
+        for (long seed = 0; seed < kills; seed++) // fixed seeds: the same count every run
+            pearls += table.getRandomItems(byPlayer, seed).stream().filter(s -> s.is(Items.ENDER_PEARL)).mapToInt(s -> s.getCount()).sum();
+        double expected = kills * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.mitePearlChance();
+        h.assertTrue(Math.abs(pearls - expected) <= Math.max(10, expected * 0.25), pearls + " pearls in " + kills + " kills, expected about " + expected);
+        m.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
 }

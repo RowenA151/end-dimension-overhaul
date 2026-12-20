@@ -62,9 +62,14 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
                 .add(Attributes.SAFE_FALL_DISTANCE, EndOverhaulConfig.crawlerSafeFall());
     }
 
-    /** Light the crawler won't enter at {@code pos}. */
+    /** Light the crawler won't enter at {@code pos} (none, for one that isn't {@link #lightShy()}). */
     public boolean isBright(BlockPos pos) {
-        return isBright(level(), pos);
+        return lightShy() && isBright(level(), pos);
+    }
+
+    /** Whether light keeps it away (a Seam Crawler's nature; the Keeper's Chainbound Crawlers are past it). */
+    public boolean lightShy() {
+        return true;
     }
 
     public static boolean isBright(Level level, BlockPos pos) {
@@ -182,7 +187,7 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
         @Override
         public void prepare(PathNavigationRegion region, Mob mob) {
             super.prepare(region, mob);
-            inLight = !(mob instanceof SeamCrawler c) || c.isBright(c.blockPosition());
+            inLight = !(mob instanceof SeamCrawler c) || !c.lightShy() || c.isBright(c.blockPosition());
         }
 
         @Override
@@ -282,6 +287,7 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        setAggressive(getTarget() != null); // synced: the client shows its hunting freeze
         if (dropCooldown > 0) dropCooldown--;
         // Waiting on a wall, now and then it works its spinnerets.
         if (isClimbing() && getTarget() == null && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(600) == 0) playAction("spin");
@@ -290,17 +296,70 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
 
     // ---- model (GeckoLib) ----
 
-    private static final String MODEL = "seam_crawler";
+    /** The model, clips and life layer (a Chainbound Crawler has its own: the same bones and clips, and some of its own). */
+    static final String MODEL = "seam_crawler";
+
+    /** The GeckoLib model (geo, clips and life layer) it plays. */
+    protected String model() {
+        return MODEL;
+    }
+    /** The clips' own speeds at controller speed 1 (scripts/models/seam_crawler_anims.py prints them). */
+    private static final double WALK_BPS = 3.37, STALK_BPS = 0.39, CLIMB_BPS = 2.01, TURN_DPS = 70;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    /** Client side: smoothed body turn (degrees/second, + to the right) and whether it is bursting (with hysteresis). */
+    private float turnRate;
+    private boolean bursting;
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        // Short jerky bursts and dead-still freezes: no blend into or out of a walk.
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 1, state -> {
-            String a = isDeadOrDying() ? "death" : state.isMoving() ? "walk" : onGround() && !isClimbing() ? "freeze" : "idle";
-            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+        final String model = model();
+        final io.github.rowena151.endoverhaul.anim.Anims.Idles idles =
+                io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", "idle_groom", "idle_taste", "idle_twitch");
+        // Short jerky bursts and dead-still freezes: almost no blend into or out of a gait.
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 1, state -> {
+            state.setControllerSpeed(1);
+            String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
+            if (a == null) a = basePose(state.isMoving());
+            if (a == null) return state.setAndContinue(idles.pick(this));
+            // Gaits play at the speed its planted feet need (a hatchling is drawn smaller, so its feet cover less).
+            double size = Math.max(0.1, getScale());
+            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / size;
+            switch (a) {
+                case "walk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, WALK_BPS, 0.4F, 2.0F));
+                case "stalk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, STALK_BPS, 0.5F, 2.5F));
+                case "climb" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(
+                        Math.max(ground, Math.abs(getY() - yo) * 20 / size), CLIMB_BPS, 0.5F, 2.5F));
+                case "turn_left", "turn_right" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(Math.abs(turnRate), TURN_DPS, 0.6F, 2.5F));
+                default -> { }
+            }
+            return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "attack", "spin", "hurt"));
+        controllers.add(actions());
+    }
+
+    /** Its one-shot actions (triggered by {@link #playAction}), over the base clip. */
+    protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
+        return io.github.rowena151.endoverhaul.anim.Anims.actions(this, model(), "leap", "attack", "spin", "hurt");
+    }
+
+    /** The base clip now, or null for an idle (client side, from the base controller every frame). Hunting, it
+     *  freezes dead still between bursts; at peace it grooms, tastes the air, twitches (T13a). */
+    private String basePose(boolean moving) {
+        if (isDeadOrDying()) return "death";
+        // on a wall it climbs even straight up (no sideways motion, so GeckoLib doesn't call it moving)
+        if (isClimbing() && !onGround() && (moving || Math.abs(getY() - yo) > 0.01)) return "climb";
+        double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / Math.max(0.1, getScale());
+        if (moving || ground > 0.1) {
+            if (isClimbing()) return "climb";
+            bursting = ground > (bursting ? 0.9 : 1.2);
+            turnRate = 0;
+            return bursting ? "walk" : "stalk";
+        }
+        bursting = false;
+        turnRate += (net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO) * 20 - turnRate) * 0.3F;
+        if (Math.abs(turnRate) > 25) return turnRate > 0 ? "turn_right" : "turn_left";
+        if (isAggressive() && onGround() && !isClimbing()) return "freeze";
+        return null;
     }
 
     @Override
@@ -308,7 +367,7 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
         return geoCache;
     }
 
-    void playAction(String anim) {
+    protected void playAction(String anim) {
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
     }
 
@@ -326,10 +385,10 @@ public class SeamCrawler extends Spider implements software.bernie.geckolib.anim
         if (getHealth() < before && getHealth() > 0.0F) playAction("hurt");
     }
 
-    /** Its death animation (1 s, after a short blend) plays out before it goes. */
+    /** Its death animation (1.2 s: the flip, then the legs folding in) plays out before it goes. */
     @Override
     protected void tickDeath() {
-        if (++deathTime >= 23 && !level().isClientSide && !isRemoved()) {
+        if (++deathTime >= 27 && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }

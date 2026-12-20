@@ -2,11 +2,17 @@
   "type": "minecraft:entity",
   "pools": [
     {
+      "rolls": 1.0,
       "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:killed_by_player"
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:phantom_membrane",
+          "name": "endoverhaul:wyrm_scale",
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -27,11 +33,34 @@
             }
           ]
         }
-      ],
+      ]
+    },
+    {
       "rolls": 1.0,
-      "conditions": [
+      "bonus_rolls": 0.0,
+      "entries": [
         {
-          "condition": "minecraft:killed_by_player"
+          "type": "minecraft:item",
+          "name": "minecraft:bone",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 0.0,
+                "max": 2.0
+              }
+            },
+            {
+              "function": "minecraft:enchanted_count_increase",
+              "enchantment": "minecraft:looting",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 0.0,
+                "max": 1.0
+              }
+            }
+          ]
         }
       ]
     }

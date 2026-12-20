@@ -162,11 +162,69 @@ public final class RiftItems {
     /**
      * Tuning Fork. Strike a placed half with a tuning material in the other hand to tune its pair to that material's
      * dimension (the material is spent; retuning overwrites). Strike a half with nothing in the other hand to fuse it
-     * with an orphaned half beside it into a new pair.
+     * with an orphaned half beside it into a new pair; with no orphan beside it, the fork reads the half instead and
+     * says on the action bar what it still lacks (or that it is complete). Its tooltip lists the tuning materials.
      */
     public static class TuningFork extends TooltipItem {
         public TuningFork(Properties props) {
             super(props);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip.endoverhaul.tuning_fork", materials()).withStyle(ChatFormatting.GRAY));
+        }
+
+        /** The tuning materials as one list: "Diamond (the Overworld), Ancient Debris (the Nether), ...", from config. */
+        public static Component materials() {
+            net.minecraft.network.chat.MutableComponent out = Component.empty();
+            boolean first = true;
+            for (var e : EndOverhaulConfig.riftTuning().entrySet()) {
+                var item = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.tryParse(e.getKey()));
+                if (item.isEmpty()) continue;
+                if (!first) out.append(", ");
+                first = false;
+                out.append(Component.translatable("tooltip.endoverhaul.tuning_fork.material", item.get().getDescription(),
+                        Component.translatable("tuning.endoverhaul." + e.getValue().replace(':', '.'))));
+            }
+            return out;
+        }
+
+        /** The first tuning material (by config) for {@code dimension}, or null if none tunes to it. */
+        @Nullable
+        public static net.minecraft.world.item.Item materialFor(String dimension) {
+            for (var e : EndOverhaulConfig.riftTuning().entrySet())
+                if (e.getValue().equals(dimension)) {
+                    var item = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.tryParse(e.getKey()));
+                    if (item.isPresent()) return item.get();
+                }
+            return null;
+        }
+
+        /**
+         * What the fork reads from the placed half at {@code pos}: "Still missing: ..." with each thing the link lacks, in
+         * the order to fix them, or that it is complete. Null if it is not a half of a known pair.
+         */
+        @Nullable
+        public static Component reading(ServerLevel sl, BlockPos pos) {
+            var ref = RiftGates.resolve(sl, pos);
+            if (ref.isEmpty()) return null;
+            RiftNetwork n = RiftRegistry.network(sl.getServer());
+            if (n.pair(ref.get().pair()).isEmpty()) return null;
+            var missing = n.missing(ref.get().pair(), ref.get().side());
+            if (missing.isEmpty()) return Component.translatable("message.endoverhaul.rift.fork_complete");
+            net.minecraft.network.chat.MutableComponent list = Component.empty();
+            for (int i = 0; i < missing.size(); i++) {
+                if (i > 0) list.append(", ");
+                var m = missing.get(i);
+                String key = "message.endoverhaul.rift.need." + m.need().name().toLowerCase(java.util.Locale.ROOT);
+                if (m.need() == RiftNetwork.Need.TUNING) {
+                    var item = materialFor(m.dimension());
+                    list.append(item == null ? Component.translatable(key + ".none", RiftGates.tuningName(m.dimension()))
+                            : Component.translatable(key, RiftGates.tuningName(m.dimension()), item.getDescription()));
+                } else list.append(Component.translatable(key));
+            }
+            return Component.translatable("message.endoverhaul.rift.fork_missing", list);
         }
 
         @Override
@@ -188,7 +246,7 @@ public final class RiftItems {
                 }
                 // Only a player's own pair makes a pocket; a lattice link keeps to the lattice.
                 if (io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(dim)
-                        && RiftRegistry.network(sl.getServer()).pair(ref.get().pair()).map(x -> x.lattice() != null).orElse(true)) {
+                        && RiftRegistry.network(sl.getServer()).pair(ref.get().pair()).map(x -> x.generated()).orElse(true)) {
                     say(p, "no_pocket");
                     return InteractionResult.FAIL;
                 }
@@ -218,8 +276,15 @@ public final class RiftItems {
                 say(p, "repaired_pair");
                 return InteractionResult.SUCCESS;
             }
-            say(p, "fork_nothing");
-            return InteractionResult.FAIL;
+            // No orphan to fuse with: read the half instead.
+            Component read = reading(sl, pos);
+            if (read == null) {
+                say(p, "fork_nothing");
+                return InteractionResult.FAIL;
+            }
+            sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 1.0F, 1.4F);
+            p.displayClientMessage(read, true);
+            return InteractionResult.SUCCESS;
         }
     }
 

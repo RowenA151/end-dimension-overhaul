@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:cobbled_void_slate_wall",
+    "endoverhaul:polished_void_slate_wall",
+    "endoverhaul:void_slate_brick_wall",
+    "endoverhaul:void_slate_tile_wall",
+    "endoverhaul:scorched_end_stone_brick_wall",
+    "endoverhaul:chorus_litter_brick_wall",
+    "endoverhaul:stable_chorus_litter_brick_wall",
+    "endoverhaul:unstable_chorus_litter_brick_wall",
+    "endoverhaul:end_cobblestone_wall",
+    "endoverhaul:mossy_end_cobblestone_wall",
+    "endoverhaul:mossy_end_stone_brick_wall"
+  ]
+}

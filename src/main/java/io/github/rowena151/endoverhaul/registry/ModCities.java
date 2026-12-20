@@ -60,6 +60,12 @@ public final class ModCities {
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<CityDecayProcessor>> DECAY_PROCESSOR =
             PROCESSORS.register("city_decay", () -> () -> CityDecayProcessor.CODEC);
 
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> PIECES =
+            DeferredRegister.create(Registries.STRUCTURE_PIECE, EndOverhaul.MODID);
+    /** A Decaying City tower's top, leaning on its stump or fallen beside it. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> LEAN_PIECE =
+            PIECES.register("city_lean", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.city.CityLeanPiece::new);
+
     public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
     /** A chunk whose part of a Domain City has decayed at runtime (or held none to decay). */
@@ -70,6 +76,7 @@ public final class ModCities {
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         PROCESSORS.register(bus);
+        PIECES.register(bus);
         ATTACHMENTS.register(bus);
         io.github.rowena151.endoverhaul.city.CityRuntimeDecay.register();
         io.github.rowena151.endoverhaul.city.EndCities.register();

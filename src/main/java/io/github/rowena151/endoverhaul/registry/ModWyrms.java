@@ -10,14 +10,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -47,6 +45,15 @@ public final class ModWyrms {
                 }
             });
 
+    /** The Wyrm Shadow's egg (T22a: every creature a player meets has one). */
+    public static final DeferredItem<DeferredSpawnEggItem> WYRM_SHADOW_SPAWN_EGG = ITEMS.register("wyrm_shadow_spawn_egg",
+            () -> new DeferredSpawnEggItem(WYRM_SHADOW, 0x120C20, 0x9B6BD8, new Item.Properties()) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+                    lines.add(Component.translatable("tooltip.endoverhaul.wyrm_shadow_spawn_egg").withStyle(ChatFormatting.GRAY));
+                }
+            });
+
     /** Laid by Wyrms in a large chorus tree's crown; breaking it gives nothing, Silk Touch moves it (its loot table). */
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.entity.WyrmEggBlock> WYRM_EGG = BLOCKS.register("wyrm_egg",
             () -> new io.github.rowena151.endoverhaul.entity.WyrmEggBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
@@ -66,10 +73,6 @@ public final class ModWyrms {
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(WYRM.get(), Wyrm.createAttributes().build()));
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(WYRM_SHADOW.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(WYRM_SPAWN_EGG.get());
-            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(WYRM_EGG_ITEM.get());
-        });
         NeoForge.EVENT_BUS.addListener(WyrmSpawner::onLevelTick);
         NeoForge.EVENT_BUS.addListener(WyrmShadows::onLevelTick);
         NeoForge.EVENT_BUS.addListener(WyrmShadows::onDrops);

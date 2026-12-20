@@ -12,8 +12,16 @@ public final class Anims {
     /** The controller that one-shot actions are triggered on (server side, synced by GeckoLib). */
     public static final String ACTION = "action";
 
+    /**
+     * Every clip name the code has built a RawAnimation for (filled as classes load and controllers register), so a
+     * game test can check each one is in its animation file (AnimationClipsGameTests).
+     */
+    public static final java.util.Set<String> NAMED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     public static String name(String model, String anim) {
-        return "animation." + model + "." + anim;
+        String n = "animation." + model + "." + anim;
+        NAMED.add(n);
+        return n;
     }
 
     public static RawAnimation loop(String model, String anim) {
@@ -31,6 +39,113 @@ public final class Anims {
     /** A base pose by name: "death" plays once and holds its last frame, anything else loops. */
     public static RawAnimation loopOrHold(String model, String anim) {
         return "death".equals(anim) ? hold(model, anim) : loop(model, anim);
+    }
+
+    /** A creature's idle clips: the main one first, then its variations (T13a); {@link #pick} chooses one on a timer. */
+    public static final class Idles {
+        private final RawAnimation[] clips;
+
+        private Idles(RawAnimation[] clips) {
+            this.clips = clips;
+        }
+
+        /** The idle {@code e} plays now (client side; the same on every client, see {@link IdleCycle}). */
+        public RawAnimation pick(net.minecraft.world.entity.Entity e) {
+            int forced = forcedIdle;
+            if (forced >= 0) return clips[Math.min(forced, clips.length - 1)];
+            return clips[IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), clips.length,
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleSlotTicks(),
+                    io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleMainShare())];
+        }
+
+        public int size() {
+            return clips.length;
+        }
+
+        public java.util.List<RawAnimation> clips() {
+            return java.util.List.of(clips);
+        }
+    }
+
+    /**
+     * Dev only (client tour, screenshots): every creature plays its idle number {@code n} (0 the main one, then its
+     * variations in order, the last one for a number past the end) instead of its timed pick; -1 for the normal pick.
+     */
+    public static volatile int forcedIdle = -1;
+
+    /**
+     * Idles: {@code main} (looping) and its variations. A variation plays once and then goes on into the main idle,
+     * so one that ends where the main idle starts (animlib's {@code over}, posekit's windows) is never cut off or
+     * repeated mid-slot: keep variations within one slot ({@code animation.idleSlotTicks}, 10 s by default).
+     */
+    public static Idles idles(String model, String main, String... variations) {
+        RawAnimation[] c = new RawAnimation[variations.length + 1];
+        c[0] = loop(model, main);
+        for (int i = 0; i < variations.length; i++) c[i + 1] = RawAnimation.begin().thenPlay(name(model, variations[i])).thenLoop(name(model, main));
+        return new Idles(c);
+    }
+
+    /**
+     * How fast to play a locomotion clip so its feet (or wings, or body wave) match the ground covered: the creature's
+     * speed over {@code nominal} (the blocks per second the clip was made for), kept within {@code min}..{@code max}.
+     * Use it from a base controller's handler, {@code state.setControllerSpeed(Anims.gait(this, 3.0, 0.6F, 1.8F))}
+     * while a walk/run/swim/fly clip is chosen, and {@code state.setControllerSpeed(1)} otherwise.
+     */
+    public static float gait(net.minecraft.world.entity.Entity e, double nominal, float min, float max) {
+        double dx = e.getX() - e.xo, dz = e.getZ() - e.zo, dy = e.getY() - e.yo;
+        double speed = Math.sqrt(dx * dx + dz * dz + (e.isNoGravity() ? dy * dy : 0)) * 20;
+        return gaitFor(speed, nominal, min, max);
+    }
+
+    /** Dev only (the screenshot tour, -Dendoverhaul.clientTour): set once, read on every frame. */
+    private static final boolean TOUR = Boolean.getBoolean("endoverhaul.clientTour");
+
+    /**
+     * Dev only: in the screenshot tour, a creature named {@code anim:<clip>} plays that clip as its base pose, so a
+     * tour stop can show a walk or a climb on a NoAI creature. Null otherwise (always null outside the tour).
+     */
+    public static String tourPose(net.minecraft.world.entity.Entity e) {
+        if (!TOUR || !e.hasCustomName()) return null;
+        String n = e.getCustomName().getString();
+        return n.startsWith("anim:") ? n.substring(5) : null;
+    }
+
+    /**
+     * A base controller for creatures whose locomotion clips play at a changing speed ({@link #gait}). GeckoLib's own
+     * controller scales the whole time since the clip started by the current speed, so every change of speed jumps
+     * the clip (feet skip); this one re-anchors the start whenever the speed changes, so the clip time stays
+     * continuous and only its rate changes.
+     */
+    public static <T extends GeoAnimatable> AnimationController<T> gaitController(T owner, String name, int transitionTicks,
+            AnimationController.AnimationStateHandler<T> handler) {
+        return new AnimationController<>(owner, name, transitionTicks, handler) {
+            private double lastSpeed = 1;
+
+            @Override
+            protected double adjustTick(double tick) {
+                double speed = animationSpeedModifier.apply(animatable);
+                if (shouldResetTick) {
+                    lastSpeed = speed;
+                    return super.adjustTick(tick);
+                }
+                if (speed != lastSpeed && speed > 0) {
+                    tickOffset = tick - continuousOffset(tick - tickOffset, lastSpeed, speed);
+                    lastSpeed = speed;
+                }
+                return speed * Math.max(tick - tickOffset, 0);
+            }
+        };
+    }
+
+    /** The pure part of {@link #gaitController}: ticks since the start that give the same clip time at the new speed. */
+    public static double continuousOffset(double elapsed, double oldSpeed, double newSpeed) {
+        return oldSpeed * Math.max(elapsed, 0) / newSpeed;
+    }
+
+    /** The pure part of {@link #gait}: speed over nominal, clamped. */
+    public static float gaitFor(double speed, double nominal, float min, float max) {
+        if (nominal <= 0) return 1;
+        return (float) Math.max(min, Math.min(max, speed / nominal));
     }
 
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */

@@ -43,21 +43,15 @@ class SkyTest {
         assertTrue(merged.dir().x() > 0);
     }
 
-    /** Rowen: a route of Lattice Gates crowded one spot of horizon. They use their own halfway, and far ones set. */
+    /** Rowen: far lights crowded one spot of horizon. Past eight halfways they set. */
     @Test
-    void latticeGatesUseTheirOwnHalfwayAndFarLightsSetBelowTheHorizon() {
+    void farLightsSetBelowTheHorizon() {
         var g = List.of(
-                node(48_000, 0, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false),
-                node(48_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false), // same spot, rift halfway: lower
-                node(0, 500_000, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false), // past 8 × 48,000: set
+                node(48_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false),
                 node(-70_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false)); // past 8 × 8,000: set
-        var lights = SkyMath.lights(g, 0, 0, 8_000, 48_000, 8.0, Math.toRadians(2));
-        assertEquals(2, lights.size());
-        var gate = lights.stream().filter(l -> l.kind() == SkyGraph.Kind.LATTICE).findFirst().orElseThrow();
-        var link = lights.stream().filter(l -> l.kind() == SkyGraph.Kind.SATELLITE).findFirst().orElseThrow();
-        assertEquals(Math.PI / 4, Math.asin(gate.dir().y()), 1e-6, "a gate at its halfway sits 45 degrees up");
-        assertTrue(link.dir().y() < gate.dir().y(), "a rift link the same distance away is lower");
-        assertTrue(Math.asin(link.dir().y()) > Math.toRadians(7), "nothing drawn sits below 7 degrees");
+        var lights = SkyMath.lights(g, 0, 0, 8_000, 8.0, Math.toRadians(2));
+        assertEquals(1, lights.size());
+        assertTrue(Math.asin(lights.get(0).dir().y()) > Math.toRadians(7), "nothing drawn sits below 7 degrees");
     }
 
     @Test
@@ -92,9 +86,8 @@ class SkyTest {
 
     @Test
     void kindsGrowAndLightsAreBrightAtNight() {
-        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, 1, 1) < SkyMath.size(SkyGraph.Kind.EYRIE, 1, 1));
-        assertTrue(SkyMath.size(SkyGraph.Kind.EYRIE, 1, 1) < SkyMath.size(SkyGraph.Kind.LATTICE, 1, 1));
-        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, 3, 1) > SkyMath.size(SkyGraph.Kind.SATELLITE, 1, 1));
+        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, 1F, 1) < SkyMath.size(SkyGraph.Kind.EYRIE, 1F, 1));
+        assertTrue(SkyMath.size(SkyGraph.Kind.SATELLITE, SkyMath.grow(3, 0.3, 32), 1) > SkyMath.size(SkyGraph.Kind.SATELLITE, SkyMath.grow(1, 0.3, 32), 1));
         assertEquals(1, SkyMath.brightness(0.5F, 0), 1e-6, "full night is full brightness");
         assertEquals(0, SkyMath.brightness(0.5F, 1), 1e-6, "rain hides them");
         float[] eyrie = SkyMath.colour(SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE);
@@ -147,13 +140,16 @@ class SkyTest {
     @Test
     void graphShowsLitHalvesInEndSpaceWithKindsAndTints() {
         RiftNetwork n = new RiftNetwork(6);
-        // A chained lattice link shows nothing; lit, its satellite half is small white and its Eyrie half purple.
+        // A chained lattice link shows dim and steady (every constellation shows); lit, its satellite half is small white
+        // and its Eyrie half purple.
         UUID lattice = new UUID(0, 1);
         n.ensureLattice(lattice, "0,0,1");
         n.notePlaced(lattice, 0, new Place(DimensionScale.END, 1000, 60, 0));
         n.notePlaced(lattice, 1, new Place(DimensionScale.END, 0, 60, 0));
         SkyGraph.Domains none = (x, z) -> false;
-        assertTrue(SkyGraph.build(n, DimensionScale.vanilla(), none, 100).isEmpty());
+        var chained = SkyGraph.build(n, DimensionScale.vanilla(), none, 100);
+        assertEquals(2, chained.size(), "a chained link's halves do not show");
+        assertTrue(chained.stream().allMatch(x -> x.tint() == SkyGraph.Tint.DORMANT && !x.flicker()), "a chained link is not dim and steady");
         n.unchain(lattice);
         var g = SkyGraph.build(n, DimensionScale.vanilla(), (x, z) -> Math.abs(x) < 10, 100);
         assertEquals(2, g.size());
@@ -204,17 +200,17 @@ class SkyTest {
         g.add(node(20_000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false));
         g.add(node(20_000, 150, SkyGraph.Kind.SIFT, SkyGraph.Tint.NONE, false));
         g.add(node(20_000, -150, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
-        // An Eyrie light just inside the naked-eye horizon (first of its kind, so it leads its merge), and a Lattice Gate
-        // just past its own horizon in the same direction: the glass sees both, and must not fold the first into the second.
+        // An Eyrie light just inside the naked-eye horizon (first of its kind, so it leads its merge), and a satellite
+        // just past it in the same direction: the glass sees both, and must not fold the first into the second.
         g.add(0, node(1234 + 63_600, -567, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
-        g.add(0, node(1234 + 385_000, -567, SkyGraph.Kind.LATTICE, SkyGraph.Tint.NONE, false));
+        g.add(0, node(1234 + 66_000, -567, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false));
         double merge = Math.toRadians(2);
-        var plain = SkyMath.lights(g, 1234, -567, 8_000, 48_000, 8.0, merge);
+        var plain = SkyMath.lights(g, 1234, -567, 8_000, 8.0, merge);
         java.util.Map<Long, SkyMath.Dir> where = new java.util.HashMap<>();
-        for (SkyGraph.Node n : g) where.put(SkyMath.seed(n), SkyMath.direction(1234, -567, n.x(), n.z(), n.kind() == SkyGraph.Kind.LATTICE ? 48_000 : 8_000));
-        for (SkyGraph.Kind filter : new SkyGraph.Kind[] {null, SkyGraph.Kind.SATELLITE, SkyGraph.Kind.LATTICE}) {
+        for (SkyGraph.Node n : g) where.put(SkyMath.seed(n), SkyMath.direction(1234, -567, n.x(), n.z(), 8_000));
+        for (SkyGraph.Kind filter : new SkyGraph.Kind[] {null, SkyGraph.Kind.SATELLITE, SkyGraph.Kind.EYRIE}) {
             List<SkyGraph.Node> nodes = filter == null ? g : g.stream().filter(n -> n.kind() == filter).toList();
-            var glass = SkyMath.lights(nodes, 1234, -567, 8_000, 48_000, 8.0, merge, 16.0, merge * 0.5);
+            var glass = SkyMath.lights(nodes, 1234, -567, 8_000, 8.0, merge, 16.0, merge * 0.5);
             assertTrue(glass.size() >= (filter == null ? plain.size() : 1));
             for (var l : glass) assertEquals(where.get(l.seed()), l.dir(), "a light through the glass sits on its own gate");
             if (filter == null) {
@@ -228,19 +224,6 @@ class SkyTest {
         long eyrie = SkyMath.seed(node(20_000, -150, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false));
         var knot = plain.stream().filter(l -> l.seed() == eyrie).findFirst().orElseThrow();
         assertTrue(knot.count() >= 3, "the largest kind leads a merge");
-        // Its figure: the lead star on the light, the same figure every time, 4 to 7 stars all within its radius, one tree.
-        var f = SkyMath.Figure.DEFAULT;
-        double deg = SkyMath.figureDegrees(knot.kind(), knot.reach(), f);
-        var stars = SkyMath.figure(knot, deg, f);
-        assertTrue(stars.length >= 4 && stars.length <= 7);
-        assertEquals(knot.dir(), stars[0].dir());
-        assertEquals(-1, stars[0].link());
-        for (int i = 1; i < stars.length; i++) {
-            assertTrue(stars[i].link() >= 0 && stars[i].link() < stars.length);
-            assertTrue(Math.toDegrees(stars[i].dir().angleTo(knot.dir())) <= deg * 1.01);
-            assertEquals(stars[i].dir(), SkyMath.figure(knot, deg, f)[i].dir());
-        }
-        assertTrue(SkyMath.figureDegrees(SkyGraph.Kind.EYRIE, 0.2, f) > SkyMath.figureDegrees(SkyGraph.Kind.EYRIE, 4, f), "nearer is larger");
-        assertTrue(SkyMath.nearness(0.2, f) > SkyMath.nearness(4, f), "nearer is brighter");
+        assertTrue(SkyMath.nearness(0.2, 0.35) > SkyMath.nearness(4, 0.35), "nearer is brighter");
     }
 }

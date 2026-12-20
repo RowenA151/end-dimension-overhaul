@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:their_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.laid_to_rest.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.laid_to_rest.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "laid_to_rest": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "aberrant_laid_to_rest"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "endoverhaul:block/unstable_chorus_litter_bricks"
+  }
+}

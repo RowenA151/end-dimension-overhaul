@@ -7,8 +7,13 @@ package io.github.rowena151.endoverhaul.entity;
 public final class DrifterLeap {
     private DrifterLeap() {}
 
-    /** Fall a tick and the share of sideways speed kept a tick while a leap is in the air. */
-    public static final double GRAVITY = 0.08, DRAG = 0.98;
+    /**
+     * The share of a leap's launch push kept a tick while it is in the air (its fall a tick is config, drifters.leapGravity).
+     * The speed it was already going at when it left the tears is not dragged: a leap never slows it.
+     */
+    public static final double DRAG = 0.98;
+    /** The share of its speed a Drifter just down from a leap keeps a tick while it skims on above its own top speed. */
+    public static final double GLIDE_FRICTION = 0.97;
 
     /** Peak height and distance in blocks, and ticks in the air, of a leap that comes back down to where it left. */
     public record Arc(double height, double distance, int ticks) {}
@@ -18,17 +23,36 @@ public final class DrifterLeap {
         return 0.4 + 0.6 * Math.max(0, Math.min(jumpPower, 100)) / 100.0;
     }
 
-    /** The next tick's upward and forward speed in the air. */
-    public static double[] fly(double up, double forward) {
-        return new double[] {up - GRAVITY, forward * DRAG};
+    /** The next tick's upward and forward speed in the air, falling {@code gravity} a tick. */
+    public static double[] fly(double up, double forward, double gravity) {
+        return fly(up, forward, gravity, 0.0);
     }
 
-    /** The flight of a launch at {@code up} and {@code forward} blocks a tick, over level tears. */
-    public static Arc arc(double up, double forward) {
+    /**
+     * As {@link #fly(double, double, double)}, for a leap taken at {@code carry} blocks a tick: the speed it had on the
+     * tears is kept the whole way, and only the launch's own push on top of it fades.
+     */
+    public static double[] fly(double up, double forward, double gravity, double carry) {
+        return new double[] {up - gravity, keep(forward, carry)};
+    }
+
+    /** One tick of air drag on a leap's sideways speed {@code v}: what is above {@code carry} fades, {@code carry} itself is kept. */
+    public static double keep(double v, double carry) {
+        return carry + (v - carry) * DRAG;
+    }
+
+    /** The flight of a launch at {@code up} and {@code forward} blocks a tick, over level tears, falling {@code gravity} a tick. */
+    public static Arc arc(double up, double forward, double gravity) {
+        return arc(up, forward, gravity, 0.0);
+    }
+
+    /** The flight of a launch at {@code up} and {@code forward} (on top of {@code carry}, the speed it left the tears at). */
+    public static Arc arc(double up, double forward, double gravity, double carry) {
+        forward += carry;
         double y = 0, x = 0, peak = 0;
         int ticks = 0;
         while (ticks < 2000) {
-            double[] next = fly(up, forward);
+            double[] next = fly(up, forward, gravity, carry);
             up = next[0];
             forward = next[1];
             if (up < 0 && y + up <= 0) break; // back on the tears

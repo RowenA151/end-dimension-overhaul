@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * <p>Where one stands is a pure function of the seed. The End is cut into cells; a cell in the Wastes, the Crystal
  * Shelf or the deep Wastes may raise one spire on the thickest land it holds. To keep the ground under structures as
  * it was, a spire never stands near a spot where an End City, First village or Ender Relay could start on
- * land, nor near a Lattice Gate, and never in a domain or the First Margin. Thread safe: immutable lattice, startup
+ * land, and never in a domain or the First Margin. Thread safe: immutable lattice, startup
  * config, a concurrent cache and a per-thread memo.
  */
 public final class BigSpireDensity implements DensityFunction.SimpleFunction {
@@ -38,7 +38,6 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
 
     private static final Sites[] SITES = {
             new Sites(20, 11, 10387313, RandomSpreadType.TRIANGULAR), // minecraft:end_cities
-            new Sites(16, 6, 31415927, RandomSpreadType.LINEAR), // endoverhaul:first_village
             new Sites(20, 8, 52817361, RandomSpreadType.LINEAR), // endoverhaul:ender_relay
     };
 
@@ -47,14 +46,27 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
     private static final ConcurrentHashMap<Key, Optional<SpireShape>> CELLS = new ConcurrentHashMap<>();
     /** The last cell this thread asked about: terrain fills column by column, so nearly every lookup hits it. */
     private static final ThreadLocal<Object[]> LAST = new ThreadLocal<>();
+    /**
+     * Bumped by {@link #clearCaches}: a worker thread outlives the world (the integrated server's next world may share
+     * the seed but not the biome source's patch flags a spire's cell reads), so its memo is good only for one generation.
+     */
+    private static volatile int generation;
 
     private BigSpireDensity() {}
+
+    /** Forgets the cached cells and every thread's memo (on server start and stop, and for the concurrency test). */
+    public static synchronized void clearCaches() {
+        generation++;
+        CELLS.clear();
+    }
 
     @Override
     public double compute(FunctionContext ctx) {
         int y = ctx.blockY();
-        if (y < EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT || !EndLattice.hasActive() || !EndOverhaulConfig.bigSpires()) return -1;
-        SpireShape s = spireFor(EndLattice.active(), ctx.blockX(), ctx.blockZ());
+        if (y < EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT || !EndOverhaulConfig.bigSpires()) return -1;
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return -1;
+        SpireShape s = spireFor(l, ctx.blockX(), ctx.blockZ());
         return s == null ? -1 : s.density(ctx.blockX(), y, ctx.blockZ());
     }
 
@@ -62,12 +74,14 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
     public static SpireShape spireFor(ClusterLattice lattice, int x, int z) {
         int cell = EndOverhaulConfig.bigSpireCell();
         int ci = Math.floorDiv(x, cell), cj = Math.floorDiv(z, cell);
+        int gen = generation;
         Object[] last = LAST.get();
-        if (last != null && last[0] instanceof Key k && k.ci() == ci && k.cj() == cj && k.seed() == lattice.seed()) return (SpireShape) last[1];
+        if (last != null && last[0] instanceof Key k && k.ci() == ci && k.cj() == cj && k.seed() == lattice.seed() && (int) last[2] == gen)
+            return (SpireShape) last[1];
         Key key = new Key(lattice.seed(), ci, cj);
         if (CELLS.size() > 16384) CELLS.clear();
         SpireShape s = CELLS.computeIfAbsent(key, k -> Optional.ofNullable(find(lattice, k.ci(), k.cj(), cell))).orElse(null);
-        LAST.set(new Object[] {key, s});
+        LAST.set(new Object[] {key, s, gen});
         return s;
     }
 
@@ -88,9 +102,8 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
         long seed = lattice.seed();
         long hash = mix(mix(seed ^ 0x5B1C6E0D3A9F4C27L) + ci * 0x9E3779B97F4A7C15L + cj * 0xC2B2AE3D27D4EB4FL);
         int x0 = ci * cell, z0 = cj * cell;
-        EndZones.Zone zone = EndZones.zone(lattice, x0 + cell / 2.0, z0 + cell / 2.0, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(),
-                EndOverhaulConfig.shelfStart());
-        if (zone == EndZones.Zone.GROVE || zone == EndZones.Zone.MARGIN) return null;
+        EndZones.Zone zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, x0 + cell / 2.0, z0 + cell / 2.0);
+        if (zone == EndZones.Zone.GROVE || zone == EndZones.Zone.MARGIN || EndBiomes.inDomain(lattice, x0 + cell / 2.0, z0 + cell / 2.0)) return null;
         if (((hash >>> 11) * 0x1.0p-53) >= EndOverhaulConfig.bigSpireChance() * RoughWastesFeature.roughness(zone)) return null;
         // The thickest land in the cell, on a coarse grid.
         int bx = 0, bz = 0;
@@ -116,15 +129,16 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
         for (int a = 0; a < 8; a++)
             if (ClusterIslandsDensity.height(lattice, bx + (int) Math.round(Math.cos(a * Math.PI / 4) * rim), bz + (int) Math.round(Math.sin(a * Math.PI / 4) * rim)) < RIM_LAND)
                 return null;
-        EndZones.Zone at = EndZones.zone(lattice, bx, bz, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep(), EndOverhaulConfig.shelfStart());
-        if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN) return null;
+        EndZones.Zone at = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, bx, bz);
+        if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN || EndBiomes.inDomain(lattice, bx, bz)) return null;
         int clear = EndOverhaulConfig.bigSpireClearance();
-        if (structureSiteNear(lattice, bx, bz, clear) || !EndLattice.gates(seed).near(bx, bz, clear).isEmpty()) return null;
+        if (structureSiteNear(lattice, bx, bz, clear)
+                || !EndLattice.wells(seed).near(bx, bz, clear + 16).isEmpty()) return null; // nor near a First well
         return s;
     }
 
     /** Whether a structure of one of {@link #SITES} could start on land within {@code clear} blocks of (x, z). */
-    static boolean structureSiteNear(ClusterLattice lattice, int x, int z, int clear) {
+    public static boolean structureSiteNear(ClusterLattice lattice, int x, int z, int clear) {
         long seed = lattice.seed();
         int c0x = (x - clear) >> 4, c1x = (x + clear) >> 4, c0z = (z - clear) >> 4, c1z = (z + clear) >> 4;
         for (Sites s : SITES)

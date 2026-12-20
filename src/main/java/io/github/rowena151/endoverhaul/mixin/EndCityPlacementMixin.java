@@ -35,12 +35,14 @@ public abstract class EndCityPlacementMixin {
     private void endoverhaul$cityState(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pos, CallbackInfo ci) {
         EndCities.CURRENT.set((Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece piece ? EndCities.placing(piece, level, pos) : null);
+        EndCities.BASE_Y.set(pos.getY()); // the start's lowest block: a city's age is measured up from its base
     }
 
     @Inject(method = "postProcess", at = @At("RETURN"))
     private void endoverhaul$clear(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pos, CallbackInfo ci) {
         EndCities.CURRENT.remove();
+        EndCities.BASE_Y.remove();
     }
 
     @WrapOperation(method = "postProcess", at = @At(value = "INVOKE",
@@ -52,7 +54,9 @@ public abstract class EndCityPlacementMixin {
         boolean placed;
         if (city == CityState.DECAYING) {
             if (EndCities.dropsPiece(templateName, w.getSeed(), at)) return false;
-            placed = original.call(template, level, at, pivot, EndCities.decaying(settings, templateName, w.getSeed()), random, flags);
+            int cut = (Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece piece ? piece.endoverhaul$leanCut() : io.github.rowena151.endoverhaul.city.CityPiece.NO_CUT;
+            placed = original.call(template, level, at, pivot, EndCities.decaying(settings, templateName, w.getSeed(),
+                    EndCities.BASE_Y.get() != null ? EndCities.BASE_Y.get() : io.github.rowena151.endoverhaul.city.CityRuin.NO_BASE, cut), random, flags);
         } else placed = original.call(template, level, at, pivot, EndCities.intact(settings, w.getSeed()), random, flags);
         if (placed && (Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece piece && piece.endoverhaul$holdsAltar()) EndCities.altar(w, at, settings, city);
         if (placed) EndCities.brewers(w, template, at, settings, city);

@@ -12,7 +12,9 @@ Dimensional potions activate on drinking; no portal is involved. Splash and ling
 | 2 | Awkward Potion | Chorus Fruit | Potion of Shifting |
 | 3 | Potion of Shifting | Void Tears | Potion of Dimensional Phase |
 
-Not sneaking shifts up one dimension at ×8; sneaking shifts down at ÷8. Shifting up from the End or down from the Nether fizzles and consumes the potion. Charge scaling uses vanilla's unused modifiers so gunpowder stays splash: Sugar for half charge (×4 or ÷4), nothing for standard, Glowstone for double (×16 or ÷16), Amethyst Shard for triple (×24 or ÷24). Half charge going down from the End lands further out in the Overworld relative to your End position; triple lands closer to origin. Players who understand the scaling fine-tune where they arrive. Each charge is its own potion and effect (Dimensional Phase, Half Charge, Double Charge, Triple Charge), so the tooltip names the charge instead of showing a potency numeral; the multipliers are config values.
+Not sneaking shifts up one dimension at ×8; sneaking shifts down at ÷8. Shifting up from the End or down from the Nether fizzles and consumes the potion. Gunpowder and dragon's breath make the splash and lingering forms; only your own potion moves you.
+
+Aimed travel (Rowen, 2026-12-18; replaces the half, double and triple charges, whose Sugar, Glowstone and Amethyst Shard recipes are gone): hold a spyglass carrying First-sight (Starsight until 2026-12-19) on a star in the Overworld sky for the scan time (`sky.spyglassTicks`, `sky.amethystSpyglassTicks`) and that star is locked as your travel target, saved on you (`sky.StarLock`, attachment `endoverhaul:star_lock`); the action bar says "Aimed at <name>, N blocks away". Locking another star replaces it; the lock lapses after `sky.lockMinutes` (10). Drink Dimensional Phase in the Overworld, not sneaking, with a star locked and you land in the End at that star's place (its gate's position for a gate in the End, its End-space place otherwise): the nearest island surface within `endLandingSearchRadius` (64), else a small platform. The lock is spent. With no star locked, or drunk in the End or the Nether, or sneaking, it shifts as above. Any spyglass with First-sight aims, the Amethyst Spyglass from further (its range), and so does a First-sight glass worn in a Curios slot and zoomed with Spyglass Improvements' key. Old worlds: the removed potion and effect ids are aliased to the one Dimensional Phase. Ascent keeps its charge modifiers (`cities.halfCharge`, `doubleCharge`, `tripleCharge` now only stretch Ascent).
 
 ## Potion of Spatial Anchoring
 
@@ -31,3 +33,10 @@ The recipe is the First's ecology with no text: a domain (stabilised chorus), a 
 ## Potion of Ascent
 
 Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then a second Phantom Membrane. On drinking the player is launched to the cloud layer (at its current tide) plus 40 blocks in whatever dimension they are in, temporary phantom wings deploy (a fall-flying flag, not a fake elytra, so armour stays on), and fall damage is negated for the duration. In a domain this is the fast route above the Chain Posts' reach rather than a separate bypass; descending below the cloud layer re-enters grounding. When Ascent ends while airborne, Slow Falling applies until touchdown. Charge modifiers extend duration rather than coordinates. Wyrms shedding membrane make it self-sustaining for End settlers, and Coral Dust extends it.
+
+## Built (2026-12-16, overnight build)
+
+- Floating (T9): Awkward Potion + Breath Gel brews Floating (3:00); Redstone extends it (8:00), Glowstone makes Floating II (1:30). Floating lowers gravity by 45% a level and cancels fall damage, and it ends Levitation. A Puffwisp gives it to everything near it (T20).
+- Wyrm Scale (T9) brews Slow Falling from an Awkward Potion as Phantom Membrane does; the Potion of Ascent still takes a Phantom Membrane (a scale crafts into one).
+- Golden Chorus Fruit (T16): with one in your inventory, sneak-use a spent Void Altar while holding a potion to overcharge it once (a level up by default, or longer, `overchargeMore.potionBoost`). The boosted potion keeps its name, in gold.
+- Every End potion has a name in all four forms (bottle, splash, lingering, arrow) and its brewing steps show in JEI, REI and EMI (they are vanilla brewing mixes).

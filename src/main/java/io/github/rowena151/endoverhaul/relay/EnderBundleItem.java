@@ -44,6 +44,11 @@ public class EnderBundleItem extends TooltipItem {
             p.displayClientMessage(Component.translatable("message.endoverhaul.bundle.nothing"), true);
             return 0;
         }
+        if (!RelayStore.accepts(stack)) {
+            // A bundle (vanilla's, or Metal Bundles') or a box with things in it: the store keeps kinds, not containers.
+            p.displayClientMessage(Component.translatable("message.endoverhaul.relay.refused.own"), true);
+            return 0;
+        }
         RelayStore s = EnderRelays.personal(p);
         long cap = Math.min(EndOverhaulConfig.bundleItems(), EndOverhaulConfig.relayPersonalItems());
         int moved = s.deposit(stack, cap);

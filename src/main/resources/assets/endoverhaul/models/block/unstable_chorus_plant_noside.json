@@ -1,0 +1,27 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "texture": "endoverhaul:block/unstable_chorus_plant",
+    "inside": "endoverhaul:block/unstable_chorus_plant",
+    "particle": "endoverhaul:block/unstable_chorus_plant"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        4,
+        4
+      ],
+      "to": [
+        12,
+        12,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#inside"
+        }
+      }
+    }
+  ]
+}

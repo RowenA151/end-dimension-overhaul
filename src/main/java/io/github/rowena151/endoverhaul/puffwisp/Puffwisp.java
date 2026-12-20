@@ -1,0 +1,384 @@
+package io.github.rowena151.endoverhaul.puffwisp;
+
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModMaterials;
+import io.github.rowena151.endoverhaul.registry.ModPuffwisps;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The Puffwisp (T20, Rowen's "balloon mob"): a translucent pale-violet gas sac with trailing tendrils that drifts slowly
+ * in the Wastes' and the Shelf's skies and over the Grove's edge. Passive. Everything living within
+ * {@code puffwisp.auraRadius} gets Floating (the T9 effect: lower gravity, no fall damage), and whoever holds its lead
+ * (a vanilla Lead or a Tether Lead) gets the stronger {@code leashAmplifier}: a steady slow fall while held. Every
+ * {@code pulseTicks} it pulses, giving small creatures under it a little lift. It breeds and is fed on Breath Gel, and
+ * pops when it dies, dropping a little Breath Gel (loot table).
+ */
+public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
+    /** How long the pop plays before the body is gone (the death clip is 0.3 s). */
+    static final int POP_TICKS = 6;
+
+    public Puffwisp(EntityType<? extends Puffwisp> type, Level level) {
+        super(type, level);
+        moveControl = new FlyingMoveControl(this, 6, true);
+        setNoGravity(true);
+        var speed = getAttribute(Attributes.FLYING_SPEED);
+        if (speed != null) speed.setBaseValue(EndOverhaulConfig.puffwispFlyingSpeed());
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 4.0).add(Attributes.MOVEMENT_SPEED, 0.05)
+                .add(Attributes.FLYING_SPEED, 0.07).add(Attributes.FOLLOW_RANGE, 16.0);
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
+        nav.setCanOpenDoors(false);
+        nav.setCanFloat(true);
+        nav.setCanPassDoors(true);
+        return nav;
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new PanicGoal(this, 2.0));
+        goalSelector.addGoal(2, new BreedGoal(this, 1.0));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.2, this::isFood, false));
+        goalSelector.addGoal(5, new DriftGoal());
+    }
+
+    /** It moves as an Allay does: its move control's speed straight into the air, with air drag (vanilla's flying speed for mobs is a fixed crawl). */
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && !isInWater() && !isInLava()) {
+            moveRelative(getSpeed(), input);
+            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.91F));
+            calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(input);
+    }
+
+    @Override
+    public boolean isFlying() {
+        return !onGround();
+    }
+
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {}
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    // ---- what it does ----
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide || !isAlive()) return;
+        if ((tickCount + getId()) % 10 == 0) aura();
+        int pulse = EndOverhaulConfig.puffwispPulseTicks();
+        if ((tickCount + getId()) % pulse == 0) pulse();
+        // On a player's lead it rides a little above its holder's head, so the line pulls upward.
+        if (getLeashHolder() instanceof Player p && !isNoAi()) {
+            Vec3 want = p.position().add(0, p.getBbHeight() + 1.5, 0);
+            if (want.distanceToSqr(position()) > 1.0) moveControl.setWantedPosition(want.x, want.y, want.z, 1.6);
+        }
+    }
+
+    /** Floating for every living thing in range, and the stronger one for whoever holds its lead. Public for tests. */
+    public void aura() {
+        double r = EndOverhaulConfig.puffwispAuraRadius();
+        int ticks = EndOverhaulConfig.puffwispAuraTicks();
+        Entity holder = getLeashHolder();
+        if (r > 0) {
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e != this && !(e instanceof Puffwisp) && e.isAlive()
+                    && !e.isSpectator() && e.distanceToSqr(this) <= r * r)) {
+                if (e == holder) continue;
+                e.addEffect(new MobEffectInstance(ModMaterials.FLOATING, ticks, EndOverhaulConfig.puffwispAuraAmplifier(), true, false, true));
+            }
+        }
+        if (holder instanceof net.minecraft.server.level.ServerPlayer sp) io.github.rowena151.endoverhaul.ModAdvancements.moment(sp, io.github.rowena151.endoverhaul.advancement.Moment.LIGHTER_THAN_AIR);
+        if (holder instanceof LivingEntity l && l.isAlive())
+            l.addEffect(new MobEffectInstance(ModMaterials.FLOATING, ticks, EndOverhaulConfig.puffwispLeashAmplifier(), true, false, true));
+    }
+
+    /** Small creatures in range (not players) get a little lift. Returns how many. Public for tests. */
+    public int pulse() {
+        double r = EndOverhaulConfig.puffwispAuraRadius(), w = EndOverhaulConfig.puffwispLiftMaxWidth(), lift = EndOverhaulConfig.puffwispLiftSpeed();
+        int n = 0;
+        // Creatures only (Mob): not players, armour stands or markers.
+        for (Mob e : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(r), e -> e != this && !(e instanceof Puffwisp) && e.isAlive() && e.getBbWidth() <= w && e.distanceToSqr(this) <= r * r && !e.isPassenger())) {
+            e.push(0, lift, 0);
+            e.hurtMarked = true;
+            e.resetFallDistance();
+            n++;
+        }
+        if (n > 0) {
+            triggerAnim(Anims.ACTION, "pulse");
+            playSound(ModSounds.PUFFWISP_PULSE.get(), 0.6F, 0.9F + random.nextFloat() * 0.3F);
+            if (level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.3, getZ(), 6, 0.4, 0.2, 0.4, 0.01);
+        }
+        return n;
+    }
+
+    /** A slow wander through the sky, keeping between cruiseMin and cruiseMax above whatever ground is under it. */
+    /** The End Rod it roosts about (2026-12-16): its drifts stay near the rod's light. Not saved: found again on its next drift. */
+    @Nullable
+    private BlockPos roost;
+
+    @Nullable
+    public BlockPos roost() {
+        return roost;
+    }
+
+    private long lastRoostLook = Long.MIN_VALUE;
+
+    /**
+     * Keeps its rod while it stands, else (at most every {@code puffwispRoostCheckTicks}) looks for one within
+     * {@code endRods.puffwispLureRange} sideways and {@code puffwispLureDepth} below (it cruises well over the ground).
+     * Public for tests.
+     */
+    public void checkRoost() {
+        int range = EndOverhaulConfig.rodPuffwispLureRange();
+        if (range <= 0) {
+            roost = null;
+            return;
+        }
+        if (roost != null && level().getBlockState(roost).is(net.minecraft.world.level.block.Blocks.END_ROD)) return;
+        roost = null;
+        long now = level().getGameTime();
+        if (lastRoostLook != Long.MIN_VALUE && now - lastRoostLook < EndOverhaulConfig.rodPuffwispRoostCheckTicks()) return;
+        lastRoostLook = now;
+        roost = io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level(), blockPosition(), range, EndOverhaulConfig.rodPuffwispLureDepth(), range / 2 + 1);
+    }
+
+    /** A drift target about its roost: within {@code puffwispRoostRadius} sideways, 1.5 to {@code puffwispRoostHeight} over the rod. */
+    public Vec3 roostTarget(BlockPos rod) {
+        double r = EndOverhaulConfig.rodPuffwispRoostRadius(), hMax = Math.max(1.5, EndOverhaulConfig.rodPuffwispRoostHeight());
+        return new Vec3(rod.getX() + 0.5 + (random.nextDouble() * 2 - 1) * r, rod.getY() + 1.5 + random.nextDouble() * (hMax - 1.5),
+                rod.getZ() + 0.5 + (random.nextDouble() * 2 - 1) * r);
+    }
+
+    private class DriftGoal extends Goal {
+        private int ticks;
+        private Vec3 target = Vec3.ZERO;
+
+        DriftGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return !isLeashed() && !isVehicle() && random.nextInt(40) == 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return ticks > 0 && !isLeashed() && !isVehicle() && target.distanceToSqr(position()) > 1.0;
+        }
+
+        @Override
+        public void start() {
+            ticks = 400;
+            checkRoost();
+            if (roost != null) {
+                target = roostTarget(roost);
+                return;
+            }
+            int roam = EndOverhaulConfig.puffwispRoam();
+            double x = getX() + (random.nextDouble() * 2 - 1) * roam, z = getZ() + (random.nextDouble() * 2 - 1) * roam;
+            double y = cruiseY(level(), Mth.floor(x), Mth.floor(z), getY(), random.nextDouble());
+            target = new Vec3(x, y, z);
+            ticks = 400;
+        }
+
+        @Override
+        public void tick() {
+            ticks--;
+            // The flying move control drops its wanted spot after each step, so it is set again every tick.
+            moveControl.setWantedPosition(target.x, target.y, target.z, 1.0);
+        }
+    }
+
+    /**
+     * A drifting height at (x, z): between cruiseMin and cruiseMax over the ground there (u picks where), or, over open
+     * void or tears with nothing below, within a few blocks of {@code now}.
+     */
+    public static double cruiseY(Level level, int x, int z, double now, double u) {
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int lo = EndOverhaulConfig.puffwispCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.puffwispCruiseMax());
+        // Over the void, or over the void-tear sea (or any fluid), it keeps near its own height.
+        if (ground <= level.getMinBuildHeight() + 1 || !level.getFluidState(new BlockPos(x, ground - 1, z)).isEmpty()) return now + (u * 2 - 1) * 3;
+        return Math.min(level.getMaxBuildHeight() - 2, ground + lo + u * (hi - lo));
+    }
+
+    // ---- breeding and feeding ----
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return stack.is(ModMaterials.BREATH_GEL.get());
+    }
+
+    @Override
+    public boolean canFallInLove() {
+        return super.canFallInLove() && level().getEntitiesOfClass(Puffwisp.class, getBoundingBox().inflate(48)).size() < EndOverhaulConfig.puffwispBreedCap();
+    }
+
+    @Nullable
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
+        Puffwisp child = ModPuffwisps.PUFFWISP.get().create(level);
+        if (child != null) child.setPersistenceRequired();
+        return child;
+    }
+
+    @Override
+    public void setInLove(@Nullable Player player) {
+        super.setInLove(player);
+        if (!level().isClientSide) triggerAnim(Anims.ACTION, "breed");
+    }
+
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
+        return true; // it drifts in the open sky: no light or ground rule
+    }
+
+    /** Up in the sky it is far above the players below: no chance despawn within 128 blocks, only past it. */
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !isPersistenceRequired() && !hasCustomName() && !isLeashed() && distance > 128 * 128;
+    }
+
+    /** One a player has fed stays. */
+    @Override
+    public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        boolean food = isFood(player.getItemInHand(hand));
+        var r = super.mobInteract(player, hand);
+        if (food && r.consumesAction() && !level().isClientSide) setPersistenceRequired();
+        return r;
+    }
+
+    /** On a lead it keeps its own place above the holder's head, not the leash's spot by their feet. */
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return false;
+    }
+
+    // ---- body ----
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive() && !level().isClientSide) triggerAnim(Anims.ACTION, "hurt");
+        return hit;
+    }
+
+    /** It pops: the body goes after the short pop clip, not vanilla's 20-tick topple. */
+    @Override
+    protected void tickDeath() {
+        ++deathTime;
+        if (deathTime == 1 && level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8, getZ(), 12, 0.3, 0.3, 0.3, 0.05);
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.8, getZ(), 8, 0.3, 0.3, 0.3, 0.08);
+        }
+        if (deathTime >= POP_TICKS && !level().isClientSide() && !isRemoved()) remove(RemovalReason.KILLED);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.PUFFWISP_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.PUFFWISP_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.PUFFWISP_POP.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 200;
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "puffwisp";
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_pulse", "idle_curl", "idle_twirl", "idle_stretch", "idle_sink");
+    private static final RawAnimation DRIFT = Anims.loop(MODEL, "drift");
+    private static final RawAnimation TETHERED = Anims.loop(MODEL, "tethered");
+    private static final RawAnimation POP = Anims.hold(MODEL, "pop");
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // Resting: one of its idles. Active: on a lead it is pulled taut; moving, it swims like a jellyfish, a stroke of
+        // the sac at a time, as fast as it goes (the drift made for ~1.5 blocks/s).
+        controllers.add(Anims.gaitController(this, "base", 6, state -> {
+            RawAnimation pose = basePose();
+            state.setControllerSpeed(pose == DRIFT ? Anims.gait(this, 1.5, 0.6F, 1.6F) : 1.0F);
+            return state.setAndContinue(pose);
+        }));
+        controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed"));
+    }
+
+    /** Client: swimming along (on above 0.5 blocks/s, off below 0.3, so it doesn't flicker between clips). */
+    private boolean swimming;
+
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return POP;
+        if (isLeashed()) return TETHERED;
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, sp = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        swimming = swimming ? sp > 0.015 : sp > 0.025;
+        return swimming ? DRIFT : IDLES.pick(this);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+}

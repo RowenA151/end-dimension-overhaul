@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_bars"
+    },
+    "P": {
+      "item": "minecraft:purpur_slab"
+    }
+  },
+  "pattern": [
+    "III",
+    "I I",
+    "PPP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:brewer_cage"
+  }
+}

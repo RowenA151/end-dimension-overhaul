@@ -31,8 +31,31 @@ public final class ModDragon {
             TYPES.register("eyrie_arena", () -> () -> EyrieArenaStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> EYRIE_ARENA_PIECE =
             PIECES.register("eyrie_arena", () -> (StructurePieceType) EyrieArenaPiece::new);
+    /** The crystal pillars, each its own structure in its own chunk: they scatter too far from the perch for one piece. */
+    public static final DeferredHolder<StructureType<?>, StructureType<io.github.rowena151.endoverhaul.structure.EyriePillarStructure>> EYRIE_PILLAR =
+            TYPES.register("eyrie_pillar", () -> () -> io.github.rowena151.endoverhaul.structure.EyriePillarStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> EYRIE_PILLAR_PIECE =
+            PIECES.register("eyrie_pillar", () -> (StructurePieceType) io.github.rowena151.endoverhaul.structure.EyriePillarPiece::new);
+
+    private static final net.neoforged.neoforge.registries.DeferredRegister.Blocks BLOCKS = net.neoforged.neoforge.registries.DeferredRegister.createBlocks(EndOverhaul.MODID);
+    private static final net.neoforged.neoforge.registries.DeferredRegister.Items ITEMS = net.neoforged.neoforge.registries.DeferredRegister.createItems(EndOverhaul.MODID);
+
+    /** T13: shed scales lying on the nest. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.dragon.ScalePileBlock> SCALE_PILE = BLOCKS.register("scale_pile",
+            () -> new io.github.rowena151.endoverhaul.dragon.ScalePileBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(0.4F).sound(io.github.rowena151.endoverhaul.registry.ModSounds.SCALE_PILE)
+                    .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.BlockItem> SCALE_PILE_ITEM = ITEMS.registerSimpleBlockItem(SCALE_PILE);
+
+    /** T13: the Eyrie Spire, with its forecourt and the Eyrie portal. */
+    public static final DeferredHolder<StructureType<?>, StructureType<io.github.rowena151.endoverhaul.structure.EyrieSpireStructure>> EYRIE_SPIRE =
+            TYPES.register("eyrie_spire", () -> () -> io.github.rowena151.endoverhaul.structure.EyrieSpireStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> EYRIE_SPIRE_PIECE =
+            PIECES.register("eyrie_spire", () -> (StructurePieceType) io.github.rowena151.endoverhaul.structure.EyrieSpirePiece::new);
 
     public static void register(IEventBus bus) {
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
         io.github.rowena151.endoverhaul.dragon.EyrieRewards.register();
         ENTITIES.register(bus);
         TYPES.register(bus);
@@ -40,5 +63,6 @@ public final class ModDragon {
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(CLUSTER_DRAGON.get(), EnderDragon.createAttributes().build()));
         ClusterFights.register();
         io.github.rowena151.endoverhaul.dragon.DragonSense.register();
+        io.github.rowena151.endoverhaul.dragon.EyrieSense.register(bus);
     }
 }

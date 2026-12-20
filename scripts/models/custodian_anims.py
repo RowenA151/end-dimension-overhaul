@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""The Custodian's clips (docs/19), on the First's rig as grown over by custodian.py.
+
+Personality: a First set rigid. Where a First's body follows its reaching limbs softly, the Custodian's arrives with a
+crack: every move is held, then snaps the rest of the way and stops dead, with a small jolt through the plates. Its head
+is tipped and set (the head bone's rest pose) and barely moves. Watched, it locks: almost nothing moves but a tremor in
+the plates. Unwatched it creaks: weight shifts in steps, the slab arm settles, plates tick.
+
+Clips: idle (unwatched), idle_watched (locked), idle_tend (puts fallen purpur back into a wall), idle_window (turns its
+whole frame to look out, since its neck is set), walk (the reach, then the crack), windup (violet light leaks from its
+seams before it blinks), blink_out (it thins to nothing), arrive (limbs first, then the body), open (plates stand open on
+the violet), attack (the slab), hurt, death (topples like a statue, plates bursting).
+Usage: python3 scripts/models/custodian_anims.py   (after scripts/models/custodian.py)
+"""
+import json, math, os
+
+from animlib import ROOT, write
+from posekit import (TAU, arrive, check_loop, clip, foot_path, leg_ik, loop_noise, merge, mirror, pos, rot, scl, settle,
+                     ss, sst, wave, window)
+
+M = "custodian"
+PLATES = ['plate_shin_left', 'plate_shin_right', 'plate_tabard', 'plate_hip_left', 'plate_hip_right', 'plate_back',
+          'plate_shoulder_left', 'plate_shoulder_right', 'plate_chest_left', 'plate_chest_right', 'plate_head']
+GLOWS = ['glow_' + p[len('plate_'):] for p in PLATES if p != 'plate_chest_right']
+HALOS = ["halo_%d" % i for i in range(1, 5)]
+
+
+def crack(t, t0, hold=0.0, amp=1.0):
+    """A move that holds back, then snaps: 0 until t0, reaches 1 within 0.06 s with a stiff overshoot that dies fast."""
+    return arrive(t, t0, t0 + 0.06 + hold, overshoot=0.18 * amp, freq=7.0, decay=16.0)
+
+
+def stance():
+    """Its set stance: square on both feet (no contrapposto: it does not rest, it stands), the slab arm hanging heavy
+    and a little forward, the left arm held off the body, shoulders a touch hunched."""
+    p = {}
+    rot(p, "chest", 4, 0, 0)
+    rot(p, "neck", 3, 0, 0)
+    rot(p, "upper_arm_right", -6, 0, 5)
+    rot(p, "forearm_right", -10, 0, 0)
+    rot(p, "upper_arm_left", -4, 0, -9)
+    rot(p, "forearm_left", -16, 0, 0)
+    rot(p, "hand_left", -8, 0, 0)
+    rot(p, "thigh_right", 0, 0, -2)
+    rot(p, "thigh_left", 0, 0, 2)
+    for h in HALOS:
+        rot(p, h, 0, 0, 0)
+    return p
+
+
+STANCE = stance()
+
+
+def tremor(t, amp=1.0, seed=0, L=1.0):
+    """Plates ticking against each other: tiny, fast, irregular (loops over L seconds, so a clip of a whole number of L
+    closes)."""
+    p = {}
+    for i, b in enumerate(PLATES):
+        n = loop_noise(t, L, seed + i * 7, harmonics=(3, 5, 7, 11))
+        rot(p, b, 0.6 * amp * n, 0, 0.4 * amp * n)
+    return p
+
+
+def idle(t, L=6.0):
+    """Unwatched: it stands, but not still. Twice a cycle the weight moves to the other foot in one crack; between,
+    the slab arm sinks a little and catches, and the plates tick."""
+    p = merge(STANCE)
+    side = crack(t, 1.2) - crack(t, 4.2)
+    pos(p, "pelvis", 0.5 * side, 0, 0)
+    rot(p, "pelvis", 0, 0, -1.5 * side)
+    rot(p, "chest", 0, 1.5 * side, 1.2 * side)
+    sink = ss(0, 2.6, t % 3.0) * (1 - crack(t % 3.0, 2.6))
+    rot(p, "upper_arm_right", 2.5 * sink, 0, 0)
+    rot(p, "head", 0, 0, 0.8 * (crack(t, 2.2) - crack(t, 5.3)))
+    return merge(p, tremor(t, 0.8, 1))
+
+
+def idle_watched(t):
+    """Watched: locked. It does not breathe; it does not shift. A tremor runs through the plates and the left hand,
+    and now and then the whole frame jolts once, as if something inside it pulled against the stone."""
+    p = merge(STANCE)
+    rot(p, "chest", 1.5, 0, 0)
+    rot(p, "upper_arm_left", 0, 0, 2)
+    jolt = settle(t, 2.1, 1.0, 9.0, 14.0)
+    rot(p, "torso", 0.8 * jolt, 0, 0.5 * jolt)
+    rot(p, "hand_left", 1.5 * loop_noise(t, 4.0, 3, (4, 7, 9)), 0, 0)
+    return merge(p, tremor(t, 1.3, 11))
+
+
+def idle_tend(t):
+    """It stoops (in cracks, not a bend), picks a fallen piece of purpur off the floor with its left hand, straightens,
+    and presses it back into the wall before it with the heel of its hand; then back to its stance."""
+    p = merge(STANCE)
+    down = crack(t, 0.8, 0.25) * (1 - crack(t, 3.0, 0.2))
+    reach = crack(t, 3.4, 0.2) * (1 - crack(t, 6.6, 0.3))
+    press = window(t, 4.4, 4.6, 5.6, 5.9)
+    rot(p, "torso", 18 * down, 0, 0)
+    rot(p, "chest", 14 * down, 0, 0)
+    pos(p, "pelvis", 0, -3.0 * down, 0.8 * down)
+    for s in ("right", "left"):
+        rot(p, "thigh_" + s, -16 * down, 0, 0)
+        rot(p, "shin_" + s, 26 * down, 0, 0)
+        rot(p, "foot_" + s, -10 * down, 0, 0)
+    rot(p, "upper_arm_left", -40 * down - 70 * reach - 8 * press, 0, 6 * down + 4 * reach)
+    rot(p, "forearm_left", -20 * down - 25 * reach + 14 * press, 0, 0)
+    rot(p, "hand_left", 20 * down - 30 * reach + 18 * press, 0, 0)
+    pos(p, "chest", 0, 0, -0.6 * press)
+    return merge(p, tremor(t, 0.6 + 1.2 * press, 5))
+
+
+def idle_window(t):
+    """At a window: its neck is set, so it turns its whole frame toward the light in three cracks, holds, and turns
+    back the same way."""
+    p = merge(STANCE)
+    turn = (crack(t, 0.6) + crack(t, 1.4) + crack(t, 2.2)) / 3 * (1 - (crack(t, 5.6) + crack(t, 6.3) + crack(t, 7.0)) / 3)
+    rot(p, "torso", 0, -14 * turn, 0)
+    rot(p, "chest", 0, -12 * turn, 0)
+    rot(p, "neck", 0, -6 * turn, 0)
+    rot(p, "upper_arm_left", 0, 0, 3 * turn)
+    lean = window(t, 2.6, 3.0, 5.0, 5.4)
+    rot(p, "chest", 4 * lean, 0, 0)
+    return merge(p, tremor(t, 0.7, 9))
+
+
+# ---------------------------------------------------------------- walk
+THIGH, SHIN = 12.0, 11.0
+HIP = 21.0  # the hips ride 2 px low (a set, braced gait), so the leg reaches its whole stride
+
+
+def walk(t, L=2.4):
+    """Two strides. Each: the leg reaches out slowly ahead (the First's reach), the opposite arm reaches with it, then
+    the body arrives over it in one crack and stops dead, the plates jolting. Its upper body never sways."""
+    p = merge(STANCE)
+    u = (t / L) % 1.0
+    for side, off in (("right", 0.0), ("left", 0.5)):
+        f, up, g = foot_path(u + off, 20.0, stance=0.55, lift=3.0)
+        th, sh = leg_ik(f, up, HIP, THIGH, SHIN)
+        rot(p, "thigh_" + side, th, 0, 0)
+        rot(p, "shin_" + side, sh, 0, 0)
+        rot(p, "foot_" + side, -(th + sh) * 0.9, 0, 0)
+    # the crack: the body follows each stride in a snap (twice a cycle)
+    k = 0.0
+    for c0 in (0.15, 0.65):
+        k += crack(u, c0) - (1 if u >= c0 else 0)
+    jolt = settle(u % 0.5, 0.15, 1.0, 6.0, 18.0)
+    pos(p, "pelvis", 0, -2.0, 0)
+    rot(p, "torso", 2.0 * jolt, 0, 0)
+    rot(p, "chest", 1.2 * jolt, 0, 0)
+    sw = math.sin(TAU * (u + 0.05))
+    rot(p, "upper_arm_left", 14 * sw, 0, 0)
+    rot(p, "forearm_left", -6 - 6 * max(0, sw), 0, 0)
+    rot(p, "upper_arm_right", -5 * sw, 0, 0)  # the slab hardly swings
+    for i, b in enumerate(PLATES):
+        rot(p, b, 1.2 * jolt * (1 if i % 2 else -1), 0, 0)
+    return p
+
+
+# ---------------------------------------------------------------- the blink
+# Each plate's swing when it opens (rotation about its hinge, in JSON degrees; signs checked with animcheck.Rig: the
+# chest plates' inner edges come forward, the back plate lifts back, the hip/shin/tabard plates lift forward, the
+# pauldrons lift outward) and a push off the frame (model px).
+OPEN = {
+    "plate_chest_left": ([0, -68, 0], [0.6, 0, -0.8]),
+    "plate_chest_right": ([0, 68, 0], [-0.6, 0, -0.8]),
+    "plate_back": ([55, 0, 0], [0, 0.6, 0.8]),
+    "plate_shoulder_left": ([0, 0, -40], [0.8, 1.2, 0]),
+    "plate_shoulder_right": ([0, 0, 40], [-0.8, 1.2, 0]),
+    "plate_hip_left": ([-48, 0, 0], [0, 0, -0.5]),
+    "plate_hip_right": ([-48, 0, 0], [0, 0, -0.5]),
+    "plate_shin_left": ([-40, 0, 0], [0, 0, -0.4]),
+    "plate_shin_right": ([-40, 0, 0], [0, 0, -0.4]),
+    "plate_tabard": ([-42, 0, 0], [0, 0, -0.6]),
+    "plate_head": ([-22, 0, 0], [0, 3.0, 1.0]),
+}
+
+
+def plates_open(k):
+    p = {}
+    for b, (r, q) in OPEN.items():
+        rot(p, b, *[k * x for x in r])
+        pos(p, b, *[k * x for x in q])
+    if k:
+        for g in GLOWS:
+            scl(p, g, 1 + 0.12 * k, 1 + 0.08 * k, 1 + 0.12 * k)
+    return p
+
+
+def windup(t):
+    """Before it blinks: the seams part a crack and the violet leaks out; the frame shudders."""
+    p = merge(STANCE, plates_open(0.18 + 0.06 * math.sin(TAU * t / 0.4)))
+    rot(p, "torso", 0, 0, 1.4 * math.sin(TAU * t / 0.1))
+    rot(p, "upper_arm_left", -6, 0, -6)
+    return merge(p, tremor(t, 2.5, 21, 0.4))
+
+
+def blink_out(t):
+    """It goes: the frame thins to a line from the body outward, limbs last."""
+    p = merge(STANCE, plates_open(0.25))
+    k = sst(0.0, 0.3, t)
+    scl(p, "torso", 1 - 0.95 * k, 1 + 0.2 * k, 1 - 0.95 * k)
+    scl(p, "pelvis", 1 - 0.9 * k, 1, 1 - 0.9 * k)
+    kl = sst(0.1, 0.3, t)
+    for s in ("right", "left"):
+        scl(p, "upper_arm_" + s, 1 - 0.95 * kl, 1 + 0.4 * kl, 1 - 0.95 * kl)
+        scl(p, "thigh_" + s, 1 - 0.95 * kl, 1, 1 - 0.95 * kl)
+    return p
+
+
+def arrive_clip(t):
+    """Limbs first: long arms and legs are there before the body, stretched out toward where it lands; then the body
+    arrives in one crack, and the plates stand open."""
+    p = merge(STANCE)
+    body = crack(t, 0.32, 0.05, 1.6)
+    limbs = sst(0.0, 0.2, t)
+    reach = 1 - body
+    scl(p, "torso", 0.05 + 0.95 * body, 1, 0.05 + 0.95 * body)
+    scl(p, "pelvis", 0.1 + 0.9 * body, 1, 0.1 + 0.9 * body)
+    for s, sg in (("right", -1), ("left", 1)):
+        scl(p, "upper_arm_" + s, limbs, limbs * (1 + 0.5 * reach), limbs)
+        scl(p, "forearm_" + s, 1, 1 + 0.4 * reach, 1)
+        rot(p, "upper_arm_" + s, -60 * reach, 0, -sg * 25 * reach)
+        scl(p, "thigh_" + s, limbs, limbs * (1 + 0.15 * reach), limbs)
+        rot(p, "thigh_" + s, 0, 0, -sg * 10 * reach)
+    return merge(p, plates_open(sst(0.3, 0.5, t)))
+
+
+def open_pose(t, L=1.5):
+    """Open: every plate stands off its frame on the violet; arms held wide, the body shaking with it."""
+    p = merge(STANCE, plates_open(1.0))
+    rot(p, "upper_arm_left", -8, 0, -14)
+    rot(p, "upper_arm_right", -8, 0, 12)
+    rot(p, "chest", -4, 0, 0)
+    rot(p, "torso", 0.8 * math.sin(TAU * t / 0.25), 0, 0.6 * math.sin(TAU * t / 0.3))
+    return merge(p, tremor(t, 2.0, 31, 1.5))
+
+
+def attack(t):
+    """The slab: the plates shut with a crack, the slab arm comes up stiff to the side, and swings across and down at
+    arm's length; it holds, and settles back."""
+    p = merge(STANCE)
+    wind = crack(t, 0.15, 0.2) * (1 - sst(0.42, 0.5, t))
+    strike = crack(t, 0.42, 0.0, 1.4) * (1 - sst(0.75, 1.1, t))
+    rot(p, "upper_arm_right", -95 * wind - 60 * strike, 0, 40 * wind - 10 * strike)
+    rot(p, "forearm_right", -15 * wind - 10 * strike, 0, 0)
+    rot(p, "chest", -6 * wind + 10 * strike, 12 * wind - 18 * strike, 0)
+    rot(p, "torso", 0, 8 * wind - 12 * strike, 0)
+    rot(p, "upper_arm_left", 10 * wind - 10 * strike, 0, -18 * wind)
+    rot(p, "thigh_left", -14 * strike, 0, 0)
+    rot(p, "shin_left", 10 * strike, 0, 0)
+    pos(p, "pelvis", 0, -1.2 * strike, -1.0 * strike)
+    return merge(p, tremor(t, 2.0 * strike, 41))
+
+
+def hurt(t):
+    """A hit: the frame takes it stiffly, rocking back as one piece; the plates rattle."""
+    p = merge(STANCE)
+    h = settle(t, 0.0, 1.0, 5.0, 9.0)
+    rot(p, "torso", -5 * h, 0, 2 * h)
+    rot(p, "upper_arm_left", 6 * h, 0, -6 * h)
+    return merge(p, tremor(t, 3.0 * math.exp(-6 * t), 51))
+
+
+def death(t):
+    """Death: the plates burst open, the violet flares and dies, and it topples like a statue, rigid, forward onto
+    its face from the feet; a last jolt as it lands."""
+    p = merge(STANCE, plates_open(sst(0.0, 0.3, t) * (1 - 0.6 * sst(1.6, 2.4, t))))
+    fall = sst(0.6, 1.5, t) ** 1.6
+    land = settle(t, 1.5, 1.0, 5.0, 8.0)
+    rot(p, "root", 84 * fall + 3 * land, 0, 4 * fall)
+    rot(p, "upper_arm_left", -20 * fall, 0, -10 * fall)
+    rot(p, "upper_arm_right", -10 * fall, 0, 6 * fall)
+    for h in HALOS:
+        pos(p, h, 0, 2.0 * land, 0)
+    return merge(p, tremor(t, 4.0 * sst(1.5, 1.6, t) * math.exp(-3 * max(0, t - 1.5)), 61))
+
+
+def main():
+    path = os.path.join(ROOT, M + ".animation.json")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            json.dump({"format_version": "1.8.0", "animations": {}, "geckolib_format_version": 2}, f)
+    c = {}
+    c["idle"] = clip(6.0, idle, fps=20)
+    c["idle_watched"] = clip(4.0, idle_watched, fps=20)
+    c["idle_tend"] = clip(7.5, idle_tend, loop=False, fps=20)
+    c["idle_window"] = clip(8.0, idle_window, loop=False, fps=20)
+    c["walk"] = clip(2.4, walk, steps=48)
+    c["windup"] = clip(0.4, windup, fps=40)
+    c["blink_out"] = clip(0.3, blink_out, loop="hold", fps=40)
+    c["arrive"] = clip(0.75, arrive_clip, loop=False, fps=40)
+    c["open"] = clip(1.5, open_pose, fps=20)
+    c["attack"] = clip(1.2, attack, loop=False, fps=30)
+    c["hurt"] = clip(0.5, hurt, loop=False, fps=40)
+    c["death"] = clip(3.0, death, loop="hold", fps=20)
+    for n, cl in c.items():
+        check_loop(n, cl, tol=0.3)
+    write(M, c)
+
+
+if __name__ == "__main__":
+    main()

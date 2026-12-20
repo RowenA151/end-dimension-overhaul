@@ -86,10 +86,33 @@ public class Ingestor extends EndBrewer {
         return 59;
     }
 
+    @Override
+    protected boolean untouched() {
+        return seed().isEmpty() && stock() == 0;
+    }
+
+    /** Blocks a second its lumber's feet are planted at (scripts/models/ingestor_anims.py: step / (duty * cycle)). */
+    @Override
+    protected double gaitSpeed(String pose) {
+        return "walk".equals(pose) ? 0.17 : 0;
+    }
+
+    @Override
+    protected String[] idleVariants() {
+        return new String[] {"idle_look", "idle_swirl", "idle_gulp", "idle_stamp", "idle_yawn"};
+    }
+
+    @Override
+    protected String[] basePoses() {
+        return new String[] {"death", "walk", "cultivate"};
+    }
+
     /** Dead, lumbering, churning a culture, or standing. */
     @Override
     protected String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
+        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+        if (tour != null) return tour;
         if (moving) return "walk";
         return seed().isEmpty() ? "idle" : "cultivate";
     }
@@ -188,6 +211,12 @@ public class Ingestor extends EndBrewer {
         if (id.contains("chorus")) return 0xB57AD0;
         if (id.contains("tears")) return 0x5A2E8C;
         if (id.contains("shelf")) return 0x9FE8E0;
+        if (id.contains("moth")) return 0xD9C7F0;
+        if (id.contains("wyrm")) return 0x3E8C8C;
+        if (id.contains("gel")) return 0xE89BF0;
+        if (id.contains("tendril")) return 0x7A4FA0;
+        if (id.contains("driftberr")) return 0x7FB8E8;
+        if (id.contains("husk")) return 0x8C7A5A;
         return 0x9A6BD0;
     }
 
@@ -264,5 +293,26 @@ public class Ingestor extends EndBrewer {
         entityData.set(DATA_SEED, seed.isEmpty() ? ItemStack.EMPTY : seed.copyWithCount(1));
         entityData.set(DATA_STOCK, seed.isEmpty() ? 0 : Math.max(0, Math.min(EndOverhaulConfig.ingestorStock(), tag.getInt("Stock"))));
         setLiquidColor(seed.isEmpty() ? BUD_COLOR : seedColor(seed));
+    }
+
+    // Its own voice (T19): a deep churn, a gel's hurt, glass shattering; heavy, sticky steps. It had the Brewer's.
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_STEP.get(), 0.4F, 1.0F);
     }
 }

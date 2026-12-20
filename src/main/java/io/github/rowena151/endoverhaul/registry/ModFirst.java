@@ -8,7 +8,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.SoundType;
@@ -17,7 +16,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -73,16 +71,20 @@ public final class ModFirst {
             DeferredRegister.create(Registries.STRUCTURE_TYPE, EndOverhaul.MODID);
     public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> PIECES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, EndOverhaul.MODID);
-    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.StructureType<?>, net.minecraft.world.level.levelgen.structure.StructureType<io.github.rowena151.endoverhaul.structure.FirstVillageStructure>> VILLAGE_STRUCTURE =
-            TYPES.register("first_village", () -> () -> io.github.rowena151.endoverhaul.structure.FirstVillageStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.StructureType<?>, net.minecraft.world.level.levelgen.structure.StructureType<io.github.rowena151.endoverhaul.structure.FirstWellStructure>> VILLAGE_STRUCTURE =
+            TYPES.register("first_village", () -> () -> io.github.rowena151.endoverhaul.structure.FirstWellStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> VILLAGE_PIECE =
-            PIECES.register("first_village", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstVillagePiece::new);
+            PIECES.register("first_village", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstWellPiece::new);
     public static final DeferredItem<io.github.rowena151.endoverhaul.first.FirstLiquidItem> FIRST_LIQUID = ITEMS.register("first_liquid",
             () -> new io.github.rowena151.endoverhaul.first.FirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
-    public static final DeferredItem<TooltipItem> SEALED_FIRST_LIQUID = ITEMS.register("sealed_first_liquid",
-            () -> new TooltipItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    /** Unseals into First Liquid, or charges an End Respawn Anchor fully (audit 2026-12-17). */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem> SEALED_FIRST_LIQUID = ITEMS.register("sealed_first_liquid",
+            () -> new io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredItem<TooltipItem> ARCHITECTURAL_FRAGMENT = ITEMS.register("architectural_fragment",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    /** What a rite at a First totem sometimes brings (1.0.0): a keepsake; carried, the First are kinder to its bearer's offerings. */
+    public static final DeferredItem<TooltipItem> FIRST_TRINKET = ITEMS.register("first_trinket",
+            () -> new TooltipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<DeferredSpawnEggItem> THE_FIRST_SPAWN_EGG = ITEMS.register("the_first_spawn_egg",
             () -> new DeferredSpawnEggItem(THE_FIRST, 0x1B1F24, 0x2FD6C8, new Item.Properties()) {
                 @Override
@@ -104,19 +106,9 @@ public final class ModFirst {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.WellCloud::onUse);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.AnchorDeaths::onDrops);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Colonies::onLevelTick);
+        // A First now and then visits the Overworld (docs/07); mobs take no notice of it.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Pilgrims::onLevelTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Pilgrims::onChangeTarget);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(THE_FIRST.get(), TheFirst.createAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-                e.accept(FIRST_LIQUID.get());
-                e.accept(SEALED_FIRST_LIQUID.get());
-                e.accept(ARCHITECTURAL_FRAGMENT.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-                e.accept(VOID_WELL_ITEM.get());
-                e.accept(WELL_HEART_ITEM.get());
-                e.accept(END_RESPAWN_ANCHOR_ITEM.get());
-            }
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(THE_FIRST_SPAWN_EGG.get());
-        });
     }
 }

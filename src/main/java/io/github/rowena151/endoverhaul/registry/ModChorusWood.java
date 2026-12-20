@@ -12,7 +12,6 @@ import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +35,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -98,7 +96,7 @@ public final class ModChorusWood {
     public static final DeferredBlock<PressurePlateBlock> CHORUS_PRESSURE_PLATE = BLOCKS.register("chorus_pressure_plate",
             () -> new PressurePlateBlock(CHORUS_SET, like(Blocks.OAK_PRESSURE_PLATE, MapColor.TERRACOTTA_PURPLE)));
     public static final DeferredBlock<ChorusLitterBlock> CHORUS_LITTER = BLOCKS.register("chorus_litter",
-            () -> new ChorusLitterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.1F).sound(SoundType.MOSS_CARPET)
+            () -> new ChorusLitterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.1F).sound(ModSounds.CHORUS_LITTER)
                     .ignitedByLava().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
                     // Cutout texture: without this the block under the litter has its top face culled and you see through the ground.
                     .noOcclusion()));
@@ -138,16 +136,13 @@ public final class ModChorusWood {
         FEATURES.register(bus);
         LOOT_MODIFIERS.register(bus);
         bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(ModChorusWood::flammable));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-                for (Supplier<? extends Item> i : java.util.List.of(CHORUS_PITH_ITEM, CHORUS_WOOD_ITEM, STRIPPED_CHORUS_PITH_ITEM, CHORUS_PLANKS_ITEM,
-                        CHORUS_STAIRS_ITEM, CHORUS_SLAB_ITEM, CHORUS_FENCE_ITEM, CHORUS_FENCE_GATE_ITEM, CHORUS_DOOR_ITEM, CHORUS_TRAPDOOR_ITEM,
-                        CHORUS_PRESSURE_PLATE_ITEM, CHORUS_BUTTON_ITEM, CHORUS_BALE_ITEM)) e.accept(i.get());
-            } else if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-                e.accept(CHORUS_PITH_ITEM.get());
-                e.accept(CHORUS_LITTER_ITEM.get());
-            }
-        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModChorusWood::poppedChorusFuel);
+    }
+
+    /** Popped Chorus Fruit burns like a stick (audit 2026-12-17; config {@code chorusWood.poppedChorusBurnTicks}). */
+    private static void poppedChorusFuel(net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent e) {
+        int ticks = EndOverhaulConfig.poppedChorusBurnTicks();
+        if (ticks > 0 && e.getItemStack().is(net.minecraft.world.item.Items.POPPED_CHORUS_FRUIT)) e.setBurnTime(ticks);
     }
 
     /** Burns like its vanilla counterparts: logs slowly, planks and their shapes faster, litter and bales like grass and hay. */

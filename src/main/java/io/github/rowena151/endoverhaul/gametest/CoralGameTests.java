@@ -110,6 +110,44 @@ public class CoralGameTests {
         h.succeed();
     }
 
+    /** Coral Dust wakes bleached coral, fans and wall fans where coral can live, and does nothing elsewhere (audit 2026-12-17). */
+    @GameTest(template = "empty5", batch = "coral_dust")
+    public static void coralDustWakesBleachedCoralOnlyWhereItCanLive(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        BlockPos coral = new BlockPos(2, 1, 2), fan = new BlockPos(1, 1, 1), wall = new BlockPos(3, 1, 2);
+        h.setBlock(coral, ModCoral.BLEACHED_DOMAIN_CORAL.get());
+        h.setBlock(fan, ModCoral.BLEACHED_DOMAIN_CORAL_FAN.get());
+        h.setBlock(new BlockPos(3, 1, 3), Blocks.END_STONE);
+        h.setBlock(wall, ModCoral.BLEACHED_DOMAIN_CORAL_WALL_FAN.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.coral.DomainCoralWallFanBlock.FACING, net.minecraft.core.Direction.NORTH));
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModCoral.CORAL_DUST.get(), 8));
+        // No domain and no Heart: nothing feeds coral here, so the dust does nothing.
+        use(h, p, coral);
+        h.assertBlockPresent(ModCoral.BLEACHED_DOMAIN_CORAL.get(), coral);
+        h.assertTrue(p.getMainHandItem().getCount() == 8, "dust was spent where coral cannot live");
+        BlockPos heart = heart(h);
+        try {
+            use(h, p, coral);
+            use(h, p, fan);
+            use(h, p, wall);
+            h.assertBlockPresent(ModCoral.DOMAIN_CORAL.get(), coral);
+            h.assertBlockPresent(ModCoral.DOMAIN_CORAL_FAN.get(), fan);
+            h.assertBlockPresent(ModCoral.DOMAIN_CORAL_WALL_FAN.get(), wall);
+            h.assertTrue(h.getBlockState(wall).getValue(io.github.rowena151.endoverhaul.coral.DomainCoralWallFanBlock.FACING) == net.minecraft.core.Direction.NORTH,
+                    "the wall fan turned as it woke");
+            h.assertTrue(p.getMainHandItem().getCount() == 5, "each wake should spend one dust: " + p.getMainHandItem().getCount() + " left");
+            // Living coral takes no dust.
+            use(h, p, coral);
+            h.assertTrue(p.getMainHandItem().getCount() == 5, "living coral took dust");
+        } finally {
+            unheart(h, heart);
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "coral_brew")
     public static void coralDustStretchesATripleAscent(GameTestHelper h) {
         var brewing = h.getLevel().potionBrewing();

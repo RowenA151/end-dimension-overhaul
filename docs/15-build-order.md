@@ -15,7 +15,7 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | M0 | Foundation |  |  |
 | 1 | Cluster lattice + domain registry, admin commands, config | — | A command dumps every cluster and answers "which domain is this position in, is it active, how old" |
 | 2 | Coordinate scaling library | — | Unit tests pass for every dimension pair including modded inserts |
-| 3 | Void tears: ocean below Y 0, pools, touch transports, bottle, drink returns to spawn | 2 | Fall in at End (8000, 8000), surface at Overworld (1000, 1000) |
+| 3 | Void tears: ocean below Y −40, pools, touch transports, bottle, drink returns to spawn | 2 | Fall in at End (8000, 8000), surface at Overworld (1000, 1000) |
 | 4 | Potion of Dimensional Phase + charge components | 2, 3 | Correct arrival in every dimension; Nether ceiling and End void handled |
 | 5 | Positional End frames, two-way, arrival platform | 2 | A vanilla stronghold portal lands at 8× and the return frame comes back |
 | M1 | Clusters and entry |  |  |
@@ -49,8 +49,8 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | 28 | Ender Relay with domain scoping | 1 | Two players in one domain share a pool; outside they don't |
 | 28a | M4 follow-ups (deferred while building M4; see history/decision-log.md) | 26–28 | Decaying Cities: void-tear pools, First architecture, First Liquid, architectural fragments and ground fragment blocks in their loot, shellless shulkers, tilted ships; runtime decay of already generated Domain Cities; altar crystal colours per enchantment; the Ender Bundle; the Drifting Ender Eye in the Eyrie Vault (with step 30); End Cities keeping clear of Lattice Gates |
 | M5 | The First |  |  |
-| 29 | Lattice Gate + Lattice dimension (fixed position, virtual travel, skybox, the Eye) | 1 | Cross 200,000 End blocks with no chunk loading |
-| 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest Lattice Gate |
+| 29 | Lattice dimension (fixed position, virtual travel, skybox, the Eye); the gates were cut 2026-12-19 and the Sealed First Liquid opens it | 1 | Cross 200,000 End blocks with no chunk loading |
+| 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest First well (Lattice Gates cut 2026-12-19) |
 | 31 | The First: stretch-phase, voice, well offerings, sculk trail | — | Throw a nether star in the well and something happens |
 | 32 | First village, Void Well, Well Heart, First Liquid | 31 | Bottle from the cloud without draining the well |
 | 33 | Potion of Spatial Anchoring, real recipe | 18, 32 | Lattice to 200,000, drink, arrive at Overworld 200,000 |
@@ -59,3 +59,11 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | M6 | Ecology and biomes |  |  |
 | 36 | Biome layer (distance rule, Wastes, Chorus Grove, First Margin, Void Kelp Forest); core creatures (Drifter first, then Grazers, Wyrms, Endermites); Domain Coral; Stabilised Chorus | 1, 8, 18 | Biome follows distance; every core loop renewable without a kill |
 | 37 | Deferred creatures, one gravity biome, Brewer, Bundle; original sound and music pass; compatibility pass; balance config | all | Eyes-closed zone test passes; balance numbers confirmed in playtest |
+
+## C2ME
+
+C2ME (Concurrent Chunk Management Engine, the NeoForge port, mod id `c2me`) is a hard requirement of the pack, and an optional dependency in our mods.toml (both sides). World gen must stay thread safe and must not touch `ServerLevel` during noise or feature generation (CLAUDE.md):
+
+- Density functions, the biome source and features read only the seed's lattice (`EndLattice`, one volatile reference for the running world, read once per call), STARTUP config and immutable snapshots such as `DomainRegistry.viewOf`. Shared caches are `ConcurrentHashMap`s whose fill never writes the same map; per-chunk memos are per thread and keyed by chunk and by a generation that clearing the caches bumps (at server start and stop: worker threads outlive a world, and the next one may share its seed but not its biome source). RNG is per call from seeds.
+- Structure pieces built in code (`BuildPiece`) hold their level and clip in thread-locals only while a piece builds, and clear them after, so a worker thread never keeps a `WorldGenRegion` alive.
+- Checks: `ConcurrentGenTest` (JUnit) asks the terrain density functions and biome zones from 12 threads on cold caches and compares them bit for bit with one thread. `./gradlew runSmokeTest -PwithC2me` runs the smoke test with C2ME 0.4.0-alpha.0.124 loaded at its default config (every module on, safe world random access enforced); it passed 83/83 on seeds 20261214 and 77 with no world-gen exceptions. C2ME writes its config to `run-smoke/config/c2me.toml` on the first run. Its `natives_math` module needs Java 25 and switches itself off on Java 21, harmlessly.

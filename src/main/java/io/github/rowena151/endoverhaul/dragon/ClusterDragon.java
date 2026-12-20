@@ -20,6 +20,7 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
+import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * One cluster's dragon: vanilla's sounds and attacks with the mod's own model (GeckoLib), flying around its own perch
@@ -29,28 +30,67 @@ import java.util.List;
  */
 public class ClusterDragon extends EnderDragon implements software.bernie.geckolib.animatable.GeoEntity {
     private static final String ACTION = "action";
-    private static final software.bernie.geckolib.animation.RawAnimation SOAR = loop("soar"), FLY = loop("fly"), HOVER = loop("hover"),
-            FLY_LOOSE = loop("fly_loose"), FLY_LAZY = loop("fly_lazy"), PERCH = loop("perch_idle"), HEAL = loop("crystal_heal"),
+
+    /**
+     * The clips for one model: the Eyrie Dragon's (cluster_dragon), or a wild dragon's (wild_dragon, its own model with
+     * the same clip names and three perch idles of its own). Which one plays follows {@link #isWild()}.
+     */
+    private static final class Clips {
+        final String model;
+        final RawAnimation soar, fly, hover, flyLoose, flyLazy, heal, charge, rest, wake, land, breath, roar, death, bankLeft, bankRight, resummon;
+        /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
+        final RawAnimation[] strafes = new RawAnimation[3], takeoffs = new RawAnimation[3];
+        /** Sitting up on its perch: its idle and the variations it takes turns with (T13a). */
+        final io.github.rowena151.endoverhaul.anim.Anims.Idles perch;
+
+        Clips(String model, String... ownIdles) {
+            this.model = model;
+            soar = loop("soar");
+            fly = loop("fly");
+            hover = loop("hover");
+            flyLoose = loop("fly_loose");
+            flyLazy = loop("fly_lazy");
+            heal = loop("crystal_heal");
             // the wind-up telegraphs the charge before the dragon commits to it
-            CHARGE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("charge_windup")).thenLoop(name("charge")),
-            REST = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("lie_down")).thenLoop(name("rest_curled")),
-            WAKE = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("wake_up")).thenLoop(name("perch_idle")),
-
-            LAND = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("land")).thenLoop(name("perch_idle")),
-
-            BREATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle")),
-            ROAR = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle")),
-            DEATH = software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold(name("death")),
-            BANK_LEFT = loop("bank_left"), BANK_RIGHT = loop("bank_right");
-    /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
-    private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
-    private static final software.bernie.geckolib.animation.RawAnimation[] STRAFES = new software.bernie.geckolib.animation.RawAnimation[3],
-            TAKEOFFS = new software.bernie.geckolib.animation.RawAnimation[3];
-    static {
-        for (int i = 0; i < 3; i++) {
-            STRAFES[i] = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name(WINGBEATS[i]));
-            TAKEOFFS[i] = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name(WINGBEATS[i]));
+            charge = RawAnimation.begin().thenPlay(name("charge_windup")).thenLoop(name("charge"));
+            rest = RawAnimation.begin().thenPlay(name("lie_down")).thenLoop(name("rest_curled"));
+            wake = RawAnimation.begin().thenPlay(name("wake_up")).thenLoop(name("perch_idle"));
+            land = RawAnimation.begin().thenPlay(name("land")).thenLoop(name("perch_idle"));
+            breath = RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle"));
+            roar = RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle"));
+            death = RawAnimation.begin().thenPlayAndHold(name("death"));
+            bankLeft = loop("bank_left");
+            bankRight = loop("bank_right");
+            resummon = RawAnimation.begin().thenPlay(name("resummon")).thenLoop(name("fly"));
+            for (int i = 0; i < 3; i++) {
+                strafes[i] = RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name(WINGBEATS[i]));
+                takeoffs[i] = RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name(WINGBEATS[i]));
+            }
+            String[] idles = new String[4 + ownIdles.length];
+            System.arraycopy(new String[] {"perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep"}, 0, idles, 0, 4);
+            System.arraycopy(ownIdles, 0, idles, 4, ownIdles.length);
+            perch = io.github.rowena151.endoverhaul.anim.Anims.idles(model, "perch_idle", idles);
         }
+
+        String name(String anim) {
+            return io.github.rowena151.endoverhaul.anim.Anims.name(model, anim);
+        }
+
+        RawAnimation loop(String anim) {
+            return RawAnimation.begin().thenLoop(name(anim));
+        }
+    }
+
+    private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
+    private static final Clips EYRIE_CLIPS = new Clips("cluster_dragon"),
+            WILD_CLIPS = new Clips("wild_dragon", "perch_sniff", "perch_scratch", "perch_shake");
+    /** The one-shots the server can trigger (a wild dragon's are keyed with {@link #WILD_ACTION} in front). */
+    private static final String[] ACTIONS = {"hurt", "shed_scale", "spit", "perch_roar", "replant"};
+    private static final String WILD_ACTION = "wild_";
+
+    /** The clips this dragon plays: its own model's. */
+    private Clips clips() {
+        return isWild() ? WILD_CLIPS : EYRIE_CLIPS;
     }
 
     /** Game time the dragon was reborn on the Heart, or -1 (synced once): it rises from the Heart before it flies. */
@@ -82,39 +122,32 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     private static final int WAKE_TICKS = 68;
     /** Server: ticks left of waking up before it attacks. */
     private int waking;
-    private static final software.bernie.geckolib.animation.RawAnimation RESUMMON =
-            software.bernie.geckolib.animation.RawAnimation.begin().thenPlay("animation.cluster_dragon.resummon").thenLoop("animation.cluster_dragon.fly");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
-
-    private static String name(String anim) {
-        return "animation.cluster_dragon." + anim;
-    }
-
-    private static software.bernie.geckolib.animation.RawAnimation loop(String anim) {
-        return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(name(anim));
-    }
 
     /** The base animation for a fight phase (synced to clients by vanilla). */
     private software.bernie.geckolib.animation.RawAnimation forPhase() {
-        if (isDeadOrDying()) return DEATH;
-        if (rebornTicks() < REBORN_TICKS) return RESUMMON;
-        if (entityData.get(WINDUP)) return CHARGE;
+        Clips c = clips();
+        if (isDeadOrDying()) return c.death;
+        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+        if (tour != null) return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(c.name(tour));
+        if (rebornTicks() < REBORN_TICKS) return c.resummon;
+        if (entityData.get(WINDUP)) return c.charge;
         var phase = getPhaseManager().getCurrentPhase().getPhase();
         int pose = bankPose();
-        if (pose != 0) return pose < 0 ? BANK_LEFT : BANK_RIGHT;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return SOAR; // its circle over the Eyrie: a slow soar that rolls by itself
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return STRAFES[wingbeat()];
+        if (pose != 0) return pose < 0 ? c.bankLeft : c.bankRight;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return c.soar; // its circle over the Eyrie: a slow soar that rolls by itself
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return c.strafes[wingbeat()];
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH
-                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return HOVER;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return LAND;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return TAKEOFFS[wingbeat()];
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? REST : wakeTicks > 0 ? WAKE : PERCH;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return BREATH;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return ROAR;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return CHARGE;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return DEATH;
+                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return c.hover;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return c.land;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return c.takeoffs[wingbeat()];
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? c.rest : wakeTicks > 0 ? c.wake : c.perch.pick(this);
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return c.breath;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return c.roar;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return c.charge;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return c.death;
         int pick = wingbeat();
-        return pick == 0 ? FLY : pick == 1 ? FLY_LOOSE : FLY_LAZY;
+        return pick == 0 ? c.fly : pick == 1 ? c.flyLoose : c.flyLazy;
     }
 
     /**
@@ -136,11 +169,13 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(forPhase())));
         // Laid over any pose while an End Crystal's beam heals it: the heart plates open and the chest pulses.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "heal", 6,
-                state -> healing() ? state.setAndContinue(HEAL) : software.bernie.geckolib.animation.PlayState.STOP));
+                state -> healing() ? state.setAndContinue(clips().heal) : software.bernie.geckolib.animation.PlayState.STOP));
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
                 state -> software.bernie.geckolib.animation.PlayState.STOP);
-        for (String a : new String[] {"hurt", "shed_scale", "spit"})
-            action.triggerableAnim(a, software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(name(a)));
+        for (String a : ACTIONS) {
+            action.triggerableAnim(a, RawAnimation.begin().thenPlay(EYRIE_CLIPS.name(a)));
+            action.triggerableAnim(WILD_ACTION + a, RawAnimation.begin().thenPlay(WILD_CLIPS.name(a)));
+        }
         controllers.add(action);
     }
 
@@ -155,6 +190,15 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         builder.define(REBORN_AT, -1L);
         builder.define(RESTING, false);
         builder.define(WINDUP, false);
+        builder.define(WILD, false);
+        builder.define(SCALE, 1.0F);
+        builder.define(AGE, -1);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SCALE.equals(key)) resize();
     }
 
     /** Marks a dragon just reborn on the Heart: its first seconds play the resummon (a start time, so a late watcher
@@ -169,9 +213,9 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return at < 0 ? Long.MAX_VALUE : level().getGameTime() - at;
     }
 
-    /** Plays a one-shot (hurt, shed_scale) on every watching client. */
+    /** Plays a one-shot (hurt, shed_scale, spit, perch_roar, replant) on every watching client. */
     public void playAction(String anim) {
-        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, anim);
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, isWild() ? WILD_ACTION + anim : anim);
     }
 
     @Override
@@ -223,12 +267,204 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         this.cell = cell;
     }
 
+    /** Server: 0 for a cluster's own portal dragon, else the number of the wild nest it belongs to (V1-A). */
+    private int wild;
+    /** Synced so the client draws a wild dragon smaller. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> WILD =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /**
+     * Its size as a share of the portal dragon's, set by the server ({@code wildDragons.renderScale} for a wild dragon)
+     * and synced, so its model, its own box and its part hit boxes on every side follow the one number.
+     */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> SCALE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+
+    /** 0 for the cluster's portal dragon, else its wild nest's number. */
+    public int wild() {
+        return wild;
+    }
+
+    public boolean isWild() {
+        return entityData.get(WILD);
+    }
+
+    /**
+     * Makes it a wild dragon of nest {@code wild} (0: the portal dragon): smaller ({@code wildDragons.renderScale}) and
+     * weaker ({@code wildDragons.health}), the fight on its own nest and not the portal's.
+     */
+    public void setWild(int wild) {
+        this.wild = wild;
+        entityData.set(WILD, wild != 0);
+        entityData.set(SCALE, kindScale() * (float) ageParams().scale());
+        if (wild != 0) {
+            var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            if (hp != null) hp.setBaseValue(EndOverhaulConfig.wildDragonHealth());
+            setHealth(getMaxHealth());
+        }
+    }
+
+    /** The key of the domain it belongs to ({@link io.github.rowena151.endoverhaul.lattice.Domain#key}). */
+    public long domainKey() {
+        return io.github.rowena151.endoverhaul.lattice.Domain.key(cell, wild);
+    }
+
+    /**
+     * How big it is as a share of the portal dragon (1 for the portal dragon, {@code wildDragons.renderScale} for a
+     * wild one): the model is drawn at it and its box and part hit boxes are sized and placed by it (see
+     * {@code mixin.DragonPartScaleMixin}).
+     */
+    public float renderScale() {
+        return entityData.get(SCALE);
+    }
+
+    // ---- age (docs/20, "Dragon variants") ----
+
+    /** Its age step (synced, for its look): 0 a young adult .. {@code dragonAge.steps} old; -1 ageless (outside the End: plain). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> AGE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+
+    /** Its size before age: the portal dragon's 1, a wild one's {@code wildDragons.renderScale}. */
+    private float kindScale() {
+        return wild != 0 || entityData.get(WILD) ? (float) EndOverhaulConfig.wildDragonScale() : 1.0F;
+    }
+
+    /** Its age step (0 young .. {@code dragonAge.steps} old). */
+    public int ageStep() {
+        return entityData.get(AGE);
+    }
+
+    /** Its look by age: {@link DragonAge#YOUNG}, {@link DragonAge#ADULT} or {@link DragonAge#OLD}. */
+    public int ageLook() {
+        int step = ageStep();
+        return step < 0 ? DragonAge.ADULT : DragonAge.look(step, io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageSteps());
+    }
+
+    /** What its age does to it: size, speed, breath (nothing while ageless). */
+    public DragonAge.Params ageParams() {
+        int step = ageStep();
+        return step < 0 ? DragonAge.Params.PLAIN : io.github.rowena151.endoverhaul.config.YoungDragonConfig.params(step);
+    }
+
+    /** Sets its age step (the server, from its domain's age; tests). Its size follows. */
+    public void setAgeStep(int step) {
+        int s = step < 0 ? -1 : Math.min(step, io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageSteps());
+        if (s != ageStep()) entityData.set(AGE, s);
+        float scale = kindScale() * (float) ageParams().scale();
+        if (scale != renderScale()) entityData.set(SCALE, scale);
+    }
+
+    /** Server: reads its domain's age from the registry (since the world began, or since it came back). */
+    public void refreshAge(ServerLevel server) {
+        // domains (and so ages) are the End's; elsewhere, and as a prop (no AI: the tour, tests), it keeps the age it was given
+        if (server.dimension() != Level.END || isNoAi()) return;
+        var entry = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server.getServer()).peek(domainKey());
+        long now = server.getGameTime();
+        long age = entry == null ? now : DragonAge.ageTicks(entry.state() == io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE,
+                entry.firstSeen(), entry.stateSince(), now);
+        setAgeStep(DragonAge.step(age, io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageStepTicks(),
+                io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageSteps()));
+    }
+
+    /** Flies at its age's speed: vanilla's flight pushes it on through this, once a tick. */
+    @Override
+    public void moveRelative(float amount, Vec3 relative) {
+        super.moveRelative(level().isClientSide ? amount : amount * (float) ageParams().speed(), relative);
+    }
+
+    // ---- the hunt for whoever hurt its young (docs/20, "Young dragons") ----
+
+    /** Server: its own perch while it hunts away from it (null when not hunting), until when, and whom. */
+    @org.jetbrains.annotations.Nullable private BlockPos huntHome;
+    private long huntUntil;
+    @org.jetbrains.annotations.Nullable private java.util.UUID huntTarget;
+
+    /** Whether it is out hunting whoever hurt one of its young. */
+    public boolean isHunting() {
+        return huntHome != null;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public java.util.UUID huntTarget() {
+        return huntTarget;
+    }
+
+    /**
+     * One of its young was hurt by {@code attacker} near {@code where}: it wakes, takes its fight there (its flight
+     * nodes round that spot) and goes for the attacker until {@code ticks} after the last hurt, then flies home.
+     */
+    public void huntFor(net.minecraft.world.entity.player.Player attacker, BlockPos where, int ticks) {
+        if (level().isClientSide) return;
+        if (huntHome == null) huntHome = getFightOrigin();
+        huntTarget = attacker.getUUID();
+        huntUntil = level().getGameTime() + ticks;
+        setFightOrigin(where);
+        java.util.Arrays.fill(((EnderDragonAccessor) this).endoverhaul$nodes(), null);
+        provoke();
+        provokedUntil = Math.max(provokedUntil, huntUntil);
+        addFighter(attacker);
+        endPatrol();
+        strafe(attacker);
+        if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.75F);
+    }
+
+    private void strafe(net.minecraft.world.entity.player.Player p) {
+        var phases = getPhaseManager();
+        if (phases.getCurrentPhase().isSitting()) {
+            entityData.set(RESTING, false);
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF);
+            return;
+        }
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER);
+        phases.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER).setTarget(p);
+    }
+
+    /** Server, each second: keeps after its quarry while the hunt lasts, then goes home to its own perch. */
+    private void huntTick(ServerLevel server) {
+        if (huntHome == null) return;
+        net.minecraft.world.entity.player.Player p = huntTarget == null ? null : server.getPlayerByUUID(huntTarget);
+        boolean over = server.getGameTime() >= huntUntil || p == null || !p.isAlive() || p.level() != server || p.isSpectator();
+        if (over) {
+            setFightOrigin(huntHome);
+            huntHome = null;
+            huntTarget = null;
+            java.util.Arrays.fill(((EnderDragonAccessor) this).endoverhaul$nodes(), null);
+            if (!getPhaseManager().getCurrentPhase().isSitting())
+                getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+            return;
+        }
+        if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN
+                && distanceToSqr(p) < 160.0 * 160.0)
+            strafe(p);
+    }
+
+    /** Its own box and every part's to the current scale (the parts are placed by it on their next tick). */
+    private void resize() {
+        refreshDimensions();
+        for (var part : getSubEntities()) part.refreshDimensions();
+    }
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        // Read before the synced data exists while the constructor sizes it: full size then.
+        var full = super.getDefaultDimensions(pose);
+        float s = entityData == null ? 1.0F : renderScale();
+        return s == 1.0F ? full : full.scale(s);
+    }
+
+    /**
+     * How far it looks for a crystal to heal from: its pillars stand up to {@code pillarRingMax} from the perch and it
+     * circles up to 60 out the other side, so a crystal anywhere on its pillars can reach it (vanilla: 32).
+     */
+    public static double crystalReach() {
+        return Math.max(32.0, EndOverhaulConfig.pillarRingMax() + 64.0);
+    }
+
     /** Live crystals on this perch's pillars, counted at most once a second. */
     public int crystalsAlive() {
         long now = level().getGameTime();
         if (now - crystalsCountedAt >= 20) {
             BlockPos o = getFightOrigin();
-            int r = EndOverhaulConfig.pillarRing() + 12;
+            int r = EndOverhaulConfig.pillarRingMax() + 12;
             crystals = level().getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(r, 96, r)).size();
             crystalsCountedAt = now;
         }
@@ -266,6 +502,64 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return findClosestNode(getX(), getY(), getZ());
     }
 
+    /** The players who have attacked it: only they see its boss bar and hear the fight music. */
+    private final io.github.rowena151.endoverhaul.entity.BossFighters fighters = new io.github.rowena151.endoverhaul.entity.BossFighters();
+
+    public io.github.rowena151.endoverhaul.entity.BossFighters fighters() {
+        return fighters;
+    }
+
+    /** Its max-health modifier while more than one player fights it ({@code dragonCombat.healthPerFighter}). */
+    private static final net.minecraft.resources.ResourceLocation FIGHT_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("dragon_fighters");
+    /** Server: the fighters its health is scaled for (1 alone); it only grows during a fight (saved). */
+    private int fightSize = 1;
+
+    public int fightSize() {
+        return fightSize;
+    }
+
+    /** A player attacked it: they join the fight, and its health grows if they are one more than it was scaled for. */
+    private void addFighter(net.minecraft.world.entity.player.Player p) {
+        // a machine's fake player is no one: it neither sees the bar nor makes the dragon tougher or its kill richer
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
+        fighters.attackedBy(p);
+        int n = DragonCombatRules.fightSize(fighters.size(), io.github.rowena151.endoverhaul.config.DragonCombatConfig.maxFighters());
+        if (n > fightSize) setFightSize(n);
+    }
+
+    /**
+     * Scales its max health for {@code n} fighters ({@code dragonCombat.healthPerFighter}), keeping the share of health it
+     * has, so a fight that grows does not hand back a fresh dragon and one that shrinks does not leave it half dead.
+     */
+    public void setFightSize(int n) {
+        var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (hp == null || level().isClientSide || isDeadOrDying() || dragonDeathTime > 0) return;
+        float share = Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F);
+        fightSize = Math.max(1, n);
+        hp.removeModifier(FIGHT_HEALTH);
+        double m = DragonCombatRules.healthMultiplier(fightSize, io.github.rowena151.endoverhaul.config.DragonCombatConfig.healthPerFighter());
+        if (m != 1.0) hp.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(FIGHT_HEALTH, m - 1.0,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        setHealth(Math.max(1.0F, share * getMaxHealth()));
+    }
+
+    /** The fighters its kill pays for: as many as its health was scaled for, or more if more were fighting at the end. */
+    public int rewardFighters() {
+        return Math.max(fightSize, DragonCombatRules.fightSize(fighters.size(), io.github.rowena151.endoverhaul.config.DragonCombatConfig.maxFighters()));
+    }
+
+    /** Server, each second (and tests): a fight that is over (no fighter left, calm again) gives back its own health. */
+    public void fightOverTick(ServerLevel server) {
+        // the Eyrie's fight prunes its fighters with its bar; a wild dragon has no bar, so it prunes its own
+        if (wild != 0) fighters.prune(this, server.players(), EndOverhaulConfig.dragonBarRange());
+        if (fightSize > 1 && fighters.isEmpty() && server.getGameTime() >= provokedUntil) setFightSize(1);
+    }
+
+    /** Tests: its provocation runs out now. */
+    public void calmNowForTests() {
+        provokedUntil = 0;
+    }
+
     /** The player who dealt the killing blow, kept through the 10 s death (vanilla forgets kill credit after 5 s). */
     @org.jetbrains.annotations.Nullable
     private java.util.UUID slayer;
@@ -278,11 +572,15 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource src) {
         if (slayer == null && !isRemoved()) {
-            net.minecraft.world.entity.Entity by = src.getEntity() != null ? src.getEntity() : getKillCredit();
+            // a blast no player set off was blamed on a player as it landed (hurt): they hold the kill credit
+            net.minecraft.world.entity.Entity by = blamedNow != null ? blamedNow
+                    : src.getEntity() instanceof net.minecraft.world.entity.player.Player ? src.getEntity() : getKillCredit();
             // A machine's fake player never counts: no real player could then ever lift the Heart.
             if (by instanceof net.minecraft.world.entity.player.Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
                 slayer = pl.getUUID();
-                if (pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
+                // A wild dragon is no boss: its kill earns neither Free the End nor the Monsters Hunted line.
+                if (wild == 0 && pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
+                io.github.rowena151.endoverhaul.ModAdvancements.moment(pl, wild == 0 ? io.github.rowena151.endoverhaul.advancement.Moment.DOMAIN_DRAGON_SLAIN : io.github.rowena151.endoverhaul.advancement.Moment.WILD_DRAGON_SLAIN);
             }
         }
         super.die(src);
@@ -333,6 +631,10 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
             else if (wakeTicks > 0) wakeTicks--;
             resting = entityData.get(RESTING);
         } else if (dragonDeathTime == 0 && rebornTicks() >= REBORN_TICKS) {
+            if (level() instanceof ServerLevel server) {
+                if (tickCount % io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageCheckTicks() == 1) refreshAge(server);
+                if (tickCount % 20 == 0) huntTick(server);
+            }
             if (tickCount % 20 == 0) restCycle();
             if (!isNoAi()) flightTick();
         }
@@ -478,17 +780,195 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         }
     }
 
-    /** Anything a player does to it wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
+    /**
+     * Anything a player does to it provokes and wakes it, even what its sitting pose shrugs off (arrows), or a crystal
+     * shot. So does any other attack (dragonCombat, audit 2b ticket A): a bed or anchor going off, dispenser TNT or
+     * arrows, lava. One no player made is blamed on the nearest player within {@code dragonCombat.blameRange}, who joins
+     * the fight and holds the kill credit; an unowned explosion does {@code dragonCombat.unownedExplosionShare} of its
+     * damage, and none with no one to blame (unless {@code dragonCombat.hurtWithNoOneNear}). The blow a broken healing
+     * crystal deals it is vanilla's own and stays as it is.
+     */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) wake();
-        return super.hurt(part, source, amount);
+        // a machine's fake player is treated as no player: its blow is blamed on the nearest real one and, with no one
+        // near, does nothing (unless hurtWithNoOneNear), so a machine far from anyone cannot wear a dragon down
+        net.minecraft.world.entity.player.Player by = source.getEntity() instanceof net.minecraft.world.entity.player.Player pl
+                && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer) ? pl : null;
+        boolean attack = by != null;
+        if (by == null && !crystalBlow && !level().isClientSide && dragonDeathTime == 0
+                && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING
+                && io.github.rowena151.endoverhaul.config.DragonCombatConfig.anyDamageProvokes() && DragonCombat.isAttack(source, this)) {
+            attack = true;
+            by = DragonCombat.blame(source, this, io.github.rowena151.endoverhaul.config.DragonCombatConfig.blameRange());
+            amount = DragonCombatRules.unownedDamage(amount, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION), by != null,
+                    io.github.rowena151.endoverhaul.config.DragonCombatConfig.unownedExplosionShare(),
+                    io.github.rowena151.endoverhaul.config.DragonCombatConfig.hurtWithNoOneNear());
+            if (by != null) {
+                // the kill credit vanilla gives a player's own blow (die() reads it for the slayer)
+                lastHurtByPlayer = by;
+                lastHurtByPlayerTime = 100;
+            }
+        }
+        if (attack) {
+            if (by != null && !blamelessCrystal) addFighter(by);
+            // In a Hush it sleeps deeply: a calm dragon curled on its perch shrugs off weather.hushProvokeHits - 1 hits.
+            if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calm() && entityData.get(RESTING)
+                    && ++hushHits < EndOverhaulConfig.hushProvokeHits()) {
+                if (level() instanceof ServerLevel server)
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+            } else provoke();
+        }
+        if (!(source.getEntity() instanceof net.neoforged.neoforge.common.util.FakePlayer) || by == null) return super.hurt(part, source, amount);
+        // vanilla hands a fake player's blow the kill credit: it goes to the real player blamed for it instead
+        blamedNow = by;
+        try {
+            return super.hurt(part, source, amount);
+        } finally {
+            blamedNow = null;
+            if (lastHurtByPlayer instanceof net.neoforged.neoforge.common.util.FakePlayer) lastHurtByPlayer = by;
+        }
     }
+
+    /** Server, only inside hurt: the real player blamed for a machine's fake player's blow (die() reads it). */
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.entity.player.Player blamedNow;
 
     @Override
     public void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, net.minecraft.world.damagesource.DamageSource source) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) wake();
-        super.onCrystalDestroyed(crystal, pos, source);
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
+            provoke();
+            addFighter(pl); // breaking any of its crystals is an attack on it
+        }
+        // A crystal broken by no player (a mob's arrow, lightning): vanilla blames the nearest player for the hurt it
+        // passes on, but that player attacked nothing and must not get the bar.
+        blamelessCrystal = !(source.getEntity() instanceof net.minecraft.world.entity.player.Player);
+        crystalBlow = true;
+        try {
+            super.onCrystalDestroyed(crystal, pos, source);
+        } finally {
+            blamelessCrystal = false;
+            crystalBlow = false;
+        }
+    }
+
+    /** Server, only inside onCrystalDestroyed: the hurt is vanilla's blow from a broken healing crystal, not an attack to blame. */
+    private boolean crystalBlow;
+
+    /** Server, only inside onCrystalDestroyed: the crystal was broken by no player. */
+    private boolean blamelessCrystal;
+
+    /** Server: game time until which it stays provoked (a player hit it, broke a crystal, or stood on its perch). */
+    private long provokedUntil;
+    /** Server, refreshed each second by the rest cycle: its domain's weather (T14). */
+    private io.github.rowena151.endoverhaul.weather.WeatherKind weather = io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR;
+    /** Server: hits taken in this Hush while asleep. */
+    private int hushHits;
+
+    /** Its domain's weather, as the rest cycle last read it (tests). */
+    public io.github.rowena151.endoverhaul.weather.WeatherKind weather() {
+        return weather;
+    }
+    /** Server: when a calm dragon next gets up off its perch, or comes down from its flight (0 = not yet set). */
+    private long calmTurnAt;
+    /** Server: game time a calm dragon that stirred on its perch lies down again (0 = not stirring). */
+    private long stirUntil;
+
+    /** Tests and the tour: a calm dragon curled on its perch stirs now (gets up for {@code ticks}). */
+    public void stirNow(int ticks) {
+        if (!entityData.get(RESTING)) return;
+        entityData.set(RESTING, false);
+        stirUntil = level().getGameTime() + ticks;
+    }
+
+    /** Tests: this dragon never stirs on its own (the random roll), so a test of its rest is deterministic. Not saved. */
+    private boolean neverStirs;
+
+    public void neverStirForTests() {
+        neverStirs = true;
+    }
+
+    public boolean isStirring() {
+        return stirUntil != 0 && !entityData.get(RESTING);
+    }
+
+    /**
+     * The dragon at rest (T13, {@code eyrie.dragonAtRest}): unprovoked, it keeps to its nest. A player nearby no longer
+     * wakes it into the fight; only an attack does (a hit, a crystal broken, a step onto its perch), and it stays
+     * provoked for {@code eyrie.calmAfterTicks} after the last one.
+     */
+    public boolean calm() {
+        return !level().isClientSide && EndOverhaulConfig.dragonAtRest() && level().getGameTime() >= provokedUntil;
+    }
+
+    /** Provokes it: it wakes (roaring) and fights until it has been left alone for {@code eyrie.calmAfterTicks}. */
+    public void provoke() {
+        if (level().isClientSide) return;
+        provokedUntil = level().getGameTime() + EndOverhaulConfig.dragonCalmAfter();
+        calmTurnAt = 0;
+        wake();
+        if (stirUntil != 0) {
+            // provoked while up on its perch after a stir: it roars and takes up the fight at once
+            stirUntil = 0;
+            if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING)
+                getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING);
+        }
+    }
+
+    /**
+     * A calm dragon sits on its perch for {@code eyrie.sitMin..MaxTicks}, gets up quietly and flies its circle for
+     * {@code eyrie.flightMin..MaxTicks} (a patrol, if one is due, comes first), then lands and sits again.
+     */
+    private void calmCycle(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager phases,
+            net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase<?> phase) {
+        long now = level().getGameTime();
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
+            if (now < stirUntil) {
+                // Up and about on its perch (the client plays its perch idles); now and then a roar at the sky.
+                if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+                if (getRandom().nextDouble() < EndOverhaulConfig.dragonPerchRoarChance()) {
+                    playAction("perch_roar");
+                    if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 0.8F);
+                }
+                return;
+            }
+            boolean stirred = stirUntil != 0;
+            stirUntil = 0;
+            entityData.set(RESTING, true);
+            if (stirred && calmTurnAt != 0) return; // lying down again after a stir: its sit keeps its time
+            calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonSitMin(), EndOverhaulConfig.dragonSitMax(), getRandom().nextDouble());
+            if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+        } else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) {
+            stirUntil = 0;
+            if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM) {
+                calmTurnAt = 0; // circles while the storm lasts
+                return;
+            }
+            if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calmTurnAt != 0) calmTurnAt = Math.min(calmTurnAt, now); // goes down to sleep
+            if (calmTurnAt == 0)
+                calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonFlightMin(), EndOverhaulConfig.dragonFlightMax(), getRandom().nextDouble());
+            else if (now >= calmTurnAt && !isPatrolling() && plannedPatrol.isEmpty()) {
+                calmTurnAt = 0;
+                phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH);
+            }
+        }
+    }
+
+    /** A calm dragon resting on its perch gets up for its flight once its sit is over: no roar, no fight. */
+    private boolean calmGetUp(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager phases) {
+        long now = level().getGameTime();
+        if (calmTurnAt == 0)
+            calmTurnAt = now + DragonFlight.perchDelay(EndOverhaulConfig.dragonSitMin(), EndOverhaulConfig.dragonSitMax(), getRandom().nextDouble());
+        if (now < calmTurnAt) return false;
+        entityData.set(RESTING, false);
+        aloneTicks = 0;
+        calmTurnAt = 0;
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF);
+        return true;
+    }
+
+    /** Tests: brings a calm dragon's next get-up (or landing) due now. */
+    public void calmTurnDueNow() {
+        calmTurnAt = Math.max(1, level().getGameTime());
     }
 
     /** Client: whether it was resting last tick. */
@@ -500,13 +980,28 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
      * off. Vanilla would circle the empty Eyrie forever.
      */
     private void restCycle() {
+        if (level() instanceof ServerLevel server) fightOverTick(server);
         scanDomain();
         BlockPos o = getFightOrigin();
+        var was = weather;
+        weather = level() instanceof ServerLevel sl ? io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(sl, o)
+                : io.github.rowena151.endoverhaul.weather.WeatherKind.CLEAR;
+        if (weather != io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH) hushHits = 0;
+        boolean storm = weather == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM;
+        boolean hush = weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH;
+        if (storm && was != weather && !isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 0.6F);
         double r = EndOverhaulConfig.dragonWakeRadius();
         boolean near = !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(r, 128, r),
                 p -> p.isAlive() && !p.isSpectator()).isEmpty();
         aloneTicks = near ? 0 : aloneTicks + 20;
         perchWatched = near;
+        int t = EndOverhaulConfig.dragonTrespassRadius();
+        if (t > 0 && !hush && !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(t, 8, t),
+                p -> p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild && p.distanceToSqr(o.getX() + 0.5, p.getY(), o.getZ() + 0.5) <= (double) t * t).isEmpty())
+            provoke();
+        // A calm dragon (at rest, unprovoked) is not stirred by players near; only an attack is.
+        boolean calm = calm();
+        if (calm) near = false;
         var phases = getPhaseManager();
         var phase = phases.getCurrentPhase().getPhase();
         if (waking > 0) {
@@ -518,8 +1013,32 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         }
         if (entityData.get(RESTING)) {
             if (near || phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) wake();
+            else if (calm && storm) {
+                // A Dragon Storm wakes it: up at once, and it circles while the storm lasts.
+                calmTurnAt = Math.max(1, level().getGameTime());
+                stirUntil = 0;
+                calmGetUp(phases);
+                return;
+            }
+            else if (calm && hush) {
+                // A Hush: it sleeps deeply; no getting up, no stirring.
+                stirUntil = 0;
+                if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+            }
+            else if (calm && calmGetUp(phases)) return;
+            else if (calm && !neverStirs && getRandom().nextDouble() < EndOverhaulConfig.dragonStirChance()) {
+                // T13a: now and then it stirs: gets up where it lies, looks about, stretches, lies down again
+                entityData.set(RESTING, false);
+                int lo = EndOverhaulConfig.dragonStirMin(), hi = EndOverhaulConfig.dragonStirMax();
+                stirUntil = level().getGameTime() + lo + getRandom().nextInt(hi - lo + 1);
+                if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+            }
             else if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan)
                 scan.endoverhaul$setScanningTime(0); // keeps vanilla's scan from taking off
+            return;
+        }
+        if (calm) {
+            calmCycle(phases, phase);
             return;
         }
         if (near || aloneTicks < EndOverhaulConfig.dragonRestAfter()) return;
@@ -557,8 +1076,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         for (net.minecraft.server.level.ServerPlayer p : server.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             if (DragonArena.inRoost(p.getX(), p.getZ(), o.getX(), o.getZ(), roost)) roostOccupied = true;
-            Cluster c = Domains.activeAt(server, p.getX(), p.getZ());
-            if (c != null && c.cell().equals(cell)) domainWatched = true;
+            var c = Domains.activeAt(server, p.getX(), p.getZ());
+            if (c != null && c.key() == domainKey()) domainWatched = true;
         }
     }
 
@@ -787,8 +1306,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     /** As {@link #planPatrol(ServerLevel, java.util.function.Predicate)}, on a loop {@code radius} out (tests). */
     public List<Vec3> planPatrol(ServerLevel end, java.util.function.Predicate<BlockPos> live, double radius) {
         var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.get(end.getServer());
-        Cluster c = lattice.cluster(cell);
-        int[] domain = Domains.layerOf(end, c);
+        var mine = lattice.cluster(cell).domain(wild);
+        int[] domain = Domains.layerOf(end, mine != null ? mine : lattice.cluster(cell).main());
         BlockPos o = getFightOrigin();
         double start = Math.atan2(getZ() - o.getZ(), getX() - o.getX());
         double[][] ring = DragonFlight.patrolRing(o.getX(), o.getZ(), radius, EndOverhaulConfig.dragonPatrolWaypoints(), start, getRandom().nextBoolean(),
@@ -797,8 +1316,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         for (int i = 0; i < ring.length; i++) {
             BlockPos at = BlockPos.containing(ring[i][0], o.getY(), ring[i][1]);
             if (!end.hasChunk(at.getX() >> 4, at.getZ() >> 4) || !live.test(at)) continue;
-            Cluster here = Domains.activeAt(end, ring[i][0], ring[i][1]);
-            kept[i] = here != null && here.cell().equals(cell); // where domains meet, the edge is not a circle
+            var here = Domains.activeAt(end, ring[i][0], ring[i][1]);
+            kept[i] = here != null && here.key() == domainKey(); // where domains meet, the edge is not a circle
         }
         int[] run = DragonFlight.contiguousRun(kept);
         if (run == null) return List.of(); // kept points in pieces: the legs between would cross land it may not fly over
@@ -864,8 +1383,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (getPhaseManager().getCurrentPhase().isSitting()) return null;
         int reach = EndOverhaulConfig.dragonReplantReach();
         if (reach <= 0 || EndOverhaulConfig.postReplantInterval() <= 0) return null; // replanting is off, for the dragon too
-        Cluster c = Domains.activeAt(end, getX(), getZ());
-        if (c == null || !c.cell().equals(cell)) return null;
+        var c = Domains.activeAt(end, getX(), getZ());
+        if (c == null || c.key() != domainKey()) return null;
         List<net.minecraft.world.level.ChunkPos> lost = new java.util.ArrayList<>();
         int bx = getBlockX(), bz = getBlockZ();
         for (int cx = (bx - reach) >> 4; cx <= (bx + reach) >> 4; cx++)
@@ -887,6 +1406,9 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
 
     /** Breath streams from its jaws down to the new post, and the post rings as it is driven in. */
     private void replantCue(ServerLevel end, BlockPos post) {
+        // the neck curls down to the post and the jaws open on the breath; the clip holds the flight neck, so only
+        // in flight (on its perch the neck would jump to the flight pose and back)
+        if (flyingPose()) playAction("replant");
         Vec3 from = new Vec3(head.getX(), head.getY(0.5), head.getZ()), to = Vec3.atCenterOf(post);
         int steps = Mth.clamp((int) (from.distanceTo(to) / 1.5), 8, 64);
         for (net.minecraft.server.level.ServerPlayer p : end.players()) {
@@ -908,8 +1430,8 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     @org.jetbrains.annotations.Nullable
     public net.minecraft.world.entity.AreaEffectCloud trailBreath(ServerLevel end) {
         if (getPhaseManager().getCurrentPhase().isSitting() || windupLeft > 0) return null;
-        Cluster c = Domains.activeAt(end, getX(), getZ());
-        if (c == null || !c.cell().equals(cell)) return null;
+        var c = Domains.activeAt(end, getX(), getZ());
+        if (c == null || c.key() != domainKey()) return null;
         Vec3 v = getDeltaMovement();
         double h = Math.sqrt(v.x * v.x + v.z * v.z);
         double x = getX(), z = getZ();
@@ -939,14 +1461,60 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return true;
     }
 
+    /** Server: game time of its last heal spill (rate limit: {@code dragon.healSpillInterval}). */
+    private long lastHealSpill = Long.MIN_VALUE / 2;
+
+    /**
+     * Heal-spill XP (docs/05): an End Crystal just mended it, so {@code dragon.healSpillXp} XP spills as orbs scattered
+     * round that crystal's pillar base, at most once every {@code dragon.healSpillInterval} ticks. Each orb lands on the
+     * ground {@code dragon.healSpillRadius} out from the pillar (a random side), or at the crystal if that side is void.
+     * Returns whether XP spilled. Called by vanilla's crystal heal (DragonCrystalRingsMixin), server side.
+     */
+    public boolean spillHealXp(ServerLevel server, EndCrystal crystal) {
+        int xp = EndOverhaulConfig.healSpillXp();
+        if (xp <= 0 || crystal == null || crystal.isRemoved()) return false;
+        long now = server.getGameTime();
+        if (now - lastHealSpill < EndOverhaulConfig.healSpillInterval()) return false;
+        lastHealSpill = now;
+        double r = EndOverhaulConfig.healSpillRadius();
+        // a few orbs, one per point up to three, so it scatters rather than landing in one heap
+        int orbs = Math.min(3, xp);
+        for (int i = 0; i < orbs; i++) {
+            int share = xp / orbs + (i < xp % orbs ? 1 : 0);
+            Vec3 at = crystal.position(); // every side void (or walled): it drops from the crystal
+            for (int tries = 0; tries < 4; tries++) {
+                double a = random.nextDouble() * Math.PI * 2;
+                double d = r * (0.75 + 0.25 * random.nextDouble());
+                int x = Mth.floor(crystal.getX() + Math.cos(a) * d), z = Mth.floor(crystal.getZ() + Math.sin(a) * d);
+                if (!server.hasChunk(x >> 4, z >> 4)) continue;
+                int y = server.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                // the ground round the pillar's foot: not the void, and not the pillar's own top
+                if (y > server.getMinBuildHeight() + 1 && y < crystal.getY() - 3) {
+                    at = new Vec3(x + 0.5, y + 0.2, z + 0.5);
+                    break;
+                }
+            }
+            server.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(server, at.x, at.y, at.z, share));
+        }
+        return true;
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putLong("Cell", cell.key());
+        if (wild != 0) tag.putInt("Wild", wild);
         BlockPos o = getFightOrigin();
+        if (huntHome != null) o = huntHome; // a hunt for whoever hurt its young is not kept: it wakes at home
         tag.putIntArray("Perch", new int[] {o.getX(), o.getY(), o.getZ()});
+        tag.putInt("AgeStep", ageStep());
         if (slayer != null) tag.putUUID("Slayer", slayer);
+        fighters.save(tag);
+        if (fightSize > 1) tag.putInt("FightSize", fightSize); // its health modifier is saved with its attributes
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
+        if (lastHealSpill > Long.MIN_VALUE / 2) tag.putLong("LastHealSpill", lastHealSpill); // the rate limit holds over a reload
+        long provoked = provokedUntil - level().getGameTime();
+        if (provoked > 0) tag.putLong("ProvokedFor", provoked);
         if (windupLeft > 0 && windupTarget != null) {
             tag.putInt("WindupLeft", windupLeft);
             tag.putDouble("WindupFloor", windupFloor);
@@ -960,9 +1528,19 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         cell = CellPos.fromKey(tag.getLong("Cell"));
+        if (tag.getInt("Wild") != 0) {
+            wild = tag.getInt("Wild");
+            entityData.set(WILD, true); // its health attribute is saved by vanilla
+        }
+        if (tag.contains("AgeStep")) entityData.set(AGE, Math.max(-1, tag.getInt("AgeStep")));
+        entityData.set(SCALE, kindScale() * (float) ageParams().scale());
         int[] p = tag.getIntArray("Perch");
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
+        fighters.load(tag);
+        fightSize = Math.max(1, tag.getInt("FightSize"));
+        if (tag.contains("LastHealSpill")) lastHealSpill = tag.getLong("LastHealSpill");
+        if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");
         if (tag.getBoolean("Resting")) {
             entityData.set(RESTING, true);
             aloneTicks = EndOverhaulConfig.dragonRestAfter();

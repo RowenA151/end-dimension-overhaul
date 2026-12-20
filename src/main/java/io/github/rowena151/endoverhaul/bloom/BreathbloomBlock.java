@@ -46,7 +46,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * lives, or over a placed Heart's zone. Its power comes from where it stands: 15 at the centre of the domain falling to
  * 1 at its edge, a little more at a high Breath Tide, none outside a domain or in a dead one. A comparator beside it
  * reads that power (a way to find the Eyrie), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
- * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing.
+ * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing. While open it
+ * condenses the dragon's presence into XP every couple of minutes and holds it ({@link #STORED}); it lets the held XP go
+ * only when a player comes close or a redstone signal reaches it, as one orb dropped below it ({@link #release}).
  * <p>
  * World gen sets blooms already open; a shut one re-reads its domain on a random tick, and an open one re-checks itself
  * on a short scheduled tick and shuts when its domain has died.
@@ -56,16 +58,19 @@ public class BreathbloomBlock extends TooltipBlock {
     /** Spent: eaten by a Grazer, shut until its long scheduled tick comes round. */
     public static final BooleanProperty SPENT = BooleanProperty.create("spent");
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
-    private static final VoxelShape CLOSED = Block.box(5, 0, 5, 11, 10, 11), OPENED = Block.box(2, 0, 2, 14, 8, 14);
+    /** Condensed XP held in the bloom, in orbs of {@code bloom.xpAmount}; capped by {@code bloom.xpStoreMax}. */
+    public static final int MAX_STORED = 16;
+    public static final IntegerProperty STORED = IntegerProperty.create("stored", 0, MAX_STORED);
+    private static final VoxelShape CLOSED = Block.box(5, 0, 5, 11, 16, 11), OPENED = Block.box(1, 0, 1, 15, 12, 15);
 
     public BreathbloomBlock(Properties p) {
         super(p);
-        registerDefaultState(stateDefinition.any().setValue(OPEN, false).setValue(SPENT, false).setValue(POWER, 0));
+        registerDefaultState(stateDefinition.any().setValue(OPEN, false).setValue(SPENT, false).setValue(POWER, 0).setValue(STORED, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(OPEN, SPENT, POWER);
+        b.add(OPEN, SPENT, POWER, STORED);
     }
 
     @Override
@@ -97,13 +102,15 @@ public class BreathbloomBlock extends TooltipBlock {
 
     /**
      * The bloom's power at {@code pos}: by its distance from the centre of the living domain it stands in (15 at the
-     * centre down to 1 at the edge), lifted a little by the Breath Tide; 0 outside any domain or in a dead one.
+     * centre down to 1 at the edge), lifted a little by the Breath Tide; 15 in a Dragon Storm; 0 outside any domain or in a dead one.
      */
     public static int domainPower(ServerLevel level, BlockPos pos) {
-        Cluster c = Domains.livingAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+        io.github.rowena151.endoverhaul.lattice.Domain c = Domains.livingAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
         if (c == null) return 0;
+        // A Dragon Storm opens every bloom in its domain wide (T14).
+        if (io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(level, pos) == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM) return 15;
         int e = EndLattice.get(level.getServer()).settings().endScale();
-        int base = DomainLife.bloomPower(c.distance((pos.getX() + 0.5) / e, (pos.getZ() + 0.5) / e), c.domainRadius());
+        int base = DomainLife.bloomPower(c.distance((pos.getX() + 0.5) / e, (pos.getZ() + 0.5) / e), c.radius());
         return DomainLife.withTide(base, BreathTide.fraction(level.getDayTime()), EndOverhaulConfig.bloomTideBonus());
     }
 
@@ -128,12 +135,18 @@ public class BreathbloomBlock extends TooltipBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return !state.getValue(OPEN) && !state.getValue(SPENT);
+        return !state.getValue(OPEN) && (!state.getValue(SPENT) || state.getValue(STORED) > 0);
     }
 
     /** A shut bloom opens when its domain lives (or comes back), or over a placed Heart's zone (no domain, so no power). */
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
+        // A shut bloom still holding XP lets it go to a player or redstone now and then.
+        if (state.getValue(STORED) > 0 && shouldRelease(level, pos)) {
+            release(level, pos);
+            state = level.getBlockState(pos);
+        }
+        if (state.getValue(SPENT)) return;
         int power = domainPower(level, pos);
         if (power > 0 || Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos))) open(level, pos, state, power);
     }
@@ -150,7 +163,80 @@ public class BreathbloomBlock extends TooltipBlock {
         }
         BlockState next = state.setValue(OPEN, open).setValue(POWER, open ? power : 0);
         if (next != level.getBlockState(pos)) level.setBlock(pos, next, Block.UPDATE_ALL);
-        if (open) level.scheduleTick(pos, this, EndOverhaulConfig.bloomRecheckTicks());
+        if (open) {
+            if (BloomXp.due(level.getGameTime(), EndOverhaulConfig.bloomRecheckTicks(), EndOverhaulConfig.bloomXpTicks(), pos.asLong()))
+                store(level, pos);
+            if (shouldRelease(level, pos)) release(level, pos);
+            level.scheduleTick(pos, this, EndOverhaulConfig.bloomRecheckTicks());
+        }
+    }
+
+    /** The bloom condenses one more orb's worth of XP and holds it; a full bloom condenses no more. Returns the count held. */
+    public static int store(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!s.hasProperty(STORED)) return 0;
+        int held = BloomXp.stored(s.getValue(STORED), Math.min(MAX_STORED, EndOverhaulConfig.bloomXpStoreMax()));
+        if (held != s.getValue(STORED)) {
+            level.setBlock(pos, s.setValue(STORED, held), Block.UPDATE_CLIENTS);
+            level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 2, 0.1, 0.1, 0.1, 0.0);
+        }
+        return held;
+    }
+
+    /** Whether the bloom lets its XP go: a player (not a spectator) close by, or a redstone signal reaching it or its soil. */
+    public static boolean shouldRelease(ServerLevel level, BlockPos pos) {
+        if (level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.below())) return true;
+        double r = EndOverhaulConfig.bloomXpReleaseRadius();
+        return r > 0 && level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, r,
+                net.minecraft.world.entity.EntitySelector.NO_SPECTATORS) != null;
+    }
+
+    /** Lets all the held XP go as one orb below the bloom ({@link #condense}) and empties it. Returns the XP let go. */
+    public static int release(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!s.hasProperty(STORED) || s.getValue(STORED) == 0) return 0;
+        int xp = s.getValue(STORED) * EndOverhaulConfig.bloomXpAmount();
+        level.setBlock(pos, s.setValue(STORED, 0), Block.UPDATE_CLIENTS);
+        condense(level, pos, xp);
+        return xp;
+    }
+
+    /** A redstone signal reaching the bloom (shut or open) lets its held XP go at once. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (level instanceof ServerLevel sl && state.getValue(STORED) > 0 && (sl.hasNeighborSignal(pos) || sl.hasNeighborSignal(pos.below())))
+            release(sl, pos);
+    }
+
+    /** Breaking a bloom spills what it holds. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!next.is(state.getBlock()) && level instanceof ServerLevel sl && state.getValue(STORED) > 0)
+            condense(sl, pos, state.getValue(STORED) * EndOverhaulConfig.bloomXpAmount());
+        super.onRemove(state, level, pos, next, moving);
+    }
+
+    /** One orb of the configured size below the bloom ({@link #condense(ServerLevel, BlockPos, int)}). */
+    public static Vec3 condense(ServerLevel level, BlockPos pos) {
+        return condense(level, pos, EndOverhaulConfig.bloomXpAmount());
+    }
+
+    /**
+     * Drops an orb of {@code xp} below the bloom: under its soil block when that space is open (so a collector under a
+     * bloom bed drains it), otherwise at the bloom's foot. Returns where.
+     */
+    public static Vec3 condense(ServerLevel level, BlockPos pos, int xp) {
+        BlockPos under = pos.below(2);
+        Vec3 at = level.getBlockState(under).getCollisionShape(level, under).isEmpty()
+                ? new Vec3(pos.getX() + 0.5, under.getY() + 0.6, pos.getZ() + 0.5)
+                : new Vec3(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5);
+        net.minecraft.world.entity.ExperienceOrb orb = new net.minecraft.world.entity.ExperienceOrb(level, at.x, at.y, at.z, xp);
+        orb.setDeltaMovement(Vec3.ZERO);
+        level.addFreshEntity(orb);
+        level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 4, 0.15, 0.1, 0.15, 0.0);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.4F, 1.4F + level.random.nextFloat() * 0.3F);
+        return at;
     }
 
     /** An adult Breath Grazer over the open bloom eats it and comes into breeding mode; returns whether one did. */

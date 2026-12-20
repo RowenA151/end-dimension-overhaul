@@ -37,28 +37,41 @@ public class ArrivalRoomPiece extends BuildPiece {
     private static final BlockState BRICKS = Blocks.END_STONE_BRICKS.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
-    /** The Eyrie's room: just the lit return frame, no broken frame or chained portal half. */
+    /** The Eyrie's room: its 3x3 portal ({@link EyriePortal}) and the ring of chained halves, no broken frame. */
     private final boolean eyrie;
+    /** A satellite's room saved before {@link ArrivalRoomRuin}: its chunks still to generate finish the first room. */
+    private final boolean legacy;
+    /**
+     * A satellite's ruin with its seeded plan ({@link ArrivalRoomRuin.Plan}); a ruin saved before the plans keeps the
+     * plain 13x13 square, so its chunks still to generate finish the room they began.
+     */
+    final boolean planned;
 
     public ArrivalRoomPiece(BlockPos center, long seed, boolean eyrie) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), center, seed,
-                box(center, eyrie ? RiftLattice.EYRIE_RING + 2 : R));
+                eyrie ? EyrieLanding.box(center) : box(center, ArrivalRoomRuin.REACH));
         this.eyrie = eyrie;
+        this.legacy = false;
+        this.planned = !eyrie;
     }
 
     public ArrivalRoomPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModStructures.ARRIVAL_ROOM_PIECE.get(), tag);
         this.eyrie = tag.getBoolean("eyrie");
+        this.legacy = !eyrie && !tag.contains("ruin");
+        this.planned = !eyrie && tag.getBoolean("plan");
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putBoolean("eyrie", eyrie);
+        if (!eyrie && !legacy) tag.putBoolean("ruin", true);
+        if (planned) tag.putBoolean("plan", true);
     }
 
     private static BoundingBox box(BlockPos c, int r) {
-        return new BoundingBox(c.getX() - r, c.getY() - 3, c.getZ() - r, c.getX() + r, c.getY() + 6, c.getZ() + r);
+        return new BoundingBox(c.getX() - r, c.getY() - 4 - ArrivalRoomRuin.FOUNDATION, c.getZ() - r, c.getX() + r, c.getY() + 8, c.getZ() + r);
     }
 
     private void latticeHalf(int x, int y, int z, Satellite s, int side) {
@@ -69,48 +82,52 @@ public class ArrivalRoomPiece extends BuildPiece {
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
-        fill(-R, -3, -R, R, -1, R, Blocks.END_STONE.defaultBlockState()); // foundation, in case the island is thin here
-        fill(-R, 0, -R, R, 0, R, BRICKS);
-        fill(-R, 1, -R, R, 6, R, AIR);
-        // Ruined walls, 1–3 high with gaps.
-        for (int i = -R; i <= R; i++) {
-            for (int[] w : new int[][] {{i, -R}, {i, R}, {-R, i}, {R, i}}) {
-                int h = (int) (rand(w[0] * 31 + w[1] * 7) * 4);
-                if (h > 0) fill(w[0], 1, w[1], w[0], h, w[1], (w[0] + w[1]) % 3 == 0 ? Blocks.PURPUR_PILLAR.defaultBlockState() : BRICKS);
-            }
-        }
-        // Return frame, lit: opening corner two blocks east of the arrival point.
-        BlockPos corner = new BlockPos(2, 1, -1);
-        List<BlockPos> ring = ThresholdFrameBlock.ring(corner);
-        BlockState frame = ModBlocks.THRESHOLD_FRAME.get().defaultBlockState();
-        for (int i = 0; i < ring.size(); i++) {
-            BlockPos r = ring.get(i);
-            boolean socket = i % 2 == 0;
-            set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, socket).setValue(ThresholdFrameBlock.EYE, socket));
-        }
-        for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
-        set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
-        set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
-        if (eyrie) {
-            // One chained half per satellite, in a ring facing it: the hub every keyed satellite links into.
-            ClusterLattice l = EndLattice.forSeed(seed);
-            int e = l.settings().endScale();
-            Cluster c = l.nearestCluster(origin.getX() / (double) e, origin.getZ() / (double) e);
-            for (Satellite s : c.satellites()) {
-                int[] xz = RiftLattice.eyrieHalf(c, s, e);
-                int dx = xz[0] - origin.getX(), dz = xz[1] - origin.getZ();
-                // A 3x3 plinth so each half reads as part of the Eyrie, not a stray block on the slope.
-                fill(dx - 1, -3, dz - 1, dx + 1, -1, dz + 1, Blocks.END_STONE.defaultBlockState());
-                fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, Blocks.PURPUR_BLOCK.defaultBlockState());
-                fill(dx - 1, 1, dz - 1, dx + 1, 4, dz + 1, AIR);
-                latticeHalf(dx, 1, dz, s, 1);
-                fill(dx, 2, dz, dx, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz, Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
-            }
+        // With the Eyrie Spire the Eyrie has no room: its portal stands in the Spire's forecourt, and only the ring of
+        // chained halves is left here.
+        if (eyrie && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spire()) {
+            halves();
             return;
         }
+        boolean ruin = !eyrie && !legacy;
+        if (ruin) ArrivalRoomRuin.room(this); // a satellite's: the ruined hall
+        else {
+            fill(-R, -3, -R, R, -1, R, Blocks.END_STONE.defaultBlockState()); // foundation, in case the island is thin here
+            fill(-R, 0, -R, R, 0, R, BRICKS);
+            fill(-R, 1, -R, R, 6, R, AIR);
+            // Ruined walls, 1–3 high with gaps.
+            for (int i = -R; i <= R; i++) {
+                for (int[] w : new int[][] {{i, -R}, {i, R}, {-R, i}, {R, i}}) {
+                    int h = (int) (rand(w[0] * 31 + w[1] * 7) * 4);
+                    if (h > 0) fill(w[0], 1, w[1], w[0], h, w[1], (w[0] + w[1]) % 3 == 0 ? Blocks.PURPUR_PILLAR.defaultBlockState() : BRICKS);
+                }
+            }
+        }
+        BlockState frame = ModBlocks.THRESHOLD_FRAME.get().defaultBlockState();
+        if (eyrie) {
+            // The Eyrie's portal: a 3x3 End frame, always lit (where it stands is EyriePortal's to say).
+            EyriePortal.build(this::set, EyriePortal.CORNER_DX, 1, EyriePortal.CORNER_DZ);
+        } else {
+            // Return frame, lit: opening corner two blocks east of the arrival point.
+            BlockPos corner = new BlockPos(2, 1, -1);
+            List<BlockPos> ring = ThresholdFrameBlock.ring(corner);
+            for (int i = 0; i < ring.size(); i++) {
+                BlockPos r = ring.get(i);
+                boolean socket = i % 2 == 0;
+                set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, socket).setValue(ThresholdFrameBlock.EYE, socket));
+            }
+            for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
+        }
+        if (!ruin) {
+            set(-R, 3, -R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+            set(R, 3, R, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+        }
+        if (eyrie) {
+            halves();
+            return;
+        }
+        if (ruin) ArrivalRoomRuin.dress(this);
         // Broken frame in the south-west corner.
         set(-4, 1, 3, frame);
         set(-3, 1, 4, frame.setValue(ThresholdFrameBlock.SOCKET, true));
@@ -119,9 +136,58 @@ public class ArrivalRoomPiece extends BuildPiece {
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
         Satellite s = l.nearestSatellite(origin.getX() / (double) e, origin.getZ() / (double) e);
-        set(RiftLattice.SAT_DX, 0, RiftLattice.SAT_DZ, BRICKS);
-        latticeHalf(RiftLattice.SAT_DX, 1, RiftLattice.SAT_DZ, s, 0);
-        fill(RiftLattice.SAT_DX, 2, RiftLattice.SAT_DZ, RiftLattice.SAT_DX, 1 + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, RiftLattice.SAT_DZ,
+        shrineHalf(RiftLattice.SAT_DX, RiftLattice.SAT_DZ, s, 0);
+    }
+
+    /** The shrine at (dx, dz) on the room's floor, the chained half floating over its centre with its chain column. */
+    private void shrineHalf(int dx, int dz, Satellite s, int side) {
+        RiftShrine.build(this::set, dx, 0, dz, seed ^ ((long) s.index() * 31 + side));
+        int gy = RiftShrine.GATE_DY;
+        latticeHalf(dx, gy, dz, s, side);
+        fill(dx, gy + 1, dz, dx, gy + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz,
                 Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+    }
+
+    /** One chained half per satellite, in a ring facing it: the hub every keyed satellite links into ({@link EyrieLanding}). */
+    private void halves() {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        Cluster c = l.nearestCluster(origin.getX() / (double) e, origin.getZ() / (double) e);
+        // The paving only round the Spire's forecourt: without the Spire the old room stands here.
+        if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spire()) EyrieLanding.ring(this::set, this::surface, seed, c, e, origin.getX(), origin.getZ());
+        List<Satellite> sats = c.satellites();
+        int[] rel = new int[sats.size() * 2];
+        for (int i = 0; i < sats.size(); i++) {
+            int[] xz = RiftLattice.eyrieHalf(c, sats.get(i), e);
+            rel[2 * i] = xz[0] - origin.getX();
+            rel[2 * i + 1] = xz[1] - origin.getZ();
+        }
+        boolean[] grand = EyrieLanding.grand(rel);
+        for (int i = 0; i < sats.size(); i++) {
+            Satellite s = sats.get(i);
+            int dx = rel[2 * i], dz = rel[2 * i + 1];
+            Direction out = EyrieLanding.outward(dx, dz);
+            // The shrine on an End Stone plinth founded on the ground, the half floating under its keystone (T8).
+            int r = EyrieShrine.R;
+            for (int x = -r; x <= r; x++)
+                for (int z = -r; z <= r; z++) {
+                    if (!EyrieShrine.footprint(x, z, out, grand[i])) continue;
+                    fill(dx + x, -3, dz + z, dx + x, -1, dz + z, Blocks.END_STONE.defaultBlockState());
+                    foundation(dx + x, -4, dz + z, Blocks.END_STONE.defaultBlockState(), EyrieLanding.FOUNDATION);
+                }
+            EyrieShrine.build(this::set, dx, 0, dz, out, seed ^ ((long) s.index() * 31 + 1), grand[i]);
+            latticeHalf(dx, EyrieShrine.GATE_DY, dz, s, 1);
+            fill(dx, EyrieShrine.GATE_DY + 1, dz, dx, EyrieShrine.GATE_DY + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz, EyrieShrine.chain());
+        }
+    }
+
+    /** The top solid block of relative column (x, z) within the piece's height, as a relative y; null over the void. */
+    private Integer surface(int x, int z) {
+        if (!inClip(x, 0, z)) return null;
+        for (int y = 6; y >= -EyrieLanding.FOUNDATION; y--) {
+            BlockState b = level().getBlockState(at(x, y, z));
+            if (!b.isAir() && b.getFluidState().isEmpty() && b.isSolid()) return y;
+        }
+        return null;
     }
 }

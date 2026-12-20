@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "berries=false": {
+      "model": "endoverhaul:block/driftvine"
+    },
+    "berries=true": {
+      "model": "endoverhaul:block/driftvine_berries"
+    }
+  }
+}

@@ -28,6 +28,11 @@ public final class CuriosBridge {
                 .map(r -> r.stack()).orElse(ItemStack.EMPTY);
     }
 
+    /** Every stack {@code e} wears in a Curios slot that {@code test} accepts, in slot order. */
+    public static java.util.List<ItemStack> worn(LivingEntity e, java.util.function.Predicate<ItemStack> test) {
+        return CuriosApi.getCuriosInventory(e).map(inv -> inv.findCurios(test).stream().map(r -> r.stack()).toList()).orElse(java.util.List.of());
+    }
+
     /** Whether some mod gave {@code stack} a curio (Elytra Slot does for the elytras it flies). For game tests. */
     public static boolean isCurio(ItemStack stack) {
         return stack.getCapability(top.theillusivec4.curios.api.CuriosCapability.ITEM) != null;

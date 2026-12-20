@@ -7,7 +7,6 @@ import io.github.rowena151.endoverhaul.coral.DomainCoralFeature;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -16,7 +15,6 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -81,17 +79,5 @@ public final class ModCoral {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-                e.accept(DOMAIN_CORAL_ITEM.get());
-                e.accept(BLEACHED_DOMAIN_CORAL_ITEM.get());
-                e.accept(DOMAIN_CORAL_FAN_ITEM.get());
-                e.accept(BLEACHED_DOMAIN_CORAL_FAN_ITEM.get());
-            } else if (e.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-                e.accept(DOMAIN_CORAL_BLOCK_ITEM.get());
-            } else if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-                e.accept(CORAL_DUST.get());
-            }
-        });
     }
 }

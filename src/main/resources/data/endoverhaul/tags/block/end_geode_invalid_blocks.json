@@ -20,7 +20,6 @@
     "minecraft:end_portal",
     "minecraft:end_gateway",
     "#minecraft:shulker_boxes",
-    "endoverhaul:lattice_portal",
     "endoverhaul:rift_gate",
     "endoverhaul:dead_portal",
     "endoverhaul:threshold_frame",
@@ -42,6 +41,8 @@
     "endoverhaul:dragon_heart",
     "endoverhaul:brewer_cage",
     "endoverhaul:dimensional_tear",
-    "endoverhaul:worn_end_stone"
+    "endoverhaul:worn_end_stone",
+    "endoverhaul:eyrie_vault",
+    "endoverhaul:ruin_vault"
   ]
 }

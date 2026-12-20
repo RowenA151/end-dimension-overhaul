@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "endoverhaul:block/end_cobblestone_slab"
+    },
+    "type=top": {
+      "model": "endoverhaul:block/end_cobblestone_slab_top"
+    },
+    "type=double": {
+      "model": "endoverhaul:block/end_cobblestone"
+    }
+  }
+}

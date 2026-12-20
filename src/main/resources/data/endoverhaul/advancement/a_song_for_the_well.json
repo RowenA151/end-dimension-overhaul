@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:their_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:goat_horn"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.a_song_for_the_well.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.a_song_for_the_well.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "a_song_for_the_well": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "well_horn"
+      }
+    }
+  }
+}

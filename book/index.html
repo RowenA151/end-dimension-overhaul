@@ -128,12 +128,24 @@ figure{margin:0}
 html:not(.w3d) .v3d::after{content:"Loading the 3D model…";position:absolute;inset:0;display:grid;place-items:center;color:#b9add0;font-size:14px}
 .v3d.fail::after{content:"3D view unavailable in this browser";position:absolute;inset:0;display:grid;place-items:center;color:#b9add0;font-size:14px}
 figcaption{font-size:.86em;color:var(--mute);line-height:1.38}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:.6em 0}.shots.one{grid-template-columns:1fr}
+.shots figure img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:4px;background:#0b0812}
+.shots figcaption{font-size:.8em;margin-top:.2em}
 .ctl{display:flex;flex-wrap:wrap;gap:.4em;align-items:center}
 .ctl button,.pick button{font:inherit;font-size:14px;min-height:40px;padding:0 .8em;border-radius:7px;border:1px solid #6a5a7a;background:#2a1d3b;color:#f4efff;cursor:pointer}
 .ctl button:hover,.pick button:hover{background:#3b2a52}
 .pick{display:flex;flex-wrap:wrap;gap:.3em}
 .pick button{min-height:34px;font-size:13px;padding:0 .6em}
 .pick button[aria-pressed=true]{background:var(--teal);border-color:var(--teal)}
+.mob .pick{flex-direction:column;align-items:stretch;gap:.35em;width:100%}
+.mob .pick .states,.mob .pick .clips{display:flex;flex-wrap:wrap;gap:.3em}
+.mob .pick .states button{font-weight:700}
+.mob .pick .clips{padding-left:.6em;border-left:3px solid var(--teal)}
+.mob .pick .clips:empty{display:none}
+.mob .pick .clips button{min-height:30px;font-size:12px;background:#1d1529}
+.mob .pick .clips button[aria-pressed=true]{background:var(--teal)}
+.mob .pick .clips button.now{border-color:var(--teal);box-shadow:inset 0 -3px 0 var(--teal)}
+.mob .pick .why{color:var(--mute);font-size:.8em}
 .sw{display:flex;gap:.3em}
 .sw button{width:34px;min-height:34px;padding:0;background:var(--c);border:2px solid #241a2e}
 .rg{display:flex;align-items:center;gap:.4em;font-size:.9em}
@@ -194,6 +206,7 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 <main id="stage"><div id="book" class="two"><div id="Ls"></div><div id="Rs"></div><div id="Ss"></div></div></main>
 <script src="icons.js"></script>
 <script src="creatures/index.js"></script>
+<script src="creatures/states.js"></script>
 <script src="content.js"></script>
 <script src="more/intro.pages.js"></script>
 <script src="more/entry.pages.js"></script>

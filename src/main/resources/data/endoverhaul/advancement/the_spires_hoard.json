@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:the_domain_falls",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:eyrie_vault"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_spires_hoard.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_spires_hoard.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "the_spires_hoard": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "the_spires_hoard"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

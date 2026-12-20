@@ -12,16 +12,18 @@ sys.path.insert(0, os.path.dirname(__file__))
 from mobgen import Model, Material, hexc, mix
 
 
-def leg(m, parent, name, s, hip, yaw, segs, mats):
+def leg(m, parent, name, s, hip, yaw, segs, mats, yaw_sign=1):
     """A jointed leg on side s (+1 / -1): segs = [(length, thickness, rest z-angle)], each a bone hinged at the end of
-    the last. Angles are degrees above horizontal (negative = down). Returns the bone names, hip first."""
+    the last. Angles are degrees above horizontal (negative = down). Returns the bone names, hip first.
+    yaw: degrees the leg swings, negative toward the front with yaw_sign -1 (GeckoLib negates a geo's Y rotation, so
+    with the old yaw_sign 1 a negative yaw swings the leg back)."""
     names = []
     x, y, z = hip
     par = parent
     prev = 0
     for i, (ln, th, ang) in enumerate(segs):
         rel = ang - prev
-        b = m.bone(f'{name}_{i + 1}', par, pivot=(x, y, z), rotation=(0, yaw * s if i == 0 else 0, -rel * s))
+        b = m.bone(f'{name}_{i + 1}', par, pivot=(x, y, z), rotation=(0, yaw * yaw_sign * s if i == 0 else 0, -rel * s))
         x0 = x if s > 0 else x - ln
         b.cube((x0, y - th / 2, z - th / 2), (ln, th, th), mats[min(i, len(mats) - 1)])
         names.append(b.name)
@@ -67,7 +69,7 @@ def chorus(skin, tex):
     for i, (z, yaw) in enumerate(((-3.4, -35), (-1.4, -10), (0.4, 15), (2.0, 40))):
         for s in (1, -1):
             nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
-            legs.append(leg(m, th if i < 3 else ab, nm, s, (1.8 * s, 3.2, z), yaw, [(2.6, 0.7, 35), (3.4, 0.6, -65)], [leg_m, leg_m]))
+            legs.append(leg(m, th if i < 3 else ab, nm, s, (1.8 * s, 3.2, z), yaw, [(2.6, 0.7, 35), (3.4, 0.6, -65)], [leg_m, leg_m], yaw_sign=-1))
 
     a = m.anim('idle', 3)
     a.wave('abdomen', 'scale', (0.03, 0.05, 0.03), cycles=2, base=(1, 1, 1))
@@ -89,14 +91,62 @@ def chorus(skin, tex):
     a.wave('antenna_left', 'rotation', (10, 0, 0), cycles=2)
     a.wave('antenna_right', 'rotation', (10, 0, 0), cycles=2, phase=0.5)
 
-    a = m.anim('climb', 0.6)
+    # T11: climbing a stalk: the body upright against it, legs reaching up in pairs and gripping, the abdomen swaying.
+    a = m.anim('climb', 0.7)
     for i in range(4):
         for s in (1, -1):
             nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
             ph = 0.5 * ((i + (0 if s > 0 else 1)) % 2)
-            a.wave(f'{nm}_1', 'rotation', (0, 18, -12 * s), phase=ph)
-    a.rot('body', (0, (-60, 0, 0)), (0.6, (-60, 0, 0)))
-    a.pos('body', (0, (0, 2, -1)), (0.6, (0, 2, -1)))
+            a.wave(f'{nm}_1', 'rotation', (0, 26, -16 * s), phase=ph, base=(0, 0, -18 * s))
+            a.wave(f'{nm}_2', 'rotation', (0, 0, 18 * s), phase=ph + 0.25, base=(0, 0, 20 * s))
+    a.rot('body', (0, (-80, 0, 0)), (0.7, (-80, 0, 0)))
+    a.pos('body', (0, (0, 2.5, -1.5)), (0.7, (0, 2.5, -1.5)))
+    a.wave('body', 'position', (0, 0.3, 0), cycles=2, base=(0, 2.5, -1.5))
+    a.wave('abdomen', 'rotation', (0, 8, 0), phase=0.25)
+    a.wave('head', 'rotation', (6, 0, 0), cycles=2, base=(10, 0, 0))
+    a.wave('antenna_left', 'rotation', (12, 8, 0), cycles=2)
+    a.wave('antenna_right', 'rotation', (12, -8, 0), cycles=2, phase=0.5)
+
+    # T11: the cling-and-chew harvest: legs splayed and gripping, head down into the plant, mandibles working fast.
+    a = m.anim('chew', 0.8)
+    for i in range(4):
+        for s in (1, -1):
+            nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
+            a.rot(f'{nm}_1', (0, (0, 0, -22 * s)), (0.8, (0, 0, -22 * s)))
+            a.wave(f'{nm}_2', 'rotation', (0, 0, 4 * s), cycles=2, phase=0.1 * i, base=(0, 0, 25 * s))
+    a.wave('head', 'rotation', (9, 0, 0), cycles=4, base=(30, 0, 0))
+    a.wave('mandible_left', 'rotation', (0, 30, 0), cycles=8, base=(0, 12, 0))
+    a.wave('mandible_right', 'rotation', (0, -30, 0), cycles=8, base=(0, -12, 0))
+    a.wave('body', 'rotation', (3, 0, 0), cycles=4, base=(14, 0, 0))
+    a.wave('abdomen', 'scale', (0.04, 0.07, 0.04), cycles=4, base=(1, 1, 1))
+    a.wave('antenna_left', 'rotation', (6, 0, 0), cycles=4, base=(25, 0, 0))
+    a.wave('antenna_right', 'rotation', (6, 0, 0), cycles=4, phase=0.5, base=(25, 0, 0))
+
+    # T11: the slow weave that settles a block: the abdomen curled under, front legs drawing threads in turn.
+    a = m.anim('weave', 2.4)
+    a.rot('body', (0, (18, 0, 0)), (2.4, (18, 0, 0)))
+    a.wave('abdomen', 'rotation', (6, 10, 0), base=(-30, 0, 0))
+    a.wave('abdomen_swell', 'scale', (0.05, 0.05, 0.05), cycles=2, base=(1, 1, 1))
+    for i, s in ((1, 1), (1, -1), (2, 1), (2, -1)):
+        nm = f'leg_{"left" if s > 0 else "right"}_{i}'
+        ph = 0.0 if (i + (s > 0)) % 2 else 0.5
+        a.wave(f'{nm}_1', 'rotation', (0, 30, 20 * s), phase=ph, base=(0, -10, 10 * s))
+        a.wave(f'{nm}_2', 'rotation', (0, 0, -25 * s), phase=ph + 0.2)
+    for i in (3, 4):
+        for s in (1, -1):
+            nm = f'leg_{"left" if s > 0 else "right"}_{i}'
+            a.rot(f'{nm}_1', (0, (0, 0, -15 * s)), (2.4, (0, 0, -15 * s)))
+    a.wave('head', 'rotation', (4, 8, 0), base=(20, 0, 0))
+    a.wave('antenna_left', 'rotation', (4, 0, 0), cycles=2, base=(-20, 0, 0))
+    a.wave('antenna_right', 'rotation', (4, 0, 0), cycles=2, phase=0.5, base=(-20, 0, 0))
+
+    # T11: an idle moment: it grooms its antennae with its front legs.
+    a = m.anim('groom', 1.6, loop=False)
+    for s, side in ((1, 'left'), (-1, 'right')):
+        a.rot(f'leg_{side}_1_1', (0, (0, 0, 0)), (0.3, (0, -40, 45 * s)), (0.6, (0, -30, 55 * s)), (0.9, (0, -40, 45 * s)),
+              (1.2, (0, -30, 55 * s)), (1.6, (0, 0, 0)))
+        a.rot(f'antenna_{side}', (0, (0, 0, 0)), (0.3, (40, 0, 0)), (1.2, (40, 0, 0)), (1.6, (0, 0, 0)))
+    a.rot('head', (0, (0, 0, 0)), (0.3, (25, 0, 0)), (1.2, (25, 0, 0)), (1.6, (0, 0, 0)))
 
     a = m.anim('tend', 1.2)
     a.rot('head', (0, (25, 0, 0)), (1.2, (25, 0, 0)))
@@ -156,6 +206,10 @@ def shell_fn(face, x, y, w, h, rng):
     # end stone in shadow: greyed, dusty, with darker pits
     if rng.random() < 0.08:
         return hexc('3f3c31')
+    # a thin amethyst vein through the stone (2026-12-18, Rowen: not fully End Stone coloured)
+    if face != 'down' and (x + 2 * y + w) % 9 == 0 and rng.random() < 0.7:
+        a = rng.uniform(-10, 10)
+        return (150 + a, 104 + a, 196 + a, 255) if face == 'up' else (118 + a, 82 + a, 158 + a, 255)
     n = rng.uniform(-7, 7) + math.sin(x * 0.6 + y * 0.9) * 4
     c = (112, 107, 86) if face == 'up' else (88, 84, 68) if face != 'down' else (64, 61, 52)
     if x == 0 or y == 0 or x == w - 1 or y == h - 1:
@@ -164,7 +218,7 @@ def shell_fn(face, x, y, w, h, rng):
 
 
 shell = Material((112, 107, 86), fn=shell_fn)
-seg = Material(hexc('4a4638'), var=6, edge=0.2)
+seg = Material(hexc('4a4152'), var=6, edge=0.2, specks=((hexc('7a5a9c'), 0.12),))  # amethyst-tinged joints
 legm = Material(hexc('6d6852'), var=8, edge=0.1, specks=((hexc('48443a'), 0.15),))
 legtip = Material(hexc('2d2a22'), var=4, edge=0)
 slit = Material(hexc('1a0d2a'), var=2, edge=0, glow=(170, 90, 255, 255))
@@ -194,7 +248,7 @@ sp.box((0, 5, 11.2), (2, 1.2, 1.4), seg)
 for i, (z, yaw) in enumerate(((-3.6, -40), (-1.2, -5), (1.2, 32))):
     for s in (1, -1):
         nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
-        leg(m, th, nm, s, (4.6 * s, 5.4, z), yaw, [(9, 1.1, 42), (11, 0.9, -58), (2.6, 0.6, -88)], [legm, legm, legtip])
+        leg(m, th, nm, s, (4.6 * s, 5.4, z), yaw, [(9, 1.1, 42), (11, 0.9, -58), (2.6, 0.6, -88)], [legm, legm, legtip], yaw_sign=-1)
 LEGS = [f'leg_{side}_{i}' for i in (1, 2, 3) for side in ('left', 'right')]
 
 

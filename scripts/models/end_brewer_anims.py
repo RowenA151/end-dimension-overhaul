@@ -1,0 +1,441 @@
+#!/usr/bin/env python3
+"""The End Brewer's clips (a living brewing stand the First tend: a bowl of brew on three peg legs, a bulb head on a
+neck, two stubby arms, clumps of crystallised brew hanging under it when it is ready). Every clip is written here; the
+earlier stand-in clips (hand-written JSON with no script) are replaced deliberately.
+
+Personality: a fussy, proud little cook. It waddles: three pegs stepping in turn, the bowl lurching toward each leg as
+it lifts and being caught as it lands, the brew sloshing a beat behind the bowl and the bulb head bobbing a beat behind
+that. Its feet are planted while they bear weight. It fusses over its brew (stirring, shaking it up, tasting), shows
+off when calmed, and settles down on its pegs to simmer.
+
+Usage: python3 scripts/models/end_brewer_anims.py
+"""
+import math
+
+from animlib import write
+from posekit import TAU, arrive, check_loop, clamp, clip, pos, rot, scl, settle, ss, sst, wave, window
+
+M = "end_brewer"
+PEG = 4.6  # leg pivot height over the ground (each leg is one straight peg)
+LEGS = {"leg_front_right": (-2.24, -1.76), "leg_front_left": (2.24, -1.76), "leg_back": (0.0, 2.56)}  # geo x, z
+CLUMPS = ("clump_1", "clump_2", "clump_3")
+BUBBLES = (("bubble_1", 0.0), ("bubble_2", 0.27), ("bubble_3", 0.55), ("bubble_4", 0.78))
+
+
+def leg(p, name, fwd, lift=0.0, side=0.0):
+    """A peg whose foot is `fwd` px ahead of (and `side` px out from) its rest spot and `lift` px off the ground: the peg
+    leans about its top and slides down its socket by what the lean raises the foot, so a grounded foot stays on the
+    ground."""
+    a = math.asin(clamp(fwd / PEG, -0.95, 0.95))
+    b = math.asin(clamp(side / PEG, -0.95, 0.95))
+    rot(p, name, -math.degrees(a), 0, math.degrees(b))
+    pos(p, name, 0, -PEG * (1 - math.cos(a) * math.cos(b)) + lift, 0)
+
+
+def lean_to(p, bone, dx, dz, k):
+    """Tips a centred bone toward the geo direction (dx, dz) by k degrees."""
+    d = math.hypot(dx, dz) or 1.0
+    rot(p, bone, -k * dz / d, 0, k * dx / d)
+
+
+def hide_clumps(p):
+    for c in CLUMPS:
+        scl(p, c, 0.01, 0.01, 0.01)
+
+
+def bubbles(p, t, L, rate=1.0, height=2.6, wobble=0.3):
+    """Bubbles rising through the brew and popping at the top, each on its own phase; `rate` rises per second, rounded
+    so the loop closes."""
+    n = max(1, round(rate * L))
+    for name, ph in BUBBLES:
+        u = (t / L * n + ph) % 1.0
+        pos(p, name, wobble * math.sin(TAU * u * 2 + ph * 7), height * u, 0)
+        s = 0.6 + 0.4 * u if u < 0.85 else (1.0 - (u - 0.85) / 0.15) * 1.0
+        s = max(0.05, s)
+        scl(p, name, s, s, s)
+
+
+def brew(p, t, L, slosh_x=0.0, slosh_z=0.0, swell=0.0):
+    """The brew in the bowl: tipped by slosh (degrees) and swelling by `swell` (a fraction)."""
+    rot(p, "liquid", slosh_x, 0, slosh_z)
+    scl(p, "liquid", 1 + 0.5 * swell, 1 + swell, 1 + 0.5 * swell)
+
+
+def planted(p):
+    for name in LEGS:
+        leg(p, name, 0.0)
+
+
+# ---------------------------------------------------------------- standing
+IL = 8.0
+
+
+def rest(t, L, bub=1.0):
+    """Its simmer: a slow breath in the brew, the bowl rocking a little on its pegs, the bulb bobbing late."""
+    p = {}
+    planted(p)
+    hide_clumps(p)
+    rock = math.sin(TAU * t / L)
+    rock2 = math.sin(TAU * t / L * 2 + 0.6)
+    rot(p, "body", 0.6 * rock2, 0, 1.5 * rock)
+    pos(p, "body", 0, 0.12 * (1 + math.sin(TAU * t / L * 2)), 0)
+    brew(p, t, L, -0.8 * rock2, -1.6 * math.sin(TAU * t / L - 0.5), 0.02 * math.sin(TAU * t / L * 2))
+    rot(p, "neck", -2, 0, -1.2 * math.sin(TAU * t / L - 0.4))
+    rot(p, "head", -3 + 1.5 * math.sin(TAU * t / L * 2 - 0.9), 6 * math.sin(TAU * t / L - 1.0), -1.5 * math.sin(TAU * t / L - 0.8))
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 3 * math.sin(TAU * t / L * 2 + (0 if s > 0 else 1.3)), 0, s * (5 + 2.5 * math.sin(TAU * t / L * 2 + 0.4)))
+    bubbles(p, t, L, bub)
+    return p
+
+
+def idle(t):
+    return rest(t, 4.0)
+
+
+def idle_look(t):
+    """Something catches its interest: the neck stretches up and out, the bulb tilts like a listening bird's, a second
+    look the other way with a quicker double-take, back down."""
+    p = rest(t, IL)
+    e = sst(0.6, 1.4, t) * (1 - sst(6.4, 7.4, t))
+    pos(p, "neck", 0, 0.9 * e, -0.4 * e)
+    look = arrive(t, 1.0, 1.8, 0.15) * 45 - arrive(t, 3.6, 4.1, 0.25) * 85 + arrive(t, 5.6, 6.3, 0.1) * 40
+    rot(p, "head", -6 * e, look, 14 * e * math.sin(TAU * (t - 1.0) / 5.0))
+    rot(p, "neck", 0, 0.3 * look, 0)
+    rot(p, "body", -2 * e, 0.15 * look, 0)
+    rot(p, "arm_right", 0, 0, 8 * window(t, 3.6, 3.9, 4.4, 5.0))
+    return p
+
+
+def idle_stir(t):
+    """It stirs its own brew: the right arm reaches into the bowl and works round in circles, the brew swirling after it
+    and churning up bubbles; it bends its bulb to watch; a final flick of the arm."""
+    p = rest(t, IL, 2.0)  # busier bubbles while it stirs
+    e = sst(0.6, 1.4, t) * (1 - sst(6.0, 6.8, t))
+    c = TAU * clamp((t - 1.2) / 4.8) * 4  # four turns
+    rot(p, "arm_right", -40 * e + 14 * e * math.sin(c), 0, -55 * e + 12 * e * math.cos(c))
+    swirl = 50 * e * math.sin(c - 0.6)
+    rot(p, "liquid", 4 * e * math.cos(c - 0.6), swirl, 4 * e * math.sin(c - 0.6))
+    rot(p, "head", 22 * e, -10 * e, 6 * e)
+    rot(p, "neck", 10 * e, 0, 0)
+    rot(p, "body", 3 * e, 0, -4 * e)
+    rot(p, "arm_left", 0, 0, -10 * e)
+    flick = settle(t, 6.0, 1.0, 3.0, 5.0)
+    rot(p, "arm_right", 0, 0, 20 * flick)
+    return p
+
+
+def idle_bubble(t):
+    """A burble: the brew swells and a rush of bubbles boils up; the whole bowl squashes and hops off its pegs, its bulb
+    popping up in surprise; it lands, wobbles, and settles."""
+    p = rest(t, IL)
+    swell = sst(1.6, 2.6, t) * (1 - sst(3.0, 3.3, t))
+    squash = window(t, 2.6, 2.9, 2.95, 3.05)
+    hop = math.sin(math.pi * clamp((t - 3.05) / 0.3)) if 3.05 < t < 3.35 else 0.0
+    land = settle(t, 3.35, 1.0, 2.8, 4.0)
+    pos(p, "root", 0, 2.0 * hop, 0)
+    pos(p, "body", 0, -0.6 * squash - 0.4 * land, 0)
+    scl(p, "body", 1 + 0.08 * squash + 0.05 * land, 1 - 0.1 * squash - 0.06 * land + 0.06 * hop, 1 + 0.08 * squash + 0.05 * land)
+    brew(p, t, IL, 0, 0, 0.12 * swell)
+    rot(p, "liquid", 6 * land, 0, 0)
+    pos(p, "neck", 0, 1.0 * (hop + 0.5 * swell) - 0.5 * squash, 0)
+    rot(p, "head", -14 * hop + 10 * land, 0, 8 * land)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 0, 0, s * (30 * hop + 12 * swell))
+    for name, (x, z) in LEGS.items():  # the pegs dangle as it leaves the ground
+        rot(p, name, 8 * hop * (1 if z > 0 else -1), 0, -6 * hop * (1 if x > 0 else -1 if x < 0 else 0))
+    for name, ph in BUBBLES:
+        pos(p, name, 0, 1.6 * swell * (0.5 + ph), 0)
+    return p
+
+
+def idle_shake(t):
+    """It shakes itself like a wet dog, from the bowl out: the body twists back and forth, the brew slops a beat late,
+    the bulb whips a beat later still; it ends with a shudder and a pleased little settle."""
+    p = rest(t, IL)
+    e = window(t, 2.0, 2.3, 3.6, 4.4)
+
+    def tw(dt):
+        tt = t - dt
+        ee = window(tt, 2.0, 2.3, 3.6, 4.4)
+        return ee * math.sin(TAU * tt / 0.28)
+    rot(p, "body", 0, 14 * tw(0.0), 3 * tw(0.0))
+    rot(p, "liquid", 0, -10 * tw(0.07), -6 * tw(0.07))
+    rot(p, "neck", 0, 12 * tw(0.08), 0)
+    rot(p, "head", 0, 22 * tw(0.14), 10 * tw(0.12))
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 0, 0, s * (25 * e + 14 * tw(0.1)))
+    sh = settle(t, 4.4, 1.0, 5.0, 4.0)
+    scl(p, "body", 1 + 0.03 * sh, 1 - 0.03 * sh, 1 + 0.03 * sh)
+    rot(p, "head", -6 * window(t, 4.5, 4.9, 5.6, 6.4), 0, 8 * window(t, 4.5, 4.9, 5.6, 6.4))
+    return p
+
+
+def idle_settle(t):
+    """It settles down to simmer: the pegs splay out and it sinks on them until the bowl nearly sits on the ground, the
+    bulb drooping contentedly, the brew breathing slow; then it pushes itself back up with a little wobble of effort."""
+    p = rest(t, IL)
+    d = sst(0.8, 2.4, t) * (1 - sst(6.0, 7.0, t))
+    h = 1.8 * d  # how far the bowl (and the tops of the pegs) sink
+    a = math.degrees(math.acos((PEG - h) / PEG))  # the lean that keeps a sunk peg's foot on the ground
+    for name, (x, z) in LEGS.items():
+        dist = math.hypot(x, z)
+        p[name]["rotation"] = [a * z / dist, 0, -a * x / dist]  # each foot slides straight out from under the bowl
+        p[name]["position"] = [0, -h, 0]
+    pos(p, "body", 0, -h, 0)
+    rot(p, "head", 14 * d, 0, 6 * d)
+    rot(p, "neck", 6 * d, 0, 0)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 0, 0, -s * 4 * d)
+    effort = window(t, 6.0, 6.3, 6.7, 7.0)
+    rot(p, "body", 0, 0, 3 * effort * math.sin(TAU * t / 0.3))
+    rot(p, "head", -6 * effort, 0, 0)
+    return p
+
+
+# ---------------------------------------------------------------- locomotion
+def foot(u, step, duty, lift):
+    """One peg over a cycle (u = 0 it sets down): (fwd, lift). On the ground it slides back from +step/2 to -step/2
+    (planted), then it is lifted and swung forward."""
+    u %= 1.0
+    if u < duty:
+        return step / 2 - step * u / duty, 0.0
+    v = (u - duty) / (1 - duty)
+    e = v * v * (3 - 2 * v)
+    return -step / 2 + step * e, lift * math.sin(math.pi * v)
+
+
+def waddle(t, T, step, duty, lift, k):
+    """Its waddle: the pegs step in turn (back, front right, front left), the bowl lurching toward each peg as it lifts
+    and dipping as it lands, the brew and the bulb following late."""
+    p = {}
+    hide_clumps(p)
+    phases = {"leg_back": 0.0, "leg_front_right": 1 / 3, "leg_front_left": 2 / 3}
+
+    def lurch(tt):
+        u = tt / T
+        lx = lz = dip = 0.0
+        for name, ph in phases.items():
+            uu = (u - ph) % 1.0
+            x, z = LEGS[name]
+            if uu >= duty:
+                w = math.sin(math.pi * (uu - duty) / (1 - duty))
+                lx += x * w
+                lz += z * w
+            dip += math.exp(-(((uu + 0.5) % 1.0 - 0.5) - 0.04) ** 2 / 0.002)  # just after it lands
+        return lx, lz, dip
+
+    u = t / T
+    for name, ph in phases.items():
+        f, l = foot(u - ph, step, duty, lift)
+        leg(p, name, f, l)
+    lx, lz, dip = lurch(t)
+    d = math.hypot(lx, lz)
+    if d > 1e-6:
+        lean_to(p, "body", lx, lz, k["lurch"] * d / 2.6)
+    rot(p, "body", k["lean"], 0, 0)
+    pos(p, "body", 0, -k["dip"] * dip + k["rise"], 0)
+    # the brew sloshes the other way a beat late; the bulb nods and sways later still
+    lx2, lz2, dip2 = lurch(t - 0.06 * T / 0.6)
+    lx3, lz3, dip3 = lurch(t - 0.12 * T / 0.6)
+    if math.hypot(lx2, lz2) > 1e-6:
+        lean_to(p, "liquid", lx2, lz2, -k["slosh"] * math.hypot(lx2, lz2) / 2.6)
+    if math.hypot(lx3, lz3) > 1e-6:
+        lean_to(p, "head", lx3, lz3, -k["nod"] * math.hypot(lx3, lz3) / 2.6)
+    rot(p, "head", -k["lean"] * 0.8 + k["bob"] * dip3, 0, 0)
+    pos(p, "neck", 0, -0.25 * dip2, 0)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, k["arm_x"] * math.sin(TAU * u * 3 + (0 if s > 0 else math.pi)), 0, s * (k["arm_z"] + 6 * dip2))
+    bubbles(p, t, T, k["bubbles"], wobble=0.5)
+    return p
+
+
+WALK = dict(T=0.6, step=4.0, duty=0.7, lift=1.1)
+FLEE = dict(T=0.36, step=6.0, duty=0.5, lift=1.8)
+_K_WALK = {"lurch": 4.0, "lean": 1.5, "dip": 0.25, "rise": 0.1, "slosh": 5, "nod": 6, "bob": 6, "arm_x": 6, "arm_z": 8, "bubbles": 1 / 0.6}
+_K_FLEE = {"lurch": 7.0, "lean": 8.0, "dip": 0.45, "rise": 0.3, "slosh": 9, "nod": 8, "bob": 10, "arm_x": 18, "arm_z": 40, "bubbles": 2 / 0.36}
+
+
+def nominal(g):
+    """Blocks a second at which the planted pegs keep pace with the ground."""
+    return g["step"] / (g["duty"] * g["T"]) / 16.0
+
+
+def walk(t):
+    return waddle(t, WALK["T"], WALK["step"], WALK["duty"], WALK["lift"], _K_WALK)
+
+
+def flee(t):
+    """A feral one running: the waddle at a scurry, tipped forward, arms flung up and back, the bulb pulled low."""
+    p = waddle(t, FLEE["T"], FLEE["step"], FLEE["duty"], FLEE["lift"], _K_FLEE)
+    rot(p, "arm_right", 30, 0, 0)
+    rot(p, "arm_left", 30, 0, 0)
+    pos(p, "neck", 0, -0.4, 0.3)
+    return p
+
+
+# ---------------------------------------------------------------- states and one-shots
+def brewing(t):
+    """Brewing (a 2 s loop): hard at work. The brew churns and swells in pulses, bubbles boil up fast, the bowl trembles
+    on planted pegs, the arms work like a cook's over a pot and the bulb nods to the rhythm."""
+    L = 2.0
+    p = {}
+    planted(p)
+    hide_clumps(p)
+    pulse = 0.5 + 0.5 * math.sin(TAU * t / (L / 2))
+    trem = math.sin(TAU * t / (L / 8)) * 0.6 + math.sin(TAU * t / (L / 5) + 1) * 0.4
+    rot(p, "body", 1.0 * trem, 0, 2.5 * math.sin(TAU * t / L))
+    pos(p, "body", 0, 0.15 * pulse, 0)
+    brew(p, t, L, 3 * math.sin(TAU * t / (L / 2) - 0.6), 4 * math.sin(TAU * t / L - 0.6), 0.06 * pulse)
+    rot(p, "liquid", 0, 20 * math.sin(TAU * t / L), 0)
+    rot(p, "neck", -3, 0, 0)
+    rot(p, "head", -6 + 7 * math.sin(TAU * t / (L / 2) - 1.0), 8 * math.sin(TAU * t / L - 0.4), 4 * math.sin(TAU * t / L - 0.8))
+    pos(p, "head", 0, 0.3 * pulse, 0)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        ph = TAU * t / (L / 2) + (0 if s > 0 else math.pi)
+        rot(p, arm, -20 + 18 * math.sin(ph), 0, s * (18 + 8 * math.cos(ph)))
+    bubbles(p, t, L, 3.0, height=3.0, wobble=0.5)
+    return p
+
+
+def ready(t):
+    """Ready (a 3 s loop): its clumps hang heavy under the bowl and it is proud of them. It stands tall, chest out, the
+    bulb high and turning to show itself off, arms held out; the clumps swing gently, each on its own."""
+    L = 3.0
+    p = {}
+    planted(p)
+    rot(p, "body", -2, 0, 1.2 * math.sin(TAU * t / L))
+    pos(p, "body", 0, 0.3, 0)
+    pos(p, "neck", 0, 0.6, 0)
+    rot(p, "head", -10 + 2 * math.sin(TAU * t / L * 2), 16 * math.sin(TAU * t / L - 0.5), 6 * math.sin(TAU * t / L - 0.9))
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, -6, 0, s * (24 + 4 * math.sin(TAU * t / L + s)))
+    for i, c in enumerate(CLUMPS):
+        rot(p, c, 7 * math.sin(TAU * t / L + i * 2.1), 0, 6 * math.sin(TAU * t / L + i * 2.1 + 1.2))
+        sq = 0.05 * math.sin(TAU * t / L * 2 + i)
+        scl(p, c, 1 - 0.5 * sq, 1 + sq, 1 - 0.5 * sq)
+    brew(p, t, L, 0, 1.2 * math.sin(TAU * t / L - 0.6), 0.0)
+    bubbles(p, t, L, 2 / 3)
+    return p
+
+
+def feed(t):
+    """Fed an ingredient: it leans in and bows its bulb to take it, a gulp swells down the neck into the brew, the brew
+    swirls and flushes up, and a delighted shiver runs out to its arms."""
+    p = {}
+    take = window(t, 0.0, 0.3, 0.4, 0.6)
+    gulp = window(t, 0.45, 0.55, 0.6, 0.8)
+    swirl = sst(0.6, 0.9, t) * (1 - sst(1.0, 1.4, t))
+    shiver = settle(t, 0.85, 1.0, 7.0, 6.0)
+    rot(p, "body", 6 * take - 3 * swirl, 0, 2 * shiver)
+    rot(p, "neck", 18 * take, 0, 0)
+    rot(p, "head", 26 * take - 8 * swirl, 0, 6 * shiver)
+    scl(p, "neck", 1 + 0.2 * gulp, 1, 1 + 0.2 * gulp)
+    rot(p, "liquid", 0, 60 * swirl, 0)
+    scl(p, "liquid", 1, 1 + 0.08 * swirl, 1)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, -10 * take, 0, s * (12 * swirl + 14 * shiver))
+    return p
+
+
+def take_clump(t):
+    """A clump is plucked from under it: it jolts up on its pegs, the bulb whips round to look, the clump shrinks away;
+    a sulky settle."""
+    p = {}
+    jolt = settle(t, 0.05, 1.0, 2.5, 5.0)
+    rot(p, "body", -6 * jolt, 0, 4 * jolt)
+    pos(p, "body", 0, 0.6 * max(0.0, jolt), 0)
+    look = arrive(t, 0.1, 0.35, 0.2) * (1 - sst(0.6, 1.0, t))
+    rot(p, "head", 18 * look, -30 * look, 0)
+    s = max(0.01, 1 - sst(0.1, 0.5, t))
+    scl(p, "clump_1", s, s, s)
+    rot(p, "arm_right", -20 * look, 0, -20 * look)
+    return p
+
+
+def demonstrate(t):
+    """Calmed, it shows off its bulb (a 1.6 s loop): a prancing step in place, each peg lifting in turn, the bulb raised
+    and turned to catch the light, arms up and swaying."""
+    L = 1.6
+    p = {}
+    hide_clumps(p)
+    for name, ph in (("leg_back", 0.0), ("leg_front_right", 1 / 3), ("leg_front_left", 2 / 3)):
+        uu = (t / L - ph) % 1.0
+        lift = 1.6 * math.sin(math.pi * uu / 0.3) if uu < 0.3 else 0.0
+        leg(p, name, 0.0, lift)
+    pos(p, "body", 0, 0.3 + 0.25 * math.sin(TAU * t / L * 3), 0)
+    rot(p, "body", 0, 18 * math.sin(TAU * t / L), 3 * math.sin(TAU * t / L * 3))
+    pos(p, "neck", 0, 0.8, 0)
+    rot(p, "head", -14, 30 * math.sin(TAU * t / L - 0.7), 10 * math.sin(TAU * t / L * 2))
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, -30 + 10 * math.sin(TAU * t / L * 3 + s), 0, s * 40)
+    bubbles(p, t, L, 2 / 1.6)
+    return p
+
+
+def hurt(t):
+    """Hit: the bowl jolts away and slops, the bulb snaps back and wobbles back into place."""
+    p = {}
+    h = settle(t, 0.0, 1.0, 2.6, 6.0)
+    rot(p, "body", -8 * h, 0, 5 * h)
+    rot(p, "liquid", 10 * settle(t, 0.05, 1.0, 2.6, 5.0), 0, 0)
+    rot(p, "head", -20 * settle(t, 0.04, 1.0, 2.2, 5.0), 0, 10 * h)
+    for c in CLUMPS:
+        rot(p, c, 10 * settle(t, 0.08, 1.0, 2.5, 5.0), 0, 0)
+    return p
+
+
+def death(t):
+    """Death (held): its pegs falter one after another, the bowl tips over onto its side, the brew spills out and
+    drains away, the bubbles stop, the bulb droops to the ground."""
+    p = {}
+    hide_clumps(p)
+    k1, k2 = sst(0.2, 0.6, t), sst(0.5, 0.9, t)
+    tip = arrive(t, 0.7, 1.15, 0.08, 2.0, 6.0)
+    leg(p, "leg_front_left", 0.0, 0.0)
+    leg(p, "leg_front_right", 0.0, 0.0)
+    leg(p, "leg_back", 0.0, 0.0)
+    rot(p, "leg_front_left", -15 * k1, 0, 35 * k1)
+    rot(p, "leg_back", 30 * k2, 0, 0)
+    rot(p, "root", 0, 0, 78 * tip)
+    pos(p, "root", -1.5 * tip, -0.8 * k1, 0)
+    rot(p, "body", 4 * k1, 0, 6 * k1)
+    spill = sst(1.0, 1.8, t)
+    pos(p, "liquid", 0, -2.0 * spill, 0)
+    scl(p, "liquid", 1 + 0.2 * spill, max(0.05, 1 - 0.9 * spill), 1 + 0.2 * spill)
+    for name, _ in BUBBLES:
+        scl(p, name, 0.01, 0.01, 0.01)
+    rot(p, "neck", 20 * sst(0.9, 1.5, t), 0, -20 * sst(0.9, 1.5, t))
+    rot(p, "head", 30 * sst(1.0, 1.7, t), 0, -10 * sst(1.0, 1.7, t))
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 20 * k2, 0, s * -10 * k2)
+    return p
+
+
+def main():
+    clips = {
+        "idle": clip(4.0, idle, fps=12),
+        "idle_look": clip(IL, idle_look),
+        "idle_stir": clip(IL, idle_stir),
+        "idle_bubble": clip(IL, idle_bubble, fps=20),
+        "idle_shake": clip(IL, idle_shake, fps=24),
+        "idle_settle": clip(IL, idle_settle),
+        "walk": clip(WALK["T"], walk, fps=40),
+        "flee": clip(FLEE["T"], flee, fps=50),
+        "brewing": clip(2.0, brewing, fps=24),
+        "ready": clip(3.0, ready),
+        "feed": clip(1.4, feed, loop=False, fps=30),
+        "take_clump": clip(1.0, take_clump, loop=False, fps=30),
+        "demonstrate": clip(1.6, demonstrate, fps=24),
+        "hurt": clip(0.45, hurt, loop=False, fps=40),
+        "death": clip(2.0, death, loop="hold", fps=24),
+    }
+    for n in ("idle", "idle_look", "idle_stir", "idle_bubble", "idle_shake", "idle_settle", "walk", "flee", "brewing",
+              "ready", "demonstrate"):
+        check_loop(n, clips[n])
+    for n, g in (("walk", WALK), ("flee", FLEE)):
+        print("  %-5s planted at %.2f b/s" % (n, nominal(g)))
+    write(M, clips)
+
+
+if __name__ == "__main__":
+    main()

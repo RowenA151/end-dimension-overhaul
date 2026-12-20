@@ -1,0 +1,262 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.GuardedVaultBlock;
+import io.github.rowena151.endoverhaul.block.TopVaultBlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.custodian.Custodian;
+import io.github.rowena151.endoverhaul.custodian.CustodianEvents;
+import io.github.rowena151.endoverhaul.custodian.CustodianRules;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.peeled.Peeled;
+import io.github.rowena151.endoverhaul.registry.ModCustodian;
+import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The Custodian (docs/19): watched it is rigid, slow and armoured; unwatched it blinks beside you and stands open;
+ * Pinned it never blinks; its top vault opens only on its death; its domain's death turns it into a Peeled.
+ */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class CustodianGameTests {
+    private static final BlockPos AT = new BlockPos(13, 1, 20), PLAYER = new BlockPos(13, 1, 10);
+
+    private static void floor(GameTestHelper h) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.SMOOTH_STONE);
+    }
+
+    private static Custodian custodian(GameTestHelper h, BlockPos at) {
+        Custodian c = h.spawn(ModCustodian.CUSTODIAN.get(), at);
+        c.setPersistenceRequired();
+        c.setHome(h.absolutePos(at));
+        return c;
+    }
+
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(Vec3.atBottomCenterOf(PLAYER));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        return p;
+    }
+
+    /** Aims the player's crosshair at the middle of its body every tick (true), or straight away from it (false). */
+    private static void aim(GameTestHelper h, ServerPlayer p, Custodian c, boolean at) {
+        h.onEachTick(() -> {
+            Vec3 body = c.position().add(0, c.getBbHeight() / 2, 0);
+            Vec3 look = at ? body : p.getEyePosition().scale(2).subtract(body);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, look);
+            p.setYHeadRot(p.getYRot());
+        });
+    }
+
+    private static void done(GameTestHelper h, ServerPlayer p, Custodian c) {
+        h.getLevel().getServer().getPlayerList().remove(p);
+        c.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 200)
+    public static void watchedItIsSlowAndArmouredAndNeverBlinks(GameTestHelper h) {
+        floor(h);
+        Custodian c = custodian(h, AT);
+        ServerPlayer p = player(h);
+        aim(h, p, c, true);
+        boolean[] opened = {false};
+        h.onEachTick(() -> opened[0] |= c.phase() != Custodian.Phase.STILL);
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(c.isWatched(), "a player's crosshair on it does not count as watching it");
+            h.assertTrue(c.getTarget() == p, "it did not take the player on its floors");
+            h.assertFalse(opened[0], "it wound up or blinked while watched");
+            double want = EndOverhaulConfig.custodianSpeed() * EndOverhaulConfig.custodianWatchedSpeed();
+            h.assertTrue(Math.abs(c.getAttributeValue(Attributes.MOVEMENT_SPEED) - want) < 1e-6,
+                    "watched, its speed is " + c.getAttributeValue(Attributes.MOVEMENT_SPEED) + ", not the slow walk " + want);
+            float before = c.getHealth();
+            c.hurt(h.getLevel().damageSources().playerAttack(p), 10);
+            float lost = before - c.getHealth();
+            h.assertTrue(Math.abs(lost - 10 * CustodianRules.damageShare(false, EndOverhaulConfig.custodianShutDamage())) < 0.01,
+                    "shut, a 10 hit took " + lost);
+            done(h, p, c);
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 300)
+    public static void unwatchedItBlinksBesideYouAndStandsOpen(GameTestHelper h) {
+        floor(h);
+        Custodian c = custodian(h, AT);
+        ServerPlayer p = player(h);
+        p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 4));
+        aim(h, p, c, false);
+        boolean[] checked = {false};
+        h.onEachTick(() -> {
+            if (checked[0] || c.phase() != Custodian.Phase.OPEN) return;
+            checked[0] = true;
+            h.assertFalse(c.isWatched(), "it counts as watched with the player looking away");
+            h.assertTrue(c.distanceTo(p) < 3.5, "it landed " + c.distanceTo(p) + " blocks from the player, not beside them");
+            float before = c.getHealth();
+            c.hurt(h.getLevel().damageSources().playerAttack(p), 10);
+            h.assertTrue(Math.abs(before - c.getHealth() - 10) < 0.01, "open, a 10 hit took " + (before - c.getHealth()));
+            h.runAfterDelay(EndOverhaulConfig.custodianOpenTicks() + 2, () -> {
+                h.assertTrue(c.phase() != Custodian.Phase.OPEN, "its plates never shut again");
+                done(h, p, c);
+            });
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 200)
+    public static void aPinnedCustodianNeverBlinks(GameTestHelper h) {
+        floor(h);
+        Custodian c = custodian(h, AT);
+        c.addEffect(new MobEffectInstance(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED, 400));
+        ServerPlayer p = player(h);
+        aim(h, p, c, false);
+        boolean[] moved = {false};
+        h.onEachTick(() -> moved[0] |= c.phase() != Custodian.Phase.STILL);
+        h.runAfterDelay(EndOverhaulConfig.custodianBlinkWindup() + 60, () -> {
+            h.assertTrue(c.isPinned(), "the Pinned effect does not pin it");
+            h.assertFalse(moved[0], "a Pinned Custodian wound up or blinked");
+            double want = EndOverhaulConfig.custodianSpeed() * EndOverhaulConfig.custodianWatchedSpeed();
+            h.assertTrue(Math.abs(c.getAttributeValue(Attributes.MOVEMENT_SPEED) - want) < 1e-6, "Pinned, it does not keep to the slow walk");
+            done(h, p, c);
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 100)
+    public static void itsTopVaultOpensOnItsDeathNotItsAbsence(GameTestHelper h) {
+        floor(h);
+        var l = h.getLevel();
+        BlockPos vault = new BlockPos(3, 1, 3);
+        h.setBlock(vault, ModEnchanting.TOP_VAULT.get());
+        BlockPos abs = h.absolutePos(vault);
+        TopVaultBlockEntity v = (TopVaultBlockEntity) l.getBlockEntity(abs);
+        // Lured away: it stands at the edge of its floors, out of sight of the vault.
+        Custodian c = custodian(h, new BlockPos(13, 1, 13));
+        c.setHome(abs);
+        v.bindCustodian(c.getUUID());
+        h.assertTrue(v.check(l), "the top vault opened while its Custodian lives, away from it");
+        // Opening anything in its tower turns it on you.
+        ServerPlayer p = player(h);
+        h.assertTrue(CustodianEvents.angerAt(l, p, Vec3.atCenterOf(abs)) == 1 && c.getTarget() == p, "using its vault did not anger it");
+        c.kill();
+        h.assertFalse(v.check(l), "the top vault stayed chained after its Custodian died");
+        h.assertFalse(l.getBlockState(abs).getValue(GuardedVaultBlock.SEALED), "the chains did not fall");
+        l.getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 100)
+    public static void whenItsDomainDiesItComesLooseAndWalksOutAPeeled(GameTestHelper h) {
+        floor(h);
+        var l = h.getLevel();
+        Custodian c = custodian(h, AT);
+        c.setNoAi(true);
+        // A domain of its own that no lattice cell has: the registry keeps it like any other.
+        long key = 0x7C057D1A0L;
+        c.setDomainKey(key);
+        var reg = DomainRegistry.get(l.getServer());
+        long now = l.getGameTime(), decay = EndOverhaulConfig.cityDecayDays() * 24000L;
+        c.loosen(l);
+        h.assertTrue(c.shed() == 0 && c.isAlive(), "it came loose with its domain never recorded dead");
+        reg.restore(key, new DomainRegistry.Entry(DomainState.SLAIN, now - decay, now - decay / 2));
+        c.loosen(l);
+        int half = CustodianRules.platesShed(0.5, Custodian.PLATES.length);
+        h.assertTrue(c.shed() == half && c.isAlive(), "half way through the decay it has shed " + c.shed() + " plates, not " + half);
+        reg.restore(key, new DomainRegistry.Entry(DomainState.SLAIN, now - 2 * decay, now - decay - 1));
+        Vec3 was = c.position();
+        c.loosen(l);
+        h.assertTrue(c.isRemoved(), "at the end of the decay the Custodian is still there");
+        var peeled = l.getEntitiesOfClass(Peeled.class, new AABB(was, was).inflate(1), Peeled::isAlive);
+        h.assertTrue(peeled.size() == 1, "no Peeled walked out where it stood (found " + peeled.size() + ")");
+        peeled.forEach(Peeled::discard);
+        reg.restore(key, new DomainRegistry.Entry(DomainState.ACTIVE, now, now));
+        h.succeed();
+    }
+
+    /** The city's hook (EndCities.vault, as a fat tower's top room is placed): a Domain City's top vault comes with its Custodian. */
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 100)
+    public static void aDomainCitysTopVaultIsPlacedWithItsCustodian(GameTestHelper h) {
+        floor(h);
+        var l = h.getLevel();
+        BlockPos chest = h.absolutePos(new BlockPos(13, 1, 13));
+        l.setBlock(chest, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+        var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(26, 10, 26)));
+        io.github.rowena151.endoverhaul.city.EndCities.vault(l, chest, io.github.rowena151.endoverhaul.city.CityState.DOMAIN, box, true);
+        h.assertTrue(l.getBlockState(chest).is(ModEnchanting.TOP_VAULT.get()), "the chest did not become the top vault");
+        var keepers = l.getEntitiesOfClass(Custodian.class, new AABB(chest).inflate(4));
+        h.assertTrue(keepers.size() == 1, keepers.size() + " Custodians stand by the new top vault, not one");
+        Custodian c = keepers.get(0);
+        h.assertTrue(((TopVaultBlockEntity) l.getBlockEntity(chest)).custodian().equals(c.getUUID()), "the top vault is not bound to its Custodian");
+        h.assertTrue(chest.equals(c.home()) && c.isPersistenceRequired(), "the Custodian's home is not its vault, or it may despawn");
+        h.assertTrue(c.blockPosition().equals(chest.relative(net.minecraft.core.Direction.SOUTH, 2)), "it does not stand in front of its vault: " + c.blockPosition());
+        c.discard();
+        // A decaying city's chest is a Cracked Vault, and nobody keeps it.
+        BlockPos other = h.absolutePos(new BlockPos(3, 1, 3));
+        l.setBlock(other, Blocks.CHEST.defaultBlockState(), 3);
+        io.github.rowena151.endoverhaul.city.EndCities.vault(l, other, io.github.rowena151.endoverhaul.city.CityState.DECAYING, box, true);
+        h.assertTrue(l.getEntitiesOfClass(Custodian.class, new AABB(other).inflate(4)).isEmpty(), "a Decaying City got a Custodian");
+        h.succeed();
+    }
+
+    /**
+     * Audit 2026-12-19 (combat D): only the gaze of the player it is after holds it shut. A friend watching it does
+     * not, so it still blinks to its quarry and stands open; and two players on its floors give it more health.
+     */
+    @GameTest(template = "empty27", batch = "custodian_coop", timeoutTicks = 300)
+    public static void aFriendsGazeDoesNotHoldItShutAndCoopScalesItsHealth(GameTestHelper h) {
+        floor(h);
+        Custodian c = custodian(h, AT);
+        ServerPlayer p = player(h);
+        p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 4));
+        ServerPlayer q = player(h);
+        Vec3 side = h.absoluteVec(new Vec3(4.5, 1, 12.5));
+        q.moveTo(side.x, side.y, side.z, 0, 0);
+        c.provoke(p, false);
+        h.assertTrue(c.getTarget() == p && c.fightersCounted() == 2, "it counts " + c.fightersCounted() + " fighters on its floors, not 2");
+        double want = EndOverhaulConfig.custodianHealth()
+                * CustodianRules.healthMultiplier(2, EndOverhaulConfig.custodianHealthPerFighter(), EndOverhaulConfig.custodianMaxFighters());
+        h.assertTrue(Math.abs(c.getMaxHealth() - want) < 0.01 && Math.abs(c.getHealth() - want) < 0.01,
+                "with two fighters its health is " + c.getHealth() + "/" + c.getMaxHealth() + ", not " + want);
+        aim(h, p, c, false);
+        aim(h, q, c, true);
+        h.succeedWhen(() -> {
+            h.assertTrue(c.watchedBy(q), "the friend's crosshair is not on it");
+            h.assertTrue(c.phase() == Custodian.Phase.OPEN, "watched only by a friend it never blinked open");
+            h.assertFalse(c.isWatched(), "a friend's gaze counts as watching it");
+            h.getLevel().getServer().getPlayerList().remove(q);
+            done(h, p, c);
+        });
+    }
+
+    /** Audit 2026-12-19 (combat D): on Peaceful it keeps its round and turns on nobody. */
+    @GameTest(template = "empty27", batch = "custodian_peaceful", timeoutTicks = 100)
+    public static void onPeacefulItTurnsOnNobody(GameTestHelper h) {
+        floor(h);
+        var server = h.getLevel().getServer();
+        var was = h.getLevel().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+        Custodian c = custodian(h, AT);
+        ServerPlayer p = player(h);
+        c.provoke(p, true);
+        h.assertTrue(c.getTarget() == null, "on Peaceful it turned on a player who opened its vault");
+        h.runAfterDelay(40, () -> {
+            boolean none = c.getTarget() == null && c.phase() == Custodian.Phase.STILL && c.isAlive();
+            server.setDifficulty(was, true);
+            h.assertTrue(none, "on Peaceful it took the player on its floors, or is gone");
+            done(h, p, c);
+        });
+    }
+}

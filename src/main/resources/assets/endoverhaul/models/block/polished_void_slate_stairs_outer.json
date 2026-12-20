@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "endoverhaul:block/polished_void_slate",
+    "top": "endoverhaul:block/polished_void_slate",
+    "side": "endoverhaul:block/polished_void_slate"
+  }
+}

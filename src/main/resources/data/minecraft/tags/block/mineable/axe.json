@@ -1,9 +1,13 @@
 {
   "replace": false,
   "values": [
+    "endoverhaul:duskcap",
     "endoverhaul:stabilised_chorus_plant",
     "endoverhaul:stabilised_chorus_flower",
     "endoverhaul:chorus_nest",
-    "endoverhaul:chorus_hive"
+    "endoverhaul:chorus_hive",
+    "endoverhaul:pith_joint",
+    "endoverhaul:unstable_chorus_plant",
+    "endoverhaul:unstable_chorus_flower"
   ]
 }

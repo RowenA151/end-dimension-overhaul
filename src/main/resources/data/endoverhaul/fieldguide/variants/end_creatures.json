@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "entries": [
+    {
+      "id": "endoverhaul:breath_grazer",
+      "variants": [
+        {"id": "violet", "nbt": "{Variant:\"violet\"}"},
+        {"id": "lavender", "nbt": "{Variant:\"lavender\"}"},
+        {"id": "rose_gold", "nbt": "{Variant:\"rose_gold\"}"}
+      ]
+    },
+    {
+      "id": "endoverhaul:tear_frog",
+      "variants": [
+        {"id": "violet", "nbt": "{colour:\"violet\"}"},
+        {"id": "teal", "nbt": "{colour:\"teal\"}"},
+        {"id": "pale", "nbt": "{colour:\"pale\"}"}
+      ]
+    },
+    {
+      "id": "endoverhaul:the_first",
+      "variants": [
+        {"id": "wellkeeper", "nbt": "{Role:\"wellkeeper\"}"},
+        {"id": "mender", "nbt": "{Role:\"mender\"}"},
+        {"id": "gatherer", "nbt": "{Role:\"gatherer\"}"},
+        {"id": "wayfinder", "nbt": "{Role:\"wayfinder\"}"},
+        {"id": "mourner", "nbt": "{Role:\"mourner\"}"},
+        {"id": "elder", "nbt": "{Role:\"elder\"}"},
+        {"id": "colonist", "nbt": "{Role:\"none\"}"}
+      ]
+    }
+  ]
+}

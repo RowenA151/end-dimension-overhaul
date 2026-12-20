@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "metalbundles"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "endoverhaul:ender_bundle",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "#endoverhaul:ender_bundle_bases",
+      "components": { "minecraft:bundle_contents": [] }
+    },
+    { "item": "minecraft:echo_shard" },
+    { "item": "endoverhaul:architectural_fragment" }
+  ],
+  "result": { "id": "endoverhaul:ender_bundle", "count": 1 }
+}

@@ -6,7 +6,6 @@
     "endoverhaul:threshold_portal",
     "endoverhaul:xp_altar",
     "endoverhaul:dragon_heart",
-    "endoverhaul:lattice_portal",
     "endoverhaul:ender_relay",
     "endoverhaul:void_altar",
     "endoverhaul:cracked_vault",
@@ -16,6 +15,8 @@
     "endoverhaul:well_heart",
     "endoverhaul:dead_portal",
     "endoverhaul:dimensional_tear",
-    "endoverhaul:worn_end_stone"
+    "endoverhaul:worn_end_stone",
+    "endoverhaul:eyrie_vault",
+    "endoverhaul:ruin_vault"
   ]
 }

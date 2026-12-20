@@ -1,6 +1,7 @@
 {
   "values": [
     "minecraft:shulker",
-    "endoverhaul:shellless_shulker"
+    "endoverhaul:shellless_shulker",
+    "endoverhaul:custodian"
   ]
 }

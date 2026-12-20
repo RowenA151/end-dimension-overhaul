@@ -43,11 +43,81 @@ public class PeeledGameTests {
     }
 
     @GameTest(template = "empty5", batch = "peeled")
-    public static void thePeeledNeverHuntsByStareAndCanBeLeashed(GameTestHelper h) {
+    public static void thePeeledHasNoEndermanStareGoalAndCanBeLeashed(GameTestHelper h) {
         Peeled p = peeled(h, new BlockPos(1, 1, 1));
         h.assertTrue(p.targetSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal().getClass().getName().contains("LookForPlayer")),
-                "the Peeled still hunts players who look at it");
+                "the Peeled hunts players at a glance like an Enderman");
         h.assertTrue(p.canBeLeashed(), "a Peeled can't be leashed");
+        p.discard();
+        h.succeed();
+    }
+
+    /** A Peeled at (2, 1, 4) facing a survival player at (2, 1, 0) who looks it in the eye. */
+    @SuppressWarnings("removal")
+    private static ServerPlayer starer(GameTestHelper h, Peeled p) {
+        ServerPlayer pl = h.makeMockServerPlayerInLevel();
+        pl.setGameMode(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 1, 0.5));
+        pl.teleportTo(at.x, at.y, at.z);
+        pl.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+        pl.setYHeadRot(pl.getYRot());
+        // A mock player gets no ticks of its own from a client: run its stare tracking on the level's clock.
+        h.onEachTick(() -> io.github.rowena151.endoverhaul.domain.EndermanCalm.track(pl, h.getLevel().getGameTime()));
+        return pl;
+    }
+
+    @GameTest(template = "empty5", batch = "peeled", timeoutTicks = 300)
+    public static void aHeldStareMakesThePeeledLookBackThenAttack(GameTestHelper h) {
+        Peeled p = peeled(h, new BlockPos(2, 1, 4));
+        p.setNoAi(true); // its stare check still runs; it just doesn't stroll out of the gaze
+        ServerPlayer pl = starer(h, p);
+        h.runAfterDelay(EndOverhaulConfig.peeledStareTicks() / 2, () -> {
+            h.assertFalse(p.isLookingBack() || p.getTarget() != null, "half a stare was noticed");
+        });
+        long[] noticed = {-1};
+        h.onEachTick(() -> {
+            if (noticed[0] < 0 && p.isLookingBack()) {
+                noticed[0] = h.getLevel().getGameTime();
+                h.assertTrue(p.getTarget() == null, "it attacked without looking back first");
+            }
+        });
+        h.runAfterDelay(EndOverhaulConfig.peeledStareTicks() + EndOverhaulConfig.peeledLookBackTicks() + 19, () -> {
+            h.assertTrue(noticed[0] >= 0, "a held stare was never noticed");
+            h.assertTrue(p.getTarget() == pl, "the Peeled looked back but did not attack");
+            h.assertTrue(h.getLevel().getGameTime() - noticed[0] >= EndOverhaulConfig.peeledLookBackTicks() - 1, "it attacked before the look back ended");
+        });
+        // ...and lets go of a target it can no longer attack (here: gone creative), so it can be leashed again.
+        h.runAfterDelay(EndOverhaulConfig.peeledStareTicks() + EndOverhaulConfig.peeledLookBackTicks() + 20, () -> {
+            h.assertTrue(p.getTarget() == pl, "the Peeled never attacked the starer");
+            pl.setGameMode(GameType.CREATIVE);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(p.getTarget() == null && p.canBeLeashed(), "the Peeled kept hunting a player it can't attack");
+                p.discard();
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled", timeoutTicks = 300)
+    public static void aCarvedPumpkinHidesTheStareFromThePeeled(GameTestHelper h) {
+        Peeled p = peeled(h, new BlockPos(2, 1, 4));
+        p.setNoAi(true);
+        ServerPlayer pl = starer(h, p);
+        pl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARVED_PUMPKIN));
+        h.runAfterDelay(EndOverhaulConfig.peeledStareTicks() + EndOverhaulConfig.peeledLookBackTicks() + 20, () -> {
+            h.assertFalse(p.isLookingBack() || p.getTarget() != null, "the Peeled saw a stare through a carved pumpkin");
+            p.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled")
+    public static void anOverworldEndermanSpawnCanBeAPeeledInstead(GameTestHelper h) {
+        h.assertTrue(h.getLevel().dimension() == net.minecraft.world.level.Level.OVERWORLD, "game tests no longer run in the Overworld");
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+        Peeled p = io.github.rowena151.endoverhaul.peeled.PeeledSpawner.replace(h.getLevel(), at.x, at.y, at.z, 90F);
+        h.assertTrue(p != null && p.isAlive() && p.position().distanceTo(at) < 0.01, "no Peeled stood where the Enderman would have");
+        h.assertTrue(p.removeWhenFarAway(1.0E6), "an Overworld Peeled never despawns");
         p.discard();
         h.succeed();
     }
@@ -57,6 +127,7 @@ public class PeeledGameTests {
     public static void aLeashedPeeledStepsIntoAVillageWellAndFillsIt(GameTestHelper h) {
         WellHeartBlockEntity heart = well(h);
         heart.settle(h.getLevel());
+        TestChunks.force(h, 16); // the census puts First up to 8 out, past the structure's own chunks
         heart.count(h.getLevel());
         h.assertTrue(!heart.first(h.getLevel()).isEmpty(), "the test well has no First");
         h.assertTrue(heart.drain(h.getLevel()) && !heart.full(), "could not empty the well first");
@@ -175,5 +246,92 @@ public class PeeledGameTests {
         potion.discard();
         p.discard();
         h.succeed();
+    }
+
+    // ---- docs/19: a Peeled led into a Void Well becomes a First ----
+
+    /** A village well with its First counted (the census spreads them up to 8 out, past the structure's chunks). */
+    private static WellHeartBlockEntity village(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        heart.settle(h.getLevel());
+        TestChunks.force(h, 16);
+        heart.count(h.getLevel());
+        h.assertTrue(!heart.first(h.getLevel()).isEmpty(), "the test well has no First");
+        return heart;
+    }
+
+    private static void clear(GameTestHelper h, WellHeartBlockEntity heart) {
+        heart.first(h.getLevel()).forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    @GameTest(template = "empty5", batch = "peeled_first", timeoutTicks = 400)
+    public static void aPeeledInAVillageWellComesOutAFirstThatJoinsIt(GameTestHelper h) {
+        WellHeartBlockEntity heart = village(h);
+        var level = h.getLevel();
+        java.util.Set<java.util.UUID> before = new java.util.HashSet<>(heart.members());
+        int pop = heart.population();
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        h.assertTrue(p.stepIn(level, h.absolutePos(HEART)) == heart && p.isRemoved(), "the Peeled did not step in");
+        h.assertTrue(heart.supercharged(level.getGameTime()), "the well did not supercharge");
+        h.assertTrue(heart.pendingFirst() == 1, "no First is coming: " + heart.pendingFirst());
+        h.assertTrue(heart.first(level).size() == before.size(), "a First came out at once, not a moment later");
+        h.succeedWhen(() -> {
+            var fresh = heart.first(level).stream().filter(f -> !before.contains(f.getUUID())).toList();
+            h.assertTrue(fresh.size() == 1, "no First stepped out of the well (" + fresh.size() + ")");
+            var f = fresh.get(0);
+            h.assertTrue(h.absolutePos(HEART).equals(f.well()), "the First does not keep to the well");
+            h.assertTrue(f.role() != io.github.rowena151.endoverhaul.first.FirstRole.NONE, "the new First has no role");
+            h.assertTrue(f.role() != io.github.rowena151.endoverhaul.first.FirstRole.ELDER, "the new First is an Elder");
+            h.assertTrue(heart.population() == pop + 1, "the village did not grow by one: " + pop + " -> " + heart.population());
+            h.assertTrue(!f.removeWhenFarAway(1.0E6) && f.isPersistenceRequired(), "the new First can despawn");
+            clear(h, heart);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled_first", timeoutTicks = 400)
+    public static void peeledFirstNeverBecomeElderAndStopAtTheVillageCap(GameTestHelper h) {
+        WellHeartBlockEntity heart = village(h);
+        var level = h.getLevel();
+        int cap = EndOverhaulConfig.peeledVillageCap();
+        h.assertTrue(heart.headcount(level) < cap, "the village starts at its ceiling");
+        // Up to the ceiling, one Peeled at a time (stepped out at once here); the village is big enough for an Elder by the end.
+        int guard = 0;
+        while (heart.headcount(level) < cap && guard++ < 32) {
+            h.assertTrue(heart.peeledSteppedIn(level), "a village under its ceiling took no First");
+            var f = heart.stepOut(level);
+            h.assertTrue(f != null, "no First stepped out under the ceiling");
+            h.assertTrue(f.role() != io.github.rowena151.endoverhaul.first.FirstRole.ELDER, "a First from a Peeled became the Elder");
+        }
+        h.assertTrue(heart.first(level).size() == cap && heart.population() == cap, "the village is not at its ceiling of " + cap
+                + ": " + heart.first(level).size() + " First, population " + heart.population());
+        // At the ceiling: the Peeled still steps in and the well still supercharges, but nothing comes out.
+        h.assertTrue(heart.drain(level) && !heart.full(), "could not empty the well first");
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        h.assertTrue(p.stepIn(level, h.absolutePos(HEART)) == heart && p.isRemoved(), "a Peeled did not step into a full village's well");
+        h.assertTrue(heart.supercharged(level.getGameTime()) && heart.full(), "a full village's well did not supercharge");
+        h.assertTrue(heart.pendingFirst() == 0, "a First is coming past the ceiling");
+        h.runAfterDelay(EndOverhaulConfig.peeledStepOutTicks() + 40, () -> {
+            h.assertTrue(heart.first(level).size() == cap && heart.population() == cap, "a First came out past the ceiling: " + heart.first(level).size());
+            clear(h, heart);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "peeled_first", timeoutTicks = 200)
+    public static void anEmptiedVillageTakesNoPeeledAndStaysEmpty(GameTestHelper h) {
+        WellHeartBlockEntity heart = village(h);
+        var level = h.getLevel();
+        clear(h, heart);
+        heart.count(level); // they are gone for good: the village is empty
+        h.assertTrue(heart.first(level).isEmpty() && heart.population() == 0, "the village is not empty: " + heart.population());
+        h.assertTrue(heart.drain(level) && !heart.full(), "could not empty the well first");
+        Peeled p = peeled(h, new BlockPos(4, 1, 4));
+        h.assertTrue(p.stepIn(level, h.absolutePos(HEART)) == null && !p.isRemoved(), "a Peeled stepped into an empty village's well");
+        h.runAfterDelay(EndOverhaulConfig.peeledStepOutTicks() + 40, () -> {
+            h.assertTrue(heart.first(level).isEmpty() && heart.population() == 0 && heart.pendingFirst() == 0, "an empty village gained a First");
+            h.assertFalse(heart.supercharged(level.getGameTime()), "an empty village's well supercharged");
+            p.discard();
+            h.succeed();
+        });
     }
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "endoverhaul:block/pinstone_off_top",
+    "side": "endoverhaul:block/pinstone_off"
+  }
+}

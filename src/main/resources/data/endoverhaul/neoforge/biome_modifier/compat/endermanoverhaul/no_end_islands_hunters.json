@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "endermanoverhaul"
+    }
+  ],
+  "type": "neoforge:remove_spawns",
+  "biomes": "#endoverhaul:enderman_overhaul/no_hunters",
+  "entity_types": "endermanoverhaul:end_islands_enderman"
+}

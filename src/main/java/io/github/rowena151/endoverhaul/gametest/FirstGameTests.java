@@ -93,6 +93,34 @@ public class FirstGameTests {
         h.succeed();
     }
 
+    /** A First Trinket in the thrower's inventory makes the First kinder to that offering (audit 2026-12-17). */
+    @GameTest(template = "empty5")
+    public static void aTrinketCarrierIsGreetedMoreKindly(GameTestHelper h) {
+        @SuppressWarnings("removal")
+        var thrower = h.makeMockServerPlayerInLevel();
+        ItemEntity star = loose(h, new ItemStack(Items.NETHER_STAR));
+        star.setThrower(thrower);
+        ItemEntity stray = loose(h, new ItemStack(Items.NETHER_STAR));
+        double plain = FirstWell.generosityFor(h.getLevel(), null, star);
+        h.assertTrue(FirstWell.generosityFor(h.getLevel(), null, stray) == plain, "an empty-handed thrower and no thrower should be met alike");
+        thrower.getInventory().add(new ItemStack(ModFirst.FIRST_TRINKET.get()));
+        h.assertTrue(FirstWell.carriesTrinket(thrower), "a trinket in the inventory is not carried");
+        double kind = FirstWell.generosityFor(h.getLevel(), null, star);
+        double bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.trinketGenerosity();
+        h.assertTrue(Math.abs(kind - plain - bonus) < 1e-9, "a trinket added " + (kind - plain) + ", expected " + bonus);
+        // Kinder means the rarer answer at a roll that would otherwise give the usual one.
+        var params = io.github.rowena151.endoverhaul.first.Offerings.Params.DEFAULT;
+        double roll = params.sometimes() + params.swing() * 0.5 * Math.min(1, bonus);
+        h.assertTrue(io.github.rowena151.endoverhaul.first.Offerings.respond("minecraft:nether_star", 0.99, roll, 0, true, params)
+                == io.github.rowena151.endoverhaul.first.Offerings.Response.THREE_FIRST_LIQUID, "the plain answer at this roll is not the usual one");
+        h.assertTrue(io.github.rowena151.endoverhaul.first.Offerings.respond("minecraft:nether_star", 0.99, roll, bonus, true, params)
+                == io.github.rowena151.endoverhaul.first.Offerings.Response.ANCHOR, "a trinket's kindness did not bring the rarer answer");
+        star.discard();
+        stray.discard();
+        h.getLevel().getServer().getPlayerList().remove(thrower);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void anItemNoPlayerThrewIsNoOffering(GameTestHelper h) {
         h.setBlock(WELL, ModFirst.VOID_WELL.get());
@@ -162,6 +190,45 @@ public class FirstGameTests {
         for (int i = 0; i < 40; i++) f.trail();
         h.assertTrue(h.getBlockState(new BlockPos(2, 0, 2)).is(Blocks.END_STONE), "a roofed End Stone floor turned to sculk");
         f.discard();
+        h.succeed();
+    }
+
+    /** Any of the First takes a First Trinket for a gift from first.trinketGifts (forced rolls), then rests a while. */
+    @GameTest(template = "empty5")
+    public static void aFirstTradesATrinketForAGiftThenRests(GameTestHelper h) {
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(1, 1, 1));
+        f.setNoAi(true);
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var gifts = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.trinketGifts();
+        int total = io.github.rowena151.endoverhaul.first.TrinketGifts.totalWeight(gifts);
+        h.assertTrue(total > 0, "no trinket gifts configured");
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        p.setItemInHand(hand, new ItemStack(ModFirst.FIRST_TRINKET.get(), 2));
+        for (var g : gifts) h.assertFalse(io.github.rowena151.endoverhaul.first.TrinketOffer.giftStack(g).isEmpty(), "no such gift item " + g.id());
+        var first = io.github.rowena151.endoverhaul.first.TrinketGifts.pick(gifts, 0);
+        ItemStack want = io.github.rowena151.endoverhaul.first.TrinketOffer.giftStack(first);
+        var r = io.github.rowena151.endoverhaul.first.TrinketOffer.offer(f, p, hand, 0);
+        h.assertTrue(r == net.minecraft.world.InteractionResult.SUCCESS, "the First refused a trinket: " + r);
+        h.assertTrue(p.getItemInHand(hand).getCount() == 1, "the trinket was not taken");
+        h.assertTrue(p.getInventory().countItem(want.getItem()) == want.getCount(), "the gift was not " + want);
+        // Straight after, it rests: the next trinket stays in hand.
+        r = io.github.rowena151.endoverhaul.first.TrinketOffer.offer(f, p, hand, 0);
+        h.assertTrue(r == net.minecraft.world.InteractionResult.FAIL && p.getItemInHand(hand).getCount() == 1, "a resting First took another trinket");
+        h.assertTrue(f.trinketReadyAt() == h.getLevel().getGameTime() + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.trinketGiftCooldownTicks(),
+                "the rest is not first.trinketGiftCooldownTicks");
+        // Another First is not resting; the top of the roll lands on the last gift.
+        TheFirst other = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(3, 1, 3));
+        other.setNoAi(true);
+        ItemStack last = io.github.rowena151.endoverhaul.first.TrinketOffer.giftStack(gifts.get(gifts.size() - 1));
+        int before = p.getInventory().countItem(last.getItem());
+        r = io.github.rowena151.endoverhaul.first.TrinketOffer.offer(other, p, hand, total - 1);
+        h.assertTrue(r == net.minecraft.world.InteractionResult.SUCCESS && p.getInventory().countItem(ModFirst.FIRST_TRINKET.get()) == 0, "a second First refused the trinket");
+        h.assertTrue(p.getInventory().countItem(last.getItem()) == before + last.getCount(), "the last gift was not " + last);
+        // Anything else passes.
+        p.setItemInHand(hand, new ItemStack(Items.DIRT));
+        h.assertTrue(io.github.rowena151.endoverhaul.first.TrinketOffer.offer(other, p, hand, 0) == net.minecraft.world.InteractionResult.PASS, "dirt did not pass");
+        f.discard();
+        other.discard();
         h.succeed();
     }
 }

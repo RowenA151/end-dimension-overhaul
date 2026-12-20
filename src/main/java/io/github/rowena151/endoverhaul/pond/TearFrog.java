@@ -39,8 +39,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Tear Frog (bestiary sphere 2): a frog that came through a portal long ago and took to the void-tear pools. It is
- * a vanilla frog in body and brain (hops, croaks, long jumps, tongue), so it eats what frogs eat: small Tear Cubes,
- * and never Endermites. What it leaves is the cube's to drop ({@link TearCube}): a Void Froglight in the frog's colour.
+ * a vanilla frog in brain (hops, croaks, long jumps, tongue) but bulbous in body, with a throat sac and sacs on its
+ * back. It eats small Tear Cubes (what one leaves is the cube's to drop, {@link TearCube}: a Void Froglight in the
+ * frog's colour) and Endermites, which leave experience ({@code tearPond.endermiteXp}) and now and then an Ender Pearl
+ * ({@code smallLife.tearFrogMitePearlChance}); small Void Drifters leave a froglight too.
  * It swims in void tears, breeds on Chorus Fruit straight into a new frog (no frogspawn or tadpoles), and is ethereal:
  * a wild one fades when no one is near; a bred, named or leashed one stays.
  */
@@ -80,6 +82,28 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
 
     public TearFrog(EntityType<? extends Animal> type, Level level) {
         super(type, level);
+    }
+
+    /** What a Tear Frog eats beyond the frog-food tag: Endermites (called from the frog's sensor and tongue). */
+    public static boolean eatsExtra(net.minecraft.world.entity.LivingEntity frog, net.minecraft.world.entity.LivingEntity target) {
+        return frog instanceof TearFrog && target instanceof net.minecraft.world.entity.monster.Endermite && target.isAlive();
+    }
+
+    /** The tongue's catch: it gulps (an animation); an Endermite it kills leaves experience and sometimes a pearl. */
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (!level().isClientSide) {
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "eat");
+            if (target instanceof net.minecraft.world.entity.monster.Endermite mite && !mite.isAlive() && level() instanceof ServerLevel sl) {
+                int xp = EndOverhaulConfig.pondEndermiteXp();
+                if (xp > 0) net.minecraft.world.entity.ExperienceOrb.award(sl, mite.position(), xp);
+                // Ticket D: a frog by a gate keeps the mites down and gives back some of the travel they fed on.
+                if (random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.tearFrogMitePearlChance())
+                    spawnAtLocation(net.minecraft.world.item.Items.ENDER_PEARL);
+            }
+        }
+        return hit;
     }
 
     /** A vanilla frog's senses, but tempted by Chorus Fruit instead of slime balls. */
@@ -151,22 +175,48 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 3, state -> {
-            String a = basePose(state.isMoving());
-            return state.setAndContinue("leap".equals(a) ? io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, a)
-                    : io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 5, state -> {
+            state.setControllerSpeed(1);
+            String a = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
+            if (a == null) a = basePose();
+            if (a == null) return state.setAndContinue(IDLES.pick(this));
+            // Hops and strokes play at the speed that keeps the feet planted (clip speeds at controller speed 1).
+            double dx = getX() - xo, dz = getZ() - zo, dy = getY() - yo;
+            double ground = Math.sqrt(dx * dx + dz * dz) * 20;
+            switch (a) {
+                case "walk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, WALK_BPS, 0.6F, 1.8F));
+                case "hop_fast" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, HOP_FAST_BPS, 0.7F, 2.0F));
+                case "swim" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(Math.sqrt(dx * dx + dy * dy + dz * dz) * 20, SWIM_BPS, 0.5F, 1.8F));
+                default -> { }
+            }
+            return state.setAndContinue("leap".equals(a) || "death".equals(a) ? io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, a) : io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "eat", "look", "sac_puff", "land"));
     }
 
-    /** The frog's own poses (synced): leaping, croaking, its tongue out; else swimming, walking or sitting. */
-    private String basePose(boolean moving) {
+    /** The clips' own speeds at controller speed 1 (scripts/models/tear_frog_anims.py prints the hops'). */
+    private static final double WALK_BPS = 0.44, HOP_FAST_BPS = 1.06, SWIM_BPS = 1.2;
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_look", "idle_shift", "idle_settle");
+    /** Client side: whether it is hopping fast (with hysteresis between the two hops). */
+    private boolean hoppingFast;
+
+    /** The frog's own poses (synced): leaping, croaking, its tongue out; else swimming, hopping, or null to sit (idles). */
+    private String basePose() {
         if (isDeadOrDying()) return "death";
         return switch (getPose()) {
             case LONG_JUMPING -> "leap";
             case CROAKING -> "croak";
             case USING_TONGUE -> "tongue";
-            default -> isInWater() || inTears() ? "swim" : moving ? "walk" : "idle";
+            default -> {
+                if (isInWater() || inTears()) yield "swim";
+                double ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
+                if (ground < 0.05) { // by ground covered alone: a frog pushing at a wall must not hop on the spot
+                    hoppingFast = false;
+                    yield null;
+                }
+                hoppingFast = ground > (hoppingFast ? 0.7 : 0.9);
+                yield hoppingFast ? "hop_fast" : "walk";
+            }
         };
     }
 
@@ -182,10 +232,10 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
         if (getHealth() < before && getHealth() > 0.0F) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
     }
 
-    /** Its death animation (1 s, after a short blend) plays out before it goes. */
+    /** Its death animation (1.3 s, after a 5-tick blend) plays out before it goes. */
     @Override
     protected void tickDeath() {
-        if (++deathTime >= 25 && !level().isClientSide && !isRemoved()) {
+        if (++deathTime >= 32 && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
@@ -250,9 +300,18 @@ public class TearFrog extends Frog implements software.bernie.geckolib.animatabl
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        // Down from a long jump: it lands with a thump (the leap clip holds its flight pose until then).
+        boolean jumping = getPose() == net.minecraft.world.entity.Pose.LONG_JUMPING;
+        if (wasLongJumping && !jumping && onGround() && !isInWater() && !inTears()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
+        wasLongJumping = jumping;
+        // Idle moments, sitting still: it looks round, or puffs its back sacs.
+        if (getPose() == net.minecraft.world.entity.Pose.STANDING && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(320) == 0)
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, random.nextBoolean() ? "look" : "sac_puff");
         // The frog brain's own love-making only looks for vanilla frogs, so a Tear Frog in love finds its mate here.
         if (isInLove() && (tickCount + getId()) % 5 == 0) seekMate((ServerLevel) level());
     }
+
+    private boolean wasLongJumping;
 
     private void seekMate(ServerLevel level) {
         int r = EndOverhaulConfig.pondBreedRange();

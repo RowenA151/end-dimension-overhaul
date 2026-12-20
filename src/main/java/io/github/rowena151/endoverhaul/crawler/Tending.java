@@ -29,8 +29,8 @@ import net.neoforged.neoforge.common.util.TriState;
 /**
  * What a Chorus Crawler does to chorus: the chunk it last fed in is "tended" for a while (one timestamp on a chunk
  * attachment, so nothing ticks per block), and a tended Stabilised Chorus flower grows stabilised there without a
- * domain. Feeding on one plant often enough outside stable space turns its lowest ordinary block into tended
- * Stabilised Chorus, so a plant settles from the root up.
+ * domain. A crafted hive's Crawlers weave the one plant their hive tends, outside stable space, turning its lowest
+ * plain block into tended Stabilised Chorus, so a plant settles from the root up (wild Crawlers never stabilise).
  */
 public final class Tending {
     private Tending() {}
@@ -61,6 +61,16 @@ public final class Tending {
 
     public static boolean isStabilised(BlockState s) {
         return s.is(ModChorus.STABILISED_CHORUS_PLANT.get()) || s.is(ModChorus.STABILISED_CHORUS_FLOWER.get());
+    }
+
+    /** Unstable chorus: Crawlers neither feed on it nor ever stabilise it. */
+    public static boolean isUnstable(BlockState s) {
+        return s.is(ModChorus.UNSTABLE_CHORUS_PLANT.get()) || s.is(ModChorus.UNSTABLE_CHORUS_FLOWER.get());
+    }
+
+    /** Plain chorus: vanilla's own stems and flowers, neither stabilised nor unstable. */
+    public static boolean isPlain(BlockState s) {
+        return isChorus(s) && !isStabilised(s) && !isUnstable(s);
     }
 
     /** The chorus blocks joined to {@code start} (stems and flowers of either kind), at most {@code limit}. */
@@ -97,21 +107,32 @@ public final class Tending {
      */
     @Nullable
     public static BlockPos stabiliseOne(ServerLevel level, List<BlockPos> plant) {
+        BlockPos pick = nextToStabilise(level, plant);
+        return pick != null && stabilise(level, pick) ? pick : null;
+    }
+
+    /** The plant's lowest plain block (unstable chorus is never settled), or null if none is left. */
+    @Nullable
+    public static BlockPos nextToStabilise(BlockGetter level, List<BlockPos> plant) {
         BlockPos pick = null;
         for (BlockPos p : plant) {
-            BlockState s = level.getBlockState(p);
-            if (!isChorus(s) || isStabilised(s)) continue;
+            if (!isPlain(level.getBlockState(p))) continue;
             if (pick == null || p.getY() < pick.getY()) pick = p;
         }
-        if (pick == null) return null;
+        return pick;
+    }
+
+    /** Turns the plain chorus block at {@code pick} into tended Stabilised Chorus (see {@link #stabiliseOne}). */
+    public static boolean stabilise(ServerLevel level, BlockPos pick) {
         BlockState s = level.getBlockState(pick);
+        if (!isPlain(s)) return false;
         if (s.getBlock() instanceof ChorusFlowerBlock)
             level.setBlock(pick, ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState()
                     .setValue(ChorusFlowerBlock.AGE, StabilisedChorusFlowerBlock.RIPE).setValue(StabilisedChorusFlowerBlock.TENDED, true), Block.UPDATE_ALL);
         else
             level.setBlock(pick, StabilisedChorusPlantBlock.connections(level, pick,
                     ModChorus.STABILISED_CHORUS_PLANT.get().defaultBlockState().setValue(StabilisedChorusPlantBlock.TENDED, true)), Block.UPDATE_ALL);
-        return pick;
+        return true;
     }
 
     private static boolean stem(BlockState s) {
@@ -127,7 +148,7 @@ public final class Tending {
             if (stem(level.getBlockState(side))) {
                 if (capped) return false;
                 BlockState under = level.getBlockState(side.below());
-                if (stem(under) || under.is(Blocks.END_STONE)) return true;
+                if (stem(under) || under.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) return true;
             }
         }
         TriState soil = below.canSustainPlant(level, pos.below(), Direction.UP, state);

@@ -81,6 +81,13 @@ public final class RiftGates {
             // A link lit (a dragon kill) or re-chained (a resummon) while this half was unloaded shows it the first
             // time it is touched.
             syncChains(level, pos, ref.pair());
+        } else if (be.extra() != null) {
+            // A satellite's extra gate, lit from the start (RiftExtras).
+            RiftRegistry.edit(level.getServer(), n -> {
+                n.ensureExtra(ref.pair(), be.extra());
+                n.notePlaced(ref.pair(), ref.side(), RiftRegistry.place(level, pos));
+                return null;
+            });
         }
         return Optional.of(ref);
     }
@@ -142,6 +149,10 @@ public final class RiftGates {
                 at = RiftRegistry.place(end, found);
             }
         }
+        if (at == null && pair.extra() != null) {
+            Optional<BlockPos> found = RiftExtraGates.find(server, pair, side);
+            if (found.isPresent()) at = RiftRegistry.place(server.getLevel(Level.END), found.get());
+        }
         if (at == null) return Optional.empty();
         ServerLevel l = level(server, at.dimension());
         if (l == null) return Optional.empty();
@@ -149,7 +160,7 @@ public final class RiftGates {
         return Optional.of(new BlockPos(at.x(), at.y(), at.z()));
     }
 
-    private static BlockPos scanColumn(ServerLevel level, int x, int z, UUID pair) {
+    static BlockPos scanColumn(ServerLevel level, int x, int z, UUID pair) {
         level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
@@ -240,12 +251,42 @@ public final class RiftGates {
         Optional<Ref> ref = resolve(level, pos);
         if (ref.isEmpty()) return;
         Refusal r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
-        if (r == Refusal.PARTNER_MISSING && RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(p -> p.lattice() != null).orElse(false)) {
+        if (r == Refusal.PARTNER_MISSING && RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(RiftNetwork.Pair::generated).orElse(false)) {
             ServerLevel[] out = new ServerLevel[1];
             halfPos(level.getServer(), RiftRegistry.network(level.getServer()).pair(ref.get().pair()).get(), 1 - ref.get().side(), out);
             r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
         }
-        say(player, r == Refusal.NONE ? "linked" : "refused." + r.name().toLowerCase());
+        say(player, r == Refusal.NONE ? linkedKey(level.getServer(), ref.get()) : "refused." + r.name().toLowerCase());
+    }
+
+    /**
+     * What an open half says it is: a Keeper's waystone says where it leads (a Threshold Keeper's hall), and that hall's
+     * half says it leads back; every other open half says only that it is open.
+     */
+    static String linkedKey(MinecraftServer server, Ref ref) {
+        String kind = leads(server, ref);
+        return kind == null ? "linked" : "linked." + kind;
+    }
+
+    /**
+     * Where an extra gate's half leads, for its Jade line and right-click: "keeper" (a Keeper's waystone), "keeper_back"
+     * (its far half, at the Keeper's hall), "shrine" or "crypt" (a waystone's), "back" (a shrine's or crypt's half); null
+     * for any half that is not one of a satellite's extra gates, or whose pair a player has moved (it no longer leads
+     * where world gen set it).
+     */
+    public static String leads(MinecraftServer server, Ref ref) {
+        RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.pair()).orElse(null);
+        if (p == null || p.half(0).moved() || p.half(1).moved()) return null;
+        return leads(server, p.extra(), ref.side());
+    }
+
+    /** As {@link #leads(MinecraftServer, Ref)}, from an extra gate's ref and a side (a half's block entity has both). */
+    public static String leads(MinecraftServer server, @org.jetbrains.annotations.Nullable String extra, int side) {
+        if (extra == null) return null;
+        RiftExtras.Extra x = RiftExtraGates.fromRef(EndLattice.get(server), extra);
+        if (x == null) return null;
+        if (x.kind() == RiftExtras.Kind.TARGET) return side == 0 ? "keeper" : "keeper_back";
+        return side == 0 ? x.kind().name().toLowerCase(java.util.Locale.ROOT) : "back";
     }
 
     public static void unlock(ServerLevel level, BlockPos pos, ServerPlayer player, ItemStack key) {
@@ -299,6 +340,10 @@ public final class RiftGates {
         RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
         if (pair == null || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE
                 || io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(pair.tuning())) return false;
+        if (RiftExtraGates.farTargetUnset(server, pair, 1 - ref.get().side())) {
+            mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown()); // a target gate's far half waits for a player
+            return false;
+        }
         ServerLevel[] out = new ServerLevel[1];
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
         if (other.isEmpty()) {
@@ -351,6 +396,7 @@ public final class RiftGates {
                 io.github.rowena151.endoverhaul.mite.Endermites.gateChance(n.crackStage(pair.half(ref.get().side()).moves())));
         player.teleportTo(dest, arrive.x, arrive.y, arrive.z, player.getYRot(), player.getXRot());
         player.resetFallDistance();
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.RIFT_TRAVEL);
         for (Mob m : leashed) {
             if (!player.getAbilities().instabuild) {
                 int slot = player.getInventory().findSlotMatchingItem(new ItemStack(Items.ENDER_PEARL));

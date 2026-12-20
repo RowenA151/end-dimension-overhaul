@@ -1,10 +1,9 @@
 package io.github.rowena151.endoverhaul.item;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.lattice.EndLattice;
-import io.github.rowena151.endoverhaul.lattice.LatticeGates;
+import io.github.rowena151.endoverhaul.first.Wells;
+import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.mixin.EyeOfEnderAccessor;
-import io.github.rowena151.endoverhaul.travel.LatticeSeals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -21,9 +20,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
- * The Drifting Ender Eye (docs/07): thrown in the End it drifts toward the nearest Lattice Gate that still stands,
- * never a stronghold, and it never shatters: when its flight ends it goes back to the thrower if they are near, else
- * it settles where it stopped (hanging there if only void lies below). Elsewhere, or with no gate in reach, it hangs
+ * The Drifting Ender Eye (docs/07): thrown in the End it drifts toward the nearest First well (see
+ * {@link Wells#locate}), never a stronghold, and it never shatters: when its flight ends it goes back to the thrower if they are near, else
+ * it settles where it stopped (hanging there if only void lies below). Elsewhere, or with no well in reach, it hangs
  * still in the hand. It is the vanilla eye entity carrying this item, so it looks and sounds like an eye.
  */
 public class DriftingEyeItem extends TooltipItem {
@@ -31,19 +30,17 @@ public class DriftingEyeItem extends TooltipItem {
         super(props);
     }
 
-    /** The nearest unsealed gate within reach of End (x, z), or null. Pure lookup: no chunk is loaded. */
-    public static LatticeGates.Gate target(ServerLevel end, double x, double z) {
-        LatticeSeals seals = LatticeSeals.get(end.getServer());
-        for (LatticeGates.Gate g : EndLattice.gates(end.getSeed()).near(x, z, EndOverhaulConfig.driftRange()))
-            if (!seals.sealed(g.x(), g.z())) return g;
-        return null;
+    /** The nearest well within reach of End (x, z), or null. Pure lookup: no chunk is loaded. */
+    public static FirstWellSites.Site target(ServerLevel end, double x, double z) {
+        return Wells.locate(end, x, z, 0).orElse(null);
     }
 
     /** Sends an eye carrying one of {@code stack} from (x, y, z) toward {@code g}; it survives its flight. */
-    public static EyeOfEnder launch(ServerLevel end, double x, double y, double z, ItemStack stack, LatticeGates.Gate g, java.util.UUID thrower) {
+    public static EyeOfEnder launch(ServerLevel end, double x, double y, double z, ItemStack stack, FirstWellSites.Site g, java.util.UUID thrower) {
         EyeOfEnder eye = new EyeOfEnder(end, x, y, z);
         eye.setItem(stack.copyWithCount(1));
-        eye.signalTo(new BlockPos(g.x(), EndOverhaulConfig.latticeFloorY(), g.z()));
+        int ty = EndOverhaulConfig.wellIsletY();
+        eye.signalTo(new BlockPos(g.x(), ty, g.z()));
         ((EyeOfEnderAccessor) eye).endoverhaul$setSurvive(true);
         if (thrower != null) eye.setData(io.github.rowena151.endoverhaul.registry.ModLattice.DRIFT_OWNER, thrower);
         end.addFreshEntity(eye);
@@ -91,7 +88,7 @@ public class DriftingEyeItem extends TooltipItem {
         ItemStack stack = player.getItemInHand(hand);
         if (!(level instanceof ServerLevel server))
             return level.dimension() == Level.END ? InteractionResultHolder.consume(stack) : InteractionResultHolder.fail(stack);
-        LatticeGates.Gate g = level.dimension() == Level.END ? target(server, player.getX(), player.getZ()) : null;
+        FirstWellSites.Site g = level.dimension() == Level.END ? target(server, player.getX(), player.getZ()) : null;
         if (g == null) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.drifting_eye.still"), true);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.6F, 0.5F);

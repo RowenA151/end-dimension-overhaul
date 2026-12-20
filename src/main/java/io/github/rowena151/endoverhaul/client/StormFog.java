@@ -48,8 +48,31 @@ public final class StormFog {
 
     private record Thick(float strength, float far) {}
 
-    /** The storm that hides the most at the camera, or null when none reaches it (or not in the End). */
+    /** The fog as last drawn: eased in time toward what the storm asks for, so going in or out never snaps it. */
+    private static float easedStrength = 0.0F, lastFar = 1024.0F;
+    private static long lastNanos;
+
+    /** The storm fog to draw now: {@link #raw} eased every frame; null once it has fully cleared. */
     private static Thick thickest(net.minecraft.world.phys.Vec3 eye) {
+        Thick want = raw(eye);
+        long now = System.nanoTime();
+        double dt = lastNanos == 0 ? 0 : Math.min(0.25, (now - lastNanos) / 1.0E9);
+        lastNanos = now;
+        var level = Minecraft.getInstance().level;
+        if (level == null || level.dimension() != Level.END) {
+            easedStrength = 0.0F;
+            return null;
+        }
+        double tau = EndOverhaulConfig.stormFogEaseSeconds();
+        // The far plane eases too, so switching from one storm's fog to another's never snaps it.
+        if (want != null) lastFar = easedStrength <= 0.002F ? want.far : StormFogCurve.ease(lastFar, want.far, dt, tau);
+        easedStrength = StormFogCurve.ease(easedStrength, want == null ? 0.0F : want.strength, dt, tau);
+        if (easedStrength <= 0.002F) return null;
+        return new Thick(easedStrength, lastFar);
+    }
+
+    /** The storm that hides the most at the camera, or null when none reaches it (or not in the End). */
+    private static Thick raw(net.minecraft.world.phys.Vec3 eye) {
         var level = Minecraft.getInstance().level;
         var storms = BreathStormFog.clientStorms;
         // the player's own config can turn the fog off for them (kill.breathStormFog in their copy of the file)

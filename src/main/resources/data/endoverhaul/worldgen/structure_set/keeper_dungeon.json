@@ -1,0 +1,16 @@
+{
+  "placement": {
+    "type": "endoverhaul:keeper_dungeon",
+    "salt": 61803399,
+    "exclusion_zone": {
+      "other_set": "minecraft:end_cities",
+      "chunk_count": 4
+    }
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:keeper_dungeon",
+      "weight": 1
+    }
+  ]
+}

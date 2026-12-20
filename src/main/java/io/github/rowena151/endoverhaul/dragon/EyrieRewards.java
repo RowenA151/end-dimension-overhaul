@@ -45,6 +45,13 @@ public final class EyrieRewards {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EyrieRewards::sealedVault);
+        // The dragon's body breaks what it flies through (vanilla checkWalls); never the Eyrie Spire, which stands
+        // under its circle beside the perch.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent e) -> {
+            if (e.getEntity() instanceof ClusterDragon && e.getEntity().level() instanceof ServerLevel level
+                    && io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), e.getPos().getX(), e.getPos().getZ()))
+                e.setCanceled(true);
+        });
         // The kill's XP is paid on the perch by drop(), first kill or not; vanilla's death-animation XP would add 500 more.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent e) -> {
             if (e.getEntity() instanceof ClusterDragon) e.setDroppedExperience(0);
@@ -52,21 +59,30 @@ public final class EyrieRewards {
     }
 
     /**
-     * Drops every reward beside the bedrock post on the perch floor {@code floor} (the block the post stands on):
+     * Drops every reward beside the bedrock socket on the perch floor {@code floor} (the block under the socket):
      * {@code firstKill} pays the large XP sum, and {@code storm} lets the Roost's air collapse into the breath storm.
      */
     public static List<ItemStack> drop(ServerLevel end, BlockPos floor, boolean firstKill, long domainAge, boolean storm) {
+        return drop(end, floor, firstKill, domainAge, storm, 1);
+    }
+
+    /**
+     * As {@link #drop(ServerLevel, BlockPos, boolean, long, boolean)}, for a fight of {@code fighters} players: each past
+     * the first adds {@code dragonCombat.scalesPerFighter} Dragon Scales and {@code dragonCombat.xpPerFighter} of the XP.
+     */
+    public static List<ItemStack> drop(ServerLevel end, BlockPos floor, boolean firstKill, long domainAge, boolean storm, int fighters) {
         List<ItemStack> loot = new ArrayList<>();
         loot.add(new ItemStack(ModItems.DRAGON_HEART.get()));
         loot.add(new ItemStack(Items.DRAGON_HEAD));
         if (EndOverhaulConfig.killMembranes() > 0) loot.add(new ItemStack(ModItems.WING_MEMBRANE.get(), EndOverhaulConfig.killMembranes()));
         int min = EndOverhaulConfig.killScalesMin(), max = EndOverhaulConfig.killScalesMax();
-        int scales = min + end.random.nextInt(max - min + 1);
+        int scales = min + end.random.nextInt(max - min + 1)
+                + DragonCombatRules.extraScales(fighters, io.github.rowena151.endoverhaul.config.DragonCombatConfig.scalesPerFighter());
         if (scales > 0) loot.add(new ItemStack(ModItems.DRAGON_SCALE.get(), scales));
         // The cluster's one egg (docs/05: a trophy and a compass): dropped with the rest, so it never sits on the
         // pedestal the Heart needs, and never teleports off the island when someone reaches for it.
         if (firstKill && EndOverhaulConfig.firstKillEgg()) loot.add(new ItemStack(Items.DRAGON_EGG));
-        // On the exit portal's bedrock rim, south of the post: never into the bowl, which lights as the dragon dies.
+        // On the dais, four blocks south of the post.
         Vec3 at = Vec3.atBottomCenterOf(floor.above().south(4));
         for (ItemStack stack : loot) {
             ItemEntity item = new ItemEntity(end, at.x, at.y, at.z, stack.copy(), 0.0, 0.0, 0.0);
@@ -75,8 +91,9 @@ public final class EyrieRewards {
             else item.setExtendedLifetime();
             end.addFreshEntity(item);
         }
-        int xp = firstKill ? EndOverhaulConfig.firstKillXp() : EndOverhaulConfig.repeatKillXp();
-        // Orbs set down still: vanilla's award scatters them, and a quarter would roll into the bowl as it lights.
+        int xp = DragonCombatRules.scaledXp(firstKill ? EndOverhaulConfig.firstKillXp() : EndOverhaulConfig.repeatKillXp(), fighters,
+                io.github.rowena151.endoverhaul.config.DragonCombatConfig.xpPerFighter());
+        // Orbs set down still: vanilla's award scatters them off the dais and down the hill.
         if (end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))
             while (xp > 0) {
                 int v = ExperienceOrb.getExperienceValue(xp);
@@ -97,8 +114,39 @@ public final class EyrieRewards {
     }
 
     /**
-     * The perch floor under the bedrock post at End (x, z): the first non-bedrock block below the post. Whatever stands
-     * on the post (a Heart on its pedestal, a dropped block) is looked past. Loads the chunk.
+     * What a wild dragon leaves on its nest (V1-A): lesser drops than the portal dragon's, no Heart, no Head, no egg:
+     * {@code wildDragons.membranes} Wing Membranes, {@code wildDragons.scalesMin..Max} Dragon Scales and
+     * {@code wildDragons.xp} XP, at {@code at} (the ground on the nest), more for a fight of several {@code fighters} as
+     * the Eyrie dragon's kill.
+     */
+    public static List<ItemStack> dropWild(ServerLevel end, BlockPos at, int fighters) {
+        List<ItemStack> loot = new ArrayList<>();
+        if (EndOverhaulConfig.wildMembranes() > 0) loot.add(new ItemStack(ModItems.WING_MEMBRANE.get(), EndOverhaulConfig.wildMembranes()));
+        int min = EndOverhaulConfig.wildScalesMin(), max = EndOverhaulConfig.wildScalesMax();
+        int scales = min + end.random.nextInt(max - min + 1)
+                + DragonCombatRules.extraScales(fighters, io.github.rowena151.endoverhaul.config.DragonCombatConfig.scalesPerFighter());
+        if (scales > 0) loot.add(new ItemStack(ModItems.DRAGON_SCALE.get(), scales));
+        for (ItemStack stack : loot) {
+            ItemEntity item = new ItemEntity(end, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, stack.copy(), 0.0, 0.0, 0.0);
+            item.setExtendedLifetime();
+            end.addFreshEntity(item);
+        }
+        int xp = DragonCombatRules.scaledXp(EndOverhaulConfig.wildXp(), fighters, io.github.rowena151.endoverhaul.config.DragonCombatConfig.xpPerFighter());
+        if (end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))
+            while (xp > 0) {
+                int v = ExperienceOrb.getExperienceValue(xp);
+                xp -= v;
+                ExperienceOrb orb = new ExperienceOrb(end, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, v);
+                orb.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                end.addFreshEntity(orb);
+            }
+        return loot;
+    }
+
+    /**
+     * The perch floor under the bedrock socket at End (x, z): the first non-bedrock block below the socket, which lies at
+     * the bottom of the nest's hollow (worlds made before 2026-12-17 have a three-high post there instead; it is found
+     * the same way). Whatever stands on it (a Heart on its pedestal, a dropped block) is looked past. Loads the chunk.
      */
     public static BlockPos floor(ServerLevel end, int x, int z) {
         end.getChunk(x >> 4, z >> 4);
@@ -110,45 +158,36 @@ public final class EyrieRewards {
         return p.immutable();
     }
 
-    /** How far down from the top the post is looked for, past whatever stands on it. */
+    /** How far down from the top the socket is looked for, past whatever stands on it. */
     private static final int POST_LOOK = 16;
 
-    /** The pedestal: the block on top of the perch's bedrock post (3 high) over {@code floor}. */
-    public static BlockPos pedestal(BlockPos floor) {
-        return floor.above(4);
+    /**
+     * The pedestal: the place just above the perch's bedrock over {@code floor}, where the dragon lies and a Heart is
+     * set to resummon it. The nest's socket is one block (an older world's post is three), so it is read, not assumed.
+     */
+    public static BlockPos pedestal(net.minecraft.world.level.BlockGetter level, BlockPos floor) {
+        BlockPos.MutableBlockPos p = floor.above().mutable();
+        for (int i = 0; i < 8 && level.getBlockState(p).is(Blocks.BEDROCK); i++) p.move(0, 1, 0);
+        return p.immutable();
     }
 
-    /**
-     * Lights (or, on a resummon, empties) the exit portal in the bowl around the post: End Portal blocks, positional
-     * like every End frame, so it lands you in the Overworld under the Eyrie. Only fills the bowl's own open cells.
-     */
-    public static int exitPortal(ServerLevel end, BlockPos floor, boolean lit) {
-        int r2 = io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.PORTAL_R2, n = 0;
-        BlockState portal = Blocks.END_PORTAL.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
-        for (int x = -3; x <= 3; x++)
-            for (int z = -3; z <= 3; z++) {
-                int d2 = x * x + z * z;
-                if (d2 == 0 || d2 > r2) continue;
-                BlockPos at = floor.offset(x, 0, z);
-                if (!end.getBlockState(at.below()).is(Blocks.BEDROCK)) continue; // not our bowl (built over, or an old arena)
-                BlockState now = end.getBlockState(at);
-                if (lit ? now.isAir() : now.is(Blocks.END_PORTAL)) {
-                    end.setBlock(at, lit ? portal : air, Block.UPDATE_ALL);
-                    n++;
-                }
-            }
-        return n;
+    /** An Eyrie Vault, or a vanilla vault an older world generated in its place. */
+    public static boolean isVault(BlockState s) {
+        return s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.EYRIE_VAULT.get()) || s.is(Blocks.VAULT);
     }
 
     /** Whether the vault at {@code pos} is a cluster's Eyrie Vault whose dragon still lives. */
     public static boolean sealed(ServerLevel end, BlockPos pos) {
-        if (end.dimension() != Level.END || !end.getBlockState(pos).is(Blocks.VAULT)) return false;
+        if (end.dimension() != Level.END || !isVault(end.getBlockState(pos))) return false;
         ClusterLattice l = EndLattice.get(end.getServer());
         int e = l.settings().endScale();
-        // The arena belongs to the cluster whose center is perchOffset north of its perch.
-        Cluster c = l.nearestCluster(pos.getX() / (double) e, (pos.getZ() - EndOverhaulConfig.perchOffset()) / (double) e);
+        // The vault belongs to the nearest cluster: it sits in the Eyrie Spire's pod (T13), or under the perch in worlds
+        // made before the Spire.
+        Cluster c = l.nearestCluster(pos.getX() / (double) e, pos.getZ() / (double) e);
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
-        if (!DragonArena.inRoost(pos.getX(), pos.getZ(), perch[0], perch[1], EndOverhaulConfig.vaultReach())) return false;
+        int[] spire = EyrieLayout.spire(c.centerX() * e, c.centerZ() * e, EndOverhaulConfig.spireOffset());
+        if (!DragonArena.inRoost(pos.getX(), pos.getZ(), perch[0], perch[1], EndOverhaulConfig.vaultReach())
+                && !DragonArena.inRoost(pos.getX(), pos.getZ(), spire[0], spire[1], EyrieLayout.SPIRE_REACH)) return false;
         return DomainRegistry.get(end.getServer()).touch(c.cell(), end.getGameTime()).state() == DomainState.ACTIVE;
     }
 

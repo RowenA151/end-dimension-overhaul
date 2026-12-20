@@ -16,7 +16,6 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -30,7 +29,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -62,7 +60,7 @@ public final class ModCrawlers {
     }
 
     public static final DeferredBlock<ChorusHiveBlock> CHORUS_NEST = BLOCKS.register("chorus_nest", () -> new ChorusHiveBlock(true, hive(MapColor.COLOR_PURPLE)));
-    public static final DeferredBlock<ChorusHiveBlock> CHORUS_HIVE = BLOCKS.register("chorus_hive", () -> new ChorusHiveBlock(false, hive(MapColor.TERRACOTTA_PURPLE)));
+    public static final DeferredBlock<ChorusHiveBlock> CHORUS_HIVE = BLOCKS.register("chorus_hive", () -> new ChorusHiveBlock(false, hive(MapColor.TERRACOTTA_PURPLE).noOcclusion()));
     public static final DeferredItem<BlockItem> CHORUS_NEST_ITEM = ITEMS.registerSimpleBlockItem(CHORUS_NEST);
     public static final DeferredItem<BlockItem> CHORUS_HIVE_ITEM = ITEMS.registerSimpleBlockItem(CHORUS_HIVE);
 
@@ -97,10 +95,5 @@ public final class ModCrawlers {
         ATTACHMENTS.register(bus);
         COMPONENTS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(CHORUS_CRAWLER.get(), ChorusCrawler.createAttributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(CHORUS_CRAWLER_SPAWN_EGG.get());
-            else if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(CHORUS_NEST_ITEM.get());
-            else if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(CHORUS_HIVE_ITEM.get());
-        });
     }
 }

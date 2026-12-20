@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "endoverhaul:block/void_slate_tiles",
+    "top": "endoverhaul:block/void_slate_tiles",
+    "side": "endoverhaul:block/void_slate_tiles"
+  }
+}

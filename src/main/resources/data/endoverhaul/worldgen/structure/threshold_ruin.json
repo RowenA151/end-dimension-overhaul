@@ -1,7 +1,0 @@
-{
-  "type": "endoverhaul:threshold_ruin",
-  "biomes": "#minecraft:is_overworld",
-  "step": "underground_structures",
-  "spawn_overrides": {},
-  "terrain_adaptation": "encapsulate"
-}

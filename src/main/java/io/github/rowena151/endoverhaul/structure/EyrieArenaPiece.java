@@ -1,195 +1,616 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.dragon.BurnPattern;
+import io.github.rowena151.endoverhaul.dragon.NestMassif;
+import io.github.rowena151.endoverhaul.dragon.ScalePileBlock;
+import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.CellPos;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
-import java.util.List;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModLith;
+import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 /**
- * The perch (an end-stone dais with a bedrock post the dragon lands on, ringed by an exit portal that lights when it dies) and the ring of obsidian pillars, each topped
- * with bedrock and an End Crystal; the two shortest are caged. Origin is the perch floor.
+ * The dragon's nest (Rowen, 2026-12-17: "this bedrock pillar needs to go and this nest made a bit nicer with the middle
+ * recessed"; "dragon's nest needs to look more natural"): a rough hill of End Stone and Void Slate raised over the
+ * ground, its top a hollow the dragon lies in, ringed by a broken lip of rock with jagged spurs leaning out of it. The
+ * hollow's floor is scorched and crusted and littered with shed scales; one block of bedrock lies flush at its bottom,
+ * the socket the dragon lands on and a Heart is set on to resummon it. A low breach in the north lip, where the dragon's
+ * tail drags, runs down a scree spur toward the Spire: the way up. Bones and fallen pillar shards lie round the flanks,
+ * and the dragon's fire has scorched the ground about the hill in ragged bands. No exit portal: the way home is the
+ * Eyrie's own arrival portal ({@link EyriePortal}). The crystal pillars are {@link EyriePillarPiece}s of their own.
+ *
+ * <p>Every shape is noise over the world position and this piece's seed: no two nests alike, no circles or spokes.
+ * The origin is the hill's top level (the lip's foot); the socket is {@link #HOLLOW} blocks below it.
  */
 public class EyrieArenaPiece extends BuildPiece {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
-    /**
-     * The exit portal around the post, about vanilla's size (24 cells to its 20) (Rowen: "the eyrie arena needs a full sized end portal"): a
-     * bedrock bowl of this squared radius (the loops reach 3 blocks, so keep it at most 18), rimmed in bedrock out to radius 4, empty until the dragon dies. The post's foot
-     * stays obsidian, so the perch floor is still found under the post.
-     */
-    public static final int PORTAL_R2 = 8;
-    private final CellPos cell;
-    /** Each pillar's base, relative to the perch floor (computed from the noise surface at placement). */
-    private final int[] bases;
-    /** How far the perch floor stands above the ground it was raised from: the hill's height. */
-    private final int rise;
+    /** The hill's top: the hollow and its lip lie within this many blocks (give or take the shape's lobes). */
+    public static final int HILL_TOP = 9;
+    /** How far the hollow's floor (the socket's top) lies below the hill's top level. */
+    public static final int HOLLOW = 3;
+    /** In shape units: the flat of the hollow's floor, the hollow's edge, and the lip's outer foot. */
+    private static final double FLOOR = 2.4, BOWL = 6.4, LIP = 10.0;
+    /** How far above the dais and how far down the ground scans look (the scans start higher over a tall sub-peak). */
+    private static final int SCAN_UP = 12, SCAN_DOWN = 64;
 
-    public EyrieArenaPiece(BlockPos origin, long seed, CellPos cell, int[] bases, int rise) {
-        super(ModDragon.EYRIE_ARENA_PIECE.get(), origin, seed, box(origin, bases.length, rise));
+    private final CellPos cell;
+    /** How far the hill's top stands above the ground it was raised from. */
+    private final int rise;
+    /** The outline's lobes: phases and strengths of three harmonics round the hollow, and the lip's own wander. */
+    private final double p2, p3, p5, a2, a3, lipPhase;
+    /** The flanks' massif: long axis, cliff side, sub-peak, shoulders, buttresses and gullies (see {@link NestMassif}). */
+    private final NestMassif.Layout massif;
+    /** How far above the hill's top level the scans start and the hollow is cleared: over the massif's highest top. */
+    private final int scanUp;
+
+    public EyrieArenaPiece(BlockPos origin, long seed, CellPos cell, int rise) {
+        super(ModDragon.EYRIE_ARENA_PIECE.get(), origin, seed, box(origin, rise));
         this.cell = cell;
-        this.bases = bases;
         this.rise = rise;
+        this.p2 = rand(11) * Math.PI * 2;
+        this.p3 = rand(12) * Math.PI * 2;
+        this.p5 = rand(13) * Math.PI * 2;
+        this.a2 = 0.10 + rand(14) * 0.10;
+        this.a3 = 0.05 + rand(15) * 0.07;
+        this.lipPhase = rand(16) * Math.PI * 2;
+        this.massif = NestMassif.layout(seed ^ origin.asLong() ^ 0x3A55_1FL, EndOverhaulConfig.nestMassif());
+        this.scanUp = scanUp(massif.p());
     }
 
     public EyrieArenaPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModDragon.EYRIE_ARENA_PIECE.get(), tag);
         this.cell = CellPos.fromKey(tag.getLong("cell"));
-        this.bases = tag.getIntArray("bases");
         this.rise = tag.getInt("rise");
+        this.p2 = rand(11) * Math.PI * 2;
+        this.p3 = rand(12) * Math.PI * 2;
+        this.p5 = rand(13) * Math.PI * 2;
+        this.a2 = 0.10 + rand(14) * 0.10;
+        this.a3 = 0.05 + rand(15) * 0.07;
+        this.lipPhase = rand(16) * Math.PI * 2;
+        this.massif = NestMassif.layout(seed ^ origin.asLong() ^ 0x3A55_1FL, EndOverhaulConfig.nestMassif());
+        this.scanUp = scanUp(massif.p());
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putLong("cell", cell.key());
-        tag.putIntArray("bases", bases);
         tag.putInt("rise", rise);
     }
 
-    private static BoundingBox box(BlockPos o, int count, int rise) {
-        int r = Math.max(EndOverhaulConfig.pillarRing() + 6, HILL_TOP + rise + 5), top = 22 + 3 * Math.max(0, count - 1) + 5;
-        return new BoundingBox(o.getX() - r, o.getY() - 31 - rise, o.getZ() - r, o.getX() + r, o.getY() + top, o.getZ() + r);
+    /** How far out the hill's foot can reach (its lobes, shoulders and the scree spur included). */
+    public static int foot(int rise) {
+        return (int) Math.ceil((LIP + 2) * 1.32 + rise * 2.0) + 8; // the gentle skirt, and the shoulders' benches
     }
 
-    private List<DragonArena.Pillar> pillars() {
-        return DragonArena.pillars(seed, cell, bases.length, EndOverhaulConfig.pillarRing());
+    private static BoundingBox box(BlockPos o, int rise) {
+        int r = Math.max(foot(rise), EndOverhaulConfig.nestClearRadius()) + 4;
+        int up = scanUp(EndOverhaulConfig.nestMassif()) + 4;
+        return new BoundingBox(o.getX() - r, o.getY() - 31 - rise, o.getZ() - r, o.getX() + r, o.getY() + up, o.getZ() + r);
+    }
+
+    /**
+     * How far above the hill's top level the scans start: over the massif's highest top plus the flank's roughness
+     * (knolls and outcrops, under four blocks), so a tall sub-peak is never cut flat by the box nor buried under litter.
+     */
+    private static int scanUp(NestMassif.Params p) {
+        return Math.max(SCAN_UP, (int) Math.ceil(NestMassif.maxHeight(p)) + 6);
     }
 
     @Override
-    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
+    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        begin(level, box);
         hill();
-        // The perch: a dais of end stone bricks ringed in purpur, an obsidian collar and a bedrock post.
-        for (int x = -6; x <= 6; x++)
-            for (int z = -6; z <= 6; z++) {
-                int d2 = x * x + z * z;
-                if (d2 > 36) continue;
-                fill(x, -3, z, x, -1, z, Blocks.END_STONE.defaultBlockState());
-                set(x, 0, z, d2 > 25 ? Blocks.PURPUR_BLOCK.defaultBlockState() : d2 > 16 ? Blocks.END_STONE_BRICKS.defaultBlockState()
-                        : d2 > PORTAL_R2 ? Blocks.BEDROCK.defaultBlockState() : d2 == 0 ? Blocks.OBSIDIAN.defaultBlockState() : AIR);
-                fill(x, 1, z, x, 8, z, AIR);
-            }
-        fill(0, 1, 0, 0, 3, 0, Blocks.BEDROCK.defaultBlockState());
-        vault();
-        // The exit portal's bowl, after the vault (whose stone fills under the dais).
-        for (int x = -3; x <= 3; x++)
-            for (int z = -3; z <= 3; z++)
-                if (x * x + z * z > 0 && x * x + z * z <= PORTAL_R2) set(x, -1, z, Blocks.BEDROCK.defaultBlockState());
-
-        List<DragonArena.Pillar> pillars = pillars();
-        for (int i = 0; i < pillars.size(); i++) {
-            DragonArena.Pillar p = pillars.get(i);
-            int r = p.radius();
-            for (int x = -r; x <= r; x++)
-                for (int z = -r; z <= r; z++)
-                    if (x * x + z * z <= r * r + 1) fill(p.dx() + x, bases[i], p.dz() + z, p.dx() + x, p.height() - 1, p.dz() + z,
-                            Blocks.OBSIDIAN.defaultBlockState());
-            set(p.dx(), p.height(), p.dz(), Blocks.BEDROCK.defaultBlockState());
-            set(p.dx(), p.height() + 1, p.dz(), Blocks.FIRE.defaultBlockState());
-            if (p.caged()) cage(p);
-            if (inClip(p.dx(), p.height() + 1, p.dz())) {
-                EndCrystal crystal = EntityType.END_CRYSTAL.create(level.getLevel());
-                if (crystal != null) {
-                    BlockPos at = at(p.dx(), p.height() + 1, p.dz());
-                    crystal.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
-                    crystal.setShowBottom(true);
-                    level.addFreshEntity(crystal);
-                }
-            }
-        }
+        nestGround();
+        hollowFloor();
+        spurs();
+        tors();
+        bones();
+        shards();
+        scalePiles();
+        rubble();
+        socket();
     }
 
-    /** The hill's flat top (the dais and a ledge round it), and how far out its foot reaches. */
-    public static final int HILL_TOP = 9;
+    // ---- the shape ----
+
+    /** The outline's stretch toward angle {@code a}: three harmonics, so the hill reads as a lump, not a cone. */
+    private double lobe(double a) {
+        return 1 + a2 * Math.sin(2 * a + p2) + a3 * Math.sin(3 * a + p3) + 0.04 * Math.sin(5 * a + p5);
+    }
+
+    /** Shape distance of relative column (x, z): its distance over the lobe, roughened by a small noise. */
+    private double shape(int x, int z) {
+        double d = Math.sqrt(x * x + z * z);
+        if (d < 0.5) return 0;
+        return d / lobe(Math.atan2(z, x)) + 1.2 * GroundMath.noise(seed ^ 0x6E57L, origin.getX() + x, origin.getZ() + z, 5)
+                + 1.4 * GroundMath.noise(seed ^ 0x6E58L, origin.getX() + x, origin.getZ() + z, 11);
+    }
+
+    /** Whether relative column (x, z) is on the scree spur that runs north from the breach toward the Spire. */
+    private boolean spur(int x, int z) {
+        if (z > -4) return false;
+        double wander = 1.6 * GroundMath.noise(seed ^ 0x5C2EEL, origin.getX(), origin.getZ() + z, 9);
+        double half = 2.2 + 0.8 * (GroundMath.noise(seed ^ 0x5C2EFL, origin.getX(), origin.getZ() + z, 6) + 1) / 2 + (-z) * 0.04;
+        return Math.abs(x - wander) <= half;
+    }
+
+    /** Height of the lip's crest toward angle {@code a}: 0 to about 4, with low notches where it has crumbled. */
+    private double lipHeight(double a, int x, int z) {
+        double n = Math.sin(3 * a + lipPhase) * 0.5 + Math.sin(7 * a + lipPhase * 2) * 0.3
+                + 0.5 * GroundMath.noise(seed ^ 0x11BL, origin.getX() + x, origin.getZ() + z, 4);
+        double h = 1.8 + 1.9 * n;
+        if (spur(x, z) || spur(x, z - 2)) h = Math.min(h, 0); // the breach
+        return Math.max(0, h);
+    }
+
+    /** The relative y of the top block of the nest's hill at relative column (x, z), or {@code Integer.MIN_VALUE} past its foot. */
+    private int top(int x, int z) {
+        double s = shape(x, z);
+        if (s <= FLOOR) return -HOLLOW;
+        if (s <= BOWL) {
+            double t = (s - FLOOR) / (BOWL - FLOOR);
+            return -HOLLOW + (int) Math.round(HOLLOW * Math.pow(t, 1.25));
+        }
+        double a = Math.atan2(z, x);
+        if (s <= LIP) {
+            double bump = Math.sin(Math.PI * (s - BOWL) / (LIP - BOWL));
+            // The sub-peak's ridge may climb over the lip on its side; elsewhere the massif is level with the lip's foot.
+            return Math.max((int) Math.round(lipHeight(a, x, z) * bump), Math.min((int) Math.round(NestMassif.height(massif, x, z, 0, reach())), scanUp - 2));
+        }
+        // The flanks: a massif, not a cone (ticket "nest"): stretched and lobed, a cliff side and a gentle skirt, a
+        // sub-peak and shoulders, buttresses and gullies, shelves in a few sectors (see NestMassif).
+        int wx = origin.getX() + x, wz = origin.getZ() + z;
+        double h = NestMassif.height(massif, x, z, s - LIP, reach());
+        // A little roughness on top: knolls and bare outcrops a block or two proud of the slope.
+        double fade = Math.min(1, (s - LIP) / 3.0);
+        h += (GroundMath.noise(seed ^ 0x7A10L, wx, wz, 13) * 1.2 + GroundMath.noise(seed ^ 0x7A11L, wx, wz, 6) * 0.6) * fade;
+        if (outcrop(wx, wz) > 0) h += outcrop(wx, wz) * fade;
+        int y = Math.min((int) Math.round(h), scanUp - 2);
+        // The spur: a walkable scree ridge, never more than a block down per block out.
+        if (spur(x, z)) y = Math.max(y, -(int) Math.floor(Math.max(0, -z - (BOWL + 1)) * 0.8));
+        return y < -rise - 1 || x * x + z * z > foot(rise) * foot(rise) ? Integer.MIN_VALUE : y;
+    }
+
+    /** Blocks from the perch past which the massif falls away fast, so the hill always ends inside {@link #foot}. */
+    private double reach() {
+        return foot(rise) - 8;
+    }
 
     /**
-     * The hill the perch stands on: a rough cone of end stone from the dais down to the ground, stepping out about a
-     * block for each block down, its edge broken by a per-column wobble. A column is only filled where there is ground
-     * under it within the piece, so the hill never hangs over the void.
+     * Whether relative column (x, z) belongs to the Eyrie's other builds: the Spire's footprint, or the landing round the
+     * Eyrie centre (the arrival room, the portal and the ring of chained halves). Nothing of the nest goes there.
+     */
+    private boolean offLimits(int x, int z) {
+        int wx = origin.getX() + x, wz = origin.getZ() + z;
+        if (EyrieGen.inSpire(seed, wx, wz, 1)) return true;
+        double dz = z + EndOverhaulConfig.perchOffset(); // the Eyrie centre is perchOffset north of the perch
+        return Math.sqrt(x * x + dz * dz) < io.github.rowena151.endoverhaul.rift.RiftLattice.EYRIE_RING + EyrieShrine.R + 8;
+    }
+
+    /** How far (0 to 2) an outcrop of bare rock stands proud of the flank at world column (wx, wz). */
+    private double outcrop(int wx, int wz) {
+        double n = GroundMath.noise(seed ^ 0x0C7L, wx, wz, 5);
+        return n > 0.45 ? Math.min(2, (n - 0.45) * 6) : 0;
+    }
+
+    // ---- the hill ----
+
+    /**
+     * The hill: each column from the ground up to its top, of End Stone banded with Void Slate and Crusted End Stone;
+     * its top is scorched rock, the lip raw stone. Above the hill's top (in its middle) any older ground is cut away so
+     * the hollow is open. A column is only built where there is ground under it within reach, so the hill never hangs
+     * over the void, and never on the Spire's footprint.
      */
     private void hill() {
-        if (rise <= 0) return;
-        // Never out to the arrival room at the Eyrie centre (perchOffset away), whatever the config.
-        int foot = Math.min(HILL_TOP + rise + 2, EndOverhaulConfig.perchOffset() - 14);
+        int foot = foot(rise);
         BlockState stone = Blocks.END_STONE.defaultBlockState();
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
+        BlockState crusted = ModGround.CRUSTED_END_STONE.get().defaultBlockState();
         for (int x = -foot; x <= foot; x++)
             for (int z = -foot; z <= foot; z++) {
-                double d = Math.sqrt(x * x + z * z);
-                int wobble = (int) (Math.floorMod(net.minecraft.util.Mth.getSeed(x, (int) cell.key(), z) ^ seed, 5L)) - 2;
-                int top = d <= HILL_TOP ? 0 : (int) Math.round(-(d - HILL_TOP) * 0.95) + (d > HILL_TOP + 2 ? wobble : 0);
-                if (top < -rise - 1 || d > foot) continue;
-                if (!inClip(x, top, z)) continue;
+                if (!inClip(x, 0, z)) continue;
+                if (offLimits(x, z)) continue;
+                int top = top(x, z);
+                if (top == Integer.MIN_VALUE) continue;
+                double s = shape(x, z);
+                if (s <= LIP + 1) fill(x, top + 1, z, x, scanUp, z, AIR); // open the hollow, whatever ground stood there
                 int bottom = Integer.MIN_VALUE;
-                for (int y = top - 1; y >= -31 - rise; y--) {
+                for (int y = top; y >= -31 - rise; y--) {
                     BlockState under = level().getBlockState(at(x, y, z));
-                    if (!under.isAir() && under.getFluidState().isEmpty()) {
+                    if (!under.isAir() && under.getFluidState().isEmpty() && !under.canBeReplaced()) {
                         bottom = y + 1;
                         break;
                     }
                 }
-                if (bottom == Integer.MIN_VALUE || bottom > top) continue;
-                fill(x, bottom, z, x, top - 1, z, stone);
-                if (d > 6) set(x, top, z, stone);
+                if (bottom == Integer.MIN_VALUE) continue;
+                int wx = origin.getX() + x, wz = origin.getZ() + z;
+                BlockState skin = surface(x, z, s, top);
+                // A bare rock face is rock a few blocks down, so its risers read as one face and not a checker.
+                boolean rock = s > LIP && (skin.is(slate.getBlock()) || skin.is(ModGround.COBBLED_VOID_SLATE.get()));
+                for (int y = Math.min(bottom, top); y <= top; y++) {
+                    if (y == top) {
+                        set(x, y, z, skin);
+                        continue;
+                    }
+                    if (rock && y >= top - 3) {
+                        set(x, y, z, slate);
+                        continue;
+                    }
+                    // Strata: tilted, broken bands through the End Stone.
+                    int band = Math.floorMod(y + (int) Math.round(wx * 0.21 + wz * 0.13 + 2 * GroundMath.noise(seed ^ 0xB4DL, wx, wz, 7)), 7);
+                    set(x, y, z, band == 0 ? slate : band == 3 && s > LIP ? crusted : stone);
+                }
             }
     }
 
     /**
-     * The Eyrie Vault: the dragon sits on its hoard. A chamber under the dais, reached by a ladder shaft from its south
-     * rim, with a vault keyed to a Dragon Scale. It stays sealed while the cluster's dragon lives.
+     * The top block of a hill column, in broad coherent patches (weak spots 2026-12-18: the old per-block mix read as a
+     * mottled dome): the hollow scorched with crusted drifts, the lip's crest raw rock in runs of Void Slate between
+     * End Stone, the terrace risers and outcrops bare Void Slate, the breath's burn fans running down from the rim, the
+     * scree spur worn; plain End Stone everywhere else.
      */
-    private void vault() {
-        BlockState stone = Blocks.END_STONE.defaultBlockState(), bricks = Blocks.END_STONE_BRICKS.defaultBlockState();
-        fill(-4, -8, -4, 4, -1, 7, stone);
-        fill(-3, -7, -3, 3, -7, 5, bricks);
-        fill(-3, -6, -3, 3, -4, 5, AIR);
-        fill(-3, -3, -3, 3, -3, 5, bricks);
-        // The shaft: a ladder against its south wall from the dais rim down to the chamber.
-        fill(0, -6, 6, 0, 0, 6, AIR);
-        fill(0, -6, 7, 0, 0, 7, bricks);
-        BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.NORTH);
-        fill(0, -6, 6, 0, 0, 6, ladder);
-        set(-2, -4, -3, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.SOUTH));
-        set(2, -4, -3, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.SOUTH));
-        fill(-1, -6, -3, 1, -5, -3, Blocks.PURPUR_PILLAR.defaultBlockState());
-        set(0, -6, -2, Blocks.OBSIDIAN.defaultBlockState());
-        if (inClip(0, -5, -2)) {
-            BlockPos v = at(0, -5, -2);
-            level().setBlock(v, Blocks.VAULT.defaultBlockState().setValue(net.minecraft.world.level.block.VaultBlock.FACING, Direction.SOUTH), 2);
-            if (level().getBlockEntity(v) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) {
-                vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT,
-                        4.0, 4.5, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()),
-                        java.util.Optional.empty()));
+    private BlockState surface(int x, int z, double s, int top) {
+        int wx = origin.getX() + x, wz = origin.getZ() + z;
+        if (s <= BOWL) return GroundMath.patchNoise(seed ^ 0x5EEDL, wx, wz, 6) < -0.35 ? ModGround.CRUSTED_END_STONE.get().defaultBlockState() : scorched();
+        // The lip's own skin, except where the sub-peak's ridge has climbed over it (that is the massif's flank).
+        if (s <= LIP && top <= (int) Math.round(lipHeight(Math.atan2(z, x), x, z) * Math.sin(Math.PI * (s - BOWL) / (LIP - BOWL)))) {
+            if (top <= 0) return GroundMath.patchNoise(seed ^ 0x5EEEL, wx, wz, 5) < 0 ? scorched() : ModGround.CRUSTED_END_STONE.get().defaultBlockState();
+            double n = GroundMath.patchNoise(seed ^ 0x5EEFL, wx, wz, 7);
+            return n < -0.45 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : n < 0.05 ? ModGround.VOID_SLATE.get().defaultBlockState()
+                    : Blocks.END_STONE.defaultBlockState();
+        }
+        if (spur(x, z)) return GroundMath.patchNoise(seed ^ 0x5C30L, wx, wz, 4) < -0.3 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState()
+                : ModLith.WORN_END_STONE.get().defaultBlockState();
+        if (outcrop(wx, wz) > 1.0) return ModGround.VOID_SLATE.get().defaultBlockState();
+        // Where the slope breaks (a terrace's riser, a step of two or more), the rock shows.
+        int steep = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int t = top(x + d.getStepX(), z + d.getStepZ());
+            if (t != Integer.MIN_VALUE) steep = Math.max(steep, top - t);
+        }
+        // Only in a few broad rocky sectors of the hill, and there every break of slope, so a sector reads as one bare
+        // rock face of ledges and the rest of the hill stays End Stone: never a checker of slate on each step.
+        // A sheer face (three or more blocks down to a neighbour: the cliff, the sub-peak's crags) stays End Stone with
+        // the strata's Void Slate bands showing through, so the cliff never reads as one dark wall (ticket "nest").
+        // On the massif's even slopes (a block down per block) only true risers of two count, or a whole sector goes dark.
+        if (steep == 2 && GroundMath.noise(seed ^ 0x5C32L, wx, wz, 18) > 0.6)
+            return GroundMath.patchNoise(seed ^ 0x5C31L, wx, wz, 5) < -0.45 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : ModGround.VOID_SLATE.get().defaultBlockState();
+        // The breath's burn fans run on down the flanks from the rim: a flank is burnt where the fan below it, past the
+        // burnt core round the hill's foot, runs out over the ground (the core itself would blacken the whole hill).
+        double d = Math.sqrt(x * x + z * z), out = Math.max(foot(rise) + 3,
+                EndOverhaulConfig.breathZoneAverageRadius() * (EndOverhaulConfig.burnParams().core() + 0.12));
+        BurnPattern.Mark m = burnAt(origin.getX() + (int) Math.round(x / d * out), origin.getZ() + (int) Math.round(z / d * out));
+        if (m == BurnPattern.Mark.SCORCHED) return scorched();
+        if (m == BurnPattern.Mark.CRUSTED) return ModGround.CRUSTED_END_STONE.get().defaultBlockState();
+        return Blocks.END_STONE.defaultBlockState();
+    }
+
+    /** The breath's mark on world column (wx, wz): the burn round this nest's perch (see {@link EyrieGen#burn}). */
+    private BurnPattern.Mark burnAt(int wx, int wz) {
+        return EyrieGen.burn(seed, java.util.List.<int[]>of(new int[] {origin.getX(), origin.getZ()}), wx, wz);
+    }
+
+    /** The hollow's floor: a skin of Void Slate under it, and a few blocks of Crying Obsidian, the breath's glassy drips. */
+    private void hollowFloor() {
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
+        for (int x = -HILL_TOP; x <= HILL_TOP; x++)
+            for (int z = -HILL_TOP; z <= HILL_TOP; z++) {
+                if (!inClip(x, 0, z)) continue;
+                double s = shape(x, z);
+                if (s > BOWL - 0.5) continue;
+                int top = top(x, z);
+                set(x, top - 1, z, slate);
+                double u = GroundMath.unit(seed, origin.getX() + x, 31, origin.getZ() + z);
+                if (s > 1.5 && u < 0.015) set(x, top, z, Blocks.CRYING_OBSIDIAN.defaultBlockState());
+            }
+    }
+
+    /** The socket: one block of bedrock flush in the hollow's floor, and clear air over it for the dragon and the Heart. */
+    private void socket() {
+        set(0, -HOLLOW - 1, 0, ModGround.VOID_SLATE.get().defaultBlockState());
+        set(0, -HOLLOW, 0, Blocks.BEDROCK.defaultBlockState());
+        for (int x = -1; x <= 1; x++)
+            for (int z = -1; z <= 1; z++) fill(x, -HOLLOW + 1, z, x, scanUp, z, AIR);
+    }
+
+    // ---- the litter ----
+
+    /**
+     * Rock spurs: a few jagged fangs of Void Slate and End Stone leaning out of the lip, tapering, some snapped off. Never
+     * in the breach.
+     */
+    private void spurs() {
+        int n = 3 + (int) (rand(800) * 4);
+        for (int i = 0; i < n; i++) {
+            double a = (i + rand(810 + i) * 0.7) / n * Math.PI * 2 + rand(805) * Math.PI * 2;
+            double r = (BOWL + 1.2 + rand(820 + i) * 2.5) * lobe(a);
+            int bx = (int) Math.round(Math.cos(a) * r), bz = (int) Math.round(Math.sin(a) * r);
+            if (spur(bx, bz) || spur(bx, bz - 3) || offLimits(bx, bz) || Math.abs(Math.atan2(bz, bx) + Math.PI / 2) < 0.35) continue;
+            int base = top(bx, bz);
+            if (base == Integer.MIN_VALUE) continue;
+            int h = 4 + (int) (rand(830 + i) * 7);
+            boolean snapped = rand(840 + i) < 0.35;
+            if (snapped) h = Math.max(3, h * 2 / 3);
+            double lean = 0.25 + rand(850 + i) * 0.4, twist = (rand(860 + i) - 0.5) * 0.6;
+            double r0 = 1.4 + rand(870 + i) * 1.1;
+            boolean obsidianFang = rand(880 + i) < 0.25;
+            for (int k = -1; k <= h; k++) {
+                double t = Math.max(0, k) / (double) h;
+                double rk = r0 * Math.pow(1 - t, 0.8) + (snapped ? 0.6 : 0.15);
+                double ox = Math.cos(a + twist * t) * lean * Math.max(0, k), oz = Math.sin(a + twist * t) * lean * Math.max(0, k);
+                int ir = (int) Math.ceil(rk);
+                for (int dx = -ir; dx <= ir; dx++)
+                    for (int dz = -ir; dz <= ir; dz++) {
+                        double fx = dx - (ox - Math.floor(ox)), fz = dz - (oz - Math.floor(oz));
+                        if (fx * fx + fz * fz > rk * rk) continue;
+                        int x = bx + (int) Math.floor(ox) + dx, z = bz + (int) Math.floor(oz) + dz;
+                        // One rock per fang, banded every few layers, so it reads as a stone and not a mix.
+                        BlockState b = obsidianFang ? (Math.floorMod(k, 4) == 3 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState())
+                                : Math.floorMod(k + i, 4) == 0 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : ModGround.VOID_SLATE.get().defaultBlockState();
+                        set(x, base + k, z, b);
+                    }
+            }
+            // A snapped fang's top lies beside its stump.
+            if (snapped) {
+                double out = r + 3;
+                int fx = (int) Math.round(Math.cos(a + 0.25) * out), fz = (int) Math.round(Math.sin(a + 0.25) * out);
+                int g = top(fx, fz);
+                if (g != Integer.MIN_VALUE) {
+                    set(fx, g + 1, fz, ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
+                    set(fx + 1, g + 1, fz, ModGround.VOID_SLATE.get().defaultBlockState());
+                    set(fx, g + 2, fz, ModGround.VOID_SLATE.get().defaultBlockState());
+                }
             }
         }
     }
 
-    private void cage(DragonArena.Pillar p) {
-        for (int x = -2; x <= 2; x++)
-            for (int z = -2; z <= 2; z++)
-                for (int y = 0; y <= 3; y++) {
-                    boolean side = Math.abs(x) == 2 || Math.abs(z) == 2;
-                    if (y == 3 || side) {
-                        BlockState bars = Blocks.IRON_BARS.defaultBlockState()
-                                .setValue(IronBarsBlock.NORTH, z != -2 || y == 3).setValue(IronBarsBlock.SOUTH, z != 2 || y == 3)
-                                .setValue(IronBarsBlock.WEST, x != -2 || y == 3).setValue(IronBarsBlock.EAST, x != 2 || y == 3);
-                        set(p.dx() + x, p.height() + y, p.dz() + z, bars);
+    /**
+     * Tors: four to six crags of bare rock standing out of the flanks and the lip's foot (weak spots 2026-12-18: break
+     * the dome's silhouette), each one rock (Obsidian, Void Slate or End Stone banded with slate), rough-sided and
+     * tapering, anchored down the slope. Never in the breach or on the Eyrie's other builds.
+     */
+    private void tors() {
+        int n = 4 + (int) (rand(1500) * 3);
+        for (int i = 0; i < n; i++) {
+            double a = (i + rand(1510 + i) * 0.6) / n * Math.PI * 2 + rand(1505) * Math.PI * 2;
+            if (Math.abs(Math.IEEEremainder(a + Math.PI / 2, Math.PI * 2)) < 0.5) continue; // the breach and the scree spur
+            double r = (LIP + 4 + rand(1520 + i) * 9) * lobe(a);
+            int bx = (int) Math.round(Math.cos(a) * r), bz = (int) Math.round(Math.sin(a) * r);
+            if (spur(bx, bz) || offLimits(bx, bz)) continue;
+            int base = top(bx, bz);
+            if (base == Integer.MIN_VALUE) continue;
+            double h = 5 + rand(1530 + i) * 5, rad = 2.0 + rand(1540 + i) * 1.5;
+            double kind = rand(1550 + i);
+            for (int dx = -4; dx <= 4; dx++)
+                for (int dz = -4; dz <= 4; dz++) {
+                    int x = bx + dx, z = bz + dz;
+                    if (!inClip(x, 0, z) || offLimits(x, z) || spur(x, z)) continue;
+                    int wx = origin.getX() + x, wz = origin.getZ() + z;
+                    double dist = Math.sqrt(dx * dx + dz * dz) + 0.9 * GroundMath.noise(seed ^ (0x70A0L + i), wx, wz, 2);
+                    if (dist > rad) continue;
+                    double colH = h * (1 - Math.pow(dist / rad, 1.6)) + 1.2 * GroundMath.noise(seed ^ (0x70B0L + i), wx, wz, 2);
+                    int g = top(x, z);
+                    if (g == Integer.MIN_VALUE || colH < 0.5) continue;
+                    int y1 = base + (int) Math.round(colH);
+                    for (int y = g - 1; y <= y1; y++) {
+                        int k = y - base;
+                        BlockState b;
+                        if (kind < 0.3) b = Blocks.OBSIDIAN.defaultBlockState();
+                        else if (kind < 0.75) b = y == y1 || Math.floorMod(k, 4) == 0 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState()
+                                : ModGround.VOID_SLATE.get().defaultBlockState();
+                        else b = Math.floorMod(k, 3) == 2 || y == y1 ? ModGround.VOID_SLATE.get().defaultBlockState() : Blocks.END_STONE.defaultBlockState();
+                        set(x, y, z, b);
                     }
                 }
+        }
+    }
+
+    /**
+     * Bones of something the dragon brought home: one or two half-buried rib cages on the flanks (a spine of bone along
+     * the ground, ribs curling up and over on one side, some broken), and a few loose bones in the hollow's lip.
+     */
+    private void bones() {
+        int cages = 1 + (rand(1000) < 0.5 ? 1 : 0);
+        for (int i = 0; i < cages; i++) {
+            double a = rand(1010 + i) * Math.PI * 2;
+            double r = (LIP + 2 + rand(1020 + i) * 4) * lobe(a);
+            int cx = (int) Math.round(Math.cos(a) * r), cz = (int) Math.round(Math.sin(a) * r);
+            if (spur(cx, cz) || offLimits(cx, cz) || EyrieGen.inSpire(seed, origin.getX() + cx, origin.getZ() + cz, 8)) continue;
+            // The spine runs roughly round the hill, along the slope; the ribs curl up the slope's side.
+            double dir = a + Math.PI / 2 + (rand(1030 + i) - 0.5) * 0.8;
+            int ux = (int) Math.round(Math.cos(dir)), uz = (int) Math.round(Math.sin(dir));
+            if (ux == 0 && uz == 0) ux = 1;
+            if (ux != 0 && uz != 0) uz = 0; // keep the spine on an axis so the bone blocks lie along it
+            int vx = -uz, vz = ux; // the side the ribs curl toward
+            if (vx * Math.cos(a) + vz * Math.sin(a) > 0) {
+                vx = -vx;
+                vz = -vz;
+            }
+            int len = 7 + (int) (rand(1040 + i) * 5);
+            Direction.Axis spineAxis = ux != 0 ? Direction.Axis.X : Direction.Axis.Z;
+            for (int k = -len / 2; k <= len / 2; k++) {
+                int x = cx + ux * k, z = cz + uz * k;
+                int g = ground(x, z);
+                if (g == Integer.MIN_VALUE) continue;
+                if (rand(1050 + i * 31 + k) < 0.12) continue; // a gap in the spine
+                set(x, g, z, bone(spineAxis)); // half sunk: the spine lies in the ground
+                if (Math.floorMod(k, 2) != 0 || Math.abs(k) > len / 2 - 1 || rand(1060 + i * 31 + k) < 0.25) continue;
+                // A rib: out along the ground, up, and curling over toward the spine.
+                int reach = 2 + (int) (rand(1070 + i * 31 + k) * 2);
+                Direction.Axis side = vx != 0 ? Direction.Axis.X : Direction.Axis.Z;
+                for (int j = 1; j <= reach; j++) {
+                    int gj = ground(x + vx * j, z + vz * j);
+                    if (gj != Integer.MIN_VALUE) set(x + vx * j, gj + 1, z + vz * j, bone(side));
+                }
+                int rx = x + vx * reach, rz = z + vz * reach, rg = ground(rx, rz);
+                if (rg == Integer.MIN_VALUE) continue;
+                int ry = rg + 1;
+                int tall = 1 + (int) (rand(1080 + i * 31 + k) * 2);
+                for (int y = 1; y <= tall; y++) set(rx, ry + y, rz, bone(Direction.Axis.Y));
+                // the curl back over the spine, where it survives: inward and up a step at a time
+                if (rand(1090 + i * 31 + k) < 0.7) {
+                    set(rx - vx, ry + tall + 1, rz - vz, bone(side));
+                    if (reach >= 3 && rand(1095 + i * 31 + k) < 0.6) set(rx - 2 * vx, ry + tall + 1, rz - 2 * vz, bone(side));
+                }
+            }
+        }
+    }
+
+    private static BlockState bone(Direction.Axis axis) {
+        return Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
+    }
+
+    /** The relative y of the top block of column (x, z) as built so far (scanning down), or {@code Integer.MIN_VALUE}. */
+    private int ground(int x, int z) {
+        BlockPos p = scan(x, scanUp, z);
+        return p == null ? Integer.MIN_VALUE : p.getY() - origin.getY();
+    }
+
+    /** Fallen pillar shards: short broken lengths of obsidian pillar lying askew round the hill's foot. */
+    private void shards() {
+        int n = EndOverhaulConfig.nestPillarShards();
+        for (int i = 0; i < n; i++) {
+            double a = rand(5200 + i) * Math.PI * 2;
+            double r = (LIP + rise * 0.9 + rand(5300 + i) * 8) * lobe(a);
+            double dir = rand(5400 + i) * Math.PI * 2;
+            int len = 3 + (int) (rand(5500 + i) * 5);
+            for (int k = 0; k < len; k++) {
+                int x = (int) Math.round(Math.cos(a) * r + Math.cos(dir) * k), z = (int) Math.round(Math.sin(a) * r + Math.sin(dir) * k);
+                if (!inClip(x, 0, z) || spur(x, z) || offLimits(x, z)) continue;
+                int y = ground(x, z);
+                if (y == Integer.MIN_VALUE || !pileGround(level().getBlockState(at(x, y, z)))) continue;
+                BlockState block = rand(5600 + i * 17 + k) < 0.2 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState();
+                set(x, y, z, block); // half sunk
+                // thinning toward a broken end, the far end lifted where it fell across the slope
+                int px = (int) Math.round(-Math.sin(dir)), pz = (int) Math.round(Math.cos(dir));
+                if (k < len - 1) set(x, y + 1, z, block);
+                if (k < len - 2 && rand(5700 + i * 17 + k) < 0.7) set(x + px, y + 1, z + pz, block);
+                if (k > 0 && k < len - 2 && rand(5800 + i * 17 + k) < 0.5) set(x - px, y + 1, z - pz, block);
+                if (k % 3 == 0 && k < len - 2) set(x, y + 2, z, block);
+            }
+        }
+    }
+
+    /**
+     * Shed scales: drifts of Scale Piles in the hollow where the dragon lies (deepest toward the middle, never on the
+     * socket), and a few heaps on Worn End Stone down the flanks.
+     */
+    private void scalePiles() {
+        for (int x = -HILL_TOP - 1; x <= HILL_TOP + 1; x++)
+            for (int z = -HILL_TOP - 1; z <= HILL_TOP + 1; z++) {
+                if (!inClip(x, 0, z) || x * x + z * z <= 2) continue;
+                double s = shape(x, z);
+                if (s > BOWL + 0.5) continue;
+                int wx = origin.getX() + x, wz = origin.getZ() + z;
+                double drift = GroundMath.patchNoise(seed ^ 0x5CA1EL, wx, wz, 4);
+                if (drift < 0.42 - (BOWL - s) * 0.03) continue;
+                int y = top(x, z);
+                if (!pileGround(level().getBlockState(at(x, y, z))) || !level().getBlockState(at(x, y + 1, z)).isAir()) continue;
+                int layers = drift > 0.7 ? 3 : drift > 0.55 ? 2 : 1;
+                set(x, y + 1, z, ModDragon.SCALE_PILE.get().defaultBlockState().setValue(ScalePileBlock.LAYERS, layers));
+            }
+        int n = EndOverhaulConfig.nestScalePiles();
+        BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
+        for (int i = 0; i < n; i++) {
+            double a = rand(6100 + i) * Math.PI * 2, r = (LIP + rand(6200 + i) * (rise + 4)) * lobe(a);
+            int cx = (int) Math.round(Math.cos(a) * r), cz = (int) Math.round(Math.sin(a) * r);
+            for (int x = cx - 2; x <= cx + 2; x++)
+                for (int z = cz - 2; z <= cz + 2; z++) {
+                    int dx = x - cx, dz = z - cz;
+                    if (dx * dx + dz * dz > 2 + rand(6300 + i * 31 + dx * 7 + dz) * 3 || !inClip(x, 0, z) || offLimits(x, z)) continue;
+                    BlockPos g = scan(x, scanUp, z);
+                    if (g == null || !level().getBlockState(g.above()).isAir() || !pileGround(level().getBlockState(g))) continue;
+                    int y = g.getY() - origin.getY();
+                    set(x, y, z, worn);
+                    int layers = dx * dx + dz * dz <= 1 ? 2 + (int) (rand(6400 + i) * 2) : 1;
+                    set(x, y + 1, z, ModDragon.SCALE_PILE.get().defaultBlockState().setValue(ScalePileBlock.LAYERS, layers));
+                }
+        }
+    }
+
+    /** Loose rock on the flanks: single blocks and small heaps of Void Slate and End Stone tumbled down the slope. */
+    private void rubble() {
+        int foot = foot(rise);
+        for (int x = -foot; x <= foot; x++)
+            for (int z = -foot; z <= foot; z++) {
+                if (!inClip(x, 0, z)) continue;
+                int wx = origin.getX() + x, wz = origin.getZ() + z;
+                double u = GroundMath.unit(seed, wx, 1200, wz);
+                if (u > 0.003) continue;
+                double s = shape(x, z);
+                if (s < LIP + 1 || spur(x, z) || offLimits(x, z)) continue;
+                int y = ground(x, z);
+                if (y == Integer.MIN_VALUE || y < -rise - 6 || !level().getBlockState(at(x, y + 1, z)).isAir()) continue;
+                if (!pileGround(level().getBlockState(at(x, y, z)))) continue;
+                BlockState b = u < 0.0012 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : u < 0.002 ? ModGround.VOID_SLATE.get().defaultBlockState()
+                        : Blocks.END_STONE.defaultBlockState();
+                set(x, y + 1, z, b);
+                if (u < 0.0012) { // a small heap
+                    set(x + 1, y + 1, z, ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
+                    set(x, y + 1, z + 1, Blocks.END_STONE.defaultBlockState());
+                    set(x, y + 2, z, ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
+                }
+            }
+    }
+
+    // ---- the ground round the hill ----
+
+    /**
+     * The nest's ground (T13): within {@code eyrie.nestClearRadius} of the perch, round the hill's foot, open End Stone
+     * and Grove soil takes the breath's burn ({@link EyrieGen#burn}), the same pattern the breath zone's scour lays
+     * further out, so the burn fans run on unbroken from the hill into the zone. Nothing grows over it.
+     */
+    private void nestGround() {
+        int radius = EndOverhaulConfig.nestClearRadius();
+        BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState(), crusted = ModGround.CRUSTED_END_STONE.get().defaultBlockState();
+        for (int x = -radius; x <= radius; x++)
+            for (int z = -radius; z <= radius; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d > radius || !inClip(x, 0, z) || offLimits(x, z) || top(x, z) != Integer.MIN_VALUE) continue; // the hill has its own skin
+                BlockPos p = scan(x, scanUp, z);
+                if (p == null || !level().getBlockState(p.above()).isAir()) continue;
+                BlockState s = level().getBlockState(p);
+                if (!s.is(Blocks.END_STONE) && !s.is(ModGround.END_GROUND)) continue;
+                BlockState to = switch (burnAt(p.getX(), p.getZ())) {
+                    case SCORCHED -> scorched();
+                    case CRUSTED -> crusted;
+                    case BLEACHED -> worn;
+                    case NONE -> null;
+                };
+                if (to != null) level().setBlock(p, to, 2);
+            }
+    }
+
+    /** Whether loose things (scales, rubble) may lie on this block: the hill's own ground. */
+    private static boolean pileGround(BlockState s) {
+        return s.is(Blocks.END_STONE) || s.is(ModGround.END_GROUND) || s.is(scorched().getBlock()) || s.is(ModLith.WORN_END_STONE.get())
+                || s.is(ModGround.VOID_SLATE.get()) || s.is(ModGround.COBBLED_VOID_SLATE.get()) || s.is(ModGround.CRUSTED_END_STONE.get());
+    }
+
+    private static BlockState scorched() {
+        return ModGround.SCORCHED_END_STONE.get().defaultBlockState();
+    }
+
+    /** The top non-air block of column (x, z) at or below dy, scanning down; null if none within reach. */
+    private BlockPos scan(int x, int dy, int z) {
+        BlockPos.MutableBlockPos p = at(x, dy, z).mutable();
+        for (int k = 0; k < SCAN_DOWN + rise + scanUp - SCAN_UP && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);
+        return level().getBlockState(p).isAir() ? null : p.immutable();
     }
 }

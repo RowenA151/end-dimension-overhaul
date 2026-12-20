@@ -12,8 +12,8 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 **Behaviours**
 - Stretch-phase movement: limbs first, body follows, brief out-of-phase flicker at rest.
 - Long standing periods, as if considering something.
-- Congregate near Dimensional Tears; temporarily anchored to placed First Liquid.
-- Passively repair a degraded portal placed nearby over time.
+- Congregate near Dimensional Tears.
+- Passively mend a worn Rift Gate placed near their well: one move of wear every `firstTable.gateMendTicks` (6000; half with a Mender), within `gateMendRadius` (12), while the well is heard (built 2026-12-19, `WellHeartBlockEntity.mendGates`).
 - Leave a trail of End Sculk and Sculk Vein while walking (high XP on harvest).
 - Retreat from active domains; slowly colonise a former domain over days once it clears (built: first/Colonies).
 - Mourn a converted kin (gather in silence), then hunt it. This is their only hostility; they never attack players.
@@ -23,11 +23,14 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 | --- | --- |
 | Item thrown into the Void Well | The offering. Response varies by item; no exchange rate to learn |
 | Ancient Debris offered | Strong recognition; reliably yields First Liquid or a hub-locating item |
-| Goat Horn played | Receptivity changes per horn variant; horns sound different in End air |
-| Note block / jukebox | Stand still and face the source; some frequencies improve generosity, others cause retreat |
+| Goat Horn played | Receptivity changes per horn variant (Dream, Yearn and Sing kindest; Call and Admire cool them); horns sound different in End air |
+| Note block / jukebox | Stand still and face the source; notes in tune with F# (unison, fifth) improve generosity, a semitone or the tritone sours it and they flicker back; a jukebox warms them while it plays, the disc Lattice most |
+| Dragon Scale, Hoard Crystal, Shelf Crystal Cluster, End Crystal, Eye of Ender offered | Rows of their own in the table (docs/07) |
+| Small End things offered (Wyrm Scale, Breath Gel, a fillet, a shell...) | Taken as gifts: kinder for a while, now and then a Bottled Void Mote |
+| A player kills an Aberrant they saw | Their well is kinder for a day; they bow; sometimes an Echo Shard |
 | Bottled Void Motes released | Improved receptivity |
 | The Peeled brought to the well | Well supercharge: excess First Liquid for a short window |
-| Degraded portal placed nearby | Passive repair over time |
+| Worn Rift Gate placed near the well | Mended a move at a time |
 
 **Drops.** Sculk Catalyst (rare). Killing one yields almost nothing and the village becomes less.
 
@@ -39,26 +42,27 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 ## Void Mote
 _Creature · Passive · **Core**_ — Tiny drifting lights that mark First territory.
 
-**Habitat.** Clusters near First villages, Void Wells, Dead Lattice entrances and Dimensional Tears.
+**Habitat.** Clusters by Void Wells (so near First villages) and Dimensional Tears, near players in the End (`mote/MoteSpawner`).
 
 **Field notes.** Too simple to have been warped by the End's corruption. Their presence reliably indicates First territory; a player who learns to read motes never needs a compass to find a village.
 
 **Behaviours**
 - Drift slowly in loose clusters; no reaction to players.
-- Despawn if not bottled.
+- Fade after a while if not bottled (a mote perched on an End Rod's tip does not).
 
 | Input | Response |
 | --- | --- |
 | Glass bottle | Catches one (Bottled Void Mote) |
 | Bottled Mote released near the First | Improved receptivity |
-| Bottled Mote shaken | Orients toward the nearest First Liquid source |
+| Bottled Mote shaken | Its light leans toward the nearest Void Well |
 | Bottled Mote as fuel | Low-efficiency End Respawn Anchor fuel |
-| Bottled Mote released near a Hollow | Brief stabilisation window |
+| Bottled Mote released near a Hollow | It steadies for a while and follows the one who let it go |
+| A Void Froglight within 8 blocks | Drifts to it and lingers, fading at a quarter of the rate; in the End a couple gather by one (built 2026-12-19) |
 
 **Drops.** Nothing.
 
 **Design notes**
-- Deferred past the first playable; needs the First and the Hollow to mean anything.
+- Built (T14 and after): catch, light, shake, release, anchor fuel, Hollow rescue.
 - Cheapest entity in the mod: a particle-like ambient with a bottle interaction.
 
 ## The Hollow
@@ -71,12 +75,12 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 **Behaviours**
 - Drifts slowly one way; form gradually loosens.
 - Fades completely if left alone.
-- Stabilises briefly when Bottled Void Motes are released nearby: form tightens, movement slows.
-- If led to a Void Well inside the window, restores to a full First. No drop; a life preserved.
+- Steadies for `hollow.steadyTicks` (1200) when a Bottled Void Mote is released nearby: its form draws back together, it stops fading (it recovers a little) and it follows the player who let the mote go.
+- Brought within reach of a Void Well while steady, it is a full First again, keeping to that well (and its village, if it has one). No drop; a life preserved.
 
 | Input | Response |
 | --- | --- |
-| Bottled Void Motes released nearby | Stabilisation window |
+| Bottled Void Motes released nearby | Steadied for a while; follows the one who let it go |
 | Stabilised Hollow reaches a Void Well | Restored to First |
 | Natural decay witnessed | Echo Shard drops when fully faded |
 | Killing it | Nothing |
@@ -84,7 +88,33 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 **Drops.** Echo Shard, only from natural decay.
 
 **Design notes**
-- Spawn rate must be rare enough to feel significant and common enough to be findable. Tune in testing.
-- Deferred; needs the First model and villages first.
+- Built: `hollow/Hollow`, `hollow/HollowSpawner` (rare, far from wells). How a player learns of it (gameplay audit ticket E, 2026-12-19): a Jade line on the Hollow (how far gone, and that a freed mote would steady it), a recipe-viewer page on the Bottled Void Mote, and the advancements Seen to the End (watch one fade) and A Life Kept (bring one home).
 
 _The End Brewer moved to [Sphere 2](sphere-2-corruption.md#end-brewer) on 2026-12-15: it lives in the End Cities now, not the First's villages._
+
+## The Onlooker
+_Creature · Passive · **Built** (2026-12-19)_ — A drifting eye with one sight shared between all of them: it keeps your XP.
+
+**Habitat.** The Wastes, high over the islands; in twos and threes in the deep Wastes (the Void Kelp Forest). Never inside an active domain, never near a Void Well.
+
+**Field notes.** One eye about two blocks across, a violet iris, a pupil that is a hole into the void, heavy lids that never close and a trail of fading lines. What one Onlooker has seen, all of them have seen, so XP one keeps for you any other gives back.
+
+**Behaviours**
+- Watches the nearest player; looks past them at a threat within 16 blocks of them instead (the warning).
+- Holds a Hollow's trail ahead of any player.
+- Stays within 32 blocks of the last place a player paid in, for a day.
+- Endermen it sees turn and walk away. It never looks at the First.
+- Draws in stray orbs with no player within 8 blocks.
+
+| Input | Response |
+| --- | --- |
+| Sneak and hold its gaze 3 s | Pays your levels into the shared ledger, about two a second (cap 50 levels) |
+| Stand and hold its gaze 3 s | Draws them back out |
+| You die in its sight (48 blocks) | Your whole bar goes to the ledger |
+| Hit it | Spills a quarter of its stray XP and blinks 16 away (not in a Pinstone field) |
+| Kill it | The rest of its stray XP pours out; ledgers are untouched |
+
+**Drops.** Stray XP only.
+
+**Design notes**
+- Full design and as-built notes: [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md#the-onlooker-seen-often-and-worth-finding).

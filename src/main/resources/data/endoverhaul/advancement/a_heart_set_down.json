@@ -1,0 +1,35 @@
+{
+  "parent": "endoverhaul:the_domain_falls",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:dragon_heart"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.a_heart_set_down.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.a_heart_set_down.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "a_heart_set_down": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": "endoverhaul:dragon_heart"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

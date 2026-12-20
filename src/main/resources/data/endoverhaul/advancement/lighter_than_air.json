@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:under_a_living_dragon",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.lighter_than_air.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.lighter_than_air.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "lighter_than_air": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "lighter_than_air"
+      }
+    }
+  }
+}

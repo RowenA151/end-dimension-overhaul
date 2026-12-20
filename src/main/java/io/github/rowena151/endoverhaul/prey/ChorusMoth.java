@@ -1,0 +1,425 @@
+package io.github.rowena151.endoverhaul.prey;
+
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The Chorus Moth (2026-12-17): a pale moth with dusky-violet wings that flutters low through the Chorus Grove. It
+ * settles on chorus flowers to rest (or on an End Rod's tip, drawn to its light), and a rest on a chorus flower may
+ * make the flower grow a step. The First catch it while it rests. Two hits kill it; it leaves a little XP and now and
+ * then a pinch of Moth Dust ({@link MothDustItem}).
+ *
+ * <p>Clips (scripts/models/chorus_moth_anims.py): fly, drift and hover in the air by its speed, take_off and land
+ * around a rest, rest with five idle variations, and one-shots on the action controller: startle (a player comes
+ * close while it rests), dust_puff (a rest grew the flower), hurt; death as it spirals down.
+ */
+public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity, EndPrey {
+    private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.BOOLEAN);
+
+    public ChorusMoth(EntityType<? extends ChorusMoth> type, Level level) {
+        super(type, level);
+        moveControl = new FlyingMoveControl(this, 20, true);
+        xpReward = 1;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 3.0).add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.FLYING_SPEED, 0.16)
+                .add(Attributes.FOLLOW_RANGE, 16.0);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(RESTING, false);
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
+        nav.setCanOpenDoors(false);
+        nav.setCanFloat(true);
+        nav.setCanPassDoors(true);
+        return nav;
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new PanicGoal(this, 1.6));
+        goalSelector.addGoal(3, new SettleGoal());
+        goalSelector.addGoal(5, new FlutterGoal());
+    }
+
+    /** It flies (constructor setup is lost to /summon NBT, so the getter says so). */
+    @Override
+    public boolean isNoGravity() {
+        return true;
+    }
+
+    /** It moves as the Puffwisp does: its move control's speed straight into the air, with air drag. */
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && !isInWater() && !isInLava()) {
+            if (isDeadOrDying()) setDeltaMovement(getDeltaMovement().add(0, -0.03, 0)); // a dead moth spirals down
+            moveRelative(getSpeed(), input);
+            move(MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.85F));
+            calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(input);
+    }
+
+    @Override
+    public boolean isFlying() {
+        return !resting();
+    }
+
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {}
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    // ---- resting on flowers ----
+
+    public boolean resting() {
+        return entityData.get(RESTING);
+    }
+
+    public void setResting(boolean r) {
+        entityData.set(RESTING, r);
+        if (r) setDeltaMovement(Vec3.ZERO);
+    }
+
+    @Override
+    public boolean huntable() {
+        return resting();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide) {
+            setResting(false);
+            if (isAlive()) triggerAnim(Anims.ACTION, "hurt");
+        }
+        return hit;
+    }
+
+    /** Where a moth rests: a chorus flower near {@code from}, else an End Rod near it, else null. Public for tests. */
+    @Nullable
+    public static BlockPos perchNear(Level level, BlockPos from) {
+        int r = EndOverhaulConfig.mothFlowerRange();
+        if (r <= 0) return null;
+        var flower = BlockPos.findClosestMatch(from, r, Math.max(2, r / 2), p -> level.getBlockState(p).is(Blocks.CHORUS_FLOWER)
+                && level.getBlockState(p.above()).isAir());
+        if (flower.isPresent()) return flower.get().immutable();
+        return io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level, from, r);
+    }
+
+    /**
+     * Its rest on the flower at {@code flower} begins: now and then the flower grows a step, as a random tick would grow
+     * it. Returns whether it did. Public for tests.
+     */
+    public boolean pollinate(BlockPos flower) {
+        if (!(level() instanceof ServerLevel sl)) return false;
+        BlockState s = sl.getBlockState(flower);
+        if (!s.is(Blocks.CHORUS_FLOWER) || random.nextDouble() >= EndOverhaulConfig.mothPollinateChance()) return false;
+        growFlower(sl, flower, random);
+        puffIn = EndOverhaulConfig.mothPuffDelay();
+        return true;
+    }
+
+    /** One growth step of the chorus flower at {@code pos}, as a random tick would grow it (a moth's rest, Moth Dust). */
+    public static void growFlower(ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) {
+        level.getBlockState(pos).randomTick(level, pos, r);
+    }
+
+    /** Flies to a flower (or a rod) and rests on it for a while. */
+    private class SettleGoal extends Goal {
+        private BlockPos perch;
+        private Vec3 spot = Vec3.ZERO;
+        private int ticks, rest;
+
+        SettleGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (random.nextInt(60) != 0) return false;
+            perch = perchNear(level(), blockPosition());
+            return perch != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            if (getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() < 100) return false;
+            BlockState s = level().getBlockState(perch);
+            if (!s.is(Blocks.CHORUS_FLOWER) && !s.is(Blocks.END_ROD)) return false;
+            return resting() ? rest > 0 : ticks > 0;
+        }
+
+        @Override
+        public void start() {
+            ticks = 200;
+            rest = 0;
+            spot = Vec3.atBottomCenterOf(perch.above()).add(0, 0.02, 0);
+        }
+
+        @Override
+        public void stop() {
+            setResting(false);
+        }
+
+        @Override
+        public void tick() {
+            if (resting()) {
+                rest--;
+                setDeltaMovement(Vec3.ZERO);
+                if (spot.distanceToSqr(position()) > 0.01) setPos(spot);
+                return;
+            }
+            ticks--;
+            moveControl.setWantedPosition(spot.x, spot.y, spot.z, 1.0);
+            if (spot.distanceToSqr(position()) < 0.3) {
+                setPos(spot);
+                int lo = EndOverhaulConfig.mothPerchMin(), hi = Math.max(lo, EndOverhaulConfig.mothPerchMax());
+                rest = lo + random.nextInt(hi - lo + 1);
+                setResting(true);
+                pollinate(perch);
+            }
+        }
+    }
+
+    /** A low flutter about: a few blocks at a time, one to five blocks over the ground. */
+    private class FlutterGoal extends Goal {
+        private int ticks;
+        private Vec3 target = Vec3.ZERO;
+
+        FlutterGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return !resting() && random.nextInt(10) == 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return ticks > 0 && !resting() && target.distanceToSqr(position()) > 0.5;
+        }
+
+        @Override
+        public void start() {
+            ticks = 100;
+            double x = getX() + (random.nextDouble() * 2 - 1) * 6, z = getZ() + (random.nextDouble() * 2 - 1) * 6;
+            int ground = level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+            // Over the void it keeps near its own height.
+            double y = ground <= level().getMinBuildHeight() + 1 ? getY() + random.nextDouble() * 2 - 1 : ground + 1 + random.nextDouble() * 4;
+            target = new Vec3(x, y, z);
+        }
+
+        @Override
+        public void tick() {
+            ticks--;
+            moveControl.setWantedPosition(target.x, target.y, target.z, 1.0);
+        }
+    }
+
+    // ---- the visible side of a rest (server: triggers synced by GeckoLib) ----
+
+    /**
+     * Ticks until a pollinating rest's dust puff plays ({@code mothPuffDelay}, at least the landing clip's 17, so its
+     * wings are folded by then), and until it may be startled again ({@code mothStartleCooldown}).
+     */
+    private int puffIn, startleCooldown;
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level() instanceof ServerLevel sl) {
+            if (puffIn > 0 && --puffIn == 0 && isAlive()) {
+                triggerAnim(Anims.ACTION, "dust_puff");
+                sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.86F, 0.78F, 0.96F), 0.7F),
+                        getX(), getY() + 0.3, getZ(), 14, 0.3, 0.15, 0.3, 0.02);
+            }
+            if (startleCooldown > 0) startleCooldown--;
+            else if (resting() && puffIn == 0 && isAlive() && EndOverhaulConfig.mothStartleRange() > 0) {
+                var p = sl.getNearestPlayer(this, EndOverhaulConfig.mothStartleRange());
+                if (p != null && !p.isSpectator()) {
+                    triggerAnim(Anims.ACTION, "startle");
+                    startleCooldown = EndOverhaulConfig.mothStartleCooldown();
+                }
+            }
+        }
+    }
+
+    // ---- spawning and keeping ----
+
+    @Override
+    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
+        return true;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !isPersistenceRequired() && !hasCustomName() && !isLeashed() && distance > 96 * 96;
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setResting(false);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.CHORUS_MOTH_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.CHORUS_MOTH_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.CHORUS_MOTH_DEATH.get();
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.4F;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 300;
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private static final String MODEL = "chorus_moth";
+    private static final RawAnimation FLY = Anims.loop(MODEL, "fly"), DRIFT = Anims.loop(MODEL, "drift"), HOVER = Anims.loop(MODEL, "hover"),
+            DEATH = Anims.hold(MODEL, "death");
+    private static final RawAnimation TAKE_OFF = RawAnimation.begin().thenPlay(Anims.name(MODEL, "take_off")).thenLoop(Anims.name(MODEL, "fly"));
+    private static final RawAnimation LAND = RawAnimation.begin().thenPlay(Anims.name(MODEL, "land")).thenLoop(Anims.name(MODEL, "rest"));
+    private static final Anims.Idles RESTS = Anims.idles(MODEL, "rest", "rest_fan", "rest_groom", "rest_sniff", "rest_shiver", "rest_sip");
+    private static final RawAnimation REST = RESTS.clips().get(0);
+    /** Ticks the take_off (0.6 s) and land (0.85 s) clips are kept as the base pose after the rest starts or ends. */
+    private static final int TAKE_OFF_TICKS = 12, LAND_TICKS = 17;
+    /** The fly clip's beat matches this speed (blocks/s) at controller speed 1. */
+    private static final double FLY_BPS = 3.0;
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    // client side only: what the base controller plays
+    /** Whether it is still in the rest loop LAND runs on into (so that is kept, not swapped for REST, which would restart it). */
+    private boolean wasResting, landed;
+    private int takeOffTicks, landTicks;
+    private double airSpeed, climb;
+    private RawAnimation flight = DRIFT;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        boolean r = resting();
+        if (r != wasResting && tickCount > 1) {
+            if (r) {
+                landTicks = LAND_TICKS;
+                landed = true;
+            }
+            else takeOffTicks = TAKE_OFF_TICKS;
+        }
+        wasResting = r;
+        if (takeOffTicks > 0) takeOffTicks--;
+        if (landTicks > 0) landTicks--;
+        // speeds smoothed over a few ticks, so a jittery path does not flick between clips
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        airSpeed += (Math.sqrt(dx * dx + dy * dy + dz * dz) * 20 - airSpeed) * 0.25;
+        climb += (dy * 20 - climb) * 0.25;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(Anims.gaitController(this, "base", 5, state -> {
+            String pose = Anims.tourPose(this);
+            if (pose != null) return state.setAndContinue(Anims.loopOrHold(MODEL, pose));
+            RawAnimation a = basePose();
+            state.setControllerSpeed(a == FLY ? Anims.gaitFor(airSpeed, FLY_BPS, 0.85F, 1.5F) : 1);
+            return state.setAndContinue(a);
+        }));
+        controllers.add(Anims.actions(this, MODEL, "startle", "dust_puff", "hurt"));
+    }
+
+    /** Dead, resting (landing first), taking off, or in the air: hovering when nearly still, flapping hard when fast or
+     * climbing, else drifting (beats and glides), with some hysteresis. */
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        if (resting()) {
+            if (landTicks > 0) return LAND;
+            RawAnimation rest = RESTS.pick(this);
+            if (landed && rest == REST) return LAND; // LAND has gone on into the rest loop already
+            landed = false;
+            return rest;
+        }
+        if (takeOffTicks > 0) return TAKE_OFF;
+        if (airSpeed < (flight == HOVER ? 0.7 : 0.4)) flight = HOVER;
+        else if (airSpeed > (flight == FLY ? 3.0 : 3.6) || climb > (flight == FLY ? 0.6 : 0.9)) flight = FLY;
+        else if (flight != FLY || (airSpeed < 2.6 && climb < 0.4)) flight = DRIFT;
+        return flight;
+    }
+
+    /** Its death clip (1.8 s, after a 5-tick blend) plays out as it spirals down before it goes. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 42 && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+}

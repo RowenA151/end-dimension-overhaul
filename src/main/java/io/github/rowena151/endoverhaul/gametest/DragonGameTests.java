@@ -41,6 +41,45 @@ public final class DragonGameTests {
         h.succeed();
     }
 
+    /** Rowen, 2026-12-17: the boss bar and fight music come only once you attack it. A hit makes that player a
+     *  fighter; a save keeps it; dying or going dragon.barRange blocks away ends it. */
+    @GameTest(template = "empty5")
+    public static void onlyAttackersGetTheBossBar(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 30, 2));
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
+        var other = h.makeMockServerPlayerInLevel();
+        var fighters = d.fighters();
+        h.assertFalse(fighters.has(p.getUUID()), "a bystander is a fighter");
+        d.hurt(d.head, h.getLevel().damageSources().playerAttack(p), 1.0F);
+        h.assertTrue(fighters.has(p.getUUID()), "a hit did not make the attacker a fighter");
+        h.assertFalse(fighters.has(other.getUUID()), "a hit made someone else a fighter");
+        d.hurt(d.head, h.getLevel().damageSources().magic(), 1.0F);
+        h.assertFalse(fighters.has(other.getUUID()), "a hit by no one made a fighter");
+
+        net.minecraft.nbt.CompoundTag tag = d.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        ClusterDragon back = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        back.load(tag);
+        h.assertTrue(back.fighters().has(p.getUUID()), "a save forgot the attacker");
+
+        var players = h.getLevel().players();
+        fighters.prune(d, players, 200);
+        h.assertTrue(fighters.has(p.getUUID()), "a fighter nearby was forgotten: " + p.position() + " alive " + p.isAlive()
+                + " spectator " + p.isSpectator() + " same level " + (p.level() == d.level()) + " dragon " + d.position());
+        fighters.prune(d, players, 1);
+        h.assertFalse(fighters.has(p.getUUID()), "a fighter far away was kept");
+
+        d.hurt(d.head, h.getLevel().damageSources().playerAttack(p), 1.0F);
+        p.awardStat(net.minecraft.stats.Stats.DEATHS);
+        fighters.prune(d, players, 200);
+        h.assertFalse(fighters.has(p.getUUID()), "a fighter who died was kept");
+        d.discard();
+        back.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.getLevel().getServer().getPlayerList().remove(other);
+        h.succeed();
+    }
+
     /** Nothing is a vanilla dragon any more: a cluster dragon's slayer earns Free the End and its Monsters Hunted line. */
     @GameTest(template = "empty5")
     public static void slayingAClusterDragonFreesTheEnd(GameTestHelper h) {
@@ -286,11 +325,16 @@ public final class DragonGameTests {
         h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start()) == 0.0F, "the fog did not ease in");
         h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start() + old.duration()) == 0.0F, "the fog outlasted the storm");
         h.assertTrue(old.strength(at.getX() + 200, at.getY(), at.getZ(), mid) == 0.0F, "fog 200 blocks from the storm");
-        // the fog is the clouds': it lasts while they hang and goes when they are gone
-        int made = io.github.rowena151.endoverhaul.domain.Breath.storm(level, at, 4, 6000);
+        // the fog is the clouds': it lasts while they hang and goes when they are gone. The clouds settle on ground
+        // above the world's floor (the superflat ground is too low to count), so the test lays its own and keeps the
+        // storm on it: spread over the configured 32 blocks they landed only by luck, on a neighbouring test's blocks.
+        // (a block up: the clouds keep off ground within 5 of the bottom of the world, as over the void)
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        int made = io.github.rowena151.endoverhaul.domain.Breath.storm(level, at, 4, 6000, 2);
         h.assertTrue(made > 0, "no storm clouds settled");
         io.github.rowena151.endoverhaul.domain.BreathStormFog.checkClouds(level);
         h.assertTrue(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(old), "the fog cleared while its clouds hung");
+        // as far round as checkClouds looks
         int spread = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathStormSpread() + 3;
         level.getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, new net.minecraft.world.phys.AABB(at).inflate(spread, 64, spread),
                 c -> c.getTags().contains(io.github.rowena151.endoverhaul.domain.Breath.STORM_TAG)).forEach(net.minecraft.world.entity.Entity::discard);
@@ -323,6 +367,40 @@ public final class DragonGameTests {
         h.assertTrue(d.getHealth() < before, "dragon not hurt: " + d.getHealth() + " of " + before);
         d.discard();
         h.succeed();
+    }
+
+    /** Heal-spill XP (docs/05): a crystal mending the dragon spills a little XP round its pillar, rate-limited. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aHealingCrystalSpillsXpRoundItsPillar(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 30, 2));
+        EndCrystal c = h.spawn(EntityType.END_CRYSTAL, new BlockPos(2, 4, 2));
+        c.setShowBottom(false);
+        var level = h.getLevel();
+        net.minecraft.world.phys.AABB round = c.getBoundingBox().inflate(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.healSpillRadius() + 2, 48, 
+                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.healSpillRadius() + 2);
+        level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round).forEach(net.minecraft.world.entity.Entity::discard);
+        h.assertTrue(d.spillHealXp(level, c), "a heal spilled no XP");
+        h.assertFalse(d.spillHealXp(level, c), "a second heal at once spilled XP: not rate-limited");
+        net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+        d.addAdditionalSaveData(saved);
+        h.assertTrue(saved.getLong("LastHealSpill") == level.getGameTime(), "the heal spill's rate limit is not saved with the dragon");
+        var orbs = level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round);
+        h.assertTrue(!orbs.isEmpty(), "no XP orb round the pillar");
+        int total = orbs.stream().mapToInt(net.minecraft.world.entity.ExperienceOrb::getValue).sum();
+        h.assertTrue(total == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.healSpillXp(), "spilled " + total + " XP, not healSpillXp");
+        orbs.forEach(net.minecraft.world.entity.Entity::discard);
+        // through vanilla's own heal: once the interval has passed, the crystal's next mend spills again
+        d.setHealth(d.getMaxHealth() - 20);
+        float before = d.getHealth();
+        d.nearestCrystal = c;
+        h.succeedWhen(() -> {
+            d.nearestCrystal = c;
+            h.assertTrue(d.getHealth() > before, "the crystal has not healed the dragon yet");
+            h.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round).isEmpty(), "the crystal's heal spilled no XP");
+            level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, round).forEach(net.minecraft.world.entity.Entity::discard);
+            c.discard();
+            d.discard();
+        });
     }
 
     @GameTest(template = "empty5")

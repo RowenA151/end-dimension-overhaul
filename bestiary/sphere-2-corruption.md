@@ -39,7 +39,7 @@ _Creature · Passive · **Core**_ — The End's fish. The large one is how a gro
 **Behaviours**
 - Drift on void currents; natural lanes between islands.
 - Large variant carries a player (and anything leashed) through void tears without triggering Overworld transport.
-- Small variant is edible by frogs (Void Froglight).
+- Small (and baby) Drifters no one keeps are frog food: a frog's tongue swallows one whole and it leaves a Void Froglight in the frog's colour (built 2026-12-19, `FrogCanEatMixin`, `smallLife.frogsEatSmallDrifters`). Named, leashed, bucketed or ridden ones are safe.
 
 | Input | Response |
 | --- | --- |
@@ -48,7 +48,7 @@ _Creature · Passive · **Core**_ — The End's fish. The large one is how a gro
 | Chorus Fruit on a Stick | Steers a ridden large Drifter (strider logic) |
 | Player mounts a large one | Void-tear transit with no Overworld transport |
 
-**Drops.** None. Frog eats a small Drifter: Void Froglight. (The Void Shard was cut on 2026-12-14.)
+**Drops.** Drifter Fillets. Frog eats a small Drifter: Void Froglight. (The Void Shard was cut on 2026-12-14.)
 
 **Design notes**
 - Build before any other creature; it is rung 1 of the accessibility ladder.
@@ -68,18 +68,17 @@ _Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from
 - Wanders alone; no eye-contact aggression.
 - Standard Enderman combat if provoked.
 - Brought alive to a Void Well: the First gather, it steps into the well, the well supercharges.
-- Designed 2026-12-15, not yet built: a full First then steps out of the well and joins the village, up to eight First in one village. See [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
+- Built 2026-12-18: a moment later a full First steps out of the well with the First's arrival and joins the village (its next role, never Elder), up to eight First in one village (`peeled.villageCap`); at eight the well still supercharges but no one steps out. See [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
 
 | Input | Response |
 | --- | --- |
-| Led (leashed) to a First village Void Well | Well supercharge or a unique drop |
+| Led (leashed) to a First village Void Well | Well supercharge, and a full First steps out to join the village (below its ceiling of eight) |
 | Provocation | Standard Enderman combat |
 
-**Drops.** Higher XP than a standard Enderman; Echo Shard (small chance); Sculk Sensor.
+**Drops.** Higher XP than a standard Enderman (`peeledDrops.xp`, 10; an Enderman gives 5); Echo Shard (small chance); Sculk Sensor.
 
 **Design notes**
-- Needs leash-through-portal behaviour to be practical.
-- Deferred; villages first.
+- Built. A leashed Peeled crosses a Rift Gate with its holder (leashed mobs within `rift.leashRadius` travel along, an Ender Pearl each), so one found in the deep Wastes can be walked home. How a player learns of it (gameplay audit ticket E, 2026-12-19): a Jade line (it can be leashed; take it to a living village's well) and the advancement Returned.
 
 ## Aberrant Enderman
 _Vanilla variant (Enderman) · Hostile · **Core**_ — What a First becomes when a domain closes over it.
@@ -97,8 +96,9 @@ _Vanilla variant (Enderman) · Hostile · **Core**_ — What a First becomes whe
 | Input | Response |
 | --- | --- |
 | Approached by the First | They gather in silence, then attack it |
+| Killed by a player within `firstTable.aberrantCreditRadius` (32) of any of the First | Each of their wells is kinder for a day (`aberrantGenerosity`, 0.4); they bow toward it, the Mourner longest (built 2026-12-19, `first.WellListening`) |
 
-**Drops.** Standard Enderman drops.
+**Drops.** Standard Enderman drops; laid to rest where the First saw it, an Echo Shard at `firstTable.aberrantShardChance` (0.5), what a First leaves when it fades.
 
 **Design notes**
 - Committed because it is the consequence of resummoning; cheap to build once the First exist.
@@ -125,6 +125,35 @@ _Vanilla, behaviour changed · Hostile · **Core**_ — Dimensional scavengers, 
 
 **Design notes**
 - Core: it closes the pearl economy and needs no new assets.
+
+## The Custodian
+_Creature (a First set rigid) · Hostile, not a boss · **Built** (2026-12-19)_ — A First the city finished corrupting, still keeping the top vault of its Domain End City.
+
+**Look.** The First's long frame gone rigid: purpur plates grown over it like coral on a wreck, pale mortar sealing the joints, one forearm thickened into a purpur slab, the head tipped to one side and fixed. Violet light shows between the plates when they open.
+
+**Habitat.** One in the tallest tower of each living Domain End City, placed with the top vault and saved with the city. Decaying cities have none. Never made, only found.
+
+**Field notes.** Walks its upper floors on a slow round, tends fallen purpur, stops at the windows. Ignores players in the streets and lower floors; turns on one who comes onto its floors or opens anything in its tower, and never leaves the tower. Shulkers do not hurt it; Endermen keep off its floor.
+
+**Behaviours**
+- Watched (a crosshair on it within 32 blocks): slow, plates shut, takes 30% damage.
+- Unwatched: its plates glow, it blinks beside you limbs first, stands open for 1.5 s taking full damage, then swings.
+- Pinned, or in a Pinstone field: never blinks, never opens.
+- Heals while whoever is hurting it is off its floors or out of its reach.
+- When its domain dies its plates fall over the city's ten days of decay, and it walks out as a Peeled.
+
+| Input | Response |
+| --- | --- |
+| Watched | Slow walk, armoured |
+| Looked away from | Blinks to you and stands open |
+| Killed | The top vault opens once for each player; it stays dead |
+| Lured away | Nothing: the vault reads its death, not its absence |
+| Domain dies | Comes loose and becomes a Peeled |
+
+**Drops.** XP only.
+
+**Design notes**
+- Full design and as-built notes: [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md). Every number is in the `custodian` config section.
 
 ## End Brewer
 _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-15)_ — A living brewing stand grown in the End Cities' brewing rooms from spilled potions and void tears.

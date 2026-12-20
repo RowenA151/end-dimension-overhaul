@@ -12,6 +12,8 @@ public class AberrantRenderer extends EndermanRenderer {
 
     public AberrantRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
+        // Its own body language (T13a); the layers ask for the model each frame, so they draw over this one.
+        this.model = new AberrantModel(ctx.bakeLayer(net.minecraft.client.model.geom.ModelLayers.ENDERMAN));
     }
 
     @Override

@@ -34,7 +34,7 @@ final class JadeLines {
     }
 
     enum Blocks implements IBlockComponentProvider {
-        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault");
+        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault"), VAULT_OPENS("vault_opens");
 
         private final ResourceLocation uid;
 
@@ -56,12 +56,44 @@ final class JadeLines {
                 case VAULT -> {
                     if (s.hasProperty(GuardedVaultBlock.SEALED)) grey(t, s.getValue(GuardedVaultBlock.SEALED) ? "vault.sealed" : "vault.open");
                 }
+                // What opens it: one line per kind of vault, so the five never read alike.
+                case VAULT_OPENS -> grey(t, "vault_opens." + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath());
             }
         }
 
         @Override
         public ResourceLocation getUid() {
             return uid;
+        }
+    }
+
+    /**
+     * Where one of a satellite's extra Rift Gates leads (gates-say-what-they-are, 2026-12-19): the Keeper's waystone says
+     * it reaches a Threshold Keeper's hall, the others a shrine or crypt further out; a far half says it leads back. The
+     * server works it out from the half's ref (the plan is pure, cached); clients don't have the lattice.
+     */
+    enum RiftInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.block.RiftGateBlockEntity be) || be.extra() == null || be.pair() == null) return;
+            if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            // From the pair, so a pair whose other half a player has moved says nothing it no longer is.
+            String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(),
+                    new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()));
+            if (leads != null) data.putString("Leads", leads);
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("rift_gate_leads");
         }
     }
 
@@ -106,6 +138,13 @@ final class JadeLines {
             if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity hive)) return;
             data.putInt("Crawlers", hive.occupants());
             data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerHiveCapacity());
+            // A crafted hive: whether it tends a plant, and how far the weave under way has got (T11).
+            if (!hive.natural() && a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
+                net.minecraft.core.BlockPos target = hive.weaveTarget(sl);
+                data.putBoolean("Tends", hive.tendedRoot(sl) != null);
+                if (target != null && hive.weaveProgress(target) > 0)
+                    data.putInt("Weave", hive.weaveProgress(target) * 100 / Math.max(1, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerWeaveTicks()));
+            }
         }
 
         @Override
@@ -115,6 +154,8 @@ final class JadeLines {
             BlockState s = a.getBlockState();
             if (s.hasProperty(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL) && s.getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL))
                 grey(t, "hive.full");
+            if (d.contains("Weave")) grey(t, "hive.weave", d.getInt("Weave"));
+            else if (d.contains("Tends") && !d.getBoolean("Tends")) grey(t, "hive.no_plant");
         }
 
         @Override
@@ -149,6 +190,34 @@ final class JadeLines {
         }
     }
 
+    /** A Dragon Heart in a slain domain: how much life a Dragon Egg on it has seeded back (docs/04). */
+    enum HeartInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) || sl.dimension() != net.minecraft.world.level.Level.END) return;
+            var pos = a.getPosition();
+            var d = io.github.rowena151.endoverhaul.domain.Domains.at(sl, pos.getX() + 0.5, pos.getZ() + 0.5);
+            if (d == null || io.github.rowena151.endoverhaul.domain.Domains.living(sl, d)) return;
+            data.putInt("Seed", (int) Math.floor(100 * io.github.rowena151.endoverhaul.domain.DomainSeeding.progress(sl, pos.getX() + 0.5, pos.getZ() + 0.5)));
+            data.putBoolean("Seeding", io.github.rowena151.endoverhaul.domain.DomainSeeding.seeding(sl, pos) != null);
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Seed")) return;
+            if (d.getBoolean("Seeding")) grey(t, "dragon_heart.seeding", d.getInt("Seed"));
+            else if (d.getInt("Seed") > 0) grey(t, "dragon_heart.seeded", d.getInt("Seed"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("dragon_heart");
+        }
+    }
+
     enum FrogInfo implements IEntityComponentProvider {
         INSTANCE;
 
@@ -168,12 +237,149 @@ final class JadeLines {
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
-            if (a.getEntity() instanceof VoidDrifter d) grey(t, VoidDrifter.carries(d) ? "drifter.rideable" : "drifter.small");
+            if (!(a.getEntity() instanceof VoidDrifter d)) return;
+            grey(t, VoidDrifter.carries(d) ? "drifter.rideable" : "drifter.small");
+            if (d.isChorusSaddled()) grey(t, "saddled");
         }
 
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("void_drifter");
+        }
+    }
+
+    /** A Puffwisp (T20): what it does, and that its lead holder falls softly. */
+    enum PuffwispInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.puffwisp.Puffwisp w)) return;
+            grey(t, w.isLeashed() ? "puffwisp.tethered" : "puffwisp.wild");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("puffwisp");
+        }
+    }
+
+    /** The Onlooker (docs/19): how its shared ledger is used, and the stray XP this one eye holds (from the server). */
+    enum OnlookerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker o) data.putInt("Stray", o.stray());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker)) return;
+            grey(t, "onlooker.rule");
+            CompoundTag d = a.getServerData();
+            if (d.getInt("Stray") > 0) grey(t, "onlooker.stray", d.getInt("Stray"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("onlooker");
+        }
+    }
+
+    /** The prey (2026-12-17): what each one is doing that matters (rolled up, resting on a flower, dug in). */
+    enum PreyInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            switch (a.getEntity()) {
+                case io.github.rowena151.endoverhaul.prey.Scutter s -> grey(t, s.curled() ? "scutter.curled" : "scutter.wild");
+                case io.github.rowena151.endoverhaul.prey.ChorusMoth m -> grey(t, m.resting() ? "chorus_moth.resting" : "chorus_moth.wild");
+                case io.github.rowena151.endoverhaul.prey.Shardmole m -> grey(t, m.burrowed() ? "shardmole.burrowed" : "shardmole.wild");
+                default -> {
+                }
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("prey");
+        }
+    }
+
+    /** The Keeper's companions (2026-12-17): a Shellward shut, open or standing guard; what a Chainbound Crawler is. */
+    enum KeeperCompanionInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            switch (a.getEntity()) {
+                case io.github.rowena151.endoverhaul.entity.Shellward w ->
+                        grey(t, !w.isAwake() ? "shellward.dormant" : w.isOpen() ? "shellward.open" : "shellward.shut");
+                case io.github.rowena151.endoverhaul.crawler.ChainboundCrawler c -> grey(t, "chainbound_crawler");
+                case io.github.rowena151.endoverhaul.entity.ThresholdKeeper k -> {
+                    if (k.syncedFighters() > 0) grey(t, "threshold_keeper.fighters", k.syncedFighters());
+                }
+                default -> {
+                }
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("keeper_companions");
+        }
+    }
+
+    enum VaulterInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.Vaulter v)) return;
+            grey(t, v.isTame() ? "vaulter.tame" : "vaulter.wild");
+            if (v.isTame() && v.isInSittingPose()) grey(t, "vaulter.sitting");
+            if (v.isChorusSaddled()) grey(t, "saddled");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("vaulter");
+        }
+    }
+
+    /** The Elder Wyrm (docs/19): wild or tamed, coiled to rest, or grounded where there is no breath to fly in (all synced). */
+    enum ElderWyrmInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.elder.ElderWyrm w)) return;
+            grey(t, w.isTame() ? "elder_wyrm.tame" : "elder_wyrm.wild");
+            if (w.isTame() && w.isOrderedToSit()) grey(t, "elder_wyrm.resting");
+            else if (!w.airworthy()) grey(t, "elder_wyrm.grounded");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("elder_wyrm");
+        }
+    }
+
+    /** A Brewer's Cage (T17): whether it holds a Brewer (the crosshair stops at the bars, so Jade can't see the Brewer). */
+    enum CageInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (a.getBlockState().getValue(io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.BROKEN)) grey(t, "brewer_cage.broken");
+            else grey(t, io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.inside(a.getLevel(), a.getPosition()) != null ? "brewer_cage.holds" : "brewer_cage.empty");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("brewer_cage");
         }
     }
 
@@ -202,6 +408,253 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("lith");
+        }
+    }
+
+    /** A Lift Pad: what powers it (the domain, or how much stored XP) and how tall its column is. */
+    enum LiftInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.lift.LiftPadBlockEntity pad)) return;
+            data.putBoolean("Domain", pad.domainPowered());
+            data.putInt("Xp", pad.storedXp());
+            data.putInt("Column", pad.height());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Xp")) return;
+            if (d.getBoolean("Domain")) grey(t, "lift.domain");
+            else if (d.getInt("Xp") > 0) grey(t, "lift.xp", d.getInt("Xp"));
+            else grey(t, "lift.off");
+            grey(t, "lift.column", d.getInt("Column"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("lift_pad");
+        }
+    }
+
+    /**
+     * A Wyrm (T10): calm, resting curled in a hollow, warning, or angry (its state is synced); and whether it is tended,
+     * hatched from an egg a player set down (the server's to tell; ticket E).
+     */
+    enum WyrmInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.Wyrm w && w.isTended()) data.putBoolean("Tended", true);
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.Wyrm w)) return;
+            if (a.getServerData().getBoolean("Tended")) grey(t, "wyrm.tended");
+            grey(t, switch (w.state()) {
+                case io.github.rowena151.endoverhaul.entity.Wyrm.STATE_CURLED -> "wyrm.curled";
+                case io.github.rowena151.endoverhaul.entity.Wyrm.STATE_WARNING -> "wyrm.warning";
+                case io.github.rowena151.endoverhaul.entity.Wyrm.STATE_ANGRY -> "wyrm.angry";
+                default -> "wyrm.calm";
+            });
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wyrm");
+        }
+    }
+
+    /** A Void Altar (docs/10, T18): one overcharge left, or spent (it still binds Void enchantments). */
+    enum AltarInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            if (s.hasProperty(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT))
+                grey(t, s.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT) ? "void_altar.spent" : "void_altar.ready");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("void_altar");
+        }
+    }
+
+    /** Steeped End Stone (Hoard Crystal, T-hoard): how much XP it holds of what it needs to set. */
+    enum SteepedInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlockEntity be) data.putInt("Points", be.points());
+            data.putInt("Need", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalSteepXp());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Points")) return;
+            grey(t, "steeped.xp", d.getInt("Points"), d.getInt("Need"));
+            grey(t, "steeped.pour");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("steeped_end_stone");
+        }
+    }
+
+    /** A Hoard Crystal: what mining it gives (the server's config) and how many battery charges it has left. */
+    enum HoardInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            data.putInt("Min", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMin());
+            data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMax());
+            data.putInt("Charges", io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.chargesLeft(a.getBlockState()));
+            data.putInt("Of", io.github.rowena151.endoverhaul.config.ShelfHomeConfig.batteryCharges());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (!d.contains("Max")) return;
+            grey(t, "hoard.xp", d.getInt("Min"), d.getInt("Max"));
+            if (d.contains("Charges")) grey(t, "hoard.charges", d.getInt("Charges"), d.getInt("Of"));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("hoard_crystal");
+        }
+    }
+
+    /**
+     * A Hollow (gameplay audit ticket E): how far gone it is, and what would save it (a freed mote steadies it; led to
+     * a well it is a First again). Fade and steadiness are synced.
+     */
+    enum HollowInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.hollow.Hollow h)) return;
+            if (h.steady()) grey(t, "hollow.steady");
+            else {
+                grey(t, "hollow.fading", Math.round(100 * (1 - h.fade())));
+                grey(t, "hollow.mote");
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("hollow");
+        }
+    }
+
+    /** A Peeled (ticket E): it can be led, and where to. Leashing is synced. */
+    enum PeeledInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.peeled.Peeled p)) return;
+            grey(t, p.isLeashed() ? "peeled.led" : "peeled.lead");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("peeled");
+        }
+    }
+
+    /** A Wyrm Shadow (audit 2 ticket E): where it comes from and what keeps it off. */
+    enum WyrmShadowInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.WyrmShadow) grey(t, "wyrm_shadow.cast");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wyrm_shadow");
+        }
+    }
+
+    /** An Aberrant Enderman (audit 2 ticket E): its tell while it marks a blink, and the opening a dodged one leaves (mood is synced). */
+    enum AberrantInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab)) return;
+            grey(t, switch (ab.mood()) {
+                case io.github.rowena151.endoverhaul.aberrant.Aberrant.MARKING -> "aberrant.marking";
+                case io.github.rowena151.endoverhaul.aberrant.Aberrant.DAZED -> "aberrant.dazed";
+                case io.github.rowena151.endoverhaul.aberrant.Aberrant.WAILING -> "aberrant.wailing";
+                default -> "aberrant.hunts";
+            });
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("aberrant");
+        }
+    }
+
+    /** A Wyrm Egg (ticket E): its cracks, and whether it is warm enough to go on (the server's to tell). */
+    enum WyrmEggInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)
+                data.putBoolean("Warm", io.github.rowena151.endoverhaul.entity.WyrmEggBlock.warm(sl, a.getPosition()));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            if (s.hasProperty(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.HATCH))
+                grey(t, "wyrm_egg.cracks", s.getValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.HATCH), io.github.rowena151.endoverhaul.entity.WyrmEggBlock.MAX_HATCH + 1);
+            if (s.getOptionalValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.TENDED).orElse(false)) grey(t, "wyrm_egg.tended");
+            CompoundTag d = a.getServerData();
+            if (d.contains("Warm")) grey(t, d.getBoolean("Warm") ? "wyrm_egg.warm" : "wyrm_egg.cold");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wyrm_egg");
+        }
+    }
+
+    /** A young dragon (ticket E): fed lately and calm, or skittish (fed by a player creeping up with its food). */
+    enum YoungDragonInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.young.YoungDragon d) data.putBoolean("Calm", d.isCalm());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (d.contains("Calm")) grey(t, d.getBoolean("Calm") ? "young_dragon.calm" : "young_dragon.skittish");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("young_dragon");
         }
     }
 }

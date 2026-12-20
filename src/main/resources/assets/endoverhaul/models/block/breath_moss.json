@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:block/carpet",
+  "parent": "minecraft:block/cube_all",
   "textures": {
-    "wool": "endoverhaul:block/breath_moss"
+    "all": "endoverhaul:block/breath_moss"
   }
 }

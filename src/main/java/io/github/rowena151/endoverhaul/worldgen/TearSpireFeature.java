@@ -52,7 +52,7 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
         Config c = ctx.config();
         int top = sea + 1 + c.riseMin() + r.nextInt(Math.max(1, c.riseMax() - c.riseMin() + 1)); // tip rises riseMin..riseMax above the tears
         int height = top - o.getY();
-        if (height < 12) return false;
+        if (height < 6) return false;
         double base = c.baseMin() + r.nextDouble() * Math.max(0, c.baseMax() - c.baseMin()); // squat cones, unlike the thin Void Tendrils
         double leanX = (r.nextDouble() - 0.5) * c.lean(), leanZ = (r.nextDouble() - 0.5) * c.lean();
         // Keep clear of islands and anything built over the sea: every column around the footprint must be open sea.

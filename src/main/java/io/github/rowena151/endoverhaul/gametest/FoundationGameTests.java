@@ -63,11 +63,18 @@ public final class FoundationGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void theCreativeTabHoldsEveryEndItemAndEveryInfoPageNamesOne(GameTestHelper h) {
-        var tab = io.github.rowena151.endoverhaul.registry.ModCreativeTab.TAB.get();
-        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
-                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, h.getLevel().registryAccess()));
-        var items = tab.getDisplayItems();
+    public static void theCreativeTabHoldsEveryEndItemOnce(GameTestHelper h) {
+        var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, h.getLevel().registryAccess());
+        var items = io.github.rowena151.endoverhaul.registry.ModCreativeTab.allDisplayItems(params);
+        // Each item sits in the tab TabSort gives it.
+        for (var e : io.github.rowena151.endoverhaul.registry.ModCreativeTab.TABS_BY_KIND.entrySet()) {
+            e.getValue().get().buildContents(params);
+            for (var s : e.getValue().get().getDisplayItems()) {
+                if (!s.getComponentsPatch().isEmpty() || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals(EndOverhaul.MODID)) continue;
+                h.assertTrue(io.github.rowena151.endoverhaul.registry.ModCreativeTab.tabOf(s.getItem()) == e.getKey(), s.getItem() + " is in the " + e.getKey() + " tab");
+            }
+        }
         h.assertTrue(items.stream().anyMatch(s -> s.is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_HEART.get())), "no Dragon Heart in the tab");
         h.assertTrue(items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.POTION)
                 && s.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS).potion().map(p -> p.unwrapKey().get().location().getNamespace().equals(EndOverhaul.MODID)).orElse(false)),
@@ -75,9 +82,64 @@ public final class FoundationGameTests {
         h.assertTrue(items.stream().anyMatch(s -> s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get())), "no Void Enchantment in the tab");
         for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
-            if (key.getNamespace().equals(EndOverhaul.MODID) && !io.github.rowena151.endoverhaul.registry.ModCreativeTab.HIDDEN.contains(key.getPath()))
+            if (key.getNamespace().equals(EndOverhaul.MODID))
                 h.assertTrue(items.stream().anyMatch(s -> s.is(item)), key + " is missing from the creative tab");
         }
+        // Never counted twice: no two entries are the same item with the same components.
+        var seen = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+        for (var s : items) {
+            h.assertTrue(seen.stream().noneMatch(o -> net.minecraft.world.item.ItemStack.isSameItemSameComponents(o, s)), "listed twice in the creative tab: " + s);
+            seen.add(s);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void noVanillaTabHoldsAnEndItem(GameTestHelper h) {
+        var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, h.getLevel().registryAccess());
+        for (var tab : net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB) {
+            if (io.github.rowena151.endoverhaul.registry.ModCreativeTab.ours(tab) || tab.getType() != net.minecraft.world.item.CreativeModeTab.Type.CATEGORY) continue;
+            tab.buildContents(params);
+            for (var s : tab.getDisplayItems()) {
+                var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem());
+                h.assertTrue(!key.getNamespace().equals(EndOverhaul.MODID),
+                        key + " is in " + net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab) + ", not only the mod's tab");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void everyEndEffectHasItsOwnIcon(GameTestHelper h) {
+        var seen = new java.util.HashMap<String, String>();
+        for (var key : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.keySet()) {
+            if (!key.getNamespace().equals(EndOverhaul.MODID)) continue;
+            String path = "/assets/endoverhaul/textures/mob_effect/" + key.getPath() + ".png";
+            try (var in = EndOverhaul.class.getResourceAsStream(path)) {
+                h.assertTrue(in != null, "no icon for " + key + " at " + path);
+                var img = javax.imageio.ImageIO.read(in);
+                h.assertTrue(img.getWidth() == 18 && img.getHeight() == 18, key + "'s icon is " + img.getWidth() + "x" + img.getHeight() + ", not 18x18");
+                int opaque = 0;
+                var pixels = new StringBuilder();
+                for (int y = 0; y < 18; y++)
+                    for (int x = 0; x < 18; x++) {
+                        int argb = img.getRGB(x, y);
+                        if ((argb >>> 24) > 0) opaque++;
+                        pixels.append(Integer.toHexString(argb)).append(',');
+                    }
+                h.assertTrue(opaque > 40, key + "'s icon is (nearly) blank");
+                String twin = seen.put(pixels.toString(), key.toString());
+                h.assertTrue(twin == null, key + " has the same icon as " + twin);
+            } catch (java.io.IOException e) {
+                h.fail("could not read " + path + ": " + e);
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void everyInfoPageNamesAnItem(GameTestHelper h) {
         for (String id : io.github.rowena151.endoverhaul.compat.EndInfo.ids())
             h.assertTrue(id.equals("guarded_vault") || net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(EndOverhaul.id(id)), "an info page names no item: " + id);
         h.succeed();

@@ -27,12 +27,20 @@ public final class ModDomain {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredBlock<ChainPostBlock> CHAIN_POST = BLOCKS.register("chain_post",
             () -> new ChainPostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops()
-                    .strength(6.0F, 6.0F).sound(SoundType.CHAIN).lightLevel(s -> 3).noOcclusion().pushReaction(PushReaction.BLOCK)));
+                    .strength(6.0F, 6.0F).sound(SoundType.CHAIN).lightLevel(s -> 4).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.DragonHeartBlock> DRAGON_HEART = BLOCKS.register("dragon_heart",
             () -> new io.github.rowena151.endoverhaul.block.DragonHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
                     .strength(5.0F, 1200.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 10).noOcclusion().forceSolidOn()
                     .pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    /** Client-drawn chains and heart crystal (see client.ChainPostRenderer); stores nothing. */
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.block.ChainPostBlockEntity>> CHAIN_POST_BE =
+            BLOCK_ENTITIES.register("chain_post", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(io.github.rowena151.endoverhaul.block.ChainPostBlockEntity::new, CHAIN_POST.get()).build(null));
 
     public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
     public static final ResourceKey<PoiType> CHAIN_POST_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE,
@@ -46,6 +54,7 @@ public final class ModDomain {
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
         POI_TYPES.register(bus);
         FEATURES.register(bus);
         Grounding.register();
@@ -55,7 +64,10 @@ public final class ModDomain {
         io.github.rowena151.endoverhaul.domain.DomainSync.register(bus);
         io.github.rowena151.endoverhaul.domain.BreathStormFog.register(bus);
         io.github.rowena151.endoverhaul.sky.SkySync.register(bus);
+        io.github.rowena151.endoverhaul.domain.HeartSync.register(bus);
         io.github.rowena151.endoverhaul.domain.Destabilisation.register();
+        io.github.rowena151.endoverhaul.domain.DomainSeeding.register();
         io.github.rowena151.endoverhaul.domain.EndermanCalm.register();
+        io.github.rowena151.endoverhaul.compat.EndermanOverhaulCompat.register();
     }
 }

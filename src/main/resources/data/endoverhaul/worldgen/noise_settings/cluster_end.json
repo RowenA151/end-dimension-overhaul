@@ -34,45 +34,48 @@
         "argument1": {
           "type": "minecraft:min",
           "argument1": {
-            "type": "minecraft:squeeze",
-            "argument": {
-              "type": "minecraft:mul",
-              "argument1": 0.64,
-              "argument2": {
-                "type": "minecraft:interpolated",
-                "argument": {
-                  "type": "minecraft:blend_density",
+            "type": "minecraft:max",
+            "argument1": {
+              "type": "minecraft:squeeze",
+              "argument": {
+                "type": "minecraft:mul",
+                "argument1": 0.64,
+                "argument2": {
+                  "type": "minecraft:interpolated",
                   "argument": {
-                    "type": "minecraft:add",
-                    "argument1": -0.234375,
-                    "argument2": {
-                      "type": "minecraft:mul",
-                      "argument1": {
-                        "type": "minecraft:y_clamped_gradient",
-                        "from_value": 0.0,
-                        "from_y": 4,
-                        "to_value": 1.0,
-                        "to_y": 32
-                      },
+                    "type": "minecraft:blend_density",
+                    "argument": {
+                      "type": "minecraft:add",
+                      "argument1": -0.234375,
                       "argument2": {
-                        "type": "minecraft:add",
-                        "argument1": 0.234375,
+                        "type": "minecraft:mul",
+                        "argument1": {
+                          "type": "minecraft:y_clamped_gradient",
+                          "from_value": 0.0,
+                          "from_y": 4,
+                          "to_value": 1.0,
+                          "to_y": 32
+                        },
                         "argument2": {
                           "type": "minecraft:add",
-                          "argument1": -23.4375,
+                          "argument1": 0.234375,
                           "argument2": {
-                            "type": "minecraft:mul",
-                            "argument1": {
-                              "type": "minecraft:y_clamped_gradient",
-                              "from_value": 1.0,
-                              "from_y": 56,
-                              "to_value": 0.0,
-                              "to_y": 312
-                            },
+                            "type": "minecraft:add",
+                            "argument1": -23.4375,
                             "argument2": {
-                              "type": "minecraft:add",
-                              "argument1": 23.4375,
-                              "argument2": "endoverhaul:end/sloped_cheese"
+                              "type": "minecraft:mul",
+                              "argument1": {
+                                "type": "minecraft:y_clamped_gradient",
+                                "from_value": 1.0,
+                                "from_y": 56,
+                                "to_value": 0.0,
+                                "to_y": 312
+                              },
+                              "argument2": {
+                                "type": "minecraft:add",
+                                "argument1": 23.4375,
+                                "argument2": "endoverhaul:end/sloped_cheese"
+                              }
                             }
                           }
                         }
@@ -81,6 +84,9 @@
                   }
                 }
               }
+            },
+            "argument2": {
+              "type": "endoverhaul:tall_terrain"
             }
           },
           "argument2": {
@@ -123,7 +129,7 @@
           "argument1": {
             "type": "minecraft:y_clamped_gradient",
             "from_y": -48,
-            "to_y": -24,
+            "to_y": -42,
             "from_value": 1.2,
             "to_value": -1.2
           },
@@ -203,7 +209,7 @@
     "vein_toggle": 0.0
   },
   "ore_veins_enabled": false,
-  "sea_level": 0,
+  "sea_level": -40,
   "spawn_target": [],
   "surface_rule": {
     "type": "minecraft:sequence",
@@ -215,7 +221,7 @@
           "invert": {
             "type": "minecraft:y_above",
             "anchor": {
-              "absolute": -8
+              "absolute": -38
             },
             "surface_depth_multiplier": 0,
             "add_stone_depth": false

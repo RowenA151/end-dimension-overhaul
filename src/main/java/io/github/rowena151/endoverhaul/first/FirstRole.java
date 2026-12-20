@@ -15,7 +15,7 @@ public enum FirstRole {
     MENDER("mender"),
     /** Carries stray XP orbs to the well: the well's Bottle o' Enchanting cooldown is halved. */
     GATHERER("gatherer"),
-    /** Walks to the tears and gates; given a Bottled Void Mote it walks you to the nearest Lattice Gate. */
+    /** Walks to the edge of the well's ground; given a Bottled Void Mote it walks you to the nearest other well. */
     WAYFINDER("wayfinder"),
     /** Leads the hunt when an Aberrant appears; the others follow. */
     MOURNER("mourner"),

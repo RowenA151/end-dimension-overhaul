@@ -4,8 +4,13 @@
   "package": "io.github.rowena151.endoverhaul.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ChunkAccessPendingAccessor",
+    "ChunkMapHoldersInvoker",
     "ItemStackOverchargeMixin",
-    "StructureTemplatePoolAccessor",
+    "LivingEntityJumpingAccessor",
+    "SlimeMoveControlAccessor",
+    "MobTetherMixin",
+    "XpAltarClearingMixin",
     "EndPortalBlockMixin",
     "PrimaryLevelDataMixin",
     "MapItemSavedDataInvoker",
@@ -13,9 +18,12 @@
     "StrongholdPortalRoomMixin",
     "VaultServerDataInvoker",
     "EnderDragonAccessor",
+    "DragonPartScaleMixin",
+    "DragonPartSizeMixin",
     "SittingScanningAccessor",
     "DragonPhaseOriginMixin",
     "DragonPerchHeightMixin",
+    "DragonBreathAgeMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
     "EndCrystalMixin",
@@ -25,6 +33,8 @@
     "EntityTypeFieldAccessor",
     "ShulkerBulletAccessor",
     "TemplateStructurePieceAccessor",
+    "StructureTemplatePalettesAccessor",
+    "StructurePiecesBuilderAccessor",
     "ServerLevelEntitiesAccessor",
     "LivingEntityWingsMixin",
     "PlayerWingsMixin",
@@ -42,9 +52,17 @@
     "ChorusPlantSupportMixin",
     "ChorusFlowerSupportMixin",
     "FrogCanEatMixin",
+    "TearFrogMiteSensorMixin",
+    "TearFrogMiteTongueMixin",
     "DragonStrafeTelegraphMixin",
     "DragonHoverAccessor",
-    "DriftProjectileGravityMixin"
+    "DriftProjectileGravityMixin",
+    "ServerGamePacketListenerAccessor",
+    "LithMoveCheckMixin",
+    "SculkCatalystWellMixin",
+    "EndFurnaceCookTimeMixin",
+    "ElytraRepairMixin",
+    "GameTestBatchCleanupMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -52,6 +70,12 @@
   "client": [
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
-    "SpyglassImprovementsHotkeyMixin"
+    "SpyglassImprovementsHotkeyMixin",
+    "SpyglassImprovementsCuriosMixin",
+    "ItemRendererOverchargeMixin",
+    "HumanoidArmorOverchargeMixin",
+    "BiomeLoopHushMixin",
+    "GroveParticleLifeMixin",
+    "CryingObsidianLifeMixin"
   ]
 }

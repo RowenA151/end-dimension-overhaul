@@ -1,0 +1,81 @@
+{
+  "replace": false,
+  "additions": [
+    {
+      "entries": ["endoverhaul:the_first"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin", "endoverhaul:chorus_grove"]
+    },
+    {
+      "entries": ["endoverhaul:void_mote"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove", "endoverhaul:first_margin", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
+    },
+    {
+      "entries": ["endoverhaul:hollow", "endoverhaul:peeled"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:obsidian_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:end_brewer"],
+      "values": ["endoverhaul:chorus_grove", "endoverhaul:end_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:young_dragon"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove"]
+    },
+    {
+      "entries": ["endoverhaul:ingestor", "endoverhaul:vaulter", "endoverhaul:cluster_dragon"],
+      "values": ["endoverhaul:chorus_grove"]
+    },
+    {
+      "entries": ["endoverhaul:chorus_crawler"],
+      "values": ["endoverhaul:chorus_grove", "endoverhaul:end_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:void_drifter", "endoverhaul:lith"],
+      "values": ["endoverhaul:void_kelp_forest", "endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:first_margin", "endoverhaul:chorus_grove", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
+    },
+    {
+      "entries": ["endoverhaul:onlooker"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf", "endoverhaul:ribbons", "endoverhaul:crystal_shelf"]
+    },
+    {
+      "entries": ["endoverhaul:puffwisp"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:chorus_grove", "endoverhaul:ribbons", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
+    },
+    {
+      "entries": ["endoverhaul:breath_grazer", "endoverhaul:wyrm", "endoverhaul:wyrm_shadow", "endoverhaul:elder_wyrm"],
+      "values": ["endoverhaul:chorus_grove", "endoverhaul:first_margin"]
+    },
+    {
+      "entries": ["endoverhaul:chainbound_crawler", "endoverhaul:shellward"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:obsidian_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:shellless_shulker"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove", "endoverhaul:first_margin", "endoverhaul:obsidian_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:tear_frog"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:void_kelp_forest", "endoverhaul:chorus_grove", "endoverhaul:crystal_shelf"]
+    },
+    {
+      "entries": ["endoverhaul:tear_cube"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:void_kelp_forest"]
+    },
+    {
+      "entries": ["endoverhaul:scutter"],
+      "values": ["endoverhaul:end_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:chorus_moth"],
+      "values": ["endoverhaul:chorus_grove"]
+    },
+    {
+      "entries": ["endoverhaul:shardmole"],
+      "values": ["endoverhaul:crystal_shelf"]
+    },
+    {
+      "entries": ["endoverhaul:custodian"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
+    }
+  ]
+}

@@ -23,24 +23,34 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class LithManager {
     private LithManager() {}
 
-    /** Land is a column whose surface stands this high; the void-tear sea's surface is at y 0 or 1. */
+    /** Land is a column whose surface stands this high; the void-tear sea's surface is far below (VoidTearsBlock.SEA_LEVEL). */
     private static final int LAND = 8;
 
     public static void onLevelTick(LevelTickEvent.Post e) {
-        if (!(e.getLevel() instanceof ServerLevel end) || end.dimension() != Level.END) return;
-        if (end.getGameTime() % 20 != 0) return;
-        for (ServerPlayer p : end.players()) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        if (level.getGameTime() % 20 != 0) return;
+        boolean end = level.dimension() == Level.END;
+        // Lanes are found only in the End; elsewhere a lane exists only because a spawn egg or /summon made one, and
+        // its Lith is put back the same way when a player comes near again (T22c: an egg Lith outside the End).
+        if (!end && !LithLanes.get(level).anyPlaced()) return;
+        for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            if (end.random.nextDouble() < EndOverhaulConfig.lithFindChance()) findLane(end, p.blockPosition(), end.random, true);
-            keepLiths(end, p);
+            if (end && level.random.nextDouble() < EndOverhaulConfig.lithFindChance()) findLane(level, p.blockPosition(), level.random, true);
+            keepLiths(level, p, !end);
         }
     }
 
     /** Puts a Lith on every living lane near {@code p} that has none, and grows back lanes whose time has come. */
     public static void keepLiths(ServerLevel end, ServerPlayer p) {
+        keepLiths(end, p, false);
+    }
+
+    /** As {@link #keepLiths(ServerLevel, ServerPlayer)}; {@code placedOnly} keeps only egg and /summon lanes (outside the End). */
+    public static void keepLiths(ServerLevel end, ServerPlayer p, boolean placedOnly) {
         LithLanes lanes = LithLanes.get(end);
         long now = end.getGameTime();
         for (LithLanes.Lane lane : lanes.near(p.getX(), p.getZ(), EndOverhaulConfig.lithViewRange())) {
+            if (placedOnly && !lane.placed) continue;
             if (!lane.alive()) {
                 if (now < lane.regrowAt) continue;
                 lane.regrowAt = 0;
@@ -81,7 +91,7 @@ public final class LithManager {
         int range = 96;
         int x0 = near.getX() + r.nextInt(2 * range + 1) - range, z0 = near.getZ() + r.nextInt(2 * range + 1) - range;
         // Outside the living domains only: the Wastes, the Shelf and the deep Wastes.
-        if (EndZones.zone(lattice, x0, z0, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep()) == EndZones.Zone.GROVE) return null;
+        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.inDomain(lattice, x0, z0)) return null;
         if (!loaded(end, x0, z0, tickingOnly) || surface(end, x0, z0) < LAND) return null;
         double angle = r.nextDouble() * Math.PI * 2, dx = Math.cos(angle), dz = Math.sin(angle);
         int minGap = EndOverhaulConfig.lithMinGap(), maxGap = EndOverhaulConfig.lithMaxGap();
@@ -162,7 +172,7 @@ public final class LithManager {
         };
         if (v != null) return v;
         Vec3 mid = a.add(b).scale(0.5);
-        if (EndZones.zone(lattice, mid.x, mid.z, EndOverhaulConfig.biomeMargin(), EndOverhaulConfig.biomeDeep()) == EndZones.Zone.DEEP && r.nextInt(3) > 0)
+        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, mid.x, mid.z) == EndZones.Zone.DEEP && r.nextInt(3) > 0)
             return LithVariant.POCKED;
         return r.nextInt(6) == 0 ? LithVariant.RUIN : LithVariant.BARE;
     }
@@ -175,7 +185,7 @@ public final class LithManager {
         return tickingOnly ? end.isPositionEntityTicking(new BlockPos(x, 64, z)) : end.hasChunk(x >> 4, z >> 4);
     }
 
-    /** Top of the column (void tears count, as the sea's surface near y 0). */
+    /** Top of the column (void tears count, as the sea's surface). */
     private static int surface(ServerLevel end, int x, int z) {
         return end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
     }

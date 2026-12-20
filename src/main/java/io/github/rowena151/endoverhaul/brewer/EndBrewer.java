@@ -54,7 +54,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_COLOR = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_BABY = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
-    /** Dragon's Breath bottles fed toward growing into an Ingestor: it swells a little with each. */
+    /** Breath Gel fed toward growing into an Ingestor: it swells a little with each. */
     private static final EntityDataAccessor<Integer> DATA_SWELL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     /** A Decaying City's: it runs from players until calmed. Synced, so the client predicts a Chorus Fruit calming it. */
     private static final EntityDataAccessor<Boolean> DATA_FERAL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
@@ -97,18 +97,49 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         return 47;
     }
 
+    /** Its idle variations, played among "idle" on a timer (T13a). */
+    protected String[] idleVariants() {
+        return new String[] {"idle_look", "idle_stir", "idle_bubble", "idle_shake", "idle_settle"};
+    }
+
+    /** Every base pose {@link #basePose} names but "idle". */
+    protected String[] basePoses() {
+        return new String[] {"death", "walk", "flee", "brewing", "ready"};
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         String model = modelName();
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 5,
-                state -> state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, basePose(state.isMoving())))));
+        io.github.rowena151.endoverhaul.anim.Anims.Idles idles = io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", idleVariants());
+        java.util.Map<String, software.bernie.geckolib.animation.RawAnimation> poses = new java.util.HashMap<>();
+        for (String p : basePoses()) poses.put(p, io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, p));
+        controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 5, state -> {
+            String p = basePose(state.isMoving());
+            double nominal = gaitSpeed(p);
+            state.setControllerSpeed(nominal > 0 ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 2.0F) : 1F);
+            return state.setAndContinue("idle".equals(p) ? idles.pick(this) : poses.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, k)));
+        }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
     }
 
-    /** Dead, walking, brewing, holding clumps, or standing. */
+    /**
+     * Blocks a second a locomotion pose's pegs are planted at (scripts/models/end_brewer_anims.py: step / (duty * cycle)),
+     * so it plays at the speed the Brewer really covers ground; 0 plays a pose at its own speed.
+     */
+    protected double gaitSpeed(String pose) {
+        return "walk".equals(pose) ? 0.60 : "flee".equals(pose) ? 2.08 : 0;
+    }
+
+    /** Dead, running (feral from a player, or panicking), walking, brewing, holding clumps, or standing. */
     protected String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
-        if (moving) return "walk";
+        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+        if (tour != null) return tour;
+        if (moving) {
+            double dx = getX() - xo, dz = getZ() - zo;
+            // faster than the waddle can keep its pegs planted (1.2 b/s, twice its nominal): it scurries, feral or panicking
+            return dx * dx + dz * dz > 0.0036 ? "flee" : "walk";
+        }
         return state() == BREWING ? "brewing" : state() == READY ? "ready" : "idle";
     }
 
@@ -195,7 +226,8 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     /** How big it is drawn: a Brewer swells with the breath it is fed. */
     public float renderScale() {
-        return 1.0F + 0.06F * entityData.get(DATA_SWELL);
+        // Drawn on the client, so no config here: about 1.9x at the default 8 feeds, never past 2x.
+        return Math.min(2.0F, 1.0F + 0.1125F * entityData.get(DATA_SWELL));
     }
 
     public int breathFed() {
@@ -280,6 +312,21 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (held.is(ModBrewer.BREWER_CAGE_ITEM.get()) && !BrewerCageItem.filled(held) && !(this instanceof Ingestor)) {
+            // Caught in a cage (T17), to be carried off and set down somewhere else. Only a calm one goes in quietly.
+            if (feral() || isLeashed() || isPassenger() || isVehicle()) {
+                if (!level().isClientSide) level().playSound(null, blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.NEUTRAL, 0.8F, 0.7F);
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
+            if (!level().isClientSide) {
+                ItemStack caged = BrewerCageItem.holding(this);
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, caged, false));
+                level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.NEUTRAL, 0.8F, 1.2F);
+                gameEvent(net.minecraft.world.level.gameevent.GameEvent.ENTITY_INTERACT, player);
+                discard();
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (held.isEmpty() && player.isSecondaryUseActive()) {
             // Sneak with an empty hand: poured out. A brew in progress is lost; clumps it holds drop.
             if (state() == IDLE) return super.mobInteract(player, hand);
@@ -315,14 +362,14 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
             return InteractionResult.SUCCESS;
         }
         if (state() != IDLE || feral() || isBaby() || held.is(Items.LEAD) || held.is(Items.NAME_TAG)) return super.mobInteract(player, hand);
-        if (held.is(Items.DRAGON_BREATH)) {
-            // Dragon's Breath, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
+        if (held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())) {
+            // Breath Gel, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
             if (level().isClientSide) return InteractionResult.SUCCESS;
             ServerLevel sl = (ServerLevel) level();
             boolean breathy = Boolean.TRUE.equals(BREATHY_FOR_TESTS.get()) || sl.dimension() == Level.END && (io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, getX(), getZ())
                     || io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(sl, position()));
             // The last bottle needs room for what it grows into, and no cage around it.
-            boolean last = breathFed() + 1 >= EndOverhaulConfig.ingestorBreath();
+            boolean last = breathFed() + 1 >= EndOverhaulConfig.ingestorGel();
             if (breathy && last && (sl.getBlockState(blockPosition()).is(ModBrewer.BREWER_CAGE.get())
                     || !sl.noCollision(this, ModBrewer.INGESTOR.get().getDimensions().makeBoundingBox(position())))) breathy = false;
             if (!breathy) {
@@ -330,13 +377,11 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
                 return InteractionResult.CONSUME;
             }
             held.consume(1, player);
-            ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
-            if (!player.getInventory().add(bottle)) player.drop(bottle, false);
             entityData.set(DATA_SWELL, breathFed() + 1);
             playAction("feed");
             sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() * 0.6, getZ(), 12, 0.3, 0.3, 0.3, 0.01);
             sl.playSound(null, blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.NEUTRAL, 1.0F, 0.7F);
-            if (breathFed() >= EndOverhaulConfig.ingestorBreath()) growUp(sl);
+            if (breathFed() >= EndOverhaulConfig.ingestorGel()) growUp(sl);
             return InteractionResult.SUCCESS;
         }
         if (held.is(ModBrewer.BREWER_RESIDUE.get())) {
@@ -466,12 +511,29 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return false;
+        return looseWild(); // a wild Grove one nobody has dealt with wanders off; every other is kept
     }
 
     @Override
     public boolean requiresCustomPersistence() {
-        return true; // kept like a pet, and out of the spawn cap's count of wild creatures
+        return !looseWild(); // kept like a pet, and out of the spawn cap's count of wild creatures
+    }
+
+    /** Placed wild in the Chorus Grove (T13a, GroveBrewerSpawner). */
+    private boolean groveWild;
+
+    public void setGroveWild(boolean wild) {
+        groveWild = wild;
+    }
+
+    /** A wild Grove one nobody has calmed, led, named or fed yet: it may despawn like any wild creature. */
+    public boolean looseWild() {
+        return groveWild && untouched() && !isLeashed() && !hasCustomName();
+    }
+
+    /** Not yet dealt with by a player (a Brewer: still feral). */
+    protected boolean untouched() {
+        return feral();
     }
 
     @Override
@@ -482,6 +544,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         tag.putInt("Clumps", clumps);
         tag.putBoolean("Budding", budding);
         tag.putBoolean("Feral", feral());
+        if (groveWild) tag.putBoolean("GroveWild", true);
         tag.putLong("NextBud", nextBud);
         tag.putInt("BreathFed", breathFed());
         if (isBaby()) tag.putInt("GrowTicks", growTicks);
@@ -494,6 +557,7 @@ public class EndBrewer extends PathfinderMob implements software.bernie.geckolib
         brewTicks = tag.getInt("BrewTicks");
         clumps = tag.getInt("Clumps");
         setFeral(tag.getBoolean("Feral"));
+        groveWild = tag.getBoolean("GroveWild");
         nextBud = tag.getLong("NextBud");
         entityData.set(DATA_SWELL, Math.max(0, tag.getInt("BreathFed")));
         budding = false;

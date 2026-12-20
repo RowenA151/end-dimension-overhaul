@@ -51,6 +51,7 @@ public class DrifterGameTests {
         pool(h);
         // A small one: a large Drifter (4 blocks wide) does not fit this 3 by 3 pool. Same float code, its own draft.
         VoidDrifter d = drifter(h, false, 1.2); // with its AI: a NoAI mob does not move at all
+        d.setPersistenceRequired(); // a wild one despawns at once when another test's mock player stands far off
         h.succeedWhen(() -> {
             double surface = d.tearsSurface();
             h.assertTrue(!Double.isNaN(surface), "the Drifter is off the tears");
@@ -118,9 +119,11 @@ public class DrifterGameTests {
         p.moveTo(d.position().add(0, 1, 0));
         p.startRiding(d, true);
         double power = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapPower(), forward = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapForward();
-        var arc = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power, forward);
-        h.assertTrue(arc.height() >= 12 && arc.distance() >= 30, "a full leap is only " + arc.height() + " up and " + arc.distance() + " along");
-        var tap = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power * 0.4, forward * 0.4);
+        double gravity = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapGravity();
+        var arc = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power, forward, gravity);
+        // From the sea (far below) up onto the islands: a full charge must clear about a hundred blocks.
+        h.assertTrue(arc.height() >= 100 && arc.distance() >= 40, "a full leap is only " + arc.height() + " up and " + arc.distance() + " along");
+        var tap = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power * 0.4, forward * 0.4, gravity);
         h.assertTrue(tap.height() < arc.height() / 3, "a tap leaps as high as a full charge");
         double y0 = d.getY();
         d.handleStartJump(100); // what the rider's client tells the server: the sound and the burst
@@ -135,6 +138,57 @@ public class DrifterGameTests {
         h.assertTrue(d.fallDistance == 0 && !d.causeFallDamage(20, 1, h.getLevel().damageSources().fall()), "a leaping Drifter would take fall damage");
         p.stopRiding();
         d.discard();
+        h.succeed();
+    }
+
+    /** A leap never slows it: the speed it left the tears at is kept the whole way up, on top of the launch's fading push. */
+    @GameTest(template = "empty5")
+    public static void aLeapKeepsTheSpeedARiddenDrifterTookOffAt(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) {
+                boolean wall = x == 0 || z == 0 || x == 4 || z == 4;
+                h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.GLASS);
+                h.setBlock(new BlockPos(x, 1, z), wall ? net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState() : ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
+            }
+        VoidDrifter d = drifter(h, true, 1.5);
+        d.setNoAi(true);
+        d.noPhysics = true;
+        ServerPlayer p = survivor(h);
+        p.moveTo(d.position().add(0, 1, 0));
+        p.startRiding(d, true);
+        d.setSpeed(0.2F); // what tickRidden sets from getRiddenSpeed on the rider's side: a top speed of 0.5 blocks a tick
+        double cruise = 0.43;
+        d.setDeltaMovement(0, 0, cruise);
+        d.onPlayerJump(100);
+        d.steer(Vec3.ZERO);
+        double launched = d.getDeltaMovement().z;
+        h.assertTrue(launched > cruise + 0.5, "the launch did not add to its speed: " + launched);
+        double last = launched;
+        for (int i = 0; i < 60; i++) {
+            d.steer(Vec3.ZERO);
+            double z = d.getDeltaMovement().z;
+            h.assertTrue(z >= cruise - 1.0E-6, "tick " + i + " of the leap: down to " + z + " from the " + cruise + " it took off at");
+            h.assertTrue(z <= last + 1.0E-6, "tick " + i + ": the launch's push grew");
+            last = z;
+        }
+        // Chained leaps cannot bank speed: whatever it is going at, a leap keeps no more than its own top speed.
+        p.stopRiding();
+        d.discard();
+        VoidDrifter fast = drifter(h, true, 1.5);
+        fast.setNoAi(true);
+        fast.noPhysics = true;
+        ServerPlayer q = survivor(h);
+        q.moveTo(fast.position().add(0, 1, 0));
+        q.startRiding(fast, true);
+        fast.setSpeed(0.2F);
+        fast.setDeltaMovement(0, 0, 3.0);
+        fast.onPlayerJump(100);
+        fast.steer(Vec3.ZERO);
+        // Off the tray and falling (no physics): after 400 ticks the launch's push has faded to almost nothing; what is left is the carry.
+        for (int i = 0; i < 400; i++) fast.steer(Vec3.ZERO);
+        h.assertTrue(fast.getDeltaMovement().z <= 0.51, "a leap taken at 3 blocks a tick kept " + fast.getDeltaMovement().z + ", over its top speed of 0.5");
+        q.stopRiding();
+        fast.discard();
         h.succeed();
     }
 
@@ -285,6 +339,42 @@ public class DrifterGameTests {
         // East is +x: yaw -90 in Minecraft's convention.
         h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw + 90.0F)) < 15.0F, "the Drifter turned to " + yaw + ", not east toward the Lith");
         d.discard();
+        h.succeed();
+    }
+
+    /** The loot table rolled with fixed seeds: a small Drifter gives one raw fillet, a large one one or two, a burning one cooked. */
+    @GameTest(template = "empty5")
+    public static void aDrifterDropsFilletsCookedIfItBurned(GameTestHelper h) {
+        var table = h.getLevel().getServer().reloadableRegistries().getLootTable(ModDrifters.VOID_DRIFTER.get().getDefaultLootTable());
+        VoidDrifter small = ModDrifters.VOID_DRIFTER.get().create(h.getLevel()), large = ModDrifters.VOID_DRIFTER.get().create(h.getLevel());
+        large.setLarge(true);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 2, 2.5));
+        small.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        large.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        java.util.function.Function<VoidDrifter, net.minecraft.world.level.storage.loot.LootParams> params = d -> new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, d)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, d.position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, h.getLevel().damageSources().generic())
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+        boolean sawTwo = false;
+        for (long seed = 0; seed < 200; seed++) {
+            var drops = table.getRandomItems(params.apply(small), seed);
+            h.assertTrue(drops.size() == 1 && drops.get(0).is(ModDrifters.DRIFTER_FILLET.get()) && drops.get(0).getCount() == 1, "a small Drifter dropped " + drops);
+            drops = table.getRandomItems(params.apply(large), seed);
+            h.assertTrue(drops.size() == 1 && drops.get(0).is(ModDrifters.DRIFTER_FILLET.get()) && drops.get(0).getCount() <= 2, "a large Drifter dropped " + drops);
+            sawTwo |= drops.get(0).getCount() == 2;
+        }
+        h.assertTrue(sawTwo, "a large Drifter never dropped two fillets in 200 kills");
+        small.setRemainingFireTicks(100);
+        var burnt = table.getRandomItems(params.apply(small), 7L);
+        h.assertTrue(burnt.size() == 1 && burnt.get(0).is(ModDrifters.COOKED_DRIFTER_FILLET.get()), "a burning Drifter dropped " + burnt);
+        h.assertTrue(new ItemStack(ModDrifters.DRIFTER_FILLET.get()).getFoodProperties(null).nutrition() == 2, "a raw fillet is not cod's food");
+        h.assertTrue(new ItemStack(ModDrifters.COOKED_DRIFTER_FILLET.get()).getFoodProperties(null).nutrition() == 6, "a cooked fillet is not cooked salmon's food");
+        var cook = h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
+                new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(ModDrifters.DRIFTER_FILLET.get())), h.getLevel());
+        h.assertTrue(cook.isPresent() && cook.get().value().getResultItem(h.getLevel().registryAccess()).is(ModDrifters.COOKED_DRIFTER_FILLET.get()), "a fillet does not cook");
+        small.discard();
+        large.discard();
         h.succeed();
     }
 }
