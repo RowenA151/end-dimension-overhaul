@@ -241,7 +241,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ON;
     private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
             CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
-            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND;
+            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS;
+    private static final ModConfigSpec.BooleanValue CUSTODIAN_ANY_WATCHER;
+    private static final ModConfigSpec.DoubleValue CUSTODIAN_PER_FIGHTER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_HEALTH, CUSTODIAN_SPEED, CUSTODIAN_WATCHED_SPEED, CUSTODIAN_SHUT_DAMAGE, CUSTODIAN_DAMAGE,
             CUSTODIAN_KNOCKBACK, CUSTODIAN_REACH, CUSTODIAN_BLINK_MIN, CUSTODIAN_HEAL;
     private static final ModConfigSpec.DoubleValue PIN_CENTRE, PIN_EDGE, PIN_WASTES;
@@ -1383,6 +1385,12 @@ public final class EndOverhaulConfig {
         CUSTODIAN_CHECK = b.comment("Ticks between its slower checks: Endermen on its floor, and how far its city's decay has come.").defineInRange("checkTicks", 20, 1, 1200);
         CUSTODIAN_TEND = b.comment("Ticks between its stops on its round (the top vault, a window, fallen purpur put back).").defineInRange("roundTicks", 240, 20, 12000);
         CUSTODIAN_XP = b.comment("XP it drops. It drops nothing else.").defineInRange("xp", 40, 0, 10000);
+        CUSTODIAN_ANY_WATCHER = b.comment("Whether any player's crosshair keeps its plates shut (the old rule: in a group it almost never opens). Off: only the player it",
+                "is after holds it shut by watching, so one player can bait a blink while another strikes its open plates.").define("anyWatcherShuts", false);
+        CUSTODIAN_PER_FIGHTER = b.comment("Co-op: its health is multiplied by 1 + this x (players - 1), counting the players on its floors when it turns on someone",
+                "and anyone who hurts it later (it keeps its share of health; the count resets only once it is whole again with nobody to keep). 0: no scaling.")
+                .defineInRange("healthPerFighter", 0.5, 0.0, 4.0);
+        CUSTODIAN_MAX_FIGHTERS = b.comment("Most players its co-op health counts.").defineInRange("maxFighters", 4, 1, 32);
         b.pop();
         b.comment("A First visiting the Overworld (docs/07): a lone pilgrim, at night, near an Ancient City, a lit Threshold Stronghold portal or an Ender Relay").push("firstVisits");
         VISITS_ON = b.comment("Whether the First ever visit the Overworld.").define("enabled", true);
@@ -2158,6 +2166,7 @@ public final class EndOverhaulConfig {
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
+        ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
         STARTUP_SPEC = b.build();
@@ -2840,6 +2849,9 @@ public final class EndOverhaulConfig {
     public static int custodianCheckTicks() { return safe(CUSTODIAN_CHECK, 20); }
     public static int custodianRoundTicks() { return safe(CUSTODIAN_TEND, 240); }
     public static int custodianXp() { return safe(CUSTODIAN_XP, 40); }
+    public static boolean custodianAnyWatcherShuts() { return safeB(CUSTODIAN_ANY_WATCHER, false); }
+    public static double custodianHealthPerFighter() { return safeD(CUSTODIAN_PER_FIGHTER, 0.5); }
+    public static int custodianMaxFighters() { return safe(CUSTODIAN_MAX_FIGHTERS, 4); }
     public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
     public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int dragonwingDurability() { return safe(DRAGONWING_DURABILITY, 864); }
