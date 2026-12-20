@@ -387,7 +387,7 @@ public final class EndOverhaulConfig {
         WILD_SCALES_MIN = b.comment("Fewest Dragon Scales a wild dragon drops.").defineInRange("scalesMin", 1, 0, 64);
         WILD_SCALES_MAX = b.comment("Most Dragon Scales a wild dragon drops.").defineInRange("scalesMax", 3, 0, 64);
         WILD_MEMBRANES = b.comment("Wing Membranes a wild dragon drops.").defineInRange("membranes", 1, 0, 16);
-        WILD_XP = b.comment("XP a wild dragon drops on its nest.").defineInRange("xp", 1500, 0, 100_000);
+        WILD_XP = b.comment("XP a wild dragon drops on its nest (less than an Eyrie dragon's repeat kill, kill.repeatKillXp; grows with dragonCombat.xpPerFighter).").defineInRange("xp", 400, 0, 100_000);
         WILD_NEST_RADIUS = b.comment("Radius of a wild nest's ring of stone, End blocks.").defineInRange("nestRadius", 5, 2, 16);
         WILD_ISLAND_RADIUS = b.comment("Radius of the island a wild nest stands on, End blocks.").defineInRange("islandRadius", 56, 16, 300);
         WILD_ARENA = b.comment("A wild dragon rises over its nest when a player comes within this many blocks of it.")
@@ -2152,6 +2152,7 @@ public final class EndOverhaulConfig {
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
+        DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         STARTUP_SPEC = b.build();
     }
 
@@ -2249,7 +2250,7 @@ public final class EndOverhaulConfig {
     public static int wildScalesMin() { return safe(WILD_SCALES_MIN, 1); }
     public static int wildScalesMax() { return Math.max(wildScalesMin(), safe(WILD_SCALES_MAX, 3)); }
     public static int wildMembranes() { return safe(WILD_MEMBRANES, 1); }
-    public static int wildXp() { return safe(WILD_XP, 1500); }
+    public static int wildXp() { return safe(WILD_XP, 400); }
     public static int wildNestRadius() { return safe(WILD_NEST_RADIUS, 5); }
     public static double wildIslandRadius() { return safe(WILD_ISLAND_RADIUS, 56); }
     public static int wildWakeDistance() { return safe(WILD_ARENA, 256); }
