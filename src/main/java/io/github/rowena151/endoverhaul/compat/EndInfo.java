@@ -251,6 +251,7 @@ public final class EndInfo {
         List<String> out = new ArrayList<>();
         for (String[] e : ON_OTHER_ITEMS) out.add(e[0]);
         out.add("cluster_chart");
+        out.add("keeper_survey");
         return out;
     }
 
@@ -269,6 +270,10 @@ public final class EndInfo {
         ItemStack chart = new ItemStack(Items.FILLED_MAP);
         chart.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.cluster_chart"));
         out.add(new Page(chart, Component.translatable("info.endoverhaul.cluster_chart"), "cluster_chart"));
+        // The Keeper's Survey likewise (loot/KeeperSurveyFunction).
+        ItemStack survey = new ItemStack(Items.FILLED_MAP);
+        survey.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.keeper_survey"));
+        out.add(new Page(survey, Component.translatable("info.endoverhaul.keeper_survey"), "keeper_survey"));
         return out;
     }
 

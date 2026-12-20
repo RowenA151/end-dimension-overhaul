@@ -23,6 +23,11 @@
           "page": "trial_key"
         },
         {
+          "page": "keeper_survey",
+          "icon": "minecraft:filled_map",
+          "title": "item.endoverhaul.keeper_survey"
+        },
+        {
           "page": "drifting_ender_eye"
         },
         {
