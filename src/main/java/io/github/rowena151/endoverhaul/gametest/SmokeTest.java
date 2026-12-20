@@ -3251,6 +3251,55 @@ public final class SmokeTest {
             require(caveCols > 0 && caveAir > 0, "no cave air under any of " + cols + " Eyrie columns");
             require(nearTop[0] == null, String.valueOf(nearTop[0]));
         }));
+        add.accept(new Check("seams worth the dark (w6): a seam mouth opens a chamber to the sky and a sealed cache sits behind its void-slate mark near spawn", () -> {
+            // The caves check above generated the Eyrie's island; if it holds no mouth or cache yet, generate chunks
+            // outward from spawn (a ring at a time, at most seamSearch chunks) until both have turned up.
+            var st = io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.STATS;
+            int cx = (spawn.centerX() * e) >> 4, cz = (spawn.centerZ() * e) >> 4, loaded = 0;
+            for (int ring = 8; ring <= 40 && (st.get(0) == 0 || st.get(1) == 0) && loaded < 1200; ring += 2)
+                for (int i = -ring; i <= ring && (st.get(0) == 0 || st.get(1) == 0); i += 2)
+                    for (int j : new int[] {-ring, ring}) {
+                        end.getChunk(cx + i, cz + j);
+                        end.getChunk(cx + j, cz + i);
+                        loaded += 2;
+                    }
+            EndOverhaul.LOGGER.info("SMOKE seams: {} mouths and {} caches cut so far ({} extra chunks generated to find them)", st.get(0), st.get(1), loaded);
+            require(st.get(0) > 0, "no seam mouth within " + loaded + " chunks of spawn");
+            require(st.get(1) > 0, "no seam cache within " + loaded + " chunks of spawn");
+            String bad = null;
+            int mouthsOk = 0;
+            for (BlockPos m : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS) {
+                var chunk = end.getChunk(m.getX() >> 4, m.getZ() >> 4);
+                BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(m.getX(), m.getY(), m.getZ());
+                int shut = Integer.MIN_VALUE;
+                for (int y = m.getY(); y < end.getMaxBuildHeight() && shut == Integer.MIN_VALUE; y++) if (chunk.getBlockState(q.setY(y)).isSolidRender(chunk, q)) shut = y;
+                if (shut == Integer.MIN_VALUE) mouthsOk++;
+                else {
+                    String why = "the seam mouth at " + m.toShortString() + " is closed above its chamber by " + chunk.getBlockState(q.setY(shut)) + " at y " + shut
+                            + " (top " + top(end, m.getX(), m.getZ()) + ")";
+                    EndOverhaul.LOGGER.info("SMOKE seams: {}", why);
+                    if (bad == null) bad = why;
+                }
+            }
+            require(mouthsOk > 0, String.valueOf(bad));
+            int cachesOk = 0;
+            for (BlockPos c : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES) {
+                if (!end.getBlockState(c).is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                        || !io.github.rowena151.endoverhaul.crawler.SeamCaches.isCache(end.getBlockEntity(c))) {
+                    if (bad == null) bad = "no sealed pot at the cache " + c.toShortString() + ": " + end.getBlockState(c);
+                    continue;
+                }
+                boolean mark = false;
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                    mark |= end.getBlockState(c.relative(d)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get());
+                if (mark) cachesOk++;
+                else if (bad == null) bad = "the cache at " + c.toShortString() + " has no void-slate mark";
+            }
+            EndOverhaul.LOGGER.info("SMOKE seams: {} of {} recent mouths open to the sky, {} of {} recent caches sealed behind their mark; first mouth {}, first cache {}",
+                    mouthsOk, io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS.size(), cachesOk, io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES.size(),
+                    io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS.peekLast(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES.peekLast());
+            require(cachesOk > 0, String.valueOf(bad));
+        }));
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));

@@ -125,6 +125,57 @@ public final class ClientTour {
         });
     }
 
+    /**
+     * Stands the tourist over a seam mouth, looking down into it; or, with {@code cache}, on the cave floor in front of a
+     * sealed cache's Polished Void Slate mark, facing it. A copied tour world's chunks are already generated, so this
+     * generates fresh chunks round the Eyrie of the cluster at {@code (fx, fz)} (the feature records what it cuts, see
+     * {@link io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature#MOUTHS}) until it has one with room for the view.
+     */
+    private static void seamView(int fx, int fz, boolean cache) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        var end = server.getLevel(net.minecraft.world.level.Level.END);
+        var p = server.getPlayerList().getPlayers().get(0);
+        var hm = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+        int cx = fx >> 4, cz = fz >> 4;
+        for (int ring = 0; ring <= 14; ring++) {
+            for (int i = -ring; i <= ring; i++)
+                for (int j = -ring; j <= ring; j++)
+                    if (Math.max(Math.abs(i), Math.abs(j)) == ring) end.getChunk(cx + i, cz + j);
+            if (!cache)
+                for (BlockPos m : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS) {
+                    int x = m.getX(), z = m.getZ(), rim = end.getHeight(hm, x - 3, z);
+                    BlockPos cam = BlockPos.containing(x - 5.5, rim + 7.6, z - 5.5);
+                    if (end.getHeight(hm, x, z) > m.getY() + 1 || !end.getBlockState(cam).isAir()) continue;
+                    p.teleportTo(end, x - 5.5, rim + 6, z - 5.5, -45.0F, 40.0F);
+                    EndOverhaul.LOGGER.info("TOUR seam mouth at {} (rim {})", m, rim);
+                    return;
+                }
+            else
+                for (BlockPos pot : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES) {
+                    var st = end.getBlockState(pot);
+                    if (!st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) continue;
+                    var facing = st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+                    // Caches sit in tight deep cracks: open a viewing room in front of the mark (plain stone only, so its
+                    // sacs stay), 1 to 5 blocks out, 3 wide and 3 tall from the mark's level.
+                    var side = facing.getClockWise();
+                    BlockPos mark = pot.relative(facing);
+                    for (int k = 1; k <= 5; k++)
+                        for (int w = -1; w <= 1; w++)
+                            for (int y = 0; y <= 2; y++) {
+                                BlockPos q = mark.relative(facing, k).relative(side, w).above(y);
+                                if (io.github.rowena151.endoverhaul.crawler.SeamCaches.stone(end, q)) end.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                            }
+                    BlockPos eye = mark.relative(facing, 4);
+                    p.teleportTo(end, eye.getX() + 0.5, eye.getY(), eye.getZ() + 0.5, facing.getOpposite().toYRot(), 8.0F);
+                    EndOverhaul.LOGGER.info("TOUR seam cache at {} facing {}, seen from {}: mark {}, under it {}, pot {}", pot, facing, eye, end.getBlockState(mark),
+                            end.getBlockState(mark.below()), end.getBlockState(pot));
+                    return;
+                }
+        }
+        EndOverhaul.LOGGER.info("TOUR no seam {} found round {} {} ({} mouths, {} caches noted: {})", cache ? "cache" : "mouth", fx, fz,
+                io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS.size(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES.size(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES);
+    }
+
     private static void dragonView(int[] perch, double dx, double dy, double dz, boolean perched) {
         var end = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
         var dragons = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
@@ -241,6 +292,12 @@ public final class ClientTour {
         STOPS.add(new Stop("satellite-island", List.of(end + "tp @s " + (ax - 60.5) + " 110 " + (az - 60.5) + " -45 25"), 260));
         int ex = c.centerX() * e, ez = c.centerZ() * e;
         STOPS.add(new Stop("eyrie", List.of(end + "tp @s " + (ex - 120.5) + " 150 " + (ez - 120.5) + " -45 30"), 300));
+        // w6 "Seams worth the dark": a seam mouth on the Eyrie's island (a narrow hole down to a chamber), then a sealed
+        // cache's void-slate mark from inside its cave. Both found on the server from the generated blocks.
+        Cluster seamCluster = l.cluster(1, 0);
+        int seamX = seamCluster.centerX() * e, seamZ = seamCluster.centerZ() * e;
+        STOPS.add(new Stop("seam-mouth", List.of("effect give @s minecraft:night_vision infinite 0 true"), 300, () -> seamView(seamX, seamZ, false)));
+        STOPS.add(new Stop("seam-cache", List.of("effect give @s minecraft:night_vision infinite 0 true"), 300, () -> seamView(seamX, seamZ, true)));
         final int SEA = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; // the tears' surface
         STOPS.add(new Stop("void-tears", List.of(end + "tp @s " + (ex + 230.5) + " " + (SEA + 20) + " " + (ez + 0.5) + " 90 10"), 260));
         // The open sea halfway to the next cluster, where tear spires break the surface.
