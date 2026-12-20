@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * dies (put ashore with the riders) or when hurt {@code lodgedLeaveDamage} in all, hopping out, over the void or not,
  * and then waits {@code relodgeCooldown} before making for a Lith again.
  */
-public class ShelllessShulker extends Monster implements software.bernie.geckolib.animatable.GeoEntity {
+public class ShelllessShulker extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** Sunk this far into the Lith's back. */
     private static final double SINK = 0.25;
     /** Ticks it keeps its pit while its Lith isn't there (taken away with the chunk, put back by LithManager). */

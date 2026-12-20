@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * where the lane's clock says it is every tick, and never saved in a chunk. It doesn't fight back; only a pickaxe
  * hurts it properly. Brought down mid-gap with riders aboard, it limps to the nearer end and crumbles there.
  */
-public class Lith extends Mob implements software.bernie.geckolib.animatable.GeoEntity {
+public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LANE = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_GROWTH = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.FLOAT);

@@ -6,7 +6,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -16,7 +15,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * A Wyrm's shadow (see {@link WyrmShadows}): a phantom in every rule, with its own type so clients can draw it as the
  * shadow it is (a vanilla phantom's tags never reach the client).
  */
-public class WyrmShadow extends Phantom implements GeoEntity {
+public class WyrmShadow extends Phantom implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String MODEL = "wyrm_shadow";
     /** Its glide and the glide's variations (it never perches: its idles are in the air). */
     private static final Anims.Idles GLIDES = Anims.idles(MODEL, "glide", "glide_ripple", "glide_roll", "glide_snap", "glide_soar");

@@ -49,7 +49,7 @@ import net.minecraft.world.level.Level;
  * saved like a pet. Killing one leaves Brewer Residue. Sneaking with an empty hand empties it (the brew is lost, any
  * clumps drop); fed its own Residue it brews itself, and a baby Brewer buds off beside it, once a day.
  */
-public class EndBrewer extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
+public class EndBrewer extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final int IDLE = 0, BREWING = 1, READY = 2;
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_COLOR = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);

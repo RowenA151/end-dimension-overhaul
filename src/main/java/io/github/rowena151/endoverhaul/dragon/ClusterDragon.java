@@ -28,7 +28,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * the fight around it. Its animations follow the synced fight phase; one-shots (hurt, a shed scale, the resummon) are
  * triggered from the server.
  */
-public class ClusterDragon extends EnderDragon implements software.bernie.geckolib.animatable.GeoEntity {
+public class ClusterDragon extends EnderDragon implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String ACTION = "action";
 
     /**

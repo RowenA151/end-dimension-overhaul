@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * Mote set free nearby steadies it for a while: it slows, its form tightens, and it drifts after whoever freed the mote.
  * Brought to a Void Well in that window, it is a First again. Killing one gives nothing.
  */
-public class Hollow extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
+public class Hollow extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String MODEL = "hollow";
     /**
      * Drifting whole (scripts/models/hollow_anims.py): the drift, an arm reaching out, a look back the way it came,

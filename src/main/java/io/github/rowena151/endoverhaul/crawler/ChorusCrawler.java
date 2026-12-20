@@ -61,7 +61,7 @@ import net.minecraft.world.phys.Vec3;
  * swells, goes home and deposits. It can't be tamed and ignores players. Two fed a Chorus Flower each make a nymph.
  * Ethereal: only those living in a crafted hive (or bred, or named) are saved.
  */
-public class ChorusCrawler extends Animal implements software.bernie.geckolib.animatable.GeoEntity {
+public class ChorusCrawler extends Animal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_FULL = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);

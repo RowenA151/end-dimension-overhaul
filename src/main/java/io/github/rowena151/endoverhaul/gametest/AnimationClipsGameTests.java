@@ -41,6 +41,8 @@ public class AnimationClipsGameTests {
             Entity e = type.create(h.getLevel());
             if (!(e instanceof GeoEntity geo)) continue;
             creatures++;
+            h.assertTrue(e instanceof io.github.rowena151.endoverhaul.anim.SafeGeoEntity,
+                    e.getClass().getSimpleName() + " is a GeoEntity but not a SafeGeoEntity (its triggered animations would throw for a watcher without GeckoLib)");
             var manager = geo.getAnimatableInstanceCache().getManagerForId(e.getId());
             for (AnimationController<?> c : manager.getAnimationControllers().values()) names.addAll(triggerables(c));
             for (Class<?> k = e.getClass(); k != null && k != Entity.class; k = k.getSuperclass()) names.addAll(staticClips(k));
@@ -155,5 +157,26 @@ public class AnimationClipsGameTests {
         } catch (java.io.IOException ex) {
             return null;
         }
+    }
+
+    /**
+     * A triggered animation never throws for a watcher whose connection lacks GeckoLib's channel (a mock player of a
+     * neighbouring test, or a client without GeckoLib): SafeGeoEntity sends only to the watchers that can take it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aTriggeredAnimationSkipsWatchersWithoutGeckoLib(GameTestHelper h) {
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)));
+        h.getLevel().getChunkSource().move(p); // a mock player sends no move packets: update its chunk and entity tracking
+        var mote = h.spawn(io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), new net.minecraft.core.BlockPos(2, 2, 2));
+        mote.setNoAi(true);
+        h.assertFalse(p.connection.hasChannel(software.bernie.geckolib.network.packet.EntityAnimTriggerPacket.TYPE),
+                "the mock player has GeckoLib's channel, so this proves nothing");
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getLevel().getChunkSource().chunkMap.getPlayersWatching(mote).contains(p), "the mock player is not tracking the mote yet");
+            mote.triggerAnim(Anims.ACTION, "startle");
+            mote.stopTriggeredAnim(Anims.ACTION, "fade");
+            mote.stopTriggeredAnim(null, null);
+        });
     }
 }

@@ -43,7 +43,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -65,7 +64,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * When its domain dies it comes loose over the city's days of decay ({@code cities.decayDays}): its plates fall one by one
  * and at the end it walks out a Peeled. Killed, it drops only XP, and its top vault opens.
  */
-public class Custodian extends Monster implements GeoEntity {
+public class Custodian extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final String MODEL = "custodian";
     /** Its plates as model bones, in the order they fall as it comes loose (scripts/models/custodian.py). */
     public static final String[] PLATES = {"plate_shin_left", "plate_shin_right", "plate_tabard", "plate_hip_left", "plate_hip_right", "plate_back",

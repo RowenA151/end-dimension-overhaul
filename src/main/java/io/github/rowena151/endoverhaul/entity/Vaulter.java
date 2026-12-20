@@ -44,7 +44,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
@@ -59,7 +58,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * released, it snaps straight and leaps, about five normal jumps high at a full charge, then glides down. Neither it nor
  * its rider takes fall damage. Wild ones hop about on their own, only toward ground they can reach. Drops husk segments.
  */
-public class Vaulter extends TamableAnimal implements GeoEntity, io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
+public class Vaulter extends TamableAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
     private static final String MODEL = "vaulter";
     /** Nubs on its spine (the model's charge meter). */
     public static final int NUBS = 7;

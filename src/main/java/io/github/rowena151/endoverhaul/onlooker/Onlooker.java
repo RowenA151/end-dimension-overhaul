@@ -41,7 +41,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -63,7 +62,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  * Ethereal: a wild one is not saved; one a player is keeping (lingering), a named one, or one made to persist is.
  */
-public class Onlooker extends PathfinderMob implements GeoEntity {
+public class Onlooker extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** What it is doing, synced for its clips. */
     public static final byte IDLE = 0, WATCH = 1, WARN = 2, DRAW = 3, PAY = 4, SHADOW = 5;
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Onlooker.class, EntityDataSerializers.BYTE);

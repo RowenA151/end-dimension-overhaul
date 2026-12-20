@@ -30,7 +30,7 @@ import net.minecraft.world.phys.AABB;
  * for you; struck, it fights like an Enderman. Unlike an Enderman it can be leashed; led to a First village's Void Well
  * it steps in, and the well is supercharged.
  */
-public class Peeled extends EnderMan implements software.bernie.geckolib.animatable.GeoEntity {
+public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String MODEL = "peeled";
     /**
      * Standing (scripts/models/peeled_anims.py): its unsteady idle, picking at its peeling arm, a twitch, a too-slow look

@@ -52,7 +52,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * When it breaks, the Shellless inside crawls out at {@code releaseChance}; the Keeper's death breaks every Shellward of
  * its hall ({@link KeeperCompanions}).
  */
-public class Shellward extends Monster implements software.bernie.geckolib.animatable.GeoEntity, KeeperAlly {
+public class Shellward extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, KeeperAlly {
     private static final EntityDataAccessor<Boolean> DATA_OPEN = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     /** Charging a Glare (synced: the model braces and its Eye swells, the seams brighten). */

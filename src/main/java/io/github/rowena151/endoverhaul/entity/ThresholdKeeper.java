@@ -52,7 +52,7 @@ import net.minecraft.world.phys.Vec3;
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
  * while it walks home and heals to the top of its current phase (phases never reset). Drops a Trial Key for each player who fought it.
  */
-public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, software.bernie.geckolib.animatable.GeoEntity, KeeperAlly {
+public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, KeeperAlly {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
     private static final ResourceLocation BARED_SPEED = io.github.rowena151.endoverhaul.EndOverhaul.id("bared_eye_speed");

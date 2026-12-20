@@ -35,7 +35,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -49,7 +48,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * {@code pulseTicks} it pulses, giving small creatures under it a little lift. It breeds and is fed on Breath Gel, and
  * pops when it dies, dropping a little Breath Gel (loot table).
  */
-public class Puffwisp extends Animal implements FlyingAnimal, GeoEntity {
+public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** How long the pop plays before the body is gone (the death clip is 0.3 s). */
     static final int POP_TICKS = 6;
 
