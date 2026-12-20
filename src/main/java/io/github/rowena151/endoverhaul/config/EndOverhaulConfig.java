@@ -74,7 +74,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
     private static final ModConfigSpec.DoubleValue HALF_CHARGE, DOUBLE_CHARGE, TRIPLE_CHARGE;
     private static final ModConfigSpec.DoubleValue KEEPER_HEALTH, KEEPER_ATTACK, KEEPER_ARMOR, KEEPER_SPEED;
-    private static final ModConfigSpec.IntValue KEEPER_XP, LITH_XP_MIN, LITH_XP_MAX, WYRM_XP;
+    private static final ModConfigSpec.IntValue LITH_XP_MIN, LITH_XP_MAX, WYRM_XP;
     private static final ModConfigSpec.DoubleValue KEEPER_PHASE2, KEEPER_PHASE3, KEEPER_PROJECTILE_MULT, KEEPER_SLAM_RADIUS, KEEPER_SLAM_DAMAGE,
             KEEPER_GLARE_DAMAGE, KEEPER_GLARE_RANGE, KEEPER_AWAKEN_RANGE, KEEPER_P3_SPEED;
     private static final ModConfigSpec.IntValue KEEPER_AWAKEN_TICKS, KEEPER_SHIFT_TICKS, KEEPER_SLAM_WINDUP, KEEPER_SLAM_COOLDOWN, KEEPER_GLARE_WINDUP,
@@ -488,7 +488,6 @@ public final class EndOverhaulConfig {
 
         b.comment("Threshold Keeper, the guardian of the dungeons in the End's Wastes. Times are in ticks.").push("keeper");
         KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 120.0, 1.0, 2048.0);
-        KEEPER_XP = b.comment("XP the Keeper drops (more than the Custodian's 40: it is the bigger fight; the Wither gives 50).").defineInRange("xp", 60, 0, 100000);
         KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 12.0, 0.0, 256.0);
         KEEPER_ARMOR = b.comment("Its armor points.").defineInRange("armor", 8.0, 0.0, 30.0);
         KEEPER_SPEED = b.comment("Its movement speed (a zombie is 0.23).").defineInRange("movementSpeed", 0.22, 0.0, 2.0);
@@ -1336,7 +1335,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The Peeled (bestiary sphere 2): Endermen unwinding toward the First, far out in the Wastes").push("peeled");
         PEELED_INTERVAL = b.comment("Ticks between Peeled spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
-        PEELED_CHANCE = b.comment("Chance per roll that a Peeled appears near a player deep in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.08, 0.0, 1.0);
+        PEELED_CHANCE = b.comment("Chance per roll that a Peeled appears near a player deep in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.12, 0.0, 1.0);
         PEELED_DOMAIN_CHANCE = b.comment("Chance per roll that a Peeled appears when the spot picked is inside a dragon domain: rarer than the Wastes (0 keeps them out).").defineInRange("domainSpawnChance", 0.02, 0.0, 1.0);
         PEELED_OVERWORLD = b.comment("Chance that a natural Overworld Enderman spawn is a Peeled instead (0 turns it off).").defineInRange("overworldChance", 0.02, 0.0, 1.0);
         PEELED_STARE = b.comment("Ticks a player must hold a Peeled's eyes before it notices and looks back.").defineInRange("stareTicks", 60, 1, 1200);
@@ -1499,7 +1498,7 @@ public final class EndOverhaulConfig {
         POND_FROG_BIOMES = b.comment("Biomes whose pools Tear Frogs spawn at. A frog's colour follows its biome: violet in the Chorus Grove, teal in the Void Kelp Forest, pale elsewhere.")
                 .defineListAllowEmpty("frogBiomes", DEFAULT_FROG_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
         POND_CUBE_CHANCE = b.comment("Chance per attempt that a found pool gets a Tear Cube (they're rare and alone).").defineInRange("cubeChance", 0.25, 0.0, 1.0);
-        POND_CUBE_CAP = b.comment("Most Tear Cubes within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("cubeCap", 2, 0, 64);
+        POND_CUBE_CAP = b.comment("Most Tear Cubes within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("cubeCap", 3, 0, 64);
         POND_CUBE_BIOMES = b.comment("Biomes whose pools Tear Cubes spawn on.")
                 .defineListAllowEmpty("cubeBiomes", DEFAULT_CUBE_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
         POND_MERGE_CAP = b.comment("Largest size two touching Tear Cubes merge into (sizes are 1, 2, 4; 1 turns merging off).").defineInRange("mergeCap", 4, 1, 4);
@@ -2165,7 +2164,9 @@ public final class EndOverhaulConfig {
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
+        KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
+        AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
         STARTUP_SPEC = b.build();
     }
@@ -2374,7 +2375,6 @@ public final class EndOverhaulConfig {
     public static double doubleCharge() { return safeD(DOUBLE_CHARGE, 2.0); }
     public static double tripleCharge() { return safeD(TRIPLE_CHARGE, 3.0); }
     public static double keeperHealth() { return safeD(KEEPER_HEALTH, 120.0); }
-    public static int keeperXp() { return safe(KEEPER_XP, 60); }
     public static int lithXpMin() { return safe(LITH_XP_MIN, 30); }
     public static int lithXpMax() { return safe(LITH_XP_MAX, 50); }
     public static int wyrmXp() { return safe(WYRM_XP, 3); }
@@ -2787,7 +2787,7 @@ public final class EndOverhaulConfig {
     public static double tearSkip() { return safeD(TEAR_SKIP, 2.0); }
     public static int tearCorrectTicks() { return safe(TEAR_CORRECT, 8); }
     public static int peeledInterval() { return safe(PEELED_INTERVAL, 1200); }
-    public static double peeledChance() { return safeD(PEELED_CHANCE, 0.08); }
+    public static double peeledChance() { return safeD(PEELED_CHANCE, 0.12); }
     public static double peeledDomainChance() { return safeD(PEELED_DOMAIN_CHANCE, 0.02); }
     public static double peeledOverworldChance() { return safeD(PEELED_OVERWORLD, 0.02); }
     public static int peeledStareTicks() { return safe(PEELED_STARE, 60); }
@@ -3238,7 +3238,7 @@ public final class EndOverhaulConfig {
     public static int pondFrogGroupMin() { return safe(POND_FROG_GROUP_MIN, 2); }
     public static int pondFrogGroupMax() { return Math.max(pondFrogGroupMin(), safe(POND_FROG_GROUP_MAX, 3)); }
     public static double pondCubeChance() { return safeD(POND_CUBE_CHANCE, 0.25); }
-    public static int pondCubeCap() { return safe(POND_CUBE_CAP, 2); }
+    public static int pondCubeCap() { return safe(POND_CUBE_CAP, 3); }
     public static int pondMergeCap() { return safe(POND_MERGE_CAP, 4); }
     public static int pondMergeCooldown() { return safe(POND_MERGE_COOLDOWN, 100); }
     public static int pondSplitCooldown() { return safe(POND_SPLIT_COOLDOWN, 600); }
