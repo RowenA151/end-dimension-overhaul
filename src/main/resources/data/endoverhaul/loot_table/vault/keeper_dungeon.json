@@ -9,7 +9,8 @@
           "name": "minecraft:map",
           "functions": [
             {
-              "function": "endoverhaul:cluster_chart"
+              "function": "endoverhaul:keeper_survey",
+              "next": true
             }
           ]
         }
@@ -21,11 +22,6 @@
         {
           "type": "minecraft:item",
           "name": "endoverhaul:trial_key"
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "endoverhaul:first_vault_opener"
         }
       ]
     },
@@ -39,7 +35,7 @@
       ],
       "conditions": [
         {
-          "condition": "endoverhaul:first_vault_opener"
+          "condition": "endoverhaul:keeper_fighter"
         }
       ]
     },

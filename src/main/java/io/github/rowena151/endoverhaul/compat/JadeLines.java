@@ -318,6 +318,9 @@ final class JadeLines {
                 case io.github.rowena151.endoverhaul.entity.Shellward w ->
                         grey(t, !w.isAwake() ? "shellward.dormant" : w.isOpen() ? "shellward.open" : "shellward.shut");
                 case io.github.rowena151.endoverhaul.crawler.ChainboundCrawler c -> grey(t, "chainbound_crawler");
+                case io.github.rowena151.endoverhaul.entity.ThresholdKeeper k -> {
+                    if (k.syncedFighters() > 0) grey(t, "threshold_keeper.fighters", k.syncedFighters());
+                }
                 default -> {
                 }
             }
