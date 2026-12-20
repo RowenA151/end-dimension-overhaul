@@ -331,4 +331,125 @@ class EndZonesTest {
         // still rare overall inside a domain: most of its land keeps its own biome
         assertTrue(nowIn < 0.25 * n, "too common in living rims: " + nowIn + " of " + n);
     }
+    private static double median(java.util.List<Double> v) {
+        java.util.List<Double> c = new java.util.ArrayList<>(v);
+        java.util.Collections.sort(c);
+        return c.get(c.size() / 2);
+    }
+
+    private static EndZones.Zone full(ClusterLattice l, double x, double z) {
+        return EndZones.zone(l, x, z, R, EndZones.Sites.NONE, EndZones.Patches.DEFAULT, null, EndZones.Inverted.DEFAULT, EndZones.Fen.DEFAULT);
+    }
+
+    private static double depth(ClusterLattice l, double x, double z, EndZones.Zone which) {
+        return EndZones.patchDepth(l, x, z, R, EndZones.Sites.NONE, EndZones.Patches.DEFAULT, EndZones.Inverted.DEFAULT, EndZones.Fen.DEFAULT, which);
+    }
+
+    /** w4 audit B1: the patch depth is positive in the patch, and 0 or less on the End Wastes and every other zone round it. */
+    @Test
+    void patchDepthIsPositiveExactlyInThePatch() {
+        for (long seed = 0; seed < 4; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            Random r = new Random(seed * 13 + 7);
+            int in = 0;
+            for (int i = 0; i < 12000; i++) {
+                double x = r.nextInt(240000) - 120000, z = r.nextInt(240000) - 120000;
+                EndZones.Zone at = full(l, x, z);
+                for (EndZones.Zone which : new EndZones.Zone[] {EndZones.Zone.OBSIDIAN, EndZones.Zone.MUSHROOM}) {
+                    double d = depth(l, x, z, which);
+                    if (at == which) {
+                        assertTrue(d > 0, "seed " + seed + " (" + x + ", " + z + "): in " + which + " at depth " + d);
+                        in++;
+                    } else if (at != EndZones.Zone.SHELF && at != EndZones.Zone.DEEP)
+                        assertTrue(d <= 0, "seed " + seed + " (" + x + ", " + z + "): " + at + " has " + which + " depth " + d);
+                }
+            }
+            assertTrue(in > 100, "seed " + seed + ": only " + in + " patch columns");
+        }
+    }
+
+    /** The depth is smooth across a patch's edge (no jump), and the cover share and fade rise with it without a step. */
+    @Test
+    void patchCoverFadesInFromTheEdge() {
+        ClusterLattice l = new ClusterLattice(20261214L, S);
+        Random r = new Random(3);
+        int edges = 0;
+        java.util.List<Double> grads = new java.util.ArrayList<>(), mushGrads = new java.util.ArrayList<>();
+        for (int i = 0; i < 400000 && edges < 200; i++) {
+            double x = r.nextInt(200000) - 100000, z = r.nextInt(200000) - 100000;
+            EndZones.Zone at = full(l, x, z);
+            if (at != EndZones.Zone.OBSIDIAN && at != EndZones.Zone.MUSHROOM) continue;
+            if (full(l, x + 4, z) != EndZones.Zone.WASTES) continue;
+            edges++;
+            double a = depth(l, x, z, at), b = depth(l, x + 4, z, at);
+            assertTrue(a > 0 && b <= 0, "an edge with depths " + a + ", " + b);
+            assertTrue(a - b < 0.1, "the depth jumps " + (a - b) + " over 4 blocks at an edge");
+            (at == EndZones.Zone.OBSIDIAN ? grads : mushGrads).add((a - b) / 4);
+        }
+        assertTrue(edges >= 50, "only " + edges + " patch edges found");
+        // the default edgeRamp spans about 24 blocks at an Obsidian patch's median edge and 30 at a Duskcap's
+        assertTrue(0.08 / median(grads) > 16, "obsidian.edgeRamp spans only " + 0.08 / median(grads) + " blocks");
+        if (mushGrads.size() >= 10) assertTrue(0.025 / median(mushGrads) > 16, "mushroom.edgeRamp spans only " + 0.025 / median(mushGrads) + " blocks");
+        double ramp = 0.04, spill = 0.03, share = 0.25, last = -1;
+        for (double d = -0.05; d <= 0.06; d += 0.0005) {
+            double c = EndZones.coverShare(d, ramp, spill, share);
+            assertTrue(c >= last - 1e-9 && c <= 1, "cover " + c + " at depth " + d + " after " + last);
+            assertTrue(c - Math.max(0, last) < 0.03, "cover steps at depth " + d);
+            if (d < -spill) assertEquals(0, c, 1e-9);
+            if (d > ramp) assertEquals(1, c, 1e-9);
+            last = c;
+            double f = EndZones.patchFade(d, ramp);
+            assertTrue(f >= 0 && f <= 1 && (d > 0 || f == 0));
+        }
+        assertEquals(share, EndZones.coverShare(1e-12, ramp, spill, share), 1e-6);
+        assertEquals(share, EndZones.coverShare(0, ramp, spill, share), 1e-6);
+        assertEquals(1, EndZones.patchFade(0.1, 0), 1e-9);
+    }
+
+    /**
+     * w4 audit B2: the Duskcap Forest reads as a place (mean straight run across a patch 110 blocks or more) and stays
+     * rare (1% to 4% of the map: 2.4% to 3.3% over eight seeds at the defaults, so 3% was a coin toss per seed), the
+     * Breath Fen's runs are well past its old 58 blocks (81 to 90 at the defaults), and End Wastes stay above 40%.
+     */
+    @Test
+    void duskcapAndFenAreBigEnoughToReadAsPlaces() {
+        for (long seed : new long[] {20261214L, 1L, 2L, 3L}) {
+            ClusterLattice l = new ClusterLattice(seed, S);
+            int[] n = new int[EndZones.Zone.values().length];
+            int total = 0;
+            for (int x = -12000; x < 12000; x += 48)
+                for (int z = -12000; z < 12000; z += 48) {
+                    n[full(l, x, z).ordinal()]++;
+                    total++;
+                }
+            double mush = n[EndZones.Zone.MUSHROOM.ordinal()] / (double) total, wastes = n[EndZones.Zone.WASTES.ordinal()] / (double) total;
+            assertTrue(mush > 0.01 && mush < 0.04, "seed " + seed + ": Duskcap covers " + mush);
+            assertTrue(wastes > 0.4, "seed " + seed + ": End Wastes cover " + wastes);
+            double[] runs = runs(l);
+            System.out.println("census seed " + seed + ": Duskcap " + mush + " of the map, End Wastes " + wastes + ", runs Duskcap " + runs[0] + " Fen " + runs[1]);
+            assertTrue(runs[0] >= 110, "seed " + seed + ": Duskcap runs average " + runs[0]);
+            assertTrue(runs[1] >= 75, "seed " + seed + ": Fen runs average " + runs[1]);
+        }
+    }
+
+    /** Mean straight-line runs (blocks, sampled every 4 along rows) across Duskcap and Fen patches. */
+    private static double[] runs(ClusterLattice l) {
+        long[] sum = new long[2], count = new long[2];
+        EndZones.Zone[] which = {EndZones.Zone.MUSHROOM, EndZones.Zone.FEN};
+        for (int z = -12000; z < 12000; z += 384) {
+            int[] run = new int[2];
+            for (int x = -12000; x < 12000; x += 4) {
+                EndZones.Zone at = full(l, x, z);
+                for (int k = 0; k < 2; k++) {
+                    if (at == which[k]) run[k] += 4;
+                    else if (run[k] > 0) {
+                        sum[k] += run[k];
+                        count[k]++;
+                        run[k] = 0;
+                    }
+                }
+            }
+        }
+        return new double[] {sum[0] / (double) Math.max(1, count[0]), sum[1] / (double) Math.max(1, count[1])};
+    }
 }
