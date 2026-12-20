@@ -20,6 +20,9 @@ public final class ModItems {
     /** The kind of sky light an Amethyst Spyglass shows (a SkyGraph.Kind ordinal), -1 or absent for all. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<Integer>> SKY_FILTER =
             COMPONENTS.registerComponentType("sky_filter", b -> b.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+    /** The Wayfarer's Guide to the End: the in-game guide book (Rowen, 2026-12-19). */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.guide.GuideBookItem> END_GUIDE = ITEMS.register("end_guide",
+            () -> new io.github.rowena151.endoverhaul.guide.GuideBookItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.AmethystSpyglassItem> AMETHYST_SPYGLASS = ITEMS.register("amethyst_spyglass",
             () -> new io.github.rowena151.endoverhaul.item.AmethystSpyglassItem(new Item.Properties().stacksTo(1)));
 

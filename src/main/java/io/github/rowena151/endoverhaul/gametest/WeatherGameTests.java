@@ -108,11 +108,16 @@ public final class WeatherGameTests {
     }
 
     /** A Mote Swarm brings each player only a few real motes: a caught one is not replaced. */
-    @GameTest(template = "empty5", batch = "weather_swarm")
+    @GameTest(template = "empty27", batch = "weather_swarm")
     public static void aMoteSwarmBringsOnlyAFewMotes(GameTestHelper h) {
         var level = h.getLevel();
+        // Its own ground to bring motes over: Roost.ground takes no column whose top is within 5 of the world's floor,
+        // which is all of the superflat test world, so without this the test only passed when its spots happened to
+        // fall on a neighbouring test's blocks (and failed when the batch grid moved).
+        for (int x = 0; x < 27; x++)
+            for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 2, z), net.minecraft.world.level.block.Blocks.END_STONE);
         var p = h.makeMockServerPlayerInLevel();
-        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
+        BlockPos at = h.absolutePos(new BlockPos(13, 3, 13));
         p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         int want = EndOverhaulConfig.swarmMotesPerPlayer(), total = 0;
         long start = level.getGameTime() + 7;
