@@ -32,7 +32,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
     public ChainboundCrawler(EntityType<? extends ChainboundCrawler> type, Level level) {
         super(type, level);
-        xpReward = 7;
+        xpReward = io.github.rowena151.endoverhaul.config.KeeperCombatConfig.chainboundXp();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
