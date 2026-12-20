@@ -11,7 +11,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * The Eyrie's landing (eyrie_landing, an {@link ArrivalRoomPiece} with {@code eyrie: true}): the hub round the Eyrie
- * centre where the portal stands. Its shrines ({@link EyrieShrine}) hold the chained halves in a ring; this lays the
+ * centre where the portal stands. Its shrines ({@link EyrieShrine}) hold the chained halves in a ring (every satellite's
+ * link arrives here keyless; the chains hold only the way back), and the paths lead to the portal home; this lays the
  * worn paving that ties them together: a broken ring walk through the shrines and a path in from each shrine toward the
  * portal, both only over open ground, never over the Spire's forecourt. One or two shrines are grand arches
  * ({@link #grand}); the rest are light posts, so up to eleven halves round the portal stay a calm ring.

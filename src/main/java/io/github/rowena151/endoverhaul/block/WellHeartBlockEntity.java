@@ -529,6 +529,23 @@ public class WellHeartBlockEntity extends BlockEntity {
             fragmentDayStart = -1;
     private double hornValue, noteSway, jukeboxValue;
     private int scalesTaken, fragmentsTaken;
+    /** Hoard Crystals and Shelf Crystal Clusters taken today (firstTable.hoardsPerDay, clustersPerDay). */
+    private final io.github.rowena151.endoverhaul.first.DailyTally hoardsToday = new io.github.rowena151.endoverhaul.first.DailyTally(),
+            clustersToday = new io.github.rowena151.endoverhaul.first.DailyTally();
+
+    /** Whether the well takes one more Hoard Crystal today; counts it if so (XP farms can't pour First Liquid out without limit). */
+    public boolean takeHoard(long now) {
+        boolean ok = hoardsToday.take(now, io.github.rowena151.endoverhaul.config.FirstConfig.hoardsPerDay());
+        if (ok) setChanged();
+        return ok;
+    }
+
+    /** Whether the well takes one more Shelf Crystal Cluster today; counts it if so. */
+    public boolean takeCluster(long now) {
+        boolean ok = clustersToday.take(now, io.github.rowena151.endoverhaul.config.FirstConfig.clustersPerDay());
+        if (ok) setChanged();
+        return ok;
+    }
 
     /** An Architectural Fragment was given back: the First are a little warmer for a while. */
     public void fragmentGiven(long now) {
@@ -725,6 +742,27 @@ public class WellHeartBlockEntity extends BlockEntity {
         return true;
     }
 
+    /**
+     * A player sank into the well and the liquid went with them (first.WellSink): the well is left dry and refills as
+     * after a bottle, but the First don't count it as a draining unless {@code asDrain} (they travel the same way). An
+     * overflowing well stays full. True if there was any.
+     */
+    public boolean carry(ServerLevel level, boolean asDrain) {
+        if (asDrain) return drain(level);
+        if (!full) return false;
+        long now = level.getGameTime();
+        if (supercharged(now)) {
+            overflow--;
+            setChanged();
+            return true;
+        }
+        full = false;
+        drainedAt = now;
+        VoidWellBlock.setFull(level, worldPosition, false);
+        setChanged();
+        return true;
+    }
+
     /** A First of this village died. */
     public void lost(java.util.UUID id) {
         if (members.remove(id) && population > 0) population--;
@@ -802,6 +840,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("FragmentAt", fragmentAt);
         tag.putLong("FragmentDayStart", fragmentDayStart);
         tag.putInt("FragmentsTaken", fragmentsTaken);
+        tag.putLong("HoardDayStart", hoardsToday.start());
+        tag.putInt("HoardsTaken", hoardsToday.taken());
+        tag.putLong("ClusterDayStart", clustersToday.start());
+        tag.putInt("ClustersTaken", clustersToday.taken());
         tag.putLong("LastMend", lastMend);
     }
 
@@ -842,6 +884,8 @@ public class WellHeartBlockEntity extends BlockEntity {
         fragmentAt = tag.contains("FragmentAt") ? tag.getLong("FragmentAt") : -1;
         fragmentDayStart = tag.contains("FragmentDayStart") ? tag.getLong("FragmentDayStart") : -1;
         fragmentsTaken = tag.getInt("FragmentsTaken");
+        hoardsToday.load(tag.contains("HoardDayStart") ? tag.getLong("HoardDayStart") : -1, tag.getInt("HoardsTaken"));
+        clustersToday.load(tag.contains("ClusterDayStart") ? tag.getLong("ClusterDayStart") : -1, tag.getInt("ClustersTaken"));
         lastMend = tag.contains("LastMend") ? tag.getLong("LastMend") : -1;
     }
 

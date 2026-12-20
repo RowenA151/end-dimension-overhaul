@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.elder;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.ElderWyrmSafetyConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.domain.Domains;
@@ -93,6 +94,12 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
     private static final EntityDataAccessor<Vector3f> DATA_TUNE_B = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.VECTOR3);
     /** Ticks left of a Breathbloom on a Stick's burst (synced so its rider's client flies it). */
     private static final EntityDataAccessor<Integer> DATA_BOOST = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.INT);
+    /**
+     * Turning back at the breath's edge (audit 2026-12-19): where it makes for, and how fast (blocks a tick; 0: it is
+     * not turning back). Set by the server, synced so its rider's client flies it back.
+     */
+    private static final EntityDataAccessor<Vector3f> DATA_EDGE_TARGET = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> DATA_EDGE_SPEED = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.FLOAT);
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** Coral Dust eaten in breath toward its taming. */
@@ -106,6 +113,10 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
     @Nullable private PathNavigation flyNav, walkNav;
     private final MoveControl flyControl, walkControl;
     private boolean flyMode = true;
+    /** Server: the last place the breath held it up in flight, and the last place it had ground under it. */
+    @Nullable private Vec3 lastAir, lastGround;
+    /** Server: the game time it found itself over the void without the breath (-1: it has not). */
+    private long edgeSince = -1;
 
     public ElderWyrm(EntityType<? extends ElderWyrm> type, Level level) {
         super(type, level);
@@ -139,6 +150,8 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         b.define(DATA_TUNE_A, new Vector3f(0.2F, 0.3F, 0.12F));
         b.define(DATA_TUNE_B, new Vector3f(0.25F, 8.0F, 1.6F));
         b.define(DATA_BOOST, 0);
+        b.define(DATA_EDGE_TARGET, new Vector3f());
+        b.define(DATA_EDGE_SPEED, 0.0F);
     }
 
     // ---- where it can fly ----
@@ -179,12 +192,115 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         if (level() instanceof ServerLevel sl) {
             boolean ok = breathHolds(sl, position());
             if (ok != airworthy()) entityData.set(DATA_AIRWORTHY, ok);
+            updateEdge(sl, ok);
         }
     }
 
-    /** In the air under its own power: where it may fly, and not told to rest. */
+    /**
+     * In the air under its own power: where it may fly and not told to rest, or turning back from the breath's edge
+     * over the void (it keeps its flight until it is over ground again).
+     */
     public boolean flying() {
-        return airworthy() && !isOrderedToSit() && !isDeadOrDying();
+        return (airworthy() && !isOrderedToSit() || edgeReturning()) && !isDeadOrDying();
+    }
+
+    // ---- the breath's edge (audit 2026-12-19): never lost to the void ----
+
+    /** Whether it is turning back from the breath's edge over the void (synced). */
+    public boolean edgeReturning() {
+        return entityData.get(DATA_EDGE_SPEED) > 0;
+    }
+
+    /** Where it is making for while it turns back, or null. */
+    @Nullable
+    public Vec3 edgeTarget() {
+        if (!edgeReturning()) return null;
+        Vector3f t = entityData.get(DATA_EDGE_TARGET);
+        return new Vec3(t.x, t.y, t.z);
+    }
+
+    /** Server: whether nothing solid lies within {@code elderWyrmSafety.edgeDrop} blocks under it (or the world ends first). */
+    public boolean overVoid(ServerLevel level) {
+        BlockPos at = blockPosition();
+        int drop = ElderWyrmSafetyConfig.edgeDrop();
+        for (int i = 0; i <= drop; i++) {
+            BlockPos q = at.below(i);
+            if (q.getY() < level.getMinBuildHeight()) return true;
+            if (!level.hasChunkAt(q)) return false; // unknown ground: never guess the void
+            if (!level.getBlockState(q).getCollisionShape(level, q).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Server, each time it looks at the breath: remembers the last place the breath held it up and the last place it had
+     * ground under it. Where it may not fly (no breath, or told to rest) and the void is under it, it keeps its flight
+     * and makes for the last place the breath held it, then, after {@code edgeGraceTicks} still without breath, for the
+     * last ground it flew over; over ground it settles as ever.
+     */
+    private void updateEdge(ServerLevel sl, boolean ok) {
+        if (!ElderWyrmSafetyConfig.enabled() || isDeadOrDying()) {
+            stopEdge();
+            return;
+        }
+        Vec3 here = position();
+        boolean overVoid = overVoid(sl);
+        if (!overVoid) lastGround = here;
+        if (ok && !isOrderedToSit()) lastAir = here;
+        if (ok && !isOrderedToSit() || !overVoid) {
+            edgeSince = -1;
+            stopEdge();
+            return;
+        }
+        long now = sl.getGameTime();
+        if (edgeSince < 0) edgeSince = now;
+        // In the breath but told to rest over the void: down onto the last ground. Out of the breath: back into it first.
+        // Come to the last ground and still over the void (the ground was broken away, or it was carried off): forget it,
+        // or it would hover there for good with its rider unable to steer.
+        if (lastGround != null && here.distanceToSqr(lastGround) < 1.0 && (ok || now - edgeSince >= ElderWyrmSafetyConfig.edgeGraceTicks()))
+            lastGround = null;
+        Vec3 target = !ok && lastAir != null && now - edgeSince < ElderWyrmSafetyConfig.edgeGraceTicks() ? lastAir : lastGround;
+        if (target == null && ok) target = here; // told to rest in the breath with no ground known: it hovers where it is
+        if (target == null) { // never known a safe place (made out over the void): nothing to turn back to
+            stopEdge();
+            return;
+        }
+        boolean starting = !edgeReturning();
+        entityData.set(DATA_EDGE_TARGET, new Vector3f((float) target.x, (float) target.y, (float) target.z));
+        entityData.set(DATA_EDGE_SPEED, (float) Math.max(0.01, EndOverhaulConfig.elderWyrmFlySpeed() * ElderWyrmSafetyConfig.edgeReturnSpeed()));
+        int every = ElderWyrmSafetyConfig.messageTicks();
+        if (starting) navigation.stop();
+        if (every > 0 && (starting || (now - edgeSince) % every == 0) && getFirstPassenger() instanceof Player p)
+            p.displayClientMessage(Component.translatable("message.endoverhaul.elder_wyrm.edge"), true);
+    }
+
+    private void stopEdge() {
+        if (edgeReturning()) entityData.set(DATA_EDGE_SPEED, 0.0F);
+    }
+
+    /**
+     * One tick of turning back (on the side that moves it): toward {@link #edgeTarget} at the synced speed, whatever its
+     * rider steers, turning its nose that way; it eases in like any flight but never slower than a fifth a tick.
+     */
+    private void edgeFly() {
+        Vector3f t = entityData.get(DATA_EDGE_TARGET);
+        double speed = entityData.get(DATA_EDGE_SPEED), rise = entityData.get(DATA_TUNE_A).y;
+        Vec3 to = new Vec3(t.x - getX(), t.y - getY(), t.z - getZ());
+        double d = to.length();
+        Vec3 want = d < 1.0E-3 ? Vec3.ZERO : to.scale(Math.min(speed, d) / d);
+        want = new Vec3(want.x, Mth.clamp(want.y, -rise, rise), want.z);
+        if (to.horizontalDistanceSqr() > 0.01) {
+            float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
+            setYRot(MountMath.turn(getYRot(), yaw, entityData.get(DATA_TUNE_B).y, (float) Math.max(0.05, EndOverhaulConfig.mountTurnEase())));
+            yRotO = yBodyRot = yHeadRot = getYRot();
+        }
+        double ease = Math.max(0.2, entityData.get(DATA_TUNE_A).z);
+        Vec3 v = getDeltaMovement();
+        Vec3 nv = v.add(want.subtract(v).scale(ease));
+        setDeltaMovement(nv);
+        move(MoverType.SELF, nv);
+        resetFallDistance();
+        calculateEntityAnimation(false);
     }
 
     @Override
@@ -254,7 +370,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
     protected void tickRidden(Player player, Vec3 input) {
         // It turns toward where its rider looks, slowly and easing out; flying, its nose follows their pitch a little.
         Vector3f b = entityData.get(DATA_TUNE_B);
-        setYRot(MountMath.turn(getYRot(), player.getYRot(), b.y, (float) Math.max(0.05, EndOverhaulConfig.mountTurnEase())));
+        if (!edgeReturning()) setYRot(MountMath.turn(getYRot(), player.getYRot(), b.y, (float) Math.max(0.05, EndOverhaulConfig.mountTurnEase())));
         setXRot(MountMath.ease(getXRot(), flying() ? Mth.clamp(player.getXRot(), -40, 40) * 0.5F : 0.0F, 0.2F));
         yRotO = yBodyRot = yHeadRot = getYRot();
         if (boostLeft > 0) boostLeft--;
@@ -274,6 +390,10 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
 
     @Override
     public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && edgeReturning()) {
+            edgeFly();
+            return;
+        }
         if (isControlledByLocalInstance() && flying() && getControllingPassenger() instanceof Player p) {
             fly(input.z, input.x, p.getXRot(), ((LivingEntityJumpingAccessor) p).endoverhaul$jumping());
             return;
@@ -288,6 +408,10 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
      * straight up; it eases toward that speed and, let go, eases to a hover. Nothing here once it may not fly.
      */
     public void fly(double forward, double strafe, float pitchDeg, boolean rise) {
+        if (edgeReturning()) {
+            edgeFly();
+            return;
+        }
         if (!flying()) {
             super.travel(new Vec3(strafe, 0, forward));
             settle();
@@ -470,7 +594,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         // Before it moves: at once after a load (airworthy is not saved), each tick under a rider (whose client flies it
         // by this synced answer, so it must not lag at a domain's edge), else each half second. Here, not in the AI step,
         // so a NoAI one still knows.
-        if (!level().isClientSide && (tickCount < 2 || isVehicle() || tickCount % 10 == 0)) refreshAirworthy();
+        if (!level().isClientSide && (tickCount < 2 || isVehicle() || edgeReturning() || tickCount % 10 == 0)) refreshAirworthy();
         super.tick();
         Mounts.keepRidersSoft(this);
         resetFallDistance();
@@ -651,6 +775,20 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         if (super.isNoGravity()) tag.putBoolean("NoGravity", true);
         else tag.remove("NoGravity");
         tag.putInt("ShedTicks", shedTicks);
+        if (lastAir != null) putVec(tag, "LastAir", lastAir);
+        if (lastGround != null) putVec(tag, "LastGround", lastGround);
+        // The places are only good in this dimension: one carried through a portal forgets them (see readAdditionalSaveData).
+        if (lastAir != null || lastGround != null) tag.putString("EdgeDim", level().dimension().location().toString());
+    }
+
+    private void putVec(CompoundTag tag, String key, Vec3 v) {
+        tag.put(key, newDoubleList(v.x, v.y, v.z));
+    }
+
+    @Nullable
+    private static Vec3 getVec(CompoundTag tag, String key) {
+        var l = tag.getList(key, net.minecraft.nbt.Tag.TAG_DOUBLE);
+        return l.size() == 3 ? new Vec3(l.getDouble(0), l.getDouble(1), l.getDouble(2)) : null;
     }
 
     @Override
@@ -658,6 +796,9 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         super.readAdditionalSaveData(tag);
         trust = tag.getInt("Trust");
         if (tag.contains("ShedTicks")) shedTicks = tag.getInt("ShedTicks");
+        boolean here = !tag.contains("EdgeDim") || tag.getString("EdgeDim").equals(level().dimension().location().toString());
+        lastAir = here ? getVec(tag, "LastAir") : null;
+        lastGround = here ? getVec(tag, "LastGround") : null;
     }
 
     @Override

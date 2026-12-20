@@ -338,6 +338,15 @@ public final class SmokeTest {
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, chest.getCenter())
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
             require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "stronghold chest has no Cluster Chart: " + loot);
+            // Structure audit ticket D: the storeroom's barrels roll supplies and the survey library's lectern holds a book.
+            BlockPos barrel = new BlockPos(ox + 8, oy + 1, oz + 33), lectern = new BlockPos(ox + 11, oy + 1, oz + 26);
+            ow.getChunk(barrel.getX() >> 4, barrel.getZ() >> 4, ChunkStatus.FULL, true);
+            ow.getChunk(lectern.getX() >> 4, lectern.getZ() >> 4, ChunkStatus.FULL, true);
+            require(ow.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity br
+                    && java.util.Objects.equals(io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies(), br.getLootTable()), "storeroom barrel has no loot table at " + barrel);
+            require(io.github.rowena151.endoverhaul.config.StructureLootConfig.lecternBookChance() < 1
+                    || ow.getBlockEntity(lectern) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lb && lb.getBook().is(net.minecraft.world.item.Items.WRITTEN_BOOK),
+                    "the survey library's lectern holds no book at " + lectern + ": " + ow.getBlockState(lectern));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ruinOverchargeAltarChance() >= 1) {
                 BlockPos altar = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.ALTAR);
                 boolean found = false;
@@ -603,21 +612,27 @@ public final class SmokeTest {
                 require(Math.abs(d.x() - c.centerX()) <= 63 * 16 && Math.abs(d.z() - c.centerZ()) <= 63 * 16, "marker off the chart at " + d.x() + "," + d.z());
         }));
 
-        add.accept(new Check("every spawn satellite has a chained Rift Gate paired with a chained half on the Eyrie", () -> {
+        add.accept(new Check("every spawn satellite's Rift Gate is open out to a half on the Eyrie that is chained on the dragon's side", () -> {
             List<String> bad = new ArrayList<>();
             long seed = ow.getSeed();
+            var chained = io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED;
+            var bound = io.github.rowena151.endoverhaul.block.RiftGateBlock.BOUND;
             for (Satellite s : spawn.satellites()) {
                 java.util.UUID id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(seed, s);
                 int[] sat = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
                 int[] eyr = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
                 BlockPos a = riftHalf(end, sat[0], sat[1], id), b = riftHalf(end, eyr[0], eyr[1], id);
                 if (a == null) bad.add("satellite " + s.index() + " half at " + sat[0] + "," + sat[1]);
-                else if (!end.getBlockState(a).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED)) bad.add("satellite " + s.index() + " half unchained");
+                else {
+                    if (end.getBlockState(a).getValue(chained) || !end.getBlockState(a).getValue(bound)) bad.add("satellite " + s.index() + " half " + end.getBlockState(a));
+                    if (end.getBlockState(a.above()).is(net.minecraft.world.level.block.Blocks.CHAIN)) bad.add("chains over satellite " + s.index() + "'s half");
+                }
                 if (b == null) bad.add("Eyrie half for satellite " + s.index() + " at " + eyr[0] + "," + eyr[1]);
+                else if (!end.getBlockState(b).getValue(chained)) bad.add("Eyrie half for satellite " + s.index() + " unchained");
             }
             require(bad.isEmpty(), "missing or wrong: " + bad);
         }));
-        add.accept(new Check("a Trial Key on the satellite half lights its Eyrie partner, and a pearl crosses", () -> {
+        add.accept(new Check("a keyless player crosses a satellite's gate to the Eyrie, is held there by the chains with the lit portal home in reach, and a Trial Key frees the way back", () -> {
             Satellite s = l.nearestSatellite(0, 0);
             java.util.UUID id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(ow.getSeed(), s);
             int[] sat = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
@@ -626,17 +641,35 @@ public final class SmokeTest {
             require(a != null && b != null, "halves not found");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(a.getX() + 1.5, a.getY(), a.getZ() + 0.5);
-            require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "crossed while chained");
-            var key = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
-            io.github.rowena151.endoverhaul.rift.RiftGates.unlock(end, a, player, key);
-            var chained = io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED;
-            require(!end.getBlockState(a).getValue(chained) && !end.getBlockState(b).getValue(chained), "not both unchained");
-            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "travel refused after the key");
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "a keyless player could not cross out to the Eyrie");
+            var links = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
+            var pair = links.pair(id).orElseThrow();
             // A fake player's network handler ignores teleports, so check the journey the gate recorded and where it lands.
-            var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow();
-            require(pair.travelled(0), "crossing not recorded");
+            require(pair.travelled(0) && pair.chained(), "the outward crossing was not recorded, or it freed the chains");
             var land = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
             require(land.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(b)) < 3, "would land at " + land + ", Eyrie half at " + b);
+            BlockPos feet = BlockPos.containing(land);
+            require(!end.getBlockState(feet).is(net.minecraft.world.level.block.Blocks.CHAIN) && !end.getBlockState(feet.above()).is(net.minecraft.world.level.block.Blocks.CHAIN),
+                    "would land in the Eyrie half's chains at " + feet);
+            player.setPos(land.x, land.y, land.z);
+            require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, b, player), "crossed back from the Eyrie while chained");
+            // Never stranded: the Eyrie's own portal (lit, two-way, checked above) stands in reach of every Eyrie half.
+            int[] corner = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
+            var home = io.github.rowena151.endoverhaul.travel.PortalFrame.find(end, corner[0], corner[1], 4, null);
+            require(home != null && home.lit(end), "no lit Eyrie portal home at " + corner[0] + "," + corner[1]);
+            double far = Math.hypot(land.x - corner[0], land.z - corner[1]);
+            require(far < 200, "the Eyrie half lands " + Math.round(far) + " blocks from the portal home");
+            var back = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, player, home.opening().get(4));
+            require(back != null && back.newLevel() == ow, "the Eyrie portal does not lead home");
+            var key = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
+            io.github.rowena151.endoverhaul.rift.RiftGates.unlock(end, b, player, key);
+            var chained = io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED;
+            var bound = io.github.rowena151.endoverhaul.block.RiftGateBlock.BOUND;
+            require(!end.getBlockState(a).getValue(chained) && !end.getBlockState(b).getValue(chained)
+                    && !end.getBlockState(a).getValue(bound) && !end.getBlockState(b).getValue(bound), "not both freed");
+            require(!end.getBlockState(b.above()).is(net.minecraft.world.level.block.Blocks.CHAIN), "chains left over the freed Eyrie half");
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, b, player), "travel back refused after the key");
+            require(links.pair(id).orElseThrow().permanent(), "travelled both ways but not permanent");
         }));
         add.accept(new Check("every spawn satellite's extra Rift Gates stand lit on their waystones and at their shrines or crypts, and a pearl hops out to one", () -> {
             List<String> bad = new ArrayList<>();
@@ -1890,6 +1923,35 @@ public final class SmokeTest {
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
         }));
+        add.accept(new Check("a generated well is a way in: its liquid gives underfoot, a player in it is in its basin, it leads to another well, and the trip lands on that well's rim", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+            var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
+            require(found != null, "no First village within reach of the origin");
+            BlockPos heart = wellHeart(end, found.getFirst().getX() + 8, found.getFirst().getZ() + 8);
+            require(heart != null, "the village at " + found.getFirst() + " has no Well Heart");
+            var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
+            require(be != null && be.full(), "the well at " + heart + " is not full");
+            var surface = end.getBlockState(heart.east());
+            require(surface.getCollisionShape(end, heart.east()).max(net.minecraft.core.Direction.Axis.Y) <= 0.26, "the full well's liquid does not give underfoot at " + heart.east());
+            var p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("smoke-well-diver".getBytes()), "well_diver"));
+            p.moveTo(heart.getX() + 1.5, heart.getY() + 0.25, heart.getZ() + 0.5);
+            require(io.github.rowena151.endoverhaul.first.WellSink.basin(p) == be, "a player standing in the well at " + heart + " is not in its basin");
+            io.github.rowena151.endoverhaul.sky.StarLock.clear(p);
+            var to = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, heart.getX() + 0.5, heart.getZ() + 0.5);
+            require(to.isPresent(), "the well at " + heart + " leads nowhere (no other standing well in reach)");
+            int tx = to.get()[0], tz = to.get()[1];
+            require(Math.hypot(tx - heart.getX(), tz - heart.getZ()) >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.sealedDrinkIgnoreWithin(), "the well leads to itself");
+            BlockPos next = wellHeart(end, tx, tz);
+            require(next != null, "the well the way leads to has no Heart at " + tx + "," + tz);
+            BlockPos land = io.github.rowena151.endoverhaul.travel.LatticeTravel.besideWell(end,
+                    io.github.rowena151.endoverhaul.travel.PositionalTravel.endLanding(end, tx, tz), heart.getX() + 0.5, heart.getZ() + 0.5);
+            int off = Math.max(Math.abs(land.getX() - next.getX()), Math.abs(land.getZ() - next.getZ()));
+            require(off >= 2 && off <= 12 && Math.abs(land.getY() - next.getY()) <= 6, "the trip from " + heart + " lands at " + land + ", not on the rim of the well at " + next);
+            EndOverhaul.LOGGER.info("SMOKE well entry: the well at {} leads to the well at {} ({} blocks), landing {}", heart, next,
+                    (int) Math.hypot(tx - heart.getX(), tz - heart.getZ()), land);
+        }));
         add.accept(new Check("Void Motes gather by a First village's well, and a shaken bottle feels the well from 100 blocks off", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
@@ -3042,6 +3104,7 @@ public final class SmokeTest {
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
+        add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
             // fresh chunks beside (not on) the spots the checks above generated
@@ -3330,6 +3393,16 @@ public final class SmokeTest {
             "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost"};
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));
+
+    /** The Well Heart in the column (x, z) of the End (its chunk loaded), or null. */
+    private static BlockPos wellHeart(ServerLevel end, int x, int z) {
+        end.getChunk(x >> 4, z >> 4);
+        for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight(); y--) {
+            BlockPos q = new BlockPos(x, y, z);
+            if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get())) return q;
+        }
+        return null;
+    }
 
     private static void require(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);

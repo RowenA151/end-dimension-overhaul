@@ -5,49 +5,46 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class LatticeNavTest {
-    private static final LatticeNav.Params P = new LatticeNav.Params(51.2, 0.64, 1.28, 64, 0);
+    private static final LatticeNav.Flight F = new LatticeNav.Flight(160, 320, 5);
 
-    private static LatticeNav.State from(LatticeStar s) {
-        return new LatticeNav.State(s.x() + 0.5, s.z() + 0.5, 0, 0, 0, false, s.x(), s.z());
+    private static LatticeNav.State at(int x, int z) {
+        return new LatticeNav.State(x + 0.5, z + 0.5, 0, 0, 0, false, x, z);
     }
 
-    private static int ticksTo(LatticeStar home, LatticeStar far, LatticeNav.Params p, int max) {
-        var s = from(home);
-        for (int t = 1; t <= max; t++) {
-            var st = LatticeNav.step(s, far, p);
-            if (st.arrived()) return t;
-            s = st.state();
+    @Test
+    void aFlightLastsSecondsHoweverNearOrFar() {
+        // 2026-12-20 "even the liquid instantly forces you to exit": a trip to a well next door still lasts 8 s,
+        // one across the End no more than 16.
+        assertEquals(160, F.ticks(0));
+        assertEquals(160, F.ticks(40));
+        assertEquals(170, F.ticks(2_000));
+        assertEquals(320, F.ticks(200_000));
+    }
+
+    @Test
+    void aFlightStartsAtTheEntryAndEndsAtTheStar() {
+        var s = at(0, 0);
+        int total = F.ticks(48_000);
+        var start = LatticeNav.flown(s, 48_000, 3_000, 0, total);
+        assertEquals(0.5, start.x(), 1e-9);
+        assertEquals(0, start.speed(), 1e-9);
+        var end = LatticeNav.flown(s, 48_000, 3_000, total, total);
+        assertEquals(48_000.5, end.x(), 1e-6);
+        assertEquals(3_000.5, end.z(), 1e-6);
+    }
+
+    @Test
+    void aFlightEasesInAndOutAndNeverTurnsBack() {
+        int total = 200;
+        double last = 0, top = 0;
+        for (int t = 1; t <= total; t++) {
+            var st = LatticeNav.flown(at(0, 0), 10_000, 0, t, total);
+            assertTrue(st.x() >= last - 1e-9, "went back at tick " + t);
+            last = st.x();
+            top = Math.max(top, st.speed());
         }
-        return -1;
-    }
-
-    @Test
-    void aGuidedTripCarriesYouToItsStar() {
-        int ticks = ticksTo(new LatticeStar(0, 0), new LatticeStar(200_000, 3_000), P, 20 * 60 * 10);
-        // About 1,024 End blocks a second once at speed: 200,000 blocks in a little over 3 minutes.
-        assertTrue(ticks > 20 * 190 && ticks < 20 * 210, "took " + ticks + " ticks");
-    }
-
-    @Test
-    void cruiseMakesAFarStarASecondsTrip() {
-        int ticks = ticksTo(new LatticeStar(0, 0), new LatticeStar(48_000, 3_000), new LatticeNav.Params(51.2, 0.64, 1.28, 64, 60), 20 * 60);
-        assertTrue(ticks > 0 && ticks < 20 * 15, "took " + ticks + " ticks");
-    }
-
-    @Test
-    void withNoStarATravellerSlowsToAStop() {
-        var s = new LatticeNav.State(5000, 0, 1, 0, 51.2, true, 0, 0);
-        for (int i = 0; i < 60; i++) {
-            var st = LatticeNav.step(s, null, P);
-            assertFalse(st.arrived());
-            s = st.state();
-        }
-        assertEquals(0, s.speed(), 1e-9);
-    }
-
-    @Test
-    void segmentDistanceCatchesAFastPass() {
-        assertEquals(10, LatticeNav.segmentDistance(-100, 0, 100, 0, 0, 10), 1e-9);
-        assertEquals(Math.hypot(50, 10), LatticeNav.segmentDistance(-100, 0, -50, 0, 0, 10), 1e-9);
+        assertTrue(LatticeNav.flown(at(0, 0), 10_000, 0, 1, total).speed() < top / 20, "no ease in");
+        assertTrue(LatticeNav.flown(at(0, 0), 10_000, 0, total, total).speed() < top / 20, "no ease out");
+        assertEquals(LatticeNav.topSpeed(10_000, total), top, top * 0.01);
     }
 }

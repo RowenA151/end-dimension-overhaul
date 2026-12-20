@@ -14,7 +14,7 @@ public final class FirstConfig {
 
     private static ModConfigSpec.DoubleValue SCALE_RARE, HOARD_RARE, CLUSTER_RARE, CRYSTAL_RARE, EYE_RARE, SMALL_GEN, SMALL_MOTE, HORN_MAX, NOTE_STEP, NOTE_MAX,
             JUKEBOX, JUKEBOX_OWN, ABERRANT_GEN, ABERRANT_SHARD, FRAGMENT_GEN, FRAGMENT_TRINKET;
-    private static ModConfigSpec.IntValue SCALES_PER_DAY, HOARD_CHARGE, SMALL_TICKS, HORN_RANGE, HORN_TICKS, NOTE_TICKS, LISTEN_TICKS, JUKEBOX_LINGER, ABERRANT_RADIUS,
+    private static ModConfigSpec.IntValue SCALES_PER_DAY, HOARDS_PER_DAY, CLUSTERS_PER_DAY, HOARD_CHARGE, SMALL_TICKS, HORN_RANGE, HORN_TICKS, NOTE_TICKS, LISTEN_TICKS, JUKEBOX_LINGER, ABERRANT_RADIUS,
             ABERRANT_TICKS, MEND_TICKS, MEND_RADIUS, PEELED_XP, FRAGMENT_TICKS, FRAGMENTS_PER_DAY;
     private static ModConfigSpec.ConfigValue<List<? extends String>> HORNS;
     private static final List<String> DEFAULT_HORNS = List.of("minecraft:ponder_goat_horn=0.2", "minecraft:sing_goat_horn=0.3",
@@ -31,9 +31,13 @@ public final class FirstConfig {
         SCALES_PER_DAY = b.comment("Dragon Scales one well takes in a day (24000 ticks from the first); more float back (0: none taken).")
                 .defineInRange("scalesPerDay", 4, 0, 64);
         HOARD_RARE = b.comment("Hoard Crystal: chance of the rarer answer (a Sealed First Liquid) instead of three First Liquid.").defineInRange("hoardRareChance", 0.25, 0.0, 1.0);
+        HOARDS_PER_DAY = b.comment("Hoard Crystals one well takes in a day (24000 ticks from the first); more float back (0: none taken). A Hoard Crystal",
+                "can be steeped from any XP, so this is what keeps an XP farm from pouring out First Liquid without limit.").defineInRange("hoardsPerDay", 3, 0, 64);
         HOARD_CHARGE = b.comment("Sculk charge an offered Hoard Crystal gives the village's catalyst (the XP in it spent).").defineInRange("hoardCatalystCharge", 40, 0, 1000);
         CLUSTER_RARE = b.comment("Shelf Crystal Cluster: chance of the rarer answer (a Drifting Ender Eye) instead of a Bottled Void Mote.")
                 .defineInRange("clusterRareChance", 0.15, 0.0, 1.0);
+        CLUSTERS_PER_DAY = b.comment("Shelf Crystal Clusters one well takes in a day; more float back (0: none taken). Clusters grow from XP in a placed",
+                "Drift field, so this keeps a crystal bed from flooding motes and Drifting Ender Eyes.").defineInRange("clustersPerDay", 6, 0, 64);
         CRYSTAL_RARE = b.comment("End Crystal: chance of the rarer answer (a Sealed First Liquid) instead of First Liquid.").defineInRange("endCrystalRareChance", 0.2, 0.0, 1.0);
         EYE_RARE = b.comment("Eye of Ender: chance it comes back a Drifting Ender Eye (else it is taken for nothing).").defineInRange("enderEyeRareChance", 0.15, 0.0, 1.0);
         SMALL_GEN = b.comment("Small End gifts (#endoverhaul:first_small_offerings: Wyrm Scale, Breath Gel, a fillet...): generosity one adds at that well",
@@ -93,6 +97,8 @@ public final class FirstConfig {
     public static double scaleRareChance() { return safeD(SCALE_RARE, 0.1); }
     public static int scalesPerDay() { return safe(SCALES_PER_DAY, 4); }
     public static double hoardRareChance() { return safeD(HOARD_RARE, 0.25); }
+    public static int hoardsPerDay() { return safe(HOARDS_PER_DAY, 3); }
+    public static int clustersPerDay() { return safe(CLUSTERS_PER_DAY, 6); }
     public static int hoardCatalystCharge() { return safe(HOARD_CHARGE, 40); }
     public static double clusterRareChance() { return safeD(CLUSTER_RARE, 0.15); }
     public static double endCrystalRareChance() { return safeD(CRYSTAL_RARE, 0.2); }

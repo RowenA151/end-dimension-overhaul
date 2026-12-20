@@ -1,0 +1,6 @@
+{
+  "feature": "endoverhaul:wayfarer_urn",
+  "placement": [
+    { "type": "minecraft:biome" }
+  ]
+}

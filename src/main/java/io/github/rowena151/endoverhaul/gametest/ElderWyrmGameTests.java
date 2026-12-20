@@ -75,6 +75,7 @@ public class ElderWyrmGameTests {
         ElderWyrm t = elder(h, 1.0, false);
         t.refreshAirworthy();
         h.assertFalse(t.airworthy() || t.flying() || t.isNoGravity(), "an Elder Wyrm outside any domain may fly");
+        h.assertFalse(t.edgeReturning(), "over ground outside the breath it turns back instead of settling");
         double y0 = t.getY();
         for (int i = 0; i < 10; i++) t.fly(0, 0, 0, true);
         h.assertTrue(t.getY() <= y0 + 1.0E-3, "a climb outside the breath lifted it from " + y0 + " to " + t.getY());
@@ -191,6 +192,49 @@ public class ElderWyrmGameTests {
     public static void breathbloomOnAStickHasARecipe(GameTestHelper h) {
         var recipe = h.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "breathbloom_on_a_stick"));
         h.assertTrue(recipe.isPresent() && recipe.get().value().getResultItem(h.getLevel().registryAccess()).is(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()), "no recipe");
+        h.succeed();
+    }
+
+    /**
+     * Audit 2026-12-19 (combat B): a tamed Elder Wyrm steered out past the edge of a Heart's zone over the void turns
+     * back to the breath instead of sinking. The Heart and the Wyrm are set high over the test, so nothing is under it.
+     */
+    @GameTest(template = "empty5", batch = "elder_wyrm_edge", timeoutTicks = 60)
+    public static void steeredPastTheBreathsEdgeOverTheVoidItTurnsBack(GameTestHelper h) {
+        var l = h.getLevel();
+        BlockPos heart = h.absolutePos(new BlockPos(2, 60, 2));
+        String dim = l.dimension().location().toString();
+        io.github.rowena151.endoverhaul.domain.HeartRegistry.get(l.getServer()).add(dim, heart);
+        double r = EndOverhaulConfig.heartRadius();
+        Vec3 centre = Vec3.atCenterOf(heart);
+        ElderWyrm w = elder(h, 1.0, false);
+        w.moveTo(centre.x + r - 2.0, centre.y, centre.z, -90F, 0F); // just inside the zone's edge, facing out (+x)
+        ServerPlayer p = rider(h, w);
+        w.tame(p);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()));
+        w.refreshAirworthy();
+        h.assertTrue(w.flying() && !w.edgeReturning(), "inside the Heart's zone it does not fly freely");
+        h.assertTrue(w.overVoid(l), "the test needs the void under it");
+        double y0 = w.getY(), lowest = y0, farthest = 0;
+        boolean turned = false;
+        for (int i = 0; i < 160; i++) {
+            if (!w.edgeReturning()) w.setYRot(-90F); // its rider keeps steering it out
+            w.refreshAirworthy();
+            w.fly(1, 0, 0, false);
+            turned |= w.edgeReturning();
+            lowest = Math.min(lowest, w.getY());
+            farthest = Math.max(farthest, w.position().distanceTo(centre));
+        }
+        h.assertTrue(turned, "steered past the breath's edge it never turned back");
+        h.assertTrue(lowest > y0 - 1.0, "it sank from " + y0 + " to " + lowest + " past the breath's edge");
+        h.assertTrue(farthest < r + 4.0, "it got " + farthest + " blocks from the Heart (its zone is " + r + ")");
+        h.assertTrue(w.flying(), "it is no longer flying at the edge");
+        // The Heart taken away while it is out over the void: it still never sinks, and makes for safety.
+        io.github.rowena151.endoverhaul.domain.HeartRegistry.get(l.getServer()).remove(dim, heart);
+        w.refreshAirworthy();
+        h.assertTrue(w.edgeReturning() && w.isNoGravity(), "with the breath gone over the void it sinks");
+        done(h, p);
+        w.discard();
         h.succeed();
     }
 }

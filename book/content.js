@@ -291,7 +291,7 @@ ${shots([['v1-keeper-island','The island above a dungeon'],['v1-keeper-mouth','T
 <p>Every dimension measures the same trip differently. One Overworld block is an eighth of a Nether block and eight End blocks, so walking the End is eight times slower than walking home. Its speed comes from what is built on top of it: Rift Gates for regional trips and the Lattice, opened by a Sealed First Liquid, for crossing the world.</p>
 <h3>One trip of 200,000 Overworld blocks</h3>
 ${lbars([['Walk the End (1.6M blocks)',6200,'~4.3 days'],['Walk the Overworld',774,'~13 h'],['Walk the Nether (25,000)',97,'~1.6 h'],['The Lattice (a Sealed First Liquid), then Spatial Anchoring',.3,'~17 s',1],['A built Rift Gate pair',.05,'one pearl',1]])}
-<p class="small">Walking at about 4.3 blocks a second. In the Lattice a far target is approached at up to its whole distance every 3 seconds (config cruiseSeconds), so even the longest trip takes well under half a minute. Bars use a log scale so the short trips stay visible.</p>
+<p class="small">Walking at about 4.3 blocks a second. In the Lattice every trip is a flight of 8 to 16 seconds after a 2-second pause (config flightMinSeconds, flightMaxSeconds, holdSeconds), however far. Bars use a log scale so the short trips stay visible.</p>
 <p>The film opposite plays one trip in all three dimensions side by side. Press pause, drag the slider, or drag the scene to look around.</p>`},
 {ch:'travel', title:'Same trip, three dimensions', html:`
 ${film('film_walk','One 1,000-block Overworld trip walked in the Nether, the Overworld and the End, then made with a portal pair.')}`},

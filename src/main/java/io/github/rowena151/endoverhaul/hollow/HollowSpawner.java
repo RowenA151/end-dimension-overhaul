@@ -23,11 +23,15 @@ public final class HollowSpawner {
 
     /**
      * The Wastes the Hollow and the Peeled walk: End Wastes, the Obsidian Wastes' patches over it (V1-I) and the Inverted
-     * Shelf (1.0.0), whose plain End Stone tops replace Wastes land.
+     * Shelf (1.0.0), whose plain End Stone tops replace Wastes land, and the Ribbons' strips ({@code biomeLife.ribbonWanderers},
+     * 2026-12-20: old roads out through the Wastes, walked alone).
      */
+    public static final ResourceKey<Biome> RIBBONS = ResourceKey.create(Registries.BIOME, io.github.rowena151.endoverhaul.EndOverhaul.id("ribbons"));
+
     public static boolean wastes(net.minecraft.core.Holder<Biome> b) {
         return b.is(END_WASTES) || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)
-                || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.INVERTED_SHELF);
+                || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.INVERTED_SHELF)
+                || (b.is(RIBBONS) && io.github.rowena151.endoverhaul.config.BiomeLifeConfig.ribbonWanderers());
     }
 
     public static void onLevelTick(LevelTickEvent.Post e) {
