@@ -42,6 +42,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * the bottom face, facing the stair. One Peeled holds it. Built in code, clipped to each chunk (thread safe).
  */
 public class ObsidianQuarryPiece extends BuildPiece {
+    /** How far obsidian is laid under a floor down to the island; a site's floors must all meet it within this. */
+    static final int FOUNDATION = 6;
     private static final int UP = 14;
 
     public ObsidianQuarryPiece(BlockPos origin, long seed) {
@@ -105,7 +107,7 @@ public class ObsidianQuarryPiece extends BuildPiece {
                     for (int y = -d + 1; y <= Math.min(UP, Math.max(g, 0) + 12); y++)
                         if (!level.getBlockState(at(x, y, z)).isAir()) set(x, y, z, b(Blocks.AIR));
                     set(x, -d, z, floor(l, x, z, d, crying, up, o));
-                    foundation(x, -d - 1, z, b(Blocks.OBSIDIAN), 6);
+                    foundation(x, -d - 1, z, b(Blocks.OBSIDIAN), FOUNDATION);
                 }
                 int dn = Math.max(Math.max(l.depth(x + 1, z), l.depth(x - 1, z)), Math.max(l.depth(x, z + 1), l.depth(x, z - 1)));
                 if (dn <= d) {
