@@ -53,4 +53,22 @@ class CustodianRulesTest {
         assertEquals(7, CustodianRules.platesShed(0.999, 8), "the last plate holds until the end");
         assertEquals(8, CustodianRules.platesShed(1, 8));
     }
+
+    @Test
+    void onlyItsTargetsGazeHoldsItShut() {
+        assertTrue(CustodianRules.watched(true, true, true, false));
+        assertFalse(CustodianRules.watched(true, false, true, false), "a friend's gaze held it shut");
+        assertTrue(CustodianRules.watched(true, false, true, true), "anyWatcherShuts: any gaze holds it");
+        assertTrue(CustodianRules.watched(false, false, true, false), "on its round anyone's gaze stills it");
+        assertFalse(CustodianRules.watched(false, false, false, false));
+    }
+
+    @Test
+    void coopHealthScalesPerFighterUpToTheCap() {
+        assertEquals(1.0, CustodianRules.healthMultiplier(1, 0.5, 4), 1e-9);
+        assertEquals(1.0, CustodianRules.healthMultiplier(0, 0.5, 4), 1e-9, "nobody counted is one");
+        assertEquals(2.0, CustodianRules.healthMultiplier(3, 0.5, 4), 1e-9);
+        assertEquals(2.5, CustodianRules.healthMultiplier(9, 0.5, 4), 1e-9, "capped at maxFighters");
+        assertEquals(1.0, CustodianRules.healthMultiplier(4, 0.0, 4), 1e-9, "0 turns scaling off");
+    }
 }
