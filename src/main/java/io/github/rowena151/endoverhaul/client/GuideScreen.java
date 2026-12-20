@@ -102,24 +102,27 @@ public final class GuideScreen extends Screen {
         List<Category> out = new ArrayList<>();
         var res = Minecraft.getInstance().getResourceManager().getResource(CONTENTS);
         if (res.isEmpty()) return out;
-        JsonObject root;
         try (Reader r = res.get().openAsReader()) {
-            root = JsonParser.parseReader(r).getAsJsonObject();
+            JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
+            for (JsonElement ce : root.getAsJsonArray("categories")) {
+                JsonObject c = ce.getAsJsonObject();
+                String id = c.get("id").getAsString();
+                List<Entry> entries = new ArrayList<>();
+                for (JsonElement ee : c.getAsJsonArray("entries")) {
+                    try {
+                        Entry e = entry(ee.getAsJsonObject());
+                        if (e != null) entries.add(e);
+                    } catch (RuntimeException ex) {
+                        EndOverhaul.LOGGER.warn("Skipping a guide entry in {} ({}): {}", id, ee, ex.toString());
+                    }
+                }
+                if (entries.isEmpty()) continue;
+                out.add(new Category(id, stack(c.get("icon").getAsString()),
+                        Component.translatable("guide.endoverhaul.category." + id),
+                        Component.translatable("guide.endoverhaul.category." + id + ".desc"), entries));
+            }
         } catch (Exception e) {
             EndOverhaul.LOGGER.warn("The guide's contents ({}) could not be read: {}", CONTENTS, e.toString());
-            return out;
-        }
-        for (JsonElement ce : root.getAsJsonArray("categories")) {
-            JsonObject c = ce.getAsJsonObject();
-            String id = c.get("id").getAsString();
-            List<Entry> entries = new ArrayList<>();
-            for (JsonElement ee : c.getAsJsonArray("entries")) {
-                Entry e = entry(ee.getAsJsonObject());
-                if (e != null) entries.add(e);
-            }
-            out.add(new Category(id, stack(c.get("icon").getAsString()),
-                    Component.translatable("guide.endoverhaul.category." + id),
-                    Component.translatable("guide.endoverhaul.category." + id + ".desc"), entries));
         }
         return out;
     }
@@ -193,7 +196,7 @@ public final class GuideScreen extends Screen {
                 List<Entry> found = found();
                 if (found == null) {
                     spreads = 1;
-                    for (int i = 0; i < categories.size(); i++) rows.add(new Row(x0 + RIGHT_X, y0 + TOP + 14 + i * 16, PAGE_W, null, i));
+                    for (int i = 0; i < categories.size(); i++) rows.add(new Row(x0 + RIGHT_X, y0 + TOP + 14 + i * homeStep(), PAGE_W, null, i));
                 } else {
                     int per = (BOTTOM - TOP - 14) / ROW;
                     spreads = Math.max(1, (found.size() + per - 1) / per);
@@ -204,11 +207,11 @@ public final class GuideScreen extends Screen {
             }
             case CATEGORY -> {
                 Category c = categories.get(place.category());
-                int head = 2 + font.split(c.desc(), PAGE_W).size(); // title, a gap, the description
+                int head = titleLines(c).size() + 1 + descLines(c).size(); // the title, a gap, the description
                 int headRows = (head * LINE + ROW - 1) / ROW;
                 int per = (BOTTOM - TOP) / ROW;
                 // Page 0 is the left page of spread 0 (under the header); each page after holds per rows.
-                int first = per - headRows, n = c.entries().size();
+                int first = Math.max(0, per - headRows), n = c.entries().size();
                 int pages = n <= first ? 1 : 1 + (n - first + per - 1) / per;
                 spreads = Math.max(1, (pages + 1) / 2);
                 for (int side = 0; side < 2; side++) {
@@ -296,7 +299,12 @@ public final class GuideScreen extends Screen {
     }
 
     private int rowHeight() {
-        return place.view() == View.HOME && found() == null ? 16 : ROW;
+        return place.view() == View.HOME && found() == null ? homeStep() : ROW;
+    }
+
+    /** The contents list's row step: 16, closer if a pack adds chapters, so the list stays on the page. */
+    private int homeStep() {
+        return Math.max(10, Math.min(16, (BOTTOM + 18 - TOP - 14) / Math.max(1, categories.size())));
     }
 
     private boolean backLink(double mx, double my) {
@@ -317,10 +325,16 @@ public final class GuideScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (search.isFocused() && search.visible && key != GLFW.GLFW_KEY_ESCAPE) return super.keyPressed(key, scan, mods);
+        if (search.isFocused() && search.visible && key != GLFW.GLFW_KEY_ESCAPE && super.keyPressed(key, scan, mods)) return true;
         switch (key) {
             case GLFW.GLFW_KEY_BACKSPACE -> {
                 if (place.view() != View.HOME) goBack();
+                else {
+                    // On the contents spread Backspace edits the search, focused or not.
+                    setFocused(search);
+                    search.setFocused(true);
+                    search.keyPressed(key, scan, mods);
+                }
                 return true;
             }
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_PAGE_UP -> {
@@ -349,7 +363,7 @@ public final class GuideScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return true; // as vanilla's book
     }
 
     // --- drawing --------------------------------------------------------------------------------------------------
@@ -396,7 +410,7 @@ public final class GuideScreen extends Screen {
     private FormattedCharSequence fit(Component c, int w) {
         if (font.width(c) <= w) return c.getVisualOrderText();
         String s = c.getString();
-        while (!s.isEmpty() && font.width(s + "...") > w) s = s.substring(0, s.length() - 1);
+        while (!s.isEmpty() && font.width(Component.literal(s + "...").withStyle(c.getStyle())) > w) s = s.substring(0, s.length() - 1);
         return Component.literal(s.stripTrailing() + "...").withStyle(c.getStyle()).getVisualOrderText();
     }
 
@@ -404,7 +418,7 @@ public final class GuideScreen extends Screen {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(x0 + LEFT_X + PAGE_W / 2.0F, y0 + TOP + 2, 0);
-        pose.scale(1.5F, 1.5F, 1);
+        pose.scale(1.35F, 1.35F, 1);
         Component t = Component.translatable("guide.endoverhaul.title");
         g.drawString(font, t, -font.width(t) / 2, 0, TITLE, false);
         pose.popPose();
@@ -423,12 +437,26 @@ public final class GuideScreen extends Screen {
         g.drawString(font, head.copy().withStyle(ChatFormatting.BOLD), x0 + RIGHT_X, y0 + TOP, TITLE, false);
     }
 
+    private List<FormattedCharSequence> titleLines(Category c) {
+        return font.split(c.title().copy().withStyle(ChatFormatting.BOLD), PAGE_W);
+    }
+
+    /** The chapter's description, at most four lines (a long translation is cut, not spilled). */
+    private List<FormattedCharSequence> descLines(Category c) {
+        List<FormattedCharSequence> d = font.split(c.desc(), PAGE_W);
+        return d.size() > 4 ? d.subList(0, 4) : d;
+    }
+
     private void drawCategory(GuiGraphics g) {
         if (place.spread() != 0) return;
         Category c = categories.get(place.category());
-        g.drawString(font, c.title().copy().withStyle(ChatFormatting.BOLD), x0 + LEFT_X, y0 + TOP, TITLE, false);
-        int y = y0 + TOP + 2 * LINE;
-        for (FormattedCharSequence l : font.split(c.desc(), PAGE_W)) {
+        int y = y0 + TOP;
+        for (FormattedCharSequence l : titleLines(c)) {
+            g.drawString(font, l, x0 + LEFT_X, y, TITLE, false);
+            y += LINE;
+        }
+        y += LINE;
+        for (FormattedCharSequence l : descLines(c)) {
             g.drawString(font, l, x0 + LEFT_X, y, FAINT, false);
             y += LINE;
         }
