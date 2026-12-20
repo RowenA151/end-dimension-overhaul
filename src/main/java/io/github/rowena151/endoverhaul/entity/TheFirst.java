@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * never enter an active domain, and never attack a player: hurt one and it phases away. An Echo Shard in their well
  * makes them go still and mourn. Their voice is the Enderman's language spoken forward and lower.
  */
-public class TheFirst extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
+public class TheFirst extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String MODEL = "the_first";
     /**
      * At rest (scripts/models/the_first_anims.py): its idle (a deep contrapposto, slow breath), shifting its weight,

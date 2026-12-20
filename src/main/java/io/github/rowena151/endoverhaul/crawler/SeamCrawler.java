@@ -45,7 +45,7 @@ import net.minecraft.world.phys.Vec3;
  * It moves in short bursts with freezes between, lets go of a wall to drop onto a target below, and drops string.
  * A hatchling (from a Crawler Sac) is small and weak, and frogs eat it until it grows up.
  */
-public class SeamCrawler extends Spider implements software.bernie.geckolib.animatable.GeoEntity {
+public class SeamCrawler extends Spider implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private boolean hatchling;
     private int grownIn;
     private int dropCooldown;

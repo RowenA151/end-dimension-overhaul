@@ -171,7 +171,7 @@ public class FirstWellPiece extends BuildPiece {
         Layout plan = layout();
         // Lived-in ground (2026-12-18): a lone well read as a ruin with a few stones; a worked crop patch, small
         // markers and worn footpaths out to everything make it a place the First come back to.
-        for (int[] f : plan.fragments()) fragment(f[2], f[0], f[1], f[3] == 1, f[4]);
+        for (int[] f : plan.fragments()) fragment(f[2], f[0], f[1], f[3] == 1, f[4], plan.cairns());
         if (plan.patch() != null) cropPatch(plan.patch()); // after the fragments: a fallen pillar never lies over a stub
         for (int[] m : plan.markers()) marker(m[0], m[1], m[2]);
         for (int[] c : plan.columns()) column(c[0], c[1]);
@@ -189,12 +189,12 @@ public class FirstWellPiece extends BuildPiece {
         if (plan.patch() != null) ends.add(plan.patch());
         for (int[] m : plan.markers()) ends.add(new int[] {m[0], m[1]});
         if (plan.vault() != null) ends.add(new int[] {plan.vault()[0] + plan.vault()[2] * 2, plan.vault()[1] + plan.vault()[3] * 2}); // up to the niche's mouth
-        for (int i = 0; i < ends.size(); i++) walkPath(0, 0, ends.get(i)[0], ends.get(i)[1], i, plan.patch(), cell);
+        for (int i = 0; i < ends.size(); i++) walkPath(0, 0, ends.get(i)[0], ends.get(i)[1], i, plan, cell);
         // and a trail round from each thing to its neighbour, where they are near enough to walk between
         ends.sort(java.util.Comparator.comparingDouble(e -> Math.atan2(e[1], e[0])));
         for (int i = 0; i < ends.size() && ends.size() > 2; i++) {
             int[] a = ends.get(i), b = ends.get((i + 1) % ends.size());
-            if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 9) walkPath(a[0], a[1], b[0], b[1], 40 + i, plan.patch(), cell);
+            if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 9) walkPath(a[0], a[1], b[0], b[1], 40 + i, plan, cell);
         }
     }
 
@@ -343,8 +343,47 @@ public class FirstWellPiece extends BuildPiece {
         return out;
     }
 
+    private static boolean cairnAt(List<int[]> cairns, int x, int z) {
+        for (int[] c : cairns) if (c[0] == x && c[1] == z) return true;
+        return false;
+    }
+
+    /** How far fragment {@code i}'s fallen pillar lies from its base: seeded, but stopping short of any starter cairn. */
+    private int pillarLength(int i, int x, int z, int dx, int dz, List<int[]> cairns) {
+        int len = 2 + (int) (rand(640 + i) * 2);
+        for (int k = 1; k <= len; k++) if (cairnAt(cairns, x + dx * k, z + dz * k)) return k - 1;
+        return len;
+    }
+
+    /**
+     * Every column {x, z} (offsets from the Heart) the site may build into or pave besides its starter cairns, from
+     * {@link #layout()} alone: the fragments' footprints, the crop patch's 5x5, the markers, an old well's columns and
+     * niche, a border well's tears and the footpaths. None of them is ever a starter cairn's column.
+     */
+    public List<int[]> footprint() {
+        Layout plan = layout();
+        List<int[]> out = new ArrayList<>(pathCells());
+        for (int[] f : plan.fragments()) {
+            int x = f[0], z = f[1], dx = f[3] == 1 ? 0 : 1, dz = f[3] == 1 ? 1 : 0;
+            switch (f[2]) {
+                case 0 -> { for (int k = -1; k <= 1; k++) out.add(new int[] {x + dx * k, z + dz * k}); }
+                case 1 -> { for (int k = 0; k <= pillarLength(f[4], x, z, dx, dz, plan.cairns()); k++) out.add(new int[] {x + dx * k, z + dz * k}); }
+                case 2 -> { out.add(new int[] {x, z}); out.add(new int[] {x + dx, z + dz}); }
+                default -> { for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {x + px, z + pz}); }
+            }
+        }
+        if (plan.patch() != null)
+            for (int px = -2; px <= 2; px++) for (int pz = -2; pz <= 2; pz++) out.add(new int[] {plan.patch()[0] + px, plan.patch()[1] + pz});
+        for (int[] m : plan.markers()) out.add(new int[] {m[0], m[1]});
+        for (int[] c : plan.columns()) out.add(new int[] {c[0], c[1]});
+        for (int[] t : plan.tears()) out.add(new int[] {t[0], t[1]});
+        if (plan.vault() != null)
+            for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {plan.vault()[0] + px, plan.vault()[1] + pz});
+        return out;
+    }
+
     /** A fragment of kind 0 (a broken wall), 1 (a fallen pillar), 2 (a leaning obsidian slab) or 3 (old paving) at (x, z). */
-    private void fragment(int kind, int x, int z, boolean alongZ, int i) {
+    private void fragment(int kind, int x, int z, boolean alongZ, int i, List<int[]> cairns) {
         int dx = alongZ ? 0 : 1, dz = alongZ ? 1 : 0;
         switch (kind) {
             case 0 -> { // a short broken wall: bricks and purpur, highest in the middle, a slab or a stair where it broke off
@@ -365,7 +404,7 @@ public class FirstWellPiece extends BuildPiece {
                 int top = surface(x, z);
                 if (top < -100) return;
                 set(x, top + 1, z, Blocks.PURPUR_PILLAR.defaultBlockState());
-                int len = 2 + (int) (rand(640 + i) * 2);
+                int len = pillarLength(i, x, z, dx, dz, cairns);
                 for (int k = 1; k <= len; k++) {
                     int t = surface(x + dx * k, z + dz * k);
                     if (t < -100 || Math.abs(t - top) > 1) break;
@@ -673,7 +712,8 @@ public class FirstWellPiece extends BuildPiece {
      * passes round cairns, crops and the apron; it never enters the crop patch's 5x5 (its pulled-stub gaps stay bare
      * End Stone instead of turning to paving).
      */
-    private void walkPath(int x0, int z0, int tx, int tz, int salt, int[] patch, PathCell cell) {
+    private void walkPath(int x0, int z0, int tx, int tz, int salt, Layout plan, PathCell cell) {
+        int[] patch = plan.patch();
         double len = Math.hypot(tx - x0, tz - z0);
         if (len < 3) return;
         double ux = (tx - x0) / len, uz = (tz - z0) / len;
@@ -684,6 +724,8 @@ public class FirstWellPiece extends BuildPiece {
             int x = (int) Math.round(x0 + ux * d - uz * w), z = (int) Math.round(z0 + uz * d + ux * w);
             if (x == lx && z == lz || Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
             if (patch != null && Math.abs(x - patch[0]) <= 2 && Math.abs(z - patch[1]) <= 2) continue;
+            // never over a starter cairn: its top (End Stone, often) would read as open ground and be paved over
+            if (cairnAt(plan.cairns(), x, z)) continue;
             lx = x;
             lz = z;
             if (rand(1000 + salt * 97 + x * 13 + z * 7) < 0.18) continue;

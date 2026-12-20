@@ -45,7 +45,7 @@ import net.minecraft.world.phys.Vec3;
  * grown, never bursts at or turns on players, never nests, sheds more often there, and sheds a scale at once for Breath Gel
  * ({@code tendedWyrms}).
  */
-public class Wyrm extends PathfinderMob implements FlyingAnimal, software.bernie.geckolib.animatable.GeoEntity {
+public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String MODEL = "wyrm";
     private static final software.bernie.geckolib.animation.RawAnimation HOVER = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hover"),
             DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),

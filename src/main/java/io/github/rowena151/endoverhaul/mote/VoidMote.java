@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Model (GeckoLib): it turns and bobs in a loop; one let out of a bottle rises out of it, and a wild one shrinks
  * away over its last two seconds.
  */
-public class VoidMote extends AmbientCreature implements software.bernie.geckolib.animatable.GeoEntity {
+public class VoidMote extends AmbientCreature implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** The GeckoLib model is a few pixels across; the renderer draws it this many times over (the size the old sprite had). */
     public static final float MODEL_SCALE = 2.4F;
     private BlockPos home = BlockPos.ZERO;

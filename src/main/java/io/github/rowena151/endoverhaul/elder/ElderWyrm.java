@@ -58,7 +58,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -74,7 +73,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * holding a Breathbloom on a Stick: forward goes where the rider looks, jump climbs straight up; let go, it hovers.
  * Without the stick it goes where it likes. Neither it nor its rider takes fall damage. Sheds Wyrm Scales like a Wyrm.
  */
-public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity {
+public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final String MODEL = "elder_wyrm";
     private static final RawAnimation HOVER = Anims.loop(MODEL, "hover"), RIDDEN = Anims.loop(MODEL, "ridden"), GLIDE = Anims.loop(MODEL, "glide"),
             RISE = Anims.loop(MODEL, "rise"), DESCEND = Anims.loop(MODEL, "descend"), SLITHER = Anims.loop(MODEL, "slither"),

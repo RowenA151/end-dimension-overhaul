@@ -30,7 +30,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -42,7 +41,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * only its crystals showing like a little cluster, and takes far less damage there; with nothing near for a while it
  * climbs back out. The First catch it above ground. It may drop a Small Shelf Crystal Bud.
  */
-public class Shardmole extends PathfinderMob implements GeoEntity, EndPrey {
+public class Shardmole extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> BURROWED = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
     /** Ticks dug in with nothing near (server). */
     private int calm;

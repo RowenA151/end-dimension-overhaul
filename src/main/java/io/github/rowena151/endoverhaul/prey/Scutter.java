@@ -42,7 +42,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -58,7 +57,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * (loot table {@code gameplay/scutter_forage}) or Breath Moss ({@code gameplay/scutter_forage_moss}), sniffer-style. A fed
  * Scutter that has dug up its meal takes another fruit even while it can't breed. A wild one turns something up only rarely.
  */
-public class Scutter extends Animal implements GeoEntity, EndPrey {
+public class Scutter extends Animal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> CURLED = SynchedEntityData.defineId(Scutter.class, EntityDataSerializers.BOOLEAN);
     /** Ticks left rolled up (server). */
     private int curl;

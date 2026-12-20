@@ -46,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
  * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. Drops Drifter Fillets (loot table: one from a small one, one or two from a large one). Ethereal: a wild one
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
-public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, software.bernie.geckolib.animatable.GeoEntity,
+public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, io.github.rowena151.endoverhaul.anim.SafeGeoEntity,
         io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
     private static final String MODEL = "void_drifter";
     private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),

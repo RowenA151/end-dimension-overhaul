@@ -26,7 +26,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -43,7 +42,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * one from a spawn egg belongs to no domain and just lives where it was let go. Drawn with the wild dragon's model and
  * clips, small, with a juvenile's bigger head and shorter wings, in its own palest hide.
  */
-public class YoungDragon extends PathfinderMob implements FlyingAnimal, GeoEntity {
+public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** Its clips are the wild dragon's. */
     public static final String MODEL = "wild_dragon";
     private static final RawAnimation GLIDE = Anims.loop(MODEL, "glide"), FLY = Anims.loop(MODEL, "fly"), HOVER = Anims.loop(MODEL, "hover"),

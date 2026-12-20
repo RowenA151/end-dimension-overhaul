@@ -42,7 +42,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
@@ -60,7 +59,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * active domain or a Heart's zone they don't feed, and in a dead domain their Destabilised fate (config) kills them.
  * Ethereal: a wild one is not saved; one that was bred, fed, leashed or named is.
  */
-public class BreathGrazer extends Animal implements FlyingAnimal, GeoEntity {
+public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FLEEING = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.BOOLEAN);
     /** Each orb's growth stage (see {@link GrazerOrbs}), packed: what the client draws. */

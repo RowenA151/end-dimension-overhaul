@@ -33,7 +33,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -49,7 +48,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * around a rest, rest with five idle variations, and one-shots on the action controller: startle (a player comes
  * close while it rests), dust_puff (a rest grew the flower), hurt; death as it spirals down.
  */
-public class ChorusMoth extends PathfinderMob implements FlyingAnimal, GeoEntity, EndPrey {
+public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.BOOLEAN);
 
     public ChorusMoth(EntityType<? extends ChorusMoth> type, Level level) {

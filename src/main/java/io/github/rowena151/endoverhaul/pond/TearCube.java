@@ -35,7 +35,7 @@ import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
  * small ones are Tear Frog food: eaten by a Tear Frog it leaves a Void Froglight in the frog's colour (by a vanilla
  * frog, the pale one). A glass bottle catches a tiny one as a Bottle of Void Tears ({@code smallLife.tearCubeBottling}).
  */
-public class TearCube extends Slime implements software.bernie.geckolib.animatable.GeoEntity {
+public class TearCube extends Slime implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private int mergeCooldown;
 
     public TearCube(EntityType<? extends TearCube> type, Level level) {

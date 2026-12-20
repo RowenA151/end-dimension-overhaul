@@ -107,8 +107,8 @@ public final class CaveGameTests {
 
     /**
      * A hatchling (one block wide, so it has room to move in the 3x3 cave) chases an armor stand in the lit corner. Its
-     * path must exist, end short of the stand and stay dark; then it must close in (move at least a block) without ever
-     * standing in light. Vanilla's climber steers straight at the target's block once such a partial path runs out,
+     * path must exist, end short of the stand and stay dark; then it must close in (get to the dark end of that path, as
+     * near as its navigator counts a node reached) without ever standing in light. Vanilla's climber steers straight at the target's block once such a partial path runs out,
      * which walks it into the light.
      */
     @GameTest(template = "empty5", batch = "caves", timeoutTicks = 200)
@@ -119,7 +119,8 @@ public final class CaveGameTests {
         h.setBlock(lit, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 11));
         Object[] state = new Object[3]; // crawler, target, start position
         String[] stepped = {null}, pathed = {null};
-        double[] moved = {0};
+        double[] moved = {0}, nearEnd = {Double.MAX_VALUE};
+        BlockPos[] end = {null};
         stepped(h, () -> lit(h, lit, true) && lit(h, dark, false) && lit(h, start, false), () -> {
             var level = h.getLevel();
             h.assertTrue(SeamCrawler.isBright(level, h.absolutePos(lit)), "the lit end isn't bright: " + level.getMaxLocalRawBrightness(h.absolutePos(lit)));
@@ -140,11 +141,14 @@ public final class CaveGameTests {
             if (pathed[0] == null && c.onGround()) { // a ground navigator plans nothing until it has landed
                 Path p = c.getNavigation().createPath((net.minecraft.world.entity.Entity) state[1], 0);
                 pathed[0] = p == null ? "no path toward the pig at all" : p.canReach() ? "the path reaches the pig in the light" : "";
-                if (p != null)
+                if (p != null) {
+                    end[0] = p.getEndNode() == null ? null : p.getEndNode().asBlockPos();
                     for (int i = 0; i < p.getNodeCount(); i++)
                         if (c.isBright(p.getNodePos(i))) stepped[0] = "its path to the pig steps into light at " + p.getNodePos(i);
+                }
             }
             moved[0] = Math.max(moved[0], c.position().distanceTo((Vec3) state[2]));
+            if (end[0] != null) nearEnd[0] = Math.min(nearEnd[0], Math.hypot(c.getX() - (end[0].getX() + 0.5), c.getZ() - (end[0].getZ() + 0.5)));
             if (stepped[0] == null && c.isBright(c.blockPosition())) stepped[0] = "the crawler stepped into light at " + c.blockPosition();
             if (t < SETUP + 100) throw WAIT;
             c.discard();
@@ -152,7 +156,16 @@ public final class CaveGameTests {
             h.assertTrue(stepped[0] == null, String.valueOf(stepped[0]));
             h.assertTrue(pathed[0] != null, "the crawler never landed to plan a path");
             h.assertTrue(pathed[0].isEmpty(), pathed[0]);
-            h.assertTrue(moved[0] >= 1, "the crawler never closed in on the pig (moved " + moved[0] + ")");
+            h.assertTrue(end[0] != null, "its path to the pig has no end node");
+            // the path must end nearer the pig than where the crawler started, or "reaching its end" proves no closing in
+            BlockPos from = BlockPos.containing((Vec3) state[2]), to = h.absolutePos(lit);
+            h.assertTrue(end[0].distSqr(to) < from.distSqr(to), "its path to the pig ends at " + end[0] + ", no nearer the pig than its start " + from);
+            // The navigator counts a node reached within getMaxDistanceToWaypoint on each axis (about 0.46 for a
+            // hatchling), so the walk can stop up to that far short of the node's centre on both axes; the old "moved a
+            // whole block" bar failed on a crawler that had walked its whole path (moved 0.98).
+            double reach = c.getNavigation().getMaxDistanceToWaypoint() * Math.sqrt(2) + 0.05;
+            h.assertTrue(nearEnd[0] <= reach, "the crawler never closed in on the pig: it came within " + nearEnd[0]
+                    + " of the dark end of its path at " + end[0] + " (needs " + reach + "; moved " + moved[0] + ")");
         });
     }
 
