@@ -692,6 +692,14 @@ public final class SmokeTest {
             java.util.UUID id = t.pair(seed);
             BlockPos a = riftHalf(end, t.nearX(), t.nearZ(), id);
             require(a != null, "the target gate's waystone is missing at " + t.nearX() + "," + t.nearZ());
+            // The Keeper's waystone reads apart (soul lanterns, no end rods) and says where it leads.
+            int lanterns = 0, rods = 0;
+            for (BlockPos q : BlockPos.betweenClosed(a.offset(-2, -2, -2), a.offset(2, 1, 2))) {
+                if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN)) lanterns++;
+                if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_ROD)) rods++;
+            }
+            require(lanterns >= 4 && rods == 0, "the Keeper's waystone at " + a + " has " + lanterns + " soul lanterns and " + rods + " end rods");
+            require("keeper".equals(io.github.rowena151.endoverhaul.rift.RiftGates.leads(server, t.ref(), 0)), "the Keeper's waystone does not say where it leads");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5);
             require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the target gate refused the hop");
@@ -1753,7 +1761,7 @@ public final class SmokeTest {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
-        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone and an urn, and no portal of any kind", () -> {
+        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone that never points up and an urn, and no portal of any kind", () -> {
             var reg = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var room = reg.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "arrival_room")));
@@ -1771,19 +1779,23 @@ public final class SmokeTest {
                 var box = court.getBoundingBox();
                 for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                     for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
-                int portals = 0, rods = 0, pots = 0, ground = 0;
+                int portals = 0, rods = 0, pots = 0, ground = 0, up = 0;
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                     var st = end.getBlockState(q);
                     if (st.is(net.minecraft.tags.BlockTags.PORTALS) || st.is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_PORTAL.get())
                             || st.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get())) portals++;
                     if (st.is(net.minecraft.world.level.block.Blocks.END_ROD) && end.getBlockState(q.below()).is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)
-                            && end.getBlockState(q.below(2)).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) rods++;
+                            && end.getBlockState(q.below(2)).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) {
+                        rods++;
+                        if (st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.UP) up++;
+                    }
                     if (st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) pots++;
                 }
                 BlockPos o = court.originForTest();
                 for (int dy = 1; dy <= 14; dy++) if (end.getBlockState(o.below(dy)).isSolid()) ground++;
-                if (portals != 0 || rods != 1 || pots != 1 || ground < 8)
-                    bad.add("court " + s.index() + " at " + o.toShortString() + ": " + portals + " portal blocks, " + rods + " Wayfinder stones, " + pots + " urns, " + ground + " solid under");
+                if (portals != 0 || rods != 1 || up != 0 || pots != 1 || ground < 8)
+                    bad.add("court " + s.index() + " at " + o.toShortString() + ": " + portals + " portal blocks, " + rods + " Wayfinder stones (" + up + " pointing up), "
+                            + pots + " urns, " + ground + " solid under");
                 EndOverhaul.LOGGER.info("SMOKE arrival court {} at {} (form {})", s.index(), o.toShortString(), court.formForTest());
             }
             require(courts >= 1, "no spawn-cluster arrival room has an arrival court");

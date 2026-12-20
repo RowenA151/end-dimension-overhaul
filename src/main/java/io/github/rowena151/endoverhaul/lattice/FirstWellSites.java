@@ -100,6 +100,23 @@ public final class FirstWellSites {
         return out;
     }
 
+    /**
+     * The nearest well to (x, z) within {@code max}, looked for first within {@code first} and then in widening rings
+     * out to {@code max} (an arrival court's Wayfinder stone: a wide search that stays cheap where a well is near).
+     * Empty if there is none within {@code max}.
+     */
+    public Optional<Site> nearestOutward(double x, double z, double first, double max) {
+        if (max <= 0) return Optional.empty();
+        // Widening rings (first, then half as far again each time, up to max): a well found within r is the nearest.
+        double r = first > 0 ? Math.min(first, max) : Math.min(max, region * 8.0);
+        while (true) {
+            List<Site> near = near(x, z, r);
+            if (!near.isEmpty()) return Optional.of(near.get(0));
+            if (r >= max) return Optional.empty();
+            r = Math.min(max, r * 1.5);
+        }
+    }
+
     /** The nearest well within {@code radius} of (x, z) that is at least {@code ignoreWithin} away (a well's own Wayfinder skips its own well). */
     public Optional<Site> nearest(double x, double z, double radius, double ignoreWithin) {
         for (Site s : near(x, z, radius)) if (s.distance(x, z) >= ignoreWithin) return Optional.of(s);

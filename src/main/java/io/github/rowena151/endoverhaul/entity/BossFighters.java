@@ -35,6 +35,11 @@ public final class BossFighters {
         return fighters.isEmpty();
     }
 
+    /** How many players are fighting it now. */
+    public int size() {
+        return fighters.size();
+    }
+
     /** Forgets the fighters who died, are gone, or are further than {@code range} blocks from the boss. */
     public void prune(Entity boss, Collection<? extends Player> players, double range) {
         if (fighters.isEmpty()) return;

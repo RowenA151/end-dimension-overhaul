@@ -401,7 +401,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         java.util.Arrays.fill(((EnderDragonAccessor) this).endoverhaul$nodes(), null);
         provoke();
         provokedUntil = Math.max(provokedUntil, huntUntil);
-        fighters.attackedBy(attacker);
+        addFighter(attacker);
         endPatrol();
         strafe(attacker);
         if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.75F);
@@ -509,6 +509,57 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         return fighters;
     }
 
+    /** Its max-health modifier while more than one player fights it ({@code dragonCombat.healthPerFighter}). */
+    private static final net.minecraft.resources.ResourceLocation FIGHT_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("dragon_fighters");
+    /** Server: the fighters its health is scaled for (1 alone); it only grows during a fight (saved). */
+    private int fightSize = 1;
+
+    public int fightSize() {
+        return fightSize;
+    }
+
+    /** A player attacked it: they join the fight, and its health grows if they are one more than it was scaled for. */
+    private void addFighter(net.minecraft.world.entity.player.Player p) {
+        // a machine's fake player is no one: it neither sees the bar nor makes the dragon tougher or its kill richer
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
+        fighters.attackedBy(p);
+        int n = DragonCombatRules.fightSize(fighters.size(), io.github.rowena151.endoverhaul.config.DragonCombatConfig.maxFighters());
+        if (n > fightSize) setFightSize(n);
+    }
+
+    /**
+     * Scales its max health for {@code n} fighters ({@code dragonCombat.healthPerFighter}), keeping the share of health it
+     * has, so a fight that grows does not hand back a fresh dragon and one that shrinks does not leave it half dead.
+     */
+    public void setFightSize(int n) {
+        var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (hp == null || level().isClientSide || isDeadOrDying() || dragonDeathTime > 0) return;
+        float share = Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F);
+        fightSize = Math.max(1, n);
+        hp.removeModifier(FIGHT_HEALTH);
+        double m = DragonCombatRules.healthMultiplier(fightSize, io.github.rowena151.endoverhaul.config.DragonCombatConfig.healthPerFighter());
+        if (m != 1.0) hp.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(FIGHT_HEALTH, m - 1.0,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        setHealth(Math.max(1.0F, share * getMaxHealth()));
+    }
+
+    /** The fighters its kill pays for: as many as its health was scaled for, or more if more were fighting at the end. */
+    public int rewardFighters() {
+        return Math.max(fightSize, DragonCombatRules.fightSize(fighters.size(), io.github.rowena151.endoverhaul.config.DragonCombatConfig.maxFighters()));
+    }
+
+    /** Server, each second (and tests): a fight that is over (no fighter left, calm again) gives back its own health. */
+    public void fightOverTick(ServerLevel server) {
+        // the Eyrie's fight prunes its fighters with its bar; a wild dragon has no bar, so it prunes its own
+        if (wild != 0) fighters.prune(this, server.players(), EndOverhaulConfig.dragonBarRange());
+        if (fightSize > 1 && fighters.isEmpty() && server.getGameTime() >= provokedUntil) setFightSize(1);
+    }
+
+    /** Tests: its provocation runs out now. */
+    public void calmNowForTests() {
+        provokedUntil = 0;
+    }
+
     /** The player who dealt the killing blow, kept through the 10 s death (vanilla forgets kill credit after 5 s). */
     @org.jetbrains.annotations.Nullable
     private java.util.UUID slayer;
@@ -521,7 +572,9 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource src) {
         if (slayer == null && !isRemoved()) {
-            net.minecraft.world.entity.Entity by = src.getEntity() != null ? src.getEntity() : getKillCredit();
+            // a blast no player set off was blamed on a player as it landed (hurt): they hold the kill credit
+            net.minecraft.world.entity.Entity by = blamedNow != null ? blamedNow
+                    : src.getEntity() instanceof net.minecraft.world.entity.player.Player ? src.getEntity() : getKillCredit();
             // A machine's fake player never counts: no real player could then ever lift the Heart.
             if (by instanceof net.minecraft.world.entity.player.Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
                 slayer = pl.getUUID();
@@ -727,11 +780,37 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         }
     }
 
-    /** Anything a player does to it provokes and wakes it, even what its sitting pose shrugs off (arrows), or a crystal shot. */
+    /**
+     * Anything a player does to it provokes and wakes it, even what its sitting pose shrugs off (arrows), or a crystal
+     * shot. So does any other attack (dragonCombat, audit 2b ticket A): a bed or anchor going off, dispenser TNT or
+     * arrows, lava. One no player made is blamed on the nearest player within {@code dragonCombat.blameRange}, who joins
+     * the fight and holds the kill credit; an unowned explosion does {@code dragonCombat.unownedExplosionShare} of its
+     * damage, and none with no one to blame (unless {@code dragonCombat.hurtWithNoOneNear}). The blow a broken healing
+     * crystal deals it is vanilla's own and stays as it is.
+     */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
-            if (!blamelessCrystal) fighters.attackedBy(pl);
+        // a machine's fake player is treated as no player: its blow is blamed on the nearest real one and, with no one
+        // near, does nothing (unless hurtWithNoOneNear), so a machine far from anyone cannot wear a dragon down
+        net.minecraft.world.entity.player.Player by = source.getEntity() instanceof net.minecraft.world.entity.player.Player pl
+                && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer) ? pl : null;
+        boolean attack = by != null;
+        if (by == null && !crystalBlow && !level().isClientSide && dragonDeathTime == 0
+                && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING
+                && io.github.rowena151.endoverhaul.config.DragonCombatConfig.anyDamageProvokes() && DragonCombat.isAttack(source, this)) {
+            attack = true;
+            by = DragonCombat.blame(source, this, io.github.rowena151.endoverhaul.config.DragonCombatConfig.blameRange());
+            amount = DragonCombatRules.unownedDamage(amount, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION), by != null,
+                    io.github.rowena151.endoverhaul.config.DragonCombatConfig.unownedExplosionShare(),
+                    io.github.rowena151.endoverhaul.config.DragonCombatConfig.hurtWithNoOneNear());
+            if (by != null) {
+                // the kill credit vanilla gives a player's own blow (die() reads it for the slayer)
+                lastHurtByPlayer = by;
+                lastHurtByPlayerTime = 100;
+            }
+        }
+        if (attack) {
+            if (by != null && !blamelessCrystal) addFighter(by);
             // In a Hush it sleeps deeply: a calm dragon curled on its perch shrugs off weather.hushProvokeHits - 1 hits.
             if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calm() && entityData.get(RESTING)
                     && ++hushHits < EndOverhaulConfig.hushProvokeHits()) {
@@ -739,24 +818,41 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
                     server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
             } else provoke();
         }
-        return super.hurt(part, source, amount);
+        if (!(source.getEntity() instanceof net.neoforged.neoforge.common.util.FakePlayer) || by == null) return super.hurt(part, source, amount);
+        // vanilla hands a fake player's blow the kill credit: it goes to the real player blamed for it instead
+        blamedNow = by;
+        try {
+            return super.hurt(part, source, amount);
+        } finally {
+            blamedNow = null;
+            if (lastHurtByPlayer instanceof net.neoforged.neoforge.common.util.FakePlayer) lastHurtByPlayer = by;
+        }
     }
+
+    /** Server, only inside hurt: the real player blamed for a machine's fake player's blow (die() reads it). */
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.entity.player.Player blamedNow;
 
     @Override
     public void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, net.minecraft.world.damagesource.DamageSource source) {
         if (source.getEntity() instanceof net.minecraft.world.entity.player.Player pl) {
             provoke();
-            fighters.attackedBy(pl); // breaking any of its crystals is an attack on it
+            addFighter(pl); // breaking any of its crystals is an attack on it
         }
         // A crystal broken by no player (a mob's arrow, lightning): vanilla blames the nearest player for the hurt it
         // passes on, but that player attacked nothing and must not get the bar.
         blamelessCrystal = !(source.getEntity() instanceof net.minecraft.world.entity.player.Player);
+        crystalBlow = true;
         try {
             super.onCrystalDestroyed(crystal, pos, source);
         } finally {
             blamelessCrystal = false;
+            crystalBlow = false;
         }
     }
+
+    /** Server, only inside onCrystalDestroyed: the hurt is vanilla's blow from a broken healing crystal, not an attack to blame. */
+    private boolean crystalBlow;
 
     /** Server, only inside onCrystalDestroyed: the crystal was broken by no player. */
     private boolean blamelessCrystal;
@@ -884,6 +980,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
      * off. Vanilla would circle the empty Eyrie forever.
      */
     private void restCycle() {
+        if (level() instanceof ServerLevel server) fightOverTick(server);
         scanDomain();
         BlockPos o = getFightOrigin();
         var was = weather;
@@ -1413,6 +1510,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         tag.putInt("AgeStep", ageStep());
         if (slayer != null) tag.putUUID("Slayer", slayer);
         fighters.save(tag);
+        if (fightSize > 1) tag.putInt("FightSize", fightSize); // its health modifier is saved with its attributes
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
         if (lastHealSpill > Long.MIN_VALUE / 2) tag.putLong("LastHealSpill", lastHealSpill); // the rate limit holds over a reload
         long provoked = provokedUntil - level().getGameTime();
@@ -1440,6 +1538,7 @@ public class ClusterDragon extends EnderDragon implements software.bernie.geckol
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
         fighters.load(tag);
+        fightSize = Math.max(1, tag.getInt("FightSize"));
         if (tag.contains("LastHealSpill")) lastHealSpill = tag.getLong("LastHealSpill");
         if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");
         if (tag.getBoolean("Resting")) {
