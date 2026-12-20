@@ -68,7 +68,7 @@ final class StructTourExtras {
                 sink.add("st-extra-waystone", List.of(tp(x.nearX() + dx / d * 6 + 2.5, wy + 3.5, x.nearZ() + dz / d * 6 + 0.5, x.nearX(), wy + 1, x.nearZ())), 80, null);
             }
             for (RiftExtras.Extra x : xs) {
-                if (x.kind() == RiftExtras.Kind.TARGET) continue;
+                if (x.kind().setOnUse()) continue;
                 BlockPos g = gate(end, x.farX(), x.farZ(), x.pair(seed));
                 if (g == null) {
                     EndOverhaul.LOGGER.warn("TOUR extra gate {} {}: no far half at {} {}", x.ref(), x.kind(), x.farX(), x.farZ());

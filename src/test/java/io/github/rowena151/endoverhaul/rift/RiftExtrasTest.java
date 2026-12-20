@@ -65,7 +65,7 @@ class RiftExtrasTest {
             assertEquals(a, b);
             for (int k = 1; k < a.size(); k++) {
                 RiftExtras.Extra x = a.get(k), prev = a.get(k - 1);
-                if (x.kind() != RiftExtras.Kind.TARGET && prev.kind() != RiftExtras.Kind.TARGET) assertNotEquals(prev.kind(), x.kind());
+                if (!x.kind().setOnUse() && !prev.kind().setOnUse()) assertNotEquals(prev.kind(), x.kind());
             }
         }
     }
@@ -80,7 +80,7 @@ class RiftExtrasTest {
         int e = l.settings().endScale(), px = s.x() * e, pz = s.z() * e;
         assertFalse(RiftExtras.plan(l, s, S, (x, z) -> x == px && z == pz, CLEAR).isEmpty());
         assertTrue(RiftExtras.plan(l, s, S, (x, z) -> false, CLEAR).isEmpty());
-        for (RiftExtras.Extra x : RiftExtras.plan(l, s, S, LAND, (x, z) -> false)) assertEquals(RiftExtras.Kind.TARGET, x.kind());
+        for (RiftExtras.Extra x : RiftExtras.plan(l, s, S, LAND, (x, z) -> false)) assertTrue(x.kind().setOnUse(), x.kind().name());
         RiftExtras.Settings off = new RiftExtras.Settings(new double[] {0, 1, 1, 1}, 320, 256, 0.8, 0.35, 15, 96, 10);
         assertTrue(RiftExtras.plan(l, s, off, LAND, CLEAR).isEmpty());
         RiftExtras.Settings all = new RiftExtras.Settings(new double[] {1, 1, 1, 1}, 320, 256, 0.8, 0.0, 15, 96, 10);
@@ -108,5 +108,46 @@ class RiftExtrasTest {
         double share = routes / (double) sats;
         assertEquals(S.targetChance(), share, 0.06, routes + " of " + sats + " satellites");
         assertTrue(lone > 0, "a lone gate never leads to a Keeper");
+    }
+
+    @Test
+    void wellGatesAreTheFarthestOnSatellitesWithNoKeeperGate() {
+        // w5 (the way out of the domain): a satellite whose farthest gate is no Keeper's makes it a Well gate about
+        // wellChance of the time; its planned far point lies wellBeyond past the domain's edge, along the satellite's bearing.
+        int open = 0, wells = 0;
+        for (long seed : new long[] {1L, 20261214L, 42L, -9L}) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            int e = l.settings().endScale();
+            for (int i = -4; i <= 4; i++)
+                for (int j = -4; j <= 4; j++) {
+                    Cluster c = l.cluster(i, j);
+                    for (Satellite s : c.satellites()) {
+                        List<RiftExtras.Extra> xs = RiftExtras.plan(l, s, S, LAND, CLEAR);
+                        assertEquals(xs, RiftExtras.plan(l, s, S, LAND, CLEAR), "the plan is not deterministic");
+                        boolean keeper = xs.stream().anyMatch(x -> x.kind() == RiftExtras.Kind.TARGET);
+                        long n = xs.stream().filter(x -> x.kind() == RiftExtras.Kind.WELL).count();
+                        assertTrue(n <= 1, "two Well gates on one satellite");
+                        if (keeper) {
+                            assertEquals(0, n, "a Well gate on a satellite with a Keeper gate");
+                            continue;
+                        }
+                        open++;
+                        if (n == 0) continue;
+                        wells++;
+                        RiftExtras.Extra w = xs.get(xs.size() - 1);
+                        assertEquals(RiftExtras.Kind.WELL, w.kind(), "the Well gate is not the farthest");
+                        double out = Math.hypot(w.farX() - c.centerX() * (double) e, w.farZ() - c.centerZ() * (double) e);
+                        assertEquals((c.domainRadius() + S.wellBeyond()) * (double) e, out, 2.0, "the Well gate's far point is not past the domain's edge");
+                    }
+                }
+        }
+        assertTrue(open > 400, "too few satellites: " + open);
+        assertEquals(S.wellChance(), wells / (double) open, 0.1, wells + " Well gates on " + open + " satellites with no Keeper gate");
+        // Turned off, there are none.
+        RiftExtras.Settings off = new RiftExtras.Settings(S.chances(), S.distance(), S.step(), S.spread(), S.targetChance(), S.ring(), S.clearance(), S.tries(),
+                S.targetBeyond(), 0.0, S.wellBeyond());
+        ClusterLattice l = new ClusterLattice(1L, LatticeSettings.DEFAULT);
+        for (Satellite s : l.cluster(0, 0).satellites())
+            for (RiftExtras.Extra x : RiftExtras.plan(l, s, off, LAND, CLEAR)) assertNotEquals(RiftExtras.Kind.WELL, x.kind());
     }
 }

@@ -148,6 +148,8 @@ public final class AimedTravelGameTests {
         var expect = road
                 ? io.github.rowena151.endoverhaul.first.Wells.road(end, p.getX(), p.getZ(), p.getYRot(), io.github.rowena151.endoverhaul.first.WellSink.lastFrom(p), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()})
                 : io.github.rowena151.endoverhaul.first.Wells.nearest(end, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
+        if (expect.isEmpty()) // with neither, the nearest well out to firstWells.locateFar (w5)
+            expect = io.github.rowena151.endoverhaul.first.Wells.locateFar(end, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
         h.assertTrue(well.isPresent() == expect.isPresent() && (expect.isEmpty() || well.get()[0] == expect.get()[0] && well.get()[1] == expect.get()[1]),
                 "unaimed, the drink is not bound along the well road");
         // The drink's chat line is measured from where it was drunk: 1,200 blocks east and 1,200 north reads northeast, about 1,700.

@@ -21,7 +21,8 @@ import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
  * The Drifting Ender Eye (docs/07): thrown in the End it drifts toward the nearest First well (see
- * {@link Wells#locate}), never a stronghold, and it never shatters: when its flight ends it goes back to the thrower if they are near, else
+ * {@link Wells#locateFar}: out past {@code firstWells.wayfinderRange} too, so the Eyrie vault's eye leads out of the
+ * domain), never a stronghold, and it never shatters: when its flight ends it goes back to the thrower if they are near, else
  * it settles where it stopped (hanging there if only void lies below). Elsewhere, or with no well in reach, it hangs
  * still in the hand. It is the vanilla eye entity carrying this item, so it looks and sounds like an eye.
  */
@@ -30,9 +31,17 @@ public class DriftingEyeItem extends TooltipItem {
         super(props);
     }
 
-    /** The nearest well within reach of End (x, z), or null. Pure lookup: no chunk is loaded. */
+    /** The nearest well to End (x, z) out to {@code firstWells.locateFar}, or null. Pure lookup: no chunk is loaded. */
     public static FirstWellSites.Site target(ServerLevel end, double x, double z) {
-        return Wells.locate(end, x, z, 0).orElse(null);
+        return Wells.locateFar(end, x, z, 0).orElse(null);
+    }
+
+    /** The action bar line for a well past {@code firstWells.wayfinderRange}: the way it drifts and about how far, in hundreds. */
+    public static Component farLine(double x, double z, FirstWellSites.Site g) {
+        double dx = g.x() - x, dz = g.z() - z;
+        return Component.translatable("message.endoverhaul.drifting_eye.far",
+                Component.translatable("message.endoverhaul.well_entry.dir." + io.github.rowena151.endoverhaul.lattice.WellRoute.COMPASS[io.github.rowena151.endoverhaul.lattice.WellRoute.compass(dx, dz)]),
+                String.format(java.util.Locale.ROOT, "%,d", Math.round(Math.sqrt(dx * dx + dz * dz) / 100.0) * 100));
     }
 
     /** Sends an eye carrying one of {@code stack} from (x, y, z) toward {@code g}; it survives its flight. */
@@ -99,6 +108,7 @@ public class DriftingEyeItem extends TooltipItem {
         level.gameEvent(GameEvent.PROJECTILE_SHOOT, eye.position(), GameEvent.Context.of(player));
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL, 1.0F,
                 Mth.lerp(level.random.nextFloat(), 0.33F, 0.5F));
+        if (Wells.far(g, player.getX(), player.getZ())) player.displayClientMessage(farLine(player.getX(), player.getZ(), g), true);
         stack.consume(1, player);
         player.awardStat(Stats.ITEM_USED.get(this));
         player.swing(hand, true);

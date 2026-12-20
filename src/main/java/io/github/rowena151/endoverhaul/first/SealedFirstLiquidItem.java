@@ -69,7 +69,9 @@ public class SealedFirstLiquidItem extends TooltipItem {
      * Where the First's way from End (x, z) carries {@code p}: their locked star, else (with {@code road} and
      * {@code firstWells.road} on) the well road for a traveller facing {@code yaw} ({@link Wells#road}: a far well the
      * way they face, never straight back to the well they last came out of), else the nearest standing well at least
-     * {@code first.sealedDrinkIgnoreWithin} from there (a drink: where they stand; a well walked into: its Heart).
+     * {@code first.sealedDrinkIgnoreWithin} from there (a drink: where they stand; a well walked into: its Heart); with
+     * none of those, the nearest standing well out to {@code firstWells.locateFar} ({@link Wells#locateFar}: from deep in
+     * a domain, where the Eyrie vault gives one, it carries the drinker out to the First).
      */
     public static Optional<int[]> target(ServerLevel level, ServerPlayer p, double x, double z, double yaw, boolean road) {
         if (level.dimension() != Level.END) return Optional.empty();
@@ -77,9 +79,10 @@ public class SealedFirstLiquidItem extends TooltipItem {
         // Kept inside the End's border, as Dimensional Phase keeps it (StarLock#endBlock).
         if (lock.isPresent()) return Optional.of(lock.get().endBlock(level.getWorldBorder()));
         double ignore = EndOverhaulConfig.sealedDrinkIgnoreWithin();
-        if (road && WellEntryConfig.road())
-            return Wells.road(level, x, z, yaw, WellSink.lastFrom(p), ignore).map(s -> new int[] {s.x(), s.z()});
-        return Wells.nearest(level, x, z, ignore).map(s -> new int[] {s.x(), s.z()});
+        Optional<int[]> to = road && WellEntryConfig.road()
+                ? Wells.road(level, x, z, yaw, WellSink.lastFrom(p), ignore).map(s -> new int[] {s.x(), s.z()})
+                : Wells.nearest(level, x, z, ignore).map(s -> new int[] {s.x(), s.z()});
+        return to.isPresent() ? to : Wells.locateFar(level, x, z, ignore).map(s -> new int[] {s.x(), s.z()});
     }
 
     /** The drink's chat line: the compass word from End (x, z) to {@code to} and the distance rounded to tens. */
