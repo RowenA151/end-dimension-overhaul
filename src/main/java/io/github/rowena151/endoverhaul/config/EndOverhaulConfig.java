@@ -2181,6 +2181,7 @@ public final class EndOverhaulConfig {
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
+        QuarryConfig.define(b); // w4 audit ticket C: quarry
         STARTUP_SPEC = b.build();
     }
 

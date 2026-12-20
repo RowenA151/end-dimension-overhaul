@@ -1,0 +1,16 @@
+{
+  "placement": {
+    "type": "endoverhaul:obsidian_quarry",
+    "salt": 74125963,
+    "exclusion_zone": {
+      "other_set": "minecraft:end_cities",
+      "chunk_count": 2
+    }
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:obsidian_quarry",
+      "weight": 1
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Fragment Rubble (docs/10): a low heap on a Decaying City's floor that breaks into what the city left behind (its loot
- * table), so loot lies in the world as blocks, never as loose items. Placed only by the city's decay.
+ * table), so loot lies in the world as blocks, never as loose items. Placed by the city's decay and on the First's quarry terraces.
  */
 public class FragmentRubbleBlock extends TooltipBlock {
     private static final VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(Block.box(1, 0, 2, 13, 3, 14), Block.box(6, 0, 1, 15, 5, 10));
