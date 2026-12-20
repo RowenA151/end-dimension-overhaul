@@ -1107,6 +1107,7 @@ public final class ClientTour {
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "bl")) BiomeLifeTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: thin biomes (w3-biomes)
         if (has(onlys, "fen")) FenTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: the Breath Fen
         if (has(onlys, "onlooker")) OnlookerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/19: onlooker
         if (has(onlys, "young")) YoungDragonTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: young dragons, ages
