@@ -1232,7 +1232,7 @@ SC.intro_fs_kill = () => {
       [0,'You come back with friends, at night. First the crystals: while they stand they heal the dragon, and each heal spills 3 XP at its pillar’s foot.'],
       [6,'Then the dragon, its health raised by a share for each friend. When it dies its storm collapses into a fog you can bottle.'],
       [13,'Every Rift Gate on the island snaps its chains and lights, one after another, half a second apart.'],
-      [16.5,'The Eyrie Vault, high in the Spire, opens once for each of you with a Dragon Scale: a Rift Gate and a Drifting Ender Eye every time, and two rolls more.'],
+      [16.5,'The Eyrie Vault, high in the Spire, opens once for each of you with a Dragon Scale: a Rift Gate, a Drifting Ender Eye and a Sealed First Liquid every time, and two rolls more.'],
       [21.5,'The Heart is in your hand. A cluster’s first kill also leaves the egg.'],
       [25.5,'And everything starts to shiver: the domain’s life fades over three days. Grazers have five minutes, Wyrms a day; coral starts to bleach after two.']],
       cam(t){ return {p:kf([[0,20,12,18],[6,14,8,16],[9,6,10,14],[13,0,22,26],[16.5,6,9,6],[21.5,4,8,6],[25.5,16,10,14],[32,20,14,18]],t), t:kf([[0,0,6,-3],[6,0,10,-3],[9,0,7,-3],[13,0,2,-3],[16.5,0,5,-3],[21.5,1,6,-1],[25.5,0,3,-3]],t)}; }},
@@ -1641,6 +1641,66 @@ SC.intro_wellroad = () => {
       L[3].hide = !(t > 7); L[3].p.copy(at(to)).add(V3(0,2.5,0)); L[3].t = second ? 'Picked: in the fan, 2,460 blocks' : 'Picked: 8° off your facing, 1,240 blocks';
       L[4].hide = !(t > 3 && t < 7); L[4].p.copy(at('C')).add(V3(2,0,3.5)); L[4].t = 'Too near: 510 blocks';
       hud.t = t < 11 ? 'Facing east' : t < 15 ? 'The well pulls you east, about 1,240 blocks' : t < 17.5 ? (t < 15.8 ? 'Lattice · held 2 s' : 'Lattice · flight 8 s') : t < 21 ? 'Out on the rim · the well behind you is dry' : t < 24 ? 'Facing west' : t < 27 ? 'The well pulls you southwest, about 2,460 blocks' : 'Never straight back';
+    }};
+};
+
+// Turning aside in the Lattice (Dec 20, PR 333): passing wells within latticeSky.wellRange (1,200) are drawn as you go,
+// the far end shows its signs (glimpseRange 384), and a gaze held on a nearer well plus a jump bends the trip to it.
+// Drawn from above at 1 unit = 50 End blocks.
+SC.intro_divert = () => {
+  const s = new TH.Scene(); s.background = new TH.Color('#0b0716'); lights(s,.85,.8);
+  const K = 50, WL = {S:[0,0], T:[3000,0], A:[700,650], B:[1250,-900], D:[2100,-500], E:[2550,800], F:[3900,-700], G:[-800,500]};
+  const P = k => V3(WL[k][0]/K, 0, WL[k][1]/K);
+  const ground = new TH.Mesh(new TH.CircleGeometry(95, 48), new TH.MeshBasicMaterial({color:'#15101f'})); ground.rotation.x = -Math.PI/2; ground.position.set(30,-.6,0); s.add(ground);
+  const wells = {}; Object.keys(WL).forEach(k => { const g = new TH.Group(); g.position.copy(P(k));
+    const rim = new TH.Mesh(new TH.CylinderGeometry(1.6,1.6,.5,16), new TH.MeshBasicMaterial({color:'#2a2238'})); g.add(rim);
+    const liq = new TH.Mesh(new TH.CylinderGeometry(1.2,1.2,.55,16), new TH.MeshBasicMaterial({color:'#1d5a52'})); g.add(liq); g.userData.liq = liq;
+    const fig = new TH.Group(); [[-.5,0,.2],[.4,.3,-.3],[.1,.7,.4]].forEach(q => { const st = new TH.Mesh(new TH.SphereGeometry(.32,8,6), new TH.MeshBasicMaterial({color:'#5fe3c8', transparent:true, opacity:.8})); st.position.set(...q); fig.add(st); });
+    fig.visible = false; g.add(fig); g.userData.fig = fig; s.add(g); wells[k] = g; });
+  const range = new TH.Mesh(new TH.RingGeometry(1200/K - .2, 1200/K + .2, 96), new TH.MeshBasicMaterial({color:'#5fe3c8', transparent:true, opacity:.45, side:TH.DoubleSide})); range.rotation.x = -Math.PI/2; s.add(range);
+  const glim = new TH.Mesh(new TH.RingGeometry(384/K - .15, 384/K + .15, 64), new TH.MeshBasicMaterial({color:'#ffe6a0', transparent:true, opacity:.5, side:TH.DoubleSide})); glim.rotation.x = -Math.PI/2; glim.position.copy(P('T')).setY(-.35); s.add(glim);
+  const city = new TH.Mesh(new TH.BoxGeometry(1.2,3,1.2), new TH.MeshBasicMaterial({color:'#6b4f8f'})); city.position.copy(P('T')).add(V3(4.5,1.5,-3)); s.add(city);
+  const signs = ['#b48cff','#c0404a'].map(c => { const m = new TH.Mesh(new TH.SphereGeometry(.45,10,8), new TH.MeshBasicMaterial({color:c})); s.add(m); return m; });
+  const pl = person(); pl.scale.setScalar(2.2); s.add(pl);
+  const road = beamMesh(s, '#ffe6a0', .3), gaze = beamMesh(s, '#5fe3c8', .12), fx = burst(s, '#2fd0b0'), fx2 = burst(s, '#ffe6a0');
+  const hud = {t:' ', hud:true};
+  const L = [{t:'Start well', p:V3()},{t:'Bound for: 3,000 blocks', p:V3()},{t:'Seen: within 1,200 blocks', p:V3(), hide:true},{t:'', p:V3(), hide:true},{t:'An End City', p:V3(), hide:true}, hud];
+  // the first leg runs t 5..27 at an even pace; the jump at 18.5 starts a new leg to D, landing at 22.5
+  const JUMP = 18.5, LAND = 22.5, leg1 = t => P('S').lerp(P('T'), cl01((t-5)/22));
+  return {scene:s, cam:{fov:50}, labels:L,
+    film:{dur:32, steps:[
+      [0,'You step into a well. With no star locked, the road binds you for a far well 3,000 blocks east. Drawn from above, to scale.'],
+      [4,'A 2-second hold, then the flight. Every half second the server finds the standing wells within 1,200 blocks of where you are, at most 24.'],
+      [7,'Each is drawn as a small dim teal figure, a quarter the size of the bound one. They rise from the horizon as you near them, sweep past and sink behind.'],
+      [10,'The far end shows what lies within 384 blocks of it: each sign adds a coloured star to the bound figure. “First Margin well, by an End City.”'],
+      [14,'Hold your gaze within 6° of a passing well for half a second. Its figure lights, and the action bar says “Jump to come out at this well”.'],
+      [JUMP,'Jump. The trip turns aside from where you are: a new leg, timed afresh, with no new hold. You land on that well’s rim, 4 blocks out.'],
+      [24,'Only a well nearer than where you are bound can be picked, never one within 48 blocks of where you began or where you are bound. At most two a trip, and no well is drained by it.']],
+      cam(t){ return {p:kf([[0,28,112,80],[14,36,110,78],[32,36,110,78]],t), t:kf([[0,30,0,2],[14,36,0,2],[32,36,0,2]],t)}; }},
+    update(T){ const t = this.ft;
+      const D = P('D'), at = leg1(Math.min(t, JUMP)), jp = leg1(JUMP), u = cl01((t-JUMP)/(LAND-JUMP));
+      let v = t < JUMP ? at : jp.clone().lerp(D, ss(u));
+      if (t >= LAND){ v = D.clone().add(jp.clone().sub(D).setY(0).normalize().multiplyScalar(2.6)); }
+      const flying = t > 5 && t < LAND;
+      pl.position.copy(v).setY(flying ? 3 + (t > JUMP && t < JUMP + .6 ? 1.6*Math.sin((t-JUMP)/.6*Math.PI) : 0) : 1);
+      pl.rotation.y = t < JUMP ? Math.PI/2 : Math.atan2(D.x - jp.x, D.z - jp.z); pl.userData.walk(T, false);
+      range.visible = flying; range.position.set(v.x, -.4, v.z);
+      Object.entries(wells).forEach(([k,g]) => { const d = g.position.distanceTo(V3(v.x,0,v.z))*K, seen = flying && d <= 1200 && k !== 'S' && k !== 'T';
+        g.userData.fig.visible = seen; g.userData.fig.position.y = 1.5 + 4*(1 - d/1200);
+        const lit = k === 'D' && t > 15 && t < LAND + 1;
+        g.userData.fig.children.forEach(c => c.material.color.set(lit ? '#ffe6a0' : '#5fe3c8'));
+        g.userData.liq.material.color.set(k === 'S' && t > 4 ? '#2a2238' : seen || k === 'T' ? '#2fd0b0' : '#1d5a52'); });
+      const bound = t < JUMP ? P('T') : D;
+      road.visible = flying; beamBetween(road, v.clone().setY(.8), bound.clone().setY(.8));
+      gaze.visible = t > 14 && t < JUMP; beamBetween(gaze, pl.position.clone().add(V3(0,1.5,0)), D.clone().setY(2.5));
+      glim.visible = t > 10 && t < JUMP; city.visible = true;
+      signs.forEach((m,i) => { m.visible = t > 10 + i*.8 && t < JUMP; m.position.copy(P('T')).add(V3(-1 + i*2, 4, 0)); });
+      showBurst(fx, P('S').setY(1.2), (t - 4)/.8); showBurst(fx2, D.clone().setY(1.2), (t - LAND)/.8);
+      L[0].p.copy(P('S')).add(V3(-2,2,5)); L[1].p.copy(P('T')).add(V3(0,6.5,0)); L[1].t = t > 10 ? 'First Margin well, by an End City' : 'Bound for: 3,000 blocks'; L[1].hide = t > JUMP;
+      L[2].hide = !flying; L[2].p.set(v.x, .5, v.z + 1200/K*.8);
+      L[3].hide = !(t > 15); L[3].p.copy(D).add(V3(0,6.5,0)); L[3].t = t < JUMP ? 'Held in your gaze · 6°' : t < LAND ? 'The road bends toward the well' : 'Out on its rim';
+      L[4].hide = !(t > 10) || t < JUMP; L[4].p.copy(city.position).add(V3(0,3,0));
+      hud.t = t < 4 ? 'The well pulls you east, about 3,000 blocks' : t < 5 ? 'Lattice · held 2 s' : t < 14 ? 'Lattice · passing wells' : t < 15 ? 'Looking at a passing well' : t < JUMP ? 'Jump to come out at this well' : t < LAND ? 'The road bends toward the well · diverts 1 of 2' : 'Out on the passing well’s rim';
     }};
 };
 }

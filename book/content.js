@@ -29,13 +29,13 @@ const pages = [
  <p class="cvk">A design for Minecraft Java Edition · NeoForge 1.21.1</p>
  <h1>End Dimension Overhaul</h1>
  ${fig('domain','The Eyrie under its storm, ringed by satellite islands inside the dragon’s domain.','', 'hero')}
- <p class="cvb">The design and the mod as built · first written Oct 1, 2026, brought up to version 1.0.0 on Dec 17 and to main on Dec 20, 2026 · Rowen</p>
+ <p class="cvb">The design and the mod as built · first written Oct 1, 2026, brought up to version 1.0.0 on Dec 17 and to main on Dec 20, 2026 (PR 335) · Rowen</p>
 </div>`},
 
 {ch:'contents', title:'Contents', html:`
 <h2>Contents</h2>
 <p class="lede">The End Dimension Overhaul as it plays today, with 3D models you can turn, short films of how travel works, the mod’s own creature models, and drawings of the items, potions and biomes it adds. Turn pages with the corner tabs, arrow keys or a swipe.</p>
-<p class="small">Almost everything is built. Where a status is shown, it is as of Dec 20, 2026 (main through PR 330). Start with What’s new in 1.0.0, What Dec 18–19 fixed and What Dec 20 added if you read the book before.</p>${legend}
+<p class="small">Almost everything is built. Where a status is shown, it is as of Dec 20, 2026 (main through PR 335). Start with What’s new in 1.0.0, What Dec 18–19 fixed and the What Dec 20 added pages if you read the book before.</p>${legend}
 <ol class="toc" id="toc"></ol>`},
 
 {ch:'v1', title:'What’s new in 1.0.0', html:`
@@ -78,7 +78,7 @@ ${shots([['v1-spire-front','The reworked Eyrie Spire'],['v1-nest-socket','The ne
 
 {ch:'state', title:'Where it stands', html:`
 <h2>The whole plan is in the mod</h2>
-<p class="lede">As of Dec 20, 2026: every milestone of the plan, three playtests’ fixes, the whole ecosystem doc, Rowen’s 1.0.0 plan, the Dec 17–18 feature audit, the reworked maybes, the Dec 18–19 weak-spots pass, the gameplay audit and the Dec 20 weak-spots work are built and merged on main, through PR 330. This book describes the mod as it plays.</p>
+<p class="lede">As of Dec 20, 2026: every milestone of the plan, three playtests’ fixes, the whole ecosystem doc, Rowen’s 1.0.0 plan, the Dec 17–18 feature audit, the reworked maybes, the Dec 18–19 weak-spots pass, the gameplay audit and the Dec 20 weak-spots work are built and merged on main, through PR 335. This book describes the mod as it plays.</p>
 ${tb(['Area','What is in','Status'],[
 ['<b>Getting in and around</b>','Stronghold clusters with Threshold Strongholds, the Keeper’s dungeons in the End, the End at 8×, paired End frames, Rift Gates in their shrines and extra hop-to gates, the black void sea, dimensional potions, the Lith, the Vaulter, Lift Pads, the Tether Lead and Chorus Saddle, the Elder Wyrm (built Dec 18)',st('Built')],
 ['<b>Dragons and domains</b>','One Eyrie Dragon per cluster that rests in its nest until provoked, and wild dragons with nests of their own; the life value; the Eyrie Spire, the nest hollow and its breath zone; breath clouds, Chain Posts, the Roost, the dome, domain weather, kill rewards, Destabilised, resummoning',st('Built')],
@@ -346,7 +346,7 @@ ${film('film_void','Two ways off an island: fall into the void-tear ocean and su
 <li><b>Potion of Ascent</b>: launches you above the clouds, out of the Chain Posts’ reach.</li>
 <li><b>Void Drifter</b>: ride it through the void tears like a horse, and leap ashore.</li>
 <li><b>Stabilised Chorus</b>: grows only in active domains and sends you to the nearest safe surface.</li>
-<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest First well.</li>
+<li><b>Drifting Ender Eye</b>: drifts slowly to the nearest First well, out to 12,288 blocks (Dec 20).</li>
 <li><b>Dragonwing Elytra</b>: ignores grounding, but burns durability fast inside domains.</li>
 <li><b>The Lith</b>: a living island that ferries riders along a lane; call it with a bell.</li>
 <li><b>Drift fields</b>: low gravity around Shelf Crystals; Suspended End Stone bridges with no scaffolding.</li>
@@ -439,7 +439,7 @@ ${tb(['Object','What it does'],[
 [I('dragon-heart','Dragon Heart'),'One per kill. The resummon key, not consumed. A spare heart projects a ~48-block mini-domain that keeps the ecosystem alive and heals Destabilised creatures, and breathes out clouds that feed the storm deck'],
 [I('dragon-head','Dragon Head'),'Guaranteed. Endermen ignore the wearer'],
 [I('wing','Dragon Wings'),'Two membranes. With an elytra: the Dragonwing Elytra, which Chain Posts ignore, but which burns durability fast in an active domain. A membrane also mends a plain Elytra'],
-[I('smithing','Eyrie Vault'),'In the Eyrie Spire’s floating pod; a Dragon Scale opens it once per player after the kill. Always a Rift Gate pair and a Drifting Ender Eye, plus two rolls from Void Enchantments, the End trim template and scales'],
+[I('smithing','Eyrie Vault'),'In the Eyrie Spire’s floating pod; a Dragon Scale opens it once per player after the kill. Always a Rift Gate pair, a Drifting Ender Eye and (since Dec 20) a Sealed First Liquid, plus two rolls from Void Enchantments, the End trim template and scales'],
 [I('dragon-scale','4–8 Scales'),'Same scales the living dragon sheds'],
 [I('breath','Breath storm'),'The storm collapses into bottleable fog; older domains collapse harder'],
 [I('portal','Every link lit'),'All Eyrie Rift Gates unlock in sequence as the chains snap. There is no exit portal: the way home is the 3×3 portal in the Spire’s forecourt, always lit'],
@@ -561,6 +561,7 @@ ${fig('network','A cluster’s links. A Trial Key frees one spoke’s way back (
 <li><b>A shrine:</b> a stepped End Stone Brick plinth with purpur obelisks, floating as a small knot over the void where there is no ground.</li>
 <li><b>A crypt:</b> a stair down to a chamber, a gallery with shulkers, a reliquary of decorated pots and an ossuary with endermites. End materials only.</li>
 <li><b>A Keeper’s dungeon:</b> sometimes a satellite’s farthest extra gate leads straight to the nearest one, past the domain’s edge.</li>
+<li><b>A First well</b> (Dec 20): otherwise, half the time, the farthest gate is a <b>Well gate</b>, its waystone a sculk ring and a First cairn. Its far half is set on the nearest well’s rim on first use.</li>
 </ul>
 <p>Extra gates are full Rift Gates: the fork, travel and recall work on them, and both halves are stars in the sky. They are never chained.</p>
 ${shots([['v1-waystone','A waystone by an arrival room'],['v1-shrine','A far shrine in a Grove pocket'],['v1-shrine-floating','A shrine floating over the void'],['v1-crypt-reliquary','A crypt’s reliquary']])}`},
@@ -585,7 +586,7 @@ ${shots([['v1-stars','Rift Gate stars over the Overworld at night, joined into a
 <h3>The well is their portal ${st('Built')}</h3>
 <p>Since 1.0.0 there are no villages. The First live in the Wastes, never in or beside an active domain, in groups of 2–5 around a well of ${I('first-liquid','First Liquid')}, and the well is their portal: they rise out of it when they come and sink back into it when they leave. A site is the well in a worn, broken rim on an obsidian floor, a little cracked paving, sculk where they have stood, a few weathered fragments of something older (a broken wall, a fallen purpur pillar, a leaning obsidian slab) and one to three starter cairns, the first of them the well’s totem. No houses. Rowen: “They live there but it cannot sustain them.” Over the void a well stands on a small islet. First Liquid is their biological anchor and the only ingredient for Spatial Anchoring; it can’t be manufactured.</p>
 <p>At the center sits the <b>Well Heart</b>: unmineable, explosion-proof, refilling the well over a day, and retaliating when attacked. A bottle on the well drains it in one go; a bottle on the thin cloud around it collects slowly and leaves it whole. Drain it again and again and the First drift toward you, then there are fewer of them. Strike the Heart and it shrieks: Darkness, you are phased about 32 blocks away, and the well’s First sink into it until the next day. The dimension doesn’t punish; it just becomes less.</p>
-<p>Wells degrade toward domains: intact deep in First territory, unstable near borders, decayed to void tears inside domains. The End’s history is readable in where the void gathers.</p>`},
+<p>Wells degrade toward domains, and since Dec 20 it shows: a <b>border</b> well near a domain is half-ruined among tears, an <b>old</b> one deep in the Wastes is grand, with columns and a vault (see The well and its ages, in The Wastes and the XP economy). Inside domains there are only void tears.</p>`},
 
 {ch:'first', title:'A First well', html:`
 ${fig('village','A First well in the Wastes: the well and its Heart, the First standing in thought, Motes drifting, a Dimensional Tear nearby and the void-tear ocean below. (This model predates 1.0.0’s cairns and totems; see the next page for the well in game.)','', 'tall')}`},
@@ -616,22 +617,28 @@ ${tb(['Offering','Usually','Sometimes'],[
 <p>The First won’t enter an active domain. If a dragon is resummoned over First who colonised a former domain, the colonists become Aberrant Endermen, and their kin mourn in silence and then hunt them. It is their only hostility.</p>
 <h3>The arrival court ${st('Built')}</h3>
 <p>The Lattice Gates are cut (Dec 19). They had stood in the Wastes as dead ruins nobody could open, so their stones moved to where every player lands: about 30 blocks from each satellite’s arrival room, on the first side with level ground, stands the court where the First once arrived. A ledge of End Stone carries one of three old forms (a court of rings, a henge, broken purpur pylons), the old frame lies flat in the paving so no one takes it for a door, the First’s standing stones keep their lights either side of the way, and sculk lies where they waited. At the far end is a <b>Wayfinder stone</b> whose End Rod already points at the nearest First well, the first lesson the End teaches, and a builders’ urn with Architectural Fragments, often Ender Pearls or Chorus Fruit. Nothing in it is a portal.</p>
-<p>The First travel by their wells now, so wayfinding points at wells: a Wayfinder given a Bottled Void Mote walks you to the next well. A ${I('drifting-eye','Drifting Ender Eye')} from a vault drifts toward the nearest well too, and so does an End Rod set on any Wayfinder stone.</p>
+<p>The First travel by their wells now, so wayfinding points at wells: a Wayfinder given a Bottled Void Mote walks you to the next well. A ${I('drifting-eye','Drifting Ender Eye')} from a vault drifts toward the nearest well too, and so does an End Rod set on any Wayfinder stone. Since Dec 20 the eye looks out to 12,288 blocks, so the Eyrie Vault’s eye finds a well past the domain’s edge, and a Well gate from a satellite opens on a well’s rim.</p>
 ${shots([['court-pylons','An arrival court beside its room: broken pylons, the fallen frame, the cairn and urn'],['court-henge','The henge form'],['court-cairn','The Wayfinder stone, its rod already turned toward the nearest well, and the builders’ urn']])}`},
 
 {ch:'first', title:'An offering', html:`
 ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the First turning to consider it, and First Liquid rising in answer.')}`},
 {ch:'first', title:'The Lattice', html:`
-<p>${st('Built')} The way in is the well (Dec 20, PR 325), as the First themselves go: <b>step into a full First well</b> and you sink for a moment and the Lattice takes you. A <b>Sealed First Liquid</b> drunk anywhere in the End is the portable version (Dec 18). Either carries you, whatever you look at, to the star you last aimed at through a First-sight spyglass; with none aimed it takes the <b>well road</b> (Dec 20, PR 326), to a well 768 to 3,072 blocks off the way you face. A trip that ends at a well sets you on its rim, never in its liquid; one that ends at a star sets you on the nearest island. The Sealed liquid does nothing outside the End; sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
+<p>${st('Built')} The way in is the well (Dec 20, PR 325), as the First themselves go: <b>step into a full First well</b> and you sink for a moment and the Lattice takes you. A <b>Sealed First Liquid</b> drunk anywhere in the End is the portable version (Dec 18). Either carries you, whatever you look at, to the star you last aimed at through a First-sight spyglass; with none aimed it takes the <b>well road</b> (Dec 20, PR 326), to a well 768 to 3,072 blocks off the way you face. A trip that ends at a well sets you on its rim, never in its liquid; one that ends at a star sets you on the nearest island. With no road to take, the Sealed liquid looks for the nearest well out to 12,288 blocks. The Sealed liquid does nothing outside the End; sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
 <h2>Cross 200,000 blocks in seconds</h2>
-<p>You float in a dark void. The constellation you are carried toward is drawn at the horizon, brighter than plain stars and threaded to its neighbours (no rings). You hang still for 2 seconds once your game has drawn the Lattice, then space speeds that way in one eased flight of set length: 8 seconds for the shortest trip, a quarter-second more per 1,000 End blocks, never more than 16 (config holdSeconds, flightMinSeconds, flightSecondsPerThousand, flightMaxSeconds). The clock waits while the Lattice is still loading, so the trip is never spent behind a loading screen. A low hum rises with speed. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Crouch for 3 seconds to step back out where you went in, on the well’s rim if you came by a well; only a crouch begun inside the Lattice counts, so one held from the well never ends a trip early.</p>
-<h3>200,000 Overworld blocks</h3>
-${bars([['Walking the Overworld',774,'~13 h'],['The Lattice (1.6M End blocks)',.3,'~18 s']])}
+<p>You float in a dark void. The constellation you are carried toward is drawn at the horizon, brighter than plain stars and threaded to its neighbours (no rings). Since Dec 20 the wells you pass show too (next pages). You hang still for 2 seconds once your game has drawn the Lattice, then space speeds that way in one eased flight of set length: 8 seconds for the shortest trip, a quarter-second more per 1,000 End blocks, never more than 16 (config holdSeconds, flightMinSeconds, flightSecondsPerThousand, flightMaxSeconds). The clock waits while the Lattice is still loading, so the trip is never spent behind a loading screen. A low hum rises with speed. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Crouch for 3 seconds to step back out where you went in, on the well’s rim if you came by a well; only a crouch begun inside the Lattice counts, so one held from the well never ends a trip early.</p>
 <p class="small">The Lattice lands you on an island in the End. Drink Spatial Anchoring there and you arrive at the true Overworld coordinates instead of an eighth of them: that is why the potion exists.</p>
-<p>Implementation: the player doesn’t move. They are parked in a tiny void dimension; a virtual position drives a skybox of constellations, and they are teleported once on arrival. Other travellers are not rendered.</p>`},
+<p>Implementation: the player doesn’t move. They are parked in a tiny void dimension, in a barrier cell 3 blocks high so a jump has room (Dec 20); a virtual position drives a skybox of constellations, and they are teleported once on arrival. Other travellers are not rendered.</p>`},
 
 {ch:'first', title:'The Lattice', html:`
-${fig('lattice','Inside the Lattice, as first drawn with the cut gates’ constellations. Drag to look. A guided trip draws only the constellation you are carried toward.','', 'tall')}`},
+${fig('lattice','Inside the Lattice, as first drawn with the cut gates’ constellations. Drag to look. A guided trip draws the constellation you are carried toward and, since Dec 20, the wells you pass as small teal figures.','', 'tall')}`},
+
+{ch:'first', title:'The Lattice shows the road', html:`
+<h2>The wells you pass ${st('Built')}</h2>
+<p>Since Dec 20 (PR 333) a trip is a view of the well network, with one choice in it, and still no menu. Twice a second the server finds the standing wells within 1,200 blocks of where you are (at most 24) and each is drawn as a small dim teal figure of two or three stars, a quarter the size of the bound one. They rise from the horizon as you near them, sweep past and sink behind.</p>
+<p><b>A glimpse of the far end.</b> Once per trip the server looks at what lies within 384 blocks of where you are bound: its biome, a living domain, the nearest End City, Keeper’s hold and quarry (at most 4 confirmed, none guessed). Each sign adds a star of its own colour, and the label reads like “First Margin well, by an End City”.</p>
+<p><b>Turning aside.</b> Hold your gaze within 6° of a passing well for half a second; its figure lights and the action bar says “Jump to come out at this well”. A jump starts a new leg to it from where you are, timed afresh, with no new hold, and you land on its rim. Only a well nearer than where you are bound can be picked, never one within 48 blocks of where you began or where you are bound; at most twice a trip. No well is drained by it. The cell you stand in is 3 blocks high, so a real jump has room.</p>
+<h3>200,000 Overworld blocks</h3>
+${bars([['Walking the Overworld',774,'~13 h'],['The Lattice (1.6M End blocks)',.3,'~18 s']])}`},
 
 {ch:'void', title:'The Dead Lattice and the void', html:`
 <h3>The Dead Lattice</h3>
@@ -1525,7 +1532,7 @@ ${tb(['Question','Decision'],[
 ['Well Heart retaliation','A shriek: Darkness, the attacker phased away, the well’s First gone for a day'],
 ['Dragonwing Elytra','864 durability, 4× drain in a domain, membrane and scale repair'],
 ['Dragon Scale upgrade','Anchored: never lost to the void'],
-['Eyrie Vault loot','A Rift Gate pair and a Drifting Eye, plus two rolls'],
+['Eyrie Vault loot','A Rift Gate pair, a Drifting Eye and a Sealed First Liquid, plus two rolls'],
 ['End Respawn Anchor','Recovery Compass, four Echo Shards, four Crying Obsidian'],
 ['Large chorus trees','World gen in Groves; the Chorus Crawler came back as a hive creature'],
 ['End power','Overcharge at spent Void Altars, plus Homing and Pinning; no ore, no gear tier'],
@@ -1544,7 +1551,7 @@ ${tb(['Question','Decision'],[
 <li>The 8× scale.</li><li>A key lights one link; the kill lights all.</li><li>The Homing Tether.</li><li>Grounding from Chain Posts.</li><li>The domain registry over biome tags.</li><li>The Heart as resummon key, not consumed.</li><li>The egg as trophy and compass.</li><li>Lattice travel without moving the player.</li><li>Offerings into the well, never from the inventory.</li><li>No GUIs, End City chests included.</li><li>Splash and lingering dimensional potions.</li><li>The void-tear ocean everywhere.</li><li>The ethereal ecology rule.</li><li>XP is the End’s power currency; no End ore.</li><li>The First keep their name in every role.</li>
 </ul>
 <div class="strip end">${I('dragon-heart')}${I('portal')}${I('drifting-eye')}${I('first-liquid')}</div>
-<p class="small">Sources: the design (docs/ and docs/FULL-PLAN.md), the decision log, the research notes and the mod’s own code, config and models in the end-dimension-overhaul repository, as of main on Dec 20, 2026 (PR 330). Pages condense; the repository has the full text and every number.</p>`}
+<p class="small">Sources: the design (docs/ and docs/FULL-PLAN.md), the decision log, the research notes and the mod’s own code, config and models in the end-dimension-overhaul repository, as of main on Dec 20, 2026 (PR 335). Pages condense; the repository has the full text and every number.</p>`}
 ];
 
 const chapters = [

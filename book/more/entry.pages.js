@@ -89,7 +89,7 @@ ${tb(['Where','Default'],[['At most one per square of','1,536 End blocks'],['Fro
 <ul class="pr">
 <li>Every Threshold Stronghold’s chest holds a <b>Keeper’s Survey</b>: an End map centred on the nearest dungeon, its hall marked with a red X and the islands round it drawn in.</li>
 <li>Every Keeper’s vault holds another that leads to the next dungeon, so one Keeper leads to another.</li>
-<li>A satellite’s farthest waystone sometimes hops you straight there: the Keeper’s waystone, banded stone with blue soul lanterns.</li>
+<li>A satellite’s farthest waystone sometimes hops you straight there: the Keeper’s waystone, banded stone with blue soul lanterns. (Another third of satellites have a Well waystone there instead, to a First well.)</li>
 </ul>
 <p class="small">Config: <code>keeper.dungeon.*</code>, <code>keeper.companions.perHall</code> (2, up to 3), <code>keeperHunt.*</code>.</p>`},
 
@@ -207,7 +207,7 @@ ${tb(['In the room','What it is for'],[
 ['A broken frame','Two frame blocks, one a socket, and a slab: a hint that frames are only objects'],
 ['The island’s Rift Gate half','Pre-paired with a half on the Eyrie. Since Dec 20 (PR 324) it is lit, with no chain column over it: one pearl takes you out to the Eyrie, no key needed'],
 ['Nothing hostile','No hostile mob spawns in the room']])}
-<p>Outside, 15 blocks out, stands a lit <b>waystone</b>: an extra Rift Gate on a void slate dais, an arrow of slabs pointing where it leads. It hops you to a far shrine, a crypt or a Keeper’s dungeon. Farther out, about 30 blocks, is the <b>arrival court</b> (next pages).</p>
+<p>Outside, 15 blocks out, stands a lit <b>waystone</b>: an extra Rift Gate on a void slate dais, an arrow of slabs pointing where it leads. It hops you to a far shrine, a crypt, a Keeper’s dungeon or, since Dec 20, the rim of a First well past the domain’s edge (the Well waystone: a sculk ring and a First cairn with an End Rod pointing out). Farther out, about 30 blocks, is the <b>arrival court</b> (next pages).</p>
 <p>The link is chained only on the dragon’s side: the Eyrie half lets you in, not out. A Trial Key used on either half frees the way back early, and the dragon’s death frees every link. Until then neither half can be mined, and no mob walks through either way. You are never stranded: the Eyrie’s own 3×3 portal is always lit and goes home to the main stronghold. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
 <div class="strip">${I('trial-key','Trial Key')}${I('portal','Rift Gate half')}${I('pearl','One pearl a trip')}</div>`},
 {title:'The arrival court', html:`
@@ -438,7 +438,7 @@ ${tb(['Arriving in','You land'],[
 ${pfilm('entry_phase','Five Phase landings. Pick one: up onto an island, up over open void, down into the Nether, a triple-charged jump, and a fizzle with its residue.')}`},
 {title:'The Drifting Ender Eye', html:`
 <h2>An Eye that knows the wells</h2>
-<p>The ${I('drifting-eye','Drifting Ender Eye')} ${st('Built')} is the End’s own Eye. Thrown in the End it drifts toward the nearest First well, never a stronghold, slower than a vanilla Eye, and it never shatters. When its flight ends it comes back to you if you are near; otherwise it settles where it stopped, hanging in the air if only void lies below. Outside the End, or with no well in reach, it hangs still in your hand.</p>
+<p>The ${I('drifting-eye','Drifting Ender Eye')} ${st('Built')} is the End’s own Eye. Thrown in the End it drifts toward the nearest First well, never a stronghold, slower than a vanilla Eye, and it never shatters. When its flight ends it comes back to you if you are near; otherwise it settles where it stopped, hanging in the air if only void lies below. Since Dec 20 it looks out to 12,288 blocks and says when “the First are far”, so the Eyrie Vault’s eye leads out of the domain. Outside the End, or with no well in reach, it hangs still.</p>
 <h3>Making one (Dec 20)</h3>
 ${tb(['','',''],[[I('shelf-bud','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-bud','Shelf Crystal')],[I('en-fragment','Fragment'),I('eye','Eye of Ender'),I('en-fragment','Fragment')],[I('shelf-bud','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-bud','Shelf Crystal')]])}
 <p>Four Architectural Fragments round an Eye of Ender, with a Shelf Crystal in each corner. The fragments are easy: an arrival court’s urn holds 2 to 4, so two courts are an Eye. The Shelf Crystals mean a trip to the Crystal Shelf first, which is why the recipe asks for them: on landing alone, the court’s urn would have made the Eye moot.</p>

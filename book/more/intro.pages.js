@@ -1,5 +1,5 @@
 // Pages for the intro area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
-// Chapters: Where it stands, Design philosophy, A first session, Scale and geometry. Current at main PR 330 (Dec 20, 2026).
+// Chapters: Where it stands, Design philosophy, A first session, Scale and geometry. Current at main PR 335 (Dec 20, 2026).
 {
 const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 const story = s => `<p class="story">${s}</p>`;
@@ -8,7 +8,7 @@ const story = s => `<p class="story">${s}</p>`;
 window.BOOK.add('state', [
 {title:'Dec 19: the maybes finish, the gates go', html:`
 <h2>After pull request 288 ${st('Built')}</h2>
-<p class="lede">The pages before this one run to PR 288. These pages carry on to PR 330, as of Dec 20, 2026. First, Dec 19: Rowen’s last design answers were built and the Lattice Gates were cut.</p>
+<p class="lede">The pages before this one run to PR 288. These pages carry on to PR 335, as of Dec 20, 2026. First, Dec 19: Rowen’s last design answers were built and the Lattice Gates were cut.</p>
 ${tb(['PR','What it did'],[
 ['291','Young dragons and dragon ages. An old wild dragon raises one or two young on islands at the rim of its domain, each with a small domain of its own. They glide, perch and flee, never fight; hurting one sends the parent after you. Dragons age in steps (size, speed, breath, a darker scarred hide), and a resummoned dragon starts young'],
 ['292','The Breath Fen: low misty hollows in big islands, anywhere in the End, lush near a living dragon and ash-grey and silent where none lives'],
@@ -65,6 +65,28 @@ ${tb(['Trip','Before Dec 20','Now'],[
 <p class="small">New advancement: Into the Well. Config under <code>firstWells</code> (<code>entrySinkTicks</code> 30, <code>entryCooldownTicks</code> 200, <code>entryEmpties</code>, <code>entryLandDistance</code> 4, <code>roadMinHop</code> 768, <code>roadMaxHop</code> 3,072, <code>roadConeDegrees</code> 35, <code>roadSkipLast</code>) and <code>latticeTravel</code> (<code>holdSeconds</code> 2, <code>flightMinSeconds</code> 8, <code>flightSecondsPerThousand</code> 0.25, <code>flightMaxSeconds</code> 16).</p>`},
 {title:'The well road, as a film', html:`
 ${film('intro_wellroad','The well road from above, to scale: the rings at 768 and 3,072 blocks, the 35° fan the way you face, a step into the well, the trip, and the way on that never leads straight back.')}`},
+{title:'What Dec 20 added, later', html:`
+<h2>The way out, the road shown, wells that age ${st('Built')}</h2>
+<p class="lede">Later on Dec 20 the weak-spots work reached the First’s wells: a way out of the domain, a Lattice ride that shows the road, and wells that show their age.</p>
+${tb(['PR','What it did'],[
+['331','This book, current to PR 330'],
+['332','<b>The way out of the domain.</b> A Drifting Ender Eye looks out to 12,288 blocks, so the Eyrie Vault’s eye finds a well 7,000 to 8,000 blocks off; the vault adds a Sealed First Liquid; and about a third of satellites get a <b>Well gate</b> to a First well’s rim'],
+['333','<b>The Lattice shows the road.</b> Passing wells are drawn as small teal figures that rise, sweep past and sink. The far end shows a star for each sign near it: “First Margin well, by an End City”. Look at a passing well and jump to come out there (twice a trip at most)'],
+['334','<b>Wells of three ages.</b> Border wells near a domain are failing, old wells deep in the Wastes are grand with a reliquary vault. Every one can still be entered'],
+['335','<b>Test fixes.</b> The 27 GeckoLib creatures send animations only to players with GeckoLib’s channel (<code>SafeGeoEntity</code>); a well’s footpaths and fallen pillars keep off its cairns']])}
+<p class="small">650 game tests and 88 smoke checks pass at day’s end.</p>`},
+{title:'What Dec 20 added, later', html:`
+<h3>The way out of the domain (PR 332)</h3>
+<p>Before, the dragon’s reward could hang still in your hand. The Eyrie Vault’s Drifting Ender Eye looked for a well within 4,096 blocks of where you stood, and a domain’s wells are all farther than that. Now the eye looks on, in rings half again as wide each time, out to <b>12,288 blocks</b>. It checks only seeded sites and loads no chunk. When the well is past 4,096 blocks, the action bar says so. The vault also always gives one <b>Sealed First Liquid</b>, and with no star aimed and no well road it carries you to that far well. The End Rod Wayfinder keeps its short reach.</p>
+${tb(['Well gate','Default'],[
+['Which gate','A satellite’s farthest extra gate, if it is not a Keeper’s, at <code>riftExtras.wellChance</code> 0.5 (about a third of satellites)'],
+['Planned far end','<code>wellBeyond</code> 40 blocks past the domain’s edge, along the satellite’s bearing'],
+['Set on first use','On the rim of the nearest standing well within <code>wellSearch</code> 3,000, 4 blocks from the Heart on the side facing the satellite, never in the basin. A miss is saved and tried again'],
+['The waystone','A sculk ring and a two-high First cairn with an End Rod pointing out. Jade says “Leads out to a First well”']])}
+<h3>Wells of three ages (PR 334)</h3>
+<p>docs/07 always said wells decay toward domains; now they look it. A <b>border</b> well, under 1,250 blocks past every domain’s edge, is failing: half its rim gone, tears standing near, rubble to sift. An <b>old</b> well, 5,500 blocks out or more, is grand: a stepped plinth, four to six First columns and a reliquary vault that opens once per player, and offerings there are a step kinder. Every one keeps its basin and Heart. The page The well and its ages, in the Wastes chapter, has the numbers.</p>`},
+{title:'Turning aside in the Lattice, as a film', html:`
+${film('intro_divert','A trip from above, to scale: the passing wells within 1,200 blocks rise and fall as you go, the far end shows its signs, your gaze holds on a nearer well, and a jump bends the trip to its rim.')}`},
 {title:'The second playtest, then and now', html:`
 <h2>Rowen’s second playtest, four days on</h2>
 <p class="lede">Rowen played on Dec 15 and the fixes landed on Dec 16 in PR 144. Most still stand. Where later work changed a fix, the right-hand column says how it plays at PR 320.</p>
@@ -209,7 +231,7 @@ ${film('intro_fs_vault','The storeroom chest gives up the Cluster Chart and a Ke
 <h3>Act three: a quiet room</h3>
 ${story('You arrive in a ruined purpur hall. Outside, breath clouds drift at mid-height and the horizon shimmers. A small stone stands lit beside the door, and past it, on a ledge, old standing stones ring a court.')}
 <p>A frame arrival within 1,024 blocks of an Eyrie or satellite point snaps onto it, so you land on the matching satellite island, 96 blocks across its radius, in its <b>arrival room</b>. No hostile mobs spawn there. It holds the frame home, the island’s own <b>Rift Gate</b> half, dark and chained, and a <b>Broken Rift Gate</b>, there to say that gates move and wear out.</p>
-<p>Just outside, 15 blocks from the room’s centre, stand one to four <b>waystones</b> with lit gates. Each hops you straight out into the Wastes, to a small shrine or a crypt, and at about a third of satellites the farthest one is a <b>Keeper’s waystone</b>, purpur posts with blue soul lanterns and a broken chain at its foot, whose gate reaches a Keeper’s hall.</p>
+<p>Just outside, 15 blocks from the room’s centre, stand one to four <b>waystones</b> with lit gates. Each hops you straight out into the Wastes, to a small shrine or a crypt, and at about a third of satellites the farthest one is a <b>Keeper’s waystone</b>, purpur posts with blue soul lanterns and a broken chain at its foot, whose gate reaches a Keeper’s hall. At about another third, since Dec 20, the farthest is a <b>Well waystone</b>, a sculk ring and a First cairn with an End Rod pointing out, whose gate opens on the rim of a First well past the domain’s edge.</p>
 <p>30 blocks out on a ledge is the <b>arrival court</b>, built from the stones of the cut Lattice Gates: an arch, henge or fallen arch, the old frame lying flat in the paving, a cairn with a builders’ urn of Architectural Fragments, and a Wayfinder stone whose rod already points at the nearest First well. Nothing in it is a portal. It reads as the place the First once arrived.</p>
 <p class="note">Nobody arrives with elytra. Stepping-stone islands run toward the Eyrie, one every 64 blocks, but it is 2,000 to 6,000 blocks off. The chained gate is the quick way, and it wants a key.</p>`},
 {title:'Act three: a quiet room', html:`
@@ -244,7 +266,7 @@ ${story('You come back with friends, and one night you kill it. The storm falls 
 <ul class="pr">
 <li>The storm collapses into a fog you can bottle; older domains collapse harder.</li>
 <li>Every Rift Gate on the island snaps its chains and lights in sequence, 10 ticks apart.</li>
-<li>The <b>Eyrie Vault</b>, high in the Spire’s floating pod, opens once for each player with a Dragon Scale: always a Rift Gate and a Drifting Ender Eye, two rolls of a Void Enchantment, a Spire trim or 2 to 4 scales, half the time a rare Void book, and at 12% the music disc “Lattice”.</li>
+<li>The <b>Eyrie Vault</b>, high in the Spire’s floating pod, opens once for each player with a Dragon Scale: always a Rift Gate, a Drifting Ender Eye and (since Dec 20) a Sealed First Liquid, two rolls of a Void Enchantment, a Spire trim or 2 to 4 scales, half the time a rare Void book, and at 12% the music disc “Lattice”.</li>
 <li>The <b>Dragon Heart</b>, the Head, two Wings and 4 to 8 scales; 12,000 XP and the egg on a cluster’s first kill.</li>
 </ul>
 <p>Then the shiver. The domain’s life fades over three days, and every domain creature outside a living domain or a Heart’s 48-block zone is <b>Destabilised</b>, on a timer like a piglin in the Overworld: Grazers five minutes, Wyrms a day, Ingestors two days, shulkers seven. Coral starts to bleach after two days, and cities that generate there ten days on are Decaying. Walk a leashed herd to a placed Heart and it recovers. Put the Heart on the perch with four crystals on the pillars and the dragon is reborn, young.</p>`},

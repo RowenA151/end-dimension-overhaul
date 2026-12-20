@@ -210,7 +210,7 @@ ${pct([['XP bottles ×2–5',29.7],['Glowstone ×3–8',24.1],['Redstone ×3–8
 <h3>Fragment Rubble (1 or 2 rolls)</h3>
 ${pct([['XP bottles ×1–3',33.1],['Architectural Fragment',28],['Glowstone ×2–4',28],['Redstone ×2–5',22.7],['Chorus Fruit ×1–3',17.3],['Dragon’s Breath',5.9],['Sealed First Liquid',5.9]])}
 <h3>Elsewhere</h3>
-<p>The <b>Eyrie Vault</b> always gives a Rift Gate and a Drifting Ender Eye, then two rolls among Void Enchantment, Dragon Scales ×2–4 and the spire trim, a rare Void book 50% of the time and the music disc Lattice 12%. The <b>Keeper’s vault</b> gives a Keeper’s Survey, the Trial Key back unbound and a Rift Gate, then a roll or two of pearls, an Eye, chorus or a diamond, a rare Void book 15% and the disc 8%. A <b>crypt’s reliquary</b> is on the next page.</p>
+<p>The <b>Eyrie Vault</b> always gives a Rift Gate, a Drifting Ender Eye and a Sealed First Liquid (Dec 20), then two rolls among Void Enchantment, Dragon Scales ×2–4 and the spire trim, a rare Void book 50% of the time and the music disc Lattice 12%. The <b>Keeper’s vault</b> gives a Keeper’s Survey, the Trial Key back unbound and a Rift Gate, then a roll or two of pearls, an Eye, chorus or a diamond, a rare Void book 15% and the disc 8%. A <b>crypt’s reliquary</b> is on the next page.</p>
 <p class="small">Diamond gear and basic materials are gone from End loot. The loot is enhancement: Void Enchantments, templates, End enchantment books, energy-dense materials, sealed First things.</p>`},
 {title:'Loot, table by table', html:`
 <h3>A crypt’s reliquary (1 or 2 rolls, then one sure roll)</h3>
@@ -316,7 +316,7 @@ ${tb(['Part','What is in it'],[
 <li><b>The ring.</b> Round the forecourt hang the Eyrie’s halves of every satellite’s Rift Gate, in shrines: one or two grand arches, the rest low posts.</li>
 </ul>
 <h3>After the kill</h3>
-<p>The rewards land by the perch: the Heart, the head, two Wing Membranes, four to eight scales and the XP. There is no exit portal; the forecourt’s portal is the way home all along. A Dragon Scale then opens the vault once for each player: a Rift Gate, a Drifting Ender Eye, two rolls of Void Enchantments, scales and the spire trim, a book half the time and now and then the music disc.</p>`},
+<p>The rewards land by the perch: the Heart, the head, two Wing Membranes, four to eight scales and the XP. There is no exit portal; the forecourt’s portal is the way home all along. A Dragon Scale then opens the vault once for each player: a Rift Gate, a Drifting Ender Eye, a Sealed First Liquid, two rolls of Void Enchantments, scales and the spire trim, a book half the time and now and then the music disc.</p>`},
 {title:'The Eyrie', html:`
 ${film('struct_eyrie','An Eyrie from the cloud line down: the nest and its socket, the scattered pillars, the Spire and its always-lit portal, the kill, and the vault in the Spire’s pod.')}`},
 
