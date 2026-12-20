@@ -17,7 +17,7 @@ public final class BiomeLifeConfig {
 
     private static ModConfigSpec.ConfigValue<List<? extends String>> URNS;
     private static ModConfigSpec.DoubleValue URN_MARKER, ABERRANT_CHANCE, SHELLLESS_CHANCE, CRAWLER_CHANCE;
-    private static ModConfigSpec.IntValue URN_CAIRN, INTERVAL, RANGE_MIN, RANGE_MAX, CAP_RANGE, TRIES,
+    private static ModConfigSpec.IntValue URN_CAIRN, URN_TRIES, INTERVAL, RANGE_MIN, RANGE_MAX, CAP_RANGE, TRIES,
             ABERRANT_CAP, ABERRANT_WELL, SHELLLESS_CAP, SHELLLESS_GROUP, CRAWLER_CAP, CRAWLER_GROUP, CRAWLER_CAP_REACH, CRAWLER_LIGHT;
     private static ModConfigSpec.BooleanValue RIBBON_WANDERERS;
 
@@ -32,6 +32,7 @@ public final class BiomeLifeConfig {
                 .defineListAllowEmpty("urns", DEFAULT_URNS, () -> "endoverhaul:ribbons=0.05", o -> o instanceof String s && s.contains("="));
         URN_MARKER = b.comment("Chance an urn's cairn is topped with an End Rod (a light seen from afar).").defineInRange("urnMarkerChance", 0.5, 0.0, 1.0);
         URN_CAIRN = b.comment("Tallest an urn's cairn stands, in blocks (the pot stands beside it).").defineInRange("urnCairnHeight", 3, 1, 6);
+        URN_TRIES = b.comment("Spots an urn chunk tries for level open ground before it gives up.").defineInRange("urnTries", 6, 1, 32);
         INTERVAL = b.comment("Ticks between spawn rolls for the biome spawns below (each player, each kind).").defineInRange("spawnInterval", 100, 1, 72000);
         RANGE_MIN = b.comment("Nearest a biome spawn lands to the player, in blocks.").defineInRange("spawnRangeMin", 24, 0, 128);
         RANGE_MAX = b.comment("Farthest a biome spawn lands from the player, in blocks.").defineInRange("spawnRangeMax", 48, 1, 128);
@@ -67,6 +68,7 @@ public final class BiomeLifeConfig {
 
     public static double urnMarkerChance() { return safeD(URN_MARKER, 0.5); }
     public static int urnCairnHeight() { return safe(URN_CAIRN, 3); }
+    public static int urnTries() { return safe(URN_TRIES, 6); }
     public static int spawnInterval() { return safe(INTERVAL, 100); }
     public static int spawnRangeMin() { return safe(RANGE_MIN, 24); }
     public static int spawnRangeMax() { return Math.max(spawnRangeMin() + 1, safe(RANGE_MAX, 48)); }

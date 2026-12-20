@@ -115,9 +115,12 @@ public final class BiomeSpawns {
      * its footing, under the light limit where it needs the dark, and clear of wells for the Aberrant. Public for tests.
      */
     public static List<Mob> trySpawnAt(ServerLevel level, Kind k, int x, int z, int nearY, boolean tickingOnly, int room) {
+        // Check the column's chunk first: footing() reads the heightmap, which on an unloaded chunk would load (or
+        // generate) it synchronously on the server thread.
+        BlockPos column = new BlockPos(x, nearY, z);
+        if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunk(x >> 4, z >> 4)) return List.of();
         BlockPos feet = footing(level, k, x, z, nearY);
         if (feet == null) return List.of();
-        if (tickingOnly ? !level.isPositionEntityTicking(feet) : !level.isLoaded(feet)) return List.of();
         if (!level.getBiome(feet).is(k.biome)) return List.of();
         if (k == Kind.MARGIN_ABERRANT && BiomeLifeConfig.marginAberrantWellDistance() > 0
                 && BottledVoidMoteItem.nearestWell(level, feet, BiomeLifeConfig.marginAberrantWellDistance()).isPresent()) return List.of();

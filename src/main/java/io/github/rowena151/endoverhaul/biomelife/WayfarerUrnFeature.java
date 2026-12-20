@@ -61,7 +61,8 @@ public class WayfarerUrnFeature extends Feature<NoneFeatureConfiguration> {
         Double chance = biome == null ? null : chances.get(biome);
         if (chance == null || r.nextDouble() >= chance) return false;
         if (!free(level, cx, cz)) return false;
-        for (int t = 0; t < 6; t++) {
+        // the pot stays 3 blocks in from the chunk's edges so the cairn and its fallen slabs stay in this chunk
+        for (int t = 0; t < BiomeLifeConfig.urnTries(); t++) {
             int x = (cx << 4) + 3 + r.nextInt(10), z = (cz << 4) + 3 + r.nextInt(10);
             if (placeAt(level, x, z, Heightmap.Types.WORLD_SURFACE_WG, r, biome) != null) return true;
         }
