@@ -87,6 +87,11 @@ final class StructTourExtras {
                     sink.add("st-extra-crypt-chamber2", List.of(tp(gx + 0.5, f + 2.5, gz + 4.2, gx, f + 2.5, gz - 5)), 60, null);
                     sink.add("st-extra-crypt-gallery", List.of(tp(gx - 5.5, f + 2.6, gz + 0.5, gx - 11, f + 1, gz)), 60, null);
                     sink.add("st-extra-crypt-reliquary", List.of(tp(gx + 6.5, f + 2.6, gz + 0.5, gx + 12, f + 2, gz)), 60, null);
+                    // The reliquary's Cracked Vault (structure audit ticket D), close, and one opening's worth of its loot before it.
+                    sink.add("st-extra-crypt-vault", List.of(tp(gx + 8.5, f + 3.2, gz + 1.5, gx + 11, f + 2.5, gz)), 60, null);
+                    sink.add("st-extra-crypt-vault-loot", List.of(END + "loot spawn " + (gx + 9.5) + " " + (f + 1.5) + " " + (gz + 0.5) + " loot endoverhaul:vault/rift_crypt",
+                            END + "loot spawn " + (gx + 8.5) + " " + (f + 1.5) + " " + (gz - 1.5) + " loot endoverhaul:vault/rift_crypt",
+                            tp(gx + 7.5, f + 3.4, gz + 0.5, gx + 9.5, f + 1, gz)), 60, null);
                     sink.add("st-extra-crypt-ossuary", List.of(tp(gx + 0.5, f + 2.6, gz + 6.5, gx, f + 1, gz + 12)), 60, null);
                     sink.add("st-extra-crypt-stair", List.of(tp(gx + 0.5, f + 2.5, gz - 4.5, gx, f + 6, gz - 12)), 60, null);
                     sink.add("st-extra-crypt-dark", List.of("effect clear @s minecraft:night_vision", tp(gx + 3.5, f + 3.2, gz + 3.5, gx, f + 2, gz)), 80, null);

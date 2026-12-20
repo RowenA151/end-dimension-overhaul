@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:their_village",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:void_well"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.into_the_well.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.into_the_well.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "into_the_well": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "well_entered"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

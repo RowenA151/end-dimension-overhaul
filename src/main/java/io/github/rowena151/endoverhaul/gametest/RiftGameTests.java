@@ -375,38 +375,107 @@ public final class RiftGameTests {
         done(h, p);
     }
 
-    @GameTest(template = "empty5")
-    public static void trialKeyLightsBothChainedHalves(GameTestHelper h) {
-        floor(h);
-        ServerLevel l = h.getLevel();
+    /** A lattice pair as world gen leaves it, in the End at {@code sat} (satellite side) and {@code eyrie}; registered. */
+    private static UUID latticePairInTheEnd(ServerLevel end, BlockPos sat, BlockPos eyrie) {
         UUID id = UUID.randomUUID();
-        BlockPos a = h.absolutePos(new BlockPos(0, 1, 0)), b = h.absolutePos(new BlockPos(4, 1, 4));
-        for (BlockPos pos : new BlockPos[] {a, b}) {
-            l.setBlock(pos, ModRift.RIFT_GATE.get().defaultBlockState().setValue(RiftGateBlock.CHAINED, true), 3);
-            ((RiftGateBlockEntity) l.getBlockEntity(pos)).set(id, pos == a ? 0 : 1, "0,0,0");
+        for (BlockPos pos : new BlockPos[] {sat, eyrie}) {
+            end.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+            end.setBlock(pos.below(), Blocks.OBSIDIAN.defaultBlockState(), 3);
+            for (int dy = 1; dy <= 3; dy++) end.setBlock(pos.above(dy), Blocks.AIR.defaultBlockState(), 3);
+            boolean eyrieSide = pos == eyrie;
+            end.setBlock(pos, ModRift.RIFT_GATE.get().defaultBlockState().setValue(RiftGateBlock.CHAINED, eyrieSide).setValue(RiftGateBlock.BOUND, true), 3);
+            ((RiftGateBlockEntity) end.getBlockEntity(pos)).set(id, eyrieSide ? RiftNetwork.EYRIE_SIDE : RiftNetwork.SATELLITE_SIDE, "0,0,0");
+            if (eyrieSide) RiftGates.hangChains(end, pos);
         }
-        RiftGates.resolve(l, a);
-        RiftGates.resolve(l, b);
-        RiftNetwork n = RiftRegistry.network(l.getServer());
-        h.assertTrue(n.canTravel(id, 0) == Refusal.CHAINED, "pre-placed pair not chained");
-        l.setBlock(a.above(), net.minecraft.world.level.block.Blocks.CHAIN.defaultBlockState(), 3);
-        l.setBlock(a.above(2), net.minecraft.world.level.block.Blocks.CHAIN.defaultBlockState(), 3);
+        RiftGates.resolve(end, sat);
+        RiftGates.resolve(end, eyrie);
+        return id;
+    }
+
+    private static void clearPair(ServerLevel end, BlockPos... at) {
+        for (BlockPos pos : at) {
+            RiftGates.dropChains(end, pos);
+            end.removeBlock(pos, false);
+            end.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    /**
+     * w3-portals (Rowen: "locked only from the End on the dragon's side"): a fresh player with no Trial Key crosses a
+     * chained lattice link from the satellite out to the Eyrie; the Eyrie half will not send them back while the link
+     * is chained (only bound, neither half can be mined), and the dragon's death frees it both ways.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aKeylessPlayerCrossesOutToTheEyrieButNotBackUntilTheDragonDies(GameTestHelper h) {
+        floor(h);
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        BlockPos sat = new BlockPos(-300, 90, 420), eyrie = new BlockPos(-290, 90, 420);
+        UUID id = latticePairInTheEnd(end, sat, eyrie);
+        RiftNetwork n = RiftRegistry.network(end.getServer());
+        h.assertTrue(!end.getBlockState(sat).getValue(RiftGateBlock.CHAINED) && end.getBlockState(sat).getValue(RiftGateBlock.BOUND),
+                "the satellite half does not read open and bound: " + end.getBlockState(sat));
+        h.assertTrue(end.getBlockState(eyrie).getValue(RiftGateBlock.CHAINED), "the Eyrie half does not show its chains");
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        h.assertTrue(p.getInventory().countItem(ModItems.TRIAL_KEY.get()) == 0, "the player has a key");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+        h.assertTrue(end.getBlockState(sat).getDestroyProgress(p, end, sat) == 0 && end.getBlockState(eyrie).getDestroyProgress(p, end, eyrie) == 0,
+                "a half of a chained link can be mined");
+        h.assertTrue(RiftGates.travel(end, sat, p), "a keyless player could not cross from the satellite to the Eyrie");
+        h.assertTrue(p.level() == end && p.blockPosition().distManhattan(eyrie) <= 2, "player at " + p.level().dimension() + " " + p.blockPosition());
+        h.assertTrue(n.pair(id).orElseThrow().chained(), "crossing outward freed the chains");
+        h.assertFalse(RiftGates.travel(end, eyrie, p), "crossed back from the dragon's side while chained");
+        h.assertTrue(p.blockPosition().distManhattan(eyrie) <= 2, "a refused crossing moved the player");
+        // Mobs never use a chained link, even outward.
+        Pig pig = EntityType.PIG.create(end);
+        pig.setPersistenceRequired();
+        pig.moveTo(sat.getX() + 0.5, sat.getY() + 1, sat.getZ() + 0.5);
+        end.addFreshEntity(pig);
+        h.assertFalse(RiftGates.carryMob(end, sat, pig), "a mob crossed a chained link");
+        pig.discard();
+        // The dragon's death: the pair is unchained and each half's blocks follow (ClusterFights.lightAllLinks and its snaps).
+        RiftRegistry.edit(end.getServer(), net -> net.unchain(id));
+        RiftGates.syncChains(end, sat, id);
+        RiftGates.syncChains(end, eyrie, id);
+        h.assertTrue(!end.getBlockState(eyrie).getValue(RiftGateBlock.CHAINED) && !end.getBlockState(eyrie).getValue(RiftGateBlock.BOUND)
+                && !end.getBlockState(sat).getValue(RiftGateBlock.BOUND), "the freed halves still read chained or bound");
+        h.assertFalse(end.getBlockState(eyrie.above()).is(Blocks.CHAIN), "chains left over the freed Eyrie half");
+        h.assertTrue(RiftGates.travel(end, eyrie, p), "the freed link would not carry back from the Eyrie");
+        h.assertTrue(p.blockPosition().distManhattan(sat) <= 2, "player at " + p.blockPosition() + " after crossing back");
+        h.assertTrue(n.pair(id).orElseThrow().permanent(), "travelled both ways but not permanent");
+        clearPair(end, sat, eyrie);
+        done(h, p);
+    }
+
+    /** A satellite's Trial Key frees its link early, from either half: the Eyrie half then sends a player back. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aTrialKeyFreesTheWayBackFromTheEyrie(GameTestHelper h) {
+        floor(h);
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        BlockPos sat = new BlockPos(-300, 90, 460), eyrie = new BlockPos(-290, 90, 460);
+        UUID id = latticePairInTheEnd(end, sat, eyrie);
+        RiftNetwork n = RiftRegistry.network(end.getServer());
+        h.assertTrue(n.canTravel(id, RiftNetwork.EYRIE_SIDE) == Refusal.CHAINED, "pre-placed pair not chained on the Eyrie side");
+        h.assertTrue(n.canTravel(id, RiftNetwork.SATELLITE_SIDE) == Refusal.NONE, "pre-placed pair shut on the satellite side");
         ServerPlayer p = player(h, new BlockPos(2, 1, 2));
         ItemStack wrong = new ItemStack(ModItems.TRIAL_KEY.get());
         wrong.set(ModRift.KEY_SATELLITE.get(), "9,9,0");
         p.setItemInHand(InteractionHand.MAIN_HAND, wrong);
-        RiftGates.unlock(l, a, p, wrong);
+        RiftGates.unlock(end, eyrie, p, wrong);
         h.assertFalse(wrong.isEmpty(), "another island's key was spent");
-        h.assertTrue(n.canTravel(id, 0) == Refusal.CHAINED, "another island's key lit the link");
+        h.assertTrue(n.canTravel(id, RiftNetwork.EYRIE_SIDE) == Refusal.CHAINED, "another island's key freed the link");
         ItemStack key = new ItemStack(ModItems.TRIAL_KEY.get());
         key.set(ModRift.KEY_SATELLITE.get(), "0,0,0");
         p.setItemInHand(InteractionHand.MAIN_HAND, key);
-        RiftGates.unlock(l, a, p, key);
-        h.assertTrue(l.getBlockState(a.above()).isAir() && l.getBlockState(a.above(2)).isAir(), "chains left hanging over the lit half");
+        // Used at the Eyrie half, where the player stands held by the chains.
+        RiftGates.unlock(end, eyrie, p, key);
         h.assertTrue(key.isEmpty(), "key not spent");
-        h.assertFalse(l.getBlockState(a).getValue(RiftGateBlock.CHAINED), "keyed half still chained");
-        h.assertFalse(l.getBlockState(b).getValue(RiftGateBlock.CHAINED), "partner half still chained");
-        h.assertTrue(n.canTravel(id, 0) != Refusal.CHAINED, "registry still chained");
+        h.assertTrue(end.getBlockState(eyrie.above()).isAir(), "chains left hanging over the freed half");
+        h.assertFalse(end.getBlockState(eyrie).getValue(RiftGateBlock.CHAINED), "keyed half still chained");
+        h.assertFalse(end.getBlockState(sat).getValue(RiftGateBlock.BOUND), "partner half still bound");
+        h.assertTrue(n.canTravel(id, RiftNetwork.EYRIE_SIDE) == Refusal.NONE && n.pair(id).orElseThrow().keyed(), "registry still chained, or not keyed");
+        h.assertTrue(RiftGates.travel(end, eyrie, p), "the keyed link would not carry back from the Eyrie");
+        h.assertFalse(n.chain(id), "a resummon would re-chain a keyed link");
+        clearPair(end, sat, eyrie);
         done(h, p);
     }
 

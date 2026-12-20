@@ -7,14 +7,15 @@ import io.github.rowena151.endoverhaul.lattice.LatticeNav;
 /**
  * A player's trip through the Lattice, saved with the player so a logout or restart resumes it. {@code guided}: a trip
  * the First's liquid carries (a Sealed First Liquid drunk in the End), steered to End ({@code targetX}, {@code targetZ})
- * whatever the gaze, arriving on the island surface there; its entry is where it was drunk.
+ * whatever the gaze, arriving on the island surface there; its entry is where it was drunk. {@code flown}: ticks the
+ * traveller has spent in the Lattice on it, {@code total}: ticks its flight lasts (0 until the first tick sets it).
  */
 public record LatticeTrip(boolean active, double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ, int slot,
-        boolean guided, int targetX, int targetZ) {
-    public static final LatticeTrip NONE = new LatticeTrip(false, 0, 0, 0, 0, 0, false, 0, 0, 0, false, 0, 0);
+        boolean guided, int targetX, int targetZ, int flown, int total) {
+    public static final LatticeTrip NONE = new LatticeTrip(false, 0, 0, 0, 0, 0, false, 0, 0, 0, false, 0, 0, 0, 0);
 
     public LatticeTrip(boolean active, double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ, int slot) {
-        this(active, x, z, dirX, dirZ, speed, leftEntry, entryX, entryZ, slot, false, 0, 0);
+        this(active, x, z, dirX, dirZ, speed, leftEntry, entryX, entryZ, slot, false, 0, 0, 0, 0);
     }
 
     public static final Codec<LatticeTrip> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -30,7 +31,9 @@ public record LatticeTrip(boolean active, double x, double z, double dirX, doubl
             Codec.INT.optionalFieldOf("slot", 0).forGetter(LatticeTrip::slot),
             Codec.BOOL.optionalFieldOf("guided", false).forGetter(LatticeTrip::guided),
             Codec.INT.optionalFieldOf("targetX", 0).forGetter(LatticeTrip::targetX),
-            Codec.INT.optionalFieldOf("targetZ", 0).forGetter(LatticeTrip::targetZ)).apply(i, LatticeTrip::new));
+            Codec.INT.optionalFieldOf("targetZ", 0).forGetter(LatticeTrip::targetZ),
+            Codec.INT.optionalFieldOf("flown", 0).forGetter(LatticeTrip::flown),
+            Codec.INT.optionalFieldOf("total", 0).forGetter(LatticeTrip::total)).apply(i, LatticeTrip::new));
 
     public LatticeNav.State nav() {
         return new LatticeNav.State(x, z, dirX, dirZ, speed, leftEntry, entryX, entryZ);
@@ -43,11 +46,14 @@ public record LatticeTrip(boolean active, double x, double z, double dirX, doubl
 
     /** A guided trip at nav state {@code s}, parked in cell {@code slot}, bound for End (tx, tz). */
     public static LatticeTrip guided(LatticeNav.State s, int slot, int tx, int tz) {
-        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ(), slot, true, tx, tz);
+        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ(), slot, true, tx, tz, 0, 0);
     }
 
-    /** This trip moved on to {@code s}, keeping its cell and guidance. */
-    public LatticeTrip next(LatticeNav.State s) {
-        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ(), slot, guided, targetX, targetZ);
+    /**
+     * This trip moved on to {@code s} after {@code flown} ticks of a flight {@code total} ticks long (holding still
+     * first included), keeping its cell and guidance.
+     */
+    public LatticeTrip next(LatticeNav.State s, int flown, int total) {
+        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ(), slot, guided, targetX, targetZ, flown, total);
     }
 }

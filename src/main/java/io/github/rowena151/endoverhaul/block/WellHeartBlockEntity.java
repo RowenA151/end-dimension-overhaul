@@ -742,6 +742,27 @@ public class WellHeartBlockEntity extends BlockEntity {
         return true;
     }
 
+    /**
+     * A player sank into the well and the liquid went with them (first.WellSink): the well is left dry and refills as
+     * after a bottle, but the First don't count it as a draining unless {@code asDrain} (they travel the same way). An
+     * overflowing well stays full. True if there was any.
+     */
+    public boolean carry(ServerLevel level, boolean asDrain) {
+        if (asDrain) return drain(level);
+        if (!full) return false;
+        long now = level.getGameTime();
+        if (supercharged(now)) {
+            overflow--;
+            setChanged();
+            return true;
+        }
+        full = false;
+        drainedAt = now;
+        VoidWellBlock.setFull(level, worldPosition, false);
+        setChanged();
+        return true;
+    }
+
     /** A First of this village died. */
     public void lost(java.util.UUID id) {
         if (members.remove(id) && population > 0) population--;

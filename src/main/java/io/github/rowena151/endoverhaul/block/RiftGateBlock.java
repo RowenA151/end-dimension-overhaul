@@ -30,15 +30,20 @@ import org.jetbrains.annotations.Nullable;
  * A placed Rift Gate half. Throw an ender pearl at it to cross to its partner; sneak-use it to recall a missing
  * Tether; use a Trial Key on a chained one to light its link. Mined only with a diamond pickaxe (anything else makes
  * no progress), never by explosions or pistons, so a half is never destroyed by accident.
+ *
+ * <p>{@link #CHAINED}: this half shows chains and will not send a traveller (a chained lattice link's Eyrie half, the
+ * dragon's side). {@link #BOUND}: its pair is chained, so neither half can be mined yet; a chained link's satellite half
+ * is bound but not chained, lit and open out to the Eyrie (w3-portals, 2026-12-20).
  */
 public class RiftGateBlock extends BaseEntityBlock {
     public static final MapCodec<RiftGateBlock> CODEC = simpleCodec(RiftGateBlock::new);
     public static final IntegerProperty CRACKS = IntegerProperty.create("cracks", 0, 3);
     public static final BooleanProperty CHAINED = BooleanProperty.create("chained");
+    public static final BooleanProperty BOUND = BooleanProperty.create("bound");
 
     public RiftGateBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(CRACKS, 0).setValue(CHAINED, false));
+        registerDefaultState(stateDefinition.any().setValue(CRACKS, 0).setValue(CHAINED, false).setValue(BOUND, false));
     }
 
     @Override
@@ -48,7 +53,7 @@ public class RiftGateBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(CRACKS, CHAINED);
+        b.add(CRACKS, CHAINED, BOUND);
     }
 
     @Override
@@ -64,7 +69,7 @@ public class RiftGateBlock extends BaseEntityBlock {
 
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        if (state.getValue(CHAINED) || !player.hasCorrectToolForDrops(state)) return 0.0F;
+        if (state.getValue(CHAINED) || state.getValue(BOUND) || !player.hasCorrectToolForDrops(state)) return 0.0F;
         return super.getDestroyProgress(state, player, level, pos);
     }
 
@@ -108,7 +113,7 @@ public class RiftGateBlock extends BaseEntityBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
         super.stepOn(level, pos, state, entity);
-        if (level instanceof ServerLevel sl && entity instanceof net.minecraft.world.entity.Mob mob && !state.getValue(CHAINED))
+        if (level instanceof ServerLevel sl && entity instanceof net.minecraft.world.entity.Mob mob && !state.getValue(CHAINED) && !state.getValue(BOUND))
             RiftGates.carryMob(sl, pos, mob);
     }
 

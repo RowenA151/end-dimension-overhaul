@@ -635,9 +635,8 @@ public final class ClusterFights {
             for (var be : chunk.getBlockEntities().values()) {
                 if (!(be instanceof RiftGateBlockEntity gate) || gate.lattice() == null || gate.pair() == null
                         || !be.getBlockState().is(ModRift.RIFT_GATE.get())) continue;
-                boolean shown = be.getBlockState().getValue(RiftGateBlock.CHAINED);
                 // A pair never touched yet is chained, as generated; only a recorded pair can disagree with its block.
-                if (net.pair(gate.pair()).map(p -> p.chained() != shown).orElse(false)) stale.add(be.getBlockPos());
+                if (net.pair(gate.pair()).map(p -> !RiftGates.showsChains(be.getBlockState(), p, gate.side())).orElse(false)) stale.add(be.getBlockPos());
             }
             for (BlockPos pos : stale) if (level.isLoaded(pos)) RiftGates.resolve(level, pos);
         });

@@ -192,6 +192,20 @@ public final class ClientTour {
         STOPS.add(new Stop("stronghold-entrance", cat(base, ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 28) + " " + (oz - 24.5) + " 0 40"), 160));
         STOPS.add(new Stop("stronghold-library", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 3) + " " + (oz + 22.5) + " 0 15"), 100));
         STOPS.add(new Stop("stronghold-storeroom", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 80));
+        // Nothing generated is empty (structure audit ticket D): the lectern's survey book, the map room, what its barrels hold, the book open.
+        STOPS.add(new Stop("stronghold-lectern", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.4) + " " + (oz + 24.2) + " facing "
+                + (ox + 11.5) + " " + (oy + 1.6) + " " + (oz + 26.5)), 60));
+        STOPS.add(new Stop("stronghold-maproom", List.of(ow1 + "tp @s " + (ox + 28.5) + " " + (oy + 3.2) + " " + (oz + 29.3) + " facing "
+                + (ox + 28.5) + " " + (oy + 1.2) + " " + (oz + 23.5)), 80));
+        STOPS.add(new Stop("stronghold-maproom-loot", List.of(
+                ow1 + "loot spawn " + (ox + 27.5) + " " + (oy + 1.2) + " " + (oz + 26.5) + " loot endoverhaul:chests/threshold_survey",
+                ow1 + "loot spawn " + (ox + 29.5) + " " + (oy + 1.2) + " " + (oz + 26.5) + " loot endoverhaul:chests/threshold_survey",
+                ow1 + "loot spawn " + (ox + 28.5) + " " + (oy + 1.2) + " " + (oz + 27.5) + " loot endoverhaul:chests/threshold_supplies",
+                ow1 + "tp @s " + (ox + 28.5) + " " + (oy + 3.4) + " " + (oz + 29.3) + " facing " + (ox + 28.5) + " " + (oy + 1) + " " + (oz + 26.5)), 60));
+        STOPS.add(new Stop("stronghold-book", List.of(ow1 + "execute as @e[type=item,distance=..40] run kill @s"), 40,
+                () -> mc.execute(() -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen(
+                        net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(io.github.rowena151.endoverhaul.structure.ThresholdLore.book(1)))))));
+        STOPS.add(new Stop("stronghold-book-close", List.of(), 10, () -> mc.execute(() -> mc.setScreen(null))));
         StructTourKeeper.keeperStops(server, "keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         STOPS.add(new Stop("keeper-back", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 60));
         // Overcharge (T16): the shimmer on a held tool, an overcharged potion, worn armour, and the vault room's spent altar.
