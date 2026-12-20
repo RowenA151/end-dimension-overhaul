@@ -70,6 +70,7 @@
   "message.endoverhaul.rift.recalled": "The Anchor calls its Tether home",
   "message.endoverhaul.rift.recall_refused": "Someone else holds the Tether",
   "message.endoverhaul.rift.unlocked": "The chains fall; the link is open both ways",
+  "message.endoverhaul.rift.leash_left": "Your leashed mobs stay behind: a chained link carries no mob, not even on a lead",
   "message.endoverhaul.rift.not_chained": "This gate is not chained",
   "message.endoverhaul.rift.broke": "The Rift Gate breaks under the strain",
   "message.endoverhaul.rift.tuned": "The pair hums, tuned to %s",

@@ -399,8 +399,14 @@ public final class RiftGates {
         }
         ServerLevel dest = out[0];
         Vec3 arrive = standNear(dest, other.get());
+        // No mob crosses a chained link, not even on a lead: a pet led out to a living Eyrie could not come back with
+        // its player through the Eyrie's portal.
         List<Mob> leashed = level.getEntitiesOfClass(Mob.class, new AABB(player.blockPosition()).inflate(EndOverhaulConfig.riftLeashRadius()),
                 m -> m.getLeashHolder() == player);
+        if (pair.chained() && !leashed.isEmpty()) {
+            say(player, "leash_left");
+            leashed = List.of();
+        }
 
         level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_TRAVEL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
@@ -443,6 +449,13 @@ public final class RiftGates {
             BlockPos p = gate.relative(d);
             if (clear(level, p) && !level.getBlockState(p.below()).isAir()) return Vec3.atBottomCenterOf(p);
         }
+        // A floating half under its chain column (a chained link's Eyrie half, reached keyless from its satellite):
+        // step down beside it onto the shrine's floor rather than into the chains.
+        for (int down = 1; down <= 2; down++)
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos p = gate.relative(d).below(down);
+                if (clear(level, p) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) return Vec3.atBottomCenterOf(p);
+            }
         return Vec3.atBottomCenterOf(gate.above());
     }
 

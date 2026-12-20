@@ -639,6 +639,9 @@ public final class SmokeTest {
             require(pair.travelled(0) && pair.chained(), "the outward crossing was not recorded, or it freed the chains");
             var land = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
             require(land.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(b)) < 3, "would land at " + land + ", Eyrie half at " + b);
+            BlockPos feet = BlockPos.containing(land);
+            require(!end.getBlockState(feet).is(net.minecraft.world.level.block.Blocks.CHAIN) && !end.getBlockState(feet.above()).is(net.minecraft.world.level.block.Blocks.CHAIN),
+                    "would land in the Eyrie half's chains at " + feet);
             player.setPos(land.x, land.y, land.z);
             require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, b, player), "crossed back from the Eyrie while chained");
             // Never stranded: the Eyrie's own portal (lit, two-way, checked above) stands in reach of every Eyrie half.
