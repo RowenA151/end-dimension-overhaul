@@ -42,10 +42,20 @@ public class QuarryGameTests {
      * haul stair of polished void slate, the Cracked Vault on vault/obsidian_quarry in the bottom face, and one
      * persistent Peeled on the floor.
      */
+    private static boolean armInOneChunk(ObsidianQuarryPiece piece, BlockPos o) {
+        var post = piece.layout().liftPost();
+        int px = Integer.signum(post.x()), pz = Integer.signum(post.z());
+        return (o.getX() + post.x()) >> 4 == (o.getX() + post.x() - px * 3) >> 4 && (o.getZ() + post.z()) >> 4 == (o.getZ() + post.z() - pz * 3) >> 4;
+    }
+
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void aQuarryIsCutInTerracesWithItsVaultAndGuard(GameTestHelper h) {
         ServerLevel level = h.getLevel();
+        // The lift post's arm reaches three blocks in, and the piece builds the frame only from the post's own chunk (it
+        // finds the post's ground there), so an arm across a chunk line hangs no chains. Where that falls depends on
+        // where the test grid puts this test, so the quarry is moved a little to keep its post and arm in one chunk.
         BlockPos o = h.absolutePos(new BlockPos(2, 150, 2));
+        for (int k = 0; k < 16 && !armInOneChunk(new ObsidianQuarryPiece(o, 20261214L), o); k++) o = o.offset(1, 0, 1);
         ObsidianQuarryPiece piece = new ObsidianQuarryPiece(o, 20261214L);
         QuarryLayout l = piece.layout();
         BoundingBox b = piece.getBoundingBox();

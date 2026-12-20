@@ -207,6 +207,7 @@ public final class FirstWell {
                 + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()))
                 + (heart != null && heart.hasElder(level) ? EndOverhaulConfig.elderGenerosity() : 0) // an Elder: one step kinder
                 + (heart == null ? 0 : heart.tableGenerosity(level.getGameTime())) // small gifts, horns, notes, a jukebox, an Aberrant laid to rest
+                + (heart == null ? 0 : Offerings.ageGenerosity(heart.age(level), io.github.rowena151.endoverhaul.config.WellAgeConfig.oldGenerosity())) // an old well
                 + (item.getOwner() instanceof net.minecraft.world.entity.player.Player thrower && carriesTrinket(thrower) ? EndOverhaulConfig.trinketGenerosity() : 0);
     }
 

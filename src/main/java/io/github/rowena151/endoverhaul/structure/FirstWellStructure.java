@@ -55,7 +55,34 @@ public class FirstWellStructure extends Structure {
         BlockPos centre = new BlockPos(x, y, z); // the well's surface, level with the ground (or the islet's top)
         long seed = ctx.seed();
         boolean isl = islet;
-        return Optional.of(new GenerationStub(centre, b -> b.addPiece(new FirstWellPiece(centre, seed, isl))));
+        // Its age (w5 ticket C): from the seed and lattice alone, so world gen, Offerings and Jade agree.
+        var age = io.github.rowena151.endoverhaul.config.WellAgeConfig.age(seed, x, z);
+        int sides = age == io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD && !isl ? vaultSides(ctx, x, y, z, floor) : FirstWellPiece.ALL_SIDES;
+        return Optional.of(new GenerationStub(centre, b -> b.addPiece(new FirstWellPiece(centre, seed, isl, age, sides))));
+    }
+
+    /**
+     * The axes (bit k: +x, +z, -x, -z) where an old well on natural ground has ground for its reliquary niche: dry
+     * ground no more than 4 below the well's surface at the corners of the spots the niche may take (its radius, a
+     * block or two in toward the Heart, two aside). Read from the noise (C2ME safe), so the niche never hangs over an
+     * island's edge; with none, the well has no niche.
+     */
+    static int vaultSides(GenerationContext ctx, int x, int y, int z, int floor) {
+        int r = io.github.rowena151.endoverhaul.config.WellAgeConfig.oldVaultRadius(), sides = 0;
+        int[][] axes = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        for (int k = 0; k < 4; k++) {
+            int ux = axes[k][0], uz = axes[k][1], px = -uz, pz = ux;
+            boolean ok = true;
+            for (int[] dl : new int[][] {{r + 1, -3}, {r + 1, 3}, {r + 1, 0}, {r - 3, -3}, {r - 3, 3}}) {
+                int h = ground(ctx, x + ux * dl[0] + px * dl[1], z + uz * dl[0] + pz * dl[1]);
+                if (h <= floor || h < y - 4) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) sides |= 1 << k;
+        }
+        return sides;
     }
 
     /**

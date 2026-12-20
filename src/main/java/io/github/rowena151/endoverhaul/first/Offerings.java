@@ -100,6 +100,14 @@ public final class Offerings {
         return roll < trinketChance ? Response.TRINKET : Response.NOTHING;
     }
 
+    /**
+     * What a well's age adds to the First's generosity (w5 ticket C): an old well's First are kinder by
+     * {@code wellAges.oldGenerosity}; a border or common well's add nothing.
+     */
+    public static double ageGenerosity(io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age age, double oldGenerosity) {
+        return age == io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD ? oldGenerosity : 0;
+    }
+
     /** A small End gift (a tag, not this table): taken, and now and then answered with a mote. */
     public static Response small(double roll, double moteChance) {
         return roll < moteChance ? Response.MOTE : Response.NOTHING;

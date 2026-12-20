@@ -113,4 +113,55 @@ class FirstWellSitesTest {
         assertTrue(w.nearestOutward(any.x(), any.z(), 0, 0).isEmpty());
         assertEquals(any, w.nearestOutward(any.x() + 10, any.z(), 0, 128).orElseThrow());
     }
+    // ---- ages (w5 ticket C) ----
+
+    /** {border, common, old} counts over the standing sites of a 40 x 40 km box round the origin, default config. */
+    private static int[] ageCensus(long seed) {
+        ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+        FirstWellSites w = new FirstWellSites(l, 256, 6, 0.55, 256, 29_000_000);
+        int[] n = new int[3];
+        for (int ri = -78; ri < 78; ri++)
+            for (int rj = -78; rj < 78; rj++) w.site(ri, rj).ifPresent(s -> n[w.age(s, FirstWellSites.Ages.DEFAULT).ordinal()]++);
+        return n;
+    }
+
+    @Test
+    void wellAgesSplitRoughlyTwelveFiftyThreeThirtyFive() {
+        for (long seed : new long[] {20261214L, 1, 42}) {
+            int[] n = ageCensus(seed);
+            double all = n[0] + n[1] + n[2];
+            double border = n[0] / all * 100, common = n[1] / all * 100, old = n[2] / all * 100;
+            System.out.printf("seed %d: %d wells, border %.1f%%, common %.1f%%, old %.1f%%%n", seed, (int) all, border, common, old);
+            assertTrue(all > 1000, "few wells: " + all);
+            // The seeds differ in how much deep Wastes a 40 km box holds (old 30-40%): the mean is what was tuned.
+            assertEquals(12, border, 4, "border share, seed " + seed);
+            assertEquals(53, common, 6, "common share, seed " + seed);
+            assertEquals(35, old, 6, "old share, seed " + seed);
+        }
+    }
+
+    @Test
+    void wellAgesAreDeterministicAndBorderNeverLiesDeep() {
+        var a = FirstWellSites.Ages.DEFAULT;
+        ClusterLattice l1 = new ClusterLattice(77, LatticeSettings.DEFAULT), l2 = new ClusterLattice(77, LatticeSettings.DEFAULT);
+        FirstWellSites w = new FirstWellSites(l1, 256, 6, 0.55, 256, 29_000_000);
+        double e = l1.settings().endScale();
+        int seen = 0;
+        for (int ri = -40; ri < 40; ri++)
+            for (int rj = -40; rj < 40; rj++) {
+                var s = w.site(ri, rj);
+                if (s.isEmpty()) continue;
+                seen++;
+                var site = s.get();
+                FirstWellSites.Age age = w.age(site, a);
+                assertEquals(age, FirstWellSites.age(l2, site.x(), site.z(), a), "the same seed gives the same age");
+                double past = l1.pastAnyEdge(site.x() / e, site.z() / e) * e;
+                if (age == FirstWellSites.Age.BORDER) assertTrue(past < a.borderPast() + a.jitter() / 2, "a border well " + past + " past the edge");
+                if (age == FirstWellSites.Age.OLD) assertTrue(past >= a.oldPast() - a.jitter() / 2, "an old well only " + past + " past the edge");
+            }
+        assertTrue(seen > 100);
+        assertEquals(FirstWellSites.Age.BORDER, FirstWellSites.ageOf(0, a));
+        assertEquals(FirstWellSites.Age.COMMON, FirstWellSites.ageOf(a.borderPast(), a));
+        assertEquals(FirstWellSites.Age.OLD, FirstWellSites.ageOf(a.oldPast(), a));
+    }
 }
