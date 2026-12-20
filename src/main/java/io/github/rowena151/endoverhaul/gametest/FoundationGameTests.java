@@ -64,10 +64,17 @@ public final class FoundationGameTests {
 
     @GameTest(template = "empty")
     public static void theCreativeTabHoldsEveryEndItemOnce(GameTestHelper h) {
-        var tab = io.github.rowena151.endoverhaul.registry.ModCreativeTab.TAB.get();
-        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
-                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, h.getLevel().registryAccess()));
-        var items = tab.getDisplayItems();
+        var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, h.getLevel().registryAccess());
+        var items = io.github.rowena151.endoverhaul.registry.ModCreativeTab.allDisplayItems(params);
+        // Each item sits in the tab TabSort gives it.
+        for (var e : io.github.rowena151.endoverhaul.registry.ModCreativeTab.TABS_BY_KIND.entrySet()) {
+            e.getValue().get().buildContents(params);
+            for (var s : e.getValue().get().getDisplayItems()) {
+                if (!s.getComponentsPatch().isEmpty() || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals(EndOverhaul.MODID)) continue;
+                h.assertTrue(io.github.rowena151.endoverhaul.registry.ModCreativeTab.tabOf(s.getItem()) == e.getKey(), s.getItem() + " is in the " + e.getKey() + " tab");
+            }
+        }
         h.assertTrue(items.stream().anyMatch(s -> s.is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_HEART.get())), "no Dragon Heart in the tab");
         h.assertTrue(items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.POTION)
                 && s.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS).potion().map(p -> p.unwrapKey().get().location().getNamespace().equals(EndOverhaul.MODID)).orElse(false)),
@@ -91,9 +98,8 @@ public final class FoundationGameTests {
     public static void noVanillaTabHoldsAnEndItem(GameTestHelper h) {
         var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, h.getLevel().registryAccess());
-        var ours = io.github.rowena151.endoverhaul.registry.ModCreativeTab.TAB.get();
         for (var tab : net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB) {
-            if (tab == ours || tab.getType() != net.minecraft.world.item.CreativeModeTab.Type.CATEGORY) continue;
+            if (io.github.rowena151.endoverhaul.registry.ModCreativeTab.ours(tab) || tab.getType() != net.minecraft.world.item.CreativeModeTab.Type.CATEGORY) continue;
             tab.buildContents(params);
             for (var s : tab.getDisplayItems()) {
                 var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem());
