@@ -13,7 +13,8 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * was sampled for all 176 blocks of every column and took about half of the End's chunk generation (weak spots
  * 2026-12-18, w3-perf). Values are exactly the argument's.
  *
- * <p>Thread safe: the cache is per thread (C2ME generates chunks in parallel) and touches no level.
+ * <p>Thread safe: the cache is per thread (C2ME generates chunks in parallel) and touches no level. Its owner is held
+ * weakly, so a worker thread that outlives a world (the integrated server's pool) does not keep that world's noise.
  */
 public record ColumnCacheDensity(DensityFunction argument) implements DensityFunction {
     public static final MapCodec<ColumnCacheDensity> MAP_CODEC = DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument")
@@ -22,7 +23,7 @@ public record ColumnCacheDensity(DensityFunction argument) implements DensityFun
 
     /** One chunk's columns for one function: NaN where not yet worked out. */
     private static final class Columns {
-        Object owner;
+        java.lang.ref.WeakReference<ColumnCacheDensity> owner = new java.lang.ref.WeakReference<>(null);
         int chunkX, chunkZ;
         final double[] v = new double[256];
     }
@@ -33,8 +34,8 @@ public record ColumnCacheDensity(DensityFunction argument) implements DensityFun
     public double compute(FunctionContext ctx) {
         int x = ctx.blockX(), z = ctx.blockZ();
         Columns c = CACHE.get();
-        if (c.owner != this || c.chunkX != x >> 4 || c.chunkZ != z >> 4) {
-            c.owner = this;
+        if (c.owner.get() != this || c.chunkX != x >> 4 || c.chunkZ != z >> 4) {
+            if (c.owner.get() != this) c.owner = new java.lang.ref.WeakReference<>(this);
             c.chunkX = x >> 4;
             c.chunkZ = z >> 4;
             Arrays.fill(c.v, Double.NaN);
