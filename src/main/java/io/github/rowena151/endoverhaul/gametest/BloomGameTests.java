@@ -100,6 +100,14 @@ public class BloomGameTests {
     public static void aPackedBloomBedSharesTheDragonsPresence(GameTestHelper h) {
         BlockPos lone = bed(h);
         h.assertTrue(BreathbloomBlock.crowd(h.getLevel(), h.absolutePos(lone)) == 1, "a lone bloom is crowded");
+        // A layer stacked far above (past any small box) still shares: bloom towers are no way round the share.
+        BlockPos high = h.absolutePos(lone).above(40);
+        h.getLevel().setBlock(high.below(), ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+        h.getLevel().setBlock(high, ModBloom.BREATHBLOOM.get().defaultBlockState(), 2);
+        int stacked = BreathbloomBlock.crowd(h.getLevel(), h.absolutePos(lone));
+        h.getLevel().setBlock(high, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        h.getLevel().setBlock(high.below(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        h.assertTrue(stacked == 2, "a bloom 40 blocks above counted " + stacked + " in the crowd, not 2");
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), ModBloom.BREATHBLOOM.get());
         int crowd = BreathbloomBlock.crowd(h.getLevel(), h.absolutePos(new BlockPos(0, 1, 0)));
         h.assertTrue(crowd == 25, "a bed of 25 blooms counted " + crowd);

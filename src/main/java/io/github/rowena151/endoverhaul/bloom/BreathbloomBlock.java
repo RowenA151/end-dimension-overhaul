@@ -186,19 +186,31 @@ public class BreathbloomBlock extends TooltipBlock {
 
     /**
      * Breathblooms (itself included) in the bloom's crowding box: {@code bloom.xpCrowdRadius} blocks sideways and
-     * {@code bloom.xpCrowdHeight} up and down. Unloaded blocks are not read (and never loaded).
+     * {@code bloom.xpCrowdHeight} up and down (by default the whole height, so bloom layers stacked any distance apart
+     * share as one). Only loaded chunks are read (none is loaded), and only the chunk sections that may hold a bloom.
      */
     public static int crowd(ServerLevel level, BlockPos pos) {
         int r = EndOverhaulConfig.bloomXpCrowdRadius(), hgt = EndOverhaulConfig.bloomXpCrowdHeight(), n = 0;
         Block bloom = level.getBlockState(pos).getBlock();
-        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
-        for (int dx = -r; dx <= r; dx++)
-            for (int dz = -r; dz <= r; dz++) {
-                q.set(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
-                if (!level.isLoaded(q)) continue;
-                for (int dy = -hgt; dy <= hgt; dy++) {
-                    q.setY(pos.getY() + dy);
-                    if (level.getBlockState(q).is(bloom)) n++;
+        java.util.function.Predicate<BlockState> isBloom = s -> s.is(bloom);
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        int minY = Math.max(level.getMinBuildHeight(), y - hgt), maxY = Math.min(level.getMaxBuildHeight() - 1, y + hgt);
+        if (minY > maxY) return 1;
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++)
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                int x0 = Math.max(x - r, cx << 4), x1 = Math.min(x + r, (cx << 4) + 15);
+                int z0 = Math.max(z - r, cz << 4), z1 = Math.min(z + r, (cz << 4) + 15);
+                for (int si = level.getSectionIndex(minY); si <= level.getSectionIndex(maxY); si++) {
+                    net.minecraft.world.level.chunk.LevelChunkSection sec = chunk.getSection(si);
+                    if (sec.hasOnlyAir() || !sec.maybeHas(isBloom)) continue;
+                    int base = level.getSectionYFromSectionIndex(si) << 4;
+                    int y0 = Math.max(minY, base), y1 = Math.min(maxY, base + 15);
+                    for (int bx = x0; bx <= x1; bx++)
+                        for (int bz = z0; bz <= z1; bz++)
+                            for (int by = y0; by <= y1; by++)
+                                if (sec.getBlockState(bx & 15, by & 15, bz & 15).is(bloom)) n++;
                 }
             }
         return Math.max(1, n);

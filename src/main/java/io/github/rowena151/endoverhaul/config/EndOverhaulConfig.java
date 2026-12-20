@@ -1711,7 +1711,7 @@ public final class EndOverhaulConfig {
         BLOOM_XP_AMOUNT = b.comment("XP in each orb's worth an open bloom condenses and holds.").defineInRange("xpAmount", 2, 1, 100);
         BLOOM_XP_STORE = b.comment("Most orbs' worth of XP a bloom holds; a full bloom condenses no more until it lets go (16 at most).").defineInRange("xpStoreMax", 8, 1, 16);
         BLOOM_CROWD_RADIUS = b.comment("Blocks sideways round a bloom in which other blooms crowd it (its crowding box; economy pass). A wild patch is 7 across.").defineInRange("xpCrowdRadius", 4, 0, 16);
-        BLOOM_CROWD_HEIGHT = b.comment("Blocks up and down in a bloom's crowding box (tall, so stacked bloom beds share as one).").defineInRange("xpCrowdHeight", 8, 0, 32);
+        BLOOM_CROWD_HEIGHT = b.comment("Blocks up and down in a bloom's crowding box (512: the whole height, so bloom layers stacked any distance apart share as one; only chunk sections that may hold a bloom are read).").defineInRange("xpCrowdHeight", 512, 0, 4064);
         BLOOM_CROWD_SHARE = b.comment("Most blooms' worth of XP one crowding box condenses: with more blooms in it than this, each condenses only that share of",
                 "its orbs, so a packed or stacked bed is no bigger farm than a wild patch (a wild patch holds 8 at most; 0 turns crowding off).").defineInRange("xpCrowdShare", 8, 0, 4096);
         BLOOM_XP_RELEASE = b.comment("Blocks within which a player makes a bloom let its held XP go as one orb (0 = only a redstone signal does). It drops under the bloom's soil when that space is open (a collector farm), else at the bloom. A redstone signal at the bloom or its soil always lets it go.").defineInRange("xpReleaseRadius", 4.0, 0.0, 16.0);
@@ -3451,7 +3451,7 @@ public final class EndOverhaulConfig {
     public static int bloomXpAmount() { return safe(BLOOM_XP_AMOUNT, 2); }
     public static int bloomXpStoreMax() { return safe(BLOOM_XP_STORE, 8); }
     public static int bloomXpCrowdRadius() { return safe(BLOOM_CROWD_RADIUS, 4); }
-    public static int bloomXpCrowdHeight() { return safe(BLOOM_CROWD_HEIGHT, 8); }
+    public static int bloomXpCrowdHeight() { return safe(BLOOM_CROWD_HEIGHT, 512); }
     public static int bloomXpCrowdShare() { return safe(BLOOM_CROWD_SHARE, 8); }
     public static double bloomXpReleaseRadius() { return safeD(BLOOM_XP_RELEASE, 4.0); }
     public static int wyrmShedMin() { return safe(WYRM_SHED_MIN, 6000); }
