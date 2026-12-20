@@ -23,6 +23,12 @@ public final class DailyTally {
         return true;
     }
 
+    /** Whether {@link #take} would refuse at {@code now} under {@code cap}; counts nothing. */
+    public boolean full(long now, int cap) {
+        if (start < 0 || now < start || now - start >= DAY) return cap <= 0;
+        return taken >= cap;
+    }
+
     public long start() {
         return start;
     }

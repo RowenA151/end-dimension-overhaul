@@ -363,6 +363,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         be.census(sl);
         be.promote(sl);
         be.mendGates(sl);
+        io.github.rowena151.endoverhaul.first.WellAskOffer.dress(sl, be); // the Wellkeeper holds what the well asks today
         if (be.drains >= EndOverhaulConfig.wellInsistentDrains()) {
             Player p = sl.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, EndOverhaulConfig.firstWellRadius() * 2, true);
             if (p != null) for (TheFirst f : be.first(sl)) f.drift(p);
@@ -630,7 +631,47 @@ public class WellHeartBlockEntity extends BlockEntity {
         if (within(noteAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks())) g += noteSway;
         if (within(jukeboxAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.jukeboxLingerTicks())) g += jukeboxValue;
         if (within(aberrantAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.aberrantCreditTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.aberrantGenerosity();
+        if (within(askedAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.askFavourTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.askFavourGenerosity();
         return g;
+    }
+
+    // ---- the Wellkeeper asks (w6 ticket B): what each player has handed over toward today's ask ----
+
+    /** The ask-day the counts below belong to (-1: none yet), and when an ask here was last answered (-1: never). */
+    private long askDay = -1, askedAt = -1;
+    /** How many of today's asked item each player has handed over, and who has answered it today. */
+    private final java.util.Map<java.util.UUID, Integer> askGiven = new java.util.HashMap<>();
+    private final java.util.Set<java.util.UUID> askAnswered = new java.util.HashSet<>();
+
+    /** Moves the counts to ask-day {@code day}: a new day (or a clock set back) forgets yesterday's. */
+    public void askDay(long day) {
+        if (day == askDay) return;
+        askDay = day;
+        askGiven.clear();
+        askAnswered.clear();
+        setChanged();
+    }
+
+    public int askGiven(java.util.UUID player) {
+        return askGiven.getOrDefault(player, 0);
+    }
+
+    public boolean askAnswered(java.util.UUID player) {
+        return askAnswered.contains(player);
+    }
+
+    /** {@code player} handed over {@code n} more toward today's ask. */
+    public void askGive(java.util.UUID player, int n) {
+        askGiven.merge(player, n, Integer::sum);
+        setChanged();
+    }
+
+    /** {@code player} answered today's ask: the well is warmer for {@code firstAsks.favourTicks}. */
+    public void askAnswer(java.util.UUID player, long now) {
+        askAnswered.add(player);
+        askGiven.remove(player);
+        askedAt = now;
+        setChanged();
     }
 
     /** Whether the well takes one more Dragon Scale today; counts it if so. */
@@ -860,6 +901,19 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("ClusterDayStart", clustersToday.start());
         tag.putInt("ClustersTaken", clustersToday.taken());
         tag.putLong("LastMend", lastMend);
+        tag.putLong("AskDay", askDay);
+        tag.putLong("AskedAt", askedAt);
+        net.minecraft.nbt.ListTag given = new net.minecraft.nbt.ListTag();
+        askGiven.forEach((id, n) -> {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Id", id);
+            e.putInt("N", n);
+            given.add(e);
+        });
+        tag.put("AskGiven", given);
+        net.minecraft.nbt.ListTag answered = new net.minecraft.nbt.ListTag();
+        for (java.util.UUID id : askAnswered) answered.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+        tag.put("AskAnswered", answered);
     }
 
     @Override
@@ -902,6 +956,13 @@ public class WellHeartBlockEntity extends BlockEntity {
         hoardsToday.load(tag.contains("HoardDayStart") ? tag.getLong("HoardDayStart") : -1, tag.getInt("HoardsTaken"));
         clustersToday.load(tag.contains("ClusterDayStart") ? tag.getLong("ClusterDayStart") : -1, tag.getInt("ClustersTaken"));
         lastMend = tag.contains("LastMend") ? tag.getLong("LastMend") : -1;
+        askDay = tag.contains("AskDay") ? tag.getLong("AskDay") : -1;
+        askedAt = tag.contains("AskedAt") ? tag.getLong("AskedAt") : -1;
+        askGiven.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("AskGiven", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (t instanceof CompoundTag e && e.hasUUID("Id")) askGiven.put(e.getUUID("Id"), e.getInt("N"));
+        askAnswered.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("AskAnswered", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) askAnswered.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }
 
     /** The heart of the well at or around {@code pos} (a Void Well block or the heart itself), or null. */
