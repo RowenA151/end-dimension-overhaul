@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * <p>Where one stands is a pure function of the seed. The End is cut into cells; a cell in the Wastes, the Crystal
  * Shelf or the deep Wastes may raise one spire on the thickest land it holds. To keep the ground under structures as
  * it was, a spire never stands near a spot where an End City, First village or Ender Relay could start on
- * land, and never in a domain or the First Margin. Thread safe: immutable lattice, startup
+ * land (nor where a First quarry could stand in the Obsidian Wastes), and never in a domain or the First Margin. Thread safe: immutable lattice, startup
  * config, a concurrent cache and a per-thread memo.
  */
 public final class BigSpireDensity implements DensityFunction.SimpleFunction {
@@ -133,6 +133,7 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
         if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN || EndBiomes.inDomain(lattice, bx, bz)) return null;
         int clear = EndOverhaulConfig.bigSpireClearance();
         if (structureSiteNear(lattice, bx, bz, clear)
+                || io.github.rowena151.endoverhaul.structure.ObsidianQuarryStructure.mayStandNear(lattice, bx, bz, clear) // a quarry's spread is config: its own check
                 || !EndLattice.wells(seed).near(bx, bz, clear + 16).isEmpty()) return null; // nor near a First well
         return s;
     }
