@@ -89,6 +89,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_SCREAM = reg("entity.aberrant.scream");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_HURT = reg("entity.aberrant.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_DEATH = reg("entity.aberrant.death");
+    /** The rising wail before an Aberrant's shriek (an Enderman's stare, lower). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_WAIL = reg("entity.aberrant.wail");
+    /** An Aberrant's shriek: a sculk shrieker's cry under its scream. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_SHRIEK = reg("entity.aberrant.shriek");
+    /** An Aberrant landing a blink-strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_BLINK = reg("entity.aberrant.blink");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_HURT = reg("entity.threshold_keeper.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_DEATH = reg("entity.threshold_keeper.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_STEP = reg("entity.threshold_keeper.step");

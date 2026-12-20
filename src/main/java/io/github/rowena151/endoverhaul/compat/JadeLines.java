@@ -542,6 +542,42 @@ final class JadeLines {
         }
     }
 
+    /** A Wyrm Shadow (audit 2 ticket E): where it comes from and what keeps it off. */
+    enum WyrmShadowInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.WyrmShadow) grey(t, "wyrm_shadow.cast");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wyrm_shadow");
+        }
+    }
+
+    /** An Aberrant Enderman (audit 2 ticket E): its tell while it marks a blink, and the opening a dodged one leaves (mood is synced). */
+    enum AberrantInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab)) return;
+            grey(t, switch (ab.mood()) {
+                case io.github.rowena151.endoverhaul.aberrant.Aberrant.MARKING -> "aberrant.marking";
+                case io.github.rowena151.endoverhaul.aberrant.Aberrant.DAZED -> "aberrant.dazed";
+                case io.github.rowena151.endoverhaul.aberrant.Aberrant.WAILING -> "aberrant.wailing";
+                default -> "aberrant.hunts";
+            });
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("aberrant");
+        }
+    }
+
     /** A Wyrm Egg (ticket E): its cracks, and whether it is warm enough to go on (the server's to tell). */
     enum WyrmEggInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
