@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:something_given",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:first_liquid"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.asked_and_answered.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.asked_and_answered.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "asked_and_answered": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "well_ask_answered"
+      }
+    }
+  }
+}

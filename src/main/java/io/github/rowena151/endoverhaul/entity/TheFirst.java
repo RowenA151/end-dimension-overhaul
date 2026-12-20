@@ -617,6 +617,10 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         {
+            var r = io.github.rowena151.endoverhaul.first.WellAskOffer.offer(this, player, hand); // the Wellkeeper's daily ask (w6 B)
+            if (r != net.minecraft.world.InteractionResult.PASS) return r;
+        }
+        {
             var r = io.github.rowena151.endoverhaul.first.TrinketOffer.offer(this, player, hand);
             if (r != net.minecraft.world.InteractionResult.PASS) return r;
         }

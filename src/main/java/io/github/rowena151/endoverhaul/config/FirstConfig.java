@@ -16,7 +16,15 @@ public final class FirstConfig {
             JUKEBOX, JUKEBOX_OWN, ABERRANT_GEN, ABERRANT_SHARD, FRAGMENT_GEN, FRAGMENT_TRINKET;
     private static ModConfigSpec.IntValue SCALES_PER_DAY, HOARDS_PER_DAY, CLUSTERS_PER_DAY, HOARD_CHARGE, SMALL_TICKS, HORN_RANGE, HORN_TICKS, NOTE_TICKS, LISTEN_TICKS, JUKEBOX_LINGER, ABERRANT_RADIUS,
             ABERRANT_TICKS, MEND_TICKS, MEND_RADIUS, PEELED_XP, FRAGMENT_TICKS, FRAGMENTS_PER_DAY;
-    private static ModConfigSpec.ConfigValue<List<? extends String>> HORNS;
+    private static ModConfigSpec.ConfigValue<List<? extends String>> HORNS, ASK_TABLE;
+    private static ModConfigSpec.BooleanValue ASKS_ON;
+    private static ModConfigSpec.DoubleValue ASK_OLD_COUNT, ASK_BORDER_COUNT, ASK_FAVOUR;
+    private static ModConfigSpec.IntValue ASK_OLD_ROLLS, ASK_PER_PLAYER, ASK_FAVOUR_TICKS, ASK_DAY;
+    private static ModConfigSpec.ConfigValue<String> ASK_LOOT;
+    static final List<String> DEFAULT_ASKS = List.of("endoverhaul:dragon_scale*3=3", "endoverhaul:wyrm_scale*6=3", "endoverhaul:husk_segment*4=2",
+            "endoverhaul:chorus_litter*16=2", "endoverhaul:brewer_residue*4=2", "endoverhaul:cooked_drifter_fillet*4=2", "endoverhaul:cooked_grazer_flank*4=2",
+            "endoverhaul:breath_gel*8=2", "endoverhaul:cracked_shulker_shell*3=2", "endoverhaul:tendril_pods*8=1", "endoverhaul:moth_dust*8=1",
+            "endoverhaul:shelf_crystal*4=2", "minecraft:phantom_membrane*2=1", "minecraft:ender_pearl*4=2");
     private static final List<String> DEFAULT_HORNS = List.of("minecraft:ponder_goat_horn=0.2", "minecraft:sing_goat_horn=0.3",
             "minecraft:seek_goat_horn=0.1", "minecraft:feel_goat_horn=0.25", "minecraft:admire_goat_horn=-0.15", "minecraft:call_goat_horn=-0.3",
             "minecraft:yearn_goat_horn=0.35", "minecraft:dream_goat_horn=0.4");
@@ -73,6 +81,25 @@ public final class FirstConfig {
                 "with a Mender in the village; 0: never).").defineInRange("gateMendTicks", 6000, 0, 720000);
         MEND_RADIUS = b.comment("A placed Rift Gate within this many blocks of a well's heart is mended by its First.").defineInRange("gateMendRadius", 12, 1, 64);
         b.pop();
+        b.comment("The Wellkeeper asks (w6 ticket B, docs/07): each well asks one of the End's everyday drops a day, shown by what its Wellkeeper holds.",
+                "Use the asked item on the Wellkeeper to hand it over; the whole count answers the ask and rolls the reward table. Each player answers",
+                "each well's ask once, and only so many asks a day in all.").push("firstAsks");
+        ASKS_ON = b.comment("Whether wells ask at all.").define("enabled", true);
+        ASK_TABLE = b.comment("What a well may ask for, id*count=weight (count optional). Malformed lines and unknown items are skipped.")
+                .defineListAllowEmpty("table", DEFAULT_ASKS, () -> "endoverhaul:dragon_scale*3=3", o -> o instanceof String s && s.contains("="));
+        ASK_OLD_COUNT = b.comment("An old well asks this many times the count (rounded up).").defineInRange("oldCountFactor", 1.5, 0.1, 10.0);
+        ASK_OLD_ROLLS = b.comment("Times an old well's answered ask rolls the reward table.").defineInRange("oldRewardRolls", 2, 1, 8);
+        ASK_BORDER_COUNT = b.comment("A border (failing) well asks this many times the count (rounded up, at least 1).").defineInRange("borderCountFactor", 0.5, 0.1, 10.0);
+        ASK_PER_PLAYER = b.comment("Asks one player may answer in a day (24000 ticks from their first), across all wells (0: none).")
+                .defineInRange("perPlayerPerDay", 4, 0, 64);
+        ASK_FAVOUR = b.comment("Generosity an answered ask adds to that well's offerings for favourTicks (does not stack; another refreshes it).")
+                .defineInRange("favourGenerosity", 0.1, 0.0, 2.0);
+        ASK_FAVOUR_TICKS = b.comment("Ticks an answered ask's favour lasts.").defineInRange("favourTicks", 24000, 0, 720000);
+        ASK_DAY = b.comment("Ticks an ask stands before the well asks for something else (each well turns over at its own seeded hour).")
+                .defineInRange("dayTicks", 24000, 1200, 720000);
+        ASK_LOOT = b.comment("Loot table an answered ask rolls, dropped to the player (empty: no reward).")
+                .define("rewardLoot", "endoverhaul:first/well_ask", o -> o instanceof String s && (s.isEmpty() || net.minecraft.resources.ResourceLocation.tryParse(s) != null));
+        b.pop();
         b.comment("What a Peeled drops (docs/19).").push("peeledDrops");
         PEELED_XP = b.comment("XP a Peeled gives when a player kills it (an Enderman gives 5).").defineInRange("xp", 10, 0, 1000);
         b.pop();
@@ -127,6 +154,53 @@ public final class FirstConfig {
     public static int gateMendTicks() { return safe(MEND_TICKS, 6000); }
     public static int gateMendRadius() { return safe(MEND_RADIUS, 12); }
     public static int peeledXp() { return safe(PEELED_XP, 10); }
+
+    public static boolean asksOn() {
+        try {
+            return ASKS_ON == null || ASKS_ON.get();
+        } catch (IllegalStateException e) {
+            return true;
+        }
+    }
+    public static int askPerPlayerPerDay() { return safe(ASK_PER_PLAYER, 4); }
+    public static double askFavourGenerosity() { return safeD(ASK_FAVOUR, 0.1); }
+    public static int askFavourTicks() { return safe(ASK_FAVOUR_TICKS, 24000); }
+    public static int askDayTicks() { return safe(ASK_DAY, 24000); }
+
+    /** How an ask scales with the well's age ({@code firstAsks.oldCountFactor}, {@code oldRewardRolls}, {@code borderCountFactor}). */
+    public static io.github.rowena151.endoverhaul.first.WellAsks.Ages askAges() {
+        return new io.github.rowena151.endoverhaul.first.WellAsks.Ages(safeD(ASK_OLD_COUNT, 1.5), safe(ASK_OLD_ROLLS, 2), safeD(ASK_BORDER_COUNT, 0.5));
+    }
+
+    /** The reward table an answered ask rolls, or null for none. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> askRewardLoot() {
+        String s;
+        try {
+            s = ASK_LOOT == null ? "endoverhaul:first/well_ask" : ASK_LOOT.get();
+        } catch (IllegalStateException e) {
+            s = "endoverhaul:first/well_ask";
+        }
+        var id = s.isEmpty() ? null : net.minecraft.resources.ResourceLocation.tryParse(s);
+        return id == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+    }
+
+    private static volatile List<io.github.rowena151.endoverhaul.first.TrinketGifts.Gift> askCache;
+    private static volatile List<? extends String> askCacheFrom;
+
+    /** The ask table ({@code firstAsks.table}), parsed. */
+    public static List<io.github.rowena151.endoverhaul.first.TrinketGifts.Gift> askTable() {
+        List<? extends String> raw;
+        try {
+            raw = ASK_TABLE == null ? DEFAULT_ASKS : ASK_TABLE.get();
+        } catch (IllegalStateException e) {
+            raw = DEFAULT_ASKS;
+        }
+        if (raw == askCacheFrom && askCache != null) return askCache;
+        var t = io.github.rowena151.endoverhaul.first.TrinketGifts.parse(raw);
+        askCache = t;
+        askCacheFrom = raw;
+        return t;
+    }
 
     private static volatile java.util.Map<String, Double> hornCache;
     private static volatile List<? extends String> hornCacheFrom;
