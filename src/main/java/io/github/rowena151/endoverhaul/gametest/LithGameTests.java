@@ -7,8 +7,10 @@ import io.github.rowena151.endoverhaul.lith.LithLanes;
 import io.github.rowena151.endoverhaul.lith.LithManager;
 import io.github.rowena151.endoverhaul.lith.LithPath;
 import io.github.rowena151.endoverhaul.lith.LithVariant;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -129,7 +131,19 @@ public class LithGameTests {
         lane.held = h.getLevel().getGameTime() - (b ? LithPath.clockFor(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 1, true) : 0);
     }
 
-    @GameTest(template = "empty5", batch = "lith_mooring")
+    /**
+     * The compass test reaches 22 blocks past its own template, into the grid slots other tests use. Game-test batches
+     * reuse the same grid positions, run in hash order (so adding any test reshuffles them), and tests leave their
+     * lanes in the level's lane registry; a leftover lane end beside the new dock reads as "taken". So this test runs
+     * alone in its batch and starts from an empty registry.
+     */
+    @BeforeBatch(batch = "lith_mooring_far")
+    public static void clearLeftoverLanes(ServerLevel level) {
+        LithLanes lanes = LithLanes.get(level);
+        for (LithLanes.Lane l : java.util.List.copyOf(lanes.all())) lanes.removeLane(l.id);
+    }
+
+    @GameTest(template = "empty5", batch = "lith_mooring_far")
     public static void aLodestoneCompassPointsADockedLithAtAMooring(GameTestHelper h) {
         // Above the test's barrier ceiling, so the way to the Mooring is open air.
         Vec3 a0 = h.absoluteVec(new Vec3(0.5, 8, 2.5)), b0 = h.absoluteVec(new Vec3(4.5, 8, 2.5));
@@ -150,6 +164,7 @@ public class LithGameTests {
         h.assertTrue(new Vec3(lane.b.x, m.getY(), lane.b.z).distanceTo(Vec3.atCenterOf(m)) < 6, "the new dock is " + lane.b + ", far from the Mooring");
         h.assertTrue(Lith.state(lane, h.getLevel().getGameTime()).dock() == LithPath.Dock.A, "the Lith left its dock when redrawn");
         lith.discard();
+        LithLanes.get(h.getLevel()).removeLane(lane.id);
         // Leave nothing outside the test area.
         h.getLevel().setBlockAndUpdate(m, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
