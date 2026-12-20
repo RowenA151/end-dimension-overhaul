@@ -13,9 +13,9 @@ public final class FirstConfig {
     private FirstConfig() {}
 
     private static ModConfigSpec.DoubleValue SCALE_RARE, HOARD_RARE, CLUSTER_RARE, CRYSTAL_RARE, EYE_RARE, SMALL_GEN, SMALL_MOTE, HORN_MAX, NOTE_STEP, NOTE_MAX,
-            JUKEBOX, JUKEBOX_OWN, ABERRANT_GEN, ABERRANT_SHARD;
+            JUKEBOX, JUKEBOX_OWN, ABERRANT_GEN, ABERRANT_SHARD, FRAGMENT_GEN, FRAGMENT_TRINKET;
     private static ModConfigSpec.IntValue SCALES_PER_DAY, HOARD_CHARGE, SMALL_TICKS, HORN_RANGE, HORN_TICKS, NOTE_TICKS, LISTEN_TICKS, JUKEBOX_LINGER, ABERRANT_RADIUS,
-            ABERRANT_TICKS, MEND_TICKS, MEND_RADIUS, PEELED_XP;
+            ABERRANT_TICKS, MEND_TICKS, MEND_RADIUS, PEELED_XP, FRAGMENT_TICKS, FRAGMENTS_PER_DAY;
     private static ModConfigSpec.ConfigValue<List<? extends String>> HORNS;
     private static final List<String> DEFAULT_HORNS = List.of("minecraft:ponder_goat_horn=0.2", "minecraft:sing_goat_horn=0.3",
             "minecraft:seek_goat_horn=0.1", "minecraft:feel_goat_horn=0.25", "minecraft:admire_goat_horn=-0.15", "minecraft:call_goat_horn=-0.3",
@@ -40,6 +40,12 @@ public final class FirstConfig {
                 "for smallGiftTicks (does not stack; another refreshes it).").defineInRange("smallGiftGenerosity", 0.15, 0.0, 2.0);
         SMALL_TICKS = b.comment("Ticks a small gift's generosity lasts.").defineInRange("smallGiftTicks", 2400, 0, 240000);
         SMALL_MOTE = b.comment("Chance a small gift is answered with a Bottled Void Mote.").defineInRange("smallGiftMoteChance", 0.05, 0.0, 1.0);
+        FRAGMENT_GEN = b.comment("An Architectural Fragment given back to a well (the First's own stone, from arrival courts, shrines and cities): generosity",
+                "it adds there for fragmentTicks (does not stack; another refreshes it). Usually nothing comes back.").defineInRange("fragmentGenerosity", 0.1, 0.0, 2.0);
+        FRAGMENT_TICKS = b.comment("Ticks a returned fragment's generosity lasts.").defineInRange("fragmentTicks", 2400, 0, 240000);
+        FRAGMENT_TRINKET = b.comment("Chance a returned fragment is answered with a First Trinket.").defineInRange("fragmentTrinketChance", 0.03, 0.0, 1.0);
+        FRAGMENTS_PER_DAY = b.comment("Fragments one well takes in a day (24000 ticks from the first); more float back (0: none taken).")
+                .defineInRange("fragmentsPerDay", 16, 0, 1024);
         HORN_RANGE = b.comment("A goat horn, note block or jukebox within this many blocks of a well's heart is heard by its First (0: none).")
                 .defineInRange("musicRange", 24, 0, 128);
         HORNS = b.comment("Generosity each goat horn adds at a well for hornTicks, instrument id=value (negative cools them; the last horn heard counts).")
@@ -94,6 +100,10 @@ public final class FirstConfig {
     public static double smallGiftGenerosity() { return safeD(SMALL_GEN, 0.15); }
     public static int smallGiftTicks() { return safe(SMALL_TICKS, 2400); }
     public static double smallGiftMoteChance() { return safeD(SMALL_MOTE, 0.05); }
+    public static double fragmentGenerosity() { return safeD(FRAGMENT_GEN, 0.1); }
+    public static int fragmentTicks() { return safe(FRAGMENT_TICKS, 2400); }
+    public static double fragmentTrinketChance() { return safeD(FRAGMENT_TRINKET, 0.03); }
+    public static int fragmentsPerDay() { return safe(FRAGMENTS_PER_DAY, 16); }
     public static int musicRange() { return safe(HORN_RANGE, 24); }
     public static double hornMax() { return safeD(HORN_MAX, 0.5); }
     public static int hornTicks() { return safe(HORN_TICKS, 2400); }

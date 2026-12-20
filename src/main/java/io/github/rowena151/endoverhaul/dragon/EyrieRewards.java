@@ -63,12 +63,21 @@ public final class EyrieRewards {
      * {@code firstKill} pays the large XP sum, and {@code storm} lets the Roost's air collapse into the breath storm.
      */
     public static List<ItemStack> drop(ServerLevel end, BlockPos floor, boolean firstKill, long domainAge, boolean storm) {
+        return drop(end, floor, firstKill, domainAge, storm, 1);
+    }
+
+    /**
+     * As {@link #drop(ServerLevel, BlockPos, boolean, long, boolean)}, for a fight of {@code fighters} players: each past
+     * the first adds {@code dragonCombat.scalesPerFighter} Dragon Scales and {@code dragonCombat.xpPerFighter} of the XP.
+     */
+    public static List<ItemStack> drop(ServerLevel end, BlockPos floor, boolean firstKill, long domainAge, boolean storm, int fighters) {
         List<ItemStack> loot = new ArrayList<>();
         loot.add(new ItemStack(ModItems.DRAGON_HEART.get()));
         loot.add(new ItemStack(Items.DRAGON_HEAD));
         if (EndOverhaulConfig.killMembranes() > 0) loot.add(new ItemStack(ModItems.WING_MEMBRANE.get(), EndOverhaulConfig.killMembranes()));
         int min = EndOverhaulConfig.killScalesMin(), max = EndOverhaulConfig.killScalesMax();
-        int scales = min + end.random.nextInt(max - min + 1);
+        int scales = min + end.random.nextInt(max - min + 1)
+                + DragonCombatRules.extraScales(fighters, io.github.rowena151.endoverhaul.config.DragonCombatConfig.scalesPerFighter());
         if (scales > 0) loot.add(new ItemStack(ModItems.DRAGON_SCALE.get(), scales));
         // The cluster's one egg (docs/05: a trophy and a compass): dropped with the rest, so it never sits on the
         // pedestal the Heart needs, and never teleports off the island when someone reaches for it.
@@ -82,7 +91,8 @@ public final class EyrieRewards {
             else item.setExtendedLifetime();
             end.addFreshEntity(item);
         }
-        int xp = firstKill ? EndOverhaulConfig.firstKillXp() : EndOverhaulConfig.repeatKillXp();
+        int xp = DragonCombatRules.scaledXp(firstKill ? EndOverhaulConfig.firstKillXp() : EndOverhaulConfig.repeatKillXp(), fighters,
+                io.github.rowena151.endoverhaul.config.DragonCombatConfig.xpPerFighter());
         // Orbs set down still: vanilla's award scatters them off the dais and down the hill.
         if (end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))
             while (xp > 0) {
@@ -106,20 +116,22 @@ public final class EyrieRewards {
     /**
      * What a wild dragon leaves on its nest (V1-A): lesser drops than the portal dragon's, no Heart, no Head, no egg:
      * {@code wildDragons.membranes} Wing Membranes, {@code wildDragons.scalesMin..Max} Dragon Scales and
-     * {@code wildDragons.xp} XP, at {@code at} (the ground on the nest).
+     * {@code wildDragons.xp} XP, at {@code at} (the ground on the nest), more for a fight of several {@code fighters} as
+     * the Eyrie dragon's kill.
      */
-    public static List<ItemStack> dropWild(ServerLevel end, BlockPos at) {
+    public static List<ItemStack> dropWild(ServerLevel end, BlockPos at, int fighters) {
         List<ItemStack> loot = new ArrayList<>();
         if (EndOverhaulConfig.wildMembranes() > 0) loot.add(new ItemStack(ModItems.WING_MEMBRANE.get(), EndOverhaulConfig.wildMembranes()));
         int min = EndOverhaulConfig.wildScalesMin(), max = EndOverhaulConfig.wildScalesMax();
-        int scales = min + end.random.nextInt(max - min + 1);
+        int scales = min + end.random.nextInt(max - min + 1)
+                + DragonCombatRules.extraScales(fighters, io.github.rowena151.endoverhaul.config.DragonCombatConfig.scalesPerFighter());
         if (scales > 0) loot.add(new ItemStack(ModItems.DRAGON_SCALE.get(), scales));
         for (ItemStack stack : loot) {
             ItemEntity item = new ItemEntity(end, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, stack.copy(), 0.0, 0.0, 0.0);
             item.setExtendedLifetime();
             end.addFreshEntity(item);
         }
-        int xp = EndOverhaulConfig.wildXp();
+        int xp = DragonCombatRules.scaledXp(EndOverhaulConfig.wildXp(), fighters, io.github.rowena151.endoverhaul.config.DragonCombatConfig.xpPerFighter());
         if (end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))
             while (xp > 0) {
                 int v = ExperienceOrb.getExperienceValue(xp);

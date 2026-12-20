@@ -41,6 +41,20 @@ final class StructTourExtras {
         Cluster spawn = l.cluster(0, 0);
         boolean room = false, crypt = false;
         int shrines = 0;
+        // The Keeper's waystone (gates-say-what-they-are): the first Keeper route round the spawn cluster or its neighbours.
+        keeper:
+        for (Cluster c : l.clustersAround(spawn.centerX(), spawn.centerZ(), 1))
+            for (Satellite s : c.satellites())
+                for (RiftExtras.Extra x : RiftExtraGates.plan(l, s))
+                    if (x.kind() == RiftExtras.Kind.TARGET) {
+                        int sx = s.x() * e, sz = s.z() * e, wy = ground(end, x.nearX(), x.nearZ());
+                        double dx = x.nearX() - sx, dz = x.nearZ() - sz, d = Math.max(1, Math.hypot(dx, dz));
+                        EndOverhaul.LOGGER.info("TOUR Keeper waystone {} at {} {} {}", x.ref(), x.nearX(), wy, x.nearZ());
+                        sink.add("st-extra-keeper", List.of(tp(x.nearX() + dx / d * 6 + 2.5, wy + 3.5, x.nearZ() + dz / d * 6 + 0.5, x.nearX(), wy + 1, x.nearZ())), 200, null);
+                        sink.add("st-extra-keeper-close", List.of(tp(x.nearX() - dz / d * 4 + 0.5, wy + 2.6, x.nearZ() + dx / d * 4 + 0.5, x.nearX(), wy + 1, x.nearZ())), 60, null);
+                        sink.add("st-extra-keeper-room", List.of(tp(sx + 30.5, wy + 26, sz + 30.5, x.nearX(), wy, x.nearZ())), 120, null);
+                        break keeper;
+                    }
         for (Satellite s : spawn.satellites()) {
             List<RiftExtras.Extra> xs = RiftExtraGates.plan(l, s);
             if (!room && xs.size() >= 2) {
@@ -82,6 +96,12 @@ final class StructTourExtras {
                     String n = "st-extra-shrine-" + shrines;
                     sink.add(n + "-wide", List.of(tp(gx + 16.5, gy + 9, gz + 13.5, gx, gy - 1, gz)), 200, null);
                     sink.add(n + "-close", List.of(tp(gx + 6.5, gy + 1.5, gz - 5.5, gx, gy, gz)), 60, null);
+                    // The builders' urn (and the spent altar, when it has one) on the plinth.
+                    int f = gy - io.github.rowena151.endoverhaul.structure.RiftShrine.GATE_DY;
+                    var u = io.github.rowena151.endoverhaul.structure.RiftWaystonePiece.URN;
+                    sink.add(n + "-urn", List.of(tp(gx + u.getX() - 5.5, f + 3.5, gz + u.getZ() + 1.5, gx + u.getX() + 0.5, f + 1.3, gz + u.getZ() + 0.5)), 40, null);
+                    var a = io.github.rowena151.endoverhaul.structure.RiftWaystonePiece.ALTAR;
+                    sink.add(n + "-altar", List.of(tp(gx + a.getX() + 6.5, f + 3.5, gz + a.getZ() - 0.5, gx + a.getX() + 0.5, f + 1.3, gz + a.getZ() + 0.5)), 40, null);
                 }
             }
         }

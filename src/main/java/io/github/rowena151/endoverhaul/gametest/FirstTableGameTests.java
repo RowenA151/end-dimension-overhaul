@@ -152,6 +152,29 @@ public final class FirstTableGameTests {
         h.succeed();
     }
 
+    /** Architectural Fragments go back into a well: taken (a day's handful), warming it for a while, now and then a trinket. */
+    @GameTest(template = "empty5", batch = "first_table")
+    public static void aFragmentIsTakenBackAndWarmsTheWell(GameTestHelper h) {
+        WellHeartBlockEntity heart = well(h);
+        @SuppressWarnings("removal")
+        var p = h.makeMockServerPlayerInLevel();
+        long now = h.getLevel().getGameTime();
+        ItemEntity one = thrown(h, new ItemStack(ModFirst.ARCHITECTURAL_FRAGMENT.get(), 2), p);
+        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), one);
+        h.assertTrue(one.getItem().getCount() == 1, "one fragment was not taken");
+        h.assertTrue(Math.abs(heart.tableGenerosity(now) - FirstConfig.fragmentGenerosity()) < 1e-9, "a fragment did not warm the well");
+        h.assertTrue(heart.tableGenerosity(now + FirstConfig.fragmentTicks()) == 0, "a fragment's warmth never fades");
+        h.assertTrue(gifts(h, ModFirst.ARCHITECTURAL_FRAGMENT.get()).stream().allMatch(i -> i == one), "a fragment came back as a fragment");
+        one.discard();
+        // Past the day's cap the rest float back.
+        int cap = FirstConfig.fragmentsPerDay();
+        int taken = 1 + offer(h, ModFirst.ARCHITECTURAL_FRAGMENT.get(), cap + 3, p);
+        h.assertTrue(taken == cap, "the well took " + taken + " fragments, its cap is " + cap);
+        h.assertTrue(heart.takeFragment(h.getLevel().getGameTime() + 24000), "the fragment count never resets");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "first_table")
     public static void hornsSwayTheFirstByVariantAndTheyListen(GameTestHelper h) {
         WellHeartBlockEntity heart = well(h);
