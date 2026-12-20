@@ -245,7 +245,7 @@ ${film('cities_custodian','The Custodian on its own model in a top room: tending
 <p>An <b>Ender Relay</b> is where the End lets you send things home. It never opens a screen at the Relay itself: crouch and use it with a stack in hand to put the stack in, use it without crouching to take back up to a stack of the most recent kind.</p>
 <h3>Where Relays are</h3>
 <ul>
-<li>As shrines on End land, in domains and in the Wastes: a 5×5 dais of End Stone Bricks with the Relay on an obsidian heart and two end rods to find it by. None within 256 blocks of an Eyrie (relay.eyrieClearance).</li>
+<li>As shrines on End land, in domains and in the Wastes: a 5×5 dais of End Stone Bricks with the Relay on an obsidian heart and two end rods to find it by. None within 256 blocks of an Eyrie (relay.eyrieClearance), and since Dec 20 none within 64 of a satellite’s arrival room, court or waystones (relay.satelliteClearance), so a shrine never stamps over an arrival court.</li>
 <li>Wherever an End City would have put an ender chest.</li>
 <li>Wherever you put one: seven Obsidian round an Eye of Ender, with an Architectural Fragment on top, make an Ender Relay of your own. It works like a found one and mines back with a diamond pickaxe.</li>
 </ul>
@@ -324,10 +324,10 @@ ${film('struct_eyrie','An Eyrie from the cloud line down: the nest and its socke
 <h2>The arrival room and the arrival court</h2>
 <h3>The arrival room ${st('Built')}</h3>
 <p>A frame drops you at 8× its Overworld position, which is always the middle of a satellite island. There you stand in an open, ruined room with no roof, so you can never land inside a wall. No hostile mob spawns in it.</p>
-<p>In the room are the lit 2×2 frame you came through, which is the way back; a broken frame in a corner, as a hint that frames are things that can move; and the island’s half of a Rift Gate link, chained shut. Use the Trial Key on it and the chains fall; its partner on the Eyrie lights at the same moment. One key lights one link. Killing the dragon lights them all. Outside, 15 blocks out, waystones carry the satellite’s extra Rift Gates, already lit.</p>
+<p>In the room are the lit 2×2 frame you came through, which is the way back; a broken frame in a corner, as a hint that frames are things that can move; and the island’s half of a Rift Gate link, lit: one pearl takes you to the Eyrie, no key needed (Dec 20). The link is chained on the Eyrie’s side, so the way back waits until a Trial Key frees it (one key, one link) or the dragon dies (all of them). Outside, 15 blocks out, waystones carry the satellite’s extra Rift Gates, already lit.</p>
 <h3>The arrival court ${st('Built')}</h3>
 <p>The Lattice Gates were cut on Dec 19, and their stones moved here. About 30 blocks from the room, on ground near the room’s height, stands the court where the First once arrived: rings of paving, an avenue back to the room, and an arch, a henge or the ruin of an arch over it. The old frame lies flat in the paving. At the avenue’s end a <b>Wayfinder stone</b> holds an End Rod already turned toward the nearest First well, and a builders’ urn at its foot holds two to four Architectural Fragments. Nothing in the court takes anyone anywhere.</p>
-<p class="small">The Lattice itself is reached with Sealed First Liquid now. Its own chapter has the rest.</p>`},
+<p class="small">The Lattice itself is reached by stepping into a First well, or with a Sealed First Liquid, now. Its own chapter has the rest.</p>`},
 {title:'Where you land', html:`
 ${pfilm('struct_more','Two places by the arrival. Pick one: the arrival room a frame drops you in, and the arrival court beside it with its Wayfinder stone.')}`},
 
@@ -344,7 +344,7 @@ ${pfilm('struct_small','Three small pieces. Pick one: a crafted XP Altar mending
 <h2>What each one is for</h2>
 ${tb(['Structure','Where','What you go there for'],[
 ['Threshold Stronghold','Overworld, on each satellite point','The Cluster Chart, a Keeper’s Survey, a frame into the End'],
-['Arrival room','The middle of each satellite island','The way home, a chained Rift Gate half, waystones'],
+['Arrival room','The middle of each satellite island','The way home, a Rift Gate half open out to the Eyrie, waystones'],
 ['Arrival court','Beside each arrival room','A Wayfinder stone, a builders’ urn of fragments'],
 ['Keeper’s dungeon','The Wastes, past every domain','The Keeper, its vault, Trial Keys, the next Survey'],
 ['Shrines and crypts','Far ends of a satellite’s extra gates','A spent altar now and then; a crypt’s reliquary vault'],

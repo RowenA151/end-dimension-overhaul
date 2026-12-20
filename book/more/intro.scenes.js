@@ -721,7 +721,7 @@ SC.intro_phil_a = () => {
     }, film:{dur:18, steps:[
       [0,'Two networks sit on top of the End, and neither gates the other.'],
       [3,'Rift Gates are yours: pairs you carry and place, for local and regional trips. One pearl a crossing.'],
-      [9,'The Lattice is the First’s. Drink a Sealed First Liquid anywhere in the End and it carries you, in seconds, to the star you locked through First-sight, or to the nearest First well.'],
+      [9,'The Lattice is the First’s. Step into a First well, or drink a Sealed First Liquid anywhere in the End, and it carries you in seconds to the star you locked through First-sight, or down the well road the way you face.'],
       [14,'Use either, both or neither. The Lattice crosses what no gate of yours reaches yet; a Rift Gate takes you home again.']],
       cam:t => ({p:kf([[0,0,70,40],[3,-14,36,30],[9,10,60,50],[14,0,70,44]],t), t:kf([[0,0,0,0],[3,-14,0,6],[9,2,0,0],[14,0,0,0]],t)})},
     upd(t,T,L){ const d = defs.nets;
@@ -1179,7 +1179,7 @@ SC.intro_fs_eyrie = () => {
   const bo = [bolt(s), bolt(s)]; const b1 = burst(s,'#b77dff');
   return {scene:s, cam:{fov:52}, labels:[{t:'Eyrie Dragon', p:V3()},{t:'Nest on its hill', p:E.perch.clone().add(V3(0,3,0)), hide:true},{t:'Pillars scattered round it, each with a crystal', p:E.tops[2].clone().add(V3(0,2,0)), hide:true},{t:'The Roost', p:V3(), hide:true},{t:'Chain Post', p:V3(13,5,4), hide:true},{t:'', p:V3(), hide:true},{t:'Above the clouds: free', p:V3(), hide:true},{t:'Breath zone: scoured bare', p:V3(0,3,2), hide:true}],
     film:{dur:30, steps:[
-      [0,'Back at the satellite, the Trial Key frees the chained gate. Its partner lights on the Eyrie, and one pearl crosses.'],
+      [0,'Back at the satellite, one pearl through the island’s Rift Gate crosses to the Eyrie. Since Dec 20 that way needs no key; the Trial Key frees the way back.'],
       [4.5,'On the Eyrie the dragon lies curled in the hollow of its hill. Left alone, it lets you be. Any attack wakes it.'],
       [9,'Pillars stand scattered round the hill, each with an End Crystal, and lightning walks across them. Its breath has scoured the ground bare round the nest.'],
       [13.5,'Past that the Roost is alive: Grazers feeding in the breath, Wyrms coiling through it, coral glowing.'],
@@ -1442,7 +1442,7 @@ SC.intro_sc_dist = () => {
       [15,'Just outside, about 1,300 to 2,500 blocks past the edge, a wild dragon may keep its nest, with a domain of 1,200 of its own.'],
       [19,'Crystal Shelf patches start about 5,600 blocks past the edge, and the Void Kelp Forest about 8,000.'],
       [23,'Neighbouring Eyries are 32,000 blocks apart, with about 16,000 blocks of Wastes between domains.'],
-      [27,'And a Lattice trip on a Sealed First Liquid crosses 200,000 blocks or more in seconds. On foot that is over 12 hours.']],
+      [27,'And a Lattice trip through a First well, to a locked star, crosses 200,000 blocks or more in 18 seconds. On foot that is over 12 hours.']],
       cam(){ return {p:V3(0,62,70), t:V3(0,0,0)}; }},
     update(T){ const t = this.ft, L = this.labels, Z = Zof(t);
       G.scale.set(1/Z, 1/Z, 1/Z);
@@ -1561,7 +1561,7 @@ SC.intro_sc_tour = () => {
 // The race: 48,000 blocks, every way across
 SC.intro_sc_race = () => {
   const s = new TH.Scene(); s.background = new TH.Color('#0b0716'); lights(s,.85,.8);
-  const LEN = 40, lanes = [['Walking',4.317,'#3d7fd0'],['Sprinting',5.612,'#3fa35a'],['Elytra with rockets, outside domains',30,'#b9c7cf'],['The Lattice, on a Sealed First Liquid',0,'#2fd0b0'],['A Rift Gate pair, once placed',-1,'#b77dff']];
+  const LEN = 40, lanes = [['Walking',4.317,'#3d7fd0'],['Sprinting',5.612,'#3fa35a'],['Elytra with rockets, outside domains',30,'#b9c7cf'],['The Lattice, through a First well',0,'#2fd0b0'],['A Rift Gate pair, once placed',-1,'#b77dff']];
   const vb = new VB(); lanes.forEach((_,i) => { for (let x=0;x<=LEN;x++) vb.add(x, 0, i*4, (x>>2)%2 ? C.es : C.es2); }); vb.build(s);
   const ps = lanes.map(([n,v,c],i) => { const p = person(c); p.position.set(0,.5,i*4); p.rotation.y = Math.PI/2; s.add(p); const f = flag(c); f.position.set(LEN,.5,i*4-1.2); s.add(f); return p; });
   const wings = [-1,1].map(sx => { const w = bx(ps[2],sx*.9,1.2,-.2,1.6,.06,1,'#b9c7cf',{op:.7}); w.rotation.z = sx*.2; return w; });
@@ -1571,13 +1571,13 @@ SC.intro_sc_race = () => {
   const L = lanes.map(() => ({t:'', p:V3(), al:1})); const hud = {t:' ', hud:true}; L.push(hud);
   const D = 48000;
   const sim = t => t < 2 ? 0 : Math.pow(10, lerp(0, Math.log10(12500), cl01((t-2)/24)));
-  const done = (i, S) => { const v = lanes[i][1]; if (v === -1) return S > 0 ? 1 : 0; if (v === 0) return ss(cl01(S/13)); return Math.min(1, S*v/D); };
-  const tot = i => { const v = lanes[i][1]; return v === -1 ? 'one pearl, instant' : v === 0 ? 'about 13 s' : clock(D/v); };
+  const done = (i, S) => { const v = lanes[i][1]; if (v === -1) return S > 0 ? 1 : 0; if (v === 0) return ss(cl01(S/18)); return Math.min(1, S*v/D); };
+  const tot = i => { const v = lanes[i][1]; return v === -1 ? 'one pearl, instant' : v === 0 ? '18 s' : clock(D/v); };
   return {scene:s, cam:{fov:50}, labels:L,
     film:{dur:30, steps:[
       [0,'Take 48,000 End blocks, about an Eyrie and a half. Here is every way over it, on a clock that speeds up as it runs.'],
       [2.5,'A Rift Gate pair you have already placed: one pearl, and you are there.'],
-      [4,'The Lattice: lock a star through First-sight and drink a Sealed First Liquid. A trip this long takes about 13 seconds.'],
+      [4,'The Lattice: lock a star through First-sight and step into a First well. A 2-second hold, then a 16-second flight: 18 seconds.'],
       [12,'An elytra with rockets manages about 30 blocks a second, and only where no Chain Post grounds it: about 27 minutes.'],
       [19,'On foot it is over two hours sprinting, and over three walking.'],
       [26.5,'The End is fast only through its networks, never on foot.']],
@@ -1586,9 +1586,61 @@ SC.intro_sc_race = () => {
       ps.forEach((p,i) => { const k = done(i, S); p.position.x = k*LEN; p.userData.walk(T, k > 0 && k < 1 && i < 2); if (i === 2) p.position.y = .5 + (k > 0 && k < 1 ? 2.5 : 0); if (i === 4) p.visible = !(t > 1.8 && t < 2.3); if (i === 4 && S > 0) p.position.x = LEN-2.5;
         L[i].p.set(0, 2.2, i*4 - 1.6); L[i].t = `${lanes[i][0]} · ${k >= 1 ? tot(i) + ' ✓' : clock(S)}`; });
       wings.forEach(w => w.visible = true);
-      showBurst(fx, V3(LEN-2.5, 1.5, 16), (t-2)/.7); showBurst(fx2, V3(LEN, 1.5, 12), (t - 2 - Math.log10(13)/Math.log10(12500)*24)/.8);
+      showBurst(fx, V3(LEN-2.5, 1.5, 16), (t-2)/.7); showBurst(fx2, V3(LEN, 1.5, 12), (t - 2 - Math.log10(18)/Math.log10(12500)*24)/.8);
       trail.forEach((m,i) => { const q = done(3, sim(t - (i+1)*.03)); m.position.set(q*LEN, 1.2, 12); m.visible = q > 0 && done(3,S) < 1; });
       hud.t = `Elapsed ${clock(S)}`;
+    }};
+};
+
+// The well road (Dec 20, PRs 325 and 326): step into a First well and the Lattice takes you to a far well the way you face.
+// Drawn from above at 1 unit = 50 End blocks; the rings are roadMinHop (768) and roadMaxHop (3,072), the fan is roadConeDegrees (35).
+SC.intro_wellroad = () => {
+  const s = new TH.Scene(); s.background = new TH.Color('#0b0716'); lights(s,.85,.8);
+  const K = 50, WL = {A:[0,0], B:[1240,180], C:[500,-100], D:[2000,-900], E:[3600,200], F:[-900,1400], G:[300,2200]};
+  const P = k => V3(WL[k][0]/K, 0, WL[k][1]/K);
+  const ground = new TH.Mesh(new TH.CircleGeometry(95, 48), new TH.MeshBasicMaterial({color:'#15101f'})); ground.rotation.x = -Math.PI/2; ground.position.set(10,-.6,8); s.add(ground);
+  const wells = {}; Object.keys(WL).forEach(k => { const g = new TH.Group(), p = P(k); g.position.copy(p);
+    const rim = new TH.Mesh(new TH.CylinderGeometry(1.6,1.6,.5,16), new TH.MeshBasicMaterial({color:'#2a2238'})); g.add(rim);
+    const liq = new TH.Mesh(new TH.CylinderGeometry(1.2,1.2,.55,16), new TH.MeshBasicMaterial({color:'#2fd0b0'})); g.add(liq); g.userData.liq = liq; s.add(g); wells[k] = g; });
+  const ringAt = (r, col) => { const m = new TH.Mesh(new TH.RingGeometry(r-.25, r+.25, 96), new TH.MeshBasicMaterial({color:col, transparent:true, opacity:.55, side:TH.DoubleSide})); m.rotation.x = -Math.PI/2; m.position.y = -.4; s.add(m); return m; };
+  const r1 = ringAt(768/K, '#9b8fd8'), r2 = ringAt(3072/K, '#9b8fd8');
+  const fanGeo = a => new TH.RingGeometry(768/K, 3072/K, 32, 1, a - rad(35), rad(70));
+  const fan = new TH.Mesh(fanGeo(0), new TH.MeshBasicMaterial({color:'#2fd0b0', transparent:true, opacity:.16, side:TH.DoubleSide, depthWrite:false})); fan.rotation.x = -Math.PI/2; fan.position.y = -.3; s.add(fan);
+  let fanA = 0; const setFan = a => { if (a === fanA) return; fan.geometry.dispose(); fan.geometry = fanGeo(a); fanA = a; };
+  const pl = person(); pl.scale.setScalar(2.2); s.add(pl);
+  const road = beamMesh(s, '#ffe6a0', .35), fx = burst(s, '#2fd0b0'), fx2 = burst(s, '#2fd0b0');
+  const hud = {t:' ', hud:true};
+  const L = [{t:'Your well, full', p:V3()},{t:'768 blocks', p:V3()},{t:'3,072 blocks', p:V3()},{t:'', p:V3(), hide:true},{t:'', p:V3(), hide:true}, hud];
+  const at = (k, dx=0) => P(k).add(V3(dx, 1.2, 0));
+  return {scene:s, cam:{fov:50}, labels:L,
+    film:{dur:32, steps:[
+      [0,'You stand at a full First well, facing east. Drawn from above, to scale.'],
+      [3,'The road looks only at standing wells between 768 and 3,072 blocks away: no short hops.'],
+      [7,'Of those, it takes the one closest to the way you face, within 35° either side.'],
+      [11,'Step into the liquid. You sink for a moment, and the action bar says “The well pulls you east, about 1,240 blocks”. Crouch or step out to stay.'],
+      [15,'A 2-second hold in the Lattice, then an 8-second flight. You land on the far well’s rim, never in it. The well you left stands dry for a day.'],
+      [21,'Turn round and step in again. The well you came from would be straight back, so the road skips it and takes the next one in the fan.'],
+      [27,'No well in the fan? It takes the nearest one past 768 blocks, any way; with none of those, the nearest well. A star locked through First-sight beats all of it.']],
+      cam(t){ return {p:kf([[0,14,105,85],[11,16,110,88],[21,0,115,92],[32,0,115,92]],t), t:kf([[0,16,0,0],[11,18,0,0],[21,2,0,10],[32,2,0,10]],t)}; }},
+    update(T){ const t = this.ft;
+      const second = t >= 21, from = second ? 'B' : 'A', to = second ? 'F' : 'B', o = P(from);
+      r1.position.set(o.x, -.4, o.z); r2.position.set(o.x, -.4, o.z); fan.position.set(o.x, -.3, o.z);
+      setFan(second ? Math.PI : 0); fan.visible = (t > 7 && t < 19) || t > 23;
+      r1.visible = r2.visible = (t > 3 && t < 19) || t > 22;
+      // the sinking and the trip
+      const sink = second ? cl01((t-24)/1.5) : cl01((t-11)/1.5), fly = second ? cl01((t-25.5)/1.5) : cl01((t-15)/2.5);
+      const p = o.clone().lerp(P(to), ss(fly)); p.y = fly > 0 && fly < 1 ? 6*Math.sin(fly*Math.PI) : 1 - sink*1.6 + (fly >= 1 ? 1.6 : 0);
+      if (fly >= 1){ const d = o.clone().sub(P(to)).setY(0).normalize().multiplyScalar(2.6); p.add(d); p.y = 1; }
+      pl.position.copy(p); pl.rotation.y = second ? -Math.PI/2 : Math.PI/2; pl.userData.walk(T, false);
+      const dryA = t > 13, dryB = t > 25.5; wells.A.userData.liq.visible = !dryA; wells.B.userData.liq.visible = !dryB;
+      Object.entries(wells).forEach(([k,g]) => { g.userData.liq.material.color.set(k === to && ((t > 9 && t < 19) || t > 23.5) ? '#ffe6a0' : '#2fd0b0'); });
+      road.visible = (t > 9 && t < 17.5) || (t > 23.5 && t < 27); beamBetween(road, o.clone().setY(.8), P(to).setY(.8));
+      showBurst(fx, at(from), ((second ? 24 : 11.8) - t)*-1/.8); showBurst(fx2, at(to), (t - (second ? 27 : 17.5))/.8);
+      L[0].p.copy(at(from)).add(V3(-6,0,5)); L[0].t = second ? 'Now here; the well you left is skipped' : (dryA ? 'Your well: dry for a day' : 'Your well, full');
+      L[1].p.set(o.x + 768/K*.72, .5, o.z - 768/K*.72); L[1].hide = !r1.visible; L[2].p.set(o.x + 3072/K*.72, .5, o.z - 3072/K*.72); L[2].hide = !r2.visible;
+      L[3].hide = !(t > 7); L[3].p.copy(at(to)).add(V3(0,2.5,0)); L[3].t = second ? 'Picked: in the fan, 2,460 blocks' : 'Picked: 8° off your facing, 1,240 blocks';
+      L[4].hide = !(t > 3 && t < 7); L[4].p.copy(at('C')).add(V3(2,0,3.5)); L[4].t = 'Too near: 510 blocks';
+      hud.t = t < 11 ? 'Facing east' : t < 15 ? 'The well pulls you east, about 1,240 blocks' : t < 17.5 ? (t < 15.8 ? 'Lattice · held 2 s' : 'Lattice · flight 8 s') : t < 21 ? 'Out on the rim · the well behind you is dry' : t < 24 ? 'Facing west' : t < 27 ? 'The well pulls you southwest, about 2,460 blocks' : 'Never straight back';
     }};
 };
 }

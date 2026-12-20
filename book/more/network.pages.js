@@ -168,7 +168,7 @@ ${tb(['','By eye','Spyglass','First-sight','Amethyst + First-sight'],[
 ['Hold to aim','','','1 s','0.5 s'],
 ['Filter','','','','Sneak-use: all, satellites, Sift or Eyries']])}
 <p>Once you have stood within 32 blocks of a light’s place, its name says what it is too: “Vaelthar: an Eyrie link, set in the Overworld”. Hold a First-sight spyglass on a light with a named Name Tag in the other hand and it takes that name for everyone; only someone who has visited, or an operator, may rename it.</p>
-<p>Aiming is what the names are for. A Potion of Dimensional Phase drunk in the Overworld lands you at the aimed star in the End, and a Sealed First Liquid drunk in the End carries you there through the Lattice.</p>`},
+<p>Aiming is what the names are for. A Potion of Dimensional Phase drunk in the Overworld lands you at the aimed star in the End, and a Sealed First Liquid drunk in the End, or a First well stepped into, carries you there through the Lattice.</p>`},
 {title:'Through a spyglass', html:`
 ${fig('network_spy','Stand in the Overworld at night. Switch glasses: by eye, a plain spyglass, one with First-sight, and an Amethyst Spyglass with First-sight (Filter cycles what it shows). Hold the view on a named light to aim at it. Left alone, the view tours the sky. The names here are examples; the game draws each from its gate’s seed.', `<button type="button" data-act="nwspy" data-k="eye">By eye</button><button type="button" data-act="nwspy" data-k="spy">Spyglass</button><button type="button" data-act="nwspy" data-k="fs">First-sight</button><button type="button" data-act="nwspy" data-k="ame">Amethyst</button><button type="button" data-act="nwfil">Filter</button>`, 'tall')}`},
 {title:'Height is distance', html:`
@@ -193,21 +193,34 @@ ${fig('network_elev','Slide a light from 100 to 1,000,000 End blocks away and wa
 window.BOOK.add('first', [
 {title:'The guided trip', html:`
 <h2>Carried through the Lattice ${st('Built')}</h2>
-<p>The Lattice Gates were cut on Dec 19 (PR 306). The Lattice itself stays, for one way in: drink a <b>Sealed First Liquid</b> in the End. It carries you the way the First travel, whatever you look at, and you never steer.</p>
+<p>The Lattice Gates were cut on Dec 19 (PR 306). The Lattice itself stays, with two ways in. <b>Step into a full First well</b> (Dec 20, PR 325), as the First do, or drink a <b>Sealed First Liquid</b> anywhere in the End. Either carries you the way the First travel, whatever you look at, and you never steer.</p>
 ${tb(['Where it takes you','When'],[
 ['The star you last aimed at','You held a First-sight spyglass on it in the Overworld within the last ten minutes (the aim is used up)'],
-['The nearest First well at least 128 blocks off','No star is aimed'],
+['The well road: the standing well 768 to 3,072 blocks off closest to the way you face, within 35°; else the nearest well 768+ blocks off; never the well you last sank into (Dec 20, PR 326)','No star is aimed'],
 ['Nowhere, nothing spent','Outside the End, or no star and no well in reach']])}
 <h3>Inside</h3>
 <p>You float in a dark void with a faint field of fixed stars. There is no HUD, no hand, no hotbar, no mobs, no hunger and nobody else. Only where you are bound is drawn: one amber constellation of four to seven stars, low on the horizon, glowing softly with its name under it. High above the End’s origin, sixty thousand blocks up, hangs the Eye: a violet almond with a teal iris and a slit pupil. It never follows you or reacts, and about every forty seconds it blinks.</p>
 ${tb(['The trip','Default'],[
-['Speeding up','About 4 seconds to top speed'],
-['Top speed','1,024 blocks a second, or the whole distance left every 3 seconds if that is faster, easing in'],
-['Arriving','Within 64 blocks: out on the nearest island surface (within 64 blocks), else a small obsidian platform at Y 49'],
-['Leaving early','Hold crouch 3 seconds: a rising chime, and you step out where you drank']])}
-<p>48,000 End blocks take about thirteen seconds. The bottle is spent going in. Sneak-use unseals it into four First Liquid instead.</p>`},
+['Holding','2 seconds still under the constellations, counted once your game has drawn the Lattice'],
+['Flying','One eased flight: 8 seconds, plus a quarter-second per 1,000 blocks, at most 16'],
+['Arriving','At a well, on its rim 4 blocks out on the side you came from; at a star, on the nearest island surface (within 64 blocks), else a small obsidian platform at Y 49'],
+['Leaving early','Hold crouch 3 seconds: a rising chime, and you step out where you went in. Only a crouch begun in the Lattice counts']])}
+<p>48,000 End blocks take 18 seconds, hold and all. The bottle is spent going in; sneak-use unseals it into four First Liquid instead. A well’s liquid goes with you, and the well stands dry for a day.</p>`},
 {title:'A guided trip', html:`
-${film('network_flight','From inside: a Sealed First Liquid drunk, the void, the one amber constellation you are bound for, the Eye blinking far above, the cruise whatever you look at, the arrival, and a second trip left early by crouching for three seconds.')}`},
+${film('network_flight','From inside: a Sealed First Liquid drunk (stepping into a First well opens the same trip), the 2-second hold, the void, the one amber constellation you are bound for, the Eye blinking far above, the cruise whatever you look at, the arrival, and a second trip left early by crouching for three seconds.')}`},
+{title:'The well is the way in', html:`
+<h2>The well is the way in ${st('Built')}</h2>
+<p>The First rise out of their wells and sink back into them, and since Dec 20 (PR 325) so can you. Stand in a full well’s liquid, or on its Heart (not the rim), and you sink for 30 ticks, a second and a half: sculk souls rise, the well sounds, you are held slow, and the action bar names the way. Crouch or step out and it stops and starts over, so it never happens by accident. Players only, and only in the End.</p>
+<p>The liquid now looks like a way in: it gives underfoot, so you stand shin-deep in it, it is an animated dark teal with glints, and now and then a mote lifts off it.</p>
+${tb(['Rule','How it plays'],[
+['The cost','The liquid goes with you: the well stands dry until it refills over a day. A dry well takes no one and says it must refill. An overflowing (supercharged) well stays full'],
+['The First','They don’t count it as a draining: they travel the same way, and only a bottle is taking'],
+['Bounces','No well takes you again within 10 seconds of an entry or of coming out of the Lattice'],
+['Where to','A star you locked through First-sight (the lock is spent); else the well road'],
+['Landing','At a well, on its rim 4 blocks out on the side you came from, never in its liquid']])}
+<h3>The well road (PR 326)</h3>
+<p>Among the standing wells 768 to 3,072 blocks off, the road takes the one closest to the way you face, within 35° either side. With none in that fan it takes the nearest well past 768 blocks in any direction, and with none of those the nearest well at all. It never takes the well you last sank into unless that is the only one, so a return trip never leads straight back. The target is picked on the first tick of the sinking and held: step out and turn to pick again. The action bar says it plainly, “The well pulls you east, about 1,240 blocks”, and each puff of souls leans that way. An unaimed Sealed First Liquid follows the same road from where you drink it and says where it is going in one chat line.</p>
+<p class="small">A well can’t be used twice in a day, so a string of wells is a one-way road each day: that is how “it cannot sustain them” plays out. Advancement: Into the Well.</p>`},
 {title:'The Wayfinder', html:`
 <h2>A guide to the next well ${st('Built')}</h2>
 <p>Most villages have a <b>Wayfinder</b>, and every Wayfinder stone (crying obsidian over a purpur pillar on obsidian, an End Rod on top) turns its rod toward the nearest First well, ignoring any within 96 blocks so one built by a well points on to the next. Use the stone and it tells you: “The rod swings east: a First well 1,240 blocks that way”. Even without trading you can read a direction off it.</p>
@@ -219,7 +232,7 @@ ${film('network_flight','From inside: a Sealed First Liquid drunk, the void, the
 <li>It never walks or phases into a living domain; a domain in the way ends the walk.</li></ul>
 <h3>Arriving, or giving up</h3>
 <p>At the well a chime sounds and you see “The Wayfinder has brought you to another well”. Then it phases home. If you leave it more than 96 blocks behind, or the walk runs past two in-game days, it gives up and goes home too.</p>
-<p>The other ways to find a well: every arrival court’s Wayfinder stone, a <b>Drifting Ender Eye</b> (thrown, it drifts toward the nearest well and comes back to you), and a Sealed First Liquid with no star aimed.</p>`},
+<p>The other ways to find a well: every arrival court’s Wayfinder stone, a <b>Drifting Ender Eye</b> (thrown, it drifts toward the nearest well and comes back to you), and the well road itself: step into a well, or drink a Sealed First Liquid with no star aimed, and it says which way and how far it is taking you.</p>`},
 {title:'Walking with a Wayfinder', html:`
 ${film('network_wayfinder','A mote handed over, the walk, a hop across the void, a wait while the player builds a bridge, a second hop, the chime at the next well, and the Wayfinder phasing home.')}`},
 {title:'Every offering', html:`
@@ -242,8 +255,8 @@ ${pfilm('network_offer','Pick an offering and throw it in. Gifts rise out of the
 <p>Since the First’s table was built, the End’s own things are worth bringing to a well too.</p>
 ${tb(['Offering','Usually','Rarer'],[
 [I('dragon-scale','Dragon Scale'),'An Architectural Fragment (4 a day)','A First Trinket (10%)'],
-[I('hoard-crystal','Hoard Crystal'),'Three First Liquid; the catalyst blooms','Sealed First Liquid (25%)'],
-[I('nw-shelf-crystal','Shelf Crystal Cluster'),'A Bottled Void Mote','A Drifting Ender Eye (15%)'],
+[I('hoard-crystal','Hoard Crystal'),'Three First Liquid; the catalyst blooms (3 a day per well since Dec 20; the rest float back)','Sealed First Liquid (25%)'],
+[I('nw-shelf-crystal','Shelf Crystal Cluster'),'A Bottled Void Mote (6 a day per well since Dec 20)','A Drifting Ender Eye (15%)'],
 [I('nw-end-crystal','End Crystal'),'First Liquid','Sealed First Liquid (20%)'],
 [I('eye','Eye of Ender'),'Nothing','A Drifting Ender Eye (15%)'],
 [I('nw-fragment','Architectural Fragment'),'Nothing; warmer for 2 minutes (16 a day)','A First Trinket (3%)'],
@@ -460,7 +473,7 @@ ${tb(['From','Phase up','Phase down (sneaking)'],[
 ['End 8,000','Fizzles','Overworld 1,000'],
 ['End 200,000','Fizzles','Overworld 25,000']])}
 <p>Drunk in the Overworld with a star aimed through a First-sight spyglass, Phase lands you at that star instead of at ×8.</p>
-<p>The Potion of <b>Spatial Anchoring</b> shifts one rung the same way but keeps X and Z. That is its whole point: a Sealed First Liquid carries you 200,000 blocks across the End in seconds, and Anchoring down from there lands you at Overworld 200,000, not 25,000. Walking that would take about thirteen hours.</p>
+<p>The Potion of <b>Spatial Anchoring</b> shifts one rung the same way but keeps X and Z. That is its whole point: a locked star and a First well (or a Sealed First Liquid) carry you 200,000 blocks across the End in seconds, and Anchoring down from there lands you at Overworld 200,000, not 25,000. Walking that would take about thirteen hours.</p>
 <p>Each Phase or Anchoring jump has a 10% chance of leaving an Endermite where you left.</p>`},
 {title:'The ladder', html:`
 ${film('network_shift','On a log scale, where every ×8 is the same step: up and down the ladder by Phase, two fizzles at the ends, a Lattice trip out to End 200,000, and Spatial Anchoring keeping X and Z on the way down.')}`},

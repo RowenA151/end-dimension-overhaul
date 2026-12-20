@@ -1,6 +1,6 @@
 // Pages for the lore area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
 // Chapters: the maybes (all built now), lore and the Sift, sound, naming and compatibility, how it was built, cut and resolved.
-// As of Dec 20, 2026, main through PR 320.
+// As of Dec 20, 2026, main through PR 330.
 {
 const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 const B = st('Built');
@@ -158,7 +158,7 @@ ${tb(['Through the glass','Value (config firstSight.*)'],[
 ['Pulses','Run out along each line at 12 blocks a second'],
 ['Sky lights','Named at once; hold 10 ticks on one to read its distance and lock it as your travel target'],
 ['Under an Iris shader pack','The grade cannot run, so the fog is tinted violet instead (0.6)']])}
-<p>A locked star is where a Potion of Dimensional Phase drunk in the Overworld aims you, and where a Sealed First Liquid carries you through the Lattice. With Spyglass Improvements, a First-sight spyglass worn in a Curios slot zooms with its key and does all of this too.</p>
+<p>A locked star is where a Potion of Dimensional Phase drunk in the Overworld aims you, and where a First well or a Sealed First Liquid carries you through the Lattice. With Spyglass Improvements, a First-sight spyglass worn in a Curios slot zooms with its key and does all of this too.</p>
 <p class="small">Still open from the old design: phased paths and rooms, the Bearer, and the stare checks.</p>`},
 
 {title:'Four mounts, four jobs', html:`
@@ -408,7 +408,7 @@ ${tb(['Creature','Its call','Built from','Pitch'],[
 
 {title:'The Lattice, and the music', html:`
 <h2>Nothing at all, on purpose</h2>
-<p>The Lattice is crossed only on the guided trip a Sealed First Liquid opens (since the Lattice Gates were cut, PR 306). In it every sound is stopped except the travel cues: a beacon hum every 30 ticks that rises in pitch and volume with your speed, and a chime that climbs while you hold crouch, so a traveller learns that crouching takes them back out where they drank. Menus still click. Music is off in both the Lattice and the Dead Lattice.</p>
+<p>The Lattice is crossed only on the guided trip a First well or a Sealed First Liquid opens (since the Lattice Gates were cut, PR 306). In it every sound is stopped except the travel cues: a beacon hum every 30 ticks that rises in pitch and volume with your speed, and a chime that climbs while you hold crouch, so a traveller learns that crouching takes them back out where they drank. Menus still click. Music is off in both the Lattice and the Dead Lattice.</p>
 <p>The Dead Lattice has one sound of its own: as you arrive, a sculk shrieker at half pitch and 15% volume. A single cold tone, barely there.</p>
 <h3>Four tracks, made from code</h3>
 ${tb(['Track','Where','What it is'],[
@@ -468,7 +468,7 @@ ${pfilm('compat_mods','Optional mods, each in a short film: Aileron, Curios and 
 ${jade('End Brewer',['Brewing: 62%','Clumps: 3'],'potion-shifting')}
 ${jade('Breath Grazer',['Orbs: 2 / 3','Next orb in 140 s'],'breath')}
 ${jade('Rift Gate',['Cracks: 2/6'],'portal')}
-${jade('Rift Gate',['Chained: a Trial Key from a Threshold Keeper frees it; the dragon’s death frees all'],'portal')}
+${jade('Rift Gate',['Chained on the dragon’s side: it lets you in, not out. A Trial Key frees it; the dragon’s death frees all'],'portal')}${jade('Rift Gate',['Open out to the Eyrie; the way back is chained there until the dragon dies or a Trial Key frees it'],'portal')}
 ${jade('Rift Gate',['Reaches toward a Threshold Keeper’s hall (it holds a Trial Key)'],'portal')}
 ${jade('Breathbloom',['Holding 12 XP'],'breathbloom')}
 ${jade('The First',['Wellkeeper: judges the well’s offerings'],'first-liquid')}
@@ -585,14 +585,15 @@ ${tb(['PRs','What landed'],[
 ['253–256','The Inverted Shelf, the Keeper’s companions, two flaky tests fixed']])}
 <p class="small">113 merges across the two days (UTC), PR 145 to PR 257.</p>`},
 {title:'Dec 18 to 20, merge by merge', html:`
-<h2>The audit, the maybes, and PR 320</h2>
+<h2>The audit, the maybes, and the weak spots</h2>
 ${tb(['PRs','What landed'],[
 ['257–272','The feature audit: real uses for dead-end items, aimed spyglass travel and the sky rework, the “Lattice” disc, a crafted Ender Relay, remade prey and companion models, rare Peeled, the Hoard Crystal (266), XP Altars out of the Overworld, wild dragon models, the Threshold Stronghold’s rooms'],
 ['273–284','C2ME, a client check of everything, heal-spill XP and the Inverted Shelf in living domains (276), visual weak spots, the 3D item pack, First pilgrims in the Overworld, ETF for every mob, Pinstone and a Peeled made whole (284)'],
 ['285–305','The Elder Wyrm, the Onlooker and the Custodian; settled questions (docs/20); young dragons and dragon ages; the Breath Fen; First-sight; the Ribbons’ edges; Relay plots and camp scaffolding removed; faster ridden Drifters; Iris checks; the nest as a massif'],
 ['306–313','The Lattice Gates cut for the arrival court; the First’s table; young draconics that pay their way; Drift fields and Hoard Crystals at home; small life; the End advancement tab and the doc-truth pass'],
-['314–320','Fair fights for dragons, the Keeper and the Aberrants; gates that say where they lead; the Wayfarer’s Guide and seven creative tabs; the Elder Wyrm’s safety at the breath’s edge; and PR 320: nothing generated is empty']])}
-<p class="small">63 merges, Dec 18 to Dec 20 03:41 UTC. The book’s own catch-up PRs (263, 267, 289, 307) are in the count.</p>`},
+['314–320','Fair fights for dragons, the Keeper and the Aberrants; gates that say where they lead; the Wayfarer’s Guide and seven creative tabs; the Elder Wyrm’s safety at the breath’s edge; and PR 320: nothing generated is empty'],
+['321–330','The Dec 20 weak spots: the XP economy closed, finds and threats in every thin biome, faster chunk generation, Rift Gate chains only on the dragon’s side, the First well as the way into the Lattice and its well roads, fading patch edges, the First’s quarries, smoke fixes on every seed']])}
+<p class="small">73 merges, Dec 18 to Dec 20. The book’s own catch-up PRs (263, 267, 289, 307, 327) are in the count.</p>`},
 
 {title:'The test pipeline', html:`
 ${film('build_pipeline','One pull request through the gates: build and unit tests, game tests, the smoke test on eight seeds (one fails, gets fixed, passes), the screenshot tour, review, and main.')}`},
@@ -640,7 +641,7 @@ ${tb(['Cut','The reason, in full'],[
 ['Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass, Cracked End Stone Bricks','Flair with no use'],
 ['Spatial Anchoring’s extended tier, the Hush, phased Enderman movement','No job the rest of the design needed'],
 ['The deer and tripod Vaulters','The bodies, not the job: the job came back as the Looper, a chorus-husk inchworm, built in PR 159'],
-['The Lattice Gates (PR 306)','They stood in the Wastes as dead ruins nobody could open. Their stones became the arrival court beside each satellite arrival room; the Lattice stays for the trip a Sealed First Liquid opens'],
+['The Lattice Gates (PR 306)','They stood in the Wastes as dead ruins nobody could open. Their stones became the arrival court beside each satellite arrival room; the Lattice stays, entered by stepping into a First well (325) or drinking a Sealed First Liquid'],
 ['Tear pockets (PR 306)','Framing a Dimensional Tear in Crying Obsidian cost a whole Rift Gate pair for the same cold rooms an Ancient City’s First frame opens for free, and nothing told a player it was there. A framed tear stays a tear']])}
 <p>The test for keeping something: it needs a job nothing else does, and a reason to exist in this End rather than any other. Dragonscale gear is the exception that proves the rule: it has a job, but the Dragonwing Elytra and the Anchored upgrade do enough of it for now. ${st('Later')}</p>`},
 
@@ -653,7 +654,7 @@ ${tb(['What went','PR','What happens instead'],[
 ['XP Altars in the Overworld','268','The altar is crafted. Its structure tag is empty, so a datapack can bring it back'],
 ['Starsight','293','Folded into First-sight, which names and aims at stars'],
 ['Relay plots in villages, scaffolding at the stronghold camp','296','Rowen’s call: Relays stay out of Overworld villages, and the pillagers’ survey camp has no scaffolding'],
-['The Lattice Gates and tear pockets','306','The arrival court, and the Sealed First Liquid trip']])}
+['The Lattice Gates and tear pockets','306','The arrival court; the Sealed First Liquid trip, then the First well itself (325)']])}
 <h3>Promises the docs made and the code never kept</h3>
 <p>PR 312 struck four lines from the docs rather than leave them standing.</p>
 ${tb(['The promise','Now'],[

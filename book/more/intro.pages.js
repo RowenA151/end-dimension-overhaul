@@ -1,5 +1,5 @@
 // Pages for the intro area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
-// Chapters: Where it stands, Design philosophy, A first session, Scale and geometry. Current at main PR 320 (Dec 20, 2026).
+// Chapters: Where it stands, Design philosophy, A first session, Scale and geometry. Current at main PR 330 (Dec 20, 2026).
 {
 const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 const story = s => `<p class="story">${s}</p>`;
@@ -8,7 +8,7 @@ const story = s => `<p class="story">${s}</p>`;
 window.BOOK.add('state', [
 {title:'Dec 19: the maybes finish, the gates go', html:`
 <h2>After pull request 288 ${st('Built')}</h2>
-<p class="lede">The pages before this one run to PR 288. These two pages carry on to PR 320, as of Dec 20, 2026. First, Dec 19: Rowen’s last design answers were built and the Lattice Gates were cut.</p>
+<p class="lede">The pages before this one run to PR 288. These pages carry on to PR 330, as of Dec 20, 2026. First, Dec 19: Rowen’s last design answers were built and the Lattice Gates were cut.</p>
 ${tb(['PR','What it did'],[
 ['291','Young dragons and dragon ages. An old wild dragon raises one or two young on islands at the rim of its domain, each with a small domain of its own. They glide, perch and flee, never fight; hurting one sends the parent after you. Dragons age in steps (size, speed, breath, a darker scarred hide), and a resummoned dragon starts young'],
 ['292','The Breath Fen: low misty hollows in big islands, anywhere in the End, lush near a living dragon and ash-grey and silent where none lives'],
@@ -38,6 +38,33 @@ ${tb(['PR','What it did'],[
 ['320','Nothing generated is empty: barrels and survey books in the stronghold, a reliquary vault in Rift crypts, and an Eye of Ender ringed by four Architectural Fragments and four Shelf Crystals crafts a Drifting Ender Eye']])}`},
 {title:'Dec 19–20 in 3D', html:`
 ${pfilm('intro_dec20','Six of the Dec 19–20 changes as short films: the Keeper hunt, the arrival court, a Drift field at home, a young dragon fed by hand, a fed Scutter digging, and a dragon fight with friends. Pick one; drag to turn the camera.')}`},
+{title:'What Dec 20 added', html:`
+<h2>The weak-spots work, Dec 20 ${st('Built')}</h2>
+<p class="lede">Rowen asked for every weak spot and open item to be fixed. Ten pull requests landed on Dec 20, after the gameplay audit: a way into the Lattice you can walk into, Rift Gates that never strand a new player, and every thin biome given a reason to visit.</p>
+${tb(['PR','What it did'],[
+['321','<b>Economy.</b> A well drinks at most 3 Hoard Crystals and 6 Shelf Crystal Clusters a day (the rest float back), so an XP farm can’t turn into First Liquid without end. Packed Breathbloom beds share 8 blooms’ worth of XP between them. Blooms pay every 4 minutes, the Roost trail 4 XP: standing under the dragon pays more than a safe bloom patch again (288 against 240 XP an hour). Wyrms give 3 XP, a Lith 30 to 50, and a Wing Membrane crafts into 2 Phantom Membranes'],
+['322','<b>Thin biomes get finds and threats.</b> Wayfarer’s urns (a Decorated Pot by a small cairn, its own loot per biome) in the Margin, Kelp Forest, Ribbons and Duskcap Forest. Aberrants walk into the First Margin, Shellless Shulkers sit on the Crystal Shelf, Seam Crawlers come up under dark Duskcaps, the Peeled and the Hollow walk the Ribbons, and Tear Cubes live in an alive fen’s pools'],
+['323','<b>Speed.</b> End chunks generate 35 to 55% faster (an exact column cache for the floor noise), and the storm deck rebuilds cheaper. Nothing looks different'],
+['324','<b>Rift Gate chains only on the dragon’s side.</b> A satellite’s half is lit: one pearl to the Eyrie, no key. The Eyrie half won’t send you back until the dragon dies or a Trial Key frees it; the Eyrie’s lit portal always takes you home'],
+['325','<b>Into the well.</b> Step into a full First well and you sink through the Lattice to another; the well stands dry for a day. Lattice trips became a 2-second hold and one flight of 8 to 16 seconds, and only a fresh crouch takes you out'],
+['326','<b>Well roads.</b> An unaimed trip goes 768 to 3,072 blocks toward a well the way you face, never straight back, and the action bar says which way and how far'],
+['327','This book, ten times over, current to PR 320'],
+['328','<b>Patch edges fade.</b> Obsidian and Duskcap patches thin out over their last 24 to 30 blocks instead of stopping on a line; Duskcap and Fen patches are bigger'],
+['329','<b>The First’s quarries.</b> Terraced obsidian pits in the Obsidian Wastes, with a Cracked Vault in the bottom face and a Peeled to keep it'],
+['330','<b>Smoke fixes.</b> Relay shrines keep 64 blocks off every arrival room, court and waystone (<code>relay.satelliteClearance</code>); a wide Seam Crawler fits beside a Duskcap stem; quarry floors always stand on rock. All eight smoke seeds pass']])}
+<p class="small">Every one passed the game tests (643 at the end of the day) and the smoke test, 87 checks on each of eight seeds.</p>`},
+{title:'What Dec 20 added', html:`
+<h3>Into the well, and down the road ${st('Built')}</h3>
+<p>Rowen asked how to get into the Lattice now, and answered it: “it was supposed to be walking into the First Liquid”. So it is. Stand in a full well’s liquid (or on its Heart) and you sink for a second and a half: sculk souls rise, the well sounds, you are held slow and the action bar says where it is taking you. Crouch or step out and it stops. A well takes you only once a day, because the liquid goes with you; the First don’t count that as a draining, since they travel the same way.</p>
+${tb(['Trip','Before Dec 20','Now'],[
+['Way in','A Sealed First Liquid, drunk in the End','Step into a full First well; the Sealed liquid is the portable version'],
+['Unaimed, to','The nearest well 128+ blocks off (a median hop of 225 blocks; 62% of wells led straight back)','The well road: 768 to 3,072 blocks, the way you face within 35°, never the well you last sank into'],
+['How long','Speed built to 1,024 blocks a second or a third of the way a second, so a well hop was over before the Lattice was drawn','A 2 s hold once your game has drawn the Lattice, then one flight of 8 s plus 0.25 s per 1,000 blocks, at most 16 s'],
+['Landing at a well','On top of its Heart','On its rim, 4 blocks out on the side you came from'],
+['Leaving early','Hold crouch 3 s (a crouch held from before counted)','Hold crouch 3 s, begun inside the Lattice']])}
+<p class="small">New advancement: Into the Well. Config under <code>firstWells</code> (<code>entrySinkTicks</code> 30, <code>entryCooldownTicks</code> 200, <code>entryEmpties</code>, <code>entryLandDistance</code> 4, <code>roadMinHop</code> 768, <code>roadMaxHop</code> 3,072, <code>roadConeDegrees</code> 35, <code>roadSkipLast</code>) and <code>latticeTravel</code> (<code>holdSeconds</code> 2, <code>flightMinSeconds</code> 8, <code>flightSecondsPerThousand</code> 0.25, <code>flightMaxSeconds</code> 16).</p>`},
+{title:'The well road, as a film', html:`
+${film('intro_wellroad','The well road from above, to scale: the rings at 768 and 3,072 blocks, the 35° fan the way you face, a step into the well, the trip, and the way on that never leads straight back.')}`},
 {title:'The second playtest, then and now', html:`
 <h2>Rowen’s second playtest, four days on</h2>
 <p class="lede">Rowen played on Dec 15 and the fixes landed on Dec 16 in PR 144. Most still stand. Where later work changed a fix, the right-hand column says how it plays at PR 320.</p>
@@ -75,7 +102,7 @@ ${tb(['Was','Now',''],[
 ['The Onlooker','A drifting eye that keeps up to 50 levels (288)',st('Built')],
 ['Heal-spill XP','3 XP at a pillar’s foot per heal, every 2 s at most (276)',st('Built')],
 ['Inverted Shelf, First-sight','A biome (253, 276); a spyglass enchant from the First (293)',st('Built')],
-['Lattice Gates','Cut; their stones are the arrival court (306). The Lattice itself stays, opened by a Sealed First Liquid',st('Dropped')],
+['Lattice Gates','Cut; their stones are the arrival court (306). The Lattice itself stays: step into a First well (325) or drink a Sealed First Liquid',st('Dropped')],
 ['Tear pockets','Cut with the gates (306)',st('Dropped')],
 ['Starsight','Folded into First-sight (293)',st('Dropped')],
 ['Relay plots in villages','Removed at Rowen’s word (296)',st('Dropped')],
@@ -91,12 +118,12 @@ window.BOOK.add('philosophy', [
 {title:'Choice, things and networks', html:`
 <h2>The first three principles, in play</h2>
 <h3>Choice over gates</h3>
-<p>No part of the mod waits behind a kill. A player who never fights a dragon can still enter every cluster through its satellites, build a Rift Gate network, cross the Lattice on a Sealed First Liquid, farm breath and scales, trade with the First and drink every potion. The kill is a fork, not a door: alive, a dragon pays out services that keep coming (XP over the Roost, a scale every perch cycle, bottled breath, Grazer herds, intact Domain Cities); dead, it pays out objects once (the Heart, Head, Wings, the vault, a pile of scales, every link on its island lit). The cost of the kill is a domain that dies where everyone can see it.</p>
+<p>No part of the mod waits behind a kill. A player who never fights a dragon can still enter every cluster through its satellites, build a Rift Gate network, cross the Lattice through a First well, farm breath and scales, trade with the First and drink every potion. The kill is a fork, not a door: alive, a dragon pays out services that keep coming (XP over the Roost, a scale every perch cycle, bottled breath, Grazer herds, intact Domain Cities); dead, it pays out objects once (the Heart, Head, Wings, the vault, a pile of scales, every link on its island lit). The cost of the kill is a domain that dies where everyone can see it.</p>
 <h3>Infrastructure as gameplay</h3>
 <p>A Rift Gate is a block you can hold. It is found, won, mined, carried, traded, placed, cracked by moving, broken and repaired. Recall is its one rule: walk back to an Anchor and it mints a fresh Tether, which severs every older one. Nothing about a gate lives in a menu, so losing one, stealing one or leaving one for a friend are all things that happen in the world.</p>
 <h3>Two parallel networks</h3>
-<p>Your Rift Gates handle the local and regional trips: satellite to Eyrie, Eyrie to base, base to anywhere you have been. The First’s Lattice handles the long ones. Drink a Sealed First Liquid in the End and it carries you, in seconds, to the star you locked through a First-sight spyglass, or with none locked to the nearest First well. Neither network needs the other.</p>
-<p class="small">The Lattice Gates that once led into it were cut on Dec 19; a Sealed First Liquid comes from a Void Well (a Heart of the Sea usually brings one) and from city vaults.</p>`},
+<p>Your Rift Gates handle the local and regional trips: satellite to Eyrie, Eyrie to base, base to anywhere you have been. The First’s Lattice handles the long ones. Step into a full First well, as the First do, and it carries you, in seconds, to the star you locked through a First-sight spyglass, or with none locked down the well road to a well 768 to 3,072 blocks off the way you face. Neither network needs the other.</p>
+<p class="small">The Lattice Gates that once led into it were cut on Dec 19. A well you sink through stands dry for a day, so a string of wells is a one-way road each day. A Sealed First Liquid, from a Void Well (a Heart of the Sea usually brings one) and from city and quarry vaults, does the same anywhere in the End.</p>`},
 {title:'Choice, things and networks', html:`
 ${pfilm('intro_phil_a','Three principles as short films: the same dragon left alive and killed, a Rift Gate’s life from vault to repair, and the two networks side by side.')}`},
 {title:'Reading the End', html:`
@@ -105,7 +132,7 @@ ${pfilm('intro_phil_a','Three principles as short films: the same dragon left al
 <p>The End does not draw you a waypoint. It leaves cues for players who learn them. Breath clouds thicken toward an Eyrie, and a living domain’s edge shimmers like the inside of a dome. In the End a plain compass points at the nearest living Eyrie. The Cluster Chart shows a cluster at 32:1, and a Keeper’s Survey puts an X on a Keeper. A Drifting Ender Eye drifts toward the nearest First well, and a bottled Void Mote, shaken, feels for one too. The arrival court’s Wayfinder rod already points at one. At home the night sky is the network’s map.</p>
 <h3>No screens</h3>
 <p>Nothing that generates in the End opens a screen, End City chests included. Interaction is an item, a creature or a structure: you throw an offering into a Void Well, you crouch and use an Ender Relay to hand it something. Items carry a one-line tooltip that says what they do. Rowen made two exceptions: the Relay panel beside an ender chest at home, and the Wayfarer’s Guide to the End (Dec 19), a book every player is handed on first joining.</p>
-${tip('Rift Gate',['eA portal pair: place the Anchor, carry the Tether, throw a pearl to cross'])}${tip('Trial Key',['eOpens the vault behind a Threshold Keeper’s hall'])}${tip('Sealed First Liquid',['eDrink in the End to cross the Lattice to your aimed star or the nearest well; sneak-use unseals'])}
+${tip('Rift Gate',['eA portal pair: place the Anchor, carry the Tether, throw a pearl to cross'])}${tip('Trial Key',['eOpens the vault behind a Threshold Keeper’s hall'])}${tip('Sealed First Liquid',['eDrink in the End to cross the Lattice to your aimed star or a far well the way you face; sneak-use unseals'])}
 <h3>Vanilla plus</h3>
 <p>Every mechanic should look like something Mojang could have shipped, so each one leans on something vanilla already has: End Crystals, vaults, leads, striders, piglin conversion, scutes, the sniffer’s dig. A player who knows vanilla can guess how the new thing works before reading anything.</p>`},
 {title:'Reading the End', html:`
@@ -201,8 +228,8 @@ ${tb(['Phase','What it does','How to answer'],[
 ${film('intro_fs_keeper','The Threshold Keeper on the mod’s own model and animations: dormant, rising, chain pull, the sweep and its opening, the second phase, the bared Eye and its Glare, then a key for each fighter and the vault’s payout.')}`},
 {title:'Act five: the Eyrie', html:`
 <h3>Act five: the Eyrie</h3>
-${story('Back in the quiet room you put the key to the chained gate and its chains fall. One pearl and you step out on the Eyrie. Something huge lies curled in a scorched hollow on a hill, and lets you be.')}
-<p>On the Trial Key the tooltip now reads “Unchains this island’s Rift Gate to the Eyrie”: its partner lights on the Eyrie and one pearl crosses. One key lights one link; the kill lights them all.</p>
+${story('Back in the quiet room you throw a pearl through the island’s Rift Gate and step out on the Eyrie. Something huge lies curled in a scorched hollow on a hill, and lets you be.')}
+<p>Since Dec 20 (PR 324) the satellite’s half needs no key: the link is chained only on the dragon’s side, so the Eyrie half won’t send you back while the dragon lives, and the Eyrie’s lit portal takes you home instead. On the Trial Key the tooltip reads “Frees this island’s Rift Gate link both ways, ahead of the dragon”. One key frees one link; the kill frees them all.</p>
 <p>The nest stands on a rugged hill 16 blocks high, 56 blocks south of the island’s centre, beside the Eyrie Spire. Ten obsidian pillars with End Crystals are scattered 38 to 190 blocks out, nearer more likely. The dragon’s breath has scoured a lifeless clearing about 64 blocks round the nest. With nobody near it the <b>Eyrie Dragon</b> lies down to rest; it lets you be as long as you leave it alone. Any attack wakes it, and only those who attack see its boss bar.</p>
 <p>Within 80 blocks of the perch is the <b>Roost</b>, the ecosystem at full strength. Breath Grazers feed in the clouds with their mouths open, Wyrms coil through the breath, and an End storm throws lightning on the pillars.</p>
 <p>Try to fly and you find the <b>Chain Posts</b>. Fall-fly below the breath layer near one and its chains reach out and drag you down at 1.2 blocks a tick: Grounded. Short hops work; sustained flight does not. Above the clouds there is no grounding, and the Potion of Ascent is the quick way up.</p>
@@ -227,7 +254,7 @@ ${film('intro_fs_kill','The kill, at night: crystals and their heal-spill XP, th
 <h3>Act seven: the sky from home</h3>
 ${story('Back in the Overworld, on a clear night, people look up and see that some of the faint stars have brightened: the ones you lit. Your network is visible from home.')}
 <p>Every Rift Gate is a star in the Overworld night sky, the same for everyone, explored or not; a chained link shows dim until it is lit. Direction in the sky is compass direction in the End; height is distance, with a light at 8,000 End blocks halfway down the sky and nearer ones higher. Gates within 256 blocks of each other are one star, larger and brighter the more it holds, so an Eyrie with its keyed spokes reads as one bright star with smaller ones round it. Stars within 6,000 blocks join into a constellation by faint lines.</p>
-<p>By eye the sky is faint: about a fifth as bright as through a glass. A plain spyglass brightens it and adds lights out to 40,000 blocks; an Amethyst Spyglass reaches 56,000. Only a spyglass enchanted with <b>First-sight</b>, which the First give for a First Trinket, names the stars, and a star held in it stays locked for ten minutes as your travel target: a Potion of Dimensional Phase drunk at home lands you there, and a Sealed First Liquid drunk in the End crosses the Lattice to it.</p>
+<p>By eye the sky is faint: about a fifth as bright as through a glass. A plain spyglass brightens it and adds lights out to 40,000 blocks; an Amethyst Spyglass reaches 56,000. Only a spyglass enchanted with <b>First-sight</b>, which the First give for a First Trinket, names the stars, and a star held in it stays locked for ten minutes as your travel target: a Potion of Dimensional Phase drunk at home lands you there, and a First well stepped into, or a Sealed First Liquid drunk, in the End crosses the Lattice to it.</p>
 <p class="note">The End sky shows nothing of this. Inside, you navigate by the Chart, the Survey and the world.</p>`},
 {title:'Act seven: the sky from home', html:`
 ${film('intro_fs_home','Night at home. Every link is a star, dim until it is lit: your Eyrie as one bright merged star with its satellites round it, joined into a constellation, and another cluster further down. Through First-sight they take names.')}`},
@@ -235,13 +262,13 @@ ${film('intro_fs_home','Night at home. Every link is a star, dim until it is lit
 <h2>The session where nobody kills it</h2>
 <p>Act six is optional. Here is the same week with the dragon left alive.</p>
 ${tb(['Day','What you do','What you get'],[
-['1','Clear a stronghold, take the Chart and the Survey, hop a waystone to a Keeper','A Trial Key, a Rift Gate of your own, and one gate unchained to the Eyrie'],
+['1','Clear a stronghold, take the Chart and the Survey, hop a waystone to a Keeper','A Trial Key, a Rift Gate of your own, and one link to the Eyrie freed both ways'],
 ['2','Stand in the Roost through a perch cycle or two','Falling XP, a Dragon Scale every 5 to 8 minutes, heal-spill XP if you break nothing'],
 ['3','Bottle breath from the clouds; pop Grazer orbs','Dragon’s Breath, Breath Gel, Breathbloom XP, no deaths'],
 ['4','Put a Grazer on a lead, or set down a Wyrm Egg in the domain','A breath farm, or a tended Wyrm that sheds scales for Breath Gel'],
 ['5','Find a Domain City at the domain’s edge, intact','Its loot, its Brewers, its Void Altar, and a Custodian to outwit'],
 ['6','Ride a Drifter out over the void to a First well','Offerings, a First Trinket, a Mender for a Broken Rift Gate'],
-['7','Trade the trinket for First-sight, lock a star, drink a Sealed First Liquid','A Lattice trip across the world in seconds']])}
+['7','Trade the trinket for First-sight, lock a star, step into a First well','A Lattice trip across the world in seconds']])}
 <p>Nothing on this list needs the kill. What the kill adds is objects: the Heart and its zone, the Head, the Wings for a Dragonwing Elytra, the vault, and every link on the island at once.</p>
 <p class="small">The dragon is not the point. Alive, it pays out services; killed, it pays out objects. The deeper game is a Rift Gate network across many clusters, and slowly learning what the First were.</p>`},
 ]);
@@ -280,8 +307,8 @@ ${tb(['From and to','End blocks','On foot'],[
 ['Edge to the first Crystal Shelf, the Kelp Forest','about 5,600, 8,000','22, 31 minutes'],
 ['Wastes between domains','about 16,000','an hour'],
 ['Eyrie to Eyrie','about 32,000','2 hours'],
-['A Lattice trip on a Sealed First Liquid','any distance','seconds']])}
-<p>The table is the argument for the two networks. Build a Rift Gate pair once and the satellite walk becomes one pearl. Drink a Sealed First Liquid and the world is seconds wide.</p>
+['A Lattice trip through a First well','any distance','18 seconds at most']])}
+<p>The table is the argument for the two networks. Build a Rift Gate pair once and the satellite walk becomes one pearl. Lock a star and step into a well, and the world is seconds wide.</p>
 <p class="small">First wells stand at most one to a 256-block square and at least 256 blocks outside every domain. A waystone’s far end lies 320 blocks out for the first gate and 256 more for each after it.</p>`},
 {title:'How far is far', html:`
 ${film('intro_sc_dist','A zoom out from the perch: the Roost, the satellites, the domain and a wild nest past its edge, the Crystal Shelf and the Kelp Forest, the next Eyrie, and a 200,000-block Lattice trip. The walking time grows with it.')}`},
@@ -323,14 +350,14 @@ ${film('intro_sc_tour','One cluster at its true scale: from a satellite over the
 <p>Take 48,000 End blocks, about an Eyrie and a half, and cross it every way there is.</p>
 ${tb(['How','Time','Catch'],[
 ['A placed Rift Gate pair','One pearl','You must have carried the other half there first'],
-['The Lattice','About 13 seconds','A Sealed First Liquid, and a star locked through First-sight (or you go to the nearest well)'],
+['The Lattice','18 seconds','A First well or a Sealed First Liquid, and a star locked through First-sight (unaimed, the well road goes only 768 to 3,072 blocks)'],
 ['Elytra with rockets','About 27 minutes','Chain Posts ground you below the breath layer in every living domain'],
 ['Sprinting','About 2.4 hours','Hunger, and the gaps between islands'],
 ['Walking','About 3.1 hours','The same, slower']])}
-<p>In the Lattice you stand still in a dark void while constellations slide past at the horizon. Speed builds over 4 seconds to 1,024 blocks a second, and a far target is approached faster still, at up to its distance over 3 seconds each second, easing in as it nears: a 48,000-block trip takes about 13. Pass within 64 blocks of the target and you land on the nearest island surface there. Hold crouch for 3 seconds and you come out where you drank.</p>
+<p>In the Lattice you stand still in a dark void while constellations slide past at the horizon. You hang still for 2 seconds, then fly one eased flight of set length: 8 seconds plus a quarter-second per 1,000 blocks, never more than 16, so a 48,000-block trip takes 18 seconds in all. You land on the nearest island surface there, or on a well’s rim. Crouch for 3 seconds (a crouch begun inside) and you come out where you went in.</p>
 <p class="small">The elytra figure is vanilla’s, with rockets, for comparison; the mod does not change elytra speed.</p>`},
 {title:'Every way across', html:`
-${film('intro_sc_race','The same 48,000 blocks five ways, on a clock that speeds up as it runs: a Rift Gate, the Lattice on a Sealed First Liquid, an elytra, sprinting and walking.')}`},
+${film('intro_sc_race','The same 48,000 blocks five ways, on a clock that speeds up as it runs: a Rift Gate, the Lattice through a First well, an elytra, sprinting and walking.')}`},
 {title:'Scale in the config', html:`
 <h2>Every number is a setting</h2>
 <p>The lattice and scale values are start-up config: read once, before any world loads. Changing them under an existing world moves every cluster, so set them before you make one.</p>
@@ -347,7 +374,8 @@ ${tb(['Setting','Default','Meaning'],[
 ['satelliteIslandRadius, steppingStoneSpacing','96, 64','End blocks'],
 ['frameSnapDistance','1,024','A frame arrival this close to a satellite or Eyrie point lands on it'],
 ['arrivalCourt.distance','30','The court beside each arrival room'],
-['latticeTravel.maxSpeed, cruiseSeconds','1,024, 3','The Lattice trip']])}
+['latticeTravel.holdSeconds, flightMinSeconds, flightSecondsPerThousand, flightMaxSeconds','2, 8, 0.25, 16','The Lattice trip: a hold, then one flight of set length'],
+['firstWells.roadMinHop, roadMaxHop, roadConeDegrees','768, 3,072, 35','The well road: how far, and how close to your facing']])}
 <p class="small">The dimension hierarchy is a list too: Nether −1, Overworld 0, End 1. A modded dimension is inserted by giving it a tier.</p>`},
 ]);
 }

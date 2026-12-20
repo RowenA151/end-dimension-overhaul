@@ -624,7 +624,7 @@ function nwEye(){
   return g;
 }
 
-// The guided trip a Sealed First Liquid opens.
+// The guided trip a First well (stepped into) or a Sealed First Liquid (drunk) opens: a 2 s hold, then one eased flight of 8 to 16 s.
 SC.network_flight = () => {
   const s = new TH.Scene(); s.background = new TH.Color('#020106');
   const r = rng(401), N = 900, sp = new Float32Array(N*3);
@@ -635,22 +635,23 @@ SC.network_flight = () => {
   const glow = new TH.Mesh(new TH.CircleGeometry(1,40), new TH.MeshBasicMaterial({color:'#ffb840', transparent:true, opacity:0, blending:TH.AdditiveBlending, depthWrite:false})); s.add(glow);
   const eye = nwEye(); s.add(eye); const ORIGIN = {x:-60000, z:90000};
   const flash = new TH.Mesh(new TH.SphereGeometry(5,16,12), new TH.MeshBasicMaterial({color:'#ffffff', transparent:true, opacity:0, side:TH.BackSide, depthWrite:false})); s.add(flash);
-  // the trip by the second: top speed max(1,024, distance left / 3), reached in 4 s; arrives within 64 blocks
-  const sim = []; { let d = 48000, v = 0; for (let k=0;k<=840;k++){ const t = k*.05; if (t >= 4 && t < 19){ const top = Math.max(1024, d/3); v = Math.min(top, v + top*.05/4); d = Math.max(0, d - v*.05); if (d < 64){ d = 0; v = 0; } } else if (t >= 19){ d = 30000; v = t > 20 ? Math.min(1024, (t-20)*256) : 0; } sim.push([d, v]); } }
+  // the trip: a 2 s hold (film 4 to 6), then one eased flight; 48,000 blocks take the longest flight, 16 s (drawn in 10.6 film seconds)
+  const ease = u => u*u*(3-2*u), dease = u => 6*u*(1-u), FL = 16;
+  const sim = []; { for (let k=0;k<=840;k++){ const t = k*.05; let d = 48000, v = 0; if (t >= 6 && t < 19){ const u = Math.min(1, (t-6)/10.6); d = u >= 1 ? 0 : 48000*(1-ease(u)); v = u >= 1 ? 0 : 48000*dease(u)/FL; } else if (t >= 19){ d = 30000; v = 0; } sim.push([d, v]); } }
   const at = t => sim[Math.min(sim.length-1, Math.max(0, Math.round(t/.05)))];
   const gaze = t => kf([[0,0,.1,0],[7.5,0,.12,0],[9.2,-2.65,.42,0],[11,-2.7,.42,0],[12.4,0,.12,0],[13.4,0,.12,0],[14.4,1.6,.3,0],[15.4,2.4,-.15,0],[16.3,0,.12,0],[30,0,.12,0]],t);
   const hud = {t:'', hud:true}, nm = {t:'', p:V3(), hide:true}, ey = {t:'The Eye', p:V3(), hide:true};
   return {scene:s, cam:{fov:70}, labels:[hud, nm, ey],
     film:{dur:30, steps:[
-      [0,'In the End, drink a Sealed First Liquid. With a star aimed through a First-sight spyglass it carries you there; with none, to the nearest First well at least 128 blocks off.'],
+      [0,'Step into a full First well, or drink a Sealed First Liquid anywhere in the End. With a star aimed through a First-sight spyglass it carries you there; with none, down the well road: a well 768 to 3,072 blocks off, the way you face.'],
       [3,'A dark void. No HUD, no hand, no hotbar, no mobs, no hunger, nobody else. (The counter at the top is the book’s.)'],
       [5.5,'Only where you are bound is drawn: one amber constellation low on the horizon, glowing softly, with its name under it.'],
       [7.5,'High over the End’s origin, 60,000 blocks up, hangs the Eye. It never follows you or reacts; about every forty seconds it blinks.'],
-      [11,'Space speeds that way: top speed in about 4 seconds, then up to the whole distance left every 3 seconds, easing in. A low hum rises with speed.'],
+      [11,'After a 2-second hold, space speeds that way in one eased flight: 8 seconds for a short trip, up to 16 for the longest. A low hum rises with speed.'],
       [13.4,'Look wherever you like. A guided trip does not steer by gaze, so looking away never stops it.'],
-      [16.6,'Within 64 blocks of the target you are out: on the nearest island surface there, or a small obsidian platform if there is none.'],
-      [19,'Another trip. Changed your mind? Hold crouch.'],
-      [21,'A chime rises while you hold it. After 3 seconds you step out where you drank. The bottle is spent either way.']],
+      [16.6,'Then you are out: at a star, on the nearest island surface there (or a small obsidian platform); at a well, on its rim, never in its liquid.'],
+      [19,'Another trip. Changed your mind? Let go of crouch, then crouch again and hold it.'],
+      [21,'A chime rises while you hold it. After 3 seconds you step out where you went in. Only a crouch begun in here counts. The bottle, or the well’s liquid, is spent either way.']],
       cam(t){ const g = gaze(t); return {p:V3(0,0,0), t:skyDir(g.x, g.y).multiplyScalar(10)}; }},
     update(T){
       const t = this.ft, [d, v] = at(t), trip1 = t < 19, pz = trip1 ? -(48000 - d) : 0, inside = (t > 1.6 && t < 16.8) || (t > 19.4 && t < 24.4);
@@ -658,7 +659,7 @@ SC.network_flight = () => {
       const deg = cl(Math.atan(1500/(Math.max(1,dist)/8))*180/PI, 1.2, 18), dir = skyDir(az, EL), f = G.fig;
       f.position.copy(dir.clone().multiplyScalar(RS)); f.lookAt(0,0,0); f.scale.setScalar(Math.tan(deg*PI/180)/G.base);
       const fa_ = inside && (t > 4.5 || t > 19) ? 1 : 0; f.userData.alpha((.8 + .2*Math.sin(T*7))*fa_); f.visible = inside && dist > 60 && fa_ > 0;
-      nm.t = trip1 ? 'Vaelthar the Pale (aimed)' : 'The nearest First well'; nm.p.copy(dir).multiplyScalar(RS*.98).add(V3(0,-RS*Math.tan(deg*PI/180)*1.15 - 8,0)); nm.hide = !(f.visible && t > 5.5);
+      nm.t = trip1 ? 'Vaelthar the Pale (aimed)' : 'A far well, the way you faced'; nm.p.copy(dir).multiplyScalar(RS*.98).add(V3(0,-RS*Math.tan(deg*PI/180)*1.15 - 8,0)); nm.hide = !(f.visible && t > 5.5);
       glow.position.copy(dir.clone().multiplyScalar(RS*1.01)); glow.lookAt(0,0,0); glow.scale.setScalar(RS*Math.tan(deg*PI/180)*.9); glow.material.opacity = f.visible ? .07 + .04*Math.sin(T*1.6) : 0;
       const ox = ORIGIN.x, oz = ORIGIN.z - pz, od = Math.hypot(ox, oz), eel = Math.atan2(60000, od), eaz = Math.atan2(ox, -oz), er = cl(Math.atan(9000/od), 2.5*PI/180, 14*PI/180);
       eye.visible = inside; eye.position.copy(skyDir(eaz, eel).multiplyScalar(RS*.95)); eye.lookAt(0,0,0); eye.scale.setScalar(RS*Math.tan(er));
@@ -667,7 +668,8 @@ SC.network_flight = () => {
       const fa = t < 2 ? 1 - t/2 : t > 16.2 && t < 17.8 ? 1 - Math.abs(t-17)*1.3 : t > 18.6 && t < 20 ? 1 - Math.abs(t-19.3)*1.4 : t > 23.8 && t < 25.4 ? 1 - Math.abs(t-24.6)*1.3 : 0;
       flash.material.color.set(t > 23 ? '#59f2d9' : t > 16 ? '#ffd27a' : '#2fa38f'); flash.material.opacity = cl(fa)*.9;
       if (t < 4) hud.t = 'Drinking a Sealed First Liquid…';
-      else if (t < 19) hud.t = d <= 0 ? 'Out on the nearest island' : `To the target: ${fmt(d)} blocks · ${fmt(v)} blocks a second`;
+      else if (t < 6) hud.t = 'Held still · 2 seconds';
+      else if (t < 19) hud.t = d <= 0 ? 'Out on the nearest island' : `To the target: ${fmt(d)} blocks · ${fmt(v)} blocks a second (16 s, shown faster)`;
       else hud.t = t < 21 ? 'A new trip, 30,000 blocks' : t < 24.4 ? `Crouching: ${(Math.min(3, t-21)).toFixed(1)} of 3 seconds` : 'Out where you drank';
     }};
 };
