@@ -132,6 +132,16 @@ public class ObsidianQuarryStructure extends Structure {
                 if (s.isAir() || !s.getFluidState().isEmpty()) return null; // the cut would break through the island's underside
             }
         }
+        // Every floor the pit lays must meet the island within its foundation's reach: on a thin island's edge the
+        // terraces' outer floors would hang over the void (seed 77). Checked on a 2-block grid of the plan.
+        QuarryLayout plan = new QuarryLayout(ctx.seed() ^ new BlockPos(x, y, z).asLong(), r, QuarryConfig.tiersMin(), QuarryConfig.tiersMax(), QuarryConfig.stepHeight());
+        for (int dx = -plan.span(); dx <= plan.span(); dx += 2)
+            for (int dz = -plan.span(); dz <= plan.span(); dz += 2) {
+                int d = plan.depth(dx, dz);
+                if (d == 0) continue;
+                var s = ctx.chunkGenerator().getBaseColumn(x + dx, z + dz, ctx.heightAccessor(), ctx.randomState()).getBlock(y - d - ObsidianQuarryPiece.FOUNDATION - 1);
+                if (s.isAir() || !s.getFluidState().isEmpty()) return null;
+            }
         return y;
     }
 

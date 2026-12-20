@@ -215,6 +215,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
     private static final ModConfigSpec.DoubleValue SCULK_RECEDE;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
+    private static final ModConfigSpec.IntValue RELAY_SATELLITE_CLEARANCE;
     private static final ModConfigSpec.IntValue KEEPER_DUNGEON_SPACING, KEEPER_DUNGEON_DOMAIN_DISTANCE, KEEPER_DUNGEON_WELL_CLEARANCE, KEEPER_DUNGEON_COVER, STRONGHOLD_PILLAGERS, STRONGHOLD_CAMP_RADIUS,
             STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP, STRONGHOLD_INSIDE_PILLAGERS, STRONGHOLD_INSIDE_RADIUS, STRONGHOLD_DEEP_DEPTH;
     private static final ModConfigSpec.DoubleValue STRONGHOLD_DEEP_CHANCE;
@@ -1098,6 +1099,8 @@ public final class EndOverhaulConfig {
         RELAY_COMMUNAL_ITEMS = b.comment("Items a domain's communal Relay store holds, all kinds together (a Relay stores items, not stacks).").defineInRange("communalItems", 1728, 1, 1000000);
         RELAY_PERSONAL_ITEMS = b.comment("Items a player's own Relay store holds (the Relay panel beside their ender chest shows it).").defineInRange("personalItems", 1728, 1, 1000000);
         RELAY_EYRIE_CLEARANCE = b.comment("End blocks from a cluster's centre (the Eyrie) inside which no Relay shrine generates.").defineInRange("eyrieClearance", 256, 0, 100000);
+        RELAY_SATELLITE_CLEARANCE = b.comment("End blocks from a satellite's point (its arrival room) inside which no Relay shrine generates: clear of the room, its arrival court and its waystones.")
+                .defineInRange("satelliteClearance", 64, 0, 100000);
         BUNDLE_STACKS = b.comment("The Ender Bundle puts items into its owner's own Relay store only while it holds fewer than this many; it can always take out.")
                 .defineInRange("bundleItems", 1152, 1, 1000000);
         BUNDLE_COOLDOWN = b.comment("Ticks between two uses of an Ender Bundle.").defineInRange("bundleCooldownTicks", 10, 0, 1200);
@@ -2923,6 +2926,7 @@ public final class EndOverhaulConfig {
     public static int relayCommunalItems() { return safe(RELAY_COMMUNAL_ITEMS, 1728); }
     public static int relayPersonalItems() { return safe(RELAY_PERSONAL_ITEMS, 1728); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 256); }
+    public static int relaySatelliteClearance() { return safe(RELAY_SATELLITE_CLEARANCE, 64); }
     public static int latticePortalTicks() { return safe(LATTICE_PORTAL_TICKS, 20); }
     public static io.github.rowena151.endoverhaul.lattice.LatticeSky.Params latticeSky() {
         var d = io.github.rowena151.endoverhaul.lattice.LatticeSky.Params.DEFAULT;

@@ -113,7 +113,8 @@ public final class FenSmoke {
                 hi = Math.max(hi, top);
                 BlockState st = ch.getBlockState(new BlockPos(x, top, z));
                 BlockState under = ch.getBlockState(new BlockPos(x, top - 1, z));
-                if (st.getFluidState().getType().isSame(ModFluids.VOID_TEARS.get())) n[4]++;
+                // a pool on the fen's ground, not the void-tear sea round its island (the window can reach past the shore)
+                if (st.getFluidState().getType().isSame(ModFluids.VOID_TEARS.get()) && top >= end.getChunkSource().getGenerator().getSeaLevel()) n[4]++;
                 // a carpet or bud may sit over the moss
                 if (st.is(ModBloom.BREATH_MOSS.get()) || under.is(ModBloom.BREATH_MOSS.get())) n[0]++;
                 else if (st.is(ModFen.ASHEN_MOSS.get()) || under.is(ModFen.ASHEN_MOSS.get())) n[1]++;
