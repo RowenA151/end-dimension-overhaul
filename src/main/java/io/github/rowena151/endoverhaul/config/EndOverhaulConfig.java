@@ -130,8 +130,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
     private static final List<String> DEFAULT_RITE_OUTPUTS = List.of("endoverhaul:void_mote=5", "endoverhaul:bleached_domain_coral=3",
             "endoverhaul:bleached_domain_coral_fan=2", "endoverhaul:first_trinket=1");
-    private static final ModConfigSpec.IntValue LATTICE_PORTAL_TICKS, LATTICE_SPEED, LATTICE_ARRIVE;
-    private static final ModConfigSpec.DoubleValue LATTICE_ACCEL, LATTICE_DECEL, LATTICE_CRUISE;
+    private static final ModConfigSpec.IntValue LATTICE_PORTAL_TICKS;
+    private static final ModConfigSpec.DoubleValue LATTICE_FLIGHT_MIN, LATTICE_FLIGHT_MAX, LATTICE_FLIGHT_PER_THOUSAND, LATTICE_HOLD;
     private static final ModConfigSpec.IntValue LATTICE_LEAVE_TICKS, SKY_MIN_STARS, SKY_MAX_STARS, SKY_FIELD;
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
@@ -241,7 +241,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ON;
     private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
             CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
-            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND;
+            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS;
+    private static final ModConfigSpec.BooleanValue CUSTODIAN_ANY_WATCHER;
+    private static final ModConfigSpec.DoubleValue CUSTODIAN_PER_FIGHTER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_HEALTH, CUSTODIAN_SPEED, CUSTODIAN_WATCHED_SPEED, CUSTODIAN_SHUT_DAMAGE, CUSTODIAN_DAMAGE,
             CUSTODIAN_KNOCKBACK, CUSTODIAN_REACH, CUSTODIAN_BLINK_MIN, CUSTODIAN_HEAL;
     private static final ModConfigSpec.DoubleValue PIN_CENTRE, PIN_EDGE, PIN_WASTES;
@@ -1102,12 +1104,12 @@ public final class EndOverhaulConfig {
         b.comment("The Lattice (docs/07): the trip a Sealed First Liquid opens, and the Cold Doorways. Distances are End blocks.",
                 "The Lattice Gates were cut (their stones stand beside satellites' arrival rooms now: arrivalCourt).").push("latticeTravel");
         LATTICE_PORTAL_TICKS = b.comment("Ticks a player stands in a Cold Doorway (an Ancient City's First frame, a Dead Lattice room's door) before stepping through (creative: instant).").defineInRange("portalTicks", 20, 0, 200);
-        LATTICE_SPEED = b.comment("Top speed in the Lattice, End blocks a second.").defineInRange("maxSpeed", 1024, 16, 100000);
-        LATTICE_CRUISE = b.comment("A far target is approached faster than maxSpeed, at up to its distance / this many seconds per second (easing in as it nears; a 48,000-block trip takes about 13 s). 0 = maxSpeed only.")
-                .defineInRange("cruiseSeconds", 3.0, 0.0, 600.0);
-        LATTICE_ACCEL = b.comment("Seconds to reach top speed.").defineInRange("accelSeconds", 4.0, 0.1, 120.0);
-        LATTICE_DECEL = b.comment("Seconds to stop from top speed.").defineInRange("decelSeconds", 2.0, 0.1, 120.0);
-        LATTICE_ARRIVE = b.comment("Passing within this many blocks of the target arrives there.").defineInRange("arrive", 64, 4, 10000);
+        LATTICE_HOLD = b.comment("Seconds a traveller hangs still under the constellations, once their game has loaded the Lattice, before the flight begins.")
+                .defineInRange("holdSeconds", 2.0, 0.0, 60.0);
+        LATTICE_FLIGHT_MIN = b.comment("Seconds the shortest flight through the Lattice lasts (a Sealed First Liquid drunk, a First well walked into).")
+                .defineInRange("flightMinSeconds", 8.0, 1.0, 600.0);
+        LATTICE_FLIGHT_PER_THOUSAND = b.comment("Seconds a flight gains for every 1,000 End blocks of the way.").defineInRange("flightSecondsPerThousand", 0.25, 0.0, 60.0);
+        LATTICE_FLIGHT_MAX = b.comment("Seconds the longest flight lasts, however far the way.").defineInRange("flightMaxSeconds", 16.0, 1.0, 600.0);
         LATTICE_LEAVE_TICKS = b.comment("Ticks of crouching that take a traveller back out the way they came.").defineInRange("leaveTicks", 60, 1, 1200);
         SKY_BAND = b.comment("Constellations sit within this many degrees of the horizon.")
                 .defineInRange("skyBand", 30.0, 0.0, 80.0);
@@ -1242,6 +1244,7 @@ public final class EndOverhaulConfig {
                 + "saddled, fed, bred, bucketed or owns).").define("huntBeasts", true);
         MOTE_EAT_INTERVAL = b.comment("Average ticks between a First looking for a Void Mote to eat.").defineInRange("moteEatIntervalTicks", 2400, 20, 1000000);
         MOTE_EAT_CHANCE = b.comment("Chance a First that sees a Void Mote nearby goes and eats it.").defineInRange("moteEatChance", 0.35, 0.0, 1.0);
+        WellEntryConfig.define(b); // walking into a well (2026-12-20): entry, entrySinkTicks, entryCooldownTicks, ...
         b.pop();
         b.comment("Sculk in the First's places (T19): a village's Sculk Catalyst drinks the XP its First pour into the well, and a",
                 "sculk shrieker near a well calls its Wellkeeper rather than a Warden.").push("sculk");
@@ -1383,6 +1386,12 @@ public final class EndOverhaulConfig {
         CUSTODIAN_CHECK = b.comment("Ticks between its slower checks: Endermen on its floor, and how far its city's decay has come.").defineInRange("checkTicks", 20, 1, 1200);
         CUSTODIAN_TEND = b.comment("Ticks between its stops on its round (the top vault, a window, fallen purpur put back).").defineInRange("roundTicks", 240, 20, 12000);
         CUSTODIAN_XP = b.comment("XP it drops. It drops nothing else.").defineInRange("xp", 40, 0, 10000);
+        CUSTODIAN_ANY_WATCHER = b.comment("Whether any player's crosshair keeps its plates shut (the old rule: in a group it almost never opens). Off: only the player it",
+                "is after holds it shut by watching, so one player can bait a blink while another strikes its open plates.").define("anyWatcherShuts", false);
+        CUSTODIAN_PER_FIGHTER = b.comment("Co-op: its health is multiplied by 1 + this x (players - 1), counting the players on its floors when it turns on someone",
+                "and anyone who hurts it later (it keeps its share of health; the count resets only once it is whole again with nobody to keep). 0: no scaling.")
+                .defineInRange("healthPerFighter", 0.5, 0.0, 4.0);
+        CUSTODIAN_MAX_FIGHTERS = b.comment("Most players its co-op health counts.").defineInRange("maxFighters", 4, 1, 32);
         b.pop();
         b.comment("A First visiting the Overworld (docs/07): a lone pilgrim, at night, near an Ancient City, a lit Threshold Stronghold portal or an Ender Relay").push("firstVisits");
         VISITS_ON = b.comment("Whether the First ever visit the Overworld.").define("enabled", true);
@@ -2158,8 +2167,10 @@ public final class EndOverhaulConfig {
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
+        ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
+        StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         STARTUP_SPEC = b.build();
     }
 
@@ -2840,6 +2851,9 @@ public final class EndOverhaulConfig {
     public static int custodianCheckTicks() { return safe(CUSTODIAN_CHECK, 20); }
     public static int custodianRoundTicks() { return safe(CUSTODIAN_TEND, 240); }
     public static int custodianXp() { return safe(CUSTODIAN_XP, 40); }
+    public static boolean custodianAnyWatcherShuts() { return safeB(CUSTODIAN_ANY_WATCHER, false); }
+    public static double custodianHealthPerFighter() { return safeD(CUSTODIAN_PER_FIGHTER, 0.5); }
+    public static int custodianMaxFighters() { return safe(CUSTODIAN_MAX_FIGHTERS, 4); }
     public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
     public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int dragonwingDurability() { return safe(DRAGONWING_DURABILITY, 864); }
@@ -2883,7 +2897,6 @@ public final class EndOverhaulConfig {
     public static int relayPersonalItems() { return safe(RELAY_PERSONAL_ITEMS, 1728); }
     public static int relayEyrieClearance() { return safe(RELAY_EYRIE_CLEARANCE, 256); }
     public static int latticePortalTicks() { return safe(LATTICE_PORTAL_TICKS, 20); }
-    public static int latticeArrive() { return safe(LATTICE_ARRIVE, 64); }
     public static io.github.rowena151.endoverhaul.lattice.LatticeSky.Params latticeSky() {
         var d = io.github.rowena151.endoverhaul.lattice.LatticeSky.Params.DEFAULT;
         double band = safeD(SKY_BAND, d.band());
@@ -3007,12 +3020,12 @@ public final class EndOverhaulConfig {
         return new io.github.rowena151.endoverhaul.first.Offerings.Params(safeD(OFFER_NOTHING, 0.05), safeD(OFFER_SOMETIMES, 0.2), safeD(OFFER_SWING, 0.15), safeD(OFFER_BOTTLE, 0.25));
     }
     public static int latticeLeaveTicks() { return safe(LATTICE_LEAVE_TICKS, 60); }
-    /** Navigation tuning per tick: top speed 1,024 blocks a second is 51.2 a tick. */
-    public static io.github.rowena151.endoverhaul.lattice.LatticeNav.Params latticeNav() {
-        double top = safe(LATTICE_SPEED, 1024) / 20.0;
-        return new io.github.rowena151.endoverhaul.lattice.LatticeNav.Params(top, top / (20 * safeD(LATTICE_ACCEL, 4.0)),
-                top / (20 * safeD(LATTICE_DECEL, 2.0)), latticeArrive(), 20 * safeD(LATTICE_CRUISE, 3.0));
+    /** How long a guided flight lasts, in ticks (holding still first not included). */
+    public static io.github.rowena151.endoverhaul.lattice.LatticeNav.Flight latticeFlight() {
+        return new io.github.rowena151.endoverhaul.lattice.LatticeNav.Flight((int) Math.round(20 * safeD(LATTICE_FLIGHT_MIN, 8.0)),
+                (int) Math.round(20 * safeD(LATTICE_FLIGHT_MAX, 16.0)), 20 * safeD(LATTICE_FLIGHT_PER_THOUSAND, 0.25));
     }
+    public static int latticeHoldTicks() { return (int) Math.round(20 * safeD(LATTICE_HOLD, 2.0)); }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static double cityRubble() { return safeD(CITY_RUBBLE, 0.01); }
     public static double vaultGuardRadius() { return safeD(CITY_GUARD_RADIUS, 12.0); }

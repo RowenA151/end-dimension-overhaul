@@ -38,5 +38,6 @@ public final class ModLattice {
                 .playToClient(io.github.rowena151.endoverhaul.travel.LatticeView.TYPE, io.github.rowena151.endoverhaul.travel.LatticeView.STREAM_CODEC,
                         (v, ctx) -> io.github.rowena151.endoverhaul.travel.LatticeView.receive(v, ctx.player().level().getGameTime())));
         LatticeTravel.register();
+        io.github.rowena151.endoverhaul.first.WellSink.register(); // into the well (2026-12-20)
     }
 }

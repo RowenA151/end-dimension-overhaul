@@ -1,0 +1,44 @@
+{
+  "type": "minecraft:vault",
+  "pools": [
+    {
+      "rolls": {"type": "minecraft:uniform", "min": 1, "max": 2},
+      "entries": [
+        {"type": "minecraft:item", "name": "endoverhaul:void_enchantment", "weight": 3,
+          "functions": [{"function": "endoverhaul:void_enchantment"}]},
+        {"type": "minecraft:item", "name": "endoverhaul:anchored_upgrade_smithing_template", "weight": 1},
+        {"type": "minecraft:item", "name": "endoverhaul:sealed_first_liquid", "weight": 2},
+        {"type": "minecraft:item", "name": "endoverhaul:architectural_fragment", "weight": 3,
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 4}}]},
+        {"type": "minecraft:item", "name": "minecraft:shulker_shell", "weight": 3,
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]},
+        {"type": "minecraft:item", "name": "minecraft:experience_bottle", "weight": 4,
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 3, "max": 6}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:ender_pearl", "weight": 3,
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 4}}]},
+        {"type": "minecraft:item", "name": "endoverhaul:first_liquid", "weight": 2,
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]},
+        {"type": "minecraft:item", "name": "minecraft:popped_chorus_fruit", "weight": 2,
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 3, "max": 6}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.1}],
+      "entries": [{"type": "minecraft:item", "name": "endoverhaul:drifting_ender_eye"}]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.05}],
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:book",
+          "functions": [{"function": "minecraft:enchant_randomly", "options": "#endoverhaul:void_rare_loot", "only_compatible": false}]}
+      ]
+    }
+  ]
+}

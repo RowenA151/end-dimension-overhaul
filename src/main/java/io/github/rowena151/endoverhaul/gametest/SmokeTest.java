@@ -338,6 +338,15 @@ public final class SmokeTest {
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, chest.getCenter())
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
             require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "stronghold chest has no Cluster Chart: " + loot);
+            // Structure audit ticket D: the storeroom's barrels roll supplies and the survey library's lectern holds a book.
+            BlockPos barrel = new BlockPos(ox + 8, oy + 1, oz + 33), lectern = new BlockPos(ox + 11, oy + 1, oz + 26);
+            ow.getChunk(barrel.getX() >> 4, barrel.getZ() >> 4, ChunkStatus.FULL, true);
+            ow.getChunk(lectern.getX() >> 4, lectern.getZ() >> 4, ChunkStatus.FULL, true);
+            require(ow.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity br
+                    && java.util.Objects.equals(io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies(), br.getLootTable()), "storeroom barrel has no loot table at " + barrel);
+            require(io.github.rowena151.endoverhaul.config.StructureLootConfig.lecternBookChance() < 1
+                    || ow.getBlockEntity(lectern) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lb && lb.getBook().is(net.minecraft.world.item.Items.WRITTEN_BOOK),
+                    "the survey library's lectern holds no book at " + lectern + ": " + ow.getBlockState(lectern));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ruinOverchargeAltarChance() >= 1) {
                 BlockPos altar = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.ALTAR);
                 boolean found = false;
@@ -1914,6 +1923,35 @@ public final class SmokeTest {
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
         }));
+        add.accept(new Check("a generated well is a way in: its liquid gives underfoot, a player in it is in its basin, it leads to another well, and the trip lands on that well's rim", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+            var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
+            require(found != null, "no First village within reach of the origin");
+            BlockPos heart = wellHeart(end, found.getFirst().getX() + 8, found.getFirst().getZ() + 8);
+            require(heart != null, "the village at " + found.getFirst() + " has no Well Heart");
+            var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
+            require(be != null && be.full(), "the well at " + heart + " is not full");
+            var surface = end.getBlockState(heart.east());
+            require(surface.getCollisionShape(end, heart.east()).max(net.minecraft.core.Direction.Axis.Y) <= 0.26, "the full well's liquid does not give underfoot at " + heart.east());
+            var p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(end, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("smoke-well-diver".getBytes()), "well_diver"));
+            p.moveTo(heart.getX() + 1.5, heart.getY() + 0.25, heart.getZ() + 0.5);
+            require(io.github.rowena151.endoverhaul.first.WellSink.basin(p) == be, "a player standing in the well at " + heart + " is not in its basin");
+            io.github.rowena151.endoverhaul.sky.StarLock.clear(p);
+            var to = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, heart.getX() + 0.5, heart.getZ() + 0.5);
+            require(to.isPresent(), "the well at " + heart + " leads nowhere (no other standing well in reach)");
+            int tx = to.get()[0], tz = to.get()[1];
+            require(Math.hypot(tx - heart.getX(), tz - heart.getZ()) >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.sealedDrinkIgnoreWithin(), "the well leads to itself");
+            BlockPos next = wellHeart(end, tx, tz);
+            require(next != null, "the well the way leads to has no Heart at " + tx + "," + tz);
+            BlockPos land = io.github.rowena151.endoverhaul.travel.LatticeTravel.besideWell(end,
+                    io.github.rowena151.endoverhaul.travel.PositionalTravel.endLanding(end, tx, tz), heart.getX() + 0.5, heart.getZ() + 0.5);
+            int off = Math.max(Math.abs(land.getX() - next.getX()), Math.abs(land.getZ() - next.getZ()));
+            require(off >= 2 && off <= 12 && Math.abs(land.getY() - next.getY()) <= 6, "the trip from " + heart + " lands at " + land + ", not on the rim of the well at " + next);
+            EndOverhaul.LOGGER.info("SMOKE well entry: the well at {} leads to the well at {} ({} blocks), landing {}", heart, next,
+                    (int) Math.hypot(tx - heart.getX(), tz - heart.getZ()), land);
+        }));
         add.accept(new Check("Void Motes gather by a First village's well, and a shaken bottle feels the well from 100 blocks off", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
@@ -3354,6 +3392,16 @@ public final class SmokeTest {
             "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost"};
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));
+
+    /** The Well Heart in the column (x, z) of the End (its chunk loaded), or null. */
+    private static BlockPos wellHeart(ServerLevel end, int x, int z) {
+        end.getChunk(x >> 4, z >> 4);
+        for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight(); y--) {
+            BlockPos q = new BlockPos(x, y, z);
+            if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get())) return q;
+        }
+        return null;
+    }
 
     private static void require(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);
