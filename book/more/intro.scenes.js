@@ -1675,7 +1675,7 @@ SC.intro_divert = () => {
       [10,'The far end shows what lies within 384 blocks of it: each sign adds a coloured star to the bound figure. “First Margin well, by an End City.”'],
       [14,'Hold your gaze within 6° of a passing well for half a second. Its figure lights, and the action bar says “Jump to come out at this well”.'],
       [JUMP,'Jump. The trip turns aside from where you are: a new leg, timed afresh, with no new hold. You land on that well’s rim, 4 blocks out.'],
-      [24,'Only a well nearer than where you are bound can be picked, never the well you began at and never one inside the bound figure. At most two a trip, and no well is drained by it.']],
+      [24,'Only a well nearer than where you are bound can be picked, never one within 48 blocks of where you began or where you are bound. At most two a trip, and no well is drained by it.']],
       cam(t){ return {p:kf([[0,28,112,80],[14,36,110,78],[32,36,110,78]],t), t:kf([[0,30,0,2],[14,36,0,2],[32,36,0,2]],t)}; }},
     update(T){ const t = this.ft;
       const D = P('D'), at = leg1(Math.min(t, JUMP)), jp = leg1(JUMP), u = cl01((t-JUMP)/(LAND-JUMP));
