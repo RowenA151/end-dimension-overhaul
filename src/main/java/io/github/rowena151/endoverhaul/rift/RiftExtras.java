@@ -12,8 +12,9 @@ import java.util.UUID;
  * The extra Rift Gates a satellite sends out (V1-F): each satellite island may hold 1 to 4 lit gates besides its own
  * chained one, each a pair whose near half stands on a waystone just outside the satellite's arrival room and whose far
  * half stands at a small structure further out from the Eyrie (more than one node from the dragon): a shrine or a
- * short crypt, alternating, or, for the farthest now and then, the nearest of the {@code #endoverhaul:rift_gate_targets}
- * structures (the Keeper's dungeon). The first is likeliest and each further one rarer and further out.
+ * short crypt, alternating, or, for the farthest now and then (even a lone one), the nearest of the
+ * {@code #endoverhaul:rift_gate_targets} structures (the Keeper's dungeon). The first is likeliest and each further one
+ * rarer and further out.
  *
  * <p>Everything is a pure function of the world seed, the lattice and a land test, so world generation (on any thread),
  * the sky and the registry all agree on where every gate is without saving anything. No Minecraft types.
@@ -42,7 +43,8 @@ public final class RiftExtras {
      * @param distance     End blocks from the satellite to the first gate's far half
      * @param step         End blocks further out for each gate after the first
      * @param spread       how far (radians, either way) a far half may stray from straight out from the Eyrie
-     * @param targetChance chance the farthest of two or more leads to a {@code rift_gate_targets} structure instead
+     * @param targetChance chance a satellite's farthest gate (its only one included) leads to a {@code rift_gate_targets}
+     *                     structure instead
      * @param ring         End blocks from the satellite's centre to its waystones
      * @param clearance    a far half keeps at least this far (End blocks) from any satellite's or Eyrie's point
      * @param tries        sites tried for each far half (for island ground; with none, it hangs over the void)
@@ -150,7 +152,9 @@ public final class RiftExtras {
         if (!land.at(s.x() * e, s.z() * e)) return out;
         double out0 = Math.atan2(s.z() - c.centerZ(), s.x() - c.centerX());
         boolean crypt = unit(seed, 7) < 0.5; // which of the two the first one is; they alternate from there
-        boolean target = count >= 2 && unit(seed, 8) < st.targetChance();
+        // The farthest gate, a lone one included, may lead to a Keeper (gates-say-what-they-are, 2026-12-19: about a third of
+        // satellites, so the Trial Key's route is common enough to find).
+        boolean target = unit(seed, 8) < st.targetChance();
         boolean[] used = new boolean[SECTORS];
         for (int n = 1; n <= count; n++) {
             Kind kind = target && n == count ? Kind.TARGET : ((n % 2 == 1) == crypt ? Kind.CRYPT : Kind.SHRINE);

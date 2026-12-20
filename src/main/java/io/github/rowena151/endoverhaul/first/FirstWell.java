@@ -102,6 +102,26 @@ public final class FirstWell {
             }
             return;
         }
+        if (!first.isEmpty() && stack.is(ModFirst.ARCHITECTURAL_FRAGMENT.get())) {
+            // A fragment of their own stone, given back: no price, the First warmer for a while, a rare trinket. A well
+            // takes only so many a day; the rest float back.
+            long now = level.getGameTime();
+            if (heart != null && (!heart.heard(now, first) || !heart.takeFragment(now))) {
+                floatOut(level, pos, item);
+                return;
+            }
+            Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
+            for (TheFirst f : first) f.playAction("offering");
+            io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
+            take(level, pos, item, stack);
+            if (heart != null) heart.fragmentGiven(now);
+            Offerings.Response r = Offerings.fragment(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.fragmentTrinketChance());
+            giveOut(level, c, gift(r));
+            level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 4, 0.3, 0.2, 0.3, 0.02);
+            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.1F);
+            if (r == Offerings.Response.TRINKET) level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.8F);
+            return;
+        }
         if (!first.isEmpty() && stack.is(SMALL)) {
             // A small gift: no exchange rate, but the First are warmer for a while, and now and then a mote comes back.
             if (heart != null && !heart.heard(level.getGameTime(), first)) {
