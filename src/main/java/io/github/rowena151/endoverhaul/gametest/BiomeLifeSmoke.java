@@ -33,6 +33,22 @@ final class BiomeLifeSmoke {
         if (!ok) throw new AssertionError(msg);
     }
 
+    /**
+     * Whether generated End (x, z) is mostly dry island: at least 6 of 9 columns 16 apart round it stand above the
+     * void-tear sea. PatchSearch's island height is the islands' plan, before the sea and the rough terrain cut it, so a
+     * spot it finds can be open sea. Loads the chunks it looks at (server thread).
+     */
+    static boolean dryLand(ServerLevel end, int x, int z) {
+        int dry = 0;
+        for (int dx = -16; dx <= 16; dx += 16)
+            for (int dz = -16; dz <= 16; dz += 16) {
+                end.getChunk((x + dx) >> 4, (z + dz) >> 4); // the level's height reads the floor in an unloaded chunk
+                int top = end.getHeight(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz);
+                if (top > end.getMinBuildHeight() + 1 && end.getFluidState(new BlockPos(x + dx, top - 1, z + dz)).isEmpty()) dry++;
+            }
+        return dry >= 6;
+    }
+
     private static String biome(ServerLevel end, BlockPos at) {
         return end.getBiome(at).unwrapKey().map(k -> k.location().getPath()).orElse("?");
     }
@@ -118,7 +134,7 @@ final class BiomeLifeSmoke {
         // Seam Crawlers under a dim Duskcap, never under a lit one.
         var c0 = l.cluster(0, 0);
         int es = l.settings().endScale();
-        int[] mush = PatchSearch.nearest(l, c0.centerX() * es, c0.centerZ() * es, EndZones.Zone.MUSHROOM, 24000, 20);
+        int[] mush = PatchSearch.nearest(l, c0.centerX() * es, c0.centerZ() * es, EndZones.Zone.MUSHROOM, 24000, 20, (x, z) -> dryLand(end, x, z));
         require(mush != null, "no Duskcap Forest within 24000 End blocks of the spawn Eyrie");
         List<Mob> crawlers = List.of();
         int shaded = 0;

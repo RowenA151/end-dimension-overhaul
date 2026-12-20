@@ -2878,7 +2878,7 @@ public final class SmokeTest {
             var obsZone = io.github.rowena151.endoverhaul.lattice.EndZones.Zone.OBSIDIAN;
             var mushZone = io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MUSHROOM;
             int[] obs = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, obsZone, 16000, 20);
-            int[] mush = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, mushZone, 24000, 20);
+            int[] mush = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, mushZone, 24000, 20, (x, z) -> BiomeLifeSmoke.dryLand(end, x, z));
             require(obs != null, "no Obsidian Wastes island within 16000 End blocks of the spawn Eyrie");
             require(mush != null, "no Duskcap Forest island within 24000 End blocks of the spawn Eyrie");
             EndOverhaul.LOGGER.info("SMOKE nearest Obsidian Wastes island {} ({} blocks out), Duskcap Forest island {} ({} blocks out)",
