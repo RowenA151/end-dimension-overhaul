@@ -281,6 +281,11 @@
           "page": "crawler_sac"
         },
         {
+          "page": "seam_cache",
+          "icon": "minecraft:decorated_pot",
+          "title": "guide.endoverhaul.seam_cache.title"
+        },
+        {
           "page": "aberrant_enderman_spawn_egg"
         },
         {
