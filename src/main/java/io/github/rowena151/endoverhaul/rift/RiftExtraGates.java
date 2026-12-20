@@ -71,8 +71,8 @@ public final class RiftExtraGates {
     public static RiftExtras.Land land(ClusterLattice l) {
         float solid = EndOverhaulConfig.riftExtraLandSolid();
         return (x, z) -> {
-            if (ClusterIslandsDensity.height(l, x, z) < solid) return false;
-            for (int[] d : new int[][] {{8, 0}, {-8, 0}, {0, 8}, {0, -8}}) if (ClusterIslandsDensity.height(l, x + d[0], z + d[1]) <= 0) return false;
+            if (ClusterIslandsDensity.heightWithoutCauseways(l, x, z) < solid) return false; // never a causeway stone
+            for (int[] d : new int[][] {{8, 0}, {-8, 0}, {0, 8}, {0, -8}}) if (ClusterIslandsDensity.heightWithoutCauseways(l, x + d[0], z + d[1]) <= 0) return false;
             return true;
         };
     }

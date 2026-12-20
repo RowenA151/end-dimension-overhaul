@@ -497,6 +497,19 @@ public class FirstWellPiece extends BuildPiece {
                 out.add(new int[] {x, z});
                 break;
             }
+        // Too few found room by their own angles: sweep the ring for spots left, so an old well always stands its least.
+        for (int s = 0; s < 48 && out.size() < lo; s++) {
+            double a = a0 + s * Math.PI * 2 / 48 + Math.PI / n;
+            for (int r = rMin; r <= rMax && out.size() < lo; r++) {
+                double rr = islet ? Math.min(r, isletRim(Math.cos(a), Math.sin(a)) - 1.2) : r;
+                int x = (int) Math.round(Math.cos(a) * rr), z = (int) Math.round(Math.sin(a) * rr);
+                if (!clearOf(taken, x, z) || !onIslet(x, z)) continue;
+                if (vault != null && Math.abs(x - vault[0]) <= 3 && Math.abs(z - vault[1]) <= 3) continue;
+                taken.add(new int[] {x, z});
+                out.add(new int[] {x, z});
+                break;
+            }
+        }
         return out;
     }
 

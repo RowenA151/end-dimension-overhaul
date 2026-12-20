@@ -50,7 +50,17 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     public static float height(ClusterLattice lattice, int x, int z) {
         return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
                 EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius());
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), null, true);
+    }
+
+    /**
+     * {@link #height(ClusterLattice, int, int)} without the First's causeways ({@link CausewayStones}): for ground checks
+     * that must not take a small causeway stone for land (a Rift extra gate's far end).
+     */
+    public static float heightWithoutCauseways(ClusterLattice lattice, int x, int z) {
+        return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
+                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), null, false);
     }
 
     /** With the default small-debris share and stepping-stone spacing. */
@@ -68,7 +78,7 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     /** As above, with {@code wildR} the radius of the island under each wild dragon's nest. */
     public static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
             double wastesChance, double smallShare, double stoneSpacing, double wildR) {
-        return height(lattice, x, z, eyrieR, satR, domainChance, wastesChance, smallShare, stoneSpacing, wildR, null);
+        return height(lattice, x, z, eyrieR, satR, domainChance, wastesChance, smallShare, stoneSpacing, wildR, null, false);
     }
 
     /**
@@ -78,11 +88,11 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     public static float height(ClusterLattice lattice, int x, int z, double[] radius) {
         return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
                 EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), radius);
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), radius, true);
     }
 
     private static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
-            double wastesChance, double smallShare, double stoneSpacing, double wildR, double[] radius) {
+            double wastesChance, double smallShare, double stoneSpacing, double wildR, double[] radius, boolean causeways) {
         double scale = lattice.settings().endScale();
         double owX = x / scale, owZ = z / scale;
         Cluster c = lattice.nearestCluster(owX, owZ);
@@ -117,8 +127,17 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
                 if (f >= 80f) return f;
             }
 
-        // Debris: vanilla's small-island shapes, scattered by a per-cell chance that is higher in a domain.
         boolean inDomain = c.inDomain(owX, owZ);
+        // The First's causeways (w6 A): chains of small stones from well to well, only out in the Wastes.
+        if (causeways && !inDomain) {
+            io.github.rowena151.endoverhaul.lattice.WellCauseways cw = CausewayStones.of(lattice);
+            if (cw != null) {
+                f = cw.height(x, z, edge, f, radius);
+                if (f >= 80f) return f;
+            }
+        }
+
+        // Debris: vanilla's small-island shapes, scattered by a per-cell chance that is higher in a domain.
         double threshold = inDomain ? domainChance : wastesChance;
         double clearR = eyrieR + 96;
         int ux = Math.floorDiv(x, 8), uz = Math.floorDiv(z, 8);

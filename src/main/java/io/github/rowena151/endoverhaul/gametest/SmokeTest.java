@@ -2019,6 +2019,42 @@ public final class SmokeTest {
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
         }));
+        add.accept(new Check("the First's causeways: the standing well nearest the origin has a chain of stepping stones, End Stone at a stone's centre near the islet's height", () -> {
+            var cl = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(end.getSeed());
+            var cw = io.github.rowena151.endoverhaul.worldgen.CausewayStones.of(cl);
+            if (cw == null) return;
+            var sites = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed());
+            io.github.rowena151.endoverhaul.lattice.WellCauseways.Link[] links = null;
+            io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site site = null;
+            for (var st : sites.near(0, 0, 12000))
+                if (io.github.rowena151.endoverhaul.first.Wells.stands(end, st) && cw.links(st.ri(), st.rj()).length > 0) {
+                    site = st;
+                    links = cw.links(st.ri(), st.rj());
+                    break;
+                }
+            require(site != null, "no standing well with a causeway within 12000 of the origin");
+            java.util.List<io.github.rowena151.endoverhaul.lattice.WellCauseways.Stone> stones = new java.util.ArrayList<>();
+            for (var k : links) stones.addAll(java.util.List.of(k.stones()));
+            require(!stones.isEmpty(), "the well at " + site.x() + ", " + site.z() + " has links but no stones");
+            stones.sort((a, b) -> Double.compare(b.r(), a.r()));
+            int islet = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellIsletY();
+            String seen = "";
+            for (int k = 0; k < Math.min(4, stones.size()); k++) {
+                var s = stones.get(k);
+                int x = (int) Math.floor(s.x()), z = (int) Math.floor(s.z());
+                end.getChunk(x >> 4, z >> 4);
+                int top = -1;
+                for (int y = islet + 12; y >= islet - 12 && top < 0; y--)
+                    if (end.getBlockState(new BlockPos(x, y, z)).is(net.minecraft.world.level.block.Blocks.END_STONE)) top = y;
+                if (top >= 0) {
+                    EndOverhaul.LOGGER.info("SMOKE causeway: well {},{} has {} links, {} stones; stone at {},{} r {} tops at y {}", site.x(), site.z(),
+                            links.length, stones.size(), x, z, String.format("%.1f", s.r()), top);
+                    return;
+                }
+                seen += " " + x + "," + z + " (r " + String.format("%.1f", s.r()) + ")";
+            }
+            require(false, "no End Stone within " + islet + " +-12 at the biggest causeway stones of the well at " + site.x() + ", " + site.z() + ":" + seen);
+        }));
         add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns, the nearest border well its full basin, tears and rubble", () -> {
             var sites = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed());
             var ages = io.github.rowena151.endoverhaul.config.WellAgeConfig.ages();
