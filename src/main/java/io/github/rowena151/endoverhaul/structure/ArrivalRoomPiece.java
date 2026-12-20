@@ -20,7 +20,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChainBlock;
 import net.minecraft.world.level.block.EndRodBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -29,8 +28,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 /**
  * The arrival room on a satellite island: an open ruined room (no roof, so you arrive inside it) with the lit return
- * frame, a broken frame as a hint that frames are just objects, and a chained placeholder for the island's portal
- * half (portals arrive with M2). Origin is the floor block at the island's center.
+ * frame, a broken frame as a hint that frames are just objects, and the island's Rift Gate half, open out to the
+ * Eyrie and chained only on the Eyrie's side. Origin is the floor block at the island's center.
  */
 public class ArrivalRoomPiece extends BuildPiece {
     private static final int R = 6;
@@ -77,7 +76,11 @@ public class ArrivalRoomPiece extends BuildPiece {
     private void latticeHalf(int x, int y, int z, Satellite s, int side) {
         if (!inClip(x, y, z)) return;
         BlockPos p = at(x, y, z);
-        level().setBlock(p, ModRift.RIFT_GATE.get().defaultBlockState().setValue(RiftGateBlock.CHAINED, true), 2);
+        // Chained only on the dragon's side (w3-portals): the Eyrie half shows chains and will not send; the satellite
+        // half is lit and open out to the Eyrie, only bound in place (unmineable) while its link is chained.
+        level().setBlock(p, ModRift.RIFT_GATE.get().defaultBlockState()
+                .setValue(RiftGateBlock.CHAINED, side == io.github.rowena151.endoverhaul.rift.RiftNetwork.EYRIE_SIDE)
+                .setValue(RiftGateBlock.BOUND, true), 2);
         if (level().getBlockEntity(p) instanceof RiftGateBlockEntity be) be.set(RiftLattice.pairId(seed, s), side, RiftLattice.ref(s));
     }
 
@@ -132,23 +135,27 @@ public class ArrivalRoomPiece extends BuildPiece {
         set(-4, 1, 3, frame);
         set(-3, 1, 4, frame.setValue(ThresholdFrameBlock.SOCKET, true));
         set(-5, 1, 4, Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
-        // The island's own Rift Gate half, pre-paired with a half on the Eyrie and chained until a Trial Key lights it.
+        // The island's own Rift Gate half, pre-paired with a half on the Eyrie: open from here out to the Eyrie without a
+        // key; the way back from the Eyrie is chained until a Trial Key or the dragon's death frees it.
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
         Satellite s = l.nearestSatellite(origin.getX() / (double) e, origin.getZ() / (double) e);
         shrineHalf(RiftLattice.SAT_DX, RiftLattice.SAT_DZ, s, 0);
     }
 
-    /** The shrine at (dx, dz) on the room's floor, the chained half floating over its centre with its chain column. */
+    /**
+     * The shrine at (dx, dz) on the room's floor, the half floating over its centre. No chain column: a satellite's half
+     * is open out to the Eyrie (only the Eyrie's halves hang chains), and nothing over it catches a pearl.
+     */
     private void shrineHalf(int dx, int dz, Satellite s, int side) {
         RiftShrine.build(this::set, dx, 0, dz, seed ^ ((long) s.index() * 31 + side));
-        int gy = RiftShrine.GATE_DY;
-        latticeHalf(dx, gy, dz, s, side);
-        fill(dx, gy + 1, dz, dx, gy + io.github.rowena151.endoverhaul.rift.RiftGates.CHAIN_COLUMN, dz,
-                Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y));
+        latticeHalf(dx, RiftShrine.GATE_DY, dz, s, side);
     }
 
-    /** One chained half per satellite, in a ring facing it: the hub every keyed satellite links into ({@link EyrieLanding}). */
+    /**
+     * One chained half per satellite, in a ring facing it ({@link EyrieLanding}): every satellite's link arrives here
+     * without a key, and each half sends back once a Trial Key or the dragon's death frees its chains.
+     */
     private void halves() {
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();

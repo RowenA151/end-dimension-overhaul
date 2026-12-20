@@ -48,7 +48,9 @@ final class JadeLines {
             switch (this) {
                 case RIFT_GATE -> {
                     if (s.hasProperty(RiftGateBlock.CRACKS)) grey(t, "rift.cracks", s.getValue(RiftGateBlock.CRACKS), 3);
+                    // Chained only on the dragon's side: the Eyrie half shows chains, its satellite half is bound but open.
                     if (s.hasProperty(RiftGateBlock.CHAINED) && s.getValue(RiftGateBlock.CHAINED)) grey(t, "rift.chained");
+                    else if (s.hasProperty(RiftGateBlock.BOUND) && s.getValue(RiftGateBlock.BOUND)) grey(t, "rift.one_way");
                 }
                 case VOID_WELL -> {
                     if (s.hasProperty(VoidWellBlock.FULL)) grey(t, s.getValue(VoidWellBlock.FULL) ? "well.full" : "well.empty");

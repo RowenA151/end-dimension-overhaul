@@ -21,6 +21,8 @@ import java.util.UUID;
  */
 public final class RiftNetwork {
     public static final String END = "minecraft:the_end";
+    /** A lattice pair's side on the satellite (the way out to the dragon) and on its Eyrie (the dragon's side). */
+    public static final int SATELLITE_SIDE = 0, EYRIE_SIDE = 1;
 
     public record Place(String dimension, int x, int y, int z) {
         public boolean adjacentTo(Place o) {
@@ -97,6 +99,16 @@ public final class RiftNetwork {
 
         public boolean chained() {
             return chained;
+        }
+
+        /**
+         * Whether a traveller at {@code side} is held by the chains (w3-portals, 2026-12-20, Rowen: "locked only from the
+         * End on the dragon's side"). A chained lattice link is locked only at its Eyrie half: anyone may cross from the
+         * satellite to the Eyrie without a key, and only the way back from the dragon's side waits for its death or a
+         * Trial Key. Any other chained pair (none is generated) is locked both ways.
+         */
+        public boolean lockedFrom(int side) {
+            return chained && (lattice == null || side == EYRIE_SIDE);
         }
 
         public String lattice() {
@@ -383,13 +395,16 @@ public final class RiftNetwork {
 
     // ---- travel ----
 
-    /** Whether a traveller at the placed half on {@code side} can cross to its partner; NONE if so. */
+    /**
+     * Whether a traveller at the placed half on {@code side} can cross to its partner; NONE if so. A chained lattice
+     * link refuses only at its Eyrie half ({@link Pair#lockedFrom}).
+     */
     public Refusal canTravel(UUID id, int side) {
         Pair p = pairs.get(id);
         if (p == null) return Refusal.NO_SUCH_PAIR;
         Half from = p.halves[side], to = p.halves[1 - side];
         if (from.placed == null) return Refusal.NOT_PLACED;
-        if (p.chained) return Refusal.CHAINED;
+        if (p.lockedFrom(side)) return Refusal.CHAINED;
         if (to.placed == null) return Refusal.PARTNER_MISSING;
         if (!reaches(p, from.placed.dimension()) || !reaches(p, to.placed.dimension())) return Refusal.NOT_TUNED;
         return Refusal.NONE;
@@ -397,7 +412,7 @@ public final class RiftNetwork {
 
     /** One thing a placed half still lacks before it carries a traveller (the Tuning Fork's reading). */
     public enum Need {
-        /** Chained: a Trial Key (or its dragon's death) lights the link. */
+        /** Chained on the dragon's side (an Eyrie half): a Trial Key (or its dragon's death) lights the link. */
         CHAINS,
         /** Its partner is broken: mend it at an XP Altar, then place it. */
         PARTNER_BROKEN,
@@ -423,7 +438,7 @@ public final class RiftNetwork {
         java.util.List<Missing> out = new java.util.ArrayList<>();
         if (p == null || p.halves[side].placed == null) return out;
         Half here = p.halves[side], there = p.halves[1 - side];
-        if (p.chained) out.add(new Missing(Need.CHAINS, null));
+        if (p.lockedFrom(side)) out.add(new Missing(Need.CHAINS, null));
         // A world-generated lattice half nobody has touched yet is not in the registry, but still stands where
         // generation put it (in the End), as SkyGraph.where reads it: it is there, not taken up.
         boolean untouchedLattice = there.placed == null && p.generated() && !there.moved && !there.broken;

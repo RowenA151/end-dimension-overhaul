@@ -612,21 +612,27 @@ public final class SmokeTest {
                 require(Math.abs(d.x() - c.centerX()) <= 63 * 16 && Math.abs(d.z() - c.centerZ()) <= 63 * 16, "marker off the chart at " + d.x() + "," + d.z());
         }));
 
-        add.accept(new Check("every spawn satellite has a chained Rift Gate paired with a chained half on the Eyrie", () -> {
+        add.accept(new Check("every spawn satellite's Rift Gate is open out to a half on the Eyrie that is chained on the dragon's side", () -> {
             List<String> bad = new ArrayList<>();
             long seed = ow.getSeed();
+            var chained = io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED;
+            var bound = io.github.rowena151.endoverhaul.block.RiftGateBlock.BOUND;
             for (Satellite s : spawn.satellites()) {
                 java.util.UUID id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(seed, s);
                 int[] sat = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
                 int[] eyr = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
                 BlockPos a = riftHalf(end, sat[0], sat[1], id), b = riftHalf(end, eyr[0], eyr[1], id);
                 if (a == null) bad.add("satellite " + s.index() + " half at " + sat[0] + "," + sat[1]);
-                else if (!end.getBlockState(a).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED)) bad.add("satellite " + s.index() + " half unchained");
+                else {
+                    if (end.getBlockState(a).getValue(chained) || !end.getBlockState(a).getValue(bound)) bad.add("satellite " + s.index() + " half " + end.getBlockState(a));
+                    if (end.getBlockState(a.above()).is(net.minecraft.world.level.block.Blocks.CHAIN)) bad.add("chains over satellite " + s.index() + "'s half");
+                }
                 if (b == null) bad.add("Eyrie half for satellite " + s.index() + " at " + eyr[0] + "," + eyr[1]);
+                else if (!end.getBlockState(b).getValue(chained)) bad.add("Eyrie half for satellite " + s.index() + " unchained");
             }
             require(bad.isEmpty(), "missing or wrong: " + bad);
         }));
-        add.accept(new Check("a Trial Key on the satellite half lights its Eyrie partner, and a pearl crosses", () -> {
+        add.accept(new Check("a keyless player crosses a satellite's gate to the Eyrie, is held there by the chains with the lit portal home in reach, and a Trial Key frees the way back", () -> {
             Satellite s = l.nearestSatellite(0, 0);
             java.util.UUID id = io.github.rowena151.endoverhaul.rift.RiftLattice.pairId(ow.getSeed(), s);
             int[] sat = io.github.rowena151.endoverhaul.rift.RiftLattice.satelliteHalf(s, e);
@@ -635,17 +641,35 @@ public final class SmokeTest {
             require(a != null && b != null, "halves not found");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(a.getX() + 1.5, a.getY(), a.getZ() + 0.5);
-            require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "crossed while chained");
-            var key = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
-            io.github.rowena151.endoverhaul.rift.RiftGates.unlock(end, a, player, key);
-            var chained = io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED;
-            require(!end.getBlockState(a).getValue(chained) && !end.getBlockState(b).getValue(chained), "not both unchained");
-            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "travel refused after the key");
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "a keyless player could not cross out to the Eyrie");
+            var links = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
+            var pair = links.pair(id).orElseThrow();
             // A fake player's network handler ignores teleports, so check the journey the gate recorded and where it lands.
-            var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow();
-            require(pair.travelled(0), "crossing not recorded");
+            require(pair.travelled(0) && pair.chained(), "the outward crossing was not recorded, or it freed the chains");
             var land = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
             require(land.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(b)) < 3, "would land at " + land + ", Eyrie half at " + b);
+            BlockPos feet = BlockPos.containing(land);
+            require(!end.getBlockState(feet).is(net.minecraft.world.level.block.Blocks.CHAIN) && !end.getBlockState(feet.above()).is(net.minecraft.world.level.block.Blocks.CHAIN),
+                    "would land in the Eyrie half's chains at " + feet);
+            player.setPos(land.x, land.y, land.z);
+            require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, b, player), "crossed back from the Eyrie while chained");
+            // Never stranded: the Eyrie's own portal (lit, two-way, checked above) stands in reach of every Eyrie half.
+            int[] corner = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
+            var home = io.github.rowena151.endoverhaul.travel.PortalFrame.find(end, corner[0], corner[1], 4, null);
+            require(home != null && home.lit(end), "no lit Eyrie portal home at " + corner[0] + "," + corner[1]);
+            double far = Math.hypot(land.x - corner[0], land.z - corner[1]);
+            require(far < 200, "the Eyrie half lands " + Math.round(far) + " blocks from the portal home");
+            var back = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(end, player, home.opening().get(4));
+            require(back != null && back.newLevel() == ow, "the Eyrie portal does not lead home");
+            var key = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
+            io.github.rowena151.endoverhaul.rift.RiftGates.unlock(end, b, player, key);
+            var chained = io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED;
+            var bound = io.github.rowena151.endoverhaul.block.RiftGateBlock.BOUND;
+            require(!end.getBlockState(a).getValue(chained) && !end.getBlockState(b).getValue(chained)
+                    && !end.getBlockState(a).getValue(bound) && !end.getBlockState(b).getValue(bound), "not both freed");
+            require(!end.getBlockState(b.above()).is(net.minecraft.world.level.block.Blocks.CHAIN), "chains left over the freed Eyrie half");
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, b, player), "travel back refused after the key");
+            require(links.pair(id).orElseThrow().permanent(), "travelled both ways but not permanent");
         }));
         add.accept(new Check("every spawn satellite's extra Rift Gates stand lit on their waystones and at their shrines or crypts, and a pearl hops out to one", () -> {
             List<String> bad = new ArrayList<>();

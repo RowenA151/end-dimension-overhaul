@@ -39,7 +39,20 @@ The Keeper hunt (audit 2026-12-19, config `keeperHunt`). A fallen Keeper leaves 
 
 End portal frames are positional and two-way, like Nether portals. The Overworld frame lands you at 8 × its position, and the return frame in the arrival room brings you back. Frames cannot be crafted or moved, so every entry point was placed by the lattice. If the target chunk is void, vanilla's obsidian-platform logic is reused.
 
-The arrival room on a satellite island holds the return frame, the island's own portal half (chained until keyed), a broken frame as a visual hint that portals can be moved, and no hostile mobs. The satellite's portal half is pre-paired with a chained half on the Eyrie; using the Trial Key on it lights that one link, so a player who clears a satellite can reach the Eyrie without the dragon dying, and every satellite keyed is one more spoke of the hub. The dragon's death lights every remaining link at once.
+The arrival room on a satellite island holds the return frame, the island's own portal half, a broken frame as a visual hint that portals can be moved, and no hostile mobs. The satellite's portal half is pre-paired with a half on the Eyrie. **Chained only on the dragon's side** (w3-portals, 2026-12-20, Rowen: "they should only be locked from the End on the dragon's side ... since the player doesn't have a key"): the satellite's half is lit and open, so a fresh player with no Trial Key throws a pearl into it and crosses straight to the Eyrie; the Eyrie half hangs the chains and will not send anyone back until the link is freed. A Trial Key used on either half frees that one link early (both ways, and a resummon leaves it lit), so every satellite keyed is one more two-way spoke of the hub; the dragon's death frees every remaining link at once. Nobody is stranded on the Eyrie: its own 3x3 portal is always lit and two-way to the main stronghold's portal room (`EyriePortal`), a short walk from the ring of halves, and a void death respawns in the Overworld as ever. While its link is chained neither half can be mined (both are bound) and no mob walks through it, so the free trip out is not a portable Eyrie teleporter or a funnel for strays. Game tests `aKeylessPlayerCrossesOutToTheEyrieButNotBackUntilTheDragonDies`, `aTrialKeyFreesTheWayBackFromTheEyrie`; smoke "a keyless player crosses a satellite's gate to the Eyrie ...".
+
+Routes a fresh player takes (the same table is in the w3-portals PR):
+
+| From | To | How | Key needed |
+|---|---|---|---|
+| Overworld Threshold Stronghold | its satellite's arrival room | the 2x2 Threshold frame | no |
+| Satellite arrival room | Overworld (the same stronghold) | the room's lit return frame | no |
+| Satellite arrival room | the Eyrie | the satellite's Rift Gate half, an ender pearl | no |
+| Eyrie | that satellite | the Eyrie half of its link | yes, until the dragon dies (a Trial Key frees it early) |
+| Eyrie | Overworld main stronghold | the Eyrie's lit 3x3 portal | no |
+| Overworld main stronghold | Eyrie | the stronghold's portal room | no |
+| Satellite | Keeper's hall / shrine / crypt and back | the waystone's extra gates (never chained) | no |
+| Keeper's hall | the satellite's Keeper waystone | the far half of the Keeper gate | no |
 
 The arrival court (2026-12-19; docs/07): `arrivalCourt.distance` (30) End blocks out from a satellite's arrival room, on the first side whose ground is near the room's floor, stand the stones of the cut Lattice Gates: a ledge court in one of three forms, the old frame fallen flat into the paving, the First's standing stones, a Wayfinder stone whose rod already points at the nearest First well (within `arrivalCourt.wellSearch`, 12,288; with none, at the Eyrie, never up), and a builders' urn of Architectural Fragments (a Void Well takes them back: docs/07). It reads as the place the First once arrived. Nothing in it is a portal.
 

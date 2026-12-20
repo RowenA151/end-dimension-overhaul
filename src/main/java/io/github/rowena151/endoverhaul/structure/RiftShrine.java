@@ -20,14 +20,15 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  * centre like a crystal, shelf crystals budding on the floor beneath it as if drawn to it. On a 5x5 of void slate
  * (tiles under the gate, a polished ring, a brick rim with purpur corners), one of three forms by the salt:
  * <ul>
- * <li>a canopy: four purpur columns carrying a stepped void slate roof, open at its middle, its void slate keystone
- * holding the gate's chain column;</li>
+ * <li>a canopy: four purpur columns carrying a stepped void slate roof, open at its middle under a void slate
+ * keystone;</li>
  * <li>an arcade: two arches across one axis on brick piers, end rods on their keystones, chorus on the open sides;</li>
  * <li>a ring: low corner piers with end rods (the first shrine's form), a curb of stairs and crystals round the floor,
  * purpur steps on two sides and a little chorus on the others.</li>
  * </ul>
  * Built through a piece's setter, so it is safe in structure post-processing (no level access); the caller places the
- * gate (with its block entity) at {@link #GATE_DY} and its chains over it. Everything stays inside the 5x5 and below
+ * gate (with its block entity) at {@link #GATE_DY} (a satellite's half hangs no chains: it is open out to the Eyrie,
+ * w3-portals). Everything stays inside the 5x5 and below
  * {@link #CLEAR} + 1, the room the Eyrie Spire leaves round its halves.
  */
 public final class RiftShrine {
@@ -37,7 +38,7 @@ public final class RiftShrine {
     public static final int R = 2;
     /** Height of the floating gate over the shrine floor (one block of air under it). */
     public static final int GATE_DY = 2;
-    /** Air cleared over the floor, enough for the canopy and the gate's chain column. */
+    /** Air cleared over the floor, enough for the canopy and the column over the gate. */
     public static final int CLEAR = 6;
     public static final int CANOPY = 0, ARCADE = 1, RING = 2, FORMS = 3;
 
@@ -109,7 +110,7 @@ public final class RiftShrine {
                         set.set(cx + i, y + 3, cz + s, stairs(ModGround.VOID_SLATE_BRICK_STAIRS.get(), s > 0 ? Direction.NORTH : Direction.SOUTH, Half.TOP));
                         set.set(cx + s, y + 3, cz + i, stairs(ModGround.VOID_SLATE_BRICK_STAIRS.get(), s > 0 ? Direction.WEST : Direction.EAST, Half.TOP));
                     }
-                // The keystone the chains hang from: void slate, never crying obsidian, so nothing reads as "crying obsidian opens it".
+                // The keystone over the gate: void slate, never crying obsidian, so nothing reads as "crying obsidian opens it".
                 set.set(cx, y + 6, cz, bricks);
                 for (int sx = -1; sx <= 1; sx += 2)
                     for (int sz = -1; sz <= 1; sz += 2) set.set(cx + sx * R, y + 5, cz + sz * R, rod);
