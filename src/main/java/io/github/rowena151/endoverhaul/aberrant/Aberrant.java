@@ -187,6 +187,7 @@ public class Aberrant extends EnderMan {
                 BlockPos feet = col.above(dy);
                 if (!level().getBlockState(feet.below()).isFaceSturdy(level(), feet.below(), net.minecraft.core.Direction.UP)) continue;
                 Vec3 at = new Vec3(xz[0], feet.getY(), xz[1]);
+                if (!level().getWorldBorder().isWithinBounds(BlockPos.containing(at))) continue;
                 if (!level().getFluidState(feet).isEmpty()) continue;
                 if (level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at))) return at;
             }
@@ -235,7 +236,8 @@ public class Aberrant extends EnderMan {
         gameEvent(GameEvent.TELEPORT);
         sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_BLINK.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
         sl.sendParticles(ParticleTypes.REVERSE_PORTAL, spot.x, spot.y + 1.0, spot.z, 40, 0.3, 0.8, 0.3, 0.06);
-        boolean hit = t != null && huntable(t) && !AberrantRules.dodged(t.getX() - spot.x, t.getY() - spot.y, t.getZ() - spot.z, AberrantConfig.blinkReach());
+        // A wall between them (the player ducked behind cover) is a dodge too: no strike through blocks.
+        boolean hit = t != null && huntable(t) && hasLineOfSight(t) && !AberrantRules.dodged(t.getX() - spot.x, t.getY() - spot.y, t.getZ() - spot.z, AberrantConfig.blinkReach());
         lastBlinkHit = hit;
         if (t != null) lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, t.getEyePosition());
         swing(InteractionHand.MAIN_HAND);
