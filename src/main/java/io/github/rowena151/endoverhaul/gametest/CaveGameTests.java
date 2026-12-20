@@ -157,6 +157,9 @@ public final class CaveGameTests {
             h.assertTrue(pathed[0] != null, "the crawler never landed to plan a path");
             h.assertTrue(pathed[0].isEmpty(), pathed[0]);
             h.assertTrue(end[0] != null, "its path to the pig has no end node");
+            // the path must end nearer the pig than where the crawler started, or "reaching its end" proves no closing in
+            BlockPos from = BlockPos.containing((Vec3) state[2]), to = h.absolutePos(lit);
+            h.assertTrue(end[0].distSqr(to) < from.distSqr(to), "its path to the pig ends at " + end[0] + ", no nearer the pig than its start " + from);
             // The navigator counts a node reached within getMaxDistanceToWaypoint on each axis (about 0.46 for a
             // hatchling), so the walk can stop up to that far short of the node's centre on both axes; the old "moved a
             // whole block" bar failed on a crawler that had walked its whole path (moved 0.98).
