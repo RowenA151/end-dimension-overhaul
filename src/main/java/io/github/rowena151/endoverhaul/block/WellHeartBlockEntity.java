@@ -525,9 +525,29 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     // ---- the First's table (ticket A, 2026-12-19): small gifts, horns, notes, a jukebox, an Aberrant laid to rest, scales ----
 
-    private long smallGiftAt = -1, hornAt = -1, noteAt = -1, jukeboxAt = -1, aberrantAt = -1, scaleDayStart = -1, lastMend = -1;
+    private long smallGiftAt = -1, hornAt = -1, noteAt = -1, jukeboxAt = -1, aberrantAt = -1, scaleDayStart = -1, lastMend = -1, fragmentAt = -1,
+            fragmentDayStart = -1;
     private double hornValue, noteSway, jukeboxValue;
-    private int scalesTaken;
+    private int scalesTaken, fragmentsTaken;
+
+    /** An Architectural Fragment was given back: the First are a little warmer for a while. */
+    public void fragmentGiven(long now) {
+        fragmentAt = now;
+        setChanged();
+    }
+
+    /** Whether the well takes one more Architectural Fragment today; counts it if so. */
+    public boolean takeFragment(long now) {
+        int cap = io.github.rowena151.endoverhaul.config.FirstConfig.fragmentsPerDay();
+        if (fragmentDayStart < 0 || now < fragmentDayStart || now - fragmentDayStart >= 24000L) {
+            fragmentDayStart = now;
+            fragmentsTaken = 0;
+        }
+        if (fragmentsTaken >= cap) return false;
+        fragmentsTaken++;
+        setChanged();
+        return true;
+    }
 
     /** A small End gift was taken: the First are warmer for a while. */
     public void smallGift(long now) {
@@ -573,6 +593,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     public double tableGenerosity(long now) {
         double g = 0;
         if (within(smallGiftAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftGenerosity();
+        if (within(fragmentAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.fragmentTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.fragmentGenerosity();
         if (within(hornAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.hornTicks())) g += hornValue;
         if (within(noteAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks())) g += noteSway;
         if (within(jukeboxAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.jukeboxLingerTicks())) g += jukeboxValue;
@@ -778,6 +799,9 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("AberrantAt", aberrantAt);
         tag.putLong("ScaleDayStart", scaleDayStart);
         tag.putInt("ScalesTaken", scalesTaken);
+        tag.putLong("FragmentAt", fragmentAt);
+        tag.putLong("FragmentDayStart", fragmentDayStart);
+        tag.putInt("FragmentsTaken", fragmentsTaken);
         tag.putLong("LastMend", lastMend);
     }
 
@@ -815,6 +839,9 @@ public class WellHeartBlockEntity extends BlockEntity {
         aberrantAt = tag.contains("AberrantAt") ? tag.getLong("AberrantAt") : -1;
         scaleDayStart = tag.contains("ScaleDayStart") ? tag.getLong("ScaleDayStart") : -1;
         scalesTaken = tag.getInt("ScalesTaken");
+        fragmentAt = tag.contains("FragmentAt") ? tag.getLong("FragmentAt") : -1;
+        fragmentDayStart = tag.contains("FragmentDayStart") ? tag.getLong("FragmentDayStart") : -1;
+        fragmentsTaken = tag.getInt("FragmentsTaken");
         lastMend = tag.contains("LastMend") ? tag.getLong("LastMend") : -1;
     }
 

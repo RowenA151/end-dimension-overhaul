@@ -92,6 +92,14 @@ public final class Offerings {
         return rarerRoll < chance ? r.sometimes() : r.usual();
     }
 
+    /**
+     * An Architectural Fragment given back (gates-say-what-they-are, 2026-12-19): the First's own stone, taken without a
+     * price; now and then answered with a First Trinket. Its warmth is the well's (config {@code firstTable.fragment*}).
+     */
+    public static Response fragment(double roll, double trinketChance) {
+        return roll < trinketChance ? Response.TRINKET : Response.NOTHING;
+    }
+
     /** A small End gift (a tag, not this table): taken, and now and then answered with a mote. */
     public static Response small(double roll, double moteChance) {
         return roll < moteChance ? Response.MOTE : Response.NOTHING;

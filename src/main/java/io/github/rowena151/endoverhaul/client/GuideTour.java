@@ -1,0 +1,62 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.item.TabSort;
+import io.github.rowena151.endoverhaul.registry.ModCreativeTab;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.item.CreativeModeTab;
+
+/**
+ * Dev-only look at the guide book and the creative tabs ({@code scripts/tour.sh guide}): the contents spread, a search,
+ * a chapter's list, a chapter's text, an item page, and each of the mod's seven creative tabs.
+ */
+final class GuideTour {
+    private GuideTour() {}
+
+    static void stops(VisualPassTour.Sink sink) {
+        sink.add("guide-arrive", List.of("gamemode creative @s", "effect give @s minecraft:night_vision infinite 0 true"), 60, () -> hud());
+        sink.add("guide-home", List.of(), 20, () -> open(-1, null, 0, ""));
+        sink.add("guide-search", List.of(), 20, () -> open(-1, null, 0, "crystal"));
+        sink.add("guide-start", List.of(), 20, () -> open(0, null, 0, ""));
+        sink.add("guide-welcome", List.of(), 20, () -> open(0, "chapter/welcome", 0, ""));
+        sink.add("guide-welcome-2", List.of(), 20, () -> open(0, "chapter/welcome", 1, ""));
+        sink.add("guide-rift-gate", List.of(), 20, () -> open(1, "rift_gate", 0, ""));
+        sink.add("guide-creatures", List.of(), 20, () -> open(5, null, 0, ""));
+        sink.add("guide-building-2", List.of(), 20, () -> open(8, null, 1, ""));
+        sink.add("guide-enchant", List.of(), 20, () -> open(4, "enchantment.voidstep", 0, ""));
+        for (TabSort.Tab t : TabSort.Tab.values())
+            sink.add("guide-tab-" + t.id, List.of(), 25, () -> creative(ModCreativeTab.TABS_BY_KIND.get(t).get()));
+        sink.add("guide-done", List.of("gamemode spectator @s", "effect clear @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));
+    }
+
+    private static void hud() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.options.hideGui = false;
+            mc.gui.getChat().clearMessages(false);
+            mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+        });
+    }
+
+    private static void open(int category, String entry, int spread, String query) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> GuideScreen.openAt(category, entry, spread, query));
+    }
+
+    private static void creative(CreativeModeTab tab) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            if (mc.player == null) return;
+            try {
+                // The screen opens on its static selected tab (and the page that holds it).
+                var f = CreativeModeInventoryScreen.class.getDeclaredField("selectedTab");
+                f.setAccessible(true);
+                f.set(null, tab);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false));
+        });
+    }
+}

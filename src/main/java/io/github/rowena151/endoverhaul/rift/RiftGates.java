@@ -256,7 +256,37 @@ public final class RiftGates {
             halfPos(level.getServer(), RiftRegistry.network(level.getServer()).pair(ref.get().pair()).get(), 1 - ref.get().side(), out);
             r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
         }
-        say(player, r == Refusal.NONE ? "linked" : "refused." + r.name().toLowerCase());
+        say(player, r == Refusal.NONE ? linkedKey(level.getServer(), ref.get()) : "refused." + r.name().toLowerCase());
+    }
+
+    /**
+     * What an open half says it is: a Keeper's waystone says where it leads (a Threshold Keeper's hall), and that hall's
+     * half says it leads back; every other open half says only that it is open.
+     */
+    static String linkedKey(MinecraftServer server, Ref ref) {
+        String kind = leads(server, ref);
+        return kind == null ? "linked" : "linked." + kind;
+    }
+
+    /**
+     * Where an extra gate's half leads, for its Jade line and right-click: "keeper" (a Keeper's waystone), "keeper_back"
+     * (its far half, at the Keeper's hall), "shrine" or "crypt" (a waystone's), "back" (a shrine's or crypt's half); null
+     * for any half that is not one of a satellite's extra gates, or whose pair a player has moved (it no longer leads
+     * where world gen set it).
+     */
+    public static String leads(MinecraftServer server, Ref ref) {
+        RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.pair()).orElse(null);
+        if (p == null || p.half(0).moved() || p.half(1).moved()) return null;
+        return leads(server, p.extra(), ref.side());
+    }
+
+    /** As {@link #leads(MinecraftServer, Ref)}, from an extra gate's ref and a side (a half's block entity has both). */
+    public static String leads(MinecraftServer server, @org.jetbrains.annotations.Nullable String extra, int side) {
+        if (extra == null) return null;
+        RiftExtras.Extra x = RiftExtraGates.fromRef(EndLattice.get(server), extra);
+        if (x == null) return null;
+        if (x.kind() == RiftExtras.Kind.TARGET) return side == 0 ? "keeper" : "keeper_back";
+        return side == 0 ? x.kind().name().toLowerCase(java.util.Locale.ROOT) : "back";
     }
 
     public static void unlock(ServerLevel level, BlockPos pos, ServerPlayer player, ItemStack key) {

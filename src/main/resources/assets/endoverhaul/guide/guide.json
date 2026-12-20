@@ -1,0 +1,767 @@
+{
+  "_comment": "The Wayfarer's Guide to the End (client.GuideScreen). Categories in order; each entry is a chapter (text under guide.endoverhaul.chapter.<id>) or a page (text under info.endoverhaul.<page>, the same text recipe viewers show). icon/title default to the item endoverhaul:<page> and its name. GuideGameTests checks every info page is here.",
+  "categories": [
+    {
+      "id": "start",
+      "icon": "endoverhaul:end_guide",
+      "entries": [
+        {
+          "chapter": "welcome"
+        },
+        {
+          "chapter": "getting_there"
+        },
+        {
+          "page": "end_guide"
+        },
+        {
+          "page": "cluster_chart",
+          "icon": "minecraft:filled_map",
+          "title": "item.endoverhaul.cluster_chart"
+        },
+        {
+          "page": "trial_key"
+        },
+        {
+          "page": "drifting_ender_eye"
+        },
+        {
+          "page": "draconic_compass"
+        },
+        {
+          "page": "amethyst_spyglass"
+        },
+        {
+          "page": "architectural_fragment"
+        },
+        {
+          "page": "music_disc_lattice"
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "icon": "endoverhaul:rift_gate",
+      "entries": [
+        {
+          "chapter": "rift_gates"
+        },
+        {
+          "chapter": "far_travel"
+        },
+        {
+          "page": "rift_gate"
+        },
+        {
+          "page": "rift_tether"
+        },
+        {
+          "page": "broken_rift_gate"
+        },
+        {
+          "page": "severed_tether"
+        },
+        {
+          "page": "tuning_fork"
+        },
+        {
+          "page": "xp_altar"
+        },
+        {
+          "page": "void_tears_bottle"
+        },
+        {
+          "page": "void_tears_bucket"
+        },
+        {
+          "page": "lift_pad"
+        },
+        {
+          "page": "suspended_end_stone"
+        },
+        {
+          "page": "drift_crystal"
+        },
+        {
+          "page": "shelf_crystal"
+        }
+      ]
+    },
+    {
+      "id": "dragons",
+      "icon": "endoverhaul:dragon_heart",
+      "entries": [
+        {
+          "chapter": "domains"
+        },
+        {
+          "chapter": "the_dragon"
+        },
+        {
+          "page": "chain_post"
+        },
+        {
+          "page": "dragon_scale"
+        },
+        {
+          "page": "wing_membrane"
+        },
+        {
+          "page": "dragonwing_elytra"
+        },
+        {
+          "page": "dragon_heart"
+        },
+        {
+          "page": "scale_pile"
+        },
+        {
+          "page": "wyrm_egg"
+        },
+        {
+          "page": "anchored_upgrade_smithing_template"
+        }
+      ]
+    },
+    {
+      "id": "first",
+      "icon": "endoverhaul:the_first_spawn_egg",
+      "entries": [
+        {
+          "chapter": "the_first"
+        },
+        {
+          "page": "void_well"
+        },
+        {
+          "page": "well_heart"
+        },
+        {
+          "page": "first_liquid"
+        },
+        {
+          "page": "sealed_first_liquid"
+        },
+        {
+          "page": "first_trinket"
+        },
+        {
+          "page": "end_respawn_anchor"
+        },
+        {
+          "page": "hollow",
+          "icon": "endoverhaul:bottled_void_mote",
+          "title": "guide.endoverhaul.title.hollow"
+        },
+        {
+          "page": "bottled_void_mote"
+        },
+        {
+          "page": "fragment_rubble"
+        }
+      ]
+    },
+    {
+      "id": "cities",
+      "icon": "endoverhaul:void_altar",
+      "entries": [
+        {
+          "chapter": "cities_and_vaults"
+        },
+        {
+          "chapter": "enchanting"
+        },
+        {
+          "page": "void_altar"
+        },
+        {
+          "page": "void_enchantment"
+        },
+        {
+          "page": "enchantment.voidstep",
+          "enchantment": "endoverhaul:voidstep"
+        },
+        {
+          "page": "enchantment.first_sight",
+          "enchantment": "endoverhaul:first_sight"
+        },
+        {
+          "page": "enchantment.voidbane",
+          "enchantment": "endoverhaul:voidbane"
+        },
+        {
+          "page": "enchantment.homing",
+          "enchantment": "endoverhaul:homing"
+        },
+        {
+          "page": "enchantment.pinning",
+          "enchantment": "endoverhaul:pinning"
+        },
+        {
+          "page": "golden_chorus_fruit"
+        },
+        {
+          "page": "guarded_vault"
+        },
+        {
+          "page": "cracked_vault"
+        },
+        {
+          "page": "top_vault"
+        },
+        {
+          "page": "eyrie_vault"
+        },
+        {
+          "page": "ruin_vault"
+        },
+        {
+          "page": "ender_relay"
+        },
+        {
+          "page": "crafted_ender_relay"
+        },
+        {
+          "page": "ender_bundle"
+        },
+        {
+          "page": "cracked_shulker_shell"
+        },
+        {
+          "page": "hoard_crystal"
+        }
+      ]
+    },
+    {
+      "id": "creatures",
+      "icon": "endoverhaul:breath_grazer_spawn_egg",
+      "entries": [
+        {
+          "chapter": "creatures"
+        },
+        {
+          "page": "chorus_fruit_on_a_stick"
+        },
+        {
+          "page": "coral_dust"
+        },
+        {
+          "page": "brewer_residue"
+        },
+        {
+          "page": "end_brewer_spawn_egg"
+        },
+        {
+          "page": "ingestor_spawn_egg"
+        },
+        {
+          "page": "tear_frog_spawn_egg"
+        },
+        {
+          "page": "tear_cube_spawn_egg"
+        },
+        {
+          "page": "chorus_nest"
+        },
+        {
+          "page": "chorus_hive"
+        },
+        {
+          "page": "chorus_crawler_spawn_egg"
+        },
+        {
+          "page": "seam_crawler_spawn_egg"
+        },
+        {
+          "page": "crawler_sac"
+        },
+        {
+          "page": "aberrant_enderman_spawn_egg"
+        },
+        {
+          "page": "breath_grazer_spawn_egg"
+        },
+        {
+          "page": "brewer_cage"
+        },
+        {
+          "page": "peeled_spawn_egg"
+        },
+        {
+          "page": "shellless_shulker_spawn_egg"
+        },
+        {
+          "page": "the_first_spawn_egg"
+        },
+        {
+          "page": "void_drifter_bucket"
+        },
+        {
+          "page": "void_drifter_spawn_egg"
+        },
+        {
+          "page": "wyrm_spawn_egg"
+        },
+        {
+          "page": "lith_spawn_egg"
+        },
+        {
+          "page": "wyrm_scale"
+        },
+        {
+          "page": "vaulter_spawn_egg"
+        },
+        {
+          "page": "husk_segment"
+        },
+        {
+          "page": "chorus_saddle"
+        },
+        {
+          "page": "tether_lead"
+        },
+        {
+          "page": "puffwisp_spawn_egg"
+        },
+        {
+          "page": "wyrm_shadow_spawn_egg"
+        },
+        {
+          "page": "scutter_spawn_egg"
+        },
+        {
+          "page": "chorus_moth_spawn_egg"
+        },
+        {
+          "page": "moth_dust"
+        },
+        {
+          "page": "shardmole_spawn_egg"
+        },
+        {
+          "page": "chainbound_crawler_spawn_egg"
+        },
+        {
+          "page": "shellward_spawn_egg"
+        },
+        {
+          "page": "elder_wyrm_spawn_egg"
+        },
+        {
+          "page": "breathbloom_on_a_stick"
+        },
+        {
+          "page": "onlooker_spawn_egg"
+        },
+        {
+          "page": "custodian_spawn_egg"
+        },
+        {
+          "page": "young_dragon_spawn_egg"
+        }
+      ]
+    },
+    {
+      "id": "nature",
+      "icon": "endoverhaul:breathbloom",
+      "entries": [
+        {
+          "chapter": "biomes"
+        },
+        {
+          "page": "small_shelf_crystal_bud"
+        },
+        {
+          "page": "medium_shelf_crystal_bud"
+        },
+        {
+          "page": "large_shelf_crystal_bud"
+        },
+        {
+          "page": "shelf_crystal_cluster"
+        },
+        {
+          "page": "duskcap"
+        },
+        {
+          "page": "domain_coral"
+        },
+        {
+          "page": "chorus_pith"
+        },
+        {
+          "page": "chorus_litter"
+        },
+        {
+          "page": "bleached_domain_coral"
+        },
+        {
+          "page": "domain_coral_block"
+        },
+        {
+          "page": "stabilised_chorus_flower"
+        },
+        {
+          "page": "stabilised_chorus_plant"
+        },
+        {
+          "page": "void_tendril"
+        },
+        {
+          "page": "domain_coral_fan"
+        },
+        {
+          "page": "bleached_domain_coral_fan"
+        },
+        {
+          "page": "breathbloom"
+        },
+        {
+          "page": "breath_moss"
+        },
+        {
+          "page": "grove_sprout"
+        },
+        {
+          "page": "chorus_loam"
+        },
+        {
+          "page": "pebbled_loam"
+        },
+        {
+          "page": "crusted_end_stone"
+        },
+        {
+          "page": "breath_moss_carpet"
+        },
+        {
+          "page": "unstable_chorus_plant"
+        },
+        {
+          "page": "unstable_chorus_flower"
+        },
+        {
+          "page": "stable_grove_sprout"
+        },
+        {
+          "page": "unstable_grove_sprout"
+        },
+        {
+          "page": "stable_chorus_litter"
+        },
+        {
+          "page": "unstable_chorus_litter"
+        },
+        {
+          "page": "pith_joint"
+        },
+        {
+          "page": "ashen_moss"
+        },
+        {
+          "page": "fen_ash"
+        },
+        {
+          "page": "fen_silt"
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "icon": "endoverhaul:cooked_grazer_flank",
+      "entries": [
+        {
+          "chapter": "food_and_brewing"
+        },
+        {
+          "page": "tendril_pods"
+        },
+        {
+          "page": "drifter_fillet"
+        },
+        {
+          "page": "cooked_drifter_fillet"
+        },
+        {
+          "page": "driftberries"
+        },
+        {
+          "page": "grazer_flank"
+        },
+        {
+          "page": "cooked_grazer_flank"
+        },
+        {
+          "page": "seared_grazer_flank"
+        },
+        {
+          "page": "breath_glazed_grazer"
+        },
+        {
+          "page": "breath_glazed_grazer_block"
+        },
+        {
+          "page": "grazer_stew"
+        },
+        {
+          "page": "duskcap_stew"
+        },
+        {
+          "page": "driftberry_jelly"
+        },
+        {
+          "page": "breath_gel"
+        },
+        {
+          "page": "breath_gel_block"
+        },
+        {
+          "page": "stabilised_chorus_fruit"
+        },
+        {
+          "page": "unstable_chorus_fruit"
+        },
+        {
+          "page": "potion_clump"
+        },
+        {
+          "page": "end_furnace"
+        }
+      ]
+    },
+    {
+      "id": "building",
+      "icon": "endoverhaul:void_slate_bricks",
+      "entries": [
+        {
+          "chapter": "building"
+        },
+        {
+          "page": "tendril_mat"
+        },
+        {
+          "page": "violet_void_froglight"
+        },
+        {
+          "page": "teal_void_froglight"
+        },
+        {
+          "page": "pale_void_froglight"
+        },
+        {
+          "page": "chorus_bale"
+        },
+        {
+          "page": "chorus_button"
+        },
+        {
+          "page": "chorus_door"
+        },
+        {
+          "page": "chorus_fence"
+        },
+        {
+          "page": "chorus_fence_gate"
+        },
+        {
+          "page": "chorus_planks"
+        },
+        {
+          "page": "chorus_pressure_plate"
+        },
+        {
+          "page": "chorus_slab"
+        },
+        {
+          "page": "chorus_stairs"
+        },
+        {
+          "page": "chorus_trapdoor"
+        },
+        {
+          "page": "chorus_wood"
+        },
+        {
+          "page": "crumbled_purpur"
+        },
+        {
+          "page": "crumbled_purpur_stairs"
+        },
+        {
+          "page": "crumbled_purpur_slab"
+        },
+        {
+          "page": "crumbled_purpur_pillar"
+        },
+        {
+          "page": "stripped_chorus_pith"
+        },
+        {
+          "page": "worn_end_stone"
+        },
+        {
+          "page": "void_slate"
+        },
+        {
+          "page": "cobbled_void_slate"
+        },
+        {
+          "page": "polished_void_slate"
+        },
+        {
+          "page": "void_slate_bricks"
+        },
+        {
+          "page": "void_slate_tiles"
+        },
+        {
+          "page": "cobbled_void_slate_stairs"
+        },
+        {
+          "page": "cobbled_void_slate_slab"
+        },
+        {
+          "page": "cobbled_void_slate_wall"
+        },
+        {
+          "page": "polished_void_slate_stairs"
+        },
+        {
+          "page": "polished_void_slate_slab"
+        },
+        {
+          "page": "polished_void_slate_wall"
+        },
+        {
+          "page": "void_slate_brick_stairs"
+        },
+        {
+          "page": "void_slate_brick_slab"
+        },
+        {
+          "page": "void_slate_brick_wall"
+        },
+        {
+          "page": "void_slate_tile_stairs"
+        },
+        {
+          "page": "void_slate_tile_slab"
+        },
+        {
+          "page": "void_slate_tile_wall"
+        },
+        {
+          "page": "scorched_end_stone"
+        },
+        {
+          "page": "scorched_end_stone_bricks"
+        },
+        {
+          "page": "scorched_end_stone_brick_stairs"
+        },
+        {
+          "page": "scorched_end_stone_brick_slab"
+        },
+        {
+          "page": "scorched_end_stone_brick_wall"
+        },
+        {
+          "page": "chorus_litter_block"
+        },
+        {
+          "page": "chorus_litter_bricks"
+        },
+        {
+          "page": "chorus_litter_brick_stairs"
+        },
+        {
+          "page": "chorus_litter_brick_slab"
+        },
+        {
+          "page": "chorus_litter_brick_wall"
+        },
+        {
+          "page": "stable_chorus_litter_block"
+        },
+        {
+          "page": "stable_chorus_litter_bricks"
+        },
+        {
+          "page": "stable_chorus_litter_brick_stairs"
+        },
+        {
+          "page": "stable_chorus_litter_brick_slab"
+        },
+        {
+          "page": "stable_chorus_litter_brick_wall"
+        },
+        {
+          "page": "unstable_chorus_litter_block"
+        },
+        {
+          "page": "unstable_chorus_litter_bricks"
+        },
+        {
+          "page": "unstable_chorus_litter_brick_stairs"
+        },
+        {
+          "page": "unstable_chorus_litter_brick_slab"
+        },
+        {
+          "page": "unstable_chorus_litter_brick_wall"
+        },
+        {
+          "page": "end_stone_stairs"
+        },
+        {
+          "page": "end_stone_slab"
+        },
+        {
+          "page": "end_cobblestone"
+        },
+        {
+          "page": "end_cobblestone_stairs"
+        },
+        {
+          "page": "end_cobblestone_slab"
+        },
+        {
+          "page": "end_cobblestone_wall"
+        },
+        {
+          "page": "mossy_end_cobblestone"
+        },
+        {
+          "page": "mossy_end_cobblestone_stairs"
+        },
+        {
+          "page": "mossy_end_cobblestone_slab"
+        },
+        {
+          "page": "mossy_end_cobblestone_wall"
+        },
+        {
+          "page": "cracked_end_stone_bricks"
+        },
+        {
+          "page": "chiseled_end_stone_bricks"
+        },
+        {
+          "page": "mossy_end_stone_bricks"
+        },
+        {
+          "page": "mossy_end_stone_brick_stairs"
+        },
+        {
+          "page": "mossy_end_stone_brick_slab"
+        },
+        {
+          "page": "mossy_end_stone_brick_wall"
+        },
+        {
+          "page": "pinstone"
+        }
+      ]
+    }
+  ]
+}

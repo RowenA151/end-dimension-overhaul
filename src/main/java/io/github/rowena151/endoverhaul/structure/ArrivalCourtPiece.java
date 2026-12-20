@@ -25,9 +25,10 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * The arrival court (docs/03): beside a satellite's arrival room, the First's old landing, built from the stones of the
  * cut Lattice Gates. A ledge of its own with a ragged rim hanging below it, a court of rings (void slate, end stone
  * bricks, purpur) with an avenue running back toward the room, and one of {@link ArrivalCourtForms}'s forms over it: an
- * arch, a henge or a fallen arch. The old gate's crying obsidian frame lies flat in the paving where it fell, so nothing
- * stands that looks like a doorway; at the avenue's far end a Wayfinder stone (obsidian, crying obsidian, an End Rod
- * turned toward the nearest First well) with a builders' urn at its foot. Nothing here takes anyone anywhere.
+ * arch, a henge or a fallen arch. The old gate's obsidian frame lies flat in the paving where it fell, so nothing
+ * stands that looks like a doorway (and no crying obsidian marks it: crying obsidian opens nothing); at the avenue's far
+ * end a Wayfinder stone (obsidian, crying obsidian, an End Rod turned toward the nearest First well, or with none in
+ * {@code arrivalCourt.wellSearch} toward its Eyrie) with a builders' urn at its foot. Nothing here takes anyone anywhere.
  * <p>
  * Origin: the avenue's middle at the court's centre, on the standing level (the floor is y -1). The court's frame is
  * turned by {@code turn} quarter turns, so the avenue's -c end always faces the room.
@@ -158,9 +159,9 @@ public class ArrivalCourtPiece extends BuildPiece {
     }
 
     /**
-     * The old gate's frame, fallen flat: a ring of obsidian with its crying obsidian corners set into the avenue's
+     * The old gate's frame, fallen flat: a ring of obsidian with void slate brick corners set into the avenue's
      * paving (a -1 to 2, c -2 to 2), void slate tiles inside it, a few blocks cracked out of line. It lies, it does not
-     * stand: no one mistakes it for a doorway.
+     * stand: no one mistakes it for a doorway. No crying obsidian: it read as a gate that crying obsidian opens.
      */
     private void fallenFrame() {
         for (int a = -1; a <= 2; a++)
@@ -172,7 +173,7 @@ public class ArrivalCourtPiece extends BuildPiece {
                     continue;
                 }
                 double n = rand(a * 13 + c * 7 + 9100);
-                BlockState s = corner || n < 0.25 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : n < 0.35 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState()
+                BlockState s = corner ? ModGround.VOID_SLATE_BRICKS.get().defaultBlockState() : n < 0.15 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState()
                         : Blocks.OBSIDIAN.defaultBlockState();
                 put(a, -1, c, s);
             }
@@ -224,14 +225,32 @@ public class ArrivalCourtPiece extends BuildPiece {
         }
     }
 
-    /** Which way the Wayfinder stone's rod points: the larger axis toward the nearest First well in reach, else up. */
+    /**
+     * Which way the Wayfinder stone's rod points: the larger axis toward the nearest First well within
+     * {@code arrivalCourt.wellSearch} (pure seeded sites, near rings first); with none, toward the cluster's Eyrie, so
+     * the first thing a player sees on arrival always points somewhere (never straight up).
+     */
     private Direction wellward() {
         int[] p = xz(0, CAIRN_C);
         BlockPos rod = at(p[0], 3, p[1]);
-        var near = EndLattice.wells(seed).near(rod.getX(), rod.getZ(), EndOverhaulConfig.wellWayfinderRange());
-        if (near.isEmpty()) return Direction.UP;
-        int dx = near.get(0).x() - rod.getX(), dz = near.get(0).z() - rod.getZ();
-        return Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
+        var well = EndLattice.wells(seed).nearestOutward(rod.getX(), rod.getZ(), EndOverhaulConfig.wellWayfinderRange(), EndOverhaulConfig.arrivalCourtWellSearch());
+        int dx, dz;
+        if (well.isPresent()) {
+            dx = well.get().x() - rod.getX();
+            dz = well.get().z() - rod.getZ();
+        } else {
+            var l = EndLattice.forSeed(seed);
+            int e = l.settings().endScale();
+            var c = l.nearestCluster(rod.getX() / (double) e, rod.getZ() / (double) e);
+            dx = (int) Math.round(c.centerX() * (double) e) - rod.getX();
+            dz = (int) Math.round(c.centerZ() * (double) e) - rod.getZ();
+        }
+        return bearing(dx, dz);
+    }
+
+    /** The horizontal direction of the larger axis of (dx, dz); east for (0, 0). */
+    static Direction bearing(int dx, int dz) {
+        return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
     }
 
     /** Sculk where the First waited, never on the avenue, the fallen frame or the cairn. */
