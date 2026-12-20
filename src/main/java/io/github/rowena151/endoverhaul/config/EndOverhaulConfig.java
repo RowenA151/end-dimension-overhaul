@@ -1334,7 +1334,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The Peeled (bestiary sphere 2): Endermen unwinding toward the First, far out in the Wastes").push("peeled");
         PEELED_INTERVAL = b.comment("Ticks between Peeled spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
-        PEELED_CHANCE = b.comment("Chance per roll that a Peeled appears near a player deep in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.08, 0.0, 1.0);
+        PEELED_CHANCE = b.comment("Chance per roll that a Peeled appears near a player deep in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.12, 0.0, 1.0);
         PEELED_DOMAIN_CHANCE = b.comment("Chance per roll that a Peeled appears when the spot picked is inside a dragon domain: rarer than the Wastes (0 keeps them out).").defineInRange("domainSpawnChance", 0.02, 0.0, 1.0);
         PEELED_OVERWORLD = b.comment("Chance that a natural Overworld Enderman spawn is a Peeled instead (0 turns it off).").defineInRange("overworldChance", 0.02, 0.0, 1.0);
         PEELED_STARE = b.comment("Ticks a player must hold a Peeled's eyes before it notices and looks back.").defineInRange("stareTicks", 60, 1, 1200);
@@ -1495,7 +1495,7 @@ public final class EndOverhaulConfig {
         POND_FROG_BIOMES = b.comment("Biomes whose pools Tear Frogs spawn at. A frog's colour follows its biome: violet in the Chorus Grove, teal in the Void Kelp Forest, pale elsewhere.")
                 .defineListAllowEmpty("frogBiomes", DEFAULT_FROG_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
         POND_CUBE_CHANCE = b.comment("Chance per attempt that a found pool gets a Tear Cube (they're rare and alone).").defineInRange("cubeChance", 0.25, 0.0, 1.0);
-        POND_CUBE_CAP = b.comment("Most Tear Cubes within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("cubeCap", 2, 0, 64);
+        POND_CUBE_CAP = b.comment("Most Tear Cubes within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("cubeCap", 3, 0, 64);
         POND_CUBE_BIOMES = b.comment("Biomes whose pools Tear Cubes spawn on.")
                 .defineListAllowEmpty("cubeBiomes", DEFAULT_CUBE_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
         POND_MERGE_CAP = b.comment("Largest size two touching Tear Cubes merge into (sizes are 1, 2, 4; 1 turns merging off).").defineInRange("mergeCap", 4, 1, 4);
@@ -2158,6 +2158,7 @@ public final class EndOverhaulConfig {
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
+        AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
         STARTUP_SPEC = b.build();
     }
@@ -2775,7 +2776,7 @@ public final class EndOverhaulConfig {
     public static double tearSkip() { return safeD(TEAR_SKIP, 2.0); }
     public static int tearCorrectTicks() { return safe(TEAR_CORRECT, 8); }
     public static int peeledInterval() { return safe(PEELED_INTERVAL, 1200); }
-    public static double peeledChance() { return safeD(PEELED_CHANCE, 0.08); }
+    public static double peeledChance() { return safeD(PEELED_CHANCE, 0.12); }
     public static double peeledDomainChance() { return safeD(PEELED_DOMAIN_CHANCE, 0.02); }
     public static double peeledOverworldChance() { return safeD(PEELED_OVERWORLD, 0.02); }
     public static int peeledStareTicks() { return safe(PEELED_STARE, 60); }
@@ -3226,7 +3227,7 @@ public final class EndOverhaulConfig {
     public static int pondFrogGroupMin() { return safe(POND_FROG_GROUP_MIN, 2); }
     public static int pondFrogGroupMax() { return Math.max(pondFrogGroupMin(), safe(POND_FROG_GROUP_MAX, 3)); }
     public static double pondCubeChance() { return safeD(POND_CUBE_CHANCE, 0.25); }
-    public static int pondCubeCap() { return safe(POND_CUBE_CAP, 2); }
+    public static int pondCubeCap() { return safe(POND_CUBE_CAP, 3); }
     public static int pondMergeCap() { return safe(POND_MERGE_CAP, 4); }
     public static int pondMergeCooldown() { return safe(POND_MERGE_COOLDOWN, 100); }
     public static int pondSplitCooldown() { return safe(POND_SPLIT_COOLDOWN, 600); }
