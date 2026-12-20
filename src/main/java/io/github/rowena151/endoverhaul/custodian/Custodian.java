@@ -243,10 +243,10 @@ public class Custodian extends Monster implements GeoEntity {
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (home == null) setHome(blockPosition());
         else if (!hasRestriction()) restrictTo(home, EndOverhaulConfig.custodianHomeRadius());
+        keepTarget(sl); // first, so a target who died or logged out this tick is let go before its gaze is read
         boolean watched = heldByGaze(), pinned = isPinned();
         entityData.set(WATCHED, watched);
         speed(watched, pinned);
-        keepTarget(sl);
         fight(sl, watched, pinned);
         heal();
         // The fight is over once it is whole again with nobody to keep: its co-op count starts afresh.

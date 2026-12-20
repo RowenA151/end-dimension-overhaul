@@ -255,7 +255,12 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         long now = sl.getGameTime();
         if (edgeSince < 0) edgeSince = now;
         // In the breath but told to rest over the void: down onto the last ground. Out of the breath: back into it first.
+        // Come to the last ground and still over the void (the ground was broken away, or it was carried off): forget it,
+        // or it would hover there for good with its rider unable to steer.
+        if (lastGround != null && here.distanceToSqr(lastGround) < 1.0 && (ok || now - edgeSince >= ElderWyrmSafetyConfig.edgeGraceTicks()))
+            lastGround = null;
         Vec3 target = !ok && lastAir != null && now - edgeSince < ElderWyrmSafetyConfig.edgeGraceTicks() ? lastAir : lastGround;
+        if (target == null && ok) target = here; // told to rest in the breath with no ground known: it hovers where it is
         if (target == null) { // never known a safe place (made out over the void): nothing to turn back to
             stopEdge();
             return;
@@ -772,6 +777,8 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         tag.putInt("ShedTicks", shedTicks);
         if (lastAir != null) putVec(tag, "LastAir", lastAir);
         if (lastGround != null) putVec(tag, "LastGround", lastGround);
+        // The places are only good in this dimension: one carried through a portal forgets them (see readAdditionalSaveData).
+        if (lastAir != null || lastGround != null) tag.putString("EdgeDim", level().dimension().location().toString());
     }
 
     private void putVec(CompoundTag tag, String key, Vec3 v) {
@@ -789,8 +796,9 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, GeoEntity 
         super.readAdditionalSaveData(tag);
         trust = tag.getInt("Trust");
         if (tag.contains("ShedTicks")) shedTicks = tag.getInt("ShedTicks");
-        lastAir = getVec(tag, "LastAir");
-        lastGround = getVec(tag, "LastGround");
+        boolean here = !tag.contains("EdgeDim") || tag.getString("EdgeDim").equals(level().dimension().location().toString());
+        lastAir = here ? getVec(tag, "LastAir") : null;
+        lastGround = here ? getVec(tag, "LastGround") : null;
     }
 
     @Override
