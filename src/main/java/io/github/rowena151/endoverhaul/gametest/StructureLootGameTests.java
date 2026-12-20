@@ -124,13 +124,17 @@ public final class StructureLootGameTests {
         h.succeed();
     }
 
-    /** Four Architectural Fragments round an Eye of Ender craft a Drifting Ender Eye (a Fragment sink). */
+    /** Four Architectural Fragments and four Shelf Crystals round an Eye of Ender craft a Drifting Ender Eye (a Fragment sink). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void fragmentsCraftADriftingEye(GameTestHelper h) {
         ItemStack f = new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.ARCHITECTURAL_FRAGMENT.get());
-        CraftingInput in = CraftingInput.of(3, 3, List.of(ItemStack.EMPTY, f, ItemStack.EMPTY, f, new ItemStack(Items.ENDER_EYE), f, ItemStack.EMPTY, f, ItemStack.EMPTY));
+        ItemStack s = new ItemStack(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get());
+        CraftingInput in = CraftingInput.of(3, 3, List.of(s, f, s, f, new ItemStack(Items.ENDER_EYE), f, s, f, s));
         var out = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, in, h.getLevel()).map(r -> r.value().assemble(in, h.getLevel().registryAccess()));
-        h.assertTrue(out.isPresent() && out.get().is(ModItems.DRIFTING_ENDER_EYE.get()), "fragments round an eye craft " + out);
+        h.assertTrue(out.isPresent() && out.get().is(ModItems.DRIFTING_ENDER_EYE.get()), "fragments and shelf crystals round an eye craft " + out);
+        // Fragments alone no longer do: an arrival court's urns hold enough of them to craft one on landing.
+        CraftingInput cheap = CraftingInput.of(3, 3, List.of(ItemStack.EMPTY, f, ItemStack.EMPTY, f, new ItemStack(Items.ENDER_EYE), f, ItemStack.EMPTY, f, ItemStack.EMPTY));
+        h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, cheap, h.getLevel()).isEmpty(), "four fragments alone still craft an eye");
         h.succeed();
     }
 }

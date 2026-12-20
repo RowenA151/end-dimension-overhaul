@@ -343,7 +343,7 @@ public final class SmokeTest {
             ow.getChunk(barrel.getX() >> 4, barrel.getZ() >> 4, ChunkStatus.FULL, true);
             ow.getChunk(lectern.getX() >> 4, lectern.getZ() >> 4, ChunkStatus.FULL, true);
             require(ow.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity br
-                    && io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies().equals(br.getLootTable()), "storeroom barrel has no loot table at " + barrel);
+                    && java.util.Objects.equals(io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies(), br.getLootTable()), "storeroom barrel has no loot table at " + barrel);
             require(io.github.rowena151.endoverhaul.config.StructureLootConfig.lecternBookChance() < 1
                     || ow.getBlockEntity(lectern) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lb && lb.getBook().is(net.minecraft.world.item.Items.WRITTEN_BOOK),
                     "the survey library's lectern holds no book at " + lectern + ": " + ow.getBlockState(lectern));

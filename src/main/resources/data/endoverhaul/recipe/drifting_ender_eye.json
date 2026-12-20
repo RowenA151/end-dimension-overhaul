@@ -2,13 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " F ",
+    "SFS",
     "FEF",
-    " F "
+    "SFS"
   ],
   "key": {
     "F": {
       "item": "endoverhaul:architectural_fragment"
+    },
+    "S": {
+      "item": "endoverhaul:shelf_crystal"
     },
     "E": {
       "item": "minecraft:ender_eye"
