@@ -654,6 +654,8 @@ window.ICON = function(name, label){
   return label === undefined ? `<span class="ic">${s}</span>` :
     `<span class="it"><span class="ic">${s}</span><span>${label}</span></span>`;
 };
+// Extension files add icons: ICONDEF(name, template, palette, edits) reuses a template; pass rows (16 strings) to add a new template.
+window.ICONDEF = function(name, tmpl, pal, edits, rows){ if (rows) T[tmpl] = rows; D[name] = [tmpl, pal || {}, edits]; delete cache[name]; };
 window.ICONPIX = function(name){
   const d = D[name]; if(!d) return null;
   const pal = Object.assign({}, P, d[1]);
