@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.first;
 import io.github.rowena151.endoverhaul.advancement.Moment;
 import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.WellEntryConfig;
+import io.github.rowena151.endoverhaul.lattice.WellRoute;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.sky.StarLock;
@@ -34,7 +35,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * Into the well (Rowen, 2026-12-20: "it was supposed to be walking into the first liquid"). The well is the First's
  * portal (docs/07): a player who stands in a well's First Liquid sinks into it for {@code firstWells.entrySinkTicks}
  * (sculk souls, the well's sound, held slow) and is then carried through the Lattice the way a Sealed First Liquid
- * carries them ({@link SealedFirstLiquidItem#target}, from the Heart: their locked star, else the next standing well),
+ * carries them ({@link SealedFirstLiquidItem#target}, from the Heart: their locked star, else the well road they face
+ * when the sinking begins, {@link Wells#road}: a far well that way, never straight back to the one they came from;
+ * the action bar names the way and the distance, and the rising souls lean toward it),
  * landing on the rim beside it. Crouching or stepping out cancels the sinking, so it is never an accident. A dry well
  * takes no one (a hint says it must refill); entering leaves the well dry ({@code entryEmpties}: it cannot sustain them
  * twice in a day), and no well takes the same player again for {@code entryCooldownTicks}. Players only, End only.
@@ -62,6 +65,19 @@ public final class WellSink {
     private static final Map<UUID, Sink> SINKING = new ConcurrentHashMap<>();
     /** Persistent tag: game time of the player's last well entry or Lattice arrival. */
     public static final String REST = "endoverhaul_well_rest";
+    /** Persistent tag: the Heart column {x, z} of the well the player last sank into (a well road never leads straight back). */
+    public static final String FROM = "endoverhaul_well_from";
+
+    /** The well {@code p} last sank into, or null. */
+    public static WellRoute.Point lastFrom(ServerPlayer p) {
+        int[] a = p.getPersistentData().getIntArray(FROM);
+        return a.length == 2 ? new WellRoute.Point(a[0], a[1]) : null;
+    }
+
+    /** Remembers the well at Heart column (x, z) as the one {@code p} last sank into. */
+    public static void markFrom(ServerPlayer p, int x, int z) {
+        p.getPersistentData().putIntArray(FROM, new int[] {x, z});
+    }
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
@@ -137,7 +153,8 @@ public final class WellSink {
         if (was != null && (was.hinted() == Kind.NOWHERE || was.hinted() == Kind.NO_LATTICE)) return Result.of(was.hinted()); // until they step out
         int[] target = was != null && was.ticks() > 0 ? was.target() : null;
         if (target == null) {
-            Optional<int[]> to = SealedFirstLiquidItem.target(level, p, h.getX() + 0.5, h.getZ() + 0.5);
+            // Picked from the facing at the first tick of the sinking and held; stepping out and turning picks again.
+            Optional<int[]> to = SealedFirstLiquidItem.target(level, p, h.getX() + 0.5, h.getZ() + 0.5, p.getYRot(), true);
             if (to.isEmpty()) return hold(p, h, Kind.NOWHERE, hinted, "nowhere");
             target = to.get();
         }
@@ -145,9 +162,16 @@ public final class WellSink {
         double cx = p.getX(), cy = p.getY(), cz = p.getZ();
         if (ticks == 1) {
             level.playSound(null, cx, cy, cz, ModSounds.WELL_SURFACE.get(), SoundSource.PLAYERS, 0.9F, 0.7F);
-            p.displayClientMessage(Component.translatable("message.endoverhaul.well_entry.sinking").withStyle(ChatFormatting.DARK_AQUA), true);
+            p.displayClientMessage(sinkingLine(h, target).withStyle(ChatFormatting.DARK_AQUA), true);
         }
-        if (ticks % 3 == 1) level.sendParticles(ParticleTypes.SCULK_SOUL, cx, cy + 0.2 + 1.4 * ticks / (double) WellEntryConfig.sinkTicks(), cz, 2, 0.35, 0.15, 0.35, 0.01);
+        if (ticks % 3 == 1) {
+            double py = cy + 0.2 + 1.4 * ticks / (double) WellEntryConfig.sinkTicks();
+            level.sendParticles(ParticleTypes.SCULK_SOUL, cx, py, cz, 2, 0.35, 0.15, 0.35, 0.01);
+            double lean = WellEntryConfig.roadParticleLean(), dx = target[0] - h.getX(), dz = target[1] - h.getZ(), len = Math.sqrt(dx * dx + dz * dz);
+            // A soul that drifts off toward where the way leads (count 0: the offsets are its motion).
+            if (lean > 0 && len > 0)
+                level.sendParticles(ParticleTypes.SCULK_SOUL, cx + dx / len * 0.4, py, cz + dz / len * 0.4, 0, dx / len * lean, 0.35, dz / len * lean, 0.08);
+        }
         if (ticks % 6 == 0) level.sendParticles(ParticleTypes.SQUID_INK, cx, cy + 0.1, cz, 3, 0.4, 0.0, 0.4, 0.005);
         if (ticks == WellEntryConfig.sinkTicks() / 2) level.playSound(null, cx, cy, cz, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.7F, 0.6F);
         int slow = WellEntryConfig.sinkSlowness();
@@ -174,10 +198,24 @@ public final class WellSink {
         level.playSound(null, cx, cy, cz, ModSounds.WELL_SWALLOW.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
         io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.debug("{} sank into the well at {}, bound for {} {}{}", p.getGameProfile().getName(), h, to[0], to[1], locked ? " (a locked star)" : "");
         if (locked) StarLock.clear(p);
+        markFrom(p, h.getX(), h.getZ());
         if (WellEntryConfig.empties()) heart.carry(level, WellEntryConfig.countsAsDrain());
         rest(p);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, Moment.WELL_ENTERED);
         return new Result(Kind.ENTERED, Optional.of(to));
+    }
+
+    /**
+     * The sinking line: which way the well pulls and about how far ({@code well_entry.sinking_to}, a compass word from the
+     * Heart's bearing to the target and the distance rounded to tens), or the plain line when the target is the Heart itself.
+     */
+    public static net.minecraft.network.chat.MutableComponent sinkingLine(BlockPos h, int[] to) {
+        double dx = to[0] - h.getX(), dz = to[1] - h.getZ();
+        long d = Math.round(Math.sqrt(dx * dx + dz * dz) / 10.0) * 10;
+        if (d <= 0) return Component.translatable("message.endoverhaul.well_entry.sinking");
+        return Component.translatable("message.endoverhaul.well_entry.sinking_to",
+                Component.translatable("message.endoverhaul.well_entry.dir." + WellRoute.COMPASS[WellRoute.compass(dx, dz)]),
+                String.format(java.util.Locale.ROOT, "%,d", d));
     }
 
     /** Standing in the well without sinking: a hint once per stay (it says why), and no sinking carried over. */

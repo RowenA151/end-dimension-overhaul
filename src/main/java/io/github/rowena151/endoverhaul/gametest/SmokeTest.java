@@ -1996,7 +1996,7 @@ public final class SmokeTest {
             p.moveTo(heart.getX() + 1.5, heart.getY() + 0.25, heart.getZ() + 0.5);
             require(io.github.rowena151.endoverhaul.first.WellSink.basin(p) == be, "a player standing in the well at " + heart + " is not in its basin");
             io.github.rowena151.endoverhaul.sky.StarLock.clear(p);
-            var to = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, heart.getX() + 0.5, heart.getZ() + 0.5);
+            var to = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, heart.getX() + 0.5, heart.getZ() + 0.5, -90, true); // facing east: the well road
             require(to.isPresent(), "the well at " + heart + " leads nowhere (no other standing well in reach)");
             int tx = to.get()[0], tz = to.get()[1];
             require(Math.hypot(tx - heart.getX(), tz - heart.getZ()) >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.sealedDrinkIgnoreWithin(), "the well leads to itself");

@@ -35,6 +35,15 @@ public final class EndBiomes {
         return EndZones.fenDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), inverted(), fen());
     }
 
+    /**
+     * How far into an Obsidian or Duskcap patch ({@code which}) End (x, z) lies, patch-rank units (positive inside): what
+     * the patch's cover and growth ramp in by, and where its spill onto the Wastes next door thins out (w4 audit B1).
+     * Ignores the Ribbons. Pure seed and position maths, safe on any world-gen thread.
+     */
+    public static double patchDepth(ClusterLattice l, double x, double z, EndZones.Zone which) {
+        return EndZones.patchDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), inverted(), fen(), which);
+    }
+
     /** Whether the running world's End biome source places the Inverted Shelf (1.0.0); set at server start, as {@link #setPatchBiomes}. */
     private static volatile boolean invertedBiome = true;
 
