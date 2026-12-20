@@ -2149,14 +2149,20 @@ public final class EndOverhaulConfig {
         OBS_SPIKE = b.comment("Chance a chunk of the biome carries a small obsidian spike (a broken pillar's stump).").defineInRange("spikeChance", 0.06, 0.0, 1.0);
         OBS_CRYING = b.comment("Share of obsidian placed as crying obsidian where no dragon gives life (world gen reads the seeded life).").defineInRange("cryingQuiet", 0.08, 0.0, 1.0);
         OBS_CRYING_ALIVE = b.comment("Share of obsidian placed as crying obsidian where a dragon's life is full.").defineInRange("cryingAlive", 0.3, 0.0, 1.0);
+        OBS_EDGE_RAMP = b.comment("How far in from a patch's edge its ground cover and formations ramp up to full, patch-rank units (0.08 is about 24 blocks; 0: a hard edge).").defineInRange("edgeRamp", 0.08, 0.0, 1.0);
+        OBS_EDGE_SPILL = b.comment("How far out past a patch's edge a little of its ground spills onto the End Wastes next door as scattered specks, patch-rank units (0.05 is about 14 blocks).").defineInRange("edgeSpill", 0.05, 0.0, 1.0);
+        OBS_SPILL_SHARE = b.comment("Share of the patch's full ground cover at its very edge, inside and out (the spill thins from this to none over edgeSpill).").defineInRange("spillShare", 0.25, 0.0, 1.0);
         OBS_WEEP = b.comment("Extra tears a crying obsidian block in the End weeps, as a multiple of vanilla's, where living dragons give full life (client); none extra where life is 0.").defineInRange("weepBoost", 4.0, 0.0, 20.0);
         b.pop();
         b.comment("Mushroom (docs/11, V1-I): rare noise patches anywhere in the End Wastes; giant Duskcap mushrooms on pale pith stalks, mist and",
                 "light motes. Alive (living dragons near) the caps glow and spores drift; quiet, they are dim and still. Placement changes seam existing worlds.")
                 .push("mushroom");
-        MUSH_SCALE = b.comment("Rough size of a Mushroom patch, End blocks.").defineInRange("patchScale", 256, 16, 4096);
-        MUSH_COVER = b.comment("Share of the End Wastes in Mushroom patches (rare). Mushroom wins where an Obsidian patch would also be.").defineInRange("cover", 0.035, 0.0, 1.0);
+        MUSH_SCALE = b.comment("Rough size of a Mushroom patch, End blocks.").defineInRange("patchScale", 448, 16, 4096);
+        MUSH_COVER = b.comment("Share of the End Wastes in Mushroom patches (rare). Mushroom wins where an Obsidian patch would also be.").defineInRange("cover", 0.045, 0.0, 1.0);
         MUSH_GROUND = b.comment("Share of a Mushroom patch's island tops turned to mycelium ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.2, 0.0, 1.0);
+        MUSH_EDGE_RAMP = b.comment("How far in from a patch's edge its mycelium, stalks and giants ramp up to full, patch-rank units (0.025 is about 30 blocks at patchScale 448; 0: a hard edge).").defineInRange("edgeRamp", 0.025, 0.0, 1.0);
+        MUSH_EDGE_SPILL = b.comment("How far out past a patch's edge a little mycelium spills onto the End Wastes next door as scattered specks, patch-rank units (0.015 is about 19 blocks at patchScale 448).").defineInRange("edgeSpill", 0.015, 0.0, 1.0);
+        MUSH_SPILL_SHARE = b.comment("Share of the patch's full ground cover at its very edge, inside and out (the spill thins from this to none over edgeSpill).").defineInRange("spillShare", 0.25, 0.0, 1.0);
         MUSH_GIANT = b.comment("Chance a chunk of the biome grows a giant Duskcap.").defineInRange("giantChance", 0.12, 0.0, 1.0);
         MUSH_STALKS = b.comment("Most small Duskcap stalks per chunk of the biome.").defineInRange("stalks", 1, 0, 16);
         MUSH_MIN_H = b.comment("Shortest giant Duskcap stalk, blocks.").defineInRange("giantMinHeight", 15, 4, 48);
@@ -2184,10 +2190,12 @@ public final class EndOverhaulConfig {
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
+        QuarryConfig.define(b); // w4 audit ticket C: quarry
         STARTUP_SPEC = b.build();
     }
 
     private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_GLOW_EVERY, MUSH_GLOW_CHUNKS, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
+    private static final ModConfigSpec.DoubleValue OBS_EDGE_RAMP, OBS_EDGE_SPILL, OBS_SPILL_SHARE, MUSH_EDGE_RAMP, MUSH_EDGE_SPILL, MUSH_SPILL_SHARE;
     private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
             MUSH_COVER, MUSH_GROUND, MUSH_GIANT, MUSH_GLOW, MUSH_SPORES;
 
@@ -2196,12 +2204,18 @@ public final class EndOverhaulConfig {
         var p = biomePatchesCache;
         if (p != null) return p;
         p = new io.github.rowena151.endoverhaul.lattice.EndZones.Patches(safe(OBS_SCALE, 192), safeD(OBS_COVER, 0.14), safeD(OBS_INNER, 0.65),
-                safe(MUSH_SCALE, 256), safeD(MUSH_COVER, 0.035));
+                safe(MUSH_SCALE, 448), safeD(MUSH_COVER, 0.045));
         if (STARTUP_SPEC.isLoaded()) biomePatchesCache = p;
         return p;
     }
 
     private static volatile io.github.rowena151.endoverhaul.lattice.EndZones.Patches biomePatchesCache;
+    public static double obsidianEdgeRamp() { return safeD(OBS_EDGE_RAMP, 0.08); }
+    public static double obsidianEdgeSpill() { return safeD(OBS_EDGE_SPILL, 0.05); }
+    public static double obsidianSpillShare() { return safeD(OBS_SPILL_SHARE, 0.25); }
+    public static double mushroomEdgeRamp() { return safeD(MUSH_EDGE_RAMP, 0.025); }
+    public static double mushroomEdgeSpill() { return safeD(MUSH_EDGE_SPILL, 0.015); }
+    public static double mushroomSpillShare() { return safeD(MUSH_SPILL_SHARE, 0.25); }
     public static double obsidianGroundShare() { return safeD(OBS_GROUND, 0.1); }
     public static int obsidianOutcrops() { return safe(OBS_OUTCROPS, 1); }
     public static double obsidianRidgeChance() { return safeD(OBS_RIDGE, 0.12); }

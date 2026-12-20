@@ -509,6 +509,63 @@ public final class SmokeTest {
             BlockPos on = in == null ? null : BlockPos.containing(in.pos());
             require(on != null && in.newLevel() == end && eyrie.ring().contains(on.below()), "stronghold portal landed at " + on + ", not on the Eyrie frame");
         }));
+        add.accept(new Check("a First quarry: terraces cut into an Obsidian Wastes island within locate reach, its Cracked Vault and a Peeled guard", () -> {
+            BlockPos from = new BlockPos(spawn.centerX() * e, 64, spawn.centerZ() * e);
+            var holder = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .getHolderOrThrow(io.github.rowena151.endoverhaul.structure.ObsidianQuarryStructure.KEY);
+            var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, from, 1, 12000);
+            require(!hits.isEmpty(), "no First quarry within 12000 of " + from);
+            BlockPos at = hits.get(0).pos();
+            var chunk = end.getChunk(at.getX() >> 4, at.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+            var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+            require(start != null && start.isValid() && start.getPieces().get(0) instanceof io.github.rowena151.endoverhaul.structure.ObsidianQuarryPiece, "no quarry start at " + at);
+            var piece = (io.github.rowena151.endoverhaul.structure.ObsidianQuarryPiece) start.getPieces().get(0);
+            var box = piece.getBoundingBox();
+            for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            BlockPos mid = piece.origin();
+            EndOverhaul.LOGGER.info("SMOKE First quarry at {} ({} blocks from the spawn Eyrie, start chunk {})", mid, Math.round(hits.get(0).distance()), at.toShortString());
+            require(end.getBiome(mid).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES), "the quarry at " + mid + " is not in the Obsidian Wastes");
+            var plan = piece.layout();
+            BlockPos floor = mid.offset(0, -plan.maxDepth, 0);
+            int cut = 0, obsidian = 0;
+            for (int x = -plan.radius; x <= plan.radius; x++)
+                for (int z = -plan.radius; z <= plan.radius; z++) {
+                    int d = plan.depth(x, z);
+                    if (d == 0 || plan.stair(x, z)) continue;
+                    if (end.getBlockState(mid.offset(x, -d + 1, z)).isAir() || !end.getBlockState(mid.offset(x, -d + 1, z)).isCollisionShapeFullBlock(end, mid.offset(x, -d + 1, z))) cut++;
+                    var fl = end.getBlockState(mid.offset(x, -d, z));
+                    if (fl.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || fl.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN) || fl.is(net.minecraft.world.level.block.Blocks.SCULK)) obsidian++;
+                }
+            // On real ground: no floor hangs over the void (its foundation ran out before it met the island), no face stands in the open.
+            int hanging = 0, openFaces = 0;
+            for (int x = -plan.span(); x <= plan.span(); x++)
+                for (int z = -plan.span(); z <= plan.span(); z++) {
+                    int d = plan.depth(x, z);
+                    if (d > 0) {
+                        boolean met = false;
+                        for (int k = 1; k <= 7 && !met; k++) met = !end.getBlockState(mid.offset(x, -d - k, z)).isAir();
+                        if (!met || end.getBlockState(mid.offset(x, -d - 7, z)).isAir()) hanging++;
+                    } else if (Math.max(Math.max(plan.depth(x + 1, z), plan.depth(x - 1, z)), Math.max(plan.depth(x, z + 1), plan.depth(x, z - 1))) > 0
+                            && end.getBlockState(mid.offset(x, -2, z)).isAir() && end.getBlockState(mid.offset(x, -4, z)).isAir()) openFaces++;
+                }
+            EndOverhaul.LOGGER.info("SMOKE First quarry ground: {} floor columns hang over air, {} rim columns open", hanging, openFaces);
+            require(hanging <= 2 && openFaces <= 2, "the quarry at " + mid + " is not on solid ground: " + hanging + " floor columns hang, " + openFaces + " rim columns open");
+            require(cut >= 60, "the quarry at " + mid + " is barely cut: " + cut + " open columns");
+            require(obsidian >= cut / 2, "the quarry's floors are not obsidian: " + obsidian + " of " + cut);
+            BlockPos v = piece.vaultPos();
+            require(end.getBlockState(v).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()), "no Cracked Vault at " + v + ": " + end.getBlockState(v));
+            require(end.getBlockState(floor).isSolid() || end.getBlockState(floor).is(net.minecraft.world.level.block.Blocks.SCULK), "the quarry's floor at " + floor + " is open");
+            var guards = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.peeled.Peeled.class, net.minecraft.world.phys.AABB.of(box).inflate(8));
+            require(!guards.isEmpty(), "no Peeled holds the quarry at " + mid);
+            int furniture = 0;
+            for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                var st = end.getBlockState(q);
+                if (st.is(OVERWORLD_FURNITURE) && !EndOverhaul.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace())) furniture++;
+            }
+            require(furniture == 0, furniture + " Overworld furniture blocks in the quarry at " + mid);
+            require(io.github.rowena151.endoverhaul.structure.QuarryGuard.near(end, mid.getX(), mid.getZ()), "the Peeled spawner does not see the quarry at " + mid);
+        }));
         add.accept(new Check("a Keeper dungeon: underground in an End island past the domains, Keeper in its hall, vault and spawner", () -> {
             int dr = spawn.domainRadius() * e;
             BlockPos from = new BlockPos(spawn.centerX() * e + dr + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonDomainDistance(), 64, spawn.centerZ() * e);

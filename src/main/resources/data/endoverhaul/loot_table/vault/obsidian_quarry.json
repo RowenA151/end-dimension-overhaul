@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:vault",
+  "random_sequence": "endoverhaul:vault/obsidian_quarry",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:crying_obsidian",
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 3, "max": 8}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:obsidian",
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 12}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "endoverhaul:architectural_fragment",
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.15}],
+      "entries": [{"type": "minecraft:item", "name": "minecraft:echo_shard"}]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.10}],
+      "entries": [{"type": "minecraft:item", "name": "endoverhaul:sealed_first_liquid"}]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.05}],
+      "entries": [{"type": "minecraft:item", "name": "endoverhaul:void_enchantment",
+        "functions": [{"function": "endoverhaul:void_enchantment"}]}]
+    }
+  ]
+}

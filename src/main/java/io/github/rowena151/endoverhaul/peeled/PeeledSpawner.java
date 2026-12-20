@@ -35,6 +35,7 @@ public final class PeeledSpawner {
             int x = (int) (p.getX() + Mth.cos(a) * d), z = (int) (p.getZ() + Mth.sin(a) * d);
             // Deep in the Wastes they are common enough to meet; inside a domain, a rare sight.
             double chance = Domains.isActive(level, x, z) ? EndOverhaulConfig.peeledDomainChance() : EndOverhaulConfig.peeledChance();
+            if (io.github.rowena151.endoverhaul.structure.QuarryGuard.near(level, x, z)) chance *= io.github.rowena151.endoverhaul.config.QuarryConfig.peeledFactor(); // the Peeled hold the First's quarries
             if (level.random.nextDouble() < chance) trySpawnAt(level, x, z, true, true);
         }
     }

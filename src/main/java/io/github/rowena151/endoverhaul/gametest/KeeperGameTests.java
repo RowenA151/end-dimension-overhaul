@@ -94,10 +94,10 @@ public final class KeeperGameTests {
             h.assertTrue(k.phase() == ThresholdKeeper.DORMANT, "a pig woke it");
             h.assertTrue(k.bossBarViewers().isEmpty(), "a dormant Keeper shows its bar");
             k.setTarget(near); // a player walks up (the mock player counts as creative, so set the target by hand)
-            float hp = k2.getHealth();
+            float hp = k2.getHealth() / k2.getMaxHealth(); // a share: waking rescales its health for the survival players near (other tests' too)
             k2.hurt(k2.damageSources().playerAttack(survival(h)), 10.0F);
             h.assertTrue(k2.phase() == ThresholdKeeper.GUARD, "a player's blow did not wake it");
-            h.assertTrue(k2.getHealth() == hp, "the waking blow did damage");
+            h.assertTrue(Math.abs(k2.getHealth() / k2.getMaxHealth() - hp) < 1e-4, "the waking blow did damage");
         });
         h.runAfterDelay(20, () -> {
             h.assertTrue(k.phase() == ThresholdKeeper.GUARD, "a player 2 blocks away did not wake it");
