@@ -398,7 +398,7 @@ public final class ClusterFights {
         DomainRegistry.get(server).setState(cell, DomainState.SLAIN, end.getGameTime());
         BlockPos origin = dragon.getFightOrigin();
         BlockPos floor = EyrieRewards.floor(end, origin.getX(), origin.getZ());
-        EyrieRewards.drop(end, floor, firstKill, age, true);
+        EyrieRewards.drop(end, floor, firstKill, age, true, dragon.rewardFighters());
         // No exit portal opens (Rowen, 2026-12-16): the Eyrie's arrival portal is the way home, and the nest is not a portal.
         Fight f = FIGHTS.get(cell.key());
         if (f != null) {
@@ -427,7 +427,7 @@ public final class ClusterFights {
         if (w != null) DomainRegistry.get(server).noteWild(w); // so a dragon can find its way back (wildDragons.returns)
         io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key); // docs/20: its young scatter, their domains fade
         BlockPos o = dragon.getFightOrigin();
-        EyrieRewards.dropWild(end, end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o));
+        EyrieRewards.dropWild(end, end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o), dragon.rewardFighters());
         EndOverhaul.LOGGER.info("Wild dragon {}/wild{} slain", dragon.cell(), dragon.wild());
     }
 

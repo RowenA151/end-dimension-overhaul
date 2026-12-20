@@ -143,6 +143,75 @@ public final class RiftExtraGameTests {
         }
     }
 
+    private static int count(ServerLevel level, BoundingBox b, net.minecraft.world.level.block.Block block) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) if (level.getBlockState(p).is(block)) n++;
+        return n;
+    }
+
+    /**
+     * Gates that say what they are (2026-12-19): the Keeper's waystone is built apart (soul lanterns, chiselled End Stone,
+     * a broken chain; no end rods), an ordinary one keeps its end rods; a far shrine has its builders' urn; and no crying
+     * obsidian stands at any of them.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void theKeepersWaystoneAndTheShrineUrnShow(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        long seed = level.getSeed();
+        Satellite sat = EndLattice.get(level.getServer()).cluster(0, 0).satellites().get(0);
+        BlockPos base = h.absolutePos(new BlockPos(2, 180, 2));
+        RiftExtras.Extra keeper = new RiftExtras.Extra(sat, 3, RiftExtras.Kind.TARGET, base.getX(), base.getZ(), base.getX() + 400, base.getZ() + 90);
+        RiftExtras.Extra plain = new RiftExtras.Extra(sat, 1, RiftExtras.Kind.SHRINE, base.getX() + 20, base.getZ(), base.getX() + 60, base.getZ());
+        RiftWaystonePiece k = new RiftWaystonePiece(base, seed, keeper, false, false);
+        RiftWaystonePiece w = new RiftWaystonePiece(base.east(20), seed, plain, false, false);
+        RiftWaystonePiece shrine = new RiftWaystonePiece(base.east(60), seed, plain, true, true);
+        try {
+            build(level, k);
+            build(level, w);
+            build(level, shrine);
+            h.assertTrue(findGate(level, k.getBoundingBox(), keeper.pair(seed)) != null, "the Keeper's waystone has no gate");
+            h.assertTrue(count(level, k.getBoundingBox(), Blocks.SOUL_LANTERN) == 5, "the Keeper's waystone has "
+                    + count(level, k.getBoundingBox(), Blocks.SOUL_LANTERN) + " soul lanterns, not 5");
+            h.assertTrue(count(level, k.getBoundingBox(), Blocks.END_ROD) == 0, "the Keeper's waystone burns end rods like any other");
+            h.assertTrue(count(level, k.getBoundingBox(), Blocks.CHAIN) == 1, "no broken chain at the Keeper's waystone");
+            h.assertTrue(count(level, w.getBoundingBox(), Blocks.END_ROD) == 4 && count(level, w.getBoundingBox(), Blocks.SOUL_LANTERN) == 0,
+                    "an ordinary waystone lost its end rods");
+            BlockPos urn = new BlockPos(base.getX() + 60 + RiftWaystonePiece.URN.getX(), base.getY() + RiftWaystonePiece.URN.getY(), base.getZ() + RiftWaystonePiece.URN.getZ());
+            h.assertTrue(level.getBlockEntity(urn) instanceof net.minecraft.world.level.block.entity.DecoratedPotBlockEntity pot
+                    && RiftWaystonePiece.SHRINE_URN.equals(pot.getLootTable()), "the shrine has no builders' urn at " + urn + ": " + level.getBlockState(urn));
+            for (RiftWaystonePiece piece : new RiftWaystonePiece[] {k, w, shrine})
+                h.assertTrue(count(level, piece.getBoundingBox(), Blocks.CRYING_OBSIDIAN) == 0, "crying obsidian at a gate's structure " + piece.getBoundingBox());
+            h.succeed();
+        } finally {
+            clear(level, k.getBoundingBox());
+            clear(level, w.getBoundingBox());
+            clear(level, shrine.getBoundingBox());
+        }
+    }
+
+    /** A planned Keeper route says where it leads (Jade and a right-click share it); a shrine's or crypt's gate says its own. */
+    @GameTest(template = "empty5", timeoutTicks = 40)
+    public static void aGateSaysWhereItLeads(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var l = EndLattice.get(server);
+        RiftExtras.Extra target = null, other = null;
+        for (int i = -3; i <= 3 && (target == null || other == null); i++)
+            for (int j = -3; j <= 3 && (target == null || other == null); j++)
+                for (Satellite s : l.cluster(i, j).satellites())
+                    for (RiftExtras.Extra x : RiftExtraGates.plan(l, s)) {
+                        if (x.kind() == RiftExtras.Kind.TARGET && target == null) target = x;
+                        if (x.kind() != RiftExtras.Kind.TARGET && other == null) other = x;
+                    }
+        h.assertTrue(target != null && other != null, "no Keeper route or no shrine/crypt gate planned near the origin");
+        h.assertTrue("keeper".equals(RiftGates.leads(server, target.ref(), 0)), "a Keeper's waystone says " + RiftGates.leads(server, target.ref(), 0));
+        h.assertTrue("keeper_back".equals(RiftGates.leads(server, target.ref(), 1)), "a Keeper hall's half says " + RiftGates.leads(server, target.ref(), 1));
+        String kind = other.kind().name().toLowerCase(java.util.Locale.ROOT);
+        h.assertTrue(kind.equals(RiftGates.leads(server, other.ref(), 0)) && "back".equals(RiftGates.leads(server, other.ref(), 1)),
+                "a " + kind + " gate says " + RiftGates.leads(server, other.ref(), 0) + " / " + RiftGates.leads(server, other.ref(), 1));
+        h.assertTrue(RiftGates.leads(server, null, 0) == null, "a gate that is no extra one says where it leads");
+        h.succeed();
+    }
+
     /** A placed Dragon Heart becomes a cloud source the server sends; lifted, it is gone. */
     @GameTest(template = "empty5", timeoutTicks = 40)
     public static void placedHeartIsACloudSource(GameTestHelper h) {

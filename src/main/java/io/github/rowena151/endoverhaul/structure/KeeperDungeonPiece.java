@@ -377,12 +377,13 @@ public class KeeperDungeonPiece extends RuinBuild {
         fill(10, 1, 31, 12, 3, 31, AIR);
         for (int x = 7; x <= 15; x++)
             for (int z = 32; z <= 38; z++)
-                set(x, 0, z, (x == 7 || x == 15 || z == 32 || z == 38) ? OBSIDIAN : x == 11 ? CRYING : purpur(x, 0, z));
-        // The vault's surround: purpur and obsidian, a crying keystone, end rods for eyes.
+                set(x, 0, z, (x == 7 || x == 15 || z == 32 || z == 38) ? OBSIDIAN : x == 11 ? io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get().defaultBlockState()
+                        : purpur(x, 0, z));
+        // The vault's surround: purpur and obsidian, a void slate keystone (the Trial Key opens it, not crying obsidian), end rods for eyes.
         fill(9, 1, 38, 9, 5, 38, PILLAR);
         fill(13, 1, 38, 13, 5, 38, PILLAR);
         fill(10, 4, 38, 12, 4, 38, OBSIDIAN);
-        set(11, 5, 38, CRYING);
+        set(11, 5, 38, io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
         set(10, 5, 38, stair(Blocks.PURPUR_STAIRS, Direction.EAST, true));
         set(12, 5, 38, stair(Blocks.PURPUR_STAIRS, Direction.WEST, true));
         sconce(10, 2, 37, Direction.NORTH);

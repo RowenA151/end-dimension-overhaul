@@ -59,4 +59,13 @@ class OfferingsTest {
         assertEquals(NOTHING, Offerings.small(0.5, 0.05));
         assertEquals(NOTHING, Offerings.small(0.0, 0.0));
     }
+
+    @Test
+    void aFragmentIsTakenForNothingButNowAndThenATrinket() {
+        assertEquals(TRINKET, Offerings.fragment(0.01, 0.03));
+        assertEquals(NOTHING, Offerings.fragment(0.03, 0.03));
+        assertEquals(NOTHING, Offerings.fragment(0.0, 0.0));
+        // It is not on the priced table: respond() would float it back.
+        assertEquals(FLOAT_BACK, Offerings.respond("endoverhaul:architectural_fragment", 0.9, 0.9, 0, true, P));
+    }
 }

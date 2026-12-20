@@ -80,4 +80,37 @@ class FirstWellSitesTest {
         assertEquals(plots.size(), again.size());
         for (int i = 0; i < plots.size(); i++) assertArrayEquals(plots.get(i), again.get(i));
     }
+
+    @Test
+    void anArrivalCourtsWideSearchFindsAWellFromEverySatellite() {
+        // The court's Wayfinder stone looks out to 12,288 (arrivalCourt.wellSearch): from (nearly) every satellite a well
+        // lies in reach, though many have none within the Wayfinder's own 4,096.
+        int sats = 0, nearMiss = 0, none = 0;
+        for (long seed : new long[] {1L, 20261214L, -42L}) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            FirstWellSites w = wells(seed);
+            int e = l.settings().endScale();
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                    for (Satellite s : l.cluster(i, j).satellites()) {
+                        double x = s.x() * (double) e, z = s.z() * (double) e;
+                        sats++;
+                        if (w.near(x, z, 4096).isEmpty()) nearMiss++;
+                        var found = w.nearestOutward(x, z, 4096, 12288);
+                        if (found.isEmpty()) none++;
+                        else {
+                            assertTrue(found.get().distance(x, z) <= 12288);
+                            assertEquals(w.near(x, z, 12288).get(0), found.get(), "not the nearest");
+                        }
+                    }
+        }
+        assertTrue(nearMiss > 0, "every satellite already had a well in 4096: the wide search is moot");
+        assertTrue(none <= sats / 50, none + " of " + sats + " satellites find no well even in 12288");
+        // A well within the first radius is found there without the wide search.
+        FirstWellSites w = wells(77);
+        var any = w.near(0, 0, 100000).get(0);
+        assertEquals(any, w.nearestOutward(any.x() + 10, any.z(), 64, 128).orElseThrow());
+        assertTrue(w.nearestOutward(any.x(), any.z(), 0, 0).isEmpty());
+        assertEquals(any, w.nearestOutward(any.x() + 10, any.z(), 0, 128).orElseThrow());
+    }
 }

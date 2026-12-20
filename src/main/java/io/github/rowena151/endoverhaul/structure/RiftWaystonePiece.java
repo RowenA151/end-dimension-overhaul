@@ -36,10 +36,15 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * <ul>
  * <li>a <b>waystone</b> (the near half, side 0) just outside a satellite's arrival room: a 3x3 of void slate on an End
  * Stone footing, slate posts with end rods at its corners and a shelf crystal budding under the gate, an arrow of
- * slabs pointing the way it leads;</li>
+ * slabs pointing the way it leads. The <b>Keeper's waystone</b> (a {@link RiftExtras.Kind#TARGET} gate's) is built
+ * otherwise, so it reads from afar: banded End Stone Bricks round a chiselled heart with obsidian corners, purpur posts
+ * carrying soul lanterns (blue, where every other waystone burns white), and in place of the arrow a soul-lit post
+ * with the Keeper's broken chain lying at its foot;</li>
  * <li>a <b>shrine</b> (a far half, side 1): the satellite's {@link RiftShrine} (one of its three forms) raised on a
  * stepped 9x9 plinth of End Stone Bricks, an obelisk at each corner (one or two fallen), chorus at the plinth's foot. On
- * ground it is founded down to the island; over the void it hangs on a tapering knot of End Stone.</li>
+ * ground it is founded down to the island; over the void it hangs on a tapering knot of End Stone. A builders' urn
+ * ({@code pots/rift_shrine}) stands on the plinth, and now and then ({@code riftExtras.shrineAltarChance}) a spent Void
+ * Altar.</li>
  * </ul>
  * Built through the piece's clipped setter, so it is safe in parallel world generation (no level access but its own
  * chunk). Origin: the floor's middle.
@@ -55,6 +60,12 @@ public class RiftWaystonePiece extends BuildPiece {
     private final boolean floating;
     /** The direction it leads (waystones only; radians from +x toward +z). */
     private final float bearing;
+    /** Its gate leads to a Keeper's dungeon (a {@link RiftExtras.Kind#TARGET} gate): the Keeper's waystone. */
+    private final boolean target;
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> SHRINE_URN = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/rift_shrine"));
+    /** Where a far shrine's urn and its spent altar stand on the plinth (piece-local, on the floor), off the obelisks' corners so they show. */
+    public static final BlockPos URN = new BlockPos(-3, 1, 1), ALTAR = new BlockPos(3, 1, -1);
 
     public RiftWaystonePiece(BlockPos origin, long seed, RiftExtras.Extra x, boolean far, boolean floating) {
         super(ModStructures.RIFT_WAYSTONE_PIECE.get(), origin, seed, far
@@ -65,6 +76,7 @@ public class RiftWaystonePiece extends BuildPiece {
         this.ref = x.ref();
         this.floating = floating;
         this.bearing = (float) Math.atan2(x.farZ() - x.nearZ(), x.farX() - x.nearX());
+        this.target = x.kind() == RiftExtras.Kind.TARGET;
     }
 
     public RiftWaystonePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -74,6 +86,7 @@ public class RiftWaystonePiece extends BuildPiece {
         this.ref = tag.getString("ref");
         this.floating = tag.getBoolean("floating");
         this.bearing = tag.getFloat("bearing");
+        this.target = tag.getBoolean("target");
     }
 
     @Override
@@ -84,6 +97,7 @@ public class RiftWaystonePiece extends BuildPiece {
         tag.putString("ref", ref);
         tag.putBoolean("floating", floating);
         tag.putFloat("bearing", bearing);
+        tag.putBoolean("target", target);
     }
 
     private static BlockState b(Block block) {
@@ -113,6 +127,7 @@ public class RiftWaystonePiece extends BuildPiece {
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         if (far) shrine();
+        else if (target) keeperWaystone();
         else waystone();
     }
 
@@ -139,6 +154,47 @@ public class RiftWaystonePiece extends BuildPiece {
             set(ex, 0, ez, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
             foundation(ex, -1, ez, Blocks.END_STONE.defaultBlockState(), 4);
         }
+    }
+
+    /**
+     * The Keeper's waystone: the same 3x3 and floating gate, but in the Keeper's dungeon's stone (End Stone Bricks banded
+     * round a chiselled heart, obsidian corners), purpur posts with soul lanterns, and where the slab arrow would lie a
+     * soul-lit post with a broken chain at its foot. Nothing about it is chained: the gate is lit.
+     */
+    private void keeperWaystone() {
+        BlockState bricks = b(Blocks.END_STONE_BRICKS), chiselled = b(ModEndStone.CHISELED_END_STONE_BRICKS.get()), obsidian = b(Blocks.OBSIDIAN);
+        BlockState lantern = Blocks.SOUL_LANTERN.defaultBlockState();
+        for (int x = -1; x <= 1; x++)
+            for (int z = -1; z <= 1; z++) {
+                boolean corner = x != 0 && z != 0;
+                foundation(x, -1, z, Blocks.END_STONE.defaultBlockState(), 12);
+                set(x, 0, z, corner ? obsidian : x == 0 && z == 0 ? chiselled : bricks);
+                for (int y = 1; y <= 4; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
+                if (corner) {
+                    set(x, 1, z, b(Blocks.PURPUR_PILLAR));
+                    set(x, 2, z, lantern);
+                }
+            }
+        set(0, 1, 0, ModShelf.SMALL_SHELF_CRYSTAL_BUD.get().defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP));
+        gate(this, 0, GATE_DY, 0, pair, 0, ref);
+        // The way it leads: a soul-lit post of End Stone Brick wall, the Keeper's chain lying broken at its foot.
+        int dx = (int) Math.round(Math.cos(bearing) * 2), dz = (int) Math.round(Math.sin(bearing) * 2);
+        int ex = Math.max(-2, Math.min(2, dx)), ez = Math.max(-2, Math.min(2, dz));
+        if (Math.abs(ex) < 2 && Math.abs(ez) < 2) { // a diagonal: the post stands off the corner
+            ex = dx >= 0 ? 2 : -2;
+            ez = dz >= 0 ? 2 : -2;
+        }
+        foundation(ex, -1, ez, Blocks.END_STONE.defaultBlockState(), 6);
+        set(ex, 0, ez, chiselled);
+        set(ex, 1, ez, b(Blocks.END_STONE_BRICK_WALL));
+        set(ex, 2, ez, lantern);
+        set(ex, 3, ez, Blocks.AIR.defaultBlockState());
+        // The chain lies on the ground beside the post, across the way.
+        boolean alongZ = Math.abs(ex) == 2;
+        int cx = alongZ ? ex : (ex == 0 ? 1 : 0), cz = alongZ ? (ez == 0 ? 1 : ez - Integer.signum(ez)) : ez;
+        foundation(cx, -1, cz, Blocks.END_STONE.defaultBlockState(), 4);
+        if (Math.abs(cx) == 2 || Math.abs(cz) == 2) set(cx, 0, cz, bricks);
+        set(cx, 1, cz, Blocks.CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.ChainBlock.AXIS, alongZ ? Direction.Axis.Z : Direction.Axis.X));
     }
 
     private void shrine() {
@@ -199,6 +255,15 @@ public class RiftWaystonePiece extends BuildPiece {
         }
         RiftShrine.build(this::set, 0, 0, 0, seed ^ pair.getLeastSignificantBits());
         gate(this, 0, RiftShrine.GATE_DY, 0, pair, 1, ref);
+        // The builders' urn on the plinth, and now and then a spent Void Altar opposite it: an Overcharge stop.
+        if (inClip(URN.getX(), URN.getY(), URN.getZ())) {
+            BlockPos at = at(URN.getX(), URN.getY(), URN.getZ());
+            level().getChunk(at).removeBlockEntity(at);
+            set(URN.getX(), URN.getY(), URN.getZ(), Blocks.DECORATED_POT.defaultBlockState());
+            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at.asLong()), at, SHRINE_URN);
+        }
+        if (inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()) && rand(90) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraShrineAltarChance())
+            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level(), at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()), true);
         // The canopy's chain column stays bare: the far gate was never chained.
         for (int y = RiftShrine.GATE_DY + 1; y <= RiftShrine.GATE_DY + 3; y++) set(0, y, 0, Blocks.AIR.defaultBlockState());
     }
