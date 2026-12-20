@@ -591,6 +591,36 @@
     ],
     "subtitle": "subtitles.endoverhaul.entity.peeled.death"
   },
+  "entity.aberrant.wail": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.stare",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.aberrant.wail"
+  },
+  "entity.aberrant.shriek": {
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk_shrieker.shriek",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.aberrant.shriek"
+  },
+  "entity.aberrant.blink": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.aberrant.blink"
+  },
   "entity.aberrant.ambient": {
     "sounds": [
       {

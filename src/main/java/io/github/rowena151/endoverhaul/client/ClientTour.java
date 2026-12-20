@@ -899,6 +899,34 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-hollow-death", List.of("kill @e[type=endoverhaul:hollow]"), 14,
                     () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
         }
+        if (has(onlys, "anim-aberrant")) {
+            // The Aberrant's hunt tells (audit 2 ticket E): one marking a blink's landing spot (the mote column in front of it),
+            // one dazed by a miss, one wailing before a shriek. Moods are held (NoAI), so the particles keep coming.
+            int abx = ox - 150, aby = oy + 70, abz = oz + 60;
+            String view = ow1 + "tp @s " + (abx + 0.5) + " " + (aby + 2.8) + " " + (abz - 8.5) + " 0 10";
+            String nbt = " {NoAI:1b,PersistenceRequired:1b,Rotation:[%sf,0f],Tags:[\"%s\"]}";
+            STOPS.add(new Stop("anim-aberrant-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", view), 100,
+                    () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
+            STOPS.add(new Stop("anim-aberrant-plain", List.of("time set noon", "kill @e[type=endoverhaul:aberrant_enderman]",
+                    ow1 + "fill " + (abx - 9) + " " + aby + " " + (abz - 6) + " " + (abx + 9) + " " + aby + " " + (abz + 5) + " minecraft:end_stone",
+                    ow1 + "summon endoverhaul:aberrant_enderman " + (abx - 4.5) + " " + (aby + 1) + " " + (abz + 2.5) + String.format(nbt, 200, "tour_ab_mark"),
+                    ow1 + "summon endoverhaul:aberrant_enderman " + (abx + 0.5) + " " + (aby + 1) + " " + (abz + 1.5) + String.format(nbt, 180, "tour_ab_daze"),
+                    ow1 + "summon endoverhaul:aberrant_enderman " + (abx + 4.5) + " " + (aby + 1) + " " + (abz + 2.5) + String.format(nbt, 160, "tour_ab_wail"),
+                    view), 60));
+            Runnable moods = () -> {
+                for (var ab : server.overworld().getEntitiesOfClass(io.github.rowena151.endoverhaul.aberrant.Aberrant.class,
+                        new net.minecraft.world.phys.AABB(abx - 12, aby, abz - 8, abx + 12, aby + 6, abz + 8))) {
+                    if (ab.getTags().contains("tour_ab_mark"))
+                        ab.holdMood(io.github.rowena151.endoverhaul.aberrant.Aberrant.MARKING, new net.minecraft.world.phys.Vec3(abx - 3.0, aby + 1, abz - 1.5));
+                    else if (ab.getTags().contains("tour_ab_daze")) ab.holdMood(io.github.rowena151.endoverhaul.aberrant.Aberrant.DAZED, null);
+                    else if (ab.getTags().contains("tour_ab_wail")) ab.holdMood(io.github.rowena151.endoverhaul.aberrant.Aberrant.WAILING, null);
+                }
+            };
+            STOPS.add(new Stop("anim-aberrant-moods", List.of(), 60, moods));
+            STOPS.add(new Stop("anim-aberrant-mark", List.of(ow1 + "tp @s " + (abx - 3.5) + " " + (aby + 2.4) + " " + (abz - 5.5) + " 0 10"), 30));
+            STOPS.add(new Stop("anim-aberrant-wail", List.of(ow1 + "tp @s " + (abx + 4.5) + " " + (aby + 2.8) + " " + (abz - 2.5) + " 0 10"), 30));
+            STOPS.add(new Stop("anim-aberrant-end", List.of("kill @e[type=endoverhaul:aberrant_enderman]"), 5));
+        }
         if (has(onlys, "anim-peeled")) {
             // Animation pass: two Peeled on a deck held in each idle in turn, then one walking past, shot every two ticks.
             int pdx = ox - 70, pdy = oy + 70, pdz = oz + 60;

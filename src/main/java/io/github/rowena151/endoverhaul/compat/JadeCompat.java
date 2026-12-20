@@ -94,6 +94,8 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(JadeLines.HoardInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.class);
         r.registerEntityComponent(JadeLines.HollowInfo.INSTANCE, io.github.rowena151.endoverhaul.hollow.Hollow.class);
         r.registerEntityComponent(JadeLines.PeeledInfo.INSTANCE, io.github.rowena151.endoverhaul.peeled.Peeled.class);
+        r.registerEntityComponent(JadeLines.WyrmShadowInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmShadow.class);
+        r.registerEntityComponent(JadeLines.AberrantInfo.INSTANCE, io.github.rowena151.endoverhaul.aberrant.Aberrant.class);
         r.registerBlockComponent(JadeLines.WyrmEggInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmEggBlock.class);
         r.registerEntityComponent(JadeLines.YoungDragonInfo.INSTANCE, io.github.rowena151.endoverhaul.young.YoungDragon.class);
     }
