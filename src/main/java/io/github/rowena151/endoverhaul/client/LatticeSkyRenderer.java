@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.rowena151.endoverhaul.lattice.LatticeGlimpse;
 import io.github.rowena151.endoverhaul.lattice.LatticeSky;
 import io.github.rowena151.endoverhaul.sky.ConstellationShape;
 import net.minecraft.network.chat.Component;
@@ -33,6 +34,9 @@ public final class LatticeSkyRenderer {
     private static final float DIST = 100.0F;
     private static final float[] AMBER = {1.0F, 0.72F, 0.25F}, TEAL = {0.35F, 0.95F, 0.85F}, FIELD = {0.75F, 0.75F, 0.95F}, WHITE = {1.0F, 0.97F, 0.9F};
     private static final float[] WARM = {1.0F, 0.88F, 0.62F};
+    /** Sign stars by a far end (w5 B), by LatticeGlimpse.Sign: an End City violet, a Keeper's hold amber, a quarry deep red, a living domain gold. */
+    private static final float[][] SIGN = {{0.78F, 0.48F, 1.0F}, {1.0F, 0.6F, 0.12F}, {0.9F, 0.16F, 0.2F}, {1.0F, 0.86F, 0.3F}};
+    private static final float[] WELL = {0.3F, 0.85F, 0.8F};
     private static List<float[]> field;
     private static int namedX = Integer.MIN_VALUE, namedZ = Integer.MIN_VALUE;
     private static double namedSince;
@@ -117,7 +121,21 @@ public final class LatticeSkyRenderer {
                             c.aimed() ? WARM : col, Math.min(1F, (c.aimed() ? 0.55F : 0.35F) * boost));
                 }
             }
+            if (c.aimed() && v.signs().length > 0) {
+                // What lies by the far end: one bright star of its own colour for each sign, set in the figure.
+                List<LatticeSky.Dir> signAt = LatticeSky.signStars(c, v.signs().length);
+                for (int i = 0; i < signAt.size(); i++) {
+                    int kind = v.signs()[i];
+                    if (kind < 0 || kind >= SIGN.length) continue;
+                    LatticeSky.Dir d = signAt.get(i);
+                    float tw = 0.8F + 0.2F * (float) Math.sin(time * 0.13 + i * 2.1);
+                    SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), starSize * 4.0F, SIGN[kind], 0.5F * tw, 12);
+                    SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), starSize * 1.0F, SIGN[kind], tw, 8);
+                    SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), starSize * 0.4F, WHITE, 0.9F * tw, 6);
+                }
+            }
         }
+        wells(b, pose, mc, v, vx, vz, time);
         var mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
         if (named != null) {
@@ -131,7 +149,7 @@ public final class LatticeSkyRenderer {
             var buffers = mc.renderBuffers().bufferSource();
             float h = (float) Math.max(0.6, Math.tan(Math.toRadians(named.radiusDegrees())) * DIST * 0.12);
             SkyDraw.name(pose, e.getCamera(), buffers, named.centre().x(), named.centre().y(), named.centre().z(), named.radiusDegrees() * 1.35 + 3,
-                    gateLabel(named), h, named.entry() ? 0x9FF5E6 : 0xFFE2A8,
+                    gateLabel(named, v), h, named.entry() ? 0x9FF5E6 : 0xFFE2A8,
                     0.85F * in);
             buffers.endBatch();
             RenderSystem.enableBlend();
@@ -206,8 +224,69 @@ public final class LatticeSkyRenderer {
         return new Vector3f(c).add(new Vector3f(u).mul((float) Math.cos(t) * rx)).add(new Vector3f(w).mul((float) y * ry));
     }
 
-    /** A figure's label: the way home, or where the trip is bound. */
-    private static Component gateLabel(LatticeSky.Constellation c) {
-        return Component.translatable(c.entry() ? "sky.endoverhaul.lattice.home" : "sky.endoverhaul.lattice");
+    /**
+     * The standing wells a trip passes (w5 B): small dim teal figures. The one the gaze rests on, while the trip may
+     * still turn aside to it, brightens (the server says when a jump will take it).
+     */
+    private static void wells(BufferBuilder b, Matrix4f pose, Minecraft mc, LatticeView v, double vx, double vz, double time) {
+        if (v.wells().length < 2) return;
+        List<int[]> at = new ArrayList<>(v.wells().length / 2);
+        for (int i = 0; i + 1 < v.wells().length; i += 2) at.add(new int[] {v.wells()[i], v.wells()[i + 1]});
+        List<LatticeSky.Constellation> figs = LatticeSky.wells(vx, vz, at, v.look(), v.sky());
+        int picked = -1;
+        if (v.canDivert() && mc.player != null) {
+            List<LatticeSky.Dir> dirs = new ArrayList<>();
+            List<Integer> idx = new ArrayList<>();
+            var bound = LatticeSky.constellations(vx, vz, List.<int[]>of(new int[] {v.aimX(), v.aimZ()}), 0, 0, v.aimX(), v.aimZ(), true, v.sky()).get(0);
+            for (int i = 0; i < figs.size(); i++) {
+                var c = figs.get(i);
+                if (LatticeGlimpse.divertable(c.gateX(), c.gateZ(), vx, vz, v.aimX(), v.aimZ(), v.entryX(), v.entryZ(), 0)
+                        && LatticeGlimpse.clearOf(c.centre(), bound.centre(), bound.radiusDegrees(), v.look().cone())) {
+                    dirs.add(c.centre());
+                    idx.add(i);
+                }
+            }
+            int k = LatticeGlimpse.aimed(dirs, LatticeGlimpse.look(mc.player.getYRot(), mc.player.getXRot()), v.look().cone());
+            if (k >= 0) picked = idx.get(k);
+        }
+        for (int f = 0; f < figs.size(); f++) {
+            LatticeSky.Constellation c = figs.get(f);
+            boolean on = f == picked;
+            float boost = on ? 1.6F : 0.55F;
+            float starSize = (float) Math.max(0.3, Math.min(0.8, c.radiusDegrees() / 6.0));
+            if (on) {
+                float r = (float) Math.tan(Math.toRadians(Math.min(c.radiusDegrees() * 1.8 + 1.5, 40))) * DIST;
+                SkyDraw.glow(b, pose, c.centre().x(), c.centre().y(), c.centre().z(), r, WELL, 0.16F + 0.05F * (float) Math.sin(time * 0.2), 24);
+                SkyDraw.arcs(b, pose, c.centre().x(), c.centre().y(), c.centre().z(), c.radiusDegrees() * 1.6 + 1.2, r * 0.01F + 0.03F, 5, 0.4F,
+                        time * 0.01, WELL, 0.45F);
+            }
+            List<LatticeSky.Star> stars = c.stars();
+            for (int i = 0; i < stars.size(); i++) {
+                LatticeSky.Star s = stars.get(i);
+                float tw = 0.85F + 0.15F * (float) Math.sin(time * 0.07 + i * 1.3 + s.dir().z() * 40);
+                SkyDraw.glow(b, pose, s.dir().x(), s.dir().y(), s.dir().z(), starSize * 2.4F, WELL, 0.35F * boost * s.bright(), 10);
+                SkyDraw.glow(b, pose, s.dir().x(), s.dir().y(), s.dir().z(), starSize * 0.6F, WELL, Math.min(1F, boost * s.bright() * tw), 8);
+                if (i > 0) {
+                    LatticeSky.Dir t = stars.get(i - 1).dir();
+                    SkyDraw.line(b, pose, s.dir().x(), s.dir().y(), s.dir().z(), t.x(), t.y(), t.z(), starSize * 0.09F, WELL, Math.min(1F, 0.3F * boost));
+                }
+            }
+        }
+    }
+
+    /**
+     * A figure's label: the way home, or where the trip is bound; with a glimpse, the far end's biome and the nearest
+     * thing by it ("End Highlands well, by an End City").
+     */
+    private static Component gateLabel(LatticeSky.Constellation c, LatticeView v) {
+        if (c.entry() || v.place().isEmpty()) return Component.translatable(c.entry() ? "sky.endoverhaul.lattice.home" : "sky.endoverhaul.lattice");
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(v.place());
+        if (id == null) return Component.translatable("sky.endoverhaul.lattice");
+        Component place = Component.translatable("biome." + id.getNamespace() + "." + id.getPath());
+        String kind = v.toWell() ? "well" : "place";
+        int sign = v.signs().length > 0 ? v.signs()[0] : -1;
+        if (sign < 0 || sign >= LatticeGlimpse.Sign.values().length) return Component.translatable("sky.endoverhaul.lattice.glimpse." + kind, place);
+        return Component.translatable("sky.endoverhaul.lattice.glimpse." + kind + "_by", place,
+                Component.translatable("sky.endoverhaul.lattice.glimpse.sign." + LatticeGlimpse.Sign.values()[sign].name().toLowerCase(java.util.Locale.ROOT)));
     }
 }

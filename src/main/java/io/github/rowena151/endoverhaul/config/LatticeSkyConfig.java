@@ -1,0 +1,78 @@
+package io.github.rowena151.endoverhaul.config;
+
+import io.github.rowena151.endoverhaul.lattice.LatticeSky;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * The Lattice shows the road (w5 B, docs/07): the standing wells a trip passes, a glimpse of what lies by its far end,
+ * and turning aside to a passing well. In {@link EndOverhaulConfig}'s spec under {@code latticeSky}; kept in its own
+ * class so the big config file only gains a few lines. Distances are End blocks.
+ */
+public final class LatticeSkyConfig {
+    private LatticeSkyConfig() {}
+
+    private static ModConfigSpec.DoubleValue WELL_RANGE, WELL_SCALE, WELL_BAND, GLIMPSE_RANGE, DIVERT_CONE, DIVERT_RISE, DIVERT_CLEAR;
+    private static ModConfigSpec.IntValue MAX_WELLS, WELL_REFRESH, WELL_STARS_MIN, WELL_STARS_MAX, GLIMPSE_CHECKS, DIVERT_LOOK, DIVERT_GRACE, DIVERTS;
+
+    /** Defines the keys; called inside the {@code latticeSky} section while the spec is built. */
+    static void define(ModConfigSpec.Builder b) {
+        WELL_RANGE = b.comment("A traveller in the Lattice sees the standing First wells within this many End blocks of where they are, as small dim figures.")
+                .defineInRange("wellRange", 1200.0, 0.0, 100000.0);
+        MAX_WELLS = b.comment("Most passing wells shown at once (nearest first; 0: none). One view carries at most 64.").defineInRange("maxWells", 24, 0, 64);
+        WELL_REFRESH = b.comment("Ticks between two looks for the wells a traveller passes.").defineInRange("wellRefreshTicks", 10, 1, 200);
+        WELL_STARS_MIN = b.comment("Fewest stars in a passing well's figure.").defineInRange("wellStarsMin", 2, 1, 16);
+        WELL_STARS_MAX = b.comment("Most stars in a passing well's figure.").defineInRange("wellStarsMax", 3, 1, 16);
+        WELL_SCALE = b.comment("A passing well's figure is this share of the size the bound figure would have at the same distance.")
+                .defineInRange("wellScale", 0.25, 0.01, 1.0);
+        WELL_BAND = b.comment("Degrees above the horizon the nearest passing well stands at most (they rise as they near and sink behind).")
+                .defineInRange("wellBand", 20.0, 0.0, 80.0);
+        GLIMPSE_RANGE = b.comment("End blocks round a trip's far end in which an End City, a Keeper's hold, a quarry or a living domain shows as a sign star.")
+                .defineInRange("glimpseRange", 384.0, 0.0, 4096.0);
+        GLIMPSE_CHECKS = b.comment("Most structure starts confirmed for one far end (nearest candidates first); a candidate not confirmed is never shown.")
+                .defineInRange("glimpseChecks", 4, 0, 32);
+        DIVERT_CONE = b.comment("Degrees from a passing well's figure the gaze must stay within to pick it.").defineInRange("divertCone", 6.0, 0.5, 45.0);
+        DIVERT_LOOK = b.comment("Ticks the gaze must hold on a passing well before a jump turns the trip aside to it.").defineInRange("divertLookTicks", 10, 1, 200);
+        DIVERT_GRACE = b.comment("Ticks a well looked at long enough stays picked after the gaze slips off it (passing wells sweep by fast).")
+                .defineInRange("divertGraceTicks", 10, 0, 200);
+        DIVERT_RISE = b.comment("Blocks a traveller must rise over their cell's floor for the server to count a jump.").defineInRange("divertRise", 0.4, 0.05, 1.0);
+        DIVERTS = b.comment("Most times one trip can be turned aside to a passing well (0: never). A divert only ever shortens a trip.")
+                .defineInRange("divertsPerTrip", 2, 0, 16);
+        DIVERT_CLEAR = b.comment("A well within this many End blocks of where the trip began, or of where it is bound, is never a divert.")
+                .defineInRange("divertClear", 48.0, 0.0, 4096.0);
+    }
+
+    private static double safe(ModConfigSpec.DoubleValue v, double fallback) {
+        try {
+            return v == null ? fallback : v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    private static int safe(ModConfigSpec.IntValue v, int fallback) {
+        try {
+            return v == null ? fallback : v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    public static double wellRange() { return safe(WELL_RANGE, 1200.0); }
+    public static int maxWells() { return safe(MAX_WELLS, 24); }
+    public static int wellRefreshTicks() { return safe(WELL_REFRESH, 10); }
+    public static double glimpseRange() { return safe(GLIMPSE_RANGE, 384.0); }
+    public static int glimpseChecks() { return safe(GLIMPSE_CHECKS, 4); }
+    public static int divertLookTicks() { return safe(DIVERT_LOOK, 10); }
+    public static int divertGraceTicks() { return safe(DIVERT_GRACE, 10); }
+    public static double divertRise() { return safe(DIVERT_RISE, 0.4); }
+    public static int divertsPerTrip() { return safe(DIVERTS, 2); }
+    public static double divertClear() { return safe(DIVERT_CLEAR, 48.0); }
+
+    /** How passing wells look and the cone that picks one. */
+    public static LatticeSky.WellLook wellLook() {
+        var d = LatticeSky.WellLook.DEFAULT;
+        int lo = safe(WELL_STARS_MIN, d.minStars());
+        return new LatticeSky.WellLook(safe(WELL_SCALE, d.scale()), lo, Math.max(lo, safe(WELL_STARS_MAX, d.maxStars())), safe(WELL_BAND, d.band()),
+                wellRange(), safe(DIVERT_CONE, d.cone()));
+    }
+}

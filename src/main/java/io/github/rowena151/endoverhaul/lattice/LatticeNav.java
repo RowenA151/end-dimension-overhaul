@@ -44,7 +44,15 @@ public final class LatticeNav {
      * after {@code t} of {@code total} ticks: position, heading, and blocks covered in that tick (its speed).
      */
     public static State flown(State s, int tx, int tz, int t, int total) {
-        double ax = s.entryX() + 0.5, az = s.entryZ() + 0.5, bx = tx + 0.5, bz = tz + 0.5;
+        return flownFrom(s, s.entryX() + 0.5, s.entryZ() + 0.5, tx, tz, t, total);
+    }
+
+    /**
+     * As {@link #flown}, for a leg that starts at virtual ({@code ax}, {@code az}) rather than the entry: a trip turned
+     * aside to a passing well flies on from where it was (its entry, the way home, is kept).
+     */
+    public static State flownFrom(State s, double ax, double az, int tx, int tz, int t, int total) {
+        double bx = tx + 0.5, bz = tz + 0.5;
         double dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz);
         double f = along(t, total), was = along(t - 1, total);
         double dirX = d > 1e-9 ? dx / d : 0, dirZ = d > 1e-9 ? dz / d : 0;

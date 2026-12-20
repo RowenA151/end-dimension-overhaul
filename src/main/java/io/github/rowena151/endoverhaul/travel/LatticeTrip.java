@@ -11,8 +11,27 @@ import io.github.rowena151.endoverhaul.lattice.LatticeNav;
  * traveller has spent in the Lattice on it, {@code total}: ticks its flight lasts (0 until the first tick sets it).
  */
 public record LatticeTrip(boolean active, double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ, int slot,
-        boolean guided, int targetX, int targetZ, int flown, int total) {
+        boolean guided, int targetX, int targetZ, int flown, int total, Leg leg) {
     public static final LatticeTrip NONE = new LatticeTrip(false, 0, 0, 0, 0, 0, false, 0, 0, 0, false, 0, 0, 0, 0);
+
+    /**
+     * The leg being flown, once a trip was turned aside to a passing well (w5 B): it starts at virtual ({@code fromX},
+     * {@code fromZ}) at flown tick {@code at}, with no hold; {@code diverts} counts the turns (0: the first leg, from
+     * the entry after the hold).
+     */
+    public record Leg(double fromX, double fromZ, int at, int diverts) {
+        public static final Leg NONE = new Leg(0, 0, 0, 0);
+        public static final Codec<Leg> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.DOUBLE.fieldOf("fromX").forGetter(Leg::fromX),
+                Codec.DOUBLE.fieldOf("fromZ").forGetter(Leg::fromZ),
+                Codec.INT.fieldOf("at").forGetter(Leg::at),
+                Codec.INT.fieldOf("diverts").forGetter(Leg::diverts)).apply(i, Leg::new));
+    }
+
+    public LatticeTrip(boolean active, double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ, int slot,
+            boolean guided, int targetX, int targetZ, int flown, int total) {
+        this(active, x, z, dirX, dirZ, speed, leftEntry, entryX, entryZ, slot, guided, targetX, targetZ, flown, total, Leg.NONE);
+    }
 
     public LatticeTrip(boolean active, double x, double z, double dirX, double dirZ, double speed, boolean leftEntry, int entryX, int entryZ, int slot) {
         this(active, x, z, dirX, dirZ, speed, leftEntry, entryX, entryZ, slot, false, 0, 0, 0, 0);
@@ -33,7 +52,8 @@ public record LatticeTrip(boolean active, double x, double z, double dirX, doubl
             Codec.INT.optionalFieldOf("targetX", 0).forGetter(LatticeTrip::targetX),
             Codec.INT.optionalFieldOf("targetZ", 0).forGetter(LatticeTrip::targetZ),
             Codec.INT.optionalFieldOf("flown", 0).forGetter(LatticeTrip::flown),
-            Codec.INT.optionalFieldOf("total", 0).forGetter(LatticeTrip::total)).apply(i, LatticeTrip::new));
+            Codec.INT.optionalFieldOf("total", 0).forGetter(LatticeTrip::total),
+            Leg.CODEC.optionalFieldOf("leg", Leg.NONE).forGetter(LatticeTrip::leg)).apply(i, LatticeTrip::new));
 
     public LatticeNav.State nav() {
         return new LatticeNav.State(x, z, dirX, dirZ, speed, leftEntry, entryX, entryZ);
@@ -54,6 +74,17 @@ public record LatticeTrip(boolean active, double x, double z, double dirX, doubl
      * first included), keeping its cell and guidance.
      */
     public LatticeTrip next(LatticeNav.State s, int flown, int total) {
-        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ(), slot, guided, targetX, targetZ, flown, total);
+        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), s.speed(), s.leftEntry(), s.entryX(), s.entryZ(), slot, guided, targetX, targetZ, flown, total, leg);
+    }
+
+    /** This trip, at {@code s} after {@code flown} ticks, turned aside to (tx, tz): a new leg of {@code total} ticks from where it is. */
+    public LatticeTrip diverted(LatticeNav.State s, int tx, int tz, int flown, int total) {
+        return new LatticeTrip(true, s.x(), s.z(), s.dirX(), s.dirZ(), 0, s.leftEntry(), s.entryX(), s.entryZ(), slot, guided, tx, tz, flown, total,
+                new Leg(s.x(), s.z(), flown, leg.diverts() + 1));
+    }
+
+    /** Times this trip was turned aside to a passing well. */
+    public int diverts() {
+        return leg.diverts();
     }
 }

@@ -39,4 +39,32 @@ class LatticeSkyTest {
         double[] far = LatticeSky.marker(0, 1_000_000, LatticeSky.Params.DEFAULT);
         assertTrue(far[1] < 0.1 && far[2] < 0, "far south, it should be low in the north: " + java.util.Arrays.toString(far));
     }
+
+    @Test
+    void passingWellFiguresAreSmallerThanTheBoundFigureRiseAsTheyNearAndLookTheSameEveryTime() {
+        var p = LatticeSky.Params.DEFAULT;
+        var look = LatticeSky.WellLook.DEFAULT;
+        for (int d : new int[] {100, 400, 1100, 5000}) {
+            var gate = LatticeSky.constellations(0, 0, List.of(new int[] {0, d}), 0, 0, 0, d, true, p).get(0);
+            var well = LatticeSky.wells(0, 0, List.of(new int[] {0, d}), look, p).get(0);
+            assertTrue(well.radiusDegrees() < gate.radiusDegrees(), "a well figure as big as the bound one at " + d);
+            assertTrue(well.stars().size() >= 2 && well.stars().size() <= 3);
+            assertEquals(LatticeSky.Kind.WELL, well.kind());
+            assertEquals(LatticeSky.Kind.GATE, gate.kind());
+            assertTrue(well.centre().y() > 0 && Math.toDegrees(Math.asin(well.centre().y())) <= look.band() + 1e-6, "outside the well band");
+        }
+        var near = LatticeSky.wells(0, 0, List.of(new int[] {300, 200}), look, p).get(0);
+        var far = LatticeSky.wells(0, 0, List.of(new int[] {3000, 2000}), look, p).get(0);
+        // The same well from far off stands lower than near (it rises from the horizon as it nears).
+        var farSame = LatticeSky.wells(-1000, -2000, List.of(new int[] {300, 200}), look, p).get(0);
+        assertTrue(farSame.centre().y() < near.centre().y());
+        assertNotNull(far);
+        assertEquals(near.stars(), LatticeSky.wells(0, 0, List.of(new int[] {300, 200}), look, p).get(0).stars());
+        // Sign stars sit inside the bound figure.
+        var gate = LatticeSky.constellations(0, 0, List.of(new int[] {0, 2000}), 0, 0, 0, 2000, true, p).get(0);
+        for (var d : LatticeSky.signStars(gate, 4)) {
+            double cos = d.x() * gate.centre().x() + d.y() * gate.centre().y() + d.z() * gate.centre().z();
+            assertTrue(Math.toDegrees(Math.acos(Math.min(1, cos))) <= gate.radiusDegrees() * 1.1, "a sign star outside its figure");
+        }
+    }
 }

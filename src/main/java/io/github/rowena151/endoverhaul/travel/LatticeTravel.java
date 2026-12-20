@@ -5,7 +5,6 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.LatticeStar;
 import io.github.rowena151.endoverhaul.lattice.LatticeNav;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +37,7 @@ public final class LatticeTravel {
             CROUCHED.remove(e.getEntity().getUUID());
             RELEASED.remove(e.getEntity().getUUID());
             WAITED.remove(e.getEntity().getUUID());
+            LatticeRoad.forget(e.getEntity().getUUID());
         });
     }
 
@@ -67,13 +67,16 @@ public final class LatticeTravel {
     /** Travellers seen not crouching since they came into the Lattice: only their crouch counts toward leaving. */
     private static final java.util.Set<java.util.UUID> RELEASED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** A 1×2 cell of barrier around the parking spot, so the traveller cannot walk off. */
-    private static void buildCell(ServerLevel lattice, Vec3 at) {
+    /** Air blocks over the parking spot's floor: room for a jump (w5 B: a jump turns a trip aside), which a 2-high cell capped at 0.2. */
+    public static final int CELL_HEIGHT = 3;
+
+    /** A 1×{@link #CELL_HEIGHT} cell of barrier around the parking spot, so the traveller cannot walk off. */
+    public static void buildCell(ServerLevel lattice, Vec3 at) {
         BlockPos b = BlockPos.containing(at);
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++)
-                for (int dy = -1; dy <= 2; dy++) {
-                    boolean inside = dx == 0 && dz == 0 && (dy == 0 || dy == 1);
+                for (int dy = -1; dy <= CELL_HEIGHT; dy++) {
+                    boolean inside = dx == 0 && dz == 0 && dy >= 0 && dy < CELL_HEIGHT;
                     lattice.setBlock(b.offset(dx, dy, dz), inside ? Blocks.AIR.defaultBlockState() : Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
     }
@@ -114,26 +117,42 @@ public final class LatticeTravel {
             return;
         }
         LatticeStar target = new LatticeStar(trip.targetX(), trip.targetZ());
-        double way = Math.hypot(trip.targetX() - s.entryX(), trip.targetZ() - s.entryZ());
+        // The leg being flown: from the entry after the hold, or (turned aside to a passing well) from where it turned, at once.
+        boolean turned = trip.diverts() > 0;
+        double ax = turned ? trip.leg().fromX() : s.entryX() + 0.5, az = turned ? trip.leg().fromZ() : s.entryZ() + 0.5;
+        double way = Math.hypot(trip.targetX() + 0.5 - ax, trip.targetZ() + 0.5 - az);
         int total = trip.total() > 0 ? trip.total() : EndOverhaulConfig.latticeFlight().ticks(way);
         // Not here yet on their screen (a game that never says so, as a stand-in player's, is waited for only so long).
         if (p.isChangingDimension() && WAITED.merge(p.getUUID(), 1, Integer::sum) <= MAX_LOAD_WAIT) {
             p.setData(ModLattice.TRIP, trip.next(s, trip.flown(), total));
-            send(p, s, List.of(target), target);
+            send(p, trip, s, target);
             return;
         }
-        int flown = trip.flown() + 1, t = flown - EndOverhaulConfig.latticeHoldTicks();
+        int flown = trip.flown() + 1, t = flown - (turned ? trip.leg().at() : EndOverhaulConfig.latticeHoldTicks());
         if (t >= total) {
             arriveAt(p, trip.targetX(), trip.targetZ());
             return;
         }
-        LatticeNav.State now = t <= 0 ? s : LatticeNav.flown(s, trip.targetX(), trip.targetZ(), t, total);
+        LatticeNav.State now = t <= 0 ? s : LatticeNav.flownFrom(s, ax, az, trip.targetX(), trip.targetZ(), t, total);
         if (t > 0 && p.tickCount % 30 == 0) {
             float f = (float) Math.max(0, Math.min(1, now.speed() / Math.max(1e-6, LatticeNav.topSpeed(way, total))));
             p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
         }
-        p.setData(ModLattice.TRIP, trip.next(now, flown, total));
-        send(p, now, List.of(target), target);
+        LatticeTrip next = trip.next(now, flown, total);
+        if (t > 0) {
+            // A passing well looked at, then a jump: the trip turns aside to it from here, its flight timed afresh (w5 B).
+            int[] w = LatticeRoad.divert(p, next, now, LatticeRoad.passing(p, next, now.x(), now.z()), parking(trip.slot()).y);
+            if (w != null) {
+                int legTicks = EndOverhaulConfig.latticeFlight().ticks(Math.hypot(w[0] + 0.5 - now.x(), w[1] + 0.5 - now.z()));
+                next = next.diverted(now, w[0], w[1], flown, legTicks);
+                p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.4F);
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.lattice.diverted")
+                        .withStyle(net.minecraft.ChatFormatting.DARK_AQUA), true);
+                EndOverhaul.LOGGER.debug("{} turned aside in the Lattice to the well at {} {}", p.getGameProfile().getName(), w[0], w[1]);
+            }
+        }
+        p.setData(ModLattice.TRIP, next);
+        send(p, next, now, new LatticeStar(next.targetX(), next.targetZ()));
     }
 
     /** Out of the Lattice in the End at (x, z): the nearest island surface (endLandingSearchRadius), else a platform. */
@@ -141,7 +160,9 @@ public final class LatticeTravel {
         ServerLevel end = p.server.getLevel(Level.END);
         if (end == null) return;
         LatticeTrip trip = p.getData(ModLattice.TRIP);
-        BlockPos land = besideWell(end, PositionalTravel.endLanding(end, x, z), trip.entryX() + 0.5, trip.entryZ() + 0.5);
+        boolean home = x == trip.entryX() && z == trip.entryZ();
+        double fx = !home && trip.diverts() > 0 ? trip.leg().fromX() : trip.entryX() + 0.5, fz = !home && trip.diverts() > 0 ? trip.leg().fromZ() : trip.entryZ() + 0.5;
+        BlockPos land = besideWell(end, PositionalTravel.endLanding(end, x, z), fx, fz);
         p.setData(ModLattice.TRIP, LatticeTrip.NONE);
         io.github.rowena151.endoverhaul.first.WellSink.rest(p); // not straight back into the well they came up beside
         p.changeDimension(new DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO, p.getYRot(), 0, entity -> entity.setPortalCooldown()));
@@ -219,16 +240,13 @@ public final class LatticeTravel {
     private static final java.util.Map<ServerPlayer, LatticeView> SENT = new java.util.WeakHashMap<>();
 
     /** The traveller's sky for this tick, to a client that can draw it, if it differs from what they have. */
-    private static void send(ServerPlayer p, LatticeNav.State s, List<LatticeStar> visible, LatticeStar aimed) {
+    private static void send(ServerPlayer p, LatticeTrip trip, LatticeNav.State s, LatticeStar aimed) {
         if (p.connection == null || !p.connection.hasChannel(LatticeView.TYPE)) return;
-        int n = Math.min(visible.size(), LatticeView.MAX_GATES);
-        int[] gates = new int[n * 2];
-        for (int i = 0; i < n; i++) {
-            gates[2 * i] = visible.get(i).x();
-            gates[2 * i + 1] = visible.get(i).z();
-        }
-        LatticeView v = new LatticeView(s.x(), s.z(), s.entryX(), s.entryZ(), aimed != null, aimed == null ? 0 : aimed.x(), aimed == null ? 0 : aimed.z(),
-                gates, EndOverhaulConfig.latticeSky());
+        int[] gates = {aimed.x(), aimed.z()};
+        int[] wells = LatticeRoad.passing(p, trip, s.x(), s.z());
+        LatticeRoad.Glimpse g = LatticeRoad.glimpse(p, aimed.x(), aimed.z());
+        LatticeView v = new LatticeView(s.x(), s.z(), s.entryX(), s.entryZ(), true, aimed.x(), aimed.z(), gates, EndOverhaulConfig.latticeSky(),
+                wells, g.signs(), g.place(), g.toWell(), LatticeRoad.canDivert(trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook());
         LatticeView last = SENT.get(p);
         // Resent now and then even when still, so a client that came back from a reconnect or a dimension hop gets its sky.
         if (v.same(last) && p.tickCount % 40 != 0) return;
@@ -252,6 +270,7 @@ public final class LatticeTravel {
         CROUCHED.remove(e.getEntity().getUUID()); // a crouch never carries into the next trip
         RELEASED.remove(e.getEntity().getUUID());
         WAITED.remove(e.getEntity().getUUID());
+        LatticeRoad.forget(e.getEntity().getUUID());
         if (e.getFrom() == ModLattice.LATTICE && e.getEntity() instanceof ServerPlayer p) p.setData(ModLattice.TRIP, LatticeTrip.NONE);
     }
 }
