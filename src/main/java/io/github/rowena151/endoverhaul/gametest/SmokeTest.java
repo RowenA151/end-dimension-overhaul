@@ -1980,6 +1980,51 @@ public final class SmokeTest {
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
         }));
+        add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns, the nearest border well its full basin, tears and rubble", () -> {
+            var sites = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed());
+            var ages = io.github.rowena151.endoverhaul.config.WellAgeConfig.ages();
+            if (!io.github.rowena151.endoverhaul.config.WellAgeConfig.enabled()) return;
+            for (var want : new io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age[] {io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD,
+                    io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.BORDER}) {
+                io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site site = null;
+                for (var st : sites.near(0, 0, 12000))
+                    if (sites.age(st, ages) == want && io.github.rowena151.endoverhaul.first.Wells.stands(end, st)) {
+                        site = st;
+                        break;
+                    }
+                require(site != null, "no standing " + want + " well within 12000 of the origin");
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++) end.getChunk(site.chunkX() + dx, site.chunkZ() + dz);
+                BlockPos heart = wellHeart(end, site.x(), site.z());
+                require(heart != null, "the " + want + " well at " + site.x() + ", " + site.z() + " has no Heart");
+                int wells = 0;
+                for (BlockPos q : BlockPos.betweenClosed(heart.offset(-1, 0, -1), heart.offset(1, 0, 1)))
+                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get())) wells++;
+                require(wells == 8, "the " + want + " well at " + heart + " has " + wells + " of 8 well blocks");
+                var village = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                        .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village"));
+                var start = end.structureManager().getStructureWithPieceAt(heart, village);
+                require(start.isValid() && start.getPieces().get(0) instanceof io.github.rowena151.endoverhaul.structure.FirstWellPiece fp && fp.age() == want,
+                        "the well at " + heart + " is not built as " + want);
+                var piece = (io.github.rowena151.endoverhaul.structure.FirstWellPiece) start.getPieces().get(0);
+                var plan = piece.layout();
+                int tears = 0, rubble = 0, rods = 0;
+                for (BlockPos q : BlockPos.betweenClosed(heart.offset(-14, -4, -14), heart.offset(14, 8, 14))) {
+                    var bs = end.getBlockState(q);
+                    if (bs.is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get())) tears++;
+                    if (bs.is(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get())) rubble++;
+                    if (bs.is(net.minecraft.world.level.block.Blocks.END_ROD) && end.getBlockState(q.below()).is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) rods++;
+                }
+                if (want == io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD) {
+                    BlockPos v = piece.vaultPos();
+                    require(v != null && end.getBlockEntity(v) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity c
+                            && c.loot().equals(io.github.rowena151.endoverhaul.config.WellAgeConfig.oldVaultLoot()), "the old well at " + heart + " has no vault at " + v);
+                    require(rods >= 2, "the old well at " + heart + " stands " + rods + " of its " + plan.columns().size() + " columns");
+                } else require(rubble >= 1 && (tears > 0 || plan.tears().isEmpty()), "the border well at " + heart + " has " + rubble + " rubble, " + tears / 3 + " tears");
+                EndOverhaul.LOGGER.info("SMOKE {} well at {} ({} blocks from the origin): {} columns, {} tears, {} rubble, vault {}", want, heart,
+                        (int) Math.hypot(heart.getX(), heart.getZ()), rods, tears / 3, rubble, piece.vaultPos());
+            }
+        }));
         add.accept(new Check("a generated well is a way in: its liquid gives underfoot, a player in it is in its basin, it leads to another well, and the trip lands on that well's rim", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,

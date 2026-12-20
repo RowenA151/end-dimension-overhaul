@@ -1144,6 +1144,7 @@ public final class ClientTour {
         if (has(onlys, "st-breath")) StructTourBreath.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "v1i")) StructTourPatchBiomes.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "quarry")) StructTourQuarry.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "well-ages")) StructTourWellAges.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if ((has(onlys, "st-extra") || has(onlys, "st-heart")))
             StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

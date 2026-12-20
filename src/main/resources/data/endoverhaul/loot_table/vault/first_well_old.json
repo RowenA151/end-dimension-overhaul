@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:vault",
+  "random_sequence": "endoverhaul:vault/first_well_old",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "endoverhaul:architectural_fragment",
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "endoverhaul:first_liquid",
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.25}],
+      "entries": [{"type": "minecraft:item", "name": "endoverhaul:sealed_first_liquid"}]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.10}],
+      "entries": [{"type": "minecraft:item", "name": "endoverhaul:first_trinket"}]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.15}],
+      "entries": [{"type": "minecraft:item", "name": "minecraft:echo_shard"}]
+    }
+  ]
+}

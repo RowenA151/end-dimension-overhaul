@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.WellAgeConfig;
 import io.github.rowena151.endoverhaul.first.Cairns;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
@@ -36,6 +37,11 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * of them its totem ({@link Cairns#blockFor}, seeded by {@link FirstWellSites#starters}), a small worked chorus patch, a
  * few markers and worn footpaths out to everything. Where the site has no ground,
  * a small ragged islet of End Stone is raised for it. No houses, no lamps, no furniture.
+ * <p>
+ * Its age (w5 ticket C, {@link FirstWellSites.Age}) changes the court, never the basin: a BORDER well near a domain has
+ * half its rim gone, thin paving and sculk, Dimensional Tears standing near and Fragment Rubble in the broken rim; an
+ * OLD well deep in the Wastes sits in a stepped plinth with a ring of standing First columns and a reliquary niche
+ * holding one Cracked Vault. Every age keeps the full 3x3 basin and Heart, so every well can be entered.
  */
 public class FirstWellPiece extends BuildPiece {
     public static final int R = 14;
@@ -44,22 +50,36 @@ public class FirstWellPiece extends BuildPiece {
     /** The islet's radius and its deepest hang. */
     private static final int ISLET_R = 12, ISLET_DEPTH = 10;
     private final boolean islet;
+    private final FirstWellSites.Age age;
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet) {
+        this(centre, seed, islet, FirstWellSites.Age.COMMON);
+    }
+
+    public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age) {
         super(ModFirst.VILLAGE_PIECE.get(), centre, seed,
                 new BoundingBox(centre.getX() - R, centre.getY() - 14, centre.getZ() - R, centre.getX() + R, centre.getY() + 10, centre.getZ() + R));
         this.islet = islet;
+        this.age = age;
     }
 
     public FirstWellPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModFirst.VILLAGE_PIECE.get(), tag);
         this.islet = tag.getBoolean("islet");
+        FirstWellSites.Age a = FirstWellSites.Age.COMMON; // a well saved before the ages is common
+        for (FirstWellSites.Age v : FirstWellSites.Age.values()) if (v.name().equals(tag.getString("age"))) a = v;
+        this.age = a;
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putBoolean("islet", islet);
+        tag.putString("age", age.name());
+    }
+
+    public FirstWellSites.Age age() {
+        return age;
     }
 
     /** The Heart's position. */
@@ -88,6 +108,9 @@ public class FirstWellPiece extends BuildPiece {
         List<int[]> taken = new ArrayList<>();
         for (FirstWellSites.Starter s : starters()) taken.add(new int[] {s.dx(), s.dz()});
         List<int[]> cairns = List.copyOf(taken);
+        // An old well's reliquary niche and columns are planned first after the starters: the rest gives way to them.
+        int[] vault = age == FirstWellSites.Age.OLD ? vaultSpot(taken) : null;
+        List<int[]> columns = age == FirstWellSites.Age.OLD ? columnSpots(taken, vault) : List.of();
         int[] patch = EndOverhaulConfig.wellCropPatch() ? freeSpot(taken, 800, 6.5, 9.5, 2) : null;
         if (patch != null) taken.add(patch);
         List<int[]> fragments = fragmentSpots(taken, patch);
@@ -98,11 +121,21 @@ public class FirstWellPiece extends BuildPiece {
             taken.add(m);
             markers.add(new int[] {m[0], m[1], i});
         }
-        return new Layout(cairns, patch, fragments, markers);
+        List<int[]> tears = age == FirstWellSites.Age.BORDER ? tearSpots(taken) : List.of();
+        return new Layout(cairns, patch, fragments, markers, columns, vault, tears);
     }
 
-    /** See {@link #layout()}. */
-    public record Layout(List<int[]> cairns, int[] patch, List<int[]> fragments, List<int[]> markers) {}
+    /**
+     * See {@link #layout()}. An old well's {@code columns} ({x, z}) and {@code vault} ({x, z, dx, dz}: the vault's
+     * column and the way it faces, toward the Heart; null with none), a border well's {@code tears} ({x, z, alongX 0/1}).
+     */
+    public record Layout(List<int[]> cairns, int[] patch, List<int[]> fragments, List<int[]> markers, List<int[]> columns, int[] vault, List<int[]> tears) {}
+
+    /** The world position of an old well's Cracked Vault, or null (not old, no loot table, or no room for the niche). */
+    public BlockPos vaultPos() {
+        int[] v = layout().vault();
+        return v == null ? null : at(v[0], 1, v[1]);
+    }
 
     /**
      * The columns {x, z} (offsets from the Heart) the worn footpaths would pave on open natural ground, in order, from
@@ -119,6 +152,7 @@ public class FirstWellPiece extends BuildPiece {
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         if (islet) raiseIslet();
         well();
+        if (age == FirstWellSites.Age.OLD && WellAgeConfig.oldPlinth()) plinth();
         apron();
         for (FirstWellSites.Starter s : starters()) cairn(s);
         Layout plan = layout();
@@ -127,8 +161,12 @@ public class FirstWellPiece extends BuildPiece {
         for (int[] f : plan.fragments()) fragment(f[2], f[0], f[1], f[3] == 1, f[4]);
         if (plan.patch() != null) cropPatch(plan.patch()); // after the fragments: a fallen pillar never lies over a stub
         for (int[] m : plan.markers()) marker(m[0], m[1], m[2]);
+        for (int[] c : plan.columns()) column(c[0], c[1]);
+        if (plan.vault() != null) niche(plan.vault());
         if (EndOverhaulConfig.wellPaths()) walkPaths(plan, this::pave);
         sculk(plan.cairns(), plan.patch());
+        for (int[] t : plan.tears()) tear(t[0], t[1], t[2] == 1);
+        if (age == FirstWellSites.Age.BORDER) rubble();
     }
 
     /** Every footpath of the site, cell by cell: rim to each cairn, fragment, the patch and each marker, then a trail round between near neighbours. */
@@ -137,6 +175,7 @@ public class FirstWellPiece extends BuildPiece {
         for (int[] f : plan.fragments()) ends.add(new int[] {f[0], f[1]});
         if (plan.patch() != null) ends.add(plan.patch());
         for (int[] m : plan.markers()) ends.add(new int[] {m[0], m[1]});
+        if (plan.vault() != null) ends.add(new int[] {plan.vault()[0] + plan.vault()[2] * 2, plan.vault()[1] + plan.vault()[3] * 2}); // up to the niche's mouth
         for (int i = 0; i < ends.size(); i++) walkPath(0, 0, ends.get(i)[0], ends.get(i)[1], i, plan.patch(), cell);
         // and a trail round from each thing to its neighbour, where they are near enough to walk between
         ends.sort(java.util.Comparator.comparingDouble(e -> Math.atan2(e[1], e[0])));
@@ -156,16 +195,32 @@ public class FirstWellPiece extends BuildPiece {
     /** A small ragged End Stone islet, its top level with the well's surface, hanging deepest under the well. */
     private void raiseIslet() {
         BlockState stone = Blocks.END_STONE.defaultBlockState();
-        for (int x = -ISLET_R - 1; x <= ISLET_R + 1; x++)
-            for (int z = -ISLET_R - 1; z <= ISLET_R + 1; z++) {
-                int bucket = Math.floorMod((int) Math.floor(Math.atan2(z, x) / (2 * Math.PI) * 18), 18);
-                double r = Math.hypot(x, z), rim = ISLET_R - rand(4000 + bucket) * 2.2;
+        int reach = Math.min(R, isletRadius() + 1);
+        for (int x = -reach; x <= reach; x++)
+            for (int z = -reach; z <= reach; z++) {
+                double r = Math.hypot(x, z), rim = isletRim(x, z);
                 if (r > rim) continue;
                 double t = 1 - r / (rim + 0.5);
                 int depth = 1 + (int) Math.round((ISLET_DEPTH - 1) * Math.pow(t, 1.3) + rand(4100 + x * 31 + z) * 1.5);
                 for (int y = -depth; y <= 0; y++) set(x, y, z, stone);
                 for (int y = 1; y <= 4; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
             }
+    }
+
+    /** The islet's radius: an old well's is wider, to carry its ring of columns. */
+    private int isletRadius() {
+        return age == FirstWellSites.Age.OLD ? ISLET_R + 1 : ISLET_R;
+    }
+
+    /** The islet's ragged edge in the direction of (x, z): its radius less a seeded bite (one of 18 around). */
+    private double isletRim(double x, double z) {
+        int bucket = Math.floorMod((int) Math.floor(Math.atan2(z, x) / (2 * Math.PI) * 18), 18);
+        return isletRadius() - rand(4000 + bucket) * 2.2;
+    }
+
+    /** Whether column (x, z) stands on ground the piece can rely on: anywhere off an islet, within its edge on one. */
+    private boolean onIslet(int x, int z) {
+        return !islet || Math.hypot(x, z) <= isletRim(x, z) - 0.8;
     }
 
     // ---- the well ----
@@ -191,12 +246,22 @@ public class FirstWellPiece extends BuildPiece {
                 }
                 set(x, -1, z, Blocks.END_STONE.defaultBlockState());
                 double r = rand(100 + x * 7 + z);
+                if (age == FirstWellSites.Age.BORDER && brokenRim(x, z)) {
+                    set(x, 0, z, Blocks.AIR.defaultBlockState()); // a stone gone: a gap down to the bed it lay on
+                    continue;
+                }
+                if (age == FirstWellSites.Age.OLD) { // a whole rim: dressed bricks, void slate at the corners
+                    set(x, 0, z, Math.abs(x) == 2 && Math.abs(z) == 2 ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState()
+                            : r < 0.25 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : bricks);
+                    continue;
+                }
                 set(x, 0, z, r < 0.18 ? Blocks.END_STONE.defaultBlockState() : r < 0.45 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState()
                         : r < 0.6 ? ModEndStone.MOSSY_END_STONE_BRICKS.get().defaultBlockState() : bricks);
             }
         // A few stubs of the old curb still stand on the rim's corners.
         for (int[] c : new int[][] {{2, 2}, {-2, 2}, {-2, -2}, {2, -2}}) {
             double r = rand(200 + c[0] * 3 + c[1]);
+            if (age != FirstWellSites.Age.COMMON) continue; // an old well's corners carry its plinth; a border well's have fallen
             if (r < 0.4) continue;
             set(c[0], 1, c[1], r < 0.7 ? Blocks.END_STONE_BRICK_WALL.defaultBlockState() : Blocks.PURPUR_PILLAR.defaultBlockState());
             if (r > 0.9) set(c[0], 2, c[1], Blocks.END_STONE_BRICK_WALL.defaultBlockState());
@@ -215,6 +280,8 @@ public class FirstWellPiece extends BuildPiece {
                 if (Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
                 double d = Math.hypot(x, z);
                 if (d > 5.2 || rand(300 + x * 13 + z * 7) < (d - 2.5) / 3.2) continue;
+                if (age == FirstWellSites.Age.BORDER && rand(310 + x * 11 + z * 5) >= WellAgeConfig.borderPavingShare()) continue;
+                if (age == FirstWellSites.Age.OLD && WellAgeConfig.oldPlinth() && Math.abs(x) <= 3 && Math.abs(z) <= 3) continue; // the plinth's own ring
                 int top = surface(x, z);
                 if (top < -100) continue;
                 double r = rand(400 + x * 17 + z);
@@ -312,6 +379,194 @@ public class FirstWellPiece extends BuildPiece {
                             set(x + px, t + 1, z + pz, Blocks.END_STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
                     }
             }
+        }
+    }
+
+    // ---- ages (w5 ticket C) ----
+
+    /** Whether a border well's rim stone at (x, z) is gone ({@code wellAges.borderRimLoss} of them). */
+    private boolean brokenRim(int x, int z) {
+        return rand(150 + x * 7 + z) < WellAgeConfig.borderRimLoss();
+    }
+
+    /** Whether nothing in {@code taken} stands within a block of (x, z) and it lies inside the court. */
+    private static boolean clearOf(List<int[]> taken, int x, int z) {
+        if (Math.abs(x) > R - 1 || Math.abs(z) > R - 1 || Math.abs(x) <= 3 && Math.abs(z) <= 3) return false;
+        for (int[] t : taken) if (Math.abs(t[0] - x) <= 1 && Math.abs(t[1] - z) <= 1) return false;
+        return true;
+    }
+
+    /**
+     * An old well's reliquary niche: {x, z, fx, fz}, the vault's column {@code wellAges.oldVaultRadius} out on one of the
+     * four axes (a seeded one first, then the others, shifted aside if a starter cairn is in the way) and the way it
+     * faces (to the Heart). Its 3x3 footprint and mouth go into {@code taken}. Null with no loot table or no room.
+     */
+    private int[] vaultSpot(List<int[]> taken) {
+        if (WellAgeConfig.oldVaultLoot() == null) return null;
+        int r = WellAgeConfig.oldVaultRadius(), k0 = (int) (rand(1500) * 4);
+        int[][] axes = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        for (int k = 0; k < 4; k++) {
+            int ux = axes[(k0 + k) % 4][0], uz = axes[(k0 + k) % 4][1], px = -uz, pz = ux;
+            for (int in = 0; in <= 2; in++)
+            for (int shift : new int[] {0, 1, -1, 2, -2}) {
+                int cx = ux * (r - in) + px * shift, cz = uz * (r - in) + pz * shift;
+                boolean ok = true;
+                for (int l = -1; l <= 1 && ok; l++)
+                    for (int d = -1; d <= 1 && ok; d++)
+                        ok = clearOf(taken, cx + px * l + ux * d, cz + pz * l + uz * d) && onIslet(cx + px * l + ux * d, cz + pz * l + uz * d);
+                if (!ok) continue;
+                for (int l = -1; l <= 1; l++)
+                    for (int d = -1; d <= 1; d++) taken.add(new int[] {cx + px * l + ux * d, cz + pz * l + uz * d});
+                return new int[] {cx, cz, -ux, -uz};
+            }
+        }
+        return null;
+    }
+
+    /** An old well's standing columns: {@code oldColumns} spread round the court, {@code oldColumnRadius} out, clear of everything planned. */
+    private List<int[]> columnSpots(List<int[]> taken, int[] vault) {
+        List<int[]> out = new ArrayList<>();
+        int lo = WellAgeConfig.oldColumnsMin(), hi = WellAgeConfig.oldColumnsMax();
+        int n = lo + (int) (rand(1600) * (hi - lo + 1));
+        if (n <= 0) return out;
+        double a0 = rand(1601) * Math.PI * 2;
+        int rMin = WellAgeConfig.oldColumnRadiusMin(), rMax = WellAgeConfig.oldColumnRadiusMax();
+        for (int i = 0; i < n; i++)
+            for (int t = 0; t < 5; t++) {
+                double a = a0 + i * Math.PI * 2 / n + (t == 0 ? (rand(1610 + i) - 0.5) * 0.3 : (t % 2 == 1 ? 1 : -1) * ((t + 1) / 2) * 0.12);
+                double r = rMin + rand(1620 + i * 7 + t) * (rMax - rMin);
+                if (islet) r = Math.min(r, isletRim(Math.cos(a), Math.sin(a)) - 1.2); // on an islet, inside its edge
+                int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
+                if (!clearOf(taken, x, z) || !onIslet(x, z)) continue;
+                // A column keeps its distance from the niche, so the vault's face stays open to the court.
+                if (vault != null && Math.abs(x - vault[0]) <= 3 && Math.abs(z - vault[1]) <= 3) continue;
+                taken.add(new int[] {x, z});
+                out.add(new int[] {x, z});
+                break;
+            }
+        return out;
+    }
+
+    /** A border well's Dimensional Tears: {@code borderTears} spots {@code borderTearRadius} out, clear of everything planned: {x, z, alongX}. */
+    private List<int[]> tearSpots(List<int[]> taken) {
+        List<int[]> out = new ArrayList<>();
+        int lo = WellAgeConfig.borderTearsMin(), hi = WellAgeConfig.borderTearsMax();
+        int n = lo + (int) (rand(1700) * (hi - lo + 1));
+        double a0 = rand(1701) * Math.PI * 2;
+        int rMin = WellAgeConfig.borderTearMinRadius(), rMax = WellAgeConfig.borderTearMaxRadius();
+        for (int i = 0; i < n; i++)
+            for (int t = 0; t < 8; t++) {
+                double a = a0 + i * Math.PI * 2 / Math.max(1, n) + t * 0.45 + (rand(1710 + i) - 0.5) * 0.6;
+                double r = rMin + rand(1720 + i * 7 + t) * (rMax - rMin);
+                int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
+                if (!clearOf(taken, x, z) || !onIslet(x, z)) continue;
+                taken.add(new int[] {x, z});
+                // Across the line to the Heart, so the tear's face turns toward the well.
+                out.add(new int[] {x, z, Math.abs(x) < Math.abs(z) ? 1 : 0});
+                break;
+            }
+        return out;
+    }
+
+    /**
+     * An old well's plinth, its two courses stepping up to the basin: a ring of polished void slate paving round the
+     * rim, set in the ground, and on the rim a curb of brick slabs with void slate blocks at its corners.
+     */
+    private void plinth() {
+        BlockState slate = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        for (int x = -3; x <= 3; x++)
+            for (int z = -3; z <= 3; z++) {
+                int ring = Math.max(Math.abs(x), Math.abs(z));
+                if (ring == 3) {
+                    foundation(x, -1, z, Blocks.END_STONE.defaultBlockState(), 6);
+                    set(x, 0, z, (x + z & 1) == 0 ? slate : ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
+                    for (int y = 1; y <= 3; y++) set(x, y, z, air);
+                } else if (ring == 2) {
+                    boolean corner = Math.abs(x) == 2 && Math.abs(z) == 2;
+                    set(x, 1, z, corner ? slate : Blocks.END_STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+                }
+            }
+    }
+
+    /** A standing First column on the ground at (x, z): a polished void slate base, two purpur pillars and an End Rod cap. */
+    private void column(int x, int z) {
+        int top = surface(x, z);
+        if (top < -100) return;
+        clearAbove(x, top, z, 5);
+        set(x, top + 1, z, ModGround.POLISHED_VOID_SLATE.get().defaultBlockState());
+        set(x, top + 2, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+        set(x, top + 3, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+        set(x, top + 4, z, Blocks.END_ROD.defaultBlockState());
+    }
+
+    /**
+     * An old well's reliquary niche at {x, z, fx, fz}: a void slate alcove (back wall, cheeks, a lintel and a slab roof
+     * with an End Rod on it) on a slate floor at the well's level, its Cracked Vault facing the Heart. Built at the
+     * well's level, not the column's ground, so its blocks agree across chunks.
+     */
+    private void niche(int[] v) {
+        var loot = WellAgeConfig.oldVaultLoot();
+        if (loot == null) return;
+        int cx = v[0], cz = v[1], fx = v[2], fz = v[3], ux = -fx, uz = -fz, px = -uz, pz = ux;
+        BlockState bricks = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), slate = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
+        BlockState slab = ModGround.VOID_SLATE_BRICK_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        for (int l = -1; l <= 1; l++)
+            for (int d = -1; d <= 1; d++) {
+                int x = cx + px * l + ux * d, z = cz + pz * l + uz * d;
+                foundation(x, -1, z, Blocks.END_STONE.defaultBlockState(), 8);
+                set(x, 0, z, d == -1 ? (l == 0 ? slate : ModLith.WORN_END_STONE.get().defaultBlockState()) : slate);
+                for (int y = 1; y <= 5; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
+                if (d == -1) continue; // the mouth stays open
+                boolean back = d == 1, cheek = l != 0;
+                if (back || cheek) {
+                    set(x, 1, z, bricks);
+                    set(x, 2, z, bricks);
+                }
+                set(x, 3, z, l == 0 && d == 0 ? slate : slab);
+            }
+        set(cx, 2, cz, slate); // the lintel over the vault
+        set(cx, 4, cz, Blocks.END_ROD.defaultBlockState());
+        if (inClip(cx, 1, cz)) {
+            BlockPos p = at(cx, 1, cz);
+            level().getChunk(p).removeBlockEntity(p); // a proto chunk keeps a stale block entity otherwise
+            Direction facing = Direction.fromDelta(fx, 0, fz);
+            set(cx, 1, cz, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing == null ? Direction.NORTH : facing));
+            if (level().getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity c) c.setLoot(loot);
+        }
+    }
+
+    /** A Dimensional Tear standing a block over the ground at (x, z), three high, as the Wastes' own stand. */
+    private void tear(int x, int z, boolean alongX) {
+        int top = surface(x, z);
+        if (top < -100) return;
+        clearAbove(x, top, z, 4);
+        if (!level().getBlockState(at(x, top + 1, z)).isAir()) return;
+        BlockState t = io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
+        for (int y = 2; y <= 4; y++) set(x, top + y, z, t);
+    }
+
+    /**
+     * A border well's salvage: {@code borderRubble} heaps of Fragment Rubble in the gaps of its broken rim (or on a
+     * standing rim stone where there are too few gaps), in a seeded order round the rim.
+     */
+    private void rubble() {
+        int lo = WellAgeConfig.borderRubbleMin(), hi = WellAgeConfig.borderRubbleMax();
+        int n = lo + (int) (rand(1800) * (hi - lo + 1));
+        List<int[]> gaps = new ArrayList<>(), stones = new ArrayList<>();
+        for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++) {
+                if (Math.abs(x) <= 1 && Math.abs(z) <= 1) continue;
+                (brokenRim(x, z) ? gaps : stones).add(new int[] {x, z});
+            }
+        java.util.Comparator<int[]> seeded = java.util.Comparator.comparingDouble(c -> rand(1810 + c[0] * 7 + c[1]));
+        gaps.sort(seeded);
+        stones.sort(seeded);
+        BlockState heap = io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get().defaultBlockState();
+        for (int i = 0; i < n; i++) {
+            if (i < gaps.size()) set(gaps.get(i)[0], 0, gaps.get(i)[1], heap);
+            else if (i - gaps.size() < stones.size()) set(stones.get(i - gaps.size())[0], 1, stones.get(i - gaps.size())[1], heap);
         }
     }
 
@@ -438,7 +693,8 @@ public class FirstWellPiece extends BuildPiece {
      */
     private void sculk(List<int[]> cairns, int[] patch) {
         BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
-        for (int i = 0; i < 18; i++) {
+        int count = age == FirstWellSites.Age.BORDER ? (int) Math.round(18 * WellAgeConfig.borderSculkShare()) : 18;
+        for (int i = 0; i < count; i++) {
             double a = rand(700 + i) * Math.PI * 2, d = 3 + rand(710 + i) * 6;
             int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
             if (Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;

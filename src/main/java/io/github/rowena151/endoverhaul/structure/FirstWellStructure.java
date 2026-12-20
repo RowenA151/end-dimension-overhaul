@@ -55,7 +55,9 @@ public class FirstWellStructure extends Structure {
         BlockPos centre = new BlockPos(x, y, z); // the well's surface, level with the ground (or the islet's top)
         long seed = ctx.seed();
         boolean isl = islet;
-        return Optional.of(new GenerationStub(centre, b -> b.addPiece(new FirstWellPiece(centre, seed, isl))));
+        // Its age (w5 ticket C): from the seed and lattice alone, so world gen, Offerings and Jade agree.
+        var age = io.github.rowena151.endoverhaul.config.WellAgeConfig.age(seed, x, z);
+        return Optional.of(new GenerationStub(centre, b -> b.addPiece(new FirstWellPiece(centre, seed, isl, age))));
     }
 
     /**
