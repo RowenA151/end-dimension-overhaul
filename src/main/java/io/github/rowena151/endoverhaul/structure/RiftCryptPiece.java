@@ -41,7 +41,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * and crying-obsidian ring in the floor, soul lanterns, two murals either side of the way out;</li>
  * <li>a stair north from it up to the island's top, ending in a little arch;</li>
  * <li>the west gallery, where shulkers cling ({@code riftExtras.cryptShulkers});</li>
- * <li>the east reliquary: a dais of urns (decorated pots with a little loot) under a mural;</li>
+ * <li>the east reliquary: a dais under a mural, a Cracked Vault ({@code vault/rift_crypt}, once per player) between two
+ * urns (decorated pots with a little loot);</li>
  * <li>the south ossuary, endermites in it ({@code riftExtras.cryptEndermites}), a crying-obsidian altar, part of its
  * ceiling fallen in.</li>
  * </ul>
@@ -49,6 +50,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  */
 public class RiftCryptPiece extends RuinBuild {
     public static final ResourceKey<LootTable> POT_LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/rift_crypt"));
+    /** The reliquary's Cracked Vault ({@code structureLoot.cryptVault}): opened by hand once per player. */
+    public static final ResourceKey<LootTable> VAULT_LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/rift_crypt"));
     /** The gate chamber's ceiling over its floor (cover above it is checked by the structure). */
     public static final int CEILING = 6;
     /** How far the piece reaches from its origin across (x) and south (z). */
@@ -210,11 +213,21 @@ public class RiftCryptPiece extends RuinBuild {
             for (int z = -3; z <= 3; z++) set(x, 0, z, x >= 10 ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState() : wall(x, 0, z));
         // The dais: a step of slate stairs before three urns.
         for (int z = -3; z <= 3; z++) set(10, 1, z, stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), Direction.EAST, false));
+        boolean vault = io.github.rowena151.endoverhaul.config.StructureLootConfig.cryptVault();
         for (int z = -2; z <= 2; z += 2) {
             set(11, 1, z, ModGround.POLISHED_VOID_SLATE.get().defaultBlockState());
             if (!inClip(11, 2, z)) continue;
+            BlockPos p = at(11, 2, z);
+            if (z == 0 && vault) {
+                // The reliquary's prize, worth the shulker gallery: a Cracked Vault that opens once for each player.
+                level().getChunk(p).removeBlockEntity(p);
+                set(11, 2, z, io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
+                        .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, Direction.WEST));
+                if (level().getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity v) v.setLoot(VAULT_LOOT);
+                continue;
+            }
             set(11, 2, z, Blocks.DECORATED_POT.defaultBlockState());
-            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at(11, 2, z).asLong()), at(11, 2, z), POT_LOOT);
+            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ p.asLong()), p, POT_LOOT);
         }
         candles(11, 2, -1, 80);
         candles(11, 2, 1, 81);

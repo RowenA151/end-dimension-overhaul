@@ -19,6 +19,9 @@ public final class ModLoot {
             FUNCTIONS.register("void_enchantment", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.VoidEnchantmentFunction.CODEC));
     public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.BindKeyFunction>> BIND_KEY =
             FUNCTIONS.register("bind_key", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.BindKeyFunction.CODEC));
+    /** The Threshold builders' survey books (structure audit ticket D). */
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.ThresholdLoreFunction>> THRESHOLD_LORE =
+            FUNCTIONS.register("threshold_lore", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.ThresholdLoreFunction.CODEC));
 
     public static final DeferredRegister<net.minecraft.world.level.storage.loot.predicates.LootItemConditionType> CONDITIONS =
             DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, EndOverhaul.MODID);

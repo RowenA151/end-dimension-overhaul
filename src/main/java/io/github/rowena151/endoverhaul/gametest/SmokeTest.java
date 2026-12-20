@@ -338,6 +338,15 @@ public final class SmokeTest {
                             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, chest.getCenter())
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
             require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "stronghold chest has no Cluster Chart: " + loot);
+            // Structure audit ticket D: the storeroom's barrels roll supplies and the survey library's lectern holds a book.
+            BlockPos barrel = new BlockPos(ox + 8, oy + 1, oz + 33), lectern = new BlockPos(ox + 11, oy + 1, oz + 26);
+            ow.getChunk(barrel.getX() >> 4, barrel.getZ() >> 4, ChunkStatus.FULL, true);
+            ow.getChunk(lectern.getX() >> 4, lectern.getZ() >> 4, ChunkStatus.FULL, true);
+            require(ow.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity br
+                    && io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies().equals(br.getLootTable()), "storeroom barrel has no loot table at " + barrel);
+            require(io.github.rowena151.endoverhaul.config.StructureLootConfig.lecternBookChance() < 1
+                    || ow.getBlockEntity(lectern) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lb && lb.getBook().is(net.minecraft.world.item.Items.WRITTEN_BOOK),
+                    "the survey library's lectern holds no book at " + lectern + ": " + ow.getBlockState(lectern));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ruinOverchargeAltarChance() >= 1) {
                 BlockPos altar = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.ALTAR);
                 boolean found = false;

@@ -368,8 +368,9 @@ public class ThresholdStrongholdPiece extends RuinBuild {
                 set(x + (x == 4 ? 1 : -1), 4, z, slab(Blocks.STONE_BRICK_SLAB, true));
             }
         // The middle: a reading table of planks and a lectern, the pillagers' interest; a chandelier over it.
-        for (int x = 9; x <= 13; x++) set(x, 1, 26, x == 11 ? Blocks.LECTERN.defaultBlockState() : Blocks.SPRUCE_SLAB.defaultBlockState()
+        for (int x = 9; x <= 13; x++) if (x != 11) set(x, 1, 26, Blocks.SPRUCE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
+        lectern(11, 1, 26, Direction.NORTH, 1);
         set(9, 1, 25, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH));
         set(13, 1, 27, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
         fill(11, 5, 26, 11, 6, 26, CHAIN);
@@ -399,10 +400,10 @@ public class ThresholdStrongholdPiece extends RuinBuild {
             set(CHEST.getX(), CHEST.getY(), CHEST.getZ(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
             net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ origin.asLong()), at(CHEST.getX(), CHEST.getY(), CHEST.getZ()), CHEST_LOOT);
         }
-        set(8, 1, 33, Blocks.BARREL.defaultBlockState());
-        set(8, 2, 33, Blocks.BARREL.defaultBlockState());
-        set(8, 1, 34, Blocks.BARREL.defaultBlockState());
-        set(14, 1, 36, Blocks.BARREL.defaultBlockState());
+        barrel(8, 1, 33, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
+        barrel(8, 2, 33, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
+        barrel(8, 1, 34, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
+        barrel(14, 1, 36, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
         set(14, 1, 35, Blocks.COBWEB.defaultBlockState());
         lit(8, 3, 32, torch(Direction.SOUTH));
         lit(14, 3, 36, torch(Direction.NORTH));
@@ -513,9 +514,9 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         set(-2, 1, 16, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.EAST));
         fill(-4, 5, 16, -4, 5, 16, CHAIN);
         lantern(-4, 4, 16);
-        set(-7, 1, 19, Blocks.BARREL.defaultBlockState());
-        set(-6, 1, 19, Blocks.BARREL.defaultBlockState());
-        set(-7, 2, 19, Blocks.BARREL.defaultBlockState());
+        barrel(-7, 1, 19, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdGuardroom());
+        barrel(-6, 1, 19, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdGuardroom());
+        barrel(-7, 2, 19, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdGuardroom());
         set(-3, 1, 19, Blocks.SMITHING_TABLE.defaultBlockState());
         if (!deep) {
             set(0, 1, 19, Blocks.FLETCHING_TABLE.defaultBlockState());
@@ -573,23 +574,41 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         mural(33, 5, 24, Direction.EAST, 2, 5, 3);
         for (int x = 26; x <= 30; x++) set(x, 1, 29, Blocks.SPRUCE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
-        set(28, 1, 23, Blocks.LECTERN.defaultBlockState());
+        lectern(28, 1, 23, Direction.SOUTH, 2);
         fill(28, 5, 26, 28, 5, 26, CHAIN);
         lantern(28, 4, 26);
         if (!deep) {
             set(25, 1, 22, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
             set(31, 1, 22, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
-            for (int x : new int[] {24, 32}) {
-                set(x, 1, 30, Blocks.BARREL.defaultBlockState());
-                if (inClip(x, 1, 30)) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(),
-                        RandomSource.create(seed ^ at(x, 1, 30).asLong()), at(x, 1, 30), StrongholdCampPiece.CRATE_LOOT);
-            }
+        }
+        // The survey's own barrels: paper and maps, now and then a compass, a spyglass or a survey book (deep ones too).
+        for (int x : new int[] {24, 32}) barrel(x, 1, 30, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSurvey());
+        if (!deep) {
             illagerBanner(28, 3, 30, Direction.NORTH);
         }
         lit(24, 3, 25, torch(Direction.EAST));
         lit(32, 3, 29, torch(Direction.WEST));
         corbels(24, 22, 32, 30, 5);
         cobwebs(24, 22, 32, 30, 5, 0.06 * webs());
+    }
+
+    /** A barrel rolling {@code table} when opened (none: an empty barrel). Sets only the table and seed: thread safe. */
+    private void barrel(int x, int y, int z, ResourceKey<LootTable> table) {
+        set(x, y, z, Blocks.BARREL.defaultBlockState());
+        if (table != null && inClip(x, y, z))
+            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at(x, y, z).asLong()), at(x, y, z), table);
+    }
+
+    /**
+     * A lectern holding one of the builders' survey books ({@link ThresholdLore}) at {@code structureLoot.lecternBookChance};
+     * which one is picked from the stronghold's seed, offset by {@code salt} so its two lecterns tend to differ.
+     */
+    private void lectern(int x, int y, int z, Direction facing, int salt) {
+        BlockState lectern = Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.FACING, facing);
+        boolean book = rand(300 + salt) < io.github.rowena151.endoverhaul.config.StructureLootConfig.lecternBookChance();
+        set(x, y, z, book ? lectern.setValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK, true) : lectern);
+        if (book && inClip(x, y, z) && level().getBlockEntity(at(x, y, z)) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity l)
+            l.setBook(ThresholdLore.book((int) (rand(310) * ThresholdLore.volumes()) + salt));
     }
 
     /** The cells, east of the storeroom: an aisle, three barred cells; the pillagers keep an allay in one. */
@@ -612,7 +631,7 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         set(24, 1, 41, Blocks.COBWEB.defaultBlockState());
         fill(31, 3, 41, 31, 4, 41, CHAIN);
         set(32, 1, 42, deep ? Blocks.SKELETON_SKULL.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState());
-        set(32, 1, 32, Blocks.BARREL.defaultBlockState());
+        barrel(32, 1, 32, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
         set(31, 1, 32, Blocks.CRAFTING_TABLE.defaultBlockState());
         lit(22, 3, 33, torch(Direction.EAST));
         lit(32, 3, 34, torch(Direction.WEST));

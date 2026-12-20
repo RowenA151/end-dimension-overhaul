@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " F ",
+    "FEF",
+    " F "
+  ],
+  "key": {
+    "F": {
+      "item": "endoverhaul:architectural_fragment"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "result": {
+    "id": "endoverhaul:drifting_ender_eye",
+    "count": 1
+  }
+}
