@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.patchbiome;
 
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
@@ -8,7 +9,8 @@ import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 /**
  * Finds the nearest island well inside a biome zone (the smoke test and the screenshot tour use it): rings outward
  * from a point, every {@code 96} blocks round each, the first spot whose zone is the one asked for 24 blocks round it
- * too and whose ground is a real island. Pure world-gen maths; reads no level.
+ * too and whose ground is a real island (in an Obsidian or Duskcap patch, past its edge ramp, where the cover is full).
+ * Pure world-gen maths; reads no level.
  */
 public final class PatchSearch {
     private PatchSearch() {}
@@ -32,6 +34,9 @@ public final class PatchSearch {
                 for (int dx = -24; dx <= 24 && inner; dx += 48)
                     for (int dz = -24; dz <= 24 && inner; dz += 48) inner = EndBiomes.zone(l, x + dx, z + dz) == zone;
                 if (!inner || (also != null && !also.test(x, z))) continue;
+                // An Obsidian or Duskcap patch fades in over its edge ramp (w4 B): only a spot past it grows the full cover.
+                if ((zone == EndZones.Zone.OBSIDIAN || zone == EndZones.Zone.MUSHROOM) && EndBiomes.patchDepth(l, x, z, zone)
+                        < (zone == EndZones.Zone.OBSIDIAN ? EndOverhaulConfig.obsidianEdgeRamp() : EndOverhaulConfig.mushroomEdgeRamp())) continue;
                 return new int[] {x, z};
             }
         }
