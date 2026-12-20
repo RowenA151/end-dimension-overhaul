@@ -2396,8 +2396,17 @@ public final class SmokeTest {
                     int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
                     if (!io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.holdsTree(l.seed(), l, ccx, ccz)) continue;
                     if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
-                    if (looked++ >= 8) break search;
                     var ch = end.getChunk(ccx, ccz);
+                    // A tree needs dry island ground: a tree chunk under the void-tear sea or over the void grows none, so
+                    // it is not counted. Some trees are slim stalks (treeStalkShare), so look at enough dry chunks.
+                    int dry = 0;
+                    for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
+                        int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                        var ground = new BlockPos(ch.getPos().getMinBlockX() + x, top, ch.getPos().getMinBlockZ() + z);
+                        if (top > end.getMinBuildHeight() + 1 && ch.getFluidState(ground).isEmpty() && ch.getFluidState(ground.below()).isEmpty()) dry++;
+                    }
+                    if (dry < 32) continue;
+                    if (looked++ >= 16) break search;
                     // A tree's centre is 4 to 11 blocks into its chunk; its geode's cluster sits two above the base.
                     for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
                         int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
@@ -2419,7 +2428,7 @@ public final class SmokeTest {
                         }
                     }
                 }
-            require(found != null, "no large chorus tree in the first " + looked + " tree chunks round the Eyrie");
+            require(found != null, "no large chorus tree in the first " + looked + " dry tree chunks round the Eyrie");
             EndOverhaul.LOGGER.info("SMOKE Large chorus tree with its geode at {} ({} tree chunks looked at)", found, looked);
         }));
         add.accept(new Check("Chorus Nests with Crawlers inside hang on chorus in the living domain's Chorus Grove", () -> {

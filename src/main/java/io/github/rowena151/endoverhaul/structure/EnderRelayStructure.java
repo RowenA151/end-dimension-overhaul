@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
-/** An Ender Relay shrine on End land, in domains and on Wastes islands alike, clear of the Eyries. */
+/** An Ender Relay shrine on End land, in domains and on Wastes islands alike, clear of the Eyries and the satellites' arrival rooms. */
 public class EnderRelayStructure extends Structure {
     public static final MapCodec<EnderRelayStructure> CODEC = simpleCodec(EnderRelayStructure::new);
 
@@ -26,6 +26,9 @@ public class EnderRelayStructure extends Structure {
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < EndOverhaulConfig.relayEyrieClearance()) return Optional.empty();
+        // Off a satellite's arrival room, its arrival court and its waystones (the shrine would stamp over the Wayfinder stone).
+        var sat = l.nearestSatellite((double) x / e, (double) z / e);
+        if (Math.hypot(sat.x() * (double) e - x, sat.z() * (double) e - z) < EndOverhaulConfig.relaySatelliteClearance()) return Optional.empty();
         if (FirstWellStructure.wellMayStartNear(ctx, ctx.chunkPos(), 2)) return Optional.empty(); // and off a village's role sites
         int floor = ctx.heightAccessor().getMinBuildHeight() + 2;
         int y = height(ctx, x, z);

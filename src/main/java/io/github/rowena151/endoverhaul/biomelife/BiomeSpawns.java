@@ -132,12 +132,32 @@ public final class BiomeSpawns {
             Mob m = k.type.get().create(level);
             if (m == null) break;
             m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360F, 0);
-            if (!level.noCollision(m) || !EventHooks.checkSpawnPosition(m, level, MobSpawnType.NATURAL)) continue;
+            if (!fit(level, m) || !EventHooks.checkSpawnPosition(m, level, MobSpawnType.NATURAL)) continue;
             EventHooks.finalizeMobSpawn(m, level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
             if (m.isSpawnCancelled()) continue;
             if (level.addFreshEntity(m)) out.add(m);
         }
         return out;
+    }
+
+    /**
+     * Whether the mob fits where it stands, nudged within its block if it must: a mob wider than a block (a Seam
+     * Crawler is 1.3) in a one-block gap, such as the ground beside a Duskcap's stem, overhangs a side; it is moved
+     * toward whichever side is open, never out of its block. Leaves it where it fits; false if it fits nowhere.
+     */
+    static boolean fit(ServerLevel level, Mob m) {
+        if (level.noCollision(m)) return true;
+        double s = (m.getBbWidth() - 1) / 2;
+        if (s <= 0) return false;
+        double x = m.getX(), y = m.getY(), z = m.getZ();
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                m.setPos(x + dx * s, y, z + dz * s);
+                if (level.noCollision(m)) return true;
+            }
+        m.setPos(x, y, z);
+        return false;
     }
 
     /** Where a kind would stand at column (x, z), or null: an open top, or the ground in the shade under a dim Duskcap. */
