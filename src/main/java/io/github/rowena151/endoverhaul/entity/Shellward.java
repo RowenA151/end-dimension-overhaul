@@ -63,7 +63,7 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
 
     public Shellward(EntityType<? extends Shellward> type, Level level) {
         super(type, level);
-        xpReward = 10;
+        xpReward = io.github.rowena151.endoverhaul.config.KeeperCombatConfig.shellwardXp();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -157,7 +157,9 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
             entityData.set(DATA_OPEN, open);
             playSound(open ? ModSounds.SHELLWARD_OPEN.get() : ModSounds.SHELLWARD_CLOSE.get(), 1.0F, 1.0F);
         }
+        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && getTarget() != null) super.setTarget(null);
         if (!isAwake()) {
+            if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return; // it stands shut at its post
             Player p = level().getNearestPlayer(this, EndOverhaulConfig.shellwardWakeRange());
             if (p != null && validTarget(p)) wake(p);
             return;
@@ -222,6 +224,18 @@ public class Shellward extends Monster implements software.bernie.geckolib.anima
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
+    }
+
+    /** A hall's guard outlasts Peaceful (audit 2026-12-19): it stands shut at its post instead of vanishing for good. */
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return !io.github.rowena151.endoverhaul.config.KeeperCombatConfig.shellwardStaysOnPeaceful();
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        if (target != null && level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return; // on Peaceful it picks no fights
+        super.setTarget(target);
     }
 
     @Override
