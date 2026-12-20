@@ -2166,6 +2166,7 @@ public final class EndOverhaulConfig {
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
+        GuideConfig.define(b); // the guide book: guide
         STARTUP_SPEC = b.build();
     }
 

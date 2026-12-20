@@ -114,10 +114,8 @@ public class CoverageGameTests {
     public static void everyItemHasANameATooltipAPageAModelAndOneTabSlot(GameTestHelper h) {
         JsonObject lang = lang();
         List<String> bad = new ArrayList<>();
-        CreativeModeTab tab = ModCreativeTab.TAB.get();
-        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false, h.getLevel().registryAccess()));
         Map<Item, Integer> inTab = new HashMap<>();
-        for (ItemStack s : tab.getDisplayItems()) if (s.getComponentsPatch().isEmpty()) inTab.merge(s.getItem(), 1, Integer::sum);
+        for (ItemStack s : ModCreativeTab.allDisplayItems(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false, h.getLevel().registryAccess()))) if (s.getComponentsPatch().isEmpty()) inTab.merge(s.getItem(), 1, Integer::sum);
         Item.TooltipContext ctx = Item.TooltipContext.of(h.getLevel());
         for (Item item : BuiltInRegistries.ITEM) {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
@@ -138,11 +136,11 @@ public class CoverageGameTests {
             boolean listedWithData = item == io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get()
                     || item == io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get();
             int n = inTab.getOrDefault(item, 0);
-            if (!listedWithData && n != 1) bad.add("item is in the creative tab " + n + " times: " + p);
+            if (!listedWithData && n != 1) bad.add("item is in the creative tabs " + n + " times: " + p);
         }
         // No mod item sits in a vanilla tab (the mod's tab is the only one).
         for (CreativeModeTab other : BuiltInRegistries.CREATIVE_MODE_TAB) {
-            if (other == tab || other.getType() != CreativeModeTab.Type.CATEGORY) continue;
+            if (ModCreativeTab.ours(other) || other.getType() != CreativeModeTab.Type.CATEGORY) continue;
             try {
                 other.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false, h.getLevel().registryAccess()));
             } catch (RuntimeException e) {

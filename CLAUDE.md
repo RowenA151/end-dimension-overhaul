@@ -18,4 +18,4 @@ The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FU
 - Keep pure logic (lattice, scale maths) free of Minecraft types so it unit tests and ports to 26.x cheaply.
 - World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
 - Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
-- New items get one-line tooltips and never a GUI.
+- New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
