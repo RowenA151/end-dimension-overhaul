@@ -205,7 +205,7 @@ ${tb(['In the court','What it says'],[
 ['The old frame laid flat in the paving','A door that will not open again'],
 ['A Wayfinder stone, its rod already turned','Toward the nearest First well within 12,288 blocks, or toward the Eyrie if there is none; never straight up'],
 ['A cairn with a builders’ urn','Architectural Fragments, which the First take back at a well, and which craft a Drifting Ender Eye with an Eye and four Shelf Crystals']])}
-<p>Nothing in it takes anyone anywhere (config arrivalCourt). The Lattice itself is still there, under the End: since 1.0.0 the only way across is the guided trip a Sealed First Liquid opens, to the star you locked through a First-sight spyglass or to the nearest well.</p>
+<p>Nothing in it takes anyone anywhere (config arrivalCourt). The Lattice itself is still there, under the End: since Dec 20 you cross it by stepping into a full First well, or anywhere in the End by drinking a Sealed First Liquid: either takes the guided trip to the star you locked through a First-sight spyglass or, with none locked, down the well road to a far well the way you face.</p>
 <p class="small">The tear pockets, a Dimensional Tear framed in Crying Obsidian, were cut in the same PR.</p>`},
 
 {title:'What vanilla now means, in play', html:`
