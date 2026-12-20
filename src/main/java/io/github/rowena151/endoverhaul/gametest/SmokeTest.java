@@ -1988,7 +1988,8 @@ public final class SmokeTest {
                     io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.BORDER}) {
                 io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site site = null;
                 for (var st : sites.near(0, 0, 12000))
-                    if (sites.age(st, ages) == want && io.github.rowena151.endoverhaul.first.Wells.stands(end, st)) {
+                    if (sites.age(st, ages) == want && io.github.rowena151.endoverhaul.first.Wells.stands(end, st)
+                            && (want != io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD || hasNiche(end, st))) {
                         site = st;
                         break;
                     }
@@ -3506,6 +3507,20 @@ public final class SmokeTest {
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));
 
     /** The Well Heart in the column (x, z) of the End (its chunk loaded), or null. */
+    /**
+     * Whether the old well at {@code st} planned its reliquary niche: off an islet, a well with no ground out on any
+     * axis has none (it would hang over the edge), so the smoke looks for the nearest one that does.
+     */
+    private static boolean hasNiche(ServerLevel end, io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site st) {
+        var start = end.getChunk(st.chunkX(), st.chunkZ(), net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getAllStarts().values().stream()
+                .filter(x -> x.isValid() && x.getPieces().get(0) instanceof io.github.rowena151.endoverhaul.structure.FirstWellPiece).findFirst();
+        if (start.isEmpty()) return true; // not here: the check below says so
+        var piece = (io.github.rowena151.endoverhaul.structure.FirstWellPiece) start.get().getPieces().get(0);
+        if (piece.layout().vault() != null) return true;
+        EndOverhaul.LOGGER.info("SMOKE old well at {}, {} has no ground for its niche; trying the next", st.x(), st.z());
+        return false;
+    }
+
     private static BlockPos wellHeart(ServerLevel end, int x, int z) {
         end.getChunk(x >> 4, z >> 4);
         for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight(); y--) {

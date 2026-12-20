@@ -51,16 +51,27 @@ public class FirstWellPiece extends BuildPiece {
     private static final int ISLET_R = 12, ISLET_DEPTH = 10;
     private final boolean islet;
     private final FirstWellSites.Age age;
+    /**
+     * The axes (bit k: {@code +x, +z, -x, -z}) an old well's reliquary niche may stand on: where world gen found ground
+     * out there (off an islet), so the niche never hangs over an edge. All four on an islet (the piece raises its own).
+     */
+    private final int vaultSides;
+    public static final int ALL_SIDES = 0b1111;
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet) {
         this(centre, seed, islet, FirstWellSites.Age.COMMON);
     }
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age) {
+        this(centre, seed, islet, age, ALL_SIDES);
+    }
+
+    public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides) {
         super(ModFirst.VILLAGE_PIECE.get(), centre, seed,
                 new BoundingBox(centre.getX() - R, centre.getY() - 14, centre.getZ() - R, centre.getX() + R, centre.getY() + 10, centre.getZ() + R));
         this.islet = islet;
         this.age = age;
+        this.vaultSides = vaultSides;
     }
 
     public FirstWellPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -69,6 +80,7 @@ public class FirstWellPiece extends BuildPiece {
         FirstWellSites.Age a = FirstWellSites.Age.COMMON; // a well saved before the ages is common
         for (FirstWellSites.Age v : FirstWellSites.Age.values()) if (v.name().equals(tag.getString("age"))) a = v;
         this.age = a;
+        this.vaultSides = tag.contains("vault_sides") ? tag.getInt("vault_sides") : ALL_SIDES;
     }
 
     @Override
@@ -76,6 +88,7 @@ public class FirstWellPiece extends BuildPiece {
         super.addAdditionalSaveData(ctx, tag);
         tag.putBoolean("islet", islet);
         tag.putString("age", age.name());
+        tag.putInt("vault_sides", vaultSides);
     }
 
     public FirstWellSites.Age age() {
@@ -398,7 +411,7 @@ public class FirstWellPiece extends BuildPiece {
 
     /**
      * An old well's reliquary niche: {x, z, fx, fz}, the vault's column {@code wellAges.oldVaultRadius} out on one of the
-     * four axes (a seeded one first, then the others, shifted aside if a starter cairn is in the way) and the way it
+     * four axes that have ground ({@code vaultSides}; a seeded one first, then the others, shifted aside if a starter cairn is in the way) and the way it
      * faces (to the Heart). Its 3x3 footprint and mouth go into {@code taken}. Null with no loot table or no room.
      */
     private int[] vaultSpot(List<int[]> taken) {
@@ -406,6 +419,7 @@ public class FirstWellPiece extends BuildPiece {
         int r = WellAgeConfig.oldVaultRadius(), k0 = (int) (rand(1500) * 4);
         int[][] axes = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
         for (int k = 0; k < 4; k++) {
+            if ((vaultSides & 1 << (k0 + k) % 4) == 0) continue; // no ground out there: the niche would hang over the edge
             int ux = axes[(k0 + k) % 4][0], uz = axes[(k0 + k) % 4][1], px = -uz, pz = ux;
             for (int in = 0; in <= 2; in++)
             for (int shift : new int[] {0, 1, -1, 2, -2}) {

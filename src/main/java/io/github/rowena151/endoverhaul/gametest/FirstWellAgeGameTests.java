@@ -62,6 +62,42 @@ public final class FirstWellAgeGameTests {
         return piece;
     }
 
+    /**
+     * An old well's niche stands only on a side where world gen found ground (the rest of the island may fall away out
+     * there): with one side its vault is on that side, with none it has no niche at all.
+     */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void anOldWellsNicheStandsOnlyWhereThereIsGround(GameTestHelper h) {
+        if (WellAgeConfig.oldVaultLoot() == null) {
+            h.succeed();
+            return;
+        }
+        ground(h);
+        BlockPos heart = h.absolutePos(CENTRE);
+        var level = h.getLevel();
+        int placed = 0;
+        for (int k = 0; k < 4; k++) {
+            var piece = new FirstWellPiece(heart, level.getSeed(), false, FirstWellSites.Age.OLD, 1 << k);
+            int[] v = piece.layout().vault();
+            int[][] axes = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+            if (v == null) continue; // a starter cairn may fill that one side
+            placed++;
+            h.assertTrue(v[0] * axes[k][0] + v[1] * axes[k][1] >= WellAgeConfig.oldVaultRadius() - 2,
+                    "with ground only on side " + k + " the niche is at " + v[0] + "," + v[1]);
+        }
+        h.assertTrue(placed >= 3, "the niche found room on only " + placed + " of 4 single sides");
+        var none = build(level, heart, FirstWellSites.Age.OLD, 0);
+        h.assertTrue(none.layout().vault() == null && none.vaultPos() == null && count(level, heart, ModEnchanting.CRACKED_VAULT.get()) == 0,
+                "an old well with no ground for its niche still has one");
+        h.succeed();
+    }
+
+    private static FirstWellPiece build(ServerLevel level, BlockPos heart, FirstWellSites.Age age, int sides) {
+        var piece = new FirstWellPiece(heart, level.getSeed(), false, age, sides);
+        piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), piece.getBoundingBox(), new ChunkPos(heart), heart);
+        return piece;
+    }
+
     /** The full basin: the Heart and its eight well blocks. */
     private static void assertBasin(GameTestHelper h, ServerLevel level, BlockPos heart, FirstWellSites.Age age) {
         h.assertTrue(level.getBlockState(heart).is(ModFirst.WELL_HEART.get()), age + " well has no Heart");
