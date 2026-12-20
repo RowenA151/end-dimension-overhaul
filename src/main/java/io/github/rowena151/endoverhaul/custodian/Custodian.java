@@ -78,6 +78,7 @@ public class Custodian extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> SHED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.INT);
     private static final ResourceLocation SLOW = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_watched");
+    private static final ResourceLocation COOP_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_coop_health");
     private static final DustParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.78F, 0.45F, 1.0F), 1.2F);
 
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_window");
@@ -100,6 +101,8 @@ public class Custodian extends Monster implements GeoEntity {
     private int windupLeft, openLeft, attackCooldown, reachCheck;
     private long lastBlink = -100000;
     private boolean reachable = true;
+    /** Players its co-op health counts this fight: those on its floors when it turned on someone, and anyone who hurt it. */
+    private final java.util.Set<UUID> fighters = new java.util.HashSet<>();
 
     public Custodian(EntityType<? extends Custodian> type, Level level) {
         super(type, level);
@@ -216,6 +219,18 @@ public class Custodian extends Monster implements GeoEntity {
         return getBoundingBox().inflate(0.3).clip(eye, end).isPresent() && p.hasLineOfSight(this);
     }
 
+    /**
+     * Whether its plates are held shut by watching now: only its target's gaze counts (audit 2026-12-19: a friend's gaze
+     * no longer keeps it shut, so co-op can open it), unless {@code custodian.anyWatcherShuts}; on its round, anyone's.
+     */
+    public boolean heldByGaze() {
+        LivingEntity t = getTarget();
+        boolean targetWatching = t instanceof Player tp && watchedBy(tp);
+        boolean anyWatcher = EndOverhaulConfig.custodianAnyWatcherShuts();
+        boolean anyone = (t == null || anyWatcher) && !targetWatching && anyoneWatching();
+        return CustodianRules.watched(t != null, targetWatching, targetWatching || anyone, anyWatcher);
+    }
+
     private boolean anyoneWatching() {
         for (Player p : level().players()) if (watchedBy(p)) return true;
         return false;
@@ -228,12 +243,17 @@ public class Custodian extends Monster implements GeoEntity {
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (home == null) setHome(blockPosition());
         else if (!hasRestriction()) restrictTo(home, EndOverhaulConfig.custodianHomeRadius());
-        boolean watched = anyoneWatching(), pinned = isPinned();
+        boolean watched = heldByGaze(), pinned = isPinned();
         entityData.set(WATCHED, watched);
         speed(watched, pinned);
         keepTarget(sl);
         fight(sl, watched, pinned);
         heal();
+        // The fight is over once it is whole again with nobody to keep: its co-op count starts afresh.
+        if (getTarget() == null && !fighters.isEmpty() && getHealth() >= getMaxHealth()) {
+            fighters.clear();
+            rescale();
+        }
         if (attackCooldown > 0) attackCooldown--;
         int every = EndOverhaulConfig.custodianCheckTicks();
         if ((tickCount + getId()) % every == 0) {
@@ -257,6 +277,15 @@ public class Custodian extends Monster implements GeoEntity {
     /** Takes a player who comes onto its floors; lets go of one who leaves its city (its floors, or its tower if angered). */
     private void keepTarget(ServerLevel sl) {
         LivingEntity t = getTarget();
+        if (sl.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) { // on Peaceful it keeps its round and turns on nobody
+            if (t != null) {
+                setTarget(null);
+                angeredBy = null;
+                setPhase(Phase.STILL);
+                if (home != null) getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.0);
+            }
+            return;
+        }
         if (t != null) {
             boolean angered = t.getUUID().equals(angeredBy);
             double margin = EndOverhaulConfig.custodianLeashMargin();
@@ -284,11 +313,52 @@ public class Custodian extends Monster implements GeoEntity {
 
     /** Turns on {@code p}: they came onto its floors, or opened something in its tower ({@code angered}). */
     public void provoke(Player p, boolean angered) {
+        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
         if (angered) angeredBy = p.getUUID();
         if (getTarget() != p) {
+            boolean fresh = getTarget() == null;
             setTarget(p);
             playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.2F, 0.8F);
+            if (fresh) countFighters();
+            count(p);
         }
+    }
+
+    /** As it turns on someone: every player on its floors (or at their edge) counts toward its co-op health. */
+    private void countFighters() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        double margin = EndOverhaulConfig.custodianLeashMargin();
+        for (Player q : sl.players())
+            if (!q.isSpectator() && !q.getAbilities().instabuild && q.isAlive() && onFloors(q.position(), margin)) fighters.add(q.getUUID());
+        rescale();
+    }
+
+    private void count(Player p) {
+        if (p.isSpectator() || p.getAbilities().instabuild) return;
+        if (fighters.add(p.getUUID())) rescale();
+    }
+
+    /**
+     * Co-op health (audit 2026-12-19, the same rule as the Keeper's and the dragons'): max health times
+     * {@code 1 + custodian.healthPerFighter × (n − 1)}, n capped at {@code custodian.maxFighters}; it keeps its share
+     * of health, so a fight under way is neither healed nor cut short.
+     */
+    private void rescale() {
+        var attr = getAttribute(Attributes.MAX_HEALTH);
+        if (attr == null) return;
+        double mult = CustodianRules.healthMultiplier(fighters.size(), EndOverhaulConfig.custodianHealthPerFighter(), EndOverhaulConfig.custodianMaxFighters());
+        var old = attr.getModifier(COOP_HEALTH);
+        double had = old == null ? 0.0 : old.amount();
+        if (Math.abs(had - (mult - 1.0)) < 1e-6) return;
+        float share = getHealth() / getMaxHealth();
+        attr.removeModifier(COOP_HEALTH);
+        if (mult > 1.0) attr.addPermanentModifier(new AttributeModifier(COOP_HEALTH, mult - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        setHealth(getMaxHealth() * share);
+    }
+
+    /** Players its co-op health counts this fight. */
+    public int fightersCounted() {
+        return fighters.size();
     }
 
     /** The blink and the opening (docs/19): windup, the blink, open, shut and swing. */
@@ -471,6 +541,7 @@ public class Custodian extends Monster implements GeoEntity {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) {
             playAction("hurt");
+            if (source.getEntity() instanceof Player p && getTarget() != null) count(p);
             if (source.getEntity() instanceof Player p && !p.getAbilities().instabuild && getTarget() == null && onFloors(p.position(), EndOverhaulConfig.custodianLeashMargin()))
                 provoke(p, false);
         }
@@ -527,6 +598,9 @@ public class Custodian extends Monster implements GeoEntity {
         if (domainKey != UNKNOWN) tag.putLong("Domain", domainKey);
         tag.putInt("Shed", shed());
         if (angeredBy != null) tag.putUUID("AngeredBy", angeredBy);
+        var list = new net.minecraft.nbt.ListTag();
+        for (UUID u : fighters) list.add(NbtUtils.createUUID(u));
+        tag.put("Fighters", list);
     }
 
     @Override
@@ -536,6 +610,8 @@ public class Custodian extends Monster implements GeoEntity {
         if (tag.contains("Domain")) domainKey = tag.getLong("Domain");
         entityData.set(SHED, Math.max(0, Math.min(PLATES.length, tag.getInt("Shed"))));
         angeredBy = tag.hasUUID("AngeredBy") ? tag.getUUID("AngeredBy") : null;
+        fighters.clear();
+        for (var u : tag.getList("Fighters", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) fighters.add(NbtUtils.loadUUID(u));
     }
 
     // ---------------------------------------------------------------- world gen

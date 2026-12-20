@@ -21,6 +21,21 @@ public final class CustodianRules {
         return hasTarget && !watched && !pinned && ticksSinceBlink >= cooldown && distance >= minDistance;
     }
 
+    /**
+     * Whether its plates are held shut by watching: with someone to go for, only that one's gaze counts (others may look
+     * all they like, so one player baits a blink while another strikes), unless {@code anyWatcherShuts}; with nobody to
+     * go for, anyone's gaze stills it on its round.
+     */
+    public static boolean watched(boolean hasTarget, boolean targetWatching, boolean anyoneWatching, boolean anyWatcherShuts) {
+        return hasTarget && !anyWatcherShuts ? targetWatching : anyoneWatching;
+    }
+
+    /** Its co-op health multiplier for {@code fighters} players: {@code 1 + perFighter × (n − 1)}, n capped at {@code max}. */
+    public static double healthMultiplier(int fighters, double perFighter, int max) {
+        int n = Math.max(1, Math.min(fighters, Math.max(1, max)));
+        return 1.0 + Math.max(0.0, perFighter) * (n - 1);
+    }
+
     /** Its speed as a share of its walking speed: the slow walk while watched or pinned, its own pace otherwise. */
     public static double speedShare(boolean watched, boolean pinned, double watchedShare) {
         return watched || pinned ? Math.max(0, Math.min(1, watchedShare)) : 1.0;
