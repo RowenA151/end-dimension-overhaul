@@ -600,7 +600,7 @@ public final class BreathSky {
             for (int gz = -k; gz <= k; gz++) {
                 long cs = BreathDeck.mix(seed, (gx + 64) * 131 + gz + 64);
                 double x = (gx + (BreathDeck.unit(cs, 1) - 0.5) * 0.5) * step, z = (gz + (BreathDeck.unit(cs, 2) - 0.5) * 0.5) * step;
-                double edge = Mth.clamp((half * (0.85 + 0.25 * BreathDeck.unit(cs, 3)) - Math.hypot(x, z)) / (half * 0.35), 0.0, 1.0);
+                double edge = Mth.clamp((half * (0.85 + 0.25 * BreathDeck.unit(cs, 3)) - Math.sqrt(x * x + z * z)) / (half * 0.35), 0.0, 1.0);
                 if (edge <= 0.02) continue;
                 if (n >= INDEX - 2) return n;
                 int o = room(n);
@@ -667,8 +667,63 @@ public final class BreathSky {
         return n * F;
     }
 
-    /** One cell to draw: where it is from the camera (x, z), its deck height, weight, shape, growth, storm strength, glow and seed. */
-    private record Job(double wx, double wz, double base, double weight, long shape, double grow, double strength, float flash, long seed) {}
+    /**
+     * One cell to draw: where it is from the camera (x, z), its deck height, weight, shape, growth, storm strength, glow and
+     * seed. {@code near} is its squared distance across (x, z) and {@code order} the key the build runs the cells by (that
+     * plus a quarter of its height off the camera, squared), both worked out once. A deck cell keeps its index and place
+     * in the domain ({@code cellX}, {@code cellZ}) and its life (in {@code grow}) instead of its growth, strength and glow,
+     * which are worked out only if it is drawn (most cells in reach are past the box budget: at a big domain's heart ~175
+     * of ~4,700).
+     */
+    private record Job(double wx, double wz, double near, double order, double base, double weight, long shape, double grow, double strength, float flash,
+            long seed, int index, double cellX, double cellZ) {}
+
+    /**
+     * The deck's cells, nearest across ({@link Job#near}) first, popped one at a time: a binary heap built in linear time,
+     * so a build that draws a few hundred out of thousands of cells never sorts them all. At most {@code cap} come out (the
+     * nearest {@code deckJobCap}, as the old sort-and-cut kept).
+     */
+    private static final class NearHeap {
+        private final Job[] a;
+        private int size, left;
+
+        NearHeap(java.util.List<Job> jobs, int cap) {
+            a = jobs.toArray(new Job[0]);
+            size = a.length;
+            left = Math.max(0, cap);
+            for (int i = size / 2 - 1; i >= 0; i--) down(i);
+        }
+
+        @javax.annotation.Nullable
+        Job peek() {
+            return size == 0 || left <= 0 ? null : a[0];
+        }
+
+        Job poll() {
+            Job top = a[0];
+            a[0] = a[--size];
+            a[size] = null;
+            left--;
+            if (size > 0) down(0);
+            return top;
+        }
+
+        private void down(int i) {
+            Job x = a[i];
+            while (true) {
+                int c = 2 * i + 1;
+                if (c >= size) break;
+                if (c + 1 < size && a[c + 1].near() < a[c].near()) c++;
+                if (a[c].near() >= x.near()) break;
+                a[i] = a[c];
+                i = c;
+            }
+            a[i] = x;
+        }
+    }
+
+    private static final java.util.Comparator<Job> BY_NEAR = java.util.Comparator.comparingDouble(Job::near),
+            BY_ORDER = java.util.Comparator.comparingDouble(Job::order);
 
     static HeartClouds.Params heartParams() {
         return new HeartClouds.Params(EndOverhaulConfig.heartCloudRadius(), EndOverhaulConfig.heartCloudCells(), EndOverhaulConfig.heartCloudCycle(),
@@ -723,6 +778,9 @@ public final class BreathSky {
         java.util.List<Job> jobs = new java.util.ArrayList<>();
         HeartClouds.Params hp = heartParams();
         double feed = EndOverhaulConfig.heartCloudFeed();
+        // Cells farther across than this are left out (squared: no square root per cell).
+        double keep2 = (double) (limit + 80) * (double) (limit + 80);
+        double deckUp = (base - cam.y) * (base - cam.y) * 0.25;
         // The Hearts' cells have their own share of the cap (nearest kept), so many Hearts can't crowd out the deck and
         // the deck's many cells can't crowd out the Hearts.
         java.util.List<Job> heartJobs = new java.util.ArrayList<>();
@@ -732,16 +790,18 @@ public final class BreathSky {
             double hb = onDeck ? base : h.getY() + EndOverhaulConfig.heartCloudHeight();
             // On the deck a Heart's breath is the deck's storm made heavier; elsewhere as thick as its density.
             double st = onDeck ? Math.min(1.0, strength + feed) : 0.3 + 0.6 * hp.density();
+            double up = (hb - cam.y) * (hb - cam.y) * 0.25;
             for (int i = 0; i < hp.cells(); i++) {
                 if (fast && BreathDeck.unit(BreathDeck.mix(hs, i), 9) >= fastShare) continue;
                 BreathDeck.Cell c = HeartClouds.cell(hs, i, time, hp);
                 if (c.weight() <= 0.01) continue;
                 double wx = h.getX() + 0.5 + c.x() - cam.x, wz = h.getZ() + 0.5 + c.z() - cam.z;
-                if (Math.hypot(wx, wz) > limit + 80) continue;
-                heartJobs.add(new Job(wx, wz, hb, c.weight(), c.shape(), HeartClouds.grow(c.life()), st, 0.0F, BreathDeck.mix(hs, i)));
+                double near = wx * wx + wz * wz;
+                if (near > keep2) continue;
+                heartJobs.add(new Job(wx, wz, near, near + up, hb, c.weight(), c.shape(), HeartClouds.grow(c.life()), st, 0.0F, BreathDeck.mix(hs, i), -1, 0, 0));
             }
         }
-        heartJobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
+        heartJobs.sort(BY_NEAR);
         int heartCap = EndOverhaulConfig.heartCloudJobCap();
         jobs.addAll(heartJobs.size() > heartCap ? heartJobs.subList(0, heartCap) : heartJobs);
         int deckCap = EndOverhaulConfig.deckJobCap();
@@ -759,32 +819,43 @@ public final class BreathSky {
                 BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength, p);
                 if (c.weight() <= 0.01) continue;
                 double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;
-                if (Math.hypot(wx, wz) > limit + 80) continue;
-                // A Heart's breath feeds the deck round it: its cells there are heavier (V1-F).
-                double fed = 0;
-                for (net.minecraft.core.BlockPos h : hearts)
-                    fed = Math.max(fed, HeartClouds.feed(Math.hypot(cx + c.x() - h.getX() - 0.5, cz + c.z() - h.getZ() - 0.5), hp, feed));
-                double cs = Math.min(1.0, strength + fed);
-                // A cell gathers as it leaves the rim and is at its fullest by a third of the way in.
-                double grow = Math.min(1.0, c.life() * 3.0 + 0.1) * Math.min(1.0, (radius - c.distance()) / Math.max(1, p.rimFade()) + 0.15);
-                deckJobs.add(new Job(wx, wz, base, c.weight(), c.shape(), grow, cs, (float) BreathDeck.flash(seed, i, time, cs, flashChance), BreathDeck.mix(seed, i)));
+                double near = wx * wx + wz * wz;
+                if (near > keep2) continue;
+                // Its growth (c.life() kept in grow), strength and glow are worked out once it is drawn.
+                deckJobs.add(new Job(wx, wz, near, near + deckUp, base, c.weight(), c.shape(), c.life(), 0, 0.0F, BreathDeck.mix(seed, i), i, c.x(), c.z()));
             }
         }
-        deckJobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz()));
-        jobs.addAll(deckJobs.size() > deckCap ? deckJobs.subList(0, deckCap) : deckJobs);
         // Nearest first, so the chip cap below drops far cells, never the near deck (draw order is by each quad's key).
         // By the same distance the boxes sort by (a cell's height off the camera counts a quarter), so the early stop
-        // below keeps exactly the boxes a full build would (Hearts off the deck sit at another height).
-        jobs.sort(java.util.Comparator.comparingDouble(j -> j.wx() * j.wx() + j.wz() * j.wz() + (j.base() - cam.y) * (j.base() - cam.y) * 0.25));
+        // below keeps exactly the boxes a full build would (Hearts off the deck sit at another height). The Hearts' few
+        // cells are sorted; the deck's, all at one height (so nearest across is the same order), are taken from a heap as
+        // the loop needs them, at most deckJobCap: it stops at the box budget after a few hundred out of thousands, and
+        // sorting them all cost more than the rest of the cell list (weak spots 2026-12-18, w3-perf).
+        jobs.sort(BY_ORDER);
+        NearHeap deckHeap = new NearHeap(deckJobs, deckCap);
         // Only the nearest deckMaxBoxes chips are drawn, and the jobs run nearest first, so once a little more than that
         // many are made the rest would only be sorted and thrown away. At a domain's centre (the dragon's perch) every
         // cell in reach converges and the full set ran to ~385k chips a build, a stall of tens of ms several times a
         // second: the fight felt like low frames while the frame counter stayed high.
         int budget = (int) Math.min(INDEX - 1024, (double) EndOverhaulConfig.deckMaxPuffs() * EndOverhaulConfig.deckBuildHeadroom());
-        for (Job job : jobs) {
+        for (int hi = 0;;) {
+            Job next = deckHeap.peek(), job;
+            if (hi < jobs.size() && (next == null || jobs.get(hi).order() <= next.order())) job = jobs.get(hi++);
+            else if (next != null) job = deckHeap.poll();
+            else break;
             if (n >= INDEX - 1024 || n >= budget) break; // a cell adds at most a few hundred chips
             double wx = job.wx(), wz = job.wz(), cb = job.base(), grow = job.grow(), cs = job.strength();
             float flash = job.flash();
+            if (job.index() >= 0) {
+                // A deck cell gathers as it leaves the rim and is at its fullest by a third of the way in.
+                grow = Math.min(1.0, job.grow() * 3.0 + 0.1) * Math.min(1.0, (radius - Math.hypot(job.cellX(), job.cellZ())) / Math.max(1, p.rimFade()) + 0.15);
+                // A Heart's breath feeds the deck round it: its cells there are heavier (V1-F).
+                double fed = 0;
+                for (net.minecraft.core.BlockPos h : hearts)
+                    fed = Math.max(fed, HeartClouds.feed(Math.hypot(cx + job.cellX() - h.getX() - 0.5, cz + job.cellZ() - h.getZ() - 0.5), hp, feed));
+                cs = Math.min(1.0, strength + fed);
+                flash = (float) BreathDeck.flash(seed, job.index(), time, cs, flashChance);
+            }
             long cellSeed = job.seed();
             boolean above = cam.y > cb + BreathDeck.SHEET_Y;
             int lowRank = above ? 0 : 2, upRank = above ? 2 : 0;
@@ -808,11 +879,12 @@ public final class BreathSky {
                             cellKey | (1L << 30), cellD);
                 }
             int j = 0;
+            boolean fringeFar = job.near() > limit * 0.4 * (limit * 0.4);
             for (BreathDeck.Puff puff : BreathDeck.puffs(job.shape(), grow, cs, towerShare)) {
                 j++;
                 if (fast && !puff.core()) continue;
                 // Far off the thin fringe puffs are lost in the body anyway: leave them out to spend the cap near by.
-                if (!puff.core() && Math.hypot(wx, wz) > limit * 0.4) continue;
+                if (!puff.core() && fringeFar) continue;
                 double px = wx + puff.x(), pz = wz + puff.z(), py = cb + puff.y() - cam.y;
                 double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
                 float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);

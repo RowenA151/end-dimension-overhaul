@@ -137,7 +137,7 @@
             "type": "minecraft:mul",
             "argument1": 0.45,
             "argument2": {
-              "type": "minecraft:cache_2d",
+              "type": "endoverhaul:column_cache",
               "argument": {
                 "type": "minecraft:noise",
                 "noise": "minecraft:surface",

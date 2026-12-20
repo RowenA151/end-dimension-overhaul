@@ -77,6 +77,10 @@ A dimension this size is only playable if the void is cheap. These are build tar
 | Sky graph | Sent raw, merged on the client, capped at 2,000 drawn nodes |
 | Void-tear and potion landings | Arrival search reads heightmaps in the target column only; no pregeneration required |
 | Distant Horizons | The End must render under DH 3.3.2 at default LOD settings without custom handling |
+| End terrain noise | A 2D term in the final density is worked out once per block column (`endoverhaul:column_cache`), never per block; a 2D term under `interpolated` sits in `cache_2d` |
+| Storm deck rebuild | At a big domain's heart only the cells the box budget draws get their growth, strength and glow worked out, taken nearest first from a heap |
+
+Measured 2026-12-20 (weak spots w3-perf, `/mnt/project-files/weak-spots-2026-12-18/w3-perf/perf.md`): the floor noise in `final_density` sat under `cache_2d`, which holds only the last column, while the final density is filled a cell at a time (each block a new column), so it was sampled for every one of a column's 176 blocks and took about half of all End chunk generation. Under `endoverhaul:column_cache` (exact values) 81 End chunks generate 35 to 55% faster. The server tick in a busy Eyrie, a First village and the Overworld by the Threshold Stronghold spends under 3% in this mod; the storm deck's rebuild at a domain's heart is about a quarter cheaper on the CPU.
 
 ## Overworld stronghold clusters and End entry
 
