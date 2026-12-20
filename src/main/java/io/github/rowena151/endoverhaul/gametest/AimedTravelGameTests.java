@@ -155,6 +155,43 @@ public final class AimedTravelGameTests {
     }
 
     /**
+     * 2026-12-20 "even the liquid instantly forces you to exit": a guided trip is a flight of seconds (holdSeconds still,
+     * then at least flightMinSeconds), and a crouch carried in from before the trip never ends it: only one begun in
+     * the Lattice, after letting go, takes the traveller back out where they came in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLatticeTripLastsSecondsAndOnlyAFreshCrouchLeavesIt(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        h.assertTrue(end != null, "no End");
+        p.teleportTo(end, 400.5, 120, 400.5, 0, 0);
+        var start = new io.github.rowena151.endoverhaul.lattice.LatticeNav.State(400.5, 400.5, 0, 0, 0, false, 400, 400);
+        p.setData(ModLattice.TRIP, LatticeTrip.guided(start, 0, 460, 400)); // a well 60 blocks off: no trip to speak of, once
+        int least = EndOverhaulConfig.latticeHoldTicks() + EndOverhaulConfig.latticeFlight().ticks(60);
+        // Sneaking all the while (as at the well): the trip goes on, and lasts its full flight.
+        p.setShiftKeyDown(true);
+        int ticks = 0;
+        while (ticks < 2000 && p.getData(ModLattice.TRIP).active()) {
+            LatticeTravel.tick(p);
+            ticks++;
+        }
+        h.assertTrue(p.level().dimension() == Level.END, "the trip did not end in the End");
+        h.assertTrue(ticks >= least, "the trip was over in " + ticks + " ticks, not at least " + least);
+        h.assertTrue(flat(p, 460, 400) < flat(p, 400, 400), "a held crouch took the traveller back, not on to the well");
+        // A fresh crouch, after letting go, takes them back to where they came in.
+        p.teleportTo(end, 400.5, 120, 400.5, 0, 0);
+        p.setData(ModLattice.TRIP, LatticeTrip.guided(start, 0, 9000, 400));
+        p.setShiftKeyDown(false);
+        LatticeTravel.tick(p);
+        p.setShiftKeyDown(true);
+        for (int t = 0; t <= EndOverhaulConfig.latticeLeaveTicks() && p.getData(ModLattice.TRIP).active(); t++) LatticeTravel.tick(p);
+        h.assertFalse(p.getData(ModLattice.TRIP).active(), "a fresh crouch did not end the trip");
+        h.assertTrue(flat(p, 400, 400) < flat(p, 9000, 400), "a fresh crouch did not go back where the trip began");
+        p.setShiftKeyDown(false);
+        done(h, p);
+    }
+
+    /**
      * Spyglass Improvements' hotkey zooms with no item raised; the client says so with its scan. The server then reads
      * only a glass the player really has: none in survival (a worn one needs Curios, which the game tests lack; the
      * choice among worn glasses is unit-tested in GlassPickTest), a First-sight glass from the inventory in creative.
