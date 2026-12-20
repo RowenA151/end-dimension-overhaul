@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.WellEntryConfig;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.sky.StarLock;
@@ -25,8 +26,8 @@ import net.minecraft.world.level.Level;
 
 /**
  * Sealed First Liquid. Drunk (Rowen, 2026-12-18), it carries you through the Lattice the way the First travel: to the
- * star you locked through a First-sight spyglass ({@link StarLock}, spent), else to the nearest First well at least
- * {@code first.sealedDrinkIgnoreWithin} away. The Lattice runs under the End only, so it is drunk only there; anywhere
+ * star you locked through a First-sight spyglass ({@link StarLock}, spent), else along the well road you face (a far
+ * well that way, {@link Wells#road}; {@code firstWells.roadForSealed}). The Lattice runs under the End only, so it is drunk only there; anywhere
  * else (or with nowhere to go) a hint shows and nothing is spent. Sneak-used, it unseals into
  * {@code first.sealedLiquidYield} bottles of First Liquid. Used on an End Respawn Anchor it charges the anchor fully
  * instead (handled by the anchor).
@@ -59,21 +60,34 @@ public class SealedFirstLiquidItem extends TooltipItem {
         return InteractionResultHolder.sidedSuccess(ItemUtils.createFilledResult(held, player, out, false), level.isClientSide);
     }
 
-    /** Where a drink now would carry {@code p}: their locked star, else the nearest well; empty outside the End. */
+    /** Where a drink now would carry {@code p}: their locked star, else the well road they face; empty outside the End. */
     public static Optional<int[]> target(ServerLevel level, ServerPlayer p) {
-        return target(level, p, p.getX(), p.getZ());
+        return target(level, p, p.getX(), p.getZ(), p.getYRot(), WellEntryConfig.roadForSealed());
     }
 
     /**
-     * Where the First's way from End (x, z) carries {@code p}: their locked star, else the nearest standing well at least
+     * Where the First's way from End (x, z) carries {@code p}: their locked star, else (with {@code road} and
+     * {@code firstWells.road} on) the well road for a traveller facing {@code yaw} ({@link Wells#road}: a far well the
+     * way they face, never straight back to the well they last came out of), else the nearest standing well at least
      * {@code first.sealedDrinkIgnoreWithin} from there (a drink: where they stand; a well walked into: its Heart).
      */
-    public static Optional<int[]> target(ServerLevel level, ServerPlayer p, double x, double z) {
+    public static Optional<int[]> target(ServerLevel level, ServerPlayer p, double x, double z, double yaw, boolean road) {
         if (level.dimension() != Level.END) return Optional.empty();
         Optional<StarLock> lock = StarLock.of(p);
         // Kept inside the End's border, as Dimensional Phase keeps it (StarLock#endBlock).
         if (lock.isPresent()) return Optional.of(lock.get().endBlock(level.getWorldBorder()));
-        return Wells.nearest(level, x, z, EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
+        double ignore = EndOverhaulConfig.sealedDrinkIgnoreWithin();
+        if (road && WellEntryConfig.road())
+            return Wells.road(level, x, z, yaw, WellSink.lastFrom(p), ignore).map(s -> new int[] {s.x(), s.z()});
+        return Wells.nearest(level, x, z, ignore).map(s -> new int[] {s.x(), s.z()});
+    }
+
+    /** The drink's chat line: the compass word from End (x, z) to {@code to} and the distance rounded to tens. */
+    public static net.minecraft.network.chat.MutableComponent boundLine(double x, double z, int[] to) {
+        double dx = to[0] - x, dz = to[1] - z;
+        return Component.translatable("message.endoverhaul.sealed_liquid.bound",
+                Component.translatable("message.endoverhaul.well_entry.dir." + io.github.rowena151.endoverhaul.lattice.WellRoute.COMPASS[io.github.rowena151.endoverhaul.lattice.WellRoute.compass(dx, dz)]),
+                String.format(java.util.Locale.ROOT, "%,d", Math.round(Math.sqrt(dx * dx + dz * dz) / 10.0) * 10));
     }
 
     @Override
@@ -84,8 +98,11 @@ public class SealedFirstLiquidItem extends TooltipItem {
         boolean locked = StarLock.of(p).isPresent();
         sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.8F, 0.8F);
         sl.sendParticles(ParticleTypes.SCULK_SOUL, p.getX(), p.getEyeY() - 0.3, p.getZ(), 12, 0.3, 0.4, 0.3, 0.03);
+        // Measured from where they drink: once in the Lattice they stand at its parking spot, not in the End.
+        double fromX = p.getX(), fromZ = p.getZ();
         if (!LatticeTravel.enterGuided(p, to.get()[0], to.get()[1])) return stack;
         if (locked) StarLock.clear(p);
+        p.displayClientMessage(boundLine(fromX, fromZ, to.get()).withStyle(ChatFormatting.DARK_AQUA), false); // chat: the action bar is lost behind the Lattice's loading
         p.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
         if (p.getAbilities().instabuild) return stack;
         stack.shrink(1);
