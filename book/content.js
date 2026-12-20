@@ -1,4 +1,4 @@
-// Book content: the End Dimension Overhaul design set as pages, matched to the mod as built (version 1.0.0 and after: main through PR 288, 2026-12-19).
+// Book content: the End Dimension Overhaul design set as pages, matched to the mod as built (version 1.0.0 and after: main through PR 320, 2026-12-20).
 {
 const I = window.ICON, BI = window.BIOME;
 const tb = (h, rows, c='') => `<div class="tw"><table class="${c}"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -29,13 +29,13 @@ const pages = [
  <p class="cvk">A design for Minecraft Java Edition · NeoForge 1.21.1</p>
  <h1>End Dimension Overhaul</h1>
  ${fig('domain','The Eyrie under its storm, ringed by satellite islands inside the dragon’s domain.','', 'hero')}
- <p class="cvb">The design and the mod as built · first written Oct 1, 2026, brought up to version 1.0.0 on Dec 17 and to main on Dec 19, 2026 · Rowen</p>
+ <p class="cvb">The design and the mod as built · first written Oct 1, 2026, brought up to version 1.0.0 on Dec 17 and to main on Dec 20, 2026 · Rowen</p>
 </div>`},
 
 {ch:'contents', title:'Contents', html:`
 <h2>Contents</h2>
 <p class="lede">The End Dimension Overhaul as it plays today, with 3D models you can turn, short films of how travel works, the mod’s own creature models, and drawings of the items, potions and biomes it adds. Turn pages with the corner tabs, arrow keys or a swipe.</p>
-<p class="small">Almost everything is built. Where a status is shown, it is as of Dec 19, 2026 (main through PR 288). Start with What’s new in 1.0.0 and What Dec 18–19 fixed if you read the book before.</p>${legend}
+<p class="small">Almost everything is built. Where a status is shown, it is as of Dec 20, 2026 (main through PR 320). Start with What’s new in 1.0.0 and What Dec 18–19 fixed if you read the book before.</p>${legend}
 <ol class="toc" id="toc"></ol>`},
 
 {ch:'v1', title:'What’s new in 1.0.0', html:`
@@ -91,7 +91,7 @@ ${tb(['Area','What is in','Status'],[
 ${tb(['What','Status'],[
 ['Overcharging a mob (left open in the ecosystem doc)',st('Planned')],
 ['Rowen’s Dec 18–19 answers (docs/20): young dragons, dragon variants by age, First-sight, the End Crystal on a Drift Crystal, the Breath Fen and wider crumbled Ribbons, all built Dec 19',st('Built')],
-['Travel through the Lattice (the gates are ruins in 1.0.0), an air biome and a higher build limit, Guarded Vaults in Dead Lattice rooms and caves, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
+['An air biome and a higher build limit, Guarded Vaults in Dead Lattice rooms and caves, Dragonscale gear, Alex’s Mobs compat',st('Later')]])}
 <p class="small">Heal-spill XP and every reworked maybe (Pinstone, a Peeled made whole, the Elder Wyrm, the Custodian, the Onlooker, First-sight) are now built, as is a placed End Crystal powering a Drift Crystal (Dec 19): see What Dec 18–19 fixed.</p>
 <p class="small">Old worlds are out of scope: play 1.0.0 in a fresh End. Biome placement, wells, nests and strongholds all moved.</p>`},
 {ch:'state', title:'What Dec 18 added', html:`
@@ -184,7 +184,7 @@ ${shots([['ground-blocks','The new ground: Chorus Loam, Pebbled Loam, Crusted En
 <ul class="pr">
 <li><b>Choice over gates.</b> Nothing is locked behind a mandatory kill. Killing a dragon is rewarded, and so is leaving it alive.</li>
 <li><b>Infrastructure as gameplay.</b> Portals are physical objects players find, own, move, break and repair.</li>
-<li><b>Two parallel networks.</b> Player-built portals for local and regional travel; the First’s ancient Lattice for macro travel. Neither gates the other. (In 1.0.0 the Lattice is closed: its gates are ruins, and travel through it returns in a later version.)</li>
+<li><b>Two parallel networks.</b> Player-built portals for local and regional travel; the First’s ancient Lattice for macro travel. Neither gates the other. (Since Dec 18 you cross the Lattice by drinking a Sealed First Liquid in the End; its gates were cut on Dec 19, and their stones are the arrival courts. The old note said it was closed in 1.0.0 and would return in a later version.)</li>
 <li><b>Navigation as a skill.</b> Read the sky, the clouds, where the void gathers, which way a Mote drifts.</li>
 <li><b>No GUIs in the End.</b> Nothing that generates there opens a screen. Interaction is item, mob or structure, and every item says what it does in a one-line tooltip. The one exception, Rowen’s call: the Relay panel beside the ender chest.</li>
 <li><b>Vanilla plus.</b> Built on crystals, vaults, leads, buckets, striders, piglin conversion, scutes.</li>
@@ -209,7 +209,7 @@ ${shots([['ground-blocks','The new ground: Chorus Loam, Pebbled Loam, Crusted En
 {ch:'scale', title:'Scale and geometry', html:`
 <h2>One Nether block is eight Overworld blocks is sixty-four End blocks</h2>
 <p>The End is 8× the Overworld. This is fixed, and everything derives from it. Moving up the hierarchy multiplies coordinates by 8 at each step; moving down divides. Modded dimensions can be inserted anywhere by config.</p>
-<p>The End is therefore eight times slower to cross on foot. It is a shortcut only through its networks, never by walking: build the Rift Gate network once and pay a pearl per trip. The Lattice, where you would cross the world and drink Spatial Anchoring to land at the true coordinates, is closed in 1.0.0: its gates are ruins, and travel through it comes in a later version.</p>
+<p>The End is therefore eight times slower to cross on foot. It is a shortcut only through its networks, never by walking: build the Rift Gate network once and pay a pearl per trip. The Lattice, where you would cross the world and drink Spatial Anchoring to land at the true coordinates, was closed in 1.0.0; since Dec 18 a Sealed First Liquid, drunk in the End, carries you through it to a locked star or the nearest First well.</p>
 <h3>Distances in End blocks</h3>
 ${bars([['Eyrie to Eyrie',32000,'~32,000'],['Wastes gap between domains',16000,'~16,000'],['Domain radius',8000,'~8,000'],['Satellite to its Eyrie',6000,'2,000–6,000'],['The Roost',96,'64–96']])}
 <p class="small">Every number here is a config value. 48,000 / 6,000 is the alternative spacing if the Overworld feels crowded.</p>`},
@@ -522,7 +522,7 @@ ${fig('portal','The Rift Gate. Pick a dye for its frame and step through its deg
 
 {ch:'portals', title:'Travel, tuning, repair', html:`
 <h3>Activation and travel</h3>
-<p>Throw an ender pearl through the frame. One pearl per player per trip; mobs pass, and anything leashed passes at a pearl each. Endermites drawn to portal use drop Eyes, so pearls, portals and Eyes make a closed economy.</p>
+<p>Throw an ender pearl through the frame. One pearl per player per trip; mobs pass, and anything leashed passes at a pearl each. Endermites drawn to portal use can drop an Eye of Ender when a player kills them, so pearls, portals and Eyes make a loose loop.</p>
 <h3>Tuning</h3>
 <p>A pair links only within the End until tuned with the ${I('tuning-fork','Tuning Fork')} and a dimension material. Retuning overwrites; the material is spent. The fork’s tooltip lists the materials, and since 1.0.0 striking a gate with the fork and nothing in your other hand reads it: the action bar says what the gate still lacks (its chains, its other half, tuning and the material for it, or a half in the End) or that it is complete.</p>
 <div class="strip">${I('debris','Nether')}${I('diamond','Overworld')}${I('eye','End')}${I('echo-shard','Dead pocket')}</div>
@@ -624,7 +624,7 @@ ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the 
 {ch:'first', title:'The Lattice', html:`
 <p>${st('Built')} The way in (Dec 18; the Lattice Gates were cut on Dec 19): drink a <b>Sealed First Liquid</b> in the End and the Lattice opens where you stand and carries you, whatever you look at, to the star you last aimed at through a First-sight spyglass, or with none aimed to the nearest First well; you step out on the nearest island there. Hold crouch to get out where you drank. It does nothing outside the End. Sneak-use still unseals it into four First Liquid, and on an End Respawn Anchor it still charges it fully.</p>
 <h2>Cross 200,000 blocks in seconds</h2>
-<p>You float in a dark void. The constellation you are carried toward is drawn at the horizon, ringed so it reads apart from plain stars, and space speeds that way: a far target is approached at up to its whole distance every 3 seconds, easing in as it nears, so even the longest trip takes well under half a minute. A low hum rises with speed. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to step back out where you drank.</p>
+<p>You float in a dark void. The constellation you are carried toward is drawn at the horizon, brighter than plain stars and threaded to its neighbours (no rings), and space speeds that way: a far target is approached at up to its whole distance every 3 seconds, easing in as it nears, so even the longest trip takes well under half a minute. A low hum rises with speed. There is no HUD, no hand, no menus, no mobs and no survival mechanics. Hold crouch for 3 seconds to step back out where you drank.</p>
 <h3>200,000 Overworld blocks</h3>
 ${bars([['Walking the Overworld',774,'~13 h'],['The Lattice (1.6M End blocks)',.4,'~23 s']])}
 <p class="small">The Lattice lands you on an island in the End. Drink Spatial Anchoring there and you arrive at the true Overworld coordinates instead of an eighth of them: that is why the potion exists.</p>
@@ -646,7 +646,7 @@ ${fig('lattice','Inside the Lattice, as first drawn with the cut gates’ conste
 <p>First-origin infrastructure: mineable from First structures with a diamond pickaxe, a rare answer to a Nether Star at the well, and craftable at a price meant to be felt: a Recovery Compass, four Echo Shards and four Crying Obsidian. Fuel is sculk, raw XP, or Bottled Void Motes at low efficiency; Seeped Sculk doesn’t count.</p>
 <p>Die with a charged anchor as your respawn point and every carried item returns to the anchor, and all charges are spent. An uncharged anchor protects nothing. It doesn’t reset sleep timers.</p>
 <h2>Potions</h2>
-<p>Dimensional potions work on drinking, no portal needed. Splash, lingering and tipped-arrow versions all exist. Arrival is always a surface: in the Nether the nearest air pocket below Y 120, in the End the nearest island within 64 blocks or a small end-stone platform.</p>
+<p>Dimensional potions work on drinking, no portal needed. Splash, lingering and tipped-arrow versions all exist. Arrival is always a surface: in the Nether the nearest air pocket below Y 120, in the End the nearest island within 64 blocks or a small platform.</p>
 <h3>Potion of Dimensional Phase</h3>
 ${steps([['awkward','Awkward Potion','Water + Nether Wart'],['potion-shifting','Potion of Shifting','+ Chorus Fruit'],['potion-phase','Dimensional Phase','+ Void Tears']])}`},
 
@@ -702,7 +702,7 @@ ${fig('cities','One structure, two states. Drag the slider from a living Domain 
 {ch:'structures', title:'Structures', html:`
 <h2>Structures</h2>
 <p>Nine of the mod’s structures, from the stronghold you start in to the First’s infrastructure out in the void. The models were made before 1.0.0.</p>
-<p><b>Satellite</b> (the model shows the old Threshold Ruin; 1.0.0 builds a Threshold Stronghold there) and the <b>stronghold portal room</b> are where you enter. The <b>Eyrie</b> is the dragon’s perch on its hill (the model here predates the Eyrie Spire and the scorched nest, which are on the Spire page in the dragon chapter). The <b>arrival room</b> is where a frame lands you. The <b>Lattice Gate</b> (a ruin in 1.0.0), <b>XP Altar</b>, <b>Ender Relay</b> and <b>End Respawn Anchor</b> are First-origin pieces you can find, use, mine or build. The <b>Dead Lattice</b> is the half-working portal beside an Ancient City.</p>
+<p><b>Satellite</b> (the model shows the old Threshold Ruin; 1.0.0 builds a Threshold Stronghold there) and the <b>stronghold portal room</b> are where you enter. The <b>Eyrie</b> is the dragon’s perch on its hill (the model here predates the Eyrie Spire and the scorched nest, which are on the Spire page in the dragon chapter). The <b>arrival room</b> is where a frame lands you. The <b>Arrival Court</b> (the cut Lattice Gates’ stones, beside each arrival room), <b>XP Altar</b>, <b>Ender Relay</b> and <b>End Respawn Anchor</b> are First-origin pieces you can find, use, mine or build. The <b>Dead Lattice</b> is the half-working portal beside an Ancient City.</p>
 <p class="small">Not in the picker: End Cities (next chapter), the Eyrie Spire and nest, Rift Gate shrines, waystones and crypts, First wells, the Threshold Stronghold and the Keeper’s dungeon (Stronghold clusters chapter), Lith Moorings, tear pools and tear spires, and the End caves. Since 1.0.0 no End structure holds Overworld furniture: no chests, barrels, lecterns, bookshelves, carpets or beds, checked by the smoke test on every seed.</p>
 <p class="small">Pick a structure under the model. Drag to turn it, scroll to zoom.</p>`},
 {ch:'structures', title:'Structures', html:`
@@ -931,7 +931,7 @@ ${tb(['Farm','Output','Needs'],[
 <h3>How the mobs join in</h3>
 <ul>
 <li><b>Breath Grazers</b> cruise high and swoop down to graze over Breathblooms and chorus flowers, and breed on a Breathbloom.</li>
-<li><b>Wyrms</b> drift around large chorus crowns, so shed scales collect under the trees, curl up in small hollows to rest, and two that share a tree in an old domain lay an egg in its crown.</li>
+<li><b>Wyrms</b> drift around large chorus crowns, so shed scales collect under the trees, curl up in small hollows to rest, and two that share a tree in an old domain lay an egg on its perch.</li>
 <li><b>Tear Frogs</b> eat Endermites for XP, and now have tear pools of their own on the Grove and Wastes islands.</li>
 <li><b>Puffwisps</b> lower the gravity of everything near them and lift small animals when they pulse.</li>
 <li><b>The First</b> welcome bleached coral (a domain died; their space came back) and recoil from Breathblooms and living coral.</li>
@@ -1013,7 +1013,7 @@ ${shots([['elderwyrm-ride','An Elder Wyrm hovering with a rider in its saddle (a
 <p>Inside the big islands only: each cluster’s central island, the large satellites and the biggest Wastes islands. Small islands stay solid, so a cave is always somewhere you go into, never a hole that drops you out the bottom. Entrances are cracks in the island’s side and underside; the surface keeps its vanilla look. ${st('Built')}</p>
 <ul>
 <li><b>Shape:</b> tall narrow fissures and a few rounded chambers. No lava, no water. Small void-tear pools in the deepest chambers.</li>
-<li><b>In the walls:</b> amethyst geodes shelled in end stone, and obsidian and Crying Obsidian veins. No ore, on purpose. Veins of <b>Pinstone</b>, thickest under domain islands, which stop teleports where you set them down (built Dec 18, see the maybes chapter).</li>
+<li><b>In the walls:</b> amethyst geodes shelled in end stone, and obsidian and Crying Obsidian veins. No ingot ore, on purpose: <b>Hoard Crystal</b> veins in Void Slate drop only XP. Veins of <b>Pinstone</b>, thickest under domain islands, which stop teleports where you set them down (built Dec 18, see the maybes chapter).</li>
 <li><b>Old First carvings</b> on the deepest walls: lore only, no sculk, so sculk comes only from the First (their trails, and First Liquid poured at an altar).</li>
 <li><b>Seam Crawlers</b> on the walls, hatched from Crawler Sacs in the dark. Light a cave with froglights and it is safe.</li>
 </ul>
@@ -1081,7 +1081,7 @@ ${tb(['Idea','Verdict','Status'],[
 ['First-sight and the violet grade','A spyglass enchant only the First give, for a First Trinket: a violet grade and lines from each gate to its pair (Dec 19; see End gear)',st('Built')],
 ['A young First from a Peeled','A Peeled led into a Void Well comes out a full First; built on Dec 18',st('Built')],
 ['The Vaulter','Back as a chorus inchworm, and built on Dec 16',st('Built')],
-['An End ore','No ore and no gear tier. Pinstone: a rock you mine and use as it is; built on Dec 18',st('Built')],
+['An End ore','No ingot ore and no gear tier. Hoard Crystal (drops only XP) and Pinstone (a rock you mine and use as it is), both built Dec 18',st('Built')],
 ['The Custodian','A creature: a First the city finished corrupting; built on Dec 19',st('Built')],
 ['The Onlooker','Common in the Wastes, and an XP bank that covers your death (built Dec 19)',st('Built')],
 ['The Elder Wyrm','Unchanged, and built on Dec 18 (see Baby mobs and the Elder Wyrm)',st('Built')],
@@ -1227,7 +1227,7 @@ ${pfilm('beh','Seven creature behaviours, each a short film. Pick one; drag to t
 
 {ch:'models', title:'Creature models', html:`
 <h2>Creature models</h2>
-<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (version 1.0.0, Dec 17), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the bold buttons under it play each state the way the game chains it (idle into its variations, land into perch into take-off), and the row under a state drills into any one clip on a loop.</p>
+<p>Every creature in the mod has a finished model, texture and set of animations for GeckoLib. The pages that follow load the mod’s own files from main (Dec 20, through PR 320), so what you see here is what the game draws. Drag a model to turn it and scroll to zoom; the bold buttons under it play each state the way the game chains it (idle into its variations, land into perch into take-off), and the row under a state drills into any one clip on a loop.</p>
 <h3>In this chapter</h3>
 <ul class="pr">
 <li><b>Sphere 1 · Origin:</b> the First and its six roles, Void Mote, the Hollow, the Onlooker.</li>
@@ -1483,7 +1483,7 @@ ${tb(['Batch','What it added','Status'],[
 ['Third playtest and 1.0.0 (Dec 17)','End Cobblestone and the End Furnace, ground back to End Stone, Better Clouds-style clouds, the black void, Breathblooms that store XP, boss bars for attackers only, the new Chain Post and chorus trees, three prey mobs, Rift Gate stars and constellations, the life value and wild dragons, the breath zone, the Spire and nest reworks, the Keeper’s dungeon and the Threshold Stronghold, First wells, biomes by noise and rules, extra Rift Gates and Heart clouds, Obsidian Wastes and Duskcap Forest, Enderman Overhaul (PRs 221 to 253)',st('Built')],
 ['The Ribbons and taller terrain','PR 249',st('Built')],
 ['The Inverted Shelf','A hanging range of spires and ledges under big islands, PR 253',st('Built')],
-['Further out','Travel through the Lattice again; an air biome and a higher build limit; Guarded Vaults in Dead Lattice rooms, caves and ruins; Dragonscale gear; Alex’s Mobs',st('Later')],
+['Further out','An air biome and a higher build limit; Guarded Vaults in Dead Lattice rooms, caves and ruins; Dragonscale gear; Alex’s Mobs',st('Later')],
 ['Settled Dec 19 (docs/20)','Young dragons, dragon variants by age, First-sight, the End Crystal on a Drift Crystal, the Breath Fen and the wider crumbled Ribbons: all built Dec 19',st('Built')],
 ['Creatures since PR 288 (Dec 19)','Young dragons at old wild nests and dragon ages with their own hides (PR 291, 295), the Elder Wyrm’s smooth sixteen-segment body and tapered neck (PRs 299, 303), the Custodian’s mask in aged purpur-grey stone (PR 303), faster ridden Void Drifters that keep their leap (PR 297)',st('Built')]])}`},
 
@@ -1543,7 +1543,7 @@ ${tb(['Question','Decision'],[
 <li>The 8× scale.</li><li>A key lights one link; the kill lights all.</li><li>The Homing Tether.</li><li>Grounding from Chain Posts.</li><li>The domain registry over biome tags.</li><li>The Heart as resummon key, not consumed.</li><li>The egg as trophy and compass.</li><li>Lattice travel without moving the player.</li><li>Offerings into the well, never from the inventory.</li><li>No GUIs, End City chests included.</li><li>Splash and lingering dimensional potions.</li><li>The void-tear ocean everywhere.</li><li>The ethereal ecology rule.</li><li>XP is the End’s power currency; no End ore.</li><li>The First keep their name in every role.</li>
 </ul>
 <div class="strip end">${I('dragon-heart')}${I('portal')}${I('drifting-eye')}${I('first-liquid')}</div>
-<p class="small">Sources: the design (docs/ and docs/FULL-PLAN.md), the decision log, the research notes and the mod’s own code, config and models in the end-dimension-overhaul repository, as of main on Dec 17, 2026. Pages condense; the repository has the full text and every number.</p>`}
+<p class="small">Sources: the design (docs/ and docs/FULL-PLAN.md), the decision log, the research notes and the mod’s own code, config and models in the end-dimension-overhaul repository, as of main on Dec 20, 2026 (PR 320). Pages condense; the repository has the full text and every number.</p>`}
 ];
 
 const chapters = [
