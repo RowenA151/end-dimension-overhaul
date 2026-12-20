@@ -168,7 +168,7 @@ ${film('entry_keeper_reset','Leave the hall and the Keeper gives up: ten seconds
 ${film('entry_vault','The reward room: each fighter’s Trial Key goes into the vault, which hands it back unbound with a Rift Gate and a Survey of the next dungeon. Then the Cluster Chart from a stronghold’s storeroom unfolds into the cluster it maps, Overworld and End.')}`},
 {title:'What the vault gives', html:`
 <h2>One vault, a share for every fighter</h2>
-<p>The Keeper’s vault is a vanilla vault block keyed to the Trial Key. Each player can open it once, from up to 48 blocks of the Keeper’s post.</p>
+<p>The Keeper’s vault is a vanilla vault block keyed to the Trial Key. Each player can open it once; it counts that Keeper’s fight when it stands within 48 blocks of the Keeper’s post.</p>
 ${tb(['Always','Sometimes'],[
 ['The Trial Key back, unbound: the dungeon lies far from any domain, so it lights whichever chained gate you choose','1 or 2 rolls: 2 to 5 ender pearls, 1 or 2 Eyes of Ender, 3 to 8 chorus fruit, or a diamond'],
 ['A Rift Gate, if you fought that Keeper (the fight is saved with the world, keyed by its post)','An enchanted book with a rare Void enchantment (15%)'],

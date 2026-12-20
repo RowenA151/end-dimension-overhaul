@@ -382,7 +382,7 @@ ${steps([
 <h3>The breath storm</h3>
 <p>12 clouds over the perch for a young domain, plus one for every day it lived, up to 40, spread over 32 blocks. Inside it a violet fog cuts sight to 48 blocks, 2 less per day the domain lived, down to 16, for 6,000 ticks (5 minutes). The fog gathers and clears over 10 seconds.</p>
 <h3>The Eyrie Vault</h3>
-<p>The vault in the Spire’s floating pod is sealed while the dragon lives. After the kill a Dragon Scale opens it once per player: always a Rift Gate pair and a Drifting Ender Eye, plus two rolls from Void Enchantments, the Spire armour trim template and two to four scales, an enchanted book half the time, and the music disc Lattice 12% of the time.</p>`},
+<p>The vault in the Spire’s floating pod is sealed while the dragon lives. After the kill a Dragon Scale opens it once per player: always a Rift Gate pair and a Drifting Ender Eye, plus two rolls from Void Enchantments, the Spire armour trim template and two to four scales, a rare Void book half the time, and the music disc Lattice 12% of the time.</p>`},
 
 {title:'The kill', html:`
 ${film('dragon_kill','The death, the rewards landing by the perch, the egg on a first kill, no exit portal, the breath storm falling, the cluster’s links lighting one by one, and the vault in the Spire’s pod.')}`},

@@ -69,7 +69,7 @@ ${tb(['Moves','The block looks','What it means'],[
 ${film('network_moves','One half carried across three islands. Moves are counted on the HUD; cracks deepen at two, four and six, and mining it after the sixth turns it into a Broken Rift Gate.')}`},
 {title:'The XP Altar', html:`
 <h2>Mending with sculk ${st('Built')}</h2>
-<p>The XP Altar is a rare Overworld structure, and the cheap way to mend a gate. You can also craft one: three Architectural Fragments round a Sculk Catalyst, on three Polished Void Slate. Use a Broken Rift Gate, or any worn half, on the altar. It reaches six blocks around itself, draws sculk from the nearest blocks first, and burns eight of them for one repair. Each spent block turns to plain deepslate, so an old altar is ringed with grey.</p>
+<p>The XP Altar is the cheap way to mend a gate. Since Dec 18 it no longer generates (old worlds keep the altars they had), so you craft one: three Architectural Fragments round a Sculk Catalyst, on three Polished Void Slate. Use a Broken Rift Gate, or any worn half, on the altar. It reaches six blocks around itself, draws sculk from the nearest blocks first, and burns eight of them for one repair. Each spent block turns to plain deepslate, so an old altar is ringed with grey.</p>
 <p>It mends worn tools, weapons and armour too: one sculk block for every 32 points of durability, as far as the sculk in reach goes.</p>
 <p>The altar has no screen. If there is not enough sculk inside its reach it says so, for example “The altar needs more sculk nearby (3 of 8)”, and hands the gate back as it was. Sculk outside the six blocks is not counted, however close it looks.</p>
 <h3>Growing sculk where there is none</h3>
@@ -90,7 +90,7 @@ ${pfilm('network_altar','Pick a case: a full repair burning eight sculk, an alta
 <h3>Left beside a well ${st('Built')}</h3>
 <p>Since the First’s table was built, a worn half placed within 12 blocks of a well’s heart is mended where it stands: one move of wear off every five minutes, every two and a half with a Mender in the village, for free. The well must be heard (not gone quiet, not emptied by a shriek) and its First about.</p>
 ${tb(['','XP Altar','Mender','Beside a well'],[
-['Where','Overworld structure, or crafted','Most First wells','Within 12 blocks of a heart'],
+['Where','Crafted (old worlds: the Overworld surface)','Most First wells','Within 12 blocks of a heart'],
 ['Costs','Eight sculk in six blocks','One First Liquid','Nothing but time'],
 ['How much','All wear, at once','All wear, at once','One move each 5 min (2.5 with a Mender)'],
 ['Broken gate','Yes, in hand','Yes, in hand','No: only a placed, worn half']])}

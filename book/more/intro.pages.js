@@ -35,7 +35,7 @@ ${tb(['PR','What it did'],[
 ['316','Every extra gate says where it leads; a blue-lit Keeper’s waystone at about a third of satellites; no crying obsidian at chained gates'],
 ['317','The <b>Wayfarer’s Guide to the End</b>, the in-game guide book, and seven creative tabs'],
 ['318, 319','The Elder Wyrm turns back at the breath’s edge instead of carrying you into the void; the Custodian and the Aberrants hunt fairly in company'],
-['320','Nothing generated is empty: barrels and survey books in the stronghold, a reliquary vault in Rift crypts, and four Architectural Fragments with four Shelf Crystals craft a Drifting Ender Eye']])}`},
+['320','Nothing generated is empty: barrels and survey books in the stronghold, a reliquary vault in Rift crypts, and an Eye of Ender ringed by four Architectural Fragments and four Shelf Crystals crafts a Drifting Ender Eye']])}`},
 {title:'Dec 19–20 in 3D', html:`
 ${pfilm('intro_dec20','Six of the Dec 19–20 changes as short films: the Keeper hunt, the arrival court, a Drift field at home, a young dragon fed by hand, a fed Scutter digging, and a dragon fight with friends. Pick one; drag to turn the camera.')}`},
 {title:'The second playtest, then and now', html:`
