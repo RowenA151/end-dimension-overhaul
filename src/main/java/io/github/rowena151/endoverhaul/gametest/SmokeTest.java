@@ -537,6 +537,20 @@ public final class SmokeTest {
                     var fl = end.getBlockState(mid.offset(x, -d, z));
                     if (fl.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || fl.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN) || fl.is(net.minecraft.world.level.block.Blocks.SCULK)) obsidian++;
                 }
+            // On real ground: no floor hangs over the void (its foundation ran out before it met the island), no face stands in the open.
+            int hanging = 0, openFaces = 0;
+            for (int x = -plan.span(); x <= plan.span(); x++)
+                for (int z = -plan.span(); z <= plan.span(); z++) {
+                    int d = plan.depth(x, z);
+                    if (d > 0) {
+                        boolean met = false;
+                        for (int k = 1; k <= 7 && !met; k++) met = !end.getBlockState(mid.offset(x, -d - k, z)).isAir();
+                        if (!met || end.getBlockState(mid.offset(x, -d - 7, z)).isAir()) hanging++;
+                    } else if (Math.max(Math.max(plan.depth(x + 1, z), plan.depth(x - 1, z)), Math.max(plan.depth(x, z + 1), plan.depth(x, z - 1))) > 0
+                            && end.getBlockState(mid.offset(x, -2, z)).isAir() && end.getBlockState(mid.offset(x, -4, z)).isAir()) openFaces++;
+                }
+            EndOverhaul.LOGGER.info("SMOKE First quarry ground: {} floor columns hang over air, {} rim columns open", hanging, openFaces);
+            require(hanging <= 2 && openFaces <= 2, "the quarry at " + mid + " is not on solid ground: " + hanging + " floor columns hang, " + openFaces + " rim columns open");
             require(cut >= 60, "the quarry at " + mid + " is barely cut: " + cut + " open columns");
             require(obsidian >= cut / 2, "the quarry's floors are not obsidian: " + obsidian + " of " + cut);
             BlockPos v = piece.vaultPos();
