@@ -2156,11 +2156,8 @@ public final class EndOverhaulConfig {
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
-<<<<<<< HEAD
-        StructureLootConfig.define(b); // structure audit ticket D: structureLoot
-=======
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
->>>>>>> origin/main
+        StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         STARTUP_SPEC = b.build();
     }
 
