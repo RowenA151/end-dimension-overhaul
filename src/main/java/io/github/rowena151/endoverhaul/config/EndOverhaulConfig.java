@@ -2169,6 +2169,7 @@ public final class EndOverhaulConfig {
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
+        StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         STARTUP_SPEC = b.build();
     }
 
