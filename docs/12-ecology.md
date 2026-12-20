@@ -21,7 +21,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
-| Aberrant Enderman | 2 | A converted First; hunted by its kin | Core |
+| Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
 | Breath Grazer | 3 | Filter feeder; net-positive breath; needs an active domain or a Heart | Core |
 | Wyrm | 3 | Wingless lesser draconic; sheds Wyrm Scales (a scale crafts into Phantom Membrane); curls up in ground hollows; warns for a second before it fights back | Core |
@@ -80,3 +80,16 @@ Every number below is in the STARTUP config section `smallLife` (`config/SmallLi
 - Fen Ash: four Fen Ash and a Breath Gel craft two Breath Moss (`breath_moss_from_fen_ash`), Ashen Moss and a Breath Gel craft one (`breath_moss_from_ashen_moss`), and one Fen Ash crafts Light Gray Dye: a dead fen is the stuff of a live one.
 - Doc claims settled the same day: the Grazer is not bottled for breath and drops no breath (gel only, the 2026-12-18 decision); the Echo Shard and Warden hesitation is cut; the Threshold Keeper has no Eye of Ender stagger or Eye drop (the Eye in its head is the Trial Key); two Cracked Shells make a Shulker Shell, never a small container. All corrected in the bestiary.
 - Tests: `SmallLifeGameTests` (fed Scutter's meal and refill, the moss haul, frogs and small Drifters, the mite pearl, bottling a tiny cube, the froglight lure and gathering, the Ingestor seeds and Fen Ash recipes); `FrogCrawlerGameTests` now allows a pearl from an eaten mite.
+
+## Aberrants hunt (combat audit 2, 2026-12-20, ticket E)
+
+Every Aberrant number is in the STARTUP config section `aberrant` (`config/AberrantConfig`); the rules are pure (`aberrant.AberrantRules`, unit tested), the moves live in `aberrant.Aberrant` and `aberrant.AberrantBlinkGoal`.
+
+- Hunts on sight (`huntBySight`): a player it sees within `sightRange` (16) is enough; it needs no stare. Creative and spectator players are left alone, as monsters leave them.
+- Telegraphed blink-strike (`blinkStrike`): with a hunted player `blinkMinRange` (3.5) to `blinkMaxRange` (14) away and in sight, it marks a clear spot `blinkBehind` (1.4) blocks behind them (else turned round them, in front last) with a column of reverse-portal motes and its scream there, crouches with its arms swept back and its head shaking, and holds still for `blinkWindup` (14) ticks. Then it blinks onto the mark and swings for `blinkDamageScale` (1.0) of its hit. A player more than `blinkReach` (2.8) from the mark has dodged: it hits nothing and stands dazed (head lolling, sparks over it) for `dazeTicks` (30), taking `dazeDamageScale` (1.5) times the damage and unable to teleport away from blows. At most one blink every `blinkCooldown` (100) ticks, the first `firstBlinkDelay` (20) after it starts hunting. The blink fires NeoForge's ender teleport event, so a Pinstone field holds it.
+- Shriek (`shriek`): every `shriekCooldown` (300) ticks of a hunt, with a player within `shriekRadius` (8) that it would darken, it throws its head back, spreads its arms and wails, rising in pitch, for `shriekWindup` (30) ticks, then shrieks (shrieker rings, sculk souls): Darkness for `shriekTicks` (60) on every player in the radius. A player holding an Echo Shard in either hand (the First's mourning token, which a laid-to-rest Aberrant drops) is spared (`echoShardWards`).
+- Peaceful (`keepOnPeaceful`): a persistent Aberrant (every converted First) is no longer deleted on Peaceful; it stands harmless there (no hunt, no blink, no shriek). A summoned one goes as monsters do.
+- Sounds: `entity.aberrant.wail` (a low Enderman stare), `entity.aberrant.shriek` (a sculk shrieker), `entity.aberrant.blink` (a low teleport), each with a subtitle.
+- Jade: an Aberrant's line names its mood (hunts on sight / marking: step aside / dazed / about to shriek); a Wyrm Shadow's reads "Cast by a fed Wyrm. Cats keep them off".
+- Wastes pressure, config only: the Peeled's `peeled.spawnChance` outside domains 0.08 → 0.12, and the Tear Cube `tearPond.cubeCap` 2 → 3.
+- Tests: `AberrantRulesTest` (the mark's bearing, the dodge, range, daze damage, cooldowns, the rising wail); `AberrantGameTests` (hunts without a stare, a still player is struck on the mark, a dodge leaves it dazed and taking 1.5x, the shriek darkens a bare-handed player but not one holding an Echo Shard, a hunting Aberrant blinks on its own, a persistent Aberrant stays on Peaceful). Tour stops `anim-aberrant-*`.

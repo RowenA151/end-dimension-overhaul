@@ -83,4 +83,146 @@ public class AberrantGameTests {
             h.succeed();
         });
     }
+    /** A survival mock player standing at {@code rel} (centre of the block), facing {@code yaw}. */
+    @SuppressWarnings("removal")
+    private static net.minecraft.server.level.ServerPlayer survivor(GameTestHelper h, BlockPos rel, float yaw) {
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var at = h.absoluteVec(net.minecraft.world.phys.Vec3.atBottomCenterOf(rel));
+        p.moveTo(at.x, at.y, at.z, yaw, 0);
+        p.setYHeadRot(yaw);
+        return p;
+    }
+
+    private static void floor(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+    }
+
+    private static void done(GameTestHelper h, net.minecraft.server.level.ServerPlayer p, Aberrant a) {
+        h.getLevel().getServer().getPlayerList().remove(p);
+        a.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "aberrant_peaceful")
+    public static void aPersistentAberrantStaysOnPeaceful(GameTestHelper h) {
+        Aberrant a = ModAberrant.ABERRANT.get().create(h.getLevel()); // h.spawn would make it persistent
+        h.assertTrue(a != null && a.shouldDespawnInPeaceful(), "a summoned Aberrant would stay on Peaceful");
+        a.setPersistenceRequired();
+        h.assertFalse(a.shouldDespawnInPeaceful(), "a persistent Aberrant (a converted First) would be deleted on Peaceful");
+        a.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "aberrant_sight", timeoutTicks = 200)
+    public static void anAberrantHuntsAPlayerItSeesWithoutAStare(GameTestHelper h) {
+        floor(h);
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(0, 1, 0));
+        a.setPersistenceRequired();
+        // The player looks away: an Enderman would never notice.
+        var p = survivor(h, new BlockPos(4, 1, 4), 0.0F);
+        h.succeedWhen(() -> {
+            h.assertTrue(a.getTarget() == p, "the Aberrant did not hunt a player it could see");
+            done(h, p, a);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "aberrant_blink", timeoutTicks = 160)
+    public static void aBlinkStrikeLandsBehindAStillPlayer(GameTestHelper h) {
+        floor(h);
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(0, 1, 4));
+        a.setPersistenceRequired();
+        a.setNoAi(true); // held until the new player's spawn protection (60 ticks) has run out
+        var p = survivor(h, new BlockPos(2, 1, 2), 0.0F); // facing +Z: behind it is the low-Z side
+        float hp = p.getHealth();
+        net.minecraft.world.phys.Vec3[] mark = {null};
+        h.runAfterDelay(65, () -> {
+            a.setNoAi(false);
+            a.setTarget(p);
+            h.assertTrue(a.beginBlink(p), "the Aberrant found no spot behind the player");
+            mark[0] = a.mark();
+            h.assertTrue(mark[0] != null && mark[0].z < p.getZ(), "the mark is not behind the player: " + mark[0]);
+            h.assertTrue(a.mood() == Aberrant.MARKING, "the Aberrant is not winding up");
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(a.lastBlinkHit() != null, "the Aberrant has not landed yet");
+            h.assertTrue(a.lastBlinkHit(), "a player who stood still was missed");
+            h.assertTrue(a.position().distanceTo(mark[0]) < 0.5, "the Aberrant did not land on its mark: " + a.position() + " vs " + mark[0]);
+            h.assertTrue(p.getHealth() < hp, "the strike did no harm");
+            h.assertFalse(a.dazed(), "a hit left it dazed");
+            done(h, p, a);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "aberrant_dodge", timeoutTicks = 100)
+    public static void aDodgedBlinkLeavesItDazedAndOpen(GameTestHelper h) {
+        floor(h);
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(0, 1, 4));
+        a.setPersistenceRequired();
+        var p = survivor(h, new BlockPos(2, 1, 1), 180.0F); // facing -Z: the mark is on the high-Z side
+        float hp = p.getHealth();
+        a.setTarget(p);
+        h.assertTrue(a.beginBlink(p), "the Aberrant found no spot behind the player");
+        int windup = io.github.rowena151.endoverhaul.config.AberrantConfig.blinkWindup();
+        // Halfway through the wind-up the player steps aside, out of reach of the mark.
+        h.runAfterDelay(windup / 2, () -> {
+            var at = h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 0.5));
+            p.moveTo(at.x, at.y, at.z);
+            a.setTarget(p);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(a.lastBlinkHit() != null, "the Aberrant has not landed yet");
+            h.assertFalse(a.lastBlinkHit(), "a player who stepped aside was struck");
+            h.assertTrue(p.getHealth() == hp, "the player was hurt");
+            h.assertTrue(a.dazed(), "a miss did not leave it dazed");
+            // Dazed, it takes the dazeDamageScale share more.
+            float before = a.getHealth();
+            a.hurt(h.getLevel().damageSources().playerAttack(p), 4.0F);
+            float taken = before - a.getHealth();
+            h.assertTrue(Math.abs(taken - 4.0F * (float) io.github.rowena151.endoverhaul.config.AberrantConfig.dazeDamageScale()) < 0.01F,
+                    "a dazed Aberrant took " + taken + " from a 4-point hit");
+            done(h, p, a);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "aberrant_shriek", timeoutTicks = 200)
+    public static void theShriekDarkensPlayersButAnEchoShardWards(GameTestHelper h) {
+        floor(h);
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(2, 1, 2));
+        a.setPersistenceRequired();
+        var bare = survivor(h, new BlockPos(0, 1, 0), 0.0F);
+        var warded = survivor(h, new BlockPos(4, 1, 4), 0.0F);
+        warded.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ECHO_SHARD));
+        a.setTarget(bare);
+        a.beginShriek();
+        h.assertTrue(a.mood() == Aberrant.WAILING, "the Aberrant did not wail first");
+        h.assertFalse(bare.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS), "the shriek went off with no wail");
+        h.succeedWhen(() -> {
+            h.assertTrue(bare.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS), "the shriek did not darken a bare-handed player");
+            h.assertFalse(warded.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS), "an Echo Shard did not ward off the shriek");
+            h.getLevel().getServer().getPlayerList().remove(warded);
+            done(h, bare, a);
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "aberrant_blinkgoal", timeoutTicks = 400)
+    public static void aHuntingAberrantBlinksOnItsOwn(GameTestHelper h) {
+        for (int x = 0; x < 27; x++)
+            for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 4));
+        a.setPersistenceRequired();
+        var p = survivor(h, new BlockPos(13, 1, 13), 45.0F);
+        boolean[] marked = {false};
+        h.onEachTick(() -> {
+            if (a.mood() == Aberrant.MARKING) marked[0] = true;
+            p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(marked[0], "a hunting Aberrant never wound up a blink-strike: target " + (a.getTarget() == p) + ", distance " + a.distanceTo(p)
+                    + ", mood " + a.mood() + ", on ground " + a.onGround());
+            h.assertTrue(a.lastBlinkHit() != null, "it never landed");
+            done(h, p, a);
+        });
+    }
 }
