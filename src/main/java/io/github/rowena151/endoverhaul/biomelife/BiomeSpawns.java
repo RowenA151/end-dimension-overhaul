@@ -147,7 +147,7 @@ public final class BiomeSpawns {
      */
     static boolean fit(ServerLevel level, Mob m) {
         if (level.noCollision(m)) return true;
-        double s = (m.getBbWidth() - 1) / 2;
+        double s = Math.min((m.getBbWidth() - 1) / 2, 0.49); // within its block, whatever its width
         if (s <= 0) return false;
         double x = m.getX(), y = m.getY(), z = m.getZ();
         for (int dx = -1; dx <= 1; dx++)
