@@ -1,0 +1,16 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "endoverhaul:first_margin",
+    "endoverhaul:end_wastes",
+    "endoverhaul:obsidian_wastes",
+    "endoverhaul:duskcap_forest",
+    "endoverhaul:ribbons",
+    "endoverhaul:crystal_shelf",
+    "endoverhaul:void_kelp_forest",
+    "endoverhaul:breath_fen",
+    "endoverhaul:inverted_shelf"
+  ],
+  "features": "endoverhaul:causeway_waymarks",
+  "step": "top_layer_modification"
+}

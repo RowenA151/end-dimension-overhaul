@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MarginConfig;
 import io.github.rowena151.endoverhaul.config.WellAgeConfig;
 import io.github.rowena151.endoverhaul.first.Cairns;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
@@ -8,6 +9,7 @@ import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModLith;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -68,7 +70,7 @@ public class FirstWellPiece extends BuildPiece {
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides) {
         super(ModFirst.VILLAGE_PIECE.get(), centre, seed,
-                new BoundingBox(centre.getX() - R, centre.getY() - 14, centre.getZ() - R, centre.getX() + R, centre.getY() + 10, centre.getZ() + R));
+                new BoundingBox(centre.getX() - R, centre.getY() - 14, centre.getZ() - R, centre.getX() + R, centre.getY() + 20, centre.getZ() + R));
         this.islet = islet;
         this.age = age;
         this.vaultSides = vaultSides;
@@ -121,6 +123,8 @@ public class FirstWellPiece extends BuildPiece {
         List<int[]> taken = new ArrayList<>();
         for (FirstWellSites.Starter s : starters()) taken.add(new int[] {s.dx(), s.dz()});
         List<int[]> cairns = List.copyOf(taken);
+        // The Waymast (Dec 21) next: the court's landmark, on the side of the longest causeway; the rest gives way to it.
+        int[] mast = MarginConfig.waymast() ? mastSpot(taken) : null;
         // An old well's reliquary niche and columns are planned first after the starters: the rest gives way to them.
         int[] vault = age == FirstWellSites.Age.OLD ? vaultSpot(taken) : null;
         List<int[]> columns = age == FirstWellSites.Age.OLD ? columnSpots(taken, vault) : List.of();
@@ -135,14 +139,15 @@ public class FirstWellPiece extends BuildPiece {
             markers.add(new int[] {m[0], m[1], i});
         }
         List<int[]> tears = age == FirstWellSites.Age.BORDER ? tearSpots(taken) : List.of();
-        return new Layout(cairns, patch, fragments, markers, columns, vault, tears);
+        return new Layout(cairns, patch, fragments, markers, columns, vault, tears, mast);
     }
 
     /**
      * See {@link #layout()}. An old well's {@code columns} ({x, z}) and {@code vault} ({x, z, dx, dz}: the vault's
-     * column and the way it faces, toward the Heart; null with none), a border well's {@code tears} ({x, z, alongX 0/1}).
+     * column and the way it faces, toward the Heart; null with none), a border well's {@code tears} ({x, z, alongX 0/1}),
+     * and the Waymast's middle {@code mast} ({x, z}; null with none).
      */
-    public record Layout(List<int[]> cairns, int[] patch, List<int[]> fragments, List<int[]> markers, List<int[]> columns, int[] vault, List<int[]> tears) {}
+    public record Layout(List<int[]> cairns, int[] patch, List<int[]> fragments, List<int[]> markers, List<int[]> columns, int[] vault, List<int[]> tears, int[] mast) {}
 
     /** The world position of an old well's Cracked Vault, or null (not old, no loot table, or no room for the niche). */
     public BlockPos vaultPos() {
@@ -180,6 +185,99 @@ public class FirstWellPiece extends BuildPiece {
         sculk(plan.cairns(), plan.patch());
         for (int[] t : plan.tears()) tear(t[0], t[1], t[2] == 1);
         if (age == FirstWellSites.Age.BORDER) rubble();
+        if (plan.mast() != null) mast(plan.mast()[0], plan.mast()[1]);
+    }
+
+    // ---- the Waymast (Dec 21) ----
+
+    /** The Waymast's height (plinth to cap): a broken stump at a border well, the full mast at an old one; never over 16. */
+    public int mastHeight() {
+        return switch (age) {
+            case BORDER -> MarginConfig.waymastHeightBorder();
+            case OLD -> MarginConfig.waymastHeightOld();
+            default -> MarginConfig.waymastHeight();
+        };
+    }
+
+    /** Where the Waymast's lamp hangs (world position), or null: no mast, or a border well's stump that carries none. */
+    public BlockPos lampPos() {
+        int[] m = layout().mast();
+        if (m == null || age == FirstWellSites.Age.BORDER) return null;
+        return at(m[0], mastHeight() - 1, m[1]);
+    }
+
+    /**
+     * The Waymast's middle: {@code margin.waymastOffset} from the Heart toward the far end of the well's longest
+     * causeway (a seeded way with none), turned round the court until its 3x3 plinth is clear of the starters and on
+     * the islet. Its footprint goes into {@code taken}. Pure: the seed, the Heart and the causeways (seed maths).
+     */
+    private int[] mastSpot(List<int[]> taken) {
+        double ang = rand(1700) * Math.PI * 2, best = -1;
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(seed);
+        var cw = io.github.rowena151.endoverhaul.worldgen.CausewayStones.of(l);
+        if (cw != null) {
+            int region = io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).region();
+            int ox = origin.getX(), oz = origin.getZ();
+            for (var k : cw.links(Math.floorDiv(ox, region), Math.floorDiv(oz, region))) {
+                boolean atA = Math.abs(k.ax() - ox) <= 1 && Math.abs(k.az() - oz) <= 1;
+                int fx = atA ? k.bx() : k.ax(), fz = atA ? k.bz() : k.az();
+                double d = Math.hypot(fx - ox, fz - oz);
+                if (d > best) {
+                    best = d;
+                    ang = Math.atan2(fz - oz, fx - ox);
+                }
+            }
+        }
+        int off = MarginConfig.waymastOffset();
+        for (int k = 0; k < 18; k++) {
+            double a = ang + (k + 1) / 2 * (k % 2 == 0 ? 1 : -1) * Math.toRadians(20);
+            int cx = (int) Math.round(Math.cos(a) * off), cz = (int) Math.round(Math.sin(a) * off);
+            boolean ok = true;
+            for (int dx = -1; dx <= 1 && ok; dx++)
+                for (int dz = -1; dz <= 1 && ok; dz++) ok = clearOf(taken, cx + dx, cz + dz) && onIslet(cx + dx, cz + dz);
+            if (!ok) continue;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) taken.add(new int[] {cx + dx, cz + dz});
+            return new int[] {cx, cz};
+        }
+        return null;
+    }
+
+    /**
+     * The Waymast at (x, z), built at the well's level (not the column's ground) so its blocks agree across chunks: a
+     * 3x3 Void Slate plinth, a purpur shaft banded with Void Slate every 5, and a crown of four End Rod-capped posts
+     * round a Pale Froglight lamp under a slate cap. A border well's is a broken stump with no crown, its fallen top
+     * lying beside it. The lamp's colour for each player is drawn by the client ({@code first.WaymastLamps}).
+     */
+    private void mast(int x, int z) {
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), polished = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState(),
+                bricks = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        int h = mastHeight();
+        boolean border = age == FirstWellSites.Age.BORDER;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                foundation(x + dx, -1, z + dz, Blocks.END_STONE.defaultBlockState(), 8);
+                set(x + dx, 0, z + dz, slate);
+                set(x + dx, 1, z + dz, dx == 0 && dz == 0 ? polished : slate);
+                for (int y = 2; y <= h + 1; y++) if (dx != 0 || dz != 0) set(x + dx, y, z + dz, air);
+            }
+        int shaftTop = border ? h : h - 2;
+        for (int y = 2; y <= shaftTop; y++) set(x, y, z, y % 5 == 0 ? bricks : Blocks.PURPUR_PILLAR.defaultBlockState());
+        if (border) {
+            // the fallen top: a few pillar blocks lying on the ground beside the stump
+            int fx = rand(1710) < 0.5 ? 2 : -2, len = 2 + (int) (rand(1711) * 2);
+            for (int i = 0; i < len; i++)
+                set(x + fx + (fx > 0 ? i : -i), 1, z, Blocks.PURPUR_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+            return;
+        }
+        set(x, h - 1, z, ModTearPond.PALE_FROGLIGHT.get().defaultBlockState());
+        set(x, h, z, polished);
+        for (int dx = -1; dx <= 1; dx += 2)
+            for (int dz = -1; dz <= 1; dz += 2) {
+                set(x + dx, h - 2, z + dz, Blocks.END_STONE_BRICK_WALL.defaultBlockState());
+                set(x + dx, h - 1, z + dz, Blocks.END_STONE_BRICK_WALL.defaultBlockState());
+                set(x + dx, h, z + dz, Blocks.END_ROD.defaultBlockState());
+            }
     }
 
     /** Every footpath of the site, cell by cell: rim to each cairn, fragment, the patch and each marker, then a trail round between near neighbours. */
