@@ -78,6 +78,14 @@ public class DragonHeartBlock extends Block {
             level.addParticle(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.6, pos.getY() + 0.7,
                     pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.6, 0.0, 0.02, 0.0);
         }
+        // A cradled Heart (on 3x3 living Heartvein) sheds pale sparks that drift up out of its basket, so it reads from
+        // across a dark chamber (Rowen's audit, Dec 21: the Heart was hard to see from the floor).
+        if (r.nextDouble() < io.github.rowena151.endoverhaul.config.UnderConfig.cradleSparkChance()
+                && io.github.rowena151.endoverhaul.under.HeartHollows.cradled(level, pos)) {
+            double a = r.nextDouble() * Math.PI * 2;
+            level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5 + Math.cos(a) * 0.45, pos.getY() + 0.3 + r.nextDouble() * 0.4,
+                    pos.getZ() + 0.5 + Math.sin(a) * 0.45, Math.cos(a) * 0.01, 0.035, Math.sin(a) * 0.01);
+        }
     }
 
     @Override

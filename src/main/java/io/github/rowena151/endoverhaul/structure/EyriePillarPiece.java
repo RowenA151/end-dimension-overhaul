@@ -95,6 +95,7 @@ public class EyriePillarPiece extends BuildPiece {
                 cage(back);
             }
         }
+        lights(back);
         if (inClip(0, height + 1, 0)) {
             EndCrystal crystal = EntityType.END_CRYSTAL.create(level.getLevel());
             if (crystal != null) {
@@ -177,6 +178,63 @@ public class EyriePillarPiece extends BuildPiece {
             }
     }
 
+    /**
+     * What makes a tower read from afar (Dec 21 audit): a band of Teal Void Froglights in the collar and lamps up the
+     * climbing face ({@code towerLamps}, every {@code towerLampSpacing}), and on a standing tower a crenellated parapet
+     * round the top with End Rod finials and an End Rod spike on the cage's roof ({@code towerCrown}). A ruined pillar
+     * keeps only some of its face lamps and no crown, but its two highest rune bands glow at the four points. The cage's glowing corners are set by {@link #cage}.
+     */
+    private void lights(int[] back) {
+        int r = radius, h = height;
+        BlockState lamp = io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState();
+        boolean ruined = kind == CrystalTowers.Kind.RUINED_STAIR;
+        boolean lamps = io.github.rowena151.endoverhaul.config.CrystalTowerConfig.towerLamps();
+        if (lamps) {
+            // the climbing face: lamps either side of the ladder (or of the stair's foot), set into the rim
+            int every = io.github.rowena151.endoverhaul.config.CrystalTowerConfig.towerLampSpacing();
+            int[] side = {-face[1], face[0]};
+            if (every > 0) for (int y = base + 4 + every; y < h - 3; y += every)
+                for (int sgn = -1; sgn <= 1; sgn += 2) {
+                    int x = face[0] * r + side[0] * sgn, z = face[1] * r + side[1] * sgn;
+                    if (ruined && rand(7700 + y * 7 + sgn) < .5) continue; // a ruin's lamps are half gone
+                    if (x * x + z * z > r * r + 1) { x -= face[0]; z -= face[1]; }
+                    set(x, y, z, lamp);
+                }
+            // the collar's band: every other block of its polished ring
+            if (!ruined) for (int x = -r - 1; x <= r + 1; x++)
+                for (int z = -r - 1; z <= r + 1; z++) {
+                    int d2 = x * x + z * z;
+                    if (d2 <= r * r + 1 || d2 > (r + 1) * (r + 1) + 1 || Math.floorMod(x + z, 2) != 0) continue;
+                    if (x == face[0] * (r + 1) && z == face[1] * (r + 1) || x == back[0] * (r + 1) && z == back[1] * (r + 1)) continue; // the ladders
+                    set(x, h - 2, z, lamp);
+                }
+            // a ruin keeps its two highest rune bands lit at the four points, so its top still reads against the void
+            if (ruined) {
+                int lit = 0;
+                for (int y = h - 2; y > base + 4 && lit < 2; y--) {
+                    if (Math.floorMod(y - (base + 4), 6) != 5) continue;
+                    lit++;
+                    for (int[] d : new int[][] {{r, 0}, {-r, 0}, {0, r}, {0, -r}}) set(d[0], y, d[1], lamp);
+                }
+            }
+        }
+        if (ruined || !io.github.rowena151.endoverhaul.config.CrystalTowerConfig.towerCrown()) return;
+        // the parapet: merlons on the top's rim (gaps left where a ladder comes up), End Rods on the four outermost
+        BlockState merlon = ModGround.VOID_SLATE_BRICK_WALL.get().defaultBlockState();
+        BlockState rod = Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.UP);
+        for (int x = -r; x <= r; x++)
+            for (int z = -r; z <= r; z++) {
+                int d2 = x * x + z * z;
+                if (d2 > r * r + 1 || d2 <= (r - 1) * (r - 1) + 1 || Math.max(Math.abs(x), Math.abs(z)) <= 2) continue;
+                if (Math.abs(x - face[0] * r) + Math.abs(z - face[1] * r) <= 1 || Math.abs(x - back[0] * r) + Math.abs(z - back[1] * r) <= 1) continue;
+                if (Math.floorMod(x * 3 + z, 2) != 0) continue;
+                set(x, h, z, merlon);
+                boolean tip = (x == 0 || z == 0) && Math.max(Math.abs(x), Math.abs(z)) == r;
+                if (tip) set(x, h + 1, z, rod);
+            }
+        set(0, h + 4, 0, rod); // the spike on the cage's roof
+    }
+
     /** A cage round the crystal on the top, one doorway on {@code door}'s side (bars elsewhere, so it is no target from the ground). */
     private void cage(int[] door) {
         for (int x = -2; x <= 2; x++)
@@ -184,6 +242,10 @@ public class EyriePillarPiece extends BuildPiece {
                 for (int y = 0; y <= 3; y++) {
                     boolean side = Math.abs(x) == 2 || Math.abs(z) == 2;
                     if (y < 2 && x == door[0] * 2 && z == door[1] * 2) continue; // the doorway
+                    if (y == 3 && Math.abs(x) == 2 && Math.abs(z) == 2 && io.github.rowena151.endoverhaul.config.CrystalTowerConfig.towerLamps()) {
+                        set(x, height + y, z, io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState()); // a glowing corner
+                        continue;
+                    }
                     if (y == 3 || side) {
                         BlockState bars = Blocks.IRON_BARS.defaultBlockState()
                                 .setValue(IronBarsBlock.NORTH, z != -2 || y == 3).setValue(IronBarsBlock.SOUTH, z != 2 || y == 3)

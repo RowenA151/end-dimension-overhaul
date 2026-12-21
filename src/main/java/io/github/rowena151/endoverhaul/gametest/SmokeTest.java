@@ -3619,8 +3619,6 @@ public final class SmokeTest {
         return n;
     }
 
-    /** Cluster c's Eyrie Vault: in the Eyrie Spire's pod (searched round the Spire's centre), or null. */
-    /** A spent Void Altar at {@code at} that Overcharges at full strength (a point-of-interest altar, T16). */
     /**
      * How high a Deep Breach owns End column (x, z): {@link Integer#MAX_VALUE} in its shaft, mouth and rim (skip the
      * column); its Throat and keel's top within its reach (air at or below it is the breach's); {@link Integer#MIN_VALUE}

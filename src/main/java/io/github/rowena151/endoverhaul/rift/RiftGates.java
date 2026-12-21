@@ -359,7 +359,7 @@ public final class RiftGates {
         if (bound != null && !bound.equals(RiftRegistry.network(server).pair(ref.get().pair()).map(RiftNetwork.Pair::lattice).orElse(null))) {
             // A key for another satellite still breaks the arrival room's seal on the way to the dragon, if it is a dragon
             // portal key (the dungeons tag theirs): it is the key the lock asks for, wherever it was won.
-            if (key.is(io.github.rowena151.endoverhaul.block.RiftGateBlock.DRAGON_PORTAL_KEYS)
+            if (key.is(io.github.rowena151.endoverhaul.dungeon.DungeonKeys.DRAGON_PORTAL_KEYS)
                     && RiftRegistry.network(server).pair(ref.get().pair()).map(p -> sealed(p, ref.get().side())).orElse(false)) {
                 openDragonPortal(level, pos, player, key);
                 return;

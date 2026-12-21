@@ -108,6 +108,8 @@ public final class ModPotions {
             b.addMix(Potions.AWKWARD, Items.CHORUS_FRUIT, SHIFTING);
             b.addMix(SHIFTING, ModItems.VOID_TEARS_BOTTLE.get(), DIMENSIONAL_PHASE);
             b.addMix(Potions.AWKWARD, ModItems.STABILISED_CHORUS_FRUIT.get(), SHIFTING_ANCHORED);
+            // The End's own Regeneration (no Ghast Tears out here): an Awkward Potion and a Pulse Pod from a Heart Tree.
+            b.addMix(Potions.AWKWARD, ModUnder.PULSE_POD_ITEM.get(), Potions.REGENERATION);
             b.addMix(SHIFTING_ANCHORED, ModItems.VOID_TEARS_BOTTLE.get(), PHASE_ANCHORED);
             b.addMix(PHASE_ANCHORED, Items.DRAGON_BREATH, PHASE_CHARGED);
             b.addMix(PHASE_CHARGED, io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get(), SPATIAL_ANCHORING);

@@ -33,7 +33,7 @@ import snownee.jade.api.config.IPluginConfig;
 public class JadeCompat implements IWailaPlugin {
     private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal"),
             BUD = EndOverhaul.id("shelf_crystal_bud"),
-            BLOOM = EndOverhaul.id("breathbloom");
+            BLOOM = EndOverhaul.id("breathbloom"), POD = EndOverhaul.id("pulse_pod");
 
     @Override
     public void register(IWailaCommonRegistration r) {
@@ -63,6 +63,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(DriftInfo.INSTANCE, DriftCrystalBlock.class);
         r.registerBlockComponent(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
         r.registerBlockComponent(BloomInfo.INSTANCE, io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.class);
+        r.registerBlockComponent(PodInfo.INSTANCE, io.github.rowena151.endoverhaul.under.PulsePodBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.RIFT_GATE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
@@ -281,6 +282,26 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return BLOOM;
+        }
+    }
+
+    /** A Pulse Pod: ripe (pick it), or ripening, or not ripening because its Heartvein is spent. From block states. */
+    enum PodInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            var s = a.getBlockState();
+            if (!s.hasProperty(io.github.rowena151.endoverhaul.under.PulsePodBlock.AGE)) return;
+            var vein = a.getLevel().getBlockState(a.getPosition().relative(s.getValue(io.github.rowena151.endoverhaul.under.PulsePodBlock.FACING)));
+            String key = s.getValue(io.github.rowena151.endoverhaul.under.PulsePodBlock.AGE) >= io.github.rowena151.endoverhaul.under.PulsePodBlock.MAX_AGE ? "ripe"
+                    : io.github.rowena151.endoverhaul.under.PulsePodBlock.veinLiving(vein) ? "ripening" : "spent_vein";
+            t.add(Component.translatable("jade.endoverhaul.pulse_pod." + key).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return POD;
         }
     }
 }

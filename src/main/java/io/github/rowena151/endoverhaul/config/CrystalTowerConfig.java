@@ -10,9 +10,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class CrystalTowerConfig {
     private CrystalTowerConfig() {}
 
-    private static ModConfigSpec.IntValue KEYSTONES, GUARDS;
+    private static ModConfigSpec.IntValue KEYSTONES, GUARDS, LAMP_SPACING;
     private static ModConfigSpec.DoubleValue RUINED, BLAST;
-    private static ModConfigSpec.BooleanValue BLAST_BLOCKS;
+    private static ModConfigSpec.BooleanValue BLAST_BLOCKS, LAMPS, CROWN;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The crystal towers round each Eyrie perch: A caged ladder spires (the standard), B ruined stair pillars, C watchtowers.",
@@ -26,6 +26,11 @@ public final class CrystalTowerConfig {
                 "Crystals players set down keep vanilla's.").defineInRange("towerCrystalBlast", 2.0, 0.0, 6.0);
         BLAST_BLOCKS = b.comment("Whether a tower crystal's blast breaks blocks (off: the towers survive the fight for Chain Anchors and cover).")
                 .define("towerCrystalBlastBreaksBlocks", false);
+        LAMPS = b.comment("Whether the towers are lit to read from afar: a band of Teal Void Froglights in the collar, lamps up the climbing face",
+                "and glowing corners on the crystal's cage (a ruined pillar keeps only some of its lamps).").define("towerLamps", true);
+        LAMP_SPACING = b.comment("Blocks between the lamps up a tower's climbing face (0: none).").defineInRange("towerLampSpacing", 5, 0, 32);
+        CROWN = b.comment("Whether a standing tower's top is crowned: a crenellated parapet over the collar with End Rod finials, and an End Rod",
+                "spike on the cage's roof (the silhouette that reads from 100 blocks and more).").define("towerCrown", true);
         b.pop();
     }
 
@@ -58,4 +63,7 @@ public final class CrystalTowerConfig {
     public static int watchtowerGuards() { return safe(GUARDS, 2); }
     public static double towerCrystalBlast() { return safeD(BLAST, 2.0); }
     public static boolean towerCrystalBlastBreaksBlocks() { return safeB(BLAST_BLOCKS, false); }
+    public static boolean towerLamps() { return safeB(LAMPS, true); }
+    public static int towerLampSpacing() { return safe(LAMP_SPACING, 5); }
+    public static boolean towerCrown() { return safeB(CROWN, true); }
 }
