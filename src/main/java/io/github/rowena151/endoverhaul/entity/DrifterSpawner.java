@@ -26,6 +26,7 @@ public final class DrifterSpawner {
     private DrifterSpawner() {}
 
     public static final ResourceKey<Biome> KELP_FOREST = ResourceKey.create(Registries.BIOME, EndOverhaul.id("void_kelp_forest"));
+    public static final ResourceKey<Biome> RIBBONS = ResourceKey.create(Registries.BIOME, EndOverhaul.id("ribbons"));
 
     public static void onLevelTick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
@@ -46,9 +47,9 @@ public final class DrifterSpawner {
     @Nullable
     public static VoidDrifter trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
         int range = EndOverhaulConfig.drifterRange();
-        int cap = EndOverhaulConfig.drifterCap(), kelp = EndOverhaulConfig.drifterKelpCap();
+        int cap = EndOverhaulConfig.drifterCap(), kelp = EndOverhaulConfig.drifterKelpCap(), ribbon = EndOverhaulConfig.drifterRibbonCap();
         int near = level.getEntitiesOfClass(VoidDrifter.class, new AABB(p.blockPosition()).inflate(range, 128, range)).size();
-        if (near >= Math.max(cap, kelp)) return null;
+        if (near >= Math.max(cap, Math.max(kelp, ribbon))) return null;
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 4.0 + r.nextDouble() * range * 0.75;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
@@ -56,8 +57,9 @@ public final class DrifterSpawner {
         if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return null; // loaded border chunks would freeze it
         BlockPos surface = surface(level, x, z);
         if (surface == null) return null;
-        // Denser in the Void Kelp Forest: the cap is the spawn spot's.
-        if (near >= (level.getBiome(surface).is(KELP_FOREST) ? kelp : cap)) return null;
+        // Denser in the Void Kelp Forest and under the Ribbons' strips: the cap is the spawn spot's.
+        var biome = level.getBiome(surface);
+        if (near >= (biome.is(KELP_FOREST) ? kelp : biome.is(RIBBONS) ? ribbon : cap)) return null;
         VoidDrifter d = ModDrifters.VOID_DRIFTER.get().create(level);
         if (d == null) return null;
         d.setLarge(r.nextDouble() < EndOverhaulConfig.drifterLargeShare());

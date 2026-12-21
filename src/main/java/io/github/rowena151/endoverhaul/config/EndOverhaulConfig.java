@@ -143,7 +143,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
-    private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
+    private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RIBBON_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_FLING, DRIFTER_SHADOW, DRIFTER_RIDDEN;
     private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW;
     private static final ModConfigSpec.IntValue POND_INTERVAL, POND_RANGE, POND_TRIES, POND_FROG_CAP, POND_FROG_GROUP_MIN, POND_FROG_GROUP_MAX, POND_CUBE_CAP,
@@ -1492,6 +1492,7 @@ public final class EndOverhaulConfig {
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
         DRIFTER_CAP = b.comment("Most Drifters within spawnRange of a player before no more spawn (0 turns spawning off).").defineInRange("cap", 6, 0, 256);
         DRIFTER_KELP_CAP = b.comment("The cap in the Void Kelp Forest, where they are densest.").defineInRange("kelpForestCap", 12, 0, 256);
+        DRIFTER_RIBBON_CAP = b.comment("The cap in the tear sea under the Ribbons (Dec 21: the strips are mostly empty, the life is under them).").defineInRange("ribbonsCap", 9, 0, 256);
         DRIFTER_RANGE = b.comment("Blocks around a player where Drifters are counted and spawned (never closer than a quarter of it).").defineInRange("spawnRange", 48, 16, 128);
         DRIFTER_LARGE = b.comment("Share of spawned Drifters that are the large, rideable kind.").defineInRange("largeShare", 0.4, 0.0, 1.0);
         DRIFTER_SPEED = b.comment("Movement speed of a Drifter (a Strider is 0.175).").defineInRange("speed", 0.2, 0.01, 2.0);
@@ -3258,6 +3259,7 @@ public final class EndOverhaulConfig {
     public static int drifterInterval() { return safe(DRIFTER_INTERVAL, 40); }
     public static int drifterCap() { return safe(DRIFTER_CAP, 6); }
     public static int drifterKelpCap() { return safe(DRIFTER_KELP_CAP, 12); }
+    public static int drifterRibbonCap() { return safe(DRIFTER_RIBBON_CAP, 9); }
     public static int drifterRange() { return safe(DRIFTER_RANGE, 48); }
     public static double drifterLargeShare() { return safeD(DRIFTER_LARGE, 0.4); }
     public static double drifterSpeed() { return safeD(DRIFTER_SPEED, 0.2); }
