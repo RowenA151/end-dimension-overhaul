@@ -94,8 +94,23 @@ public final class GameTestFilter {
         return keep;
     }
 
-    /** Shard i of n (1-based) by the test name's hash: String.hashCode is fixed by the spec, so stable across JVMs. */
+    /**
+     * The slowest tests (CI, 2026-12-21: 3 to 11 s each, against well under a second for most), slowest first. They are
+     * dealt round the shards in turn so no shard gets several: a shard's time is about the sum of its slowest few. A
+     * renamed or new slow test just falls back to the hash; the shards log their slowest tests to update this list.
+     */
+    private static final List<String> SLOW = List.of("baredeyeglaresatrange", "threephasesbyhealth", "hurtmidchargerefunds",
+            "theeyeaimsatthenearestwell", "endvaultsdroprarevoidbooksbutneverfirstsight", "unboundkeeperslamstheground",
+            "astarfalldivestrikesitsringandstaysdown", "aplayerridingdrainsthepad", "loweringtheglassorlosingthelightrefunds",
+            "lastbreathsparesthosebehindcover", "handoverhandkeepstheoldropeonamiss", "afullchargeleapsaboutfivejumpshighandlandsunhurt",
+            "locatestructureanddomainsearchesanswer");
+
+    /**
+     * Shard i of n (1-based): a known slow test by its place in {@link #SLOW}, any other by its name's hash
+     * (String.hashCode is fixed by the spec, so stable across JVMs).
+     */
     public static boolean inShard(String testName, int i, int n) {
-        return Math.floorMod(testName.hashCode(), n) == i - 1;
+        int slow = SLOW.indexOf(testName);
+        return (slow >= 0 ? slow % n : Math.floorMod(testName.hashCode(), n)) == i - 1;
     }
 }
