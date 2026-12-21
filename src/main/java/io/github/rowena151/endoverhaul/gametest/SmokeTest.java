@@ -1203,6 +1203,11 @@ public final class SmokeTest {
             io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, spawn.cell(), io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, 400);
             require(io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(end, perch[0] + 0.5, perch[1] + 0.5)
                     == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, "no storm at the perch after forcing one");
+            // A strike picks a pillar or the perch at random and skips a column that is not loaded: load them all, as round a
+            // player at the Roost (earlier checks' chunks may have been let go: a random pick failed on two seeds, Dec 21).
+            end.getChunk(perch[0] >> 4, perch[1] >> 4);
+            for (var pl : io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(end.getSeed(), spawn))
+                end.getChunk((perch[0] + pl.dx()) >> 4, (perch[1] + pl.dz()) >> 4);
             BlockPos hit = io.github.rowena151.endoverhaul.weather.DomainWeather.stormStrike(end, spawn, java.util.List.of());
             require(hit != null, "the storm found nowhere to strike");
             require(Math.hypot(hit.getX() - perch[0], hit.getZ() - perch[1]) <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 8,
