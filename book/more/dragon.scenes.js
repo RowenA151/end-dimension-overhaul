@@ -2,9 +2,30 @@
 // Domains and the Eyrie Dragon. Films use the mod's own cluster-dragon GeckoLib model and its animations.
 {
 const W = window.WK;
-const {TH, C, V3, bx, VB, island, lights, atmos, kf, ss, person, burst, showBurst, clock, beamMesh, beamBetween, rng, hn, itemModel, pickScene, lab} = W;
+const {TH, C, V3, bx, VB, island, lights, atmos, kf, ss, person, burst, showBurst, clock, beamMesh, beamBetween, rng, hn, itemModel, pickScene, lab, blk, tiledBox} = W;
 const PI = Math.PI, cl = (x,a=0,b=1) => x < a ? a : x > b ? b : x, lerp = (a,b,u) => a + (b-a)*u;
 const segT = (t,a,b) => cl((t-a)/(b-a));
+
+// ---------- real blocks for the domain ----------
+// An island of end stone dressed with the mod's Domain Coral, as a living domain's ground is in game.
+const CORAL = ['domain_coral', 'domain_coral', 'domain_coral_fan'];
+function isle(vb, cx, cy, cz, r, seed, o={}){
+  const p = o.p ?? .93;
+  island(vb, cx, cy, cz, r, (x,z,q,d) => {
+    if (q > p && !(o.skip && o.skip(x,z,d))) vb.add(cx+x, cy+1, cz+z, o.plant || CORAL[Math.floor(hn(x,z,seed+9)*3) % 3]);
+    return o.top ? o.top(x,z,q,d) : C.es; }, seed);
+}
+// A Chain Post: the mod's own block (scaled up a little so it reads from afar); its base sits at the group's origin.
+// a patch of Domain Coral on end stone; bleach(f) turns it to Bleached Domain Coral once f passes one half
+function coralPatch(){
+  const g = new TH.Group(), live = new TH.Group(), dead = new TH.Group(), a = new VB(), b = new VB();
+  [[0,0,0,'domain_coral'],[1,0,0,'domain_coral_fan'],[-1,0,1,'domain_coral'],[1,0,-1,'domain_coral'],[-1,0,-1,'domain_coral_fan'],[0,0,1,'domain_coral_fan']].forEach(([x,y,z,k]) => {
+    a.add(x,y,z,k); b.add(x,y,z, k === 'domain_coral_fan' ? 'bleached_domain_coral_fan' : 'bleached_domain_coral'); });
+  a.build(live); b.build(dead); g.add(live, dead); dead.visible = false;
+  g.userData.bleach = f => { dead.visible = f > .5; live.visible = !dead.visible; };
+  return g;
+}
+function chainPost(){ const g = new TH.Group(); blk(g, 'chain_post', 0, .75, 0, {s:1.5}); g.userData.anim = () => {}; return g; }
 
 // ---------- the real dragon: GeckoLib bones posed from its animation keyframes ----------
 function sample(k, t){
@@ -78,14 +99,15 @@ function starTex(){
 // There is no portal bowl (no exit portal since 1.0.0): portal is an empty stand-in so older scenes keep working.
 function eyrie(g, o={}){
   const vb = new VB(), R = o.R ?? 16, ring = o.ring ?? 11, n = o.n ?? 10, r = rng((o.seed ?? 5) + 300);
-  const top = o.top || ((x,z,q) => q > .95 ? '#38d9c0' : C.es);
-  island(vb, 0, 0, 0, R, top, o.seed ?? 5);
-  for (let x=-5;x<=5;x++) for (let z=-5;z<=5;z++){ const d = Math.hypot(x,z); if (d > 5.3) continue; const h = d <= 3.2 ? 4 : Math.max(1, Math.round(4 - (d-3.2)*1.6 + (hn(x,z,o.seed ?? 5) > .7 ? 1 : 0))); for (let y=1;y<=h;y++) vb.add(x,y,z, y===h && d>3.2 ? (hn(x,z,7) > .6 ? '#4a4256' : C.es2) : C.es); }
+  isle(vb, 0, 0, 0, R, o.seed ?? 5, {p:.95, top:o.top, plant:o.plant, skip:(x,z,d) => d < 5.8});
+  for (let x=-5;x<=5;x++) for (let z=-5;z<=5;z++){ const d = Math.hypot(x,z); if (d > 5.3) continue; const h = d <= 3.2 ? 4 : Math.max(1, Math.round(4 - (d-3.2)*1.6 + (hn(x,z,o.seed ?? 5) > .7 ? 1 : 0))); for (let y=1;y<=h;y++) vb.add(x,y,z, y===h && d>3.2 ? (hn(x,z,7) > .6 ? 'void_slate' : hn(x,z,8) > .5 ? 'worn_end_stone' : C.es) : y > h - 2 && hn(x,y,z) > .7 ? 'cobbled_void_slate' : C.es); }
   // the hollow: a scorched floor at y 4, one block of bedrock in it, flush; a broken lip of raw rock and leaning slate fangs
   for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++){ const d = Math.hypot(x,z);
-    if (d <= 2.2) vb.add(x,4,z, !x && !z ? '#3a3a3a' : hn(x,z,11) > .7 ? '#7a6f62' : '#5e554c');
-    else if (d <= 3.2 && hn(x,z,o.seed ?? 5) > .3 && !(z < 0 && Math.abs(x) <= 1)) vb.add(x,5,z, hn(x,z,3) > .5 ? C.es2 : '#4a4256'); }
-  [[3,1],[-3,1],[1,3],[-2,-2]].forEach(([x,z],i) => { for (let y=5;y<=6+(i%2);y++) vb.add(x,y,z,'#3b3346'); });
+    if (d <= 2.2) vb.add(x,4,z, !x && !z ? 'bedrock' : hn(x,z,11) > .7 ? 'crusted_end_stone' : 'scorched_end_stone');
+    else if (d <= 3.2 && hn(x,z,o.seed ?? 5) > .3 && !(z < 0 && Math.abs(x) <= 1)) vb.add(x,5,z, hn(x,z,3) > .5 ? 'worn_end_stone' : 'void_slate'); }
+  [[3,1],[-3,1],[1,3],[-2,-2]].forEach(([x,z],i) => { for (let y=5;y<=6+(i%2);y++) vb.add(x,y,z, i === 3 ? (y === 6 ? 'crying_obsidian' : C.obs) : (y + i) % 3 ? 'void_slate' : 'cobbled_void_slate'); });
+  // shed scales drift into piles in the hollow's corners
+  [[2,-1],[-1,2]].forEach(([x,z]) => vb.add(x,5,z,'scale_pile'));
   vb.build(g);
   const portal = new TH.Group(); portal.visible = false; g.add(portal);
   const pillars = [], gap = .7; // the arc toward the Spire (north) is kept open
@@ -93,7 +115,7 @@ function eyrie(g, o={}){
     const a = -PI/2 + gap/2 + (i + .5)/n*(PI*2 - gap) + (r() - .5)*.25;
     const far = R > 0 ? Math.max(ring, Math.min(ring*2.4, R - 1.5)) : ring, d = ring + Math.pow(r(), 1.6)*(far - ring);
     const x = Math.cos(a)*d, z = Math.sin(a)*d, h = (o.h0 ?? 6) + (i%3)*2;
-    bx(g, x, h/2 + .5, z, 1.6, h, 1.6, C.obs); bx(g, x, h + .7, z, .8, .4, .8, '#3a3a3a');
+    bx(g, x, h/2 + .5, z, 1.6, h, 1.6, C.obs); blk(g, 'bedrock', x, h + .9, z, {s:.8});
     const cry = bx(g, x, h + 1.8, z, .8, .8, .8, '#ff7ad9', {glow:1}), cage = bx(g, x, h + 1.8, z, 1.2, 1.2, 1.2, '#ffd0f4', {op:.25, glow:1});
     pillars.push({top:V3(x, h + 1.8, z), cry, cage, on:true});
   }
@@ -139,9 +161,10 @@ function flier(col='#3d7fd0'){
   return g;
 }
 // a chain of links between two points
-function chain(g, n=14, col='#9a9aa8'){
-  const ls = Array.from({length:n}, (_,i) => bx(g,0,0,0,i%2?.08:.22,i%2?.22:.08,.3,col));
-  return {set(a, b, on=true, k=1){ ls.forEach((l,i) => { const u = i/(n-1)*k; l.visible = on && i/(n-1) <= k; l.position.lerpVectors(a, b, u); l.lookAt(b); }); }};
+function chain(g, n=14){
+  const m = Math.max(2, Math.round(n/2)), ls = Array.from({length:m}, (_,i) => { const q = new TH.Group(), c = blk(q, 'chain', 0, 0, 0); c.rotation.set(PI/2, i%2 ? PI/2 : 0, 0); q.userData.c = c; g.add(q); return q; });
+  return {set(a, b, on=true, k=1){ const len = a.distanceTo(b)/m;
+    ls.forEach((l,i) => { const u = (i + .5)/m*k; l.visible = on && (i + 1)/m <= k + 1e-6; l.position.lerpVectors(a, b, u); l.lookAt(b); l.userData.c.scale.set(1.6, len*1.02, 1.6); }); }};
 }
 // a lightning bolt from the sky to a point
 function bolt(g, col='#f2e6ff'){
@@ -152,10 +175,15 @@ function bolt(g, col='#f2e6ff'){
     show(on){ l.visible = glow.visible = on; }};
 }
 // breath puffs that can be placed and faded one by one
-function puffs(g, n, col='#d78fcf', op=.42, sz=1.4){
-  return Array.from({length:n}, () => { const m = new TH.Mesh(W.BG, new TH.MeshBasicMaterial({color:col, transparent:true, opacity:op, depthWrite:false})); m.userData.op = op; m.scale.setScalar(sz); m.visible = false; g.add(m); return m; });
+function puffs(g, n, col='#d78fcf', op=.42, sz=1.4, kind='dragon_breath'){
+  const ks = window.BLK.particles[kind] || window.BLK.particles.dragon_breath, tint = new TH.Color(col).lerp(new TH.Color('#ffffff'), .45);
+  return Array.from({length:n}, (_,j) => {
+    const p = new TH.Group(), r = rng(j + 17), mat = new TH.SpriteMaterial({map:W.btex(ks[j % ks.length]), color:tint, transparent:true, opacity:op, depthWrite:false});
+    for (let i=0;i<7;i++){ const sp = new TH.Sprite(mat); sp.position.set((r()-.5)*.9, (r()-.5)*.5, (r()-.5)*.9); sp.scale.setScalar(.3 + r()*.35); p.add(sp); }
+    p.material = mat; p.userData.op = op; p.scale.setScalar(sz); p.visible = false; g.add(p); return p; });
 }
-const orbs = (g, n) => Array.from({length:n}, () => { const m = bx(g,0,0,0,.28,.28,.28,'#b6ff5a',{glow:1}); m.visible = false; return m; });
+// experience orbs: the game's own orb, drawn from its sprite
+const orbs = (g, n) => Array.from({length:n}, () => { const m = itemModel('xp-orb', .022); m.visible = false; g.add(m); return m; });
 function ring(g, r, col, y=0, op=.7, seg=64){
   const pts = []; for (let i=0;i<=seg;i++){ const a = i/seg*PI*2; pts.push(V3(Math.cos(a)*r, y, Math.sin(a)*r)); }
   const l = new TH.Line(new TH.BufferGeometry().setFromPoints(pts), new TH.LineBasicMaterial({color:col, transparent:true, opacity:op})); g.add(l); return l;
@@ -170,16 +198,20 @@ function moonTex(){
       const lit = th <= PI ? X <= k*s : X >= -k*s; x.fillStyle = lit ? (hn(i,j,2) > .8 ? '#cfcab0' : '#ece8d2') : '#2a2440'; x.fillRect(i,j,1,1); }
     t.needsUpdate = true; }};
 }
-function heartBlock(g){ const h = new TH.Group(); bx(h,0,0,0,.8,.8,.8,'#93338f',{glow:1}); bx(h,0,0,0,1.1,1.1,1.1,'#efa6e8',{glow:1, op:.25}); g.add(h); return h; }
-function eggBlock(g){ const e = new TH.Group(); bx(e,0,.45,0,.7,.9,.7,'#1a0f24'); bx(e,0,.95,0,.45,.2,.45,'#1a0f24'); for (const [x,y,z] of [[.36,.3,.1],[-.2,.7,.36],[.1,.55,-.36],[-.36,.4,-.1]]) bx(e,x,y,z,.08,.08,.02,'#b05ad8',{glow:1}); g.add(e); return e; }
-function gate(g, col='#a77ba7'){ const q = new TH.Group(); bx(q,0,2.1,0,1.9,.25,.3,col); bx(q,0,.15,0,1.9,.25,.3,col); bx(q,-.85,1.1,0,.25,2.2,.3,col); bx(q,.85,1.1,0,.25,2.2,.3,col); const pane = bx(q,0,1.1,0,1.4,1.7,.1,'#b77dff',{glow:1}); g.add(q); return {g:q, pane}; }
-const cityTower = (g, x, z, h) => { const t = new TH.Group(); t.position.set(x,0,z); const bs = []; for (let y=0;y<h;y++){ bs.push(bx(t,0,y+.5,0,2.4,1,2.4, y%3===2 ? '#8f638f' : '#a77ba7')); } bx(t,0,h+.2,0,3,.4,3,'#8f638f'); g.add(t); return {t, bs}; };
+// the mod's Dragon Heart block, with a faint glow round it
+function heartBlock(g){ const h = new TH.Group(); blk(h, 'dragon_heart', 0, 0, 0, {s:.8}); bx(h,0,0,0,1.1,1.1,1.1,'#efa6e8',{glow:1, op:.25}); g.add(h); return h; }
+// the dragon egg (vanilla's block), its base at the group's origin
+function eggBlock(g){ const e = new TH.Group(); blk(e, 'dragon_egg', 0, .5, 0); g.add(e); return e; }
+// an Eyrie Rift Gate half: the mod's block on a purpur plinth; pane = the lit core, shown when the link is open
+function gate(g){ const q = new TH.Group(); blk(q, 'purpur_pillar', 0, 0, 0); blk(q, 'rift_gate', 0, 1.1, 0, {s:1.2}); const pane = bx(q,0,1.1,0,.62,.62,1.24,'#b77dff',{glow:1}); g.add(q); return {g:q, pane}; }
+// an End City tower of purpur, one tiled block layer per storey; decay swaps a storey to Crumbled Purpur
+const cityTower = (g, x, z, h) => { const t = new TH.Group(); t.position.set(x,0,z); const bs = []; for (let y=0;y<h;y++){ bs.push(bx(t,0,y+.5,0,2.4,1,2.4, y%3===2 ? 'purpur_pillar' : 'purpur_block')); } bx(t,0,h+.2,0,3,.4,3,'purpur_slab'); g.add(t); return {t, bs}; };
 
 // ---------- domains: the breath tide ----------
 W.SC.dragon_tide = () => {
   const s = new TH.Scene(); lights(s,.75,.8); atmos(s,{R:40, y0:-4, h:30, seed:61, top:'#1c0f30', bot:'#05030a'});
   const vb = new VB(), sats = [];
-  for (let i=0;i<6;i++){ const a = i/6*PI*2 + .4, x = Math.round(Math.cos(a)*28), z = Math.round(Math.sin(a)*28); island(vb, x, -1 + (i%2), z, 4, C.es, 70+i); sats.push(V3(x, i%2, z)); }
+  for (let i=0;i<6;i++){ const a = i/6*PI*2 + .4, x = Math.round(Math.cos(a)*28), z = Math.round(Math.sin(a)*28); isle(vb, x, -1 + (i%2), z, 4, 70+i); sats.push(V3(x, i%2, z)); }
   vb.build(s);
   const E = eyrie(s, {R:12, ring:8, n:6, h0:4, seed:62});
   const Y = y => (y - 120)/3;   // block height to scene height
@@ -220,15 +252,15 @@ W.SC.dragon_tide = () => {
 // ---------- domains: a Chain Post grounds a glider ----------
 W.SC.dragon_ground = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:40, y0:-4, h:28, seed:63});
-  const vb = new VB(); island(vb,0,0,0,15,(x,z,q) => q > .94 ? '#38d9c0' : C.es,64); island(vb,30,-2,-6,7,C.es,65); vb.build(s);
-  const post = W.postModel(); s.add(post);
+  const vb = new VB(); isle(vb,0,0,0,15,64,{p:.94, skip:(x,z,d) => d < 2.5}); isle(vb,30,-2,-6,7,65); vb.build(s);
+  const post = chainPost(); post.position.y = .5; s.add(post);
   const rg = ring(s, 13, '#c58cff', .6, .8), rd = disc(s, 13, '#c58cff', .08); rd.position.y = .58;
   const L0 = layer(s, 46, 110, 11, '#c9a3e0', .17); L0.g.position.y = 17;
   const A = flier(), B = flier('#d0603d'), Cf = flier('#3dd07a'); s.add(A, B, Cf);
   const ch = chain(s, 18), pl = person('#d0b03d'); s.add(pl);
   const br = burst(s, '#c58cff'), br2 = burst(s, '#ff9ae6'), b3 = burst(s,'#ffffff');
   const asc = itemModel('potion-ascent', .06); s.add(asc);
-  const trail = puffs(s, 12, '#ffe7a8', .5, .4);
+  const trail = puffs(s, 12, '#ffffff', .5, .4, 'cloud');
   const L = [{hud:true, t:''},{t:'', p:V3(), hide:true},{t:'Chain Post · reach 48 blocks', p:V3(0,4.4,0)},{t:'Breath layer', p:V3(-30,18.5,10)},{t:'', p:V3(), hide:true}];
   const pA = kf([[0,-38,10,8],[3,-13,10,4],[5,-3,10,1],[5.5,-1,9,1],[6.2,1.5,1.6,1.5],[9,1.5,1.6,1.5]], 0); // unused, kept for shape
   return {scene:s, labels:L, cam:{fov:48},
@@ -290,11 +322,11 @@ W.SC.dragon_dome = () => {
   s.fog = new TH.Fog('#120a20', 90, 260);
   const Rd = 44, yl = 18, curve = 12;
   const vb = new VB(), r = rng(67);
-  for (let i=0;i<9;i++){ const a = i/9*PI*2 + r()*.3, d = 20 + r()*18, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); island(vb, x, -1 + (i%3), z, 3 + r()*2, (xx,zz,q) => q > .9 ? '#38d9c0' : C.es, 80+i); }
-  for (let i=0;i<10;i++){ const a = r()*PI*2, d = 58 + r()*40, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); island(vb, x, -4 + r()*6, z, 2 + r()*4, (xx,zz,q) => q > .6 ? '#b8b07a' : '#cfc89a', 90+i); }
+  for (let i=0;i<9;i++){ const a = i/9*PI*2 + r()*.3, d = 20 + r()*18, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); isle(vb, x, -1 + (i%3), z, 3 + r()*2, 80+i, {p:.9}); }
+  for (let i=0;i<10;i++){ const a = r()*PI*2, d = 58 + r()*40, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); island(vb, x, Math.round(-4 + r()*6), z, 2 + r()*4, (xx,zz,q) => q > .6 ? 'worn_end_stone' : C.es, 90+i); }
   vb.build(s);
   const E = eyrie(s, {R:11, ring:7, n:6, h0:4, seed:68});
-  for (let i=0;i<6;i++){ const p = W.postModel(); const a = i*1.1 + .5, d = 14 + i*3; p.position.set(Math.cos(a)*d, 0, Math.sin(a)*d); p.scale.setScalar(.8); s.add(p); }
+  for (let i=0;i<6;i++){ const p = chainPost(); const a = i*1.1 + .5, d = 14 + i*3; p.position.set(Math.cos(a)*d, .5, Math.sin(a)*d); s.add(p); }
   const L0 = layer(s, Rd - 1, 140, 12, '#c9a3e0', .14); L0.g.position.y = yl;
   const dk = deck(s, {R:Rd - 2, y:yl + 4, n:80, seed:13});
   // the dome: a wall that fades in from the ground, rising to the layer, curving inward over it
@@ -340,7 +372,7 @@ W.SC.dragon_deck = () => {
   const s = new TH.Scene(); lights(s,.7,.8); atmos(s,{R:60, y0:-4, h:30, seed:71});
   const R = 46, base = new TH.Group(); s.add(base);
   const vb = new VB(), r = rng(72);
-  for (let i=0;i<10;i++){ const a = i/10*PI*2 + r()*.4, d = 18 + r()*22; island(vb, Math.round(Math.cos(a)*d), -1 + (i%2), Math.round(Math.sin(a)*d), 3 + r()*2.5, (x,z,q) => q > .9 ? '#38d9c0' : C.es, 100+i); }
+  for (let i=0;i<10;i++){ const a = i/10*PI*2 + r()*.4, d = 18 + r()*22; isle(vb, Math.round(Math.cos(a)*d), -1 + (i%2), Math.round(Math.sin(a)*d), 3 + r()*2.5, 100+i, {p:.9}); }
   vb.build(base);
   const E = eyrie(base, {R:11, ring:7, n:8, h0:4, seed:73});
   ring(base, R, '#c58cff', 18, .35);
@@ -380,7 +412,7 @@ W.SC.dragon_deck = () => {
 // ---------- domains: breath clouds settling ----------
 W.SC.dragon_clouds = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:30, y0:-2, h:20, seed:74});
-  const vb = new VB(); island(vb,0,0,0,14,(x,z,q) => q > .93 ? '#38d9c0' : C.es,75); vb.build(s);
+  const vb = new VB(); isle(vb,0,0,0,14,75,{p:.93, skip:(x,z,d) => d < 9}); vb.build(s);
   for (const [x,z] of [[-10,4],[7,-9],[10,7],[-6,-10]]) W.chorusPlant(s, x, .5, z, .35);
   const pl = person(); s.add(pl);
   const cap = ring(s, 8, '#ffd27a', .6, .6);
@@ -467,7 +499,7 @@ W.SC.dragon_stare = () => {
 // ---------- domains: the Roost and its storm ----------
 W.SC.dragon_roost = () => {
   const s = new TH.Scene(); lights(s,.68,.75); atmos(s,{R:26, y0:0, h:24, seed:78, col:'#ff9ae6', top:'#2a1240'});
-  const E = eyrie(s, {R:17, ring:12, n:10, h0:6, seed:79, top:(x,z,q) => q > .86 ? '#38d9c0' : q > .8 ? '#e07fc2' : C.es});
+  const E = eyrie(s, {R:17, ring:12, n:10, h0:6, seed:79, top:(x,z,q) => q > .8 && q <= .86 ? 'breath_moss' : C.es});
   const D = dragon(s, .5);
   const b1 = bolt(s), b2 = bolt(s), pf = puffs(s, 26, '#d78fcf', .3, 2), ob = orbs(s, 12), sc = itemModel('dragon-scale', .06); s.add(sc);
   const brk = burst(s, '#ff7ad9');
@@ -505,14 +537,14 @@ W.SC.dragon_posts = () => {
   for (let i=0;i<N;i++) for (let j=0;j<N;j++){
     const x = (i - N/2 + .5)*cs, z = (j - N/2 + .5)*cs, d = Math.hypot(i, j)/(N*1.41);   // the Eyrie at the corner (0,0)
     const land = hn(i, j, 3) > .18;
-    if (land) for (let a=0;a<cs;a++) for (let b=0;b<cs;b++) vb.add(x - .5 + a, 0, z - .5 + b, (i+j)%2 ? C.es : C.es2);
+    if (land) for (let a=0;a<cs;a++) for (let b=0;b<cs;b++){ vb.add(x - .5 + a, 0, z - .5 + b, hn(i*2+a, j*2+b, 5) > .93 ? 'worn_end_stone' : C.es); if (hn(i*2+a, j*2+b, 9) > .94) vb.add(x - .5 + a, 1, z - .5 + b, CORAL[(i+j+a) % 3]); }
     const ch = lerp(.5, .03, Math.sqrt(d*1.2));
     if (land && hn(i, j, 7) < ch) cells.push({i, j, p:V3(x, .5, z), d});
   }
   vb.build(s);
   const g0 = new TH.Group(); s.add(g0);
   const E = eyrie(g0, {R:6, ring:4, n:4, h0:2, seed:83}); g0.position.set(-N/2*cs - 6, -1, -N/2*cs - 6); g0.scale.setScalar(.8);
-  cells.forEach((c,k) => { c.post = W.postModel(); c.post.scale.setScalar(.55); c.post.position.copy(c.p); s.add(c.post); c.disc = disc(s, 6, '#9b4fd0', .12); c.disc.position.set(c.p.x, .56 + k*.002, c.p.z); c.box = new TH.LineSegments(new TH.EdgesGeometry(new TH.BoxGeometry(cs*.96, .1, cs*.96)), new TH.LineBasicMaterial({color:'#ffd27a', transparent:true, opacity:0})); c.box.position.set(c.p.x, .6, c.p.z); s.add(c.box); });
+  cells.forEach((c,k) => { c.post = chainPost(); c.post.scale.setScalar(.8); c.post.position.copy(c.p); s.add(c.post); c.disc = disc(s, 6, '#9b4fd0', .12); c.disc.position.set(c.p.x, .56 + k*.002, c.p.z); c.box = new TH.LineSegments(new TH.EdgesGeometry(new TH.BoxGeometry(cs*.96, .1, cs*.96)), new TH.LineBasicMaterial({color:'#ffd27a', transparent:true, opacity:0})); c.box.position.set(c.p.x, .6, c.p.z); s.add(c.box); });
   // the player clears a patch near the middle; the domain's timer brings one back; the dragon brings another
   const mid = V3(4, .5, 6), cut = cells.filter(c => c.p.distanceTo(mid) < 9).sort((a,b) => a.p.x - b.p.x);
   const back1 = cut[1] || cut[0], back2 = cut[cut.length-2] || cut[0];
@@ -538,7 +570,7 @@ W.SC.dragon_posts = () => {
         if (c === back1 && t > 15.5) on = true;
         if (c === back2 && t > 22.2) on = true;
         const cr = dead ? segT(t, 31.5 + c.d*3, 32.5 + c.d*3) : 0;
-        c.post.visible = on && cr < 1; c.post.scale.set(.55, .55*(1-cr), .55); c.post.userData.anim(T);
+        c.post.visible = on && cr < 1; c.post.scale.set(.8, .8*(1-cr), .8); c.post.userData.anim(T);
         c.disc.visible = on && !dead; c.box.material.opacity = t > 26 && t < 31 ? .7 : 0;
       });
       cut.forEach((c,k) => showBurst(bs[k], c.p.clone().add(V3(0,1,0)), (t - tb(k))/.6));
@@ -603,7 +635,7 @@ W.SC.dragon_moves = () => {
 W.SC.dragon_patrol = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:70, y0:-4, h:30, seed:86, n:300});
   const Rd = 62, Rp = 40, vb = new VB(), r = rng(87), sats = [];
-  for (let i=0;i<14;i++){ const a = i/14*PI*2 + r()*.3, d = 18 + r()*38, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); island(vb, x, -2 + (i%3), z, 3 + r()*3, (xx,zz,q) => q > .97 ? '#38d9c0' : C.es, 120+i); sats.push(V3(x, (i%3) - 1, z)); }
+  for (let i=0;i<14;i++){ const a = i/14*PI*2 + r()*.3, d = 18 + r()*38, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); isle(vb, x, -2 + (i%3), z, 3 + r()*3, 120+i, {p:.95}); sats.push(V3(x, (i%3) - 1, z)); }
   vb.build(s);
   const E = eyrie(s, {R:12, ring:8, n:8, h0:4, seed:88});
   ring(s, Rd, '#c58cff', 1, .6); ring(s, Rd - 6, '#ffd27a', 1, .35);
@@ -611,7 +643,7 @@ W.SC.dragon_patrol = () => {
   const wm = wps.map((p,i) => { const m = bx(s, p.x, p.y, p.z, .9, .9, .9, i === 2 ? '#ffd27a' : '#5ff2d6', {glow:1}); return m; });
   // a broken post near waypoint 4
   const bp = wps[4].clone().setY(0).multiplyScalar(.98); const pv = new VB(); island(pv, Math.round(bp.x), -1, Math.round(bp.z), 5, C.es, 140); pv.build(s);
-  const post = W.postModel(); post.position.set(bp.x, .5, bp.z); s.add(post); const stump = bx(s, bp.x, .7, bp.z, .7, .4, .7, '#3a2e48');
+  const post = chainPost(); post.position.set(bp.x, .5, bp.z); s.add(post); const stump = blk(s, 'polished_void_slate_slab', bp.x, .75, bp.z);
   const circle = []; for (let i=0;i<6;i++){ const a = st - PI/2 + i/6*PI*2; circle.push(V3(Math.cos(a)*12, 14, Math.sin(a)*12)); }
   const pts = [...circle, ...wps, wps[0].clone().multiplyScalar(.5).setY(14), V3(Math.cos(st)*12, 14, Math.sin(st)*12).multiplyScalar(1), circle[1], circle[2]];
   const curve = new TH.CatmullRomCurve3(pts, false, 'centripetal');
@@ -753,15 +785,15 @@ W.SC.dragon_rest = () => {
 W.SC.dragon_kill = () => {
   const s = new TH.Scene(); lights(s,.72,.85); atmos(s,{R:70, y0:-4, h:30, seed:93, n:300});
   const vb = new VB(), sats = [];
-  for (let i=0;i<7;i++){ const a = i/7*PI*2 + .2, x = Math.round(Math.cos(a)*48), z = Math.round(Math.sin(a)*48); island(vb, x, -1, z, 4.5, C.es, 150+i); sats.push(V3(x, 0, z)); }
+  for (let i=0;i<7;i++){ const a = i/7*PI*2 + .2, x = Math.round(Math.cos(a)*48), z = Math.round(Math.sin(a)*48); isle(vb, x, -1, z, 4.5, 150+i, {skip:(xx,zz,d) => d < 2}); sats.push(V3(x, 0, z)); }
   vb.build(s);
   const E = eyrie(s, {R:16, ring:11, n:10, h0:6, seed:94});
   const D = dragon(s, .55);
   // the Eyrie Spire beside the nest: a slate root, a gap, the upper tower floating on its keel, the vault in its pod
   const spire = new TH.Group(); spire.position.set(-4, 0, -15); s.add(spire);
-  bx(spire,0,4,0,4,8,4,'#3b3346'); bx(spire,0,8.4,0,3.2,.8,3.2,'#4a4256'); bx(spire,0,13,0,3.6,6,3.6,'#a77ba7'); bx(spire,0,10.2,0,2.4,.6,2.4,'#3b3346'); bx(spire,0,17.2,0,1.4,2.4,1.4,'#8f638f');
-  bx(spire,2.6,12,0,1.6,1.6,1.6,'#2c2636'); const vlt = bx(spire,2.6,12,1.1,.9,.9,.2,'#6a5a80',{glow:1});
-  const gates = sats.map(p => { const q = gate(s); q.g.position.copy(p).add(V3(0,.5,0)); q.g.lookAt(0, .5, 0); own(q.g); const c = chain(s, 10, '#7a7a88'), c2 = chain(s, 10, '#7a7a88'); return Object.assign(q, {c, c2, b:burst(s,'#b77dff'), beam:beamMesh(s,'#c58cff',.15)}); });
+  bx(spire,0,4,0,4,8,4,'void_slate_bricks'); bx(spire,0,8.4,0,3.2,.8,3.2,'polished_void_slate'); bx(spire,0,13,0,3.6,6,3.6,'purpur_block'); bx(spire,0,10.2,0,2.4,.6,2.4,'cobbled_void_slate'); bx(spire,0,17.2,0,1.4,2.4,1.4,'purpur_pillar');
+  bx(spire,2.6,12,0,1.6,1.6,1.6,'cobbled_void_slate'); blk(spire,'eyrie_vault',2.6,12,.9,{s:.9}); const vlt = bx(spire,2.6,12,1.37,.5,.5,.04,'#d9a8ff',{glow:1, op:.8});
+  const gates = sats.map(p => { const q = gate(s); q.g.position.copy(p); q.g.lookAt(0, p.y, 0); const c = chain(s, 10), c2 = chain(s, 10); return Object.assign(q, {c, c2, b:burst(s,'#b77dff'), beam:beamMesh(s,'#c58cff',.15)}); });
   const items = [['dragon-heart',.07],['dragon-head',.07],['wing',.06],['wing',.06],['dragon-scale',.05],['dragon-scale',.05],['dragon-scale',.05],['dragon-scale',.05],['dragon-scale',.05],['dragon-scale',.05]].map(([n,sz]) => { const m = itemModel(n, sz); m.visible = false; s.add(m); return m; });
   const egg = eggBlock(s); egg.position.set(0, 7.6, 0); egg.scale.setScalar(.9);
   const xs = orbs(s, 30);
@@ -791,7 +823,7 @@ W.SC.dragon_kill = () => {
       items.forEach((m,i) => { const t0 = 10.6 + i*.18, u = segT(t, t0, t0 + .9), p = rim(i); m.visible = t > t0; m.position.set(p.x*u, lerp(18, p.y, ss(u)) + Math.sin(u*PI)*3 + (u >= 1 ? Math.sin(T*2 + i)*.1 : 0), p.z*u); m.rotation.y = T + i; });
       xs.forEach((o,i) => { const t0 = 11 + i*.08, u = segT(t, t0, t0 + 1.4), a = i*2.4; o.visible = t > t0 && t < 22; o.position.set(Math.cos(a)*(1 + u*5), 18*(1-u) + 5 + Math.sin(u*PI)*4, Math.sin(a)*(1 + u*5)); });
       egg.visible = t > 14; egg.position.y = 7.6 + (1 - segT(t, 14, 14.8))*6;
-      vlt.material = M(t > 31 ? '#d9a8ff' : '#6a5a80', {glow:1});
+      vlt.visible = t > 31;
       const sk = segT(t, 18, 21);
       sp.forEach((p,i) => { p.visible = t > 18; const q = spots[i]; p.position.set(q.x, lerp(26, q.y, ss(cl(sk*1.4 - i*.02))), q.z); p.material.opacity = .45*(1 - segT(t, 33, 36)); });
       s.fog = t > 19 && t < 23 ? kfog : null; kfog.far = lerp(200, 40, segT(t,19,20.5));
@@ -812,7 +844,7 @@ W.SC.dragon_destab = () => {
   const vb = new VB(); island(vb,-6,0,0,13,C.es,96); island(vb,22,-1,-4,8,C.es,97); island(vb,6,-2,22,7,C.es,98); island(vb,-26,-1,18,6,C.es,99); vb.build(s);
   const E = eyrie(s, {R:0, ring:9, n:6, h0:4, seed:100}); // pillars round the main island
   // coral by distance from the Eyrie (0,0)
-  const corals = [[-2,1,4],[-9,1,-6],[3,1,-7],[22,0,-4],[24,0,-1],[6,-1,22],[-26,0,18],[-24,0,16]].map(([x,y,z]) => { const c = own(W.coralModel()); c.position.set(x, y + .5, z); c.scale.setScalar(.9); s.add(c); c.userData.d = Math.hypot(x, z); return c; });
+  const corals = [[-2,1,4],[-9,1,-6],[3,1,-7],[22,0,-4],[24,0,-1],[6,-1,22],[-26,0,18],[-24,0,16]].map(([x,y,z]) => { const c = coralPatch(); c.position.set(x, y, z); s.add(c); c.userData.d = Math.hypot(x, z); return c; });
   const gz = [0,1,2].map(i => { const g = own(W.grazerModel()); s.add(g); return g; });
   const kept = own(W.grazerModel()); kept.position.set(-26, 4, 18); s.add(kept);
   const heart = heartBlock(s); heart.position.set(-24, 1.5, 21);
@@ -822,10 +854,10 @@ W.SC.dragon_destab = () => {
   const mem = [0,1,2].map(() => { const m = itemModel('phantom-membrane', .05); m.visible = false; s.add(m); return m; });
   const ing = own(W.brewerModel()); ing.position.set(6, -.5, 22); s.add(ing);
   const spill = [0,1,2,3].map(() => { const m = itemModel('awkward', .045); m.visible = false; s.add(m); return m; });
-  const city = cityTower(s, 22, -4, 9); city.bs.forEach(b => { b.material = b.material.clone(); });
+  const city = cityTower(s, 22, -4, 9), crumb = tiledBox('crumbled_purpur', 2.4, 1, 2.4).mat; city.bs.forEach(b => { b.userData.m0 = b.material; });
   const sh = [0,1].map(i => { const m = own(W.shulkerModel()); m.position.set(22 + (i ? 1.4 : -1.4), 9.7, -4 + (i ? .6 : -.6)); s.add(m); return m; });
   const sl = [0,1].map(i => { const m = W.shelllessModel(); m.scale.setScalar(.8); m.visible = false; m.position.copy(sh[i].position); s.add(m); return m; });
-  const posts = [[-14,0,-4],[2,0,9]].map(([x,y,z]) => { const p = W.postModel(); p.position.set(x, .5, z); s.add(p); return p; });
+  const posts = [[-14,0,-4],[2,0,9]].map(([x,y,z]) => { const p = chainPost(); p.position.set(x, .5, z); s.add(p); return p; });
   const dome = new TH.Mesh(new TH.SphereGeometry(40, 32, 12, 0, PI*2, 0, PI/2), new TH.MeshBasicMaterial({color:'#9b6bff', wireframe:true, transparent:true, opacity:.07})); s.add(dome);
   // film time to in-game ticks from the kill
   const keys = [[0,0],[3,0],[7,6000],[13,24000],[19,48000],[23,72000],[29,168000],[35,240000],[44,240000]];
@@ -859,10 +891,10 @@ W.SC.dragon_destab = () => {
       mem.forEach((m,i) => { m.visible = k > 24000 && k < 200000; const u = segT(k, 24000, 27000); const w = wy[i % 2].position; m.position.set(4 + i*3, lerp(10, 1.2, u), -3 + i*2); m.rotation.y = T; });
       const shr = segT(k, 48000, 50000); ing.scale.setScalar(lerp(2.4, 1, shr)); ing.userData.anim(T); tint(ing, '#8a8692', dead && shr < 1 ? .6 : 0);
       spill.forEach((m,i) => { m.visible = shr > .3; m.position.set(6 + Math.cos(i*1.6)*(1 + shr*2), lerp(4, .9, shr), 22 + Math.sin(i*1.6)*(1 + shr*2)); m.rotation.y = T + i; });
-      corals.forEach(c => { const start = 48000 + c.userData.d/30*24000; tint(c, '#d6d4c8', segT(k, start, start + 4000)); });
+      corals.forEach(c => { const start = 48000 + c.userData.d/30*24000; c.userData.bleach(segT(k, start, start + 4000)); });
       sh.forEach((m,i) => { const shed = k > 168000; sl[i].position.y = lerp(9.7, 5.8, segT(k, 236000, 240000)); m.visible = !shed; sl[i].visible = shed; m.userData.anim(T); sl[i].userData.anim(T); tint(m, '#8a8692', dead && !shed ? .5 : 0); });
       const dec = segT(k, 240000 - 4000, 240000);
-      city.bs.forEach((b,i) => { const lost = i > 9 - 1 - Math.round(dec*4); b.visible = !lost || dec < .01; if (dec > 0 && i % 2) b.material.color.set('#7d6a74'); else b.material.color.set(i%3===2 ? '#8f638f' : '#a77ba7'); });
+      city.bs.forEach((b,i) => { const lost = i > 9 - 1 - Math.round(dec*4); b.visible = !lost || dec < .01; b.material = dec > 0 && i % 2 ? crumb : b.userData.m0; });
       city.t.children[city.t.children.length-1].visible = dec < .5;
       const bar = marks.map(([v,n]) => k >= v ? `[${n}]` : n).join(' ▸ ');
       L[0].t = t < 3 ? 'Domain alive' : `After the kill: ${fmt(k)} · ${bar}`;
@@ -880,14 +912,14 @@ W.SC.dragon_resummon = () => {
   const vb = new VB(), sats = [];
   for (let i=0;i<5;i++){ const a = i/5*PI*2 + .5, x = Math.round(Math.cos(a)*38), z = Math.round(Math.sin(a)*38); island(vb, x, -1, z, 4, C.es, 160+i); sats.push(V3(x, 0, z)); }
   vb.build(s);
-  const E = eyrie(s, {R:17, ring:11, n:10, h0:6, seed:102, top:(x,z,q) => C.es});
+  const E = eyrie(s, {R:17, ring:11, n:10, h0:6, seed:102, top:(x,z,q) => C.es, plant:'bleached_domain_coral'});
   E.pillars.forEach(p => E.set(p, false));
-  const corals = [[-6,1,6],[7,1,-5],[10,1,8],[-9,1,-8],[4,1,12]].map(([x,y,z]) => { const c = own(W.coralModel()); c.position.set(x,y,z); s.add(c); tint(c, '#d6d4c8', 1); return c; });
+  const corals = [[-6,1,6],[7,1,-5],[10,1,8],[-9,1,-8],[4,1,12]].map(([x,y,z]) => { const c = coralPatch(); c.position.set(x,y,z); s.add(c); c.userData.bleach(1); return c; });
   const gz = own(W.grazerModel()); s.add(gz);
   const fst = W.firstModel(); fst.scale.setScalar(.7); fst.position.copy(sats[2]).add(V3(0,.5,0)); s.add(fst);
   const ab = W.endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'}); ab.scale.setScalar(.6); ab.position.copy(fst.position); s.add(ab);
-  const stumps = [[-12,0,4],[8,0,-12],[13,0,10]].map(([x,y,z]) => ({p:V3(x,.5,z), s:bx(s,x,.7,z,.7,.4,.7,'#3a2e48'), post:(() => { const q = W.postModel(); q.position.set(x,.5,z); q.scale.setScalar(.8); s.add(q); return q; })(), b:burst(s,'#c58cff')}));
-  const gates = sats.map((p,i) => { const q = gate(s); q.g.position.copy(p).add(V3(0,.5,0)); q.g.lookAt(0,.5,0); const c = chain(s, 10, '#7a7a88'), c2 = chain(s, 10, '#7a7a88'); return Object.assign(q, {c, c2, both:i === 3}); });
+  const stumps = [[-12,0,4],[8,0,-12],[13,0,10]].map(([x,y,z]) => ({p:V3(x,.5,z), s:blk(s,'polished_void_slate_slab',x,.75,z), post:(() => { const q = chainPost(); q.position.set(x,.5,z); s.add(q); return q; })(), b:burst(s,'#c58cff')}));
+  const gates = sats.map((p,i) => { const q = gate(s); q.g.position.copy(p); q.g.lookAt(0,p.y,0); const c = chain(s, 10), c2 = chain(s, 10); return Object.assign(q, {c, c2, both:i === 3}); });
   const pl = person(); s.add(pl);
   const heart = heartBlock(s); const hi = itemModel('dragon-heart', .06); s.add(hi);
   const cr4 = [1,3,6,8]; const crItems = cr4.map(() => { const m = bx(s,0,0,0,.7,.7,.7,'#ff7ad9',{glow:1}); m.visible = false; return m; });
@@ -922,7 +954,7 @@ W.SC.dragon_resummon = () => {
       else { D.fade(1); along(D, u => V3(Math.cos(u*.32)*15, 18, Math.sin(u*.32)*15), t - 18.5 + 4.9); D.pose(['fly', T]); }
       const live = segT(t, 19, 22);
       L0.g.visible = live > 0; L0.mat.opacity = .16*live; L0.drift(dt);
-      corals.forEach(c => tint(c, '#d6d4c8', 1 - segT(t, 20, 32)*.8));
+      corals.forEach(c => c.userData.bleach(1 - segT(t, 20, 32)*.8));
       gz.position.set(-4 + Math.sin(T*.3)*3, 6 + Math.sin(T)*.4 + (t < 19 ? -1 : 0), 8 + Math.cos(T*.3)*3); gz.userData.anim(T*(t < 19 ? .4 : 1)); tint(gz, '#8a8692', t < 19 ? .75 : .75*(1 - segT(t, 19, 21))); if (t < 19) gz.position.x += Math.sin(T*40)*.04;
       stumps.forEach((q,i) => { const t0 = 20 + i*.6; q.post.visible = t > t0; q.post.userData.anim(T); q.s.visible = t <= t0; showBurst(q.b, q.p.clone().add(V3(0,1.2,0)), (t - t0)/.6); });
       gates.forEach((q,i) => { const t0 = 25.2 + i*.5, on = !q.both && t > t0, h = q.g.position.clone().add(V3(0,1,0));
@@ -939,7 +971,7 @@ W.SC.dragon_resummon = () => {
 // ---------- the dragon: the egg and the Draconic Compass ----------
 W.SC.dragon_compass = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:60, y0:-4, h:24, seed:103});
-  const vb = new VB(); for (let i=0;i<14;i++) island(vb, i*14, -1 + (i%3), (i%2)*4 - 2, 4.5 + (i%3), C.es, 170+i); vb.build(s);
+  const vb = new VB(); for (let i=0;i<14;i++) island(vb, i*14, -1 + (i%3), (i%2)*4 - 2, 4.5 + (i%3), (x,z,q) => q > .9 ? 'worn_end_stone' : C.es, 170+i); vb.build(s);
   const E = new TH.Group(); s.add(E); const ey = eyrie(E, {R:12, ring:8, n:6, h0:4, seed:104}); E.position.set(200, -2, 30);
   const D = dragon(s, .5);
   const pl = person(); s.add(pl);
