@@ -1,0 +1,32 @@
+{
+  "biomes": [
+    "endoverhaul:obsidian_wastes"
+  ],
+  "life": "alive",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/chain_forge_alive",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:chainbound_crawler",
+        "count": 4
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:chainbound_crawler",
+        "count": 2
+      }
+    ]
+  ]
+}

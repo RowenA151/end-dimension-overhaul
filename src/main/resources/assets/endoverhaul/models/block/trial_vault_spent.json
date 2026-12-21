@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "endoverhaul:block/trial_vault_spent_front",
+    "side": "endoverhaul:block/trial_vault_spent_side",
+    "top": "endoverhaul:block/trial_vault_spent_top"
+  }
+}

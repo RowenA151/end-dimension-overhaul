@@ -1,0 +1,415 @@
+package io.github.rowena151.endoverhaul.dungeon;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * The Trial Core's run in the world ({@link TrialRun} keeps the rules): picks the run's theme from the biome under the
+ * core and the dragon life there ({@link ThemeTable}, {@link DungeonThemes}), brings each wave's creatures into the
+ * arena, keeps them in it and on the fighters, speaks the clock on the fighters' action bars, and on a clear hands the
+ * fighters it owes to the nearest Trial Vault (or pays them itself when there is none).
+ */
+public class TrialCoreBlockEntity extends BlockEntity {
+    /** The tag every creature a core brings in carries. */
+    public static final String MOB_TAG = "endoverhaul.trial_mob";
+    private static final ResourceLocation KEYED_HEALTH = EndOverhaul.id("keyed_trial_health");
+
+    private final TrialRun run = new TrialRun();
+    private String theme = "";
+    private final List<UUID> mobs = new ArrayList<>();
+    /** Game tick the next wave comes in, or -1 while a wave is being fought. */
+    private long nextWaveAt = -1;
+    private long lastFighterSeen;
+
+    public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
+        super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
+    }
+
+    public TrialRun run() {
+        return run;
+    }
+
+    /** The current (or last) run's theme id, "" before the first run. */
+    public String theme() {
+        return theme;
+    }
+
+    /** The creatures of the wave being fought still standing. */
+    public List<Entity> liveMobs() {
+        List<Entity> out = new ArrayList<>();
+        if (level instanceof ServerLevel sl)
+            for (UUID id : mobs) {
+                Entity e = sl.getEntity(id);
+                if (e != null && e.isAlive()) out.add(e);
+            }
+        return out;
+    }
+
+    // ---------------------------------------------------------------- starting
+
+    /**
+     * {@code player} right-clicks the core holding {@code held}: starts a run (a keyed one, using the key up, when
+     * {@code held} is a Threshold Key) or says why not. True if a run started.
+     */
+    public boolean tryStart(ServerPlayer player, ItemStack held) {
+        if (!(level instanceof ServerLevel sl)) return false;
+        long now = sl.getGameTime();
+        var rules = DungeonConfig.rules();
+        if (run.tick(now, rules) == TrialRun.Outcome.FAILED) failed(sl);
+        if (!DungeonConfig.enabled()) return say(player, Component.translatable("message.endoverhaul.dungeon.off"));
+        switch (run.phase()) {
+            case ACTIVE -> {
+                run.join(player.getUUID());
+                return say(player, Component.translatable("message.endoverhaul.dungeon.running"));
+            }
+            case RESTING -> {
+                return say(player, Component.translatable("message.endoverhaul.dungeon.resting", Math.max(1, (run.restsUntil() - now + 19) / 20)));
+            }
+            default -> {
+            }
+        }
+        if (run.onCooldown(player.getUUID(), now))
+            return say(player, Component.translatable("message.endoverhaul.dungeon.cooldown", Math.max(1, (run.cooldownLeft(player.getUUID(), now) + 1199) / 1200)));
+        ThemeTable.Theme t = pickTheme(sl, sl.random.nextDouble());
+        if (t == null) return say(player, Component.translatable("message.endoverhaul.dungeon.no_theme"));
+        boolean keyed = held.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
+        if (!run.start(player.getUUID(), now, t.waves().size(), keyed, rules)) return false;
+        if (keyed && !player.getAbilities().instabuild) held.shrink(1);
+        theme = t.id();
+        mobs.clear();
+        lastFighterSeen = now;
+        nextWaveAt = -1;
+        spawnWave(sl, t);
+        setState(sl, TrialCoreBlock.CoreState.ACTIVE);
+        sl.playSound(null, worldPosition, keyed ? SoundEvents.TRIAL_SPAWNER_OMINOUS_ACTIVATE : SoundEvents.TRIAL_SPAWNER_DETECT_PLAYER, SoundSource.BLOCKS, 1.0F, 1.0F);
+        Component name = themeName(t.id());
+        for (ServerPlayer p : arenaPlayers(sl))
+            p.sendSystemMessage(Component.translatable(keyed ? "message.endoverhaul.dungeon.start_keyed" : "message.endoverhaul.dungeon.start", name, t.waves().size()));
+        setChanged();
+        return true;
+    }
+
+    /** The theme a run here takes, by the biome under the core and the dragon life there; {@code u} in [0, 1) weighs the pick. */
+    public ThemeTable.Theme pickTheme(ServerLevel sl, double u) {
+        String biome = sl.getBiome(worldPosition).unwrapKey().map(k -> k.location().toString()).orElse("");
+        double life = io.github.rowena151.endoverhaul.domain.Domains.life(sl, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5);
+        return ThemeTable.pick(DungeonThemes.all(), biome, life >= DungeonConfig.aliveLife(), u);
+    }
+
+    public static Component themeName(String id) {
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        return Component.translatable("dungeon." + (rl == null ? "endoverhaul" : rl.getNamespace()) + ".theme." + (rl == null ? id : rl.getPath()));
+    }
+
+    private static boolean say(ServerPlayer p, Component c) {
+        p.displayClientMessage(c, true);
+        return false;
+    }
+
+    // ---------------------------------------------------------------- ticking
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, TrialCoreBlockEntity be) {
+        if (level instanceof ServerLevel sl) be.tick(sl);
+    }
+
+    private void tick(ServerLevel sl) {
+        long now = sl.getGameTime();
+        var rules = DungeonConfig.rules();
+        TrialRun.Outcome o = run.tick(now, rules);
+        if (o == TrialRun.Outcome.FAILED) {
+            failed(sl);
+            return;
+        }
+        if (o == TrialRun.Outcome.READY) {
+            setState(sl, TrialCoreBlock.CoreState.IDLE);
+            setChanged();
+            return;
+        }
+        if (run.phase() != TrialRun.Phase.ACTIVE) {
+            if (run.phase() == TrialRun.Phase.RESTING && getBlockState().getValue(TrialCoreBlock.STATE) != TrialCoreBlock.CoreState.COOLING)
+                setState(sl, TrialCoreBlock.CoreState.COOLING);
+            return;
+        }
+        if ((now + worldPosition.hashCode()) % 10 != 0) return;
+        List<ServerPlayer> here = arenaPlayers(sl);
+        for (ServerPlayer p : here) run.join(p.getUUID());
+        if (!here.isEmpty()) lastFighterSeen = now;
+        else if (now - lastFighterSeen >= DungeonConfig.abandonTicks()) {
+            run.fail(now, rules);
+            failed(sl);
+            return;
+        }
+        ThemeTable.Theme t = DungeonThemes.byId(theme).orElse(null);
+        if (nextWaveAt >= 0) {
+            if (now >= nextWaveAt) {
+                nextWaveAt = -1;
+                if (t != null) spawnWave(sl, t);
+                setChanged();
+            }
+        } else {
+            keepMobs(sl, here);
+            if (mobs.isEmpty()) waveDown(sl, now, rules);
+        }
+        if (run.phase() == TrialRun.Phase.ACTIVE && (now / 10) % 2 == 0) {
+            long left = run.timeLeft(now) / 20;
+            Component clock = Component.translatable("message.endoverhaul.dungeon.clock", run.wave() + 1, run.waves(), String.format("%d:%02d", left / 60, left % 60));
+            for (ServerPlayer p : here) p.displayClientMessage(clock, true);
+        }
+    }
+
+    /** The wave being fought is down: the next one after a pause, or the run is cleared and the fighters are paid. */
+    public void waveDown(ServerLevel sl, long now, TrialRun.Rules rules) {
+        Set<UUID> owed = new LinkedHashSet<>();
+        TrialRun.Outcome o = run.waveCleared(now, rules, owed);
+        if (o == TrialRun.Outcome.NEXT_WAVE) {
+            nextWaveAt = now + DungeonConfig.waveDelayTicks();
+            sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_SPAWN_ITEM, SoundSource.BLOCKS, 1.0F, 1.2F);
+            Component msg = Component.translatable("message.endoverhaul.dungeon.wave", run.wave() + 1, run.waves());
+            for (ServerPlayer p : arenaPlayers(sl)) p.displayClientMessage(msg, true);
+        } else if (o == TrialRun.Outcome.CLEARED) {
+            setState(sl, TrialCoreBlock.CoreState.COOLING);
+            sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+            pay(sl, owed);
+            for (UUID f : run.fighters()) {
+                if (sl.getPlayerByUUID(f) instanceof ServerPlayer p)
+                    p.sendSystemMessage(Component.translatable(owed.contains(f) ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_cooldown"));
+            }
+        } else if (o == TrialRun.Outcome.FAILED) {
+            failed(sl);
+        }
+        setChanged();
+    }
+
+    private void failed(ServerLevel sl) {
+        for (Entity e : liveMobs()) {
+            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+            e.discard();
+        }
+        mobs.clear();
+        nextWaveAt = -1;
+        setState(sl, TrialCoreBlock.CoreState.COOLING);
+        sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_CLOSE_SHUTTER, SoundSource.BLOCKS, 1.0F, 0.8F);
+        Component msg = Component.translatable("message.endoverhaul.dungeon.failed");
+        for (UUID f : run.fighters()) if (sl.getPlayerByUUID(f) instanceof ServerPlayer p) p.sendSystemMessage(msg);
+        setChanged();
+    }
+
+    /** Hands {@code owed} to the nearest Trial Vault round the core, or pays them at the core when there is none. */
+    private void pay(ServerLevel sl, Set<UUID> owed) {
+        if (owed.isEmpty()) return;
+        TrialVaultBlockEntity vault = nearestVault(sl);
+        if (vault != null) {
+            vault.owe(owed, theme, run.keyed());
+            return;
+        }
+        for (UUID id : owed)
+            if (sl.getPlayerByUUID(id) instanceof ServerPlayer p)
+                TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed()));
+    }
+
+    /** The Trial Vault nearest the core within {@code dungeons.vaultSearch}, or null. */
+    public TrialVaultBlockEntity nearestVault(ServerLevel sl) {
+        int r = DungeonConfig.vaultSearch();
+        TrialVaultBlockEntity best = null;
+        double bd = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-r, -r / 2, -r), worldPosition.offset(r, r / 2, r))) {
+            if (!sl.getBlockState(p).is(ModDungeons.TRIAL_VAULT.get())) continue;
+            double d = p.distSqr(worldPosition);
+            if (d < bd && sl.getBlockEntity(p) instanceof TrialVaultBlockEntity v) {
+                bd = d;
+                best = v;
+            }
+        }
+        return best;
+    }
+
+    // ---------------------------------------------------------------- the waves
+
+    private void spawnWave(ServerLevel sl, ThemeTable.Theme t) {
+        List<ThemeTable.Spawn> wave = t.waves().get(Math.min(run.wave(), t.waves().size() - 1));
+        int cap = DungeonConfig.waveCap(), made = 0;
+        List<ServerPlayer> fighters = arenaPlayers(sl);
+        for (ThemeTable.Spawn s : wave) {
+            EntityType<?> type = EntityType.byString(s.entity()).orElse(null);
+            if (type == null) {
+                EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
+                continue;
+            }
+            int n = run.keyed() ? ThemeTable.keyedCount(s.count(), DungeonConfig.keyedMobFactor()) : s.count();
+            for (int i = 0; i < n && made < cap; i++) {
+                Entity e = type.create(sl);
+                if (e == null) continue;
+                BlockPos at = spawnSpot(sl);
+                e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, sl.random.nextFloat() * 360F, 0F);
+                if (e instanceof Mob m) {
+                    m.finalizeSpawn(sl, sl.getCurrentDifficultyAt(at), MobSpawnType.TRIAL_SPAWNER, null);
+                    m.setPersistenceRequired();
+                }
+                if (run.keyed() && e instanceof LivingEntity le && le.getAttribute(Attributes.MAX_HEALTH) != null) {
+                    le.getAttribute(Attributes.MAX_HEALTH).addOrReplacePermanentModifier(new AttributeModifier(KEYED_HEALTH, DungeonConfig.keyedHealthBonus(),
+                            AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+                    le.setHealth(le.getMaxHealth());
+                }
+                e.addTag(MOB_TAG);
+                if (!sl.addFreshEntity(e)) continue;
+                made++;
+                mobs.add(e.getUUID());
+                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
+                aim(e, fighters);
+            }
+        }
+        setChanged();
+    }
+
+    /** A standing spot in the arena ring round the core (two blocks of air over a floor), or just over the core. */
+    private BlockPos spawnSpot(ServerLevel sl) {
+        int min = DungeonConfig.spawnRadiusMin(), max = DungeonConfig.spawnRadiusMax();
+        for (int tries = 0; tries < 16; tries++) {
+            double a = sl.random.nextDouble() * Math.PI * 2, r = min + sl.random.nextDouble() * (max - min);
+            int x = worldPosition.getX() + (int) Math.round(Math.cos(a) * r), z = worldPosition.getZ() + (int) Math.round(Math.sin(a) * r);
+            for (int y = worldPosition.getY() + 4; y >= worldPosition.getY() - 4; y--) {
+                BlockPos p = new BlockPos(x, y, z);
+                if (sl.getBlockState(p).isAir() && sl.getBlockState(p.above()).isAir() && sl.getBlockState(p.below()).isFaceSturdy(sl, p.below(), Direction.UP))
+                    return p;
+            }
+        }
+        return worldPosition.above();
+    }
+
+    /** Drops the fallen from the wave, brings strays back into the arena and keeps every creature on a fighter. */
+    private void keepMobs(ServerLevel sl, List<ServerPlayer> fighters) {
+        int leash = DungeonConfig.leashRadius();
+        mobs.removeIf(id -> {
+            Entity e = sl.getEntity(id);
+            if (e == null || !e.isAlive()) return true;
+            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash) {
+                BlockPos at = spawnSpot(sl);
+                e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            }
+            aim(e, fighters);
+            return false;
+        });
+    }
+
+    private static void aim(Entity e, List<ServerPlayer> fighters) {
+        if (!(e instanceof Mob m) || fighters.isEmpty()) return;
+        LivingEntity t = m.getTarget();
+        if (t != null && t.isAlive() && !(t instanceof ServerPlayer sp && sp.isSpectator())) return;
+        ServerPlayer near = null;
+        double bd = Double.MAX_VALUE;
+        for (ServerPlayer p : fighters) {
+            double d = p.distanceToSqr(m);
+            if (d < bd) {
+                bd = d;
+                near = p;
+            }
+        }
+        if (near == null || near.getAbilities().invulnerable) return;
+        m.setTarget(near);
+        if (m instanceof NeutralMob n) {
+            n.setPersistentAngerTarget(near.getUUID());
+            n.startPersistentAngerTimer();
+        }
+    }
+
+    /** Living players (not spectators) in the core's arena. */
+    public List<ServerPlayer> arenaPlayers(ServerLevel sl) {
+        int r = DungeonConfig.arenaRadius();
+        AABB box = new AABB(worldPosition).inflate(r, r / 2.0 + 2, r);
+        return sl.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isSpectator());
+    }
+
+    private void setState(ServerLevel sl, TrialCoreBlock.CoreState s) {
+        BlockState st = getBlockState();
+        if (st.hasProperty(TrialCoreBlock.STATE) && st.getValue(TrialCoreBlock.STATE) != s) sl.setBlock(worldPosition, st.setValue(TrialCoreBlock.STATE, s), 3);
+    }
+
+    // ---------------------------------------------------------------- saving
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putString("phase", run.phase().name());
+        tag.putInt("wave", run.wave());
+        tag.putInt("waves", run.waves());
+        tag.putLong("endsAt", run.endsAt());
+        tag.putLong("restsUntil", run.restsUntil());
+        tag.putBoolean("keyed", run.keyed());
+        tag.putString("theme", theme);
+        tag.putLong("nextWaveAt", nextWaveAt);
+        tag.putLong("lastFighterSeen", lastFighterSeen);
+        ListTag f = new ListTag();
+        for (UUID id : run.fighters()) f.add(NbtUtils.createUUID(id));
+        tag.put("fighters", f);
+        ListTag m = new ListTag();
+        for (UUID id : mobs) m.add(NbtUtils.createUUID(id));
+        tag.put("mobs", m);
+        ListTag c = new ListTag();
+        run.cooldowns().forEach((id, until) -> {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("player", id);
+            e.putLong("until", until);
+            c.add(e);
+        });
+        tag.put("cooldowns", c);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        TrialRun.Phase phase;
+        try {
+            phase = TrialRun.Phase.valueOf(tag.getString("phase"));
+        } catch (IllegalArgumentException e) {
+            phase = TrialRun.Phase.IDLE;
+        }
+        Set<UUID> fighters = new LinkedHashSet<>();
+        for (Tag t : tag.getList("fighters", Tag.TAG_INT_ARRAY)) fighters.add(NbtUtils.loadUUID(t));
+        Map<UUID, Long> cooldowns = new HashMap<>();
+        for (Tag t : tag.getList("cooldowns", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            if (e.hasUUID("player")) cooldowns.put(e.getUUID("player"), e.getLong("until"));
+        }
+        run.restore(phase, tag.getInt("wave"), tag.getInt("waves"), tag.getLong("endsAt"), tag.getLong("restsUntil"), tag.getBoolean("keyed"), fighters, cooldowns);
+        theme = tag.getString("theme");
+        nextWaveAt = tag.contains("nextWaveAt") ? tag.getLong("nextWaveAt") : -1;
+        lastFighterSeen = tag.getLong("lastFighterSeen");
+        mobs.clear();
+        for (Tag t : tag.getList("mobs", Tag.TAG_INT_ARRAY)) mobs.add(NbtUtils.loadUUID(t));
+    }
+}

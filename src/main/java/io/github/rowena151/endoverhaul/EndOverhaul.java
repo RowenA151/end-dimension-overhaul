@@ -36,6 +36,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModCities.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEnchanting.register(modBus);
         io.github.rowena151.endoverhaul.firstsight.FirstSight.register(modBus);
+        io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModOvercharge.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRelay.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModQuarry.register(modBus);
@@ -70,6 +71,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModSwingline.register(modBus); // change plan 2026-12-21: the Swingline grapple
         io.github.rowena151.endoverhaul.registry.ModWeather.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
         io.github.rowena151.endoverhaul.mite.EndermitePearlLoot.register(modBus);
@@ -93,6 +95,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModDungeons.register(modBus); // change plan Dec 21: repeatable dungeons
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
         io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.register();

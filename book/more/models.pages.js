@@ -1,5 +1,5 @@
 // Pages for the models area: habitat films of the mod's own GeckoLib models (scenes in models.scenes.js),
-// and how the models, their states, the life layer, variants and sounds work. Facts as of Dec 20, 2026 (main, PR 320).
+// and how the models, their states, the life layer, variants and sounds work. Facts as of Dec 20, 2026.
 {
 const {I, tb, st, film, pfig, fig, bars} = window.CK;
 const MOBS = window.MOBS || {};
@@ -18,7 +18,7 @@ window.BOOK.add('models', [
 <p>The label over a creature names the clip it is playing right now, so you can match a step of the story to the animation that shows it. A one-shot clip (a <i>pop</i>, a <i>tongue</i>, a <i>death</i>) holds its last frame until the next one starts; a looping clip (a <i>drift</i>, a <i>walk</i>) keeps cycling.</p>
 <h3>What is shortened</h3>
 <p>Times in the captions are the game’s, from the config. The films squeeze them: a Grazer herd’s 6,000 ticks in the breath layer pass in a few seconds, and distances between a Hollow and its well are a few blocks, not 96. The order of things and what each creature does are as built.</p>
-<p class="small">Twenty-three films: nineteen from the first pass, now matched to main as of Dec 20 (PR 320), and four new ones for the Onlooker, the Custodian, the Elder Wyrm and the three prey. The lineup at the end stands all twenty-nine models side by side, to scale.</p>`},
+<p class="small">Twenty-three films, one for each habitat and creature group. The lineup at the end stands all twenty-nine models side by side, to scale.</p>`},
 
 {title:'Breath Grazers, a day in the herd', html:`
 ${film('models_grazer','A Breath Grazer herd’s cycle: rest at the nest (<i>idle</i>, <i>idle peek</i>), rise to the breath layer (<i>drift</i>), <i>feed</i> and breathe out a new cloud, drift home, then a player pops two orbs into Breath Gel (<i>pop left</i>, <i>pop right</i>): the others are <i>startled</i> and the hit Grazer <i>flee</i>s. Press play, or drag the slider to any moment.')}`},

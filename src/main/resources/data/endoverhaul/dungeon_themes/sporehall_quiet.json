@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "endoverhaul:duskcap_forest"
+  ],
+  "life": "quiet",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/sporehall_quiet",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 4
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3
+      },
+      {
+        "entity": "endoverhaul:aberrant_enderman",
+        "count": 1
+      }
+    ]
+  ]
+}

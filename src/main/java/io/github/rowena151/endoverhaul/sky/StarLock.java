@@ -82,6 +82,11 @@ public record StarLock(boolean active, long id, double x, double z, long until) 
         StarLock was = p.getData(ModLattice.STAR_LOCK);
         boolean fresh = !was.holds(now(p)) || was.id() != node.id();
         set(p, node.id(), node.x(), node.z());
+        // The First-sight trip names the kind, the links and the price as well (2026-12-21).
+        if (io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.lockSky(p, node)) {
+            if (fresh) p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.6F);
+            return;
+        }
         double[] at = EndOverhaulConfig.scale().scale(p.level().dimension().location().toString(),
                 io.github.rowena151.endoverhaul.scale.DimensionScale.END, p.getX(), p.getZ()).orElse(new double[] {p.getX(), p.getZ()});
         long dist = Math.round(Math.hypot(node.x() - at[0], node.z() - at[1]));

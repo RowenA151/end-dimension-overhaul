@@ -67,4 +67,16 @@ class LatticeSkyTest {
             assertTrue(Math.toDegrees(Math.acos(Math.min(1, cos))) <= gate.radiusDegrees() * 1.1, "a sign star outside its figure");
         }
     }
+
+    /** Rowen (2026-12-21): a gate's figure has 1 + its real links, not a seeded 4-7; a well keeps its seeded count. */
+    @Test
+    void aGatesFigureHasOnePlusItsLinks() {
+        for (int links = 0; links < 9; links++) {
+            var c = LatticeSky.constellations(0, 0, java.util.List.of(new int[] {0, 4000}), 0, 0, 0, 4000, true, LatticeSky.Params.DEFAULT, links).get(0);
+            org.junit.jupiter.api.Assertions.assertEquals(1 + links, c.stars().size());
+        }
+        var seeded = LatticeSky.constellations(0, 0, java.util.List.of(new int[] {0, 4000}), 0, 0, 0, 4000, true, LatticeSky.Params.DEFAULT, -1).get(0);
+        org.junit.jupiter.api.Assertions.assertTrue(seeded.stars().size() >= 4 && seeded.stars().size() <= 7);
+        org.junit.jupiter.api.Assertions.assertEquals(LatticeSky.MAX_FIGURE_STARS, LatticeSky.starsFor(500));
+    }
 }

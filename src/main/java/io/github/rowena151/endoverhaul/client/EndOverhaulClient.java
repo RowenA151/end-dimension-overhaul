@@ -43,6 +43,19 @@ public final class EndOverhaulClient {
             public int getTintColor() {
                 return 0xE02A0E4A;
             }
+
+            /**
+             * Tears in a pool take their biome's water colour (the abyss cyan palette: Fen and Shelf pools glow
+             * #3FE6D2, the Wastes' read navy); the sea, below its level, and tears outside the End keep the void's own near-black violet.
+             */
+            @Override
+            public int getTintColor(net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.BlockAndTintGetter getter,
+                    net.minecraft.core.BlockPos pos) {
+                var level = net.minecraft.client.Minecraft.getInstance().level;
+                if (level == null || level.dimension() != net.minecraft.world.level.Level.END
+                        || pos.getY() < io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL) return getTintColor();
+                return 0xE0000000 | net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(getter, pos) & 0xFFFFFF;
+            }
         }, ModFluids.VOID_TEARS_TYPE.get());
     }
 
@@ -164,6 +177,7 @@ public final class EndOverhaulClient {
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
+        TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
         // and the dome wall must draw over them.
         PackPass.register();

@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "endoverhaul:crystal_shelf"
+  ],
+  "life": "alive",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/shulker_hive_spire",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 4
+      }
+    ],
+    [
+      {
+        "entity": "minecraft:shulker",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      },
+      {
+        "entity": "minecraft:shulker",
+        "count": 1
+      }
+    ]
+  ]
+}

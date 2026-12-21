@@ -39,6 +39,11 @@
         {"type": "minecraft:item", "name": "minecraft:book",
           "functions": [{"function": "minecraft:enchant_randomly", "options": "#endoverhaul:void_rare_loot", "only_compatible": false}]}
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "endoverhaul:swingline_chance"}],
+      "entries": [{"type": "minecraft:item", "name": "endoverhaul:swingline"}]
     }
   ]
 }

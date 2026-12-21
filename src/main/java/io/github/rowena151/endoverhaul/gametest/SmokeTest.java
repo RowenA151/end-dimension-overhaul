@@ -740,7 +740,7 @@ public final class SmokeTest {
         add.accept(new Check("every spawn satellite's extra Rift Gates stand lit on their waystones and at their shrines or crypts, and a pearl hops out to one", () -> {
             List<String> bad = new ArrayList<>();
             long seed = ow.getSeed();
-            int gates = 0, crypts = 0, shrines = 0, targets = 0;
+            int gates = 0, crypts = 0, shrines = 0, targets = 0, dungeons = 0;
             io.github.rowena151.endoverhaul.rift.RiftExtras.Extra hop = null;
             BlockPos hopA = null, hopB = null;
             for (Satellite s : spawn.satellites()) {
@@ -758,7 +758,24 @@ public final class SmokeTest {
                     }
                     BlockPos b = riftHalf(end, x.farX(), x.farZ(), id);
                     if (b == null) bad.add(x.ref() + " " + x.kind() + " half at " + x.farX() + "," + x.farZ() + " (" + column(end, x.farX(), x.farZ()) + ")");
-                    else {
+                    else if (x.kind() == io.github.rowena151.endoverhaul.rift.RiftExtras.Kind.DUNGEON) {
+                        // An offshoot dungeon's island: its Trial Core and Trial Vault stand in the arena beside the gate.
+                        dungeons++;
+                        boolean core = false, vault = false;
+                        for (BlockPos q : BlockPos.betweenClosed(b.offset(-24, -6, -24), b.offset(24, 4, 24))) {
+                            core |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get());
+                            vault |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get());
+                        }
+                        if (!core || !vault) bad.add(x.ref() + " dungeon at " + b + " has core " + core + ", vault " + vault);
+                        double out = Math.hypot(x.farX() - s.x() * (double) e, x.farZ() - s.z() * (double) e);
+                        if (out < 900) bad.add(x.ref() + " dungeon only " + (int) out + " blocks from its satellite");
+                        if (hop == null && a != null) {
+                            hop = x;
+                            hopA = a;
+                            hopB = b;
+                        }
+                        EndOverhaul.LOGGER.info("SMOKE extra gate {} DUNGEON far half at {} ({} blocks out)", x.ref(), b, (int) out);
+                    } else {
                         boolean crypt = end.getBlockState(b.below(2)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get());
                         if (crypt) crypts++;
                         else shrines++;
@@ -771,7 +788,10 @@ public final class SmokeTest {
                     }
                 }
             }
-            EndOverhaul.LOGGER.info("SMOKE extra gates round the spawn cluster: {} ({} crypts, {} shrines, {} to targets)", gates, crypts, shrines, targets);
+            EndOverhaul.LOGGER.info("SMOKE extra gates round the spawn cluster: {} ({} dungeons, {} crypts, {} shrines, {} to targets)", gates, dungeons, crypts, shrines, targets);
+            require(!io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraSettings().dungeons() || crypts + shrines == 0,
+                    "with dungeons on, " + (crypts + shrines) + " offshoot gates still lead to a shrine or crypt");
+            require(spawn.satellites().size() >= 3 && spawn.satellites().size() <= 7, "the spawn cluster has " + spawn.satellites().size() + " satellites (want 3-7)");
             require(bad.isEmpty(), "missing or wrong: " + bad);
             require(hop != null, "no extra gate with a far half to hop to");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);

@@ -12,8 +12,8 @@
   "disable_mob_generation": true,
   "legacy_random_source": true,
   "noise": {
-    "height": 176,
-    "min_y": -48,
+    "height": 192,
+    "min_y": -64,
     "size_horizontal": 2,
     "size_vertical": 1
   },
@@ -128,8 +128,8 @@
           "type": "minecraft:add",
           "argument1": {
             "type": "minecraft:y_clamped_gradient",
-            "from_y": -48,
-            "to_y": -42,
+            "from_y": -64,
+            "to_y": -58,
             "from_value": 1.2,
             "to_value": -1.2
           },
@@ -209,7 +209,7 @@
     "vein_toggle": 0.0
   },
   "ore_veins_enabled": false,
-  "sea_level": -40,
+  "sea_level": -56,
   "spawn_target": [],
   "surface_rule": {
     "type": "minecraft:sequence",
@@ -221,7 +221,7 @@
           "invert": {
             "type": "minecraft:y_above",
             "anchor": {
-              "absolute": -38
+              "absolute": -54
             },
             "surface_depth_multiplier": 0,
             "add_stone_depth": false

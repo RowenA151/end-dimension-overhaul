@@ -65,9 +65,35 @@ class RiftExtrasTest {
             assertEquals(a, b);
             for (int k = 1; k < a.size(); k++) {
                 RiftExtras.Extra x = a.get(k), prev = a.get(k - 1);
-                if (!x.kind().setOnUse() && !prev.kind().setOnUse()) assertNotEquals(prev.kind(), x.kind());
+                if (!x.kind().setOnUse() && !prev.kind().setOnUse() && x.kind() != RiftExtras.Kind.DUNGEON) assertNotEquals(prev.kind(), x.kind());
             }
         }
+        // The shrine-and-crypt planner (dungeons off) still alternates.
+        RiftExtras.Settings old = new RiftExtras.Settings(S.chances(), 320, 256, S.spread(), S.targetChance(), S.ring(), S.clearance(), S.tries());
+        for (Satellite s : l.cluster(1, 0).satellites()) {
+            List<RiftExtras.Extra> a = RiftExtras.plan(l, s, old, LAND, CLEAR);
+            for (int k = 1; k < a.size(); k++)
+                if (!a.get(k).kind().setOnUse() && !a.get(k - 1).kind().setOnUse()) assertNotEquals(a.get(k - 1).kind(), a.get(k).kind());
+        }
+    }
+
+    @Test
+    void everyOffshootThatHadAShrineOrCryptLeadsToAFarDungeon() {
+        // Change plan, Dec 21: every offshoot takes you to a dungeon, further away (1,000-1,500 End blocks out).
+        int dungeons = 0;
+        for (long seed = 0; seed < 6; seed++) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            int e = l.settings().endScale();
+            for (Satellite s : l.cluster(0, 1).satellites())
+                for (RiftExtras.Extra x : RiftExtras.plan(l, s, S, LAND, CLEAR)) {
+                    if (x.kind().setOnUse()) continue;
+                    assertEquals(RiftExtras.Kind.DUNGEON, x.kind());
+                    double d = Math.hypot(x.farX() - s.x() * (double) e, x.farZ() - s.z() * (double) e);
+                    assertTrue(d > 900 && d < 1600, "a dungeon " + (int) d + " blocks out");
+                    dungeons++;
+                }
+        }
+        assertTrue(dungeons > 10, "only " + dungeons + " dungeon gates");
     }
 
     @Test
