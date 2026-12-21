@@ -1,0 +1,216 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.chain.ChainShot;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
+import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Phase;
+import io.github.rowena151.endoverhaul.registry.ModDragon;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Change plan 2026-12-20 (dragon track, PR 4): the dragon's three phases and its attacks. Each test holds a dragon with no
+ * AI and ticks its attacks by hand, so the telegraph, the strike and who it reaches can be read exactly. Who was struck
+ * is read from the attacks' own record (a mock player may be immune to harm for its first seconds).
+ */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class DragonAttackGameTests {
+    private DragonAttackGameTests() {}
+
+    private static ClusterDragon dragon(GameTestHelper h, Vec3 rel) {
+        ClusterDragon d = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(rel);
+        d.moveTo(at.x, at.y, at.z, 90.0F, 0.0F); // its head toward +x
+        d.setNoAi(true);
+        d.setFightOrigin(h.absolutePos(new BlockPos(13, 1, 13)));
+        d.setDeltaMovement(Vec3.ZERO);
+        h.getLevel().addFreshEntity(d);
+        return d;
+    }
+
+    private static ServerPlayer player(GameTestHelper h, Vec3 rel) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.getAbilities().instabuild = false;
+        Vec3 at = h.absoluteVec(rel);
+        p.moveTo(at.x, at.y, at.z);
+        return p;
+    }
+
+    private static void done(GameTestHelper h, ClusterDragon d, ServerPlayer... players) {
+        d.attacks().abort();
+        d.discard();
+        for (ServerPlayer p : players) {
+            h.getLevel().getServer().getPlayerList().remove(p);
+            p.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void phaseThreeComesWithHealthAndTheAnchorsWithIt(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        h.assertFalse(d.fightPhase() == Phase.UNBOUND, "a hale dragon is in phase 3");
+        h.assertFalse(d.canBeAnchored() && d.crystalsAlive() == 0 && d.getHealth() > d.getMaxHealth() * 0.5F, "a hale dragon can be anchored");
+        d.setHealth(d.getMaxHealth() * 0.3F);
+        h.assertTrue(d.fightPhase() == Phase.UNBOUND, "a dragon at 30% is not in phase 3");
+        done(h, d);
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void theDirectorStartsAnAttackOnAProvokedDragon(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.attacks().readyNow();
+        d.attacks().tickForTests(h.getLevel());
+        var phase = d.getPhaseManager().getCurrentPhase().getPhase();
+        h.assertTrue(d.attacks().current() != null || phase != EnderDragonPhase.HOLDING_PATTERN,
+                "a provoked dragon with a player near started nothing (still " + phase + ")");
+        done(h, d, p);
+    }
+
+    /** Rowen (Dec 21): in phase 3 the dragon still lands now and then, between its airborne attacks. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void inPhaseThreeItStillComesDownToItsPerch(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.setHealth(d.getMaxHealth() * 0.3F);
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.attacks().readyNow();
+        d.attacks().landDueForTests();
+        d.attacks().tickForTests(h.getLevel());
+        var phase = d.getPhaseManager().getCurrentPhase().getPhase();
+        h.assertTrue(phase == EnderDragonPhase.LANDING_APPROACH, "a phase-3 dragon due a ground window did not head for its perch (" + phase + ")");
+        h.assertTrue(d.attacks().current() == null, "it started an attack instead of landing");
+        done(h, d, p);
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void stormCallStrikesInsideItsRingsOnly(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer in = player(h, new Vec3(3.5, 1, 3.5)), out = player(h, new Vec3(24.5, 1, 24.5));
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.STORM_CALL, in), "Storm Call did not start");
+        h.onEachTick(() -> d.attacks().tickForTests(h.getLevel()));
+        h.runAfterDelay(15, () -> h.assertTrue(d.attacks().struckForTests().isEmpty(), "a bolt fell before its telegraph ended"));
+        h.runAfterDelay(55, () -> {
+            h.assertTrue(d.attacks().struckForTests().contains(in.getUUID()), "the player in the ring was not struck");
+            h.assertFalse(d.attacks().struckForTests().contains(out.getUUID()), "a player far from every ring was struck");
+            done(h, d, in, out);
+        });
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aDowndraftSparesTheCrouching(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 9, 13.5));
+        ServerPlayer crouch = player(h, new Vec3(11.5, 1, 13.5)), stand = player(h, new Vec3(15.5, 1, 13.5));
+        crouch.setShiftKeyDown(true);
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.DOWNDRAFT, crouch), "Downdraft did not start");
+        h.onEachTick(() -> {
+            crouch.setShiftKeyDown(true);
+            d.attacks().tickForTests(h.getLevel());
+        });
+        h.runAfterDelay(45, () -> {
+            h.assertTrue(d.attacks().struckForTests().contains(stand.getUUID()), "a beat did not strike the player standing in the ring");
+            h.assertFalse(d.attacks().struckForTests().contains(crouch.getUUID()), "a beat struck the crouching player");
+            done(h, d, crouch, stand);
+        });
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void theGroundingChainFliesAtAFlier(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 12, 3.5));
+        p.setNoGravity(true);
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "Grounding Chain did not start");
+        h.onEachTick(() -> d.attacks().tickForTests(h.getLevel()));
+        h.runAfterDelay(10, () -> h.assertTrue(h.getLevel().getEntitiesOfClass(ChainShot.class, new AABB(d.blockPosition()).inflate(40)).isEmpty(),
+                "the chain flew before its telegraph"));
+        h.runAfterDelay(30, () -> {
+            var shots = h.getLevel().getEntitiesOfClass(ChainShot.class, new AABB(d.blockPosition()).inflate(40));
+            h.assertFalse(shots.isEmpty(), "no chain flew at the flier");
+            shots.forEach(net.minecraft.world.entity.Entity::discard);
+            done(h, d, p);
+        });
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 120)
+    public static void aStarfallDiveStrikesItsRingAndStaysDown(GameTestHelper h) {
+        ServerPlayer near = player(h, new Vec3(13.5, 1, 13.5)), far = player(h, new Vec3(1.5, 1, 1.5));
+        ClusterDragon d = dragon(h, new Vec3(13.5, 1 + 45, 13.5)); // already at the top of its climb
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.STARFALL_DIVE, near), "Starfall Dive did not start");
+        h.onEachTick(() -> {
+            // a test dragon has no AI to fly the dive: it drops onto its mark as soon as it commits
+            if (d.attacks().diving()) d.moveTo(near.getX(), near.getY() + 1, near.getZ());
+            d.attacks().tickForTests(h.getLevel());
+        });
+        h.runAfterDelay(20, () -> h.assertFalse(d.attacks().diving(), "it dived before its telegraph ended"));
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(d.attacks().struckForTests().contains(near.getUUID()), "the dive did not strike the player on its mark");
+            h.assertFalse(d.attacks().struckForTests().contains(far.getUUID()), "the dive struck a player outside its outer ring");
+            h.assertTrue(d.attacks().current() == Attack.STARFALL_DIVE, "it did not stay down after the dive");
+            done(h, d, near, far);
+        });
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void lastBreathSparesThoseBehindCover(GameTestHelper h) {
+        ClusterDragon d = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        BlockPos origin = h.absolutePos(new BlockPos(13, -30, 13));
+        Vec3 at = Vec3.atBottomCenterOf(origin).add(0, 40, 0); // where Last Breath hangs: already there
+        d.moveTo(at.x, at.y, at.z, -90.0F, 0.0F); // its head toward -x, the open side
+        d.setNoAi(true);
+        d.setFightOrigin(origin);
+        h.getLevel().addFreshEntity(d);
+        ServerPlayer open = player(h, new Vec3(4.5, 1, 13.5)), hidden = player(h, new Vec3(24.5, 1, 13.5));
+        for (int x = 20; x <= 21; x++)
+            for (int y = 1; y <= 13; y++)
+                for (int z = 9; z <= 17; z++) h.setBlock(new BlockPos(x, y, z), Blocks.OBSIDIAN);
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.LAST_BREATH, open), "Last Breath did not start");
+        h.onEachTick(() -> d.attacks().tickForTests(h.getLevel()));
+        h.runAfterDelay(60, () -> h.assertTrue(d.attacks().struckForTests().isEmpty(), "it breathed before its throat had glowed out"));
+        h.runAfterDelay(125, () -> {
+            h.assertTrue(d.attacks().struckForTests().contains(open.getUUID()), "Last Breath missed the player in the open");
+            h.assertFalse(d.attacks().struckForTests().contains(hidden.getUUID()), "Last Breath reached through two blocks of cover");
+            done(h, d, open, hidden);
+        });
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void anAnchoredDragonThrashesAndItsHeadTakesMore(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 7, 13.5));
+        BlockPos anchor = h.absolutePos(new BlockPos(13, 1, 13));
+        d.bindTo(anchor, 80);
+        ServerPlayer p = player(h, Vec3.atBottomCenterOf(h.relativePos(d.blockPosition())).add(2, 0, 0));
+        p.setNoGravity(true);
+        h.onEachTick(() -> {
+            Vec3 by = d.position().add(2, 0, 0);
+            p.moveTo(by.x, by.y, by.z); // stays beside the thrashing body
+        });
+        h.runAfterDelay(15, () -> h.assertTrue(d.attacks().struckForTests().isEmpty(), "it thrashed while still coiling"));
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(d.attacks().struckForTests().contains(p.getUUID()), "a thrash did not strike the player beside it");
+            var hitter = h.makeMockServerPlayerInLevel();
+            float before = d.getHealth();
+            d.hurt(d.head, d.damageSources().playerAttack(hitter), 4.0F);
+            float lost = before - d.getHealth();
+            h.assertTrue(Math.abs(lost - 6.0F) < 0.01F, "a 4-point blow to a chained dragon's head took " + lost + ", not 6");
+            h.getLevel().getServer().getPlayerList().remove(hitter);
+            hitter.discard();
+            done(h, d, p);
+        });
+    }
+}

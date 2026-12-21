@@ -66,6 +66,7 @@ public final class EndOverhaulClient {
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE_BE.get(), RiftGateRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD_BE.get(), LiftBeamRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_BE.get(), ChainPostRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModChains.CHAIN_SHOT.get(), ChainShotRenderer::new);
     }
 
     @SubscribeEvent

@@ -41,6 +41,10 @@ public final class Grounding {
         /** Set when a drag starts; no fall damage until the player next stands on something. */
         boolean safe;
         BlockPos post;
+        /** Game time until which the player's elytra stay folded (a chain caught them). */
+        long foldUntil;
+        /** Game time until which a Chain Post's chain is in flight at this player (no second one meanwhile). */
+        long shotUntil;
         /** The domain the player was last seen in, or null; null "synced" until the first check after joining. */
         Long domain;
         boolean synced;
@@ -74,6 +78,11 @@ public final class Grounding {
     private static void tick(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         State s = STATES.get(p.getUUID());
+        // A chain's pull runs wherever it caught you (a tower crystal's chain need not be in a domain, tests run elsewhere).
+        if (s != null && level.dimension() != Level.END && (s.drag > 0 || s.safe || s.foldUntil > level.getGameTime())) {
+            pull(p, s, level);
+            return;
+        }
         if (level.dimension() != Level.END) {
             if (s != null) {
                 // Leaving the End clears everything the client was told: domain, layer and life sources alike.
@@ -92,16 +101,7 @@ public final class Grounding {
             }
         }
 
-        if (p.onGround() || p.isInWater() || p.isInLava() || p.isPassenger() || p.isCreative() || p.isSpectator()) {
-            s.safe = false;
-            s.drag = 0;
-        }
-        if (s.drag > 0) {
-            drag(p, s.post);
-            s.drag--;
-            return;
-        }
-        if (s.safe) p.resetFallDistance();
+        if (pull(p, s, level)) return;
 
         if (p.tickCount % 20 == 0 || !s.synced) {
             var c = Domains.activeAt(level, p.getX(), p.getZ());
@@ -136,12 +136,73 @@ public final class Grounding {
         }
         if (++s.flying < EndOverhaulConfig.groundingDelay() || p.tickCount % 4 != 0) return;
         Optional<BlockPos> post = holdingPost(level, p.position());
-        if (post.isEmpty()) return;
-        startDrag(p, post.get());
+        if (post.isEmpty() || s.shotUntil > level.getGameTime()) return;
+        // The post shoots its chain: a real chain, drawn from its top, that pulls the flier down when it catches them
+        // (a sharp turn or cover can still slip it).
+        fireFrom(level, post.get(), p);
+        s.shotUntil = level.getGameTime() + (long) (io.github.rowena151.endoverhaul.config.ChainConfig.maxRange()
+                / io.github.rowena151.endoverhaul.config.ChainConfig.postShotSpeed()) + 20;
         s.flying = 0;
-        s.post = post.get();
+    }
+
+    /** A Chain Post at {@code post} shoots its chain at {@code p}. Public for tests and admin commands. */
+    public static io.github.rowena151.endoverhaul.chain.ChainShot fireFrom(ServerLevel level, BlockPos post, ServerPlayer p) {
+        level.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        return io.github.rowena151.endoverhaul.chain.ChainShot.fire(level, io.github.rowena151.endoverhaul.chain.ChainShot.Kind.POST,
+                Vec3.atCenterOf(post).add(0, 0.6, 0), p, io.github.rowena151.endoverhaul.config.ChainConfig.postShotSpeed(), 0.0F,
+                io.github.rowena151.endoverhaul.config.ChainConfig.elytraFoldTicks(), post);
+    }
+
+    /** The pull of a chain that caught the player: folded elytra, dragged down, no fall damage. True while it drags. */
+    private static boolean pull(ServerPlayer p, State s, ServerLevel level) {
+        if (s.foldUntil > level.getGameTime() && p.isFallFlying()) p.stopFallFlying();
+        if (p.onGround() || p.isInWater() || p.isInLava() || p.isPassenger() || p.isCreative() || p.isSpectator()) {
+            s.safe = false;
+            s.drag = 0;
+        }
+        if (s.drag > 0) {
+            drag(p, s.post);
+            s.drag--;
+            return true;
+        }
+        if (s.safe) p.resetFallDistance();
+        return false;
+    }
+
+    /**
+     * A drawn chain caught the player ({@link io.github.rowena151.endoverhaul.chain.ChainShot}): elytra folded and kept folded
+     * for {@code foldTicks}, pulled to the ground with no fall damage (toward {@code post} over a void gap, if it hangs
+     * from one), the dragon's roar. Works anywhere, not only in a domain.
+     */
+    public static void chainGround(ServerPlayer p, @org.jetbrains.annotations.Nullable BlockPos post, int foldTicks) {
+        // Over the void with nothing to be drawn toward (a crystal's or the dragon's chain with no land under its fixing
+        // either), folding the elytra would only drop the player into the void: the chain rattles off and lets them fly.
+        if (overVoid(p.serverLevel(), p.getBlockX(), p.getBlockZ())
+                && (post == null || overVoid(p.serverLevel(), post.getX(), post.getZ()))) {
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.0F, 1.4F);
+            return;
+        }
+        State s = STATES.computeIfAbsent(p.getUUID(), k -> new State());
+        s.foldUntil = p.serverLevel().getGameTime() + foldTicks;
+        s.post = post;
         s.drag = EndOverhaulConfig.dragTicks();
         s.safe = true;
+        s.flying = 0;
+        p.stopFallFlying();
+        drag(p, post);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 1.2F);
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
+    }
+
+    /** Whether column (x, z) has no ground to land on (the void), as {@link #drag} judges it. */
+    private static boolean overVoid(ServerLevel level, int x, int z) {
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) <= level.getMinBuildHeight() + 5;
+    }
+
+    /** Whether the player's elytra are held folded by a chain now. */
+    public static boolean isFolded(ServerPlayer p) {
+        State s = STATES.get(p.getUUID());
+        return s != null && s.foldUntil > p.serverLevel().getGameTime();
     }
 
     /**

@@ -49,7 +49,9 @@ final class JadeLines {
                 case RIFT_GATE -> {
                     if (s.hasProperty(RiftGateBlock.CRACKS)) grey(t, "rift.cracks", s.getValue(RiftGateBlock.CRACKS), 3);
                     // Chained only on the dragon's side: the Eyrie half shows chains, its satellite half is bound but open.
-                    if (s.hasProperty(RiftGateBlock.CHAINED) && s.getValue(RiftGateBlock.CHAINED)) grey(t, "rift.chained");
+                    // The arrival room's sealed gate to the dragon says so itself (RiftInfo), not that it is chained on the dragon's side.
+                    if (a.getServerData().getBoolean("Sealed")) {}
+                    else if (s.hasProperty(RiftGateBlock.CHAINED) && s.getValue(RiftGateBlock.CHAINED)) grey(t, "rift.chained");
                     else if (s.hasProperty(RiftGateBlock.BOUND) && s.getValue(RiftGateBlock.BOUND)) grey(t, "rift.one_way");
                 }
                 case VOID_WELL -> {
@@ -79,8 +81,18 @@ final class JadeLines {
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
-            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.block.RiftGateBlockEntity be) || be.extra() == null || be.pair() == null) return;
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.block.RiftGateBlockEntity be) || be.pair() == null) return;
             if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            if (be.lattice() != null) {
+                // A satellite's own link: its arrival-room half says it is the way to the dragon, and whether it is sealed.
+                if (be.side() != io.github.rowena151.endoverhaul.rift.RiftNetwork.SATELLITE_SIDE) return;
+                data.putString("Leads", "dragon");
+                io.github.rowena151.endoverhaul.rift.RiftRegistry.network(sl.getServer()).pair(be.pair())
+                        .filter(p -> io.github.rowena151.endoverhaul.rift.RiftGates.sealed(p, be.side()))
+                        .ifPresent(p -> data.putBoolean("Sealed", true));
+                return;
+            }
+            if (be.extra() == null) return;
             // From the pair, so a pair whose other half a player has moved says nothing it no longer is.
             String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(),
                     new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()));
@@ -91,6 +103,7 @@ final class JadeLines {
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             CompoundTag d = a.getServerData();
             if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
+            if (d.getBoolean("Sealed")) grey(t, "rift.sealed");
         }
 
         @Override

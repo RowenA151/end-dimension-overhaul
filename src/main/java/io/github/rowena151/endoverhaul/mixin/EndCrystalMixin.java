@@ -17,5 +17,7 @@ public abstract class EndCrystalMixin {
         if (self.level().isClientSide) return;
         for (ClusterDragon d : self.level().getEntitiesOfClass(ClusterDragon.class, self.getBoundingBox().inflate(128)))
             d.onCrystalDestroyed(self, self.blockPosition(), source);
+        // a crystal tower that lost its crystal becomes a Chain Anchor (change plan Dec 21, dragon track)
+        if (self.level() instanceof net.minecraft.server.level.ServerLevel server) io.github.rowena151.endoverhaul.chain.ChainWard.anchorTower(server, self);
     }
 }
