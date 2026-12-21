@@ -3,6 +3,7 @@
 // Drifter, gravity, Dimensional Phase). Every id starts with entry_.
 {
 const W = window.WK;
+const {blk, bcol, btex, bgeo, pfx} = W;
 const {TH, C, rng, hn, M, bx, VB, island, lights, V3, kf, seg, person, burst, showBurst, clock, atmos, itemModel, beamMesh, beamBetween, pickScene, dragonModel, postModel, cloudBoxes, chorusPlant, mitesModel} = W;
 
 // ---------- shared helpers ----------
@@ -47,8 +48,14 @@ function ringMesh(s, col, r0, r1, op=.6){ const m = new TH.Mesh(new TH.RingGeome
 function discMesh(s, col, r, op=.3){ const m = new TH.Mesh(new TH.CircleGeometry(r, 48), new TH.MeshBasicMaterial({color:col, transparent:true, opacity:op, side:TH.DoubleSide, depthWrite:false})); m.rotation.x = -Math.PI/2; s.add(m); return m; }
 function glowBall(s, col, r=.3){ const m = new TH.Mesh(new TH.SphereGeometry(r, 12, 8), new TH.MeshBasicMaterial({color:col, transparent:true, opacity:.9, depthWrite:false, blending:TH.AdditiveBlending})); s.add(m); return m; }
 function line(s, col){ const l = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:col})); s.add(l); l.set = (a,b) => { const p = l.geometry.attributes.position.array; p[0]=a.x;p[1]=a.y;p[2]=a.z;p[3]=b.x;p[4]=b.y;p[5]=b.z; l.geometry.attributes.position.needsUpdate = true; l.geometry.computeBoundingSphere(); }; return l; }
-// A chain drawn as links between two points.
-function chainLinks(s, n=14, col='#5a5a66'){ const L = []; for (let i=0;i<n;i++) L.push(bx(s,0,0,0,i%2?.08:.18,i%2?.18:.08,.28,col)); L.set = (a,b,u=1) => { const d = b.clone().sub(a); L.forEach((m,i) => { const k = (i+.5)/n; m.visible = k <= u; m.position.copy(a).addScaledVector(d,k); m.lookAt(b); }); }; L.hide = () => L.forEach(m => m.visible = false); return L; }
+// A length of the game's chain block (its own model, texture repeated down its length), centred, along y.
+const CHM = {};
+function chainRod(g, len=1, x=0, y=0, z=0){
+  const k = len.toFixed(2); if (!CHM[k]){ const geo = bgeo('chain').geo.clone(), uv = geo.attributes.uv; for (let i=0;i<uv.count;i++) uv.setY(i, 1 - (1 - uv.getY(i))*len); geo.scale(1, len, 1); CHM[k] = geo; }
+  const m = new TH.Mesh(CHM[k], new TH.MeshLambertMaterial({map:btex('v:chain', 1), alphaTest:.5, side:TH.DoubleSide})); m.position.set(x,y,z); g.add(m); return m;
+}
+// A chain drawn as links between two points: lengths of the real chain, each laid along its own z so lookAt aims it.
+function chainLinks(s, n=14){ const L = []; for (let i=0;i<n;i++){ const h = new TH.Group(); chainRod(h, .55).rotation.x = Math.PI/2; s.add(h); L.push(h); } L.set = (a,b,u=1) => { const d = b.clone().sub(a); L.forEach((m,i) => { const k = (i+.5)/n; m.visible = k <= u; m.position.copy(a).addScaledVector(d,k); m.lookAt(b); }); }; L.hide = () => L.forEach(m => m.visible = false); return L; }
 function tearsSea(s, y=0, size=220, rep=12){
   const oc = document.createElement('canvas'); oc.width = oc.height = 64; const ox = oc.getContext('2d'), rr = rng(9);
   for (let i=0;i<64;i++) for (let j=0;j<64;j++){ const v = rr(); ox.fillStyle = v > .985 ? '#8b6fd8' : `hsl(258,45%,${8+v*9}%)`; ox.fillRect(i,j,1,1); }
@@ -59,14 +66,19 @@ function tearsSea(s, y=0, size=220, rep=12){
 }
 function pixTex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); const t = new TH.CanvasTexture(c); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false; return t; }
 function plane(s, tex, w, h, o={}){ const m = new TH.Mesh(new TH.PlaneGeometry(w, h), new TH.MeshBasicMaterial({map:tex, transparent:!!o.tr, side:TH.DoubleSide, depthWrite:!o.tr})); s.add(m); return m; }
+// One sprite of a real particle (the Eye of Ender's portal trail and the like); .material.opacity works as before.
+function spark(s, col='#c58cff', kind='portal', size=.35){ const ks = window.BLK.particles[kind]; const m = new TH.Sprite(new TH.SpriteMaterial({map:btex(ks[Math.min(ks.length-1,2)]), color:col, transparent:true, opacity:.9, depthWrite:false, blending:TH.AdditiveBlending})); m.scale.setScalar(size); s.add(m); return m; }
+// An island top of end stone with Grove Sprouts standing on it here and there (the speckles a living domain's islands show).
+const sprouts = (vb, cx, cy, cz, k=.93, keep) => (x,z,n) => { if (n > k && !(keep && keep(x,z))) vb.add(cx+x, cy+1, cz+z, 'grove_sprout'); return C.es; };
 // A Rift Gate half standing upright: frame, pane, and the chain cross while it is chained.
 function gateHalf(s, x, y, z, ry=0){
   const g = new TH.Group(); g.position.set(x,y,z); g.rotation.y = ry;
-  bx(g,0,0,0,1.8,1.8,.3,C.pur); const p = bx(g,0,0,.02,1.3,1.3,.32,'#1a1622',{flat:1});
-  const cr = [bx(g,0,0,.2,1.6,.12,.05,'#6b6a75'), bx(g,0,0,.2,.12,1.6,.05,'#6b6a75'), bx(g,0,0,-.2,1.6,.12,.05,'#6b6a75'), bx(g,0,0,-.2,.12,1.6,.05,'#6b6a75')];
-  const col = []; for (let k=0;k<9;k++) col.push(bx(g,0,1.1+k*.32,0,k%2?.08:.2,.3,k%2?.2:.08,'#5a5a66'));
+  // the mod's Rift Gate core block (drawn 1.6× so it reads at this distance), a lit glow round it, crossed chains while chained
+  blk(g,'rift_gate',0,0,0,{s:1.6}); const p = bx(g,0,0,0,1.7,1.7,1.7,'#b77dff',{glow:1,op:.35}); p.material.blending = TH.AdditiveBlending; p.material.depthWrite = false;
+  const cr = []; for (const zz of [.82,-.82]) for (const rz of [.78,-.78]){ const c = chainRod(g, 2.2, 0, 0, zz); c.rotation.z = rz; cr.push(c); }
+  const col = []; for (let k=0;k<9;k++) col.push(chainRod(g, .32, 0, 1.1+k*.32, 0));
   s.add(g);
-  g.lit = on => { p.material = on ? M('#b77dff',{glow:1}) : M('#1a1622',{flat:1}); cr.forEach(c => c.visible = !on); };
+  g.lit = on => { p.visible = on; cr.forEach(c => c.visible = !on); };
   g.chains = u => col.forEach((c,k) => { c.visible = u > 0; c.position.y = 1.1 + k*.32 - (1-u)*0; c.position.x = (1-u)*0; }) ;
   g.col = col; g.lit(false); return g;
 }
@@ -76,7 +88,7 @@ function frameRing(s, x, y, z, sockets){
   const g = new TH.Group(); g.position.set(x,y,z); s.add(g);
   const eyes = [];
   RING.forEach(([dx,dz],i) => {
-    bx(g,dx,0,dz,1,.8,1,C.frame); bx(g,dx,.41,dz,1,.02,1,'#5f9c80');
+    blk(g,'threshold_frame',dx,.0875,dz);
     if (sockets.includes(i)){ bx(g,dx,.42,dz,.5,.04,.5,'#1d3a33'); const e = bx(g,dx,.52,dz,.42,.22,.42,'#3fae8f',{glow:1}); e.visible = false; eyes[i] = e; }
   });
   const pane = bx(g,.5,.15,.5,2,.1,2,'#1c0f3a',{glow:1}); pane.visible = false;
@@ -89,44 +101,45 @@ function frameRing(s, x, y, z, sockets){
 // Piece coordinates: x 0..22 across, z 0..47 inward from the stair, y 0..16 up from the floor. Drawn cut away: no roof,
 // and the walls on the +x side are kept two blocks high so the camera can look in.
 function ruinVB(vb, o={}){
-  const B = C.es, B2 = '#cfc88f', OB = C.obs, PU = C.pur, PI = '#b58fb5';
+  const B = C.es, B2 = 'end_stone_bricks', OB = C.obs, PU = C.pur, PI = C.pur2;
   const wall = (x,y,z) => vb.add(x,y,z, hn(x,y,z) > .62 ? B2 : B);
   const room = (x0,y0,z0,x1,y1,z1, cut) => { for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++) for (let y=y0;y<=y1;y++){ const e = x===x0||x===x1||z===z0||z===z1; if (y===y0) vb.add(x,y,z,B); else if (e && !(x===x1 && y > 2 && cut) && !(z===z0 && z0>0 && x>=10 && x<=12 && y<=3) && !(z===z1 && x>=10 && x<=12 && y<=3)) wall(x,y,z); } };
   // stair
-  for (let z=0;z<=14;z++){ const f = Math.max(0, 14-z); for (let y=Math.max(0,f-1); y<=f+5; y++){ wall(9,y,z); if (y <= f+1) wall(13,y,z); } vb.add(10,f,z,B2); vb.add(11,f,z,B2); vb.add(12,f,z,B2); if (z%4===2) vb.add(11,f+4,z,'#f4f0ff',{glow:1}); }
+  for (let z=0;z<=14;z++){ const f = Math.max(0, 14-z); for (let y=Math.max(0,f-1); y<=f+5; y++){ wall(9,y,z); if (y <= f+1) wall(13,y,z); } vb.add(10,f,z,B2); vb.add(11,f,z,B2); vb.add(12,f,z,B2); if (z%4===2) vb.add(11,f+4,z,'end_rod'); }
   // hall
   room(1,0,15,21,9,31, true);
   for (let x=2;x<=20;x++) for (let z=16;z<=30;z++) vb.add(x,0,z,(x+z)%2===0 ? OB : B);
-  for (const [cx,cz] of [[5,19],[17,19],[5,27],[17,27]]){ for (let x=cx;x<=cx+1;x++) for (let z=cz;z<=cz+1;z++) for (let y=1;y<=8;y++) vb.add(x,y,z, y%3===0 ? PU : PI); vb.add(cx,6,cz-1,'#f4f0ff',{glow:1}); vb.add(cx,6,cz+2,'#f4f0ff',{glow:1}); }
+  for (const [cx,cz] of [[5,19],[17,19],[5,27],[17,27]]){ for (let x=cx;x<=cx+1;x++) for (let z=cz;z<=cz+1;z++) for (let y=1;y<=8;y++) vb.add(x,y,z, y%3===0 ? PU : PI); vb.add(cx,6,cz-1,'end_rod'); vb.add(cx,6,cz+2,'end_rod'); }
   // vault room
   room(6,0,31,16,6,37, true);
   for (let x=7;x<=15;x++) for (let z=32;z<=36;z++) vb.add(x,0,z,PU);
   for (let x=9;x<=13;x++) for (let y=1;y<=4;y++){ if (x>=10 && x<=12 && y<=3) continue; vb.add(x,y,36.6,PU); }
   for (let x=10;x<=12;x++) vb.add(x,4,36.4,OB);
-  vb.add(10,1,36,PI); vb.add(12,1,36,PI); vb.add(10,2,35,'#f4f0ff',{glow:1}); vb.add(12,2,35,'#f4f0ff',{glow:1});
+  vb.add(10,1,36,PI); vb.add(12,1,36,PI); vb.add(10,2,35,'end_rod'); vb.add(12,2,35,'end_rod');
   // frame room
   room(6,0,37,16,7,47, true);
   for (let x=7;x<=15;x++) for (let z=38;z<=46;z++) vb.add(x,0,z,OB);
-  vb.add(7,5,38,'#f4f0ff',{glow:1}); vb.add(15,5,46,'#f4f0ff',{glow:1});
+  vb.add(7,5,38,'end_rod'); vb.add(15,5,46,'end_rod');
   // surface over the stair top
   if (o.surface !== false) for (let x=-4;x<=26;x++) for (let z=-10;z<=2;z++){ if (x>=9 && x<=13 && z>=-1) continue; vb.add(x,15,z,C.grass); vb.add(x,14,z,C.dirt); }
 }
 // The Keeper's hall alone, centred: the Keeper's post at (0, .5, 0), the stair door at z -8, the vault door at z +8.
 function hallVB(vb){
-  const B = C.es, B2 = '#cfc88f', OB = C.obs, PI = '#b58fb5', PU = C.pur;
+  // KeeperDungeonPiece: end stone bricks (cracked and mossy in patches), an obsidian checker floor, purpur pillars banded with obsidian
+  const B = 'end_stone_bricks', B2 = 'cracked_end_stone_bricks', OB = C.obs, PI = C.pur2, PU = C.obs;
   for (let x=-10;x<=10;x++) for (let z=-8;z<=8;z++){
     const e = Math.abs(x)===10 || Math.abs(z)===8;
     vb.add(x,0,z, e ? B : ((x+z)%2===0 ? OB : B));
     if (!e) continue;
     const door = Math.abs(x) <= 1 && Math.abs(z) === 8;
     const hmax = x === 10 || z === -8 ? 2 : 9;
-    for (let y=1;y<=hmax;y++) if (!(door && y <= 3)) vb.add(x,y,z, hn(x,y,z) > .62 ? B2 : B);
+    for (let y=1;y<=hmax;y++) if (!(door && y <= 3)) vb.add(x,y,z, hn(x,y,z) > .8 ? B2 : hn(z,x,y) > .84 ? 'mossy_end_stone_bricks' : B);
   }
   for (const [cx,cz] of [[-6,-4],[6,-4],[-6,4],[6,4]]) for (let x=cx;x<=cx+1;x++) for (let z=cz;z<=cz+1;z++) for (let y=1;y<=8;y++) vb.add(x,y,z, y%3===0 ? PU : PI);
   for (let z=-14;z<=-9;z++){ const f = Math.max(0, -8 - z); for (let x=-1;x<=1;x++) vb.add(x,f,z,B2); for (let y=f;y<=f+2;y++) vb.add(-2,y,z,B); }
 }
 const PILLARS = [[-5.5,-3.5],[6.5,-3.5],[-5.5,4.5],[6.5,4.5]];
-function hangChains(s, seed){ const r = rng(seed); for (let i=0;i<9;i++){ const x = -8 + Math.floor(r()*17), z = -6 + Math.floor(r()*13), len = 1 + Math.floor(r()*4); for (let k=0;k<len*3;k++) bx(s,x,9.3-k*.33,z,k%2?.06:.16,.32,k%2?.16:.06,'#4a4a55'); } }
+function hangChains(s, seed){ const r = rng(seed); for (let i=0;i<9;i++){ const x = -8 + Math.floor(r()*17), z = -6 + Math.floor(r()*13), len = 1 + Math.floor(r()*4); chainRod(s, len, x, 9.5 - len/2, z); if (i%3 === 0) blk(s,'soul_lantern',x,9 - len,z); } }
 function ruinLights(s){ lights(s,.62,.7); const p = new TH.PointLight('#e8dcff', .8, 30); p.position.set(0,8,0); s.add(p); }
 // HUD boss bar, as the game draws it: name, notched bar, and the phase.
 const PHASES = ['Dormant','Guard','Unbound','Bared Eye'];
@@ -143,7 +156,7 @@ W.SC.entry_keeper_fight = () => {
   const slam = ringMesh(s,'#b98cff',4.8,5,.8), slamD = discMesh(s,'#8b5cff',5,.16);
   const pull = chainLinks(s, 20), glare = beamMesh(s,'#fff2c0',.09), eye = glowBall(s,'#bff5e2',.28);
   const hit = burst(s,'#ffffff'), fall = [], drop = [itemModel('trial-key',.07), itemModel('pearl',.04)]; drop.forEach(d => s.add(d));
-  for (let i=0;i<10;i++) fall.push(bx(s,0,0,0,i%2?.08:.18,.28,i%2?.18:.08,'#4a4a55'));
+  for (let i=0;i<10;i++) fall.push(chainRod(s,.6));
   const orbs = []; for (let i=0;i<8;i++) orbs.push(bx(s,0,0,0,.22,.22,.22,'#b8f04a',{glow:1}));
   const hud = {t:'', hud:true}, Lp = {t:'You', p:V3()}, Lk = {t:'', p:V3(), hide:true}, Lx = {t:'', p:V3(), hide:true};
   const KA = [[0,'dormant'],[4,'emerge'],[7,'idle'],[8,'chain_pull'],[9.8,'idle'],[11,'sweep'],[12.4,'vulnerable'],[15.4,'idle'],[16,'hurt'],[16.6,'idle'],[18,'sweep'],[19.2,'sweep'],[20,'vulnerable'],[23,'idle'],[25.5,'sweep'],[26.9,'vulnerable'],[29.6,'hurt'],[30.2,'idle'],[37,'sweep'],[38.4,'vulnerable'],[42,'death']];
@@ -217,7 +230,8 @@ W.SC.entry_keeper_fight = () => {
 };
 
 // ---------- shared props ----------
-function vaultBlock(s, x, y, z){ const g = new TH.Group(); g.position.set(x,y,z); bx(g,0,0,0,1,1,1,'#3b3b46'); for (const k of [-.3,0,.3]) bx(g,k,0,.51,.08,.9,.04,'#6b6a75'); const core = bx(g,0,0,0,.6,.6,.6,'#ffcf6a',{glow:1}); core.visible = false; bx(g,0,.52,0,1.04,.08,1.04,'#5a5a66'); g.core = core; s.add(g); return g; }
+// The Keeper's vault: the mod's Ruin Vault block, its front toward -z; core is the glow it gives while it opens.
+function vaultBlock(s, x, y, z){ const g = new TH.Group(); g.position.set(x,y,z); blk(g,'ruin_vault',0,0,0,{ry:Math.PI}); const core = bx(g,0,0,0,1.08,1.08,1.08,'#ffe7a8',{glow:1,op:.35}); core.material.blending = TH.AdditiveBlending; core.material.depthWrite = false; core.visible = false; g.core = core; s.add(g); return g; }
 function chartTex(){ return pixTex(64,64,(x,w,h) => {
   x.fillStyle = '#e9e2b6'; x.fillRect(0,0,w,h); const r = rng(4);
   for (let i=0;i<260;i++){ x.fillStyle = r() > .5 ? '#c9d49a' : '#b9c98a'; x.fillRect(Math.floor(r()*w), Math.floor(r()*h), 2, 2); }
@@ -232,46 +246,47 @@ const SATS = [0,1,2,3,4,5].map(i => { const a = i/6*Math.PI*2 + .3, d = 17 + (i%
 // Piece coordinates: x across, z inward from the stair, y up from the floor; the surface at y 15. Cut away: walls on the
 // camera's side are kept one block high.
 function strongVB(vb){
-  const SB = C.brick, S2 = C.brick2, MO = '#5f7a55', CR = '#6a6a6e';
+  const SB = C.brick, S2 = C.brick2, MO = 'mossy_stone_bricks', CR = 'polished_andesite';
   const st = (x,y,z) => vb.add(x,y,z, hn(x,y,z) > .78 ? MO : hn(z,x,y) > .82 ? CR : (hn(x+1,y,z) > .5 ? SB : S2));
   const room = (x0,z0,x1,z1,h,floor) => { for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ const e = x===x0||x===x1||z===z0||z===z1; vb.add(x,0,z, floor || (hn(x,0,z)>.7?S2:SB)); if (!e) continue; const hh = (x===x1 || z===z0) ? 1 : h; for (let y=1;y<=hh;y++) st(x,y,z); } };
   // stair down from y 15 to y 1, walls each side
   for (let z=0;z<=14;z++){ const f = Math.max(1, 15-z); vb.add(10,f-1,z,S2); vb.add(11,f-1,z,S2); vb.add(12,f-1,z,S2); for (let y=f;y<=f+3;y++) st(9,y,z); st(13,f,z); }
   room(9,15,13,21,3);
   room(3,21,19,31,4);
-  for (let x=4;x<=18;x++) for (let y=1;y<=3;y++) if (x%3) vb.add(x,y,30,'#8a6a3e'); // shelves along the back of the library
-  for (let z=23;z<=29;z+=2) for (let y=1;y<=3;y++) vb.add(4,y,z,'#8a6a3e');
-  vb.add(11,1,26,'#9a7a4e'); vb.add(11,2,26,'#c8b080');
+  for (let x=4;x<=18;x++) for (let y=1;y<=3;y++) if (x%3) vb.add(x,y,30,'bookshelf'); // shelves along the back of the library
+  for (let z=23;z<=29;z+=2) for (let y=1;y<=3;y++) vb.add(4,y,z,'bookshelf');
+  vb.add(11,1,26,'lectern');
   room(6,31,16,37,3);
   room(4,37,18,49,5, C.brick2);
   for (let x=8;x<=15;x++) for (let z=39;z<=46;z++) vb.add(x,1,z,C.brick); // the dais
-  for (const x0 of [5,16]) for (let x=x0;x<=x0+1;x++) for (let z=40;z<=45;z++){ vb.add(x,0,z,'#ff7a1a',{glow:1}); if (x===x0) vb.add(x-1,1,z,'#3a3a40'); }
+  for (const x0 of [5,16]) for (let x=x0;x<=x0+1;x++) for (let z=40;z<=45;z++){ vb.add(x,0,z,'lava'); if (x===x0) vb.add(x-1,1,z,'iron_bars'); }
   // the mural over the far wall: the frame with an Eye set in it
-  const MU = ["QQQQQQQ","Q.OOO.Q","Q.OCO.Q","Q.OOO.Q","QQQQQQQ"]; MU.forEach((r,j) => [...r].forEach((c,i) => vb.add(8+i, 6-j, 50, c==='O'?C.obs:c==='C'?'#5a2a8a':c==='Q'?C.pur2:C.pur)));
+  const MU = ["QQQQQQQ","Q.OOO.Q","Q.OCO.Q","Q.OOO.Q","QQQQQQQ"]; MU.forEach((r,j) => [...r].forEach((c,i) => vb.add(8+i, 6-j, 50, c==='O'?C.obs:c==='C'?'crying_obsidian':c==='Q'?C.pur2:c==='P'?C.pur:C.es)));
   // offshoots: guardroom, cistern, map room, cells
   room(-8,13,2,19,4); for (let x=3;x<=8;x++) vb.add(x,0,16,SB);
-  room(-12,22,-2,30,4); for (let x=-11;x<=-3;x++) for (let z=23;z<=29;z++) vb.add(x,0,z,'#3a6ab0',{op:.85}); for (let x=-1;x<=2;x++) vb.add(x,0,24,SB);
-  room(24,22,32,30,4); for (let x=19;x<=23;x++) vb.add(x,0,28,SB); vb.add(28,0,26,'#c8b080'); vb.add(28,0,25,C.obs); vb.add(28,0,27,C.obs); vb.add(27,0,26,C.obs); vb.add(29,0,26,C.obs);
-  room(22,32,32,42,4); for (let x=15;x<=21;x++) vb.add(x,0,34,SB); for (let z=33;z<=41;z+=3) for (let x=23;x<=31;x++) if (x%2) vb.add(x,1,z,'#9a9aa2');
+  room(-12,22,-2,30,4); for (let x=-11;x<=-3;x++) for (let z=23;z<=29;z++) vb.add(x,0,z,'water'); for (let x=-1;x<=2;x++) vb.add(x,0,24,SB);
+  room(24,22,32,30,4); for (let x=19;x<=23;x++) vb.add(x,0,28,SB); vb.add(28,0,26,'cartography_table'); vb.add(28,0,25,C.obs); vb.add(28,0,27,C.obs); vb.add(27,0,26,C.obs); vb.add(29,0,26,C.obs);
+  room(22,32,32,42,4); for (let x=15;x<=21;x++) vb.add(x,0,34,SB); for (let z=33;z<=41;z+=3) for (let x=23;x<=31;x++) if (x%2) vb.add(x,1,z,'iron_bars');
   // the surface in front of the stair, and the camp's ground
-  for (let x=-14;x<=36;x++) for (let z=-22;z<=-1;z++){ if (x>=9 && x<=13 && z>=-1) continue; vb.add(x,15,z, hn(x,z,5)>.85?'#8a8a5a':C.grass); vb.add(x,14,z,C.dirt); }
+  for (let x=-14;x<=36;x++) for (let z=-22;z<=-1;z++){ if (x>=9 && x<=13 && z>=-1) continue; vb.add(x,15,z, hn(x,z,5)>.85?'coarse_dirt':C.grass); vb.add(x,14,z,C.dirt); }
   for (let x=8;x<=14;x++){ st(x,16,-1); st(x,17,-1); if (x===8||x===14) for (let y=18;y<=19;y++) st(x,y,-1); } // the gatehouse
 }
-function tent(g, x, y, z, ry, col='#d8d0b8'){ const t = new TH.Group(); t.position.set(x,y,z); t.rotation.y = ry; for (let i=0;i<4;i++) bx(t,0,.5+i*.5,0,4-i*1.2,.5,4.2,col); bx(t,0,1.2,2.15,1,1.4,.05,'#3a2a1a'); g.add(t); return t; }
-function banner(g, x, y, z){ bx(g,x,y+1.5,z,.12,3,.12,'#5a4030'); bx(g,x,y+2.2,z+.1,.9,1.8,.05,'#e8e8e0'); bx(g,x,y+2.4,z+.13,.5,.5,.03,'#3a3a40'); }
+// StrongholdCampPiece: wool tents on dark oak, a white banner on a dark oak post
+function tent(g, x, y, z, ry, col='white_wool'){ const t = new TH.Group(); t.position.set(x,y,z); t.rotation.y = ry; for (let i=0;i<4;i++) bx(t,0,.5+i*.5,0,4-i*1.2,.5,4.2,i%2?'light_gray_wool':col); bx(t,0,1.2,2.15,1,1.4,.05,'dark_oak_planks'); g.add(t); return t; }
+function banner(g, x, y, z){ bx(g,x,y+1.5,z,.12,3,.12,bcol('dark_oak_log'),{flat:1}); bx(g,x,y+2.2,z+.1,.9,1.8,.05,'white_wool'); bx(g,x,y+2.4,z+.13,.5,.5,.03,'black_wool'); }
 W.SC.entry_stronghold = () => {
   const s = new TH.Scene(); s.background = new TH.Color('#9fc4e8'); s.fog = new TH.Fog('#9fc4e8', 110, 230); ruinLights(s);
   const g = new TH.Group(); g.position.set(-11,0,-26); s.add(g);
   const vb = new VB(); strongVB(vb); vb.build(g);
   tent(g,-2,15.5,-12,.4); tent(g,24,15.5,-14,-.5); banner(g,4,15.5,-6); banner(g,19,15.5,-7);
-  const fire = bx(g,11,15.9,-12,1,.4,1,'#ff9a3a',{glow:1}); bx(g,9,15.8,-12,1.6,.4,.5,'#7a5a34'); bx(g,13,15.8,-12,1.6,.4,.5,'#7a5a34');
-  bx(g,30,16,-4,1,1,1,'#8a6a3e'); bx(g,31,16,-4,1,1,1,'#8a6a3e'); bx(g,26,16,-18,1,1,1,'#b08a5a');
+  blk(g,'campfire',11,16,-12); const fire = pfx(g,'large_smoke',{n:10,r:.5,size:.5,add:false,col:'#c8c8c8',seed:3}); fire.position.set(11,17.4,-12); bx(g,9,15.8,-12,1.6,.4,.5,'dark_oak_log'); bx(g,13,15.8,-12,1.6,.4,.5,'dark_oak_log');
+  blk(g,'barrel',30,16,-4); blk(g,'barrel',31,16,-4); blk(g,'hay_block',26,16,-18); blk(g,'fletching_table',27,16,-17); blk(g,'cartography_table',29,16,-5);
   const pil = [[2,-8],[20,-10],[7,-16],[16,-3],[27,-9]].map(([x,z],i) => { const p = person(i === 4 ? '#3a3a40' : '#5a6470'); p.position.set(x,15.5,z); g.add(p); return p; });
   const fr = frameRing(g, 11, 2, 42, [0,4,6]); fr.eyes[0].visible = true;
-  bx(g,11,1.5,38.5,1,1,1,'#2a2a30'); // the silverfish spawner
-  const chest = new TH.Group(); bx(chest,0,0,0,.9,.8,.9,'#8a5a34'); bx(chest,0,.42,0,.92,.1,.92,'#6b4a2e'); chest.position.set(8,1.4,35); g.add(chest);
-  const alt = new TH.Group(); bx(alt,0,0,0,1,.6,1,'#2a2238'); bx(alt,0,.6,0,.3,.6,.3,'#4a3d5e'); alt.position.set(14,1.3,33); g.add(alt);
-  [[7,1.4,32],[15,1.4,36],[25,1.4,41],[-7,1.4,18],[31,1.4,23],[25,1.4,23]].forEach(([x,y,z]) => { bx(g,x,y,z,.85,.9,.85,'#9a7444'); bx(g,x,y+.46,z,.88,.06,.88,'#6b4a2e'); });
+  blk(g,'spawner',11,1.5,38.5); // the silverfish spawner
+  const chest = new TH.Group(); bx(chest,0,0,0,.9,.8,.9,'oak_planks'); bx(chest,0,.42,0,.92,.1,.92,'spruce_planks'); chest.position.set(8,1.4,35); g.add(chest); // a chest (drawn: the game draws chests as an entity)
+  const alt = new TH.Group(); blk(alt,'void_altar',0,-.3,0); alt.position.set(14,1.3,33); g.add(alt);
+  [[7,1.4,32],[15,1.4,36],[25,1.4,41],[-7,1.4,18],[31,1.4,23],[25,1.4,23]].forEach(([x,y,z]) => blk(g,'barrel',x,1,z));
   const chart = itemModel('chart',.06), surv = itemModel('chart',.06); g.add(chart, surv);
   const pl = person(); g.add(pl);
   const P = [[0,11,15.5,-20],[3,11,15.5,-4],[4,11,15.5,-.5],[9,11,1.5,14],[11,11,1,18],[14,11,1,24],[17,11,1,28],[19,11,1,32],[22,9,1,34],[25,9,1,34],[27,11,1,37],[30,10,2,40],[36,10,2,40]];
@@ -300,8 +315,9 @@ W.SC.entry_stronghold = () => {
 // ---------- the Keeper's dungeon (KeeperDungeonPiece, to scale) ----------
 // Piece coordinates: x 0..22 across, z 0..40 inward from the shaft, y up from the floor; the island's top at y 16.
 function dungeonVB(vb){
-  const B = C.es, B2 = '#cfc88f', CR = '#bdb68a', OB = C.obs, CO = '#3a1a5a', PU = C.pur;
-  const wall = (x,y,z) => vb.add(x,y,z, hn(x,y,z) > .8 ? CR : hn(x,y,z) > .62 ? B2 : B);
+  // KeeperDungeonPiece: end stone bricks, cracked and mossy in patches; obsidian and crying obsidian; purpur
+  const B = 'end_stone_bricks', B2 = 'mossy_end_stone_bricks', CR = 'cracked_end_stone_bricks', OB = C.obs, CO = 'crying_obsidian', PU = C.pur;
+  const wall = (x,y,z) => vb.add(x,y,z, hn(x,y,z) > .82 ? CR : hn(z,x,y) > .82 ? B2 : B);
   const room = (x0,z0,x1,z1,h,fl) => { for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ const e = x===x0||x===x1||z===z0||z===z1; vb.add(x,0,z, fl ? fl(x,z) : B); if (!e) continue; const hh = (x===x1) ? 2 : h; for (let y=1;y<=hh;y++) wall(x,y,z); } };
   // the island the dungeon is cut into: a rough slab under it, and its top round the shaft
   for (let x=-3;x<=25;x++) for (let z=-4;z<=42;z++){ const r = Math.hypot((x-11)/15, (z-19)/24); if (r > 1) continue; const d = Math.round(3 + (1-r)*6 + hn(x,z,4)*2); for (let k=1;k<=d;k++) vb.add(x,-k,z, hn(x,k,z) > .6 ? C.es2 : C.es); }
@@ -310,32 +326,33 @@ function dungeonVB(vb){
   for (let x=9;x<=13;x++) for (const z of [0,4]){ const h = Math.floor(hn(x,z,9)*3); for (let y=17;y<=17+h;y++) wall(x,y,z); }
   for (let z=1;z<=3;z++) for (const x of [9,13]){ const h = Math.floor(hn(x,z,7)*3); for (let y=17;y<=17+h;y++) wall(x,y,z); }
   // the shaft down: walls round x 10..12, z 1..3, a ladder on its back wall
-  for (let y=1;y<=15;y++){ for (let z=0;z<=4;z++){ wall(9,y,z); } for (let x=9;x<=13;x++) wall(x,y,0); if (y%2) vb.add(11,y,.6,'#7a5a34'); }
+  for (let y=1;y<=15;y++){ for (let z=0;z<=4;z++){ wall(9,y,z); } for (let x=9;x<=13;x++) wall(x,y,0); vb.add(11,y,.06,'ladder'); }
   for (let x=9;x<=13;x++) for (let z=0;z<=4;z++) vb.add(x,0,z,B);
   // corridor and the spawner alcove
-  room(9,4,13,14,4); room(13,7,16,11,3); vb.add(15,1,9,'#1d1d24');
+  room(9,4,13,14,4); room(13,7,16,11,3); vb.add(15,1,9,'spawner');
   // the hall: banded columns, murals, an obsidian and crying obsidian floor in places
-  room(1,15,21,31,10,(x,z) => hn(x,z,3) > .86 ? CO : hn(x,z,2) > .7 ? OB : (x+z)%2 ? B : B2);
-  for (const [cx,cz] of [[5,19],[16,19],[5,27],[16,27]]) for (let x=cx;x<=cx+1;x++) for (let z=cz;z<=cz+1;z++) for (let y=1;y<=9;y++) vb.add(x,y,z, y%3===0 ? PU : y%3===1 ? B2 : B);
+  room(1,15,21,31,10,(x,z) => hn(x,z,3) > .86 ? CO : (x+z)%2 ? B : OB);
+  for (const [cx,cz] of [[5,19],[16,19],[5,27],[16,27]]) for (let x=cx;x<=cx+1;x++) for (let z=cz;z<=cz+1;z++) for (let y=1;y<=9;y++) vb.add(x,y,z, y%3===0 ? OB : C.pur2);
   const MU = [["..Q.Q..","..Q.Q..",".PPPPP.",".POCOP.",".PPPPP."],[".PPPPP.","PWOOOWP","POCCCOP","PWOOOWP",".PPPPP."]];
-  MU.forEach((m,k) => m.forEach((r,j) => [...r].forEach((c,i) => vb.add(1, 8-j, 17+i+k*8, c==='O'?OB:c==='C'?'#5a2a8a':c==='Q'?C.pur2:c==='W'?'#ece6be':c==='P'?B:PU))));
+  MU.forEach((m,k) => m.forEach((r,j) => [...r].forEach((c,i) => vb.add(1, 8-j, 17+i+k*8, c==='O'?OB:c==='C'?CO:c==='Q'?C.pur2:c==='W'?'worn_end_stone':c==='P'?PU:C.es))));
   // the reward room
   room(6,31,16,39,6,(x,z) => (x+z)%2 ? PU : C.pur2);
   for (let x=9;x<=13;x++) for (let y=1;y<=4;y++){ if (x>=10 && x<=12 && y<=3) continue; vb.add(x,y,39,PU); }
 }
-function urn(g, x, y, z, col='#b0703a'){ const u = new TH.Group(); bx(u,0,0,0,.7,.6,.7,col); bx(u,0,.38,0,.45,.16,.45,col); bx(u,0,.48,0,.55,.06,.55,'#8a5a2e'); u.position.set(x,y,z); g.add(u); return u; }
-function soulLamp(g, x, y, z){ bx(g,x,y+.6,z,.06,.8,.06,'#4a4a55'); bx(g,x,y,z,.4,.45,.4,'#7ad8ff',{glow:1}); }
+// a builders' urn: the game's decorated pot (drawn: it is a block-entity model), in terracotta
+function urn(g, x, y, z, col='terracotta'){ const u = new TH.Group(); bx(u,0,0,0,.7,.6,.7,col); bx(u,0,.38,0,.45,.16,.45,col); bx(u,0,.48,0,.55,.06,.55,col); u.position.set(x,y,z); g.add(u); return u; }
+function soulLamp(g, x, y, z){ chainRod(g, 1, x, y+.85, z); blk(g,'soul_lantern',x,y+.05,z); }
 W.SC.entry_dungeon = () => {
-  const s = new TH.Scene(); s.background = new TH.Color('#140e20'); lights(s,.6,.7); atmos(s,{R:60, y0:-14, h:40, seed:52, top:'#1c1430'});
+  const s = new TH.Scene(); s.background = new TH.Color('#140e20'); lights(s,.6,.7); atmos(s,{R:60, y0:-14, h:40, seed:52, biome:'end_wastes'});
   const pt = new TH.PointLight('#cfe8ff', .9, 40); pt.position.set(0,8,0); s.add(pt);
   const g = new TH.Group(); g.position.set(-11,0,-22); s.add(g);
   const vb = new VB(); dungeonVB(vb); vb.build(g);
   for (const [x,z] of [[3,17],[19,17],[3,29],[19,29],[11,23]]) soulLamp(g, x, 8.5, z);
   const K = rig('threshold-keeper', 1, W.keeperModel); K.g.position.set(11,.5,23); K.g.rotation.y = Math.PI; g.add(K.g); K.pose('dormant',0);
-  const SW = [[8,17],[14,17]].map(([x,z]) => { const r = rig('shellward', 1, () => { const b = new TH.Group(); bx(b,0,.6,0,1,1,1,'#cfc88f'); return b; }); r.g.position.set(x,.5,z); r.g.rotation.y = Math.PI; g.add(r.g); r.pose('dormant',0); return r; });
+  const SW = [[8,17],[14,17]].map(([x,z]) => { const r = rig('shellward', 1, () => { const b = new TH.Group(); bx(b,0,.6,0,1,1,1,'end_stone_bricks'); return b; }); r.g.position.set(x,.5,z); r.g.rotation.y = Math.PI; g.add(r.g); r.pose('dormant',0); return r; });
   const CB = rig('chainbound-crawler', 1, W.crawlerModel); CB.g.position.set(14,.5,10); CB.g.rotation.y = -Math.PI/2; g.add(CB.g);
-  const V = vaultBlock(g, 11, 1, 38); [[8,1,36],[14,1,36],[8,1,33],[14,1,33]].forEach(([x,y,z],i) => urn(g,x,y,z, i%2 ? '#b0703a' : '#9a5a34'));
-  const ch = []; const r = rng(7); for (let i=0;i<9;i++){ const x = 3 + Math.floor(r()*17), z = 17 + Math.floor(r()*13), len = 1 + Math.floor(r()*4); for (let k=0;k<len*3;k++) ch.push(bx(g,x,10.3-k*.33,z,k%2?.06:.16,.32,k%2?.16:.06,'#4a4a55')); }
+  const V = vaultBlock(g, 11, 1, 38); [[8,1,36],[14,1,36],[8,1,33],[14,1,33]].forEach(([x,y,z],i) => urn(g,x,y,z));
+  const ch = []; const r = rng(7); for (let i=0;i<9;i++){ const x = 3 + Math.floor(r()*17), z = 17 + Math.floor(r()*13), len = 1 + Math.floor(r()*4); ch.push(chainRod(g, len, x, 10.5 - len/2, z)); }
   const pl = person(); g.add(pl);
   const P = [[0,11,17.5,-6],[3,11,17.5,2],[3.5,11,17.5,2],[7,11,.5,2],[9,11,.5,6],[12,12,.5,9],[14,11,.5,14],[17,11,.5,17],[20,11,.5,20],[24,11,.5,30],[27,11,.5,34],[34,11,.5,35]];
   const L = [{t:'A broken parapet on the island’s top', p:V3(0,21,-22)},{t:'The shaft, a ladder down its back', p:V3(4,10,-20)},{t:'Corridor; a Chainbound Crawler spawner in its alcove', p:V3(5,5,-13)},{t:'The Keeper’s hall: four banded columns, murals, soul lanterns', p:V3(-10,13,1)},{t:'The Keeper, sunk into the floor at its post', p:V3(0,4.5,1)},{t:'Shellwards shut at their posts', p:V3(0,3.5,-5)},{t:'Reward room: the Keeper’s vault and four urns', p:V3(0,7,14)},{t:'You', p:V3(), hide:true}];
@@ -360,21 +377,21 @@ W.SC.entry_dungeon = () => {
 function courtFloor(vb, form){
   for (let a=-10;a<=10;a++) for (let c=-10;c<=10;c++){ const r = Math.hypot(a-.5,c); if (r > 10.5 + (hn(a,c,3)-.5)*1.6) continue;
     const way = a >= -1 && a <= 2 && r <= 8.5;
-    vb.add(a,-1,c, way ? '#2b2a36' : r < 3 ? '#2b2a36' : r < 5 ? C.es : r < 6 ? C.pur : r < 8 ? (hn(a,c,1)>.5?C.es:'#bdb68a') : '#c7c08b');
+    vb.add(a,-1,c, way ? 'void_slate_bricks' : r < 3 ? 'polished_void_slate' : r < 5 ? 'end_stone_bricks' : r < 6 ? C.pur : r < 8 ? (hn(a,c,1)>.5?C.es:'cracked_end_stone_bricks') : 'worn_end_stone');
     const d = Math.round(2 + (10.5-r)*.7 + hn(a,c,5)*2); for (let k=2;k<=d;k++) vb.add(a,-k,c, hn(a,k,c)>.6?C.es2:C.es); }
   // the old frame, fallen flat into the paving
-  for (let a=-1;a<=2;a++) for (let c=-2;c<=2;c++) if (a===-1||a===2||c===-2||c===2) vb.add(a,-.6,c,C.obs);
+  for (let a=-1;a<=2;a++) for (let c=-2;c<=2;c++) if (a===-1||a===2||c===-2||c===2) vb.add(a,-.6,c,(a===-1||a===2)&&(c===-2||c===2)?'void_slate_bricks':C.obs);
   // the avenue's far end: the Wayfinder stone (obsidian, crying obsidian)
-  vb.add(0,0,8,C.obs); vb.add(0,1,8,'#3a1a5a',{glow:1});
-  if (form === 'arch'){ for (const a of [-3,4]) for (let y=0;y<=6;y++) vb.add(a,y,0, y%2?C.pur:C.pur2); for (let a=-3;a<=4;a++) vb.add(a,7,0,C.pur); vb.add(-3,8,0,'#e0a030',{glow:1}); vb.add(4,8,0,'#e0a030',{glow:1}); vb.add(0,8,0,'#e0a030',{glow:1}); vb.add(1,8,0,'#e0a030',{glow:1}); }
-  if (form === 'henge'){ for (let i=0;i<14;i++){ const an = i/14*Math.PI*2, x = Math.round(Math.cos(an)*7.2+.5), z = Math.round(Math.sin(an)*7.2); if (x>=-1 && x<=2 && Math.abs(z) > 5) continue; const broken = hn(i,1,2) > .78; for (let y=0;y<=(broken?1:3);y++) vb.add(x,y,z,'#bdb68a'); if (!broken && i%2===0){ const an2 = (i+1)/14*Math.PI*2; vb.add(Math.round((x+Math.cos(an2)*7.2+.5)/2),4,Math.round((z+Math.sin(an2)*7.2)/2),'#bdb68a'); vb.add(x,4,z,'#bdb68a'); } }
-    for (const [a,c] of [[-3,-2],[-3,2],[4,-2]]) { for (let y=0;y<=4;y++){ vb.add(a,y,c,C.es); vb.add(a,y,c+1,C.es); } vb.add(a,5,c,C.es); vb.add(a,5,c+1,C.es); } }
-  if (form === 'ruin'){ for (let y=0;y<=4;y++) vb.add(-3,y,0, y%2?C.pur:C.pur2); for (let y=0;y<=1;y++) vb.add(4,y,0,C.pur2); for (let i=0;i<5;i++) vb.add(5+i,0,1+Math.round(i*.4), i%2?C.pur:C.pur2); vb.add(-3,5,0,C.pur); }
+  vb.add(0,0,8,C.obs); vb.add(0,1,8,'crying_obsidian');
+  if (form === 'arch'){ for (const a of [-3,4]) for (let y=0;y<=6;y++) vb.add(a,y,0, y%2?C.pur:C.pur2); for (let a=-3;a<=4;a++) vb.add(a,7,0,C.pur); vb.add(-3,8,0,'ochre_froglight'); vb.add(4,8,0,'ochre_froglight'); vb.add(0,8,0,'ochre_froglight'); vb.add(1,8,0,'ochre_froglight'); }
+  if (form === 'henge'){ for (let i=0;i<14;i++){ const an = i/14*Math.PI*2, x = Math.round(Math.cos(an)*7.2+.5), z = Math.round(Math.sin(an)*7.2); if (x>=-1 && x<=2 && Math.abs(z) > 5) continue; const broken = hn(i,1,2) > .78; for (let y=0;y<=(broken?1:3);y++) vb.add(x,y,z, y===0 ? 'void_slate_bricks' : 'polished_void_slate'); if (!broken && i%2===0){ const an2 = (i+1)/14*Math.PI*2; vb.add(Math.round((x+Math.cos(an2)*7.2+.5)/2),4,Math.round((z+Math.sin(an2)*7.2)/2),'void_slate_bricks'); vb.add(x,4,z,'void_slate_bricks'); } }
+    for (const [a,c] of [[-3,-2],[-3,2],[4,-2]]) { for (let y=0;y<=4;y++){ vb.add(a,y,c,'polished_void_slate'); vb.add(a,y,c+1,'polished_void_slate'); } vb.add(a,5,c,'void_slate_bricks'); vb.add(a,5,c+1,'void_slate_bricks'); } }
+  if (form === 'ruin'){ for (let y=0;y<=4;y++) vb.add(-3,y,0, y%2?C.pur:C.pur2); for (let y=0;y<=1;y++) vb.add(4,y,0,C.pur2); for (let i=0;i<5;i++) vb.add(5+i,0,1+Math.round(i*.4), i%2?'crumbled_purpur':'crumbled_purpur_pillar'); vb.add(-3,5,0,'crumbled_purpur'); }
 }
 function courtRoom(vb){ // a small arrival room, 30 blocks back along the avenue
-  for (let x=-6;x<=6;x++) for (let z=-36;z<=-24;z++){ vb.add(x,-1,z,'#e3dcaa'); for (let k=2;k<=5;k++) vb.add(x,-k,z,C.es); const e = Math.abs(x)===6||z===-36||z===-24; if (e && !(z===-24 && Math.abs(x)<=1)){ const h = 1 + Math.floor(hn(x,z,3)*3); for (let y=0;y<h;y++) vb.add(x,y,z, (x+z)%3===0 ? '#b58fb5' : C.es); } }
-  for (let z=-23;z<=-11;z++) for (let x=-1;x<=2;x++) if (hn(x,z,8) > .25) vb.add(x,-1,z,'#c7c08b');
-  for (let x=-3;x<=3;x++) for (let z=-20;z<=-14;z++) vb.add(x-12,-1,z,'#2b2a36'); // the waystone's dais off to one side
+  for (let x=-6;x<=6;x++) for (let z=-36;z<=-24;z++){ vb.add(x,-1,z,'end_stone_bricks'); for (let k=2;k<=5;k++) vb.add(x,-k,z,C.es); const e = Math.abs(x)===6||z===-36||z===-24; if (e && !(z===-24 && Math.abs(x)<=1)){ const h = 1 + Math.floor(hn(x,z,3)*3); for (let y=0;y<h;y++) vb.add(x,y,z, (x+z)%3===0 ? C.pur2 : 'end_stone_bricks'); } }
+  for (let z=-23;z<=-11;z++) for (let x=-1;x<=2;x++) if (hn(x,z,8) > .25) vb.add(x,-1,z,'worn_end_stone');
+  for (let x=-3;x<=3;x++) for (let z=-20;z<=-14;z++) vb.add(x-12,-1,z,'polished_void_slate'); // the waystone's dais off to one side
 }
 W.SC.entry_court = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:50, y0:-16, h:30, seed:66});
@@ -382,7 +399,7 @@ W.SC.entry_court = () => {
   const forms = {arch:'The arch of pylons', henge:'The henge', ruin:'The fallen arch'};
   Object.entries(forms).forEach(([k,name]) => { defs[k] = {name, cam:{t:V3(0,1,-6), d:46, el:.5},
     build(g){ const vb = new VB(); courtFloor(vb, k); courtRoom(vb); vb.build(g);
-      this.rod = new TH.Group(); bx(this.rod,0,.8,0,.18,1.6,.18,'#f4f0ff',{glow:1}); this.rod.position.set(.5,2,8); g.add(this.rod);
+      this.rod = new TH.Group(); blk(this.rod,'end_rod',0,.5,0); this.rod.position.set(.5,2,8); g.add(this.rod);
       this.urn = urn(g, 1.6, .3, 8.4); this.frs = [0,1,2].map(() => { const m = itemModel('chart',.035); g.add(m); return m; });
       this.fr = frameRing(g, -1.5, -.1, -4.5, [0,2,4,6]); [0,2,4,6].forEach(i => this.fr.eyes[i].visible = true); this.fr.lit(true);
       this.wg = gateHalf(g, -12, 2, -17, 0); this.wg.lit(true);
@@ -406,13 +423,15 @@ W.SC.entry_court = () => {
 // ---------- the Drifting Ender Eye ----------
 W.SC.entry_drifting_eye = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:70, y0:-12, h:40, seed:71});
-  const vb = new VB(); island(vb,-36,0,0,9,C.es,3); island(vb,-8,4,14,5,C.es,7); island(vb,16,2,-6,6,C.es,8); island(vb,44,0,4,10,(x,z,n,d) => d < 2.5 ? null : d < 3.6 ? C.obs : n > .8 ? C.sculk : C.es,9);
+  const vb = new VB(); island(vb,-36,0,0,9,C.es,3); island(vb,-8,4,14,5,C.es,7); island(vb,16,2,-6,6,C.es,8); island(vb,44,0,4,10,(x,z,n,d) => d < 2.5 ? null : d < 3.6 ? (n > .5 ? 'end_stone_bricks' : 'cracked_end_stone_bricks') : n > .8 ? C.sculk : d < 5 && n < .3 ? 'worn_end_stone' : C.es,9);
+  // the First well: a 3×3 Void Well round its Heart
+  for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) vb.add(44+x,0,4+z, x||z ? 'void_well' : 'well_heart');
   vb.build(s);
-  const pool = bx(s,44,-.3,4,4.4,.4,4.4,'#9a4dff',{glow:1});
+  const pool = pfx(s,'portal',{n:30,r:1.6,size:.3,col:'#b77dff',seed:9}); pool.position.set(44,1.2,4); pool.material = pool.userData.mats[0];
   const F = [0,1,2].map(i => { const f = W.firstModel(); f.position.set(44 + Math.cos(i*2.1)*5, .5, 4 + Math.sin(i*2.1)*5); f.rotation.y = -i*2.1 - Math.PI/2; s.add(f); return f; });
   const grid = new TH.Group(); grid.position.set(-36,4,0); s.add(grid);
   const cells = [['shelf-bud','chart','shelf-bud'],['chart','eye','chart'],['shelf-bud','chart','shelf-bud']].map((row,j) => row.map((n,i) => { const m = itemModel(n,.05); m.position.set((i-1)*1.1, (1-j)*1.1, 0); grid.add(m); bx(grid,(i-1)*1.1,(1-j)*1.1,-.2,1,1,.05,'#3a3346',{op:.6}); return m; }));
-  const eye = itemModel('eye',.07); s.add(eye); const tr = []; for (let i=0;i<10;i++) tr.push(bx(s,0,0,0,.25,.25,.25,'#bff5e2',{glow:1,op:.6}));
+  const eye = itemModel('eye',.07); s.add(eye); const tr = []; for (let i=0;i<10;i++) tr.push(spark(s,'#c58cff','portal',.4));
   const pl = person(); pl.position.set(-36,.5,2); s.add(pl);
   const curve = new TH.CatmullRomCurve3([V3(-36,3,0),V3(-20,9,6),V3(-8,10,14),V3(10,9,2),V3(30,8,2),V3(42,5,4)]);
   const L = [{t:'Four fragments, four Shelf Crystals, an Eye', p:V3(-36,7.4,0)},{t:'The Drifting Ender Eye', p:V3(), hide:true},{t:'A First well', p:V3(44,6,4)},{t:'', p:V3(), hide:true}];
@@ -521,8 +540,8 @@ W.SC.entry_vault = () => {
   const vb = new VB();
   for (let x=-5;x<=5;x++) for (let z=-3;z<=3;z++) vb.add(x,0,z, Math.abs(x)<=4 && Math.abs(z)<=2 ? C.pur : C.es);
   for (let x=-2;x<=2;x++) for (let y=1;y<=4;y++){ if (Math.abs(x)<=1 && y<=3) continue; vb.add(x,y,3,C.pur); } for (let x=-1;x<=1;x++) vb.add(x,4,2.8,C.obs);
-  for (let x=-5;x<=5;x++) for (let y=1;y<=5;y++) vb.add(x,y,4, hn(x,y,4)>.6?'#cfc88f':C.es);
-  vb.add(-1,1,3,'#b58fb5'); vb.add(1,1,3,'#b58fb5'); vb.add(-1,2,2,'#f4f0ff',{glow:1}); vb.add(1,2,2,'#f4f0ff',{glow:1});
+  for (let x=-5;x<=5;x++) for (let y=1;y<=5;y++) vb.add(x,y,4, hn(x,y,4)>.6?'cracked_end_stone_bricks':'end_stone_bricks');
+  vb.add(-1,1,3,C.pur2); vb.add(1,1,3,C.pur2); vb.add(-1,2,2,'end_rod'); vb.add(1,2,2,'end_rod');
   vb.build(s);
   const V = vaultBlock(s, 0, 1, 2);
   const p1 = person(), p2 = person('#d04f4f'); s.add(p1, p2);
@@ -589,8 +608,8 @@ W.SC.entry_frame = () => {
   const defs = {
     s2:variant('Two sockets', [0,6], 0), s3:variant('Three sockets', [2,4,7], 1), s4:variant('Four sockets', [0,2,4,6], 2),
     back:{name:'The way back', cam:{t:V3(0,-4,0), d:30, el:.3}, build(g){ const vb = new VB();
-        for (let x=-6;x<=6;x++) for (let z=-4;z<=4;z++) vb.add(x,4,z,'#d9d3a1'); island(vb,0,3,0,6,null,5);
-        for (let x=-8;x<=8;x++) for (let z=-4;z<=4;z++){ vb.add(x,-13,z,C.obs); for (let y=-12;y<=-6;y++) if (z===4 && (x===-8||x===8)) vb.add(x,y,z,C.es); }
+        for (let x=-6;x<=6;x++) for (let z=-4;z<=4;z++) vb.add(x,4,z,'end_stone_bricks'); island(vb,0,3,0,6,null,5);
+        for (let x=-8;x<=8;x++) for (let z=-4;z<=4;z++){ vb.add(x,-13,z,C.obs); for (let y=-12;y<=-6;y++) if (z===4 && (x===-8||x===8)) vb.add(x,y,z,C.brick); }
         for (let x=-10;x<=10;x++) for (let z=-5;z<=5;z++){ vb.add(x,-5,z,C.grass); vb.add(x,-6,z,C.dirt); }
         vb.build(g); this.top = frameRing(g, 2, 4.9, -1, [0,2,4,6]); this.bot = frameRing(g, -.5, -12.1, -.5, [0,4,6]);
         [0,2,4,6].forEach(k => this.top.eyes[k].visible = true); [0,4,6].forEach(k => this.bot.eyes[k].visible = true); this.top.lit(true); this.bot.lit(true);
@@ -607,21 +626,21 @@ W.SC.entry_frame = () => {
 // ---------- the arrival room ----------
 function arrivalVB(vb, o={}){
   const R = 6;
-  island(vb,0,-1,0,o.isl || 12,(x,z,n)=> n>.93?'#38d9c0':C.es, o.seed || 21);
-  for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ vb.add(x,0,z,'#e3dcaa'); }
-  for (let i=-R;i<=R;i++) for (const [x,z] of [[i,-R],[i,R],[-R,i],[R,i]]){ const h = Math.floor(hn(x*31+z*7,1,3)*4); for (let y=1;y<=h;y++) vb.add(x,y,z, (x+z)%3===0 ? '#b58fb5' : C.es); }
-  vb.add(-R,3.6,-R,'#f4f0ff',{glow:1}); vb.add(R,3.6,R,'#f4f0ff',{glow:1});
-  if (!o.eyrie){ vb.add(-5,.9,4,'#cfc88f'); }
+  island(vb,0,-1,0,o.isl || 12,sprouts(vb,0,-1,0,.93,(x,z) => Math.abs(x) <= R && Math.abs(z) <= R), o.seed || 21);
+  for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ vb.add(x,0,z,hn(x,z,6) > .8 ? 'cracked_end_stone_bricks' : 'end_stone_bricks'); }
+  for (let i=-R;i<=R;i++) for (const [x,z] of [[i,-R],[i,R],[-R,i],[R,i]]){ const h = Math.floor(hn(x*31+z*7,1,3)*4); for (let y=1;y<=h;y++) vb.add(x,y,z, (x+z)%3===0 ? C.pur2 : 'end_stone_bricks'); }
+  vb.add(-R,3.6,-R,'end_rod'); vb.add(R,3.6,R,'end_rod');
+  if (!o.eyrie){ vb.add(-5,1,4,'end_stone_brick_slab'); }
 }
 W.SC.entry_arrival = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:40, y0:-10, h:30, seed:44});
   const vb = new VB(); arrivalVB(vb); island(vb,70,10,-50,11,C.es,8); for (let i=0;i<4;i++){ const a = i*Math.PI/2+.4; for (let y=11;y<=22;y++) vb.add(70+Math.round(Math.cos(a)*7),y,-50+Math.round(Math.sin(a)*7),C.obs); } vb.build(s);
   const fr = frameRing(s, 2, .9, -1, [0,2,4,6]); [0,2,4,6].forEach(k => fr.eyes[k].visible = true); fr.lit(true);
-  const br = new TH.Group(); bx(br,-4,1,3,1,.8,1,C.frame); bx(br,-3,1,4,1,.8,1,C.frame); bx(br,-3,1.42,4,.5,.04,.5,'#1d3a33'); s.add(br);
+  const br = new TH.Group(); blk(br,'threshold_frame',-4,.9,3); blk(br,'threshold_frame',-3,.9,4); s.add(br);
   const G = gateHalf(s, -4, 1.4, -4, Math.PI/4), E = gateHalf(s, 66, 12.4, -46, Math.PI/4 + Math.PI);
-  for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) bx(s,9+x,.5,8+z,1,.3,1,'#2b2a36'); const WS = gateHalf(s, 9, 2.6, 8, -.6); WS.lit(true);
+  for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) blk(s,'polished_void_slate_slab',9+x,.75,8+z); for (const [x,z] of [[-1,-1],[1,1]]){ blk(s,C.pur2,9+x,1.5,8+z); blk(s,'soul_lantern',9+x,2.5,8+z); } const WS = gateHalf(s, 9, 2.6, 8, -.6); WS.lit(true);
   const pl = person(); s.add(pl); const key = itemModel('trial-key',.06); s.add(key);
-  const fl = burst(s,'#7f5cff'), f2 = burst(s,'#c58cff'), beam = beamMesh(s,'#c58cff',.12), pearl = bx(s,0,0,0,.3,.3,.3,'#3fae8f',{glow:1});
+  const fl = burst(s,'#7f5cff'), f2 = burst(s,'#c58cff'), beam = beamMesh(s,'#c58cff',.12), pearl = itemModel('pearl',.04); s.add(pearl);
   const dr = dragonModel(); dr.scale.setScalar(.7); s.add(dr);
   return {scene:s, cam:{fov:50}, labels:[{t:'Return frame: lit, four Eyes', p:V3(2.5,3,-.5)},{t:'A broken frame', p:V3(-3.5,3,3.5)},{t:'The island’s Rift Gate half: open out, chained on the Eyrie’s side', p:V3(-4,5.4,-4)},{t:'The Eyrie, 2,000 to 6,000 blocks away', p:V3(70,26,-50)},{t:'You', p:V3(), hide:true},{t:'The waystone: an extra gate, already lit', p:V3(9,5,8)}],
     film:{dur:30, steps:[
@@ -650,8 +669,8 @@ W.SC.entry_arrival = () => {
 // ---------- the Eyrie's ring of halves ----------
 W.SC.entry_eyrie_ring = () => {
   const s = new TH.Scene(); lights(s,.72,.85); atmos(s,{R:60, y0:-10, h:40, seed:61, top:'#2a1440'});
-  const vb = new VB(); island(vb,0,0,0,15,(x,z,n,d) => n>.92?'#38d9c0':C.es,12);
-  for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) vb.add(x,1,z,'#e3dcaa');
+  const vb = new VB(); island(vb,0,0,0,15,sprouts(vb,0,0,0,.92,(x,z) => Math.abs(x) <= 3 && Math.abs(z) <= 3),12);
+  for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) vb.add(x,1,z,'end_stone_bricks');
   const N = 6, H = [];
   for (let i=0;i<N;i++){ const a = i/N*Math.PI*2 + .3, x = Math.round(Math.cos(a)*9), z = Math.round(Math.sin(a)*9); for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) vb.add(x+dx,1,z+dz,C.pur); H.push([x,z,a]);
     const sx = Math.cos(a)*44, sz = Math.sin(a)*44; island(vb, Math.round(sx), -4, Math.round(sz), 4, C.es, 30+i); }
@@ -685,18 +704,17 @@ W.SC.entry_eyrie_ring = () => {
 W.SC.entry_main_portal = () => {
   const s = new TH.Scene(); lights(s,.72,.85); atmos(s,{R:40, y0:30, h:24, seed:72, top:'#2a1440'});
   const vb = new VB();
-  for (let x=-7;x<=7;x++) for (let z=-7;z<=7;z++){ vb.add(x,0,z, hn(x,z,2)>.7?'#5d6e52':C.brick); if (x===-7 || z===-7) for (let y=1;y<=5;y++) vb.add(x,y,z, hn(x,y,z)>.6?C.brick2:C.brick); }
+  for (let x=-7;x<=7;x++) for (let z=-7;z<=7;z++){ vb.add(x,0,z, hn(x,z,2)>.7?'mossy_stone_bricks':C.brick); if (x===-7 || z===-7) for (let y=1;y<=5;y++) vb.add(x,y,z, hn(x,y,z)>.6?C.brick2:C.brick); }
   for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){ const e = Math.max(Math.abs(x),Math.abs(z)); if (e===2 && Math.abs(x)!==Math.abs(z)) vb.add(x,1,z,C.frame); if (e===2) vb.add(x,.6,z,C.brick2); }
-  for (let x=-1;x<=1;x++) vb.add(x,0,6,'#e0602a',{glow:1}); for (let x=-2;x<=2;x++) for (let k=0;k<3;k++) vb.add(x,1+k,-6+k,C.brick2);
-  vb.add(5,1,-5,'#8a5a34'); 
-  island(vb,0,40,0,13,(x,z,n,d)=> d<3?null:n>.92?'#38d9c0':C.es,12); for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) vb.add(x,41,z,'#e3dcaa');
+  for (let x=-1;x<=1;x++) vb.add(x,0,6,'lava'); for (let x=-2;x<=2;x++) for (let k=0;k<3;k++) vb.add(x,1+k,-6+k,C.brick2);
+  island(vb,0,40,0,13,(x,z,n,d)=> d<3?null:sprouts(vb,0,40,0,.92,(a,b) => Math.abs(a) <= 3 && Math.abs(b) <= 3)(x,z,n),12); for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) vb.add(x,41,z,'end_stone_bricks');
   for (let i=0;i<5;i++){ const a = i/5*6.28+.6, x = Math.round(Math.cos(a)*11), z = Math.round(Math.sin(a)*11); for (let y=41;y<=52+i%3*2;y++) vb.add(x,y,z,C.obs); }
   vb.build(s);
   const eyes = []; for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){ const e = Math.max(Math.abs(x),Math.abs(z)); if (e===2 && Math.abs(x)!==Math.abs(z)) eyes.push(bx(s,x,1.5,z,.4,.2,.4,'#3fae8f',{glow:1})); }
   const pane = bx(s,0,.75,0,3,.1,3,'#1c0f3a',{glow:1});
   const rr = []; for (let i=0;i<6;i++){ const a = i/6*Math.PI*2+.3; rr.push(gateHalf(s, Math.cos(a)*9, 42.4, Math.sin(a)*9, Math.PI/2 - a)); }
   const fr = frameRing(s, -.5, 41.9, -.5, [0,2,4,6]); [0,2,4,6].forEach(k => fr.eyes[k].visible = true); fr.lit(true);
-  const chest = new TH.Group(); bx(chest,0,0,0,.9,.7,.9,'#8a5a34'); const lid = bx(chest,0,.4,0,.92,.12,.92,'#6b4a2e'); chest.position.set(5,1,-5); s.add(chest);
+  const chest = new TH.Group(); bx(chest,0,0,0,.9,.7,.9,'oak_planks'); const lid = bx(chest,0,.4,0,.92,.12,.92,'spruce_planks'); chest.position.set(5,1,-5); s.add(chest);
   const it = [['portal','A Rift Gate'],['pearl','2 to 6 pearls'],['tuning-fork','maybe a Tuning Fork']].map(([n]) => { const m = itemModel(n,.05); s.add(m); return m; });
   const pl = person(); s.add(pl); const dr = dragonModel(); s.add(dr);
   const posts = [0,1,2].map(i => { const p = postModel(); const a = i*2.1+1; p.position.set(Math.cos(a)*7, 41.5, Math.sin(a)*7); s.add(p); return p; });
@@ -731,10 +749,10 @@ W.SC.entry_eyes = () => {
   const vb = new VB();
   for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ if (Math.hypot(x,z) > R - hn(x,z,2)*2) continue; let k = 0, best = 1e9; sats.forEach((p,i) => { const d = Math.hypot(p.x-x,p.z-z); if (d < best){ best = d; k = i; } }); vb.add(x,0,z,tint[k]); vb.add(x,-1,z,C.dirt); }
   for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++){ const e = Math.max(Math.abs(x),Math.abs(z)); vb.add(x,1,z, e===3 ? C.brick : C.brick2); }
-  sats.forEach(p => { for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) vb.add(p.x+dx,1,p.z+dz,'#4a4a55'); for (let y=2;y<=4;y++){ vb.add(p.x-2,y,p.z-2,C.es); vb.add(p.x+2,y,p.z+2,C.es); } vb.add(p.x,2,p.z,C.frame); });
+  sats.forEach(p => { for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) vb.add(p.x+dx,1,p.z+dz,'cobblestone'); for (let y=2;y<=4;y++){ vb.add(p.x-2,y,p.z-2,C.es); vb.add(p.x+2,y,p.z+2,C.es); } vb.add(p.x,2,p.z,C.frame); });
   vb.build(s);
   const pl = person(); pl.scale.setScalar(1.6); s.add(pl);
-  const eye = bx(s,0,0,0,.7,.7,.7,'#3fae8f',{glow:1}), trail = []; for (let i=0;i<12;i++) trail.push(bx(s,0,0,0,.3,.3,.3,'#bff5e2',{glow:1,op:.6}));
+  const eye = itemModel('eye',.1), trail = []; s.add(eye); for (let i=0;i<12;i++) trail.push(spark(s,'#c58cff','portal',.6));
   const ln = line(s,'#ffffff');
   const spots = {n:V3(-4,1,-30), e:V3(30,1,4), c:V3(4,1,6), sw:V3(-26,1,22)};
   let from = spots.c, to = sats[0], t0 = 0, view = null, fig = null, curve = null;
@@ -763,13 +781,13 @@ W.SC.entry_murals = () => {
     ["..Q.Q..","..Q.Q..",".PPPPP.",".POCOP.",".PPPPP."],
     ["QQQQQQQ","Q.OOO.Q","Q.OCO.Q","Q.OOO.Q","QQQQQQQ"]];
   const caps = ['The Eye','Dragon over its island','The cluster','Keeper in chains','Frame with an Eye'];
-  const col = c => c==='O' ? C.obs : c==='C' ? '#5a2a8a' : c==='P' ? C.es : c==='Q' ? C.pur2 : c==='W' ? '#ece6be' : C.pur;
+  const col = c => c==='O' ? C.obs : c==='C' ? 'crying_obsidian' : c==='P' ? C.pur : c==='Q' ? C.pur2 : c==='W' ? 'worn_end_stone' : C.es;
   const vb = new VB();
-  for (let x=-22;x<=22;x++) for (let y=0;y<=9;y++) vb.add(x,y,0, hn(x,y,0)>.62?'#cfc88f':C.es);
+  for (let x=-22;x<=22;x++) for (let y=0;y<=9;y++) vb.add(x,y,0, hn(x,y,0)>.8?'cracked_end_stone_bricks':'end_stone_bricks');
   for (let x=-22;x<=22;x++) for (let z=1;z<=6;z++) vb.add(x,-1,z,(x+z)%2?C.obs:C.es);
   MU.forEach((m,k) => { const x0 = -20 + k*9;
-    m.forEach((r,j) => [...r].forEach((c,i) => vb.add(x0+i, 7-j, .5, hn(x0+i,7-j,19) < .08 ? '#ece6be' : col(c))));
-    for (let i=-1;i<=7;i++){ vb.add(x0+i, 2.5, .7, '#bdb68a'); vb.add(x0+i, 8.5, .7, '#c7c08b'); } });
+    m.forEach((r,j) => [...r].forEach((c,i) => vb.add(x0+i, 7-j, .5, hn(x0+i,7-j,19) < .08 ? 'worn_end_stone' : col(c))));
+    for (let i=-1;i<=7;i++){ vb.add(x0+i, 2.5, .7, 'end_stone_brick_slab'); vb.add(x0+i, 8.5, .7, 'end_stone_brick_stairs'); } });
   vb.build(s);
   const torch = new TH.PointLight('#ffd9a0', 1.6, 14); s.add(torch); const tb = glowBall(s,'#ffd9a0',.15);
   return {scene:s, cam:{target:V3(0,5,0), dist:64, el:.12, az:0, min:10, max:90}, labels:caps.map((c,i) => ({t:c, p:V3(-17 + i*9, i%2 ? 1.4 : 9.6, .8)})),
@@ -777,21 +795,21 @@ W.SC.entry_murals = () => {
 };
 
 // ================= Getting around =================
-function mooringAt(g, x, y, z){ bx(g,x,y,z,1,1,1,'#77767e'); bx(g,x,y+.51,z,.7,.02,.7,'#3a3a44'); for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) bx(g,x+dx,y,z+dz,1,1,1,'#ece6be'); }
-function bellAt(g, x, y, z){ const b = new TH.Group(); b.position.set(x,y,z); bx(b,0,1,0,.15,2,.15,'#5a4030'); bx(b,0,2.05,0,1,.15,.15,'#5a4030'); const h = new TH.Group(); h.position.set(0,1.95,0); bx(h,0,-.4,0,.5,.6,.5,'#e0b030'); bx(h,0,-.72,0,.62,.08,.62,'#c89020'); b.add(h); b.h = h; g.add(b); return b; }
-function lampAt(g, x, y, z){ const l = bx(g,x,y,z,1,1,1,'#6a4a2a'); l.on = v => l.material = v ? M('#ffcf6a',{glow:1}) : M('#6a4a2a'); return l; }
+function mooringAt(g, x, y, z){ blk(g,'lodestone',x,y,z); for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) blk(g,'worn_end_stone',x+dx,y,z+dz); }
+function bellAt(g, x, y, z){ const b = new TH.Group(); b.position.set(x,y,z); bx(b,0,1,0,.15,2,.15,bcol('dark_oak_log'),{flat:1}); bx(b,0,2.05,0,1,.15,.15,bcol('dark_oak_log'),{flat:1}); const h = new TH.Group(); h.position.set(0,1.95,0); bx(h,0,-.4,0,.5,.6,.5,'gold_block'); bx(h,0,-.72,0,.62,.08,.62,'gold_block'); b.add(h); b.h = h; g.add(b); return b; }
+function lampAt(g, x, y, z){ const l = blk(g,'redstone_lamp',x,y,z), off = l.material, on = off.clone(); on.emissive = new TH.Color('#ffcf6a'); on.emissiveMap = off.map; on.emissiveIntensity = .9; l.on = v => l.material = v ? on : off; return l; }
 // The ferry scene's ground: two shores across a gap of void tears. A at x -24, B at x +24; the Lith docks 3.5 blocks out.
 function lithShores(s, o={}){
   tearsSea(s, -6, 240, 14);
   const vb = new VB(); island(vb,-34,0,0,11,(x,z,n)=> n>.9?C.chorus:C.es, o.sa || 3); island(vb,34,0,0,11,C.es, o.sb || 4);
-  for (let x=-26;x<=-23;x++) for (let z=-3;z<=3;z++) vb.add(x,0,z,'#ece6be'); for (let x=23;x<=26;x++) for (let z=-3;z<=3;z++) vb.add(x,0,z,'#ece6be');
+  for (let x=-26;x<=-23;x++) for (let z=-3;z<=3;z++) vb.add(x,0,z,'worn_end_stone'); for (let x=23;x<=26;x++) for (let z=-3;z<=3;z++) vb.add(x,0,z,'worn_end_stone');
   vb.build(s); const g = new TH.Group(); s.add(g); mooringAt(g,-27,1,0); mooringAt(g,27,1,0); return g;
 }
 const DOCK_A = -19.5, DOCK_B = 19.5, LITH_Y = -.6;
 
 W.SC.entry_lith_ride = () => {
   const s = new TH.Scene(); lights(s,.78,.85); atmos(s,{R:50, y0:-6, h:24, seed:83});
-  const g = lithShores(s); const bell = bellAt(g,-25,.5,3), lamp = lampAt(g,-27,1,-2.2); bx(g,-27,.6,-1.2,1,.2,1,'#a8a8a8');
+  const g = lithShores(s); const bell = bellAt(g,-25,.5,3), lamp = lampAt(g,-27,1,-2.2); blk(g,'comparator',-27,1,-1.2);
   const Lt = rig('lith', 1, W.lithModel); s.add(Lt.g); Lt.g.rotation.y = Math.PI/2;
   const dr = [0,1,2].map(() => { const d = rig('void-drifter', 3, W.drifterModel); s.add(d.g); return d; });
   const p1 = person(), p2 = person('#d04f4f'); s.add(p1, p2);
@@ -835,7 +853,7 @@ W.SC.entry_lith_modes = () => {
         this.b.h.rotation.x = t > .8 && t < 2.4 ? Math.sin((t-.8)*14)*.5 : 0; showBurst(this.w, V3(-25,2.6,3), (t-.8)/.8);
         pl.position.set(-25,.5,1.6); pl.rotation.y = Math.PI/2; pl.userData.walk(T,false);
         L[0].hide = false; L[0].t = t < 6 ? 'Finishing its crossing' : t < 15 ? 'Called back' : 'Docked'; L[0].p.set(x,4,0); }},
-    time:{name:'Daylight timetable', cam:{t:V3(-14,0,0), d:44}, build(g){ this.d = bx(g,-27,1.7,1.4,1,.4,1,'#6a5a40'); bx(g,-27,1.92,1.4,.8,.02,.8,'#9fc4e8'); this.lamp = lampAt(g,-27,1,-2.2); bx(g,-27,.6,-1.2,1,.2,1,'#a8a8a8'); this.sun = glowBall(g,'#ffe08a',2); },
+    time:{name:'Daylight timetable', cam:{t:V3(-14,0,0), d:44}, build(g){ this.d = blk(g,'daylight_detector',-27,2,1.4); this.lamp = lampAt(g,-27,1,-2.2); blk(g,'comparator',-27,1,-1.2); this.sun = glowBall(g,'#ffe08a',2); },
       film:{dur:18, steps:[[0,'While a Mooring’s Lodestone has a redstone signal, the Lith that docks there waits. Here, a daylight sensor.'],[1,'All day the Lith sits at your Mooring. The comparator on the frame reads 15 while it is docked, so the lamp is lit.'],[8,'At dusk the signal drops. The Lith casts off and runs its lane until morning.'],[14,'A clock, a button or any circuit sets the schedule. On a public server only the Mooring’s builder can hold a Lith with redstone.']], cam:t => ({p:V3(-30,14,30), t:V3(-10,0,0)})},
       upd(t,T,L){ const day = t < 8 || t > 16; const a = (t/18)*Math.PI*2 + Math.PI/2; this.sun.position.set(Math.cos(a)*60, Math.sin(a)*40, -40); this.sun.material.color.set(Math.sin(a) > 0 ? '#ffe08a' : '#d8d8ff');
         const x = day ? DOCK_A : kv([[8,DOCK_A],[11.5,DOCK_B],[12.5,DOCK_B],[16,DOCK_A]], t); setL(x, !day && Math.abs(x - DOCK_B) > .1 && x > DOCK_A + .1, T);
@@ -847,7 +865,7 @@ W.SC.entry_lith_modes = () => {
       upd(t,T,L){ hud.t = 'Blocked lane'; const held = t > 2.4 && t < 8.6; const x = t < 2.4 ? kv([[0,-12],[2.4,-1]], t) : held ? -1 : kv([[8.6,-1],[14,DOCK_B]], t); setL(x, !held, T);
         this.w.forEach((m,i) => m.visible = t < 8 + (i%7)*.08); pl.position.set(6.5,1.5,-5); pl.visible = false;
         L[0].hide = false; L[0].t = held ? 'Held: the way is blocked' : 'Lith'; L[0].p.set(x,4,0); }},
-    compass:{name:'Pointing it elsewhere', cam:{t:V3(0,0,10), d:60}, build(g){ const vb = new VB(); island(vb,30,1,34,8,C.es,9); for (let x=23;x<=25;x++) for (let z=31;z<=37;z++) vb.add(x,1,z,'#ece6be'); vb.build(g); mooringAt(g,27,2,34); this.c = itemModel('draconic-compass',.05); g.add(this.c); this.ln = line(g,'#c58cff'); this.ln2 = line(g,'#c58cff'); },
+    compass:{name:'Pointing it elsewhere', cam:{t:V3(0,0,10), d:60}, build(g){ const vb = new VB(); island(vb,30,1,34,8,C.es,9); for (let x=23;x<=25;x++) for (let z=31;z<=37;z++) vb.add(x,1,z,'worn_end_stone'); vb.build(g); mooringAt(g,27,2,34); this.c = itemModel('draconic-compass',.05); g.add(this.c); this.ln = line(g,'#c58cff'); this.ln2 = line(g,'#c58cff'); },
       film:{dur:16, steps:[[0,'A Lodestone Compass linked to a Mooring, used on a docked Lith, moves the lane’s far end to that Mooring.'],[3,'The end it is docked at stays. The new line must be clear, 24 to 160 blocks long, at most 24 blocks of climb, and within 256 blocks of the Lith’s home.'],[7,'The Lith turns toward the new Mooring and runs the new lane from then on.'],[12,'Wrong Mooring? It tells you why: not docked, not a Mooring, someone else’s, no open void beside it, too far, blocked, or taken.']], cam:t => ({p:V3(-40,30,40), t:V3(0,0,12)})},
       upd(t,T,L){ hud.t = 'Lodestone Compass on a docked Lith';
         const B2 = V3(21,LITH_Y,30.5); const u = Math.max(0, Math.min(1,(t-7)/7)), pos = V3(DOCK_A,LITH_Y,0).lerp(B2, u);
@@ -984,7 +1002,7 @@ W.SC.entry_gravity = () => {
   const pl = person(); s.add(pl);
   const arc = new TH.Line(new TH.BufferGeometry().setFromPoints(new Array(200).fill(0).map(() => V3())), new TH.LineBasicMaterial({color:'#5ff2d6'})); s.add(arc);
   const field = new TH.Mesh(new TH.SphereGeometry(12, 24, 16), new TH.MeshBasicMaterial({color:'#8ff0ff', transparent:true, opacity:.08, depthWrite:false})); s.add(field);
-  const cry = bx(s,3,3,-6,1,2,1,'#8ff0ff',{glow:1});
+  const cry = blk(s,'drift_crystal',3,3,-6,{s:2});
   // Jump physics per tick: vy starts at the jump strength, then (vy - g) × 0.98; sprint-jumping keeps about 0.28 blocks a tick sideways.
   const G = {normal:['No effect',.42,.08,'Vanilla: about 1.25 blocks up'], drift:['Drifting',.504,.052,'Gravity −35%, jump +20%, no fall damage'], drift2:['Drifting II',.588,.024,'Gravity −70%, jump +40%, no fall damage'], weight:['Weight',.357,.12,'Gravity +50%, jump −15%, knockback resisted'], field:['In a Drift field',.42,.02,'A quarter of normal gravity, no fall damage']};
   const defs = {}; Object.entries(G).forEach(([k,[n,v0,g,txt]]) => defs[k] = {name:n, cam:{t:V3(6,3,0), d:34, el:.25}, build(){ const P = []; let y = 0, x = 0, vy = v0; for (let i=0;i<199;i++){ y += vy; x += .28; vy = (vy - g)*.98; P.push(V3(x,y,0)); if (y < -.01 && i > 2) break; } this.P = P; this.peak = Math.max(...P.map(p => p.y)); },
@@ -998,14 +1016,15 @@ W.SC.entry_gravity = () => {
 
 // ---------- Drift fields and Suspended End Stone ----------
 W.SC.entry_suspended = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:40, y0:-4, h:24, seed:90, top:'#1a2440'});
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:40, y0:-4, h:24, seed:90, biome:'crystal_shelf'});
   tearsSea(s, -14, 200, 12);
-  const vb = new VB(); island(vb,-10,0,0,6,(x,z,n)=> n>.85?'#cfeff5':C.es,11); island(vb,16,0,2,5,C.es,12);
-  for (let y=1;y<=6;y++) vb.add(-10,y,-3,'#a8dcea'); vb.build(s);
-  const cry = bx(s,-10,7.4,-3,1,1.6,1,'#8ff0ff',{glow:1}), lever = bx(s,-9,1.2,-2,.2,.6,.2,'#8a5a34');
+  const vb = new VB(); island(vb,-10,0,0,6,(x,z,n)=> n>.85?'shelf_crystal':C.es,11); island(vb,16,0,2,5,C.es,12);
+  for (let y=1;y<=6;y++) vb.add(-10,y,-3,'shelf_crystal'); vb.build(s);
+  const cry = blk(s,'drift_crystal',-10,7.3,-3,{s:1.6}), lever = new TH.Group(); lever.position.set(-9,.5,-2); blk(lever,'lever',0,.5,0); s.add(lever);
+  const cryOn = cry.material, cryOff = cryOn.clone(); cryOff.color.set('#6a7a84'); cryOff.emissiveIntensity = 0;
   const field = new TH.Mesh(new TH.SphereGeometry(12, 28, 18), new TH.MeshBasicMaterial({color:'#8ff0ff', transparent:true, opacity:.07, depthWrite:false})); field.position.set(-10,7,-3); s.add(field);
   const fw = new TH.Mesh(new TH.SphereGeometry(12, 16, 10), new TH.MeshBasicMaterial({color:'#8ff0ff', wireframe:true, transparent:true, opacity:.15})); fw.position.copy(field.position); s.add(fw);
-  const br = []; for (let i=0;i<12;i++) br.push(bx(s,-3+i,0,0,1,1,1,'#d9d3a1')); br.forEach(m => { m.add(new TH.Mesh(BGEO, M('#8ff0ff',{glow:1,op:.25}))); });
+  const br = []; for (let i=0;i<12;i++) br.push(blk(s,'suspended_end_stone',-3+i,0,0)); br.forEach(m => { m.add(new TH.Mesh(BGEO, M('#8ff0ff',{glow:1,op:.25}))); });
   const pl = person(); s.add(pl); const pot = itemModel('en-drifting',.05); s.add(pot); const hud = {t:'', hud:true};
   return {scene:s, cam:{fov:50}, labels:[hud,{t:'Drift Crystal: a field 12 blocks around it', p:V3(-10,10,-3)},{t:'', p:V3(), hide:true}],
     film:{dur:30, steps:[
@@ -1018,7 +1037,7 @@ W.SC.entry_suspended = () => {
       [27,'A Drift Crystal works only in the End, and never inside a dragon’s domain.']],
       cam(t){ return {p:kf([[0,-20,14,26],[9,-4,10,24],[17,8,8,22],[22,-2,12,26],[30,-6,14,30]],t), t:kf([[0,-8,3,0],[9,0,0,0],[17,8,0,0],[22,0,0,0],[30,-2,0,0]],t)}; }},
     update(T,dt,L){ const t = this.ft, off = t > 22;
-      field.visible = fw.visible = !off; cry.material = off ? M('#4a6a74') : M('#8ff0ff',{glow:1}); lever.rotation.z = off ? .7 : -.7;
+      field.visible = fw.visible = !off; cry.material = off ? cryOff : cryOn; lever.rotation.z = off ? .7 : -.7;
       br.forEach((m,i) => { const placed = t > 3.5 + i*.8, x = -3 + i, out = x > 1.8; let y = 0;
         if (placed && out && i === 5) y = -Math.pow(Math.max(0,t - 3.5 - i*.8),2)*3;
         if (off) y = -Math.pow(Math.max(0, t - 22.2 - (i*.37 % 1.6)),2)*4;
@@ -1045,7 +1064,7 @@ W.SC.entry_phase = () => {
     voidp:{name:'Up, over open void', cam:{t:V3(0,14,0), d:46, el:.2}, build(g){ ow(g); this.pf = []; for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) this.pf.push(bx(g,x,27,z,1,1,1,C.obs)); this.sea = tearsSea(g, 20, 80, 6); },
       film:{dur:8, steps:[[0,'Same potion, but no island lies within 64 blocks of the mapped point.'],[2.5,'You arrive on an obsidian platform at Y 49, as vanilla does for the End. Bring a way off it.']], cam:t => ({p:V3(-18,30,30), t:V3(0,20,0)})},
       upd(t,T,L){ drink(t, T, V3(-2,.5,0), V3(0,27.5,0)); this.pf.forEach(m => m.visible = t > 2.4); L[0].hide = false; L[0].t = 'Obsidian platform at Y 49'; L[0].p.set(0,31,0); L[1].hide = false; L[1].t = 'The void-tear ocean below'; L[1].p.set(-10,21,8); }},
-    down:{name:'Down, into the Nether', cam:{t:V3(0,-8,0), d:46, el:.2}, build(g){ ow(g); const vb = new VB(); for (let x=-6;x<=6;x++) for (let z=-4;z<=4;z++){ vb.add(x,-24,z,'#7a2c2c'); vb.add(x,-14,z,'#6a2424'); if (Math.abs(x) > 2) for (let y=-23;y<=-15;y++) if (hn(x,y,z) > .55) vb.add(x,y,z,'#7a2c2c'); } vb.add(0,-24,0,'#e0602a',{glow:1}); vb.build(g); },
+    down:{name:'Down, into the Nether', cam:{t:V3(0,-8,0), d:46, el:.2}, build(g){ ow(g); const vb = new VB(); for (let x=-6;x<=6;x++) for (let z=-4;z<=4;z++){ vb.add(x,-24,z,'netherrack'); vb.add(x,-14,z,'netherrack'); if (Math.abs(x) > 2) for (let y=-23;y<=-15;y++) if (hn(x,y,z) > .55) vb.add(x,y,z,'netherrack'); } vb.add(0,-24,0,'lava'); vb.build(g); },
       film:{dur:8, steps:[[0,'Drink while sneaking and you shift one dimension down: coordinates ÷ 8.'],[2.5,'In the Nether the landing scans down from Y 120 for two blocks of air over a solid floor; failing that, it carves a pocket.']], cam:t => ({p:V3(-18,0,32), t:V3(0,-10,0)})},
       upd(t,T,L){ drink(t, T, V3(-1,.5,0), V3(0,-23.5,0), 'sneak'); L[0].hide = false; L[0].t = 'Sneak and drink'; L[0].p.set(-1,3,0); L[1].hide = false; L[1].t = 'Nether (125, 125): two air over a floor'; L[1].p.set(0,-20,0); }},
     charged:{name:'Charged: Amethyst ×24', cam:{t:V3(30,14,0), d:80, el:.2}, build(g){ ow(g); const vb = new VB(); island(vb,72,28,0,6,C.es,5); island(vb,24,28,0,4,C.es,6); vb.build(g); },
@@ -1068,7 +1087,7 @@ W.SC.entry_gap = () => {
   const ga = gateHalf(s,-3,1.4,Z[3],Math.PI/2), gb = gateHalf(s,GAP+3,1.4,Z[3],-Math.PI/2); ga.lit(true); gb.lit(true);
   const D1 = rig('void-drifter', 3, W.drifterModel), D2 = rig('void-drifter', 3, W.drifterModel), Lt = rig('lith', 1, W.lithModel); s.add(D1.g, D2.g, Lt.g); Lt.g.rotation.y = Math.PI/2;
   const P = Z.map((z,i) => { const p = person(['#3d7fd0','#d04f4f','#3fa35a','#e0a030','#8a6e9a'][i]); s.add(p); return p; });
-  const pearl = bx(s,0,0,0,.3,.3,.3,'#3fae8f',{glow:1}), b = burst(s,'#8b6fd8'), b2 = burst(s,'#c58cff');
+  const pearl = itemModel('pearl',.04), b = burst(s,'#8b6fd8'), b2 = burst(s,'#c58cff'); s.add(pearl);
   // A gap of 120 blocks (drawn at half scale). Game seconds per film second: 4.
   const R = [['Large Drifter, cruising', 120/8.5],['Large Drifter, sprinting', 120/13.6],['Lith, 2 blocks a second', 120/2 + 20],['Rift Gate pair: one pearl', 1],['Swimming it', 3]];
   const labs = R.map(() => ({t:'', p:V3()})), hud = {t:'', hud:true};
