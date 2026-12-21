@@ -83,7 +83,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
                 if (!c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) return false;
             }
         long seed = lattice.seed();
-        int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight() - 1;
+        int minY = level.getMinBuildHeight(), maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
         // V1-J: a lifted island's cliffs are already the rough ground; shears and steps would only shred them
         boolean lifted = TallTerrainDensity.liftedIn(lattice, cx, cz);
         // 1.0.0: nor under the Inverted Shelf's hanging range, which a shear would lift whole (spires, shelves and all)
@@ -215,7 +215,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         double line = 1 - 2 * share;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean changed = false;
-        int maxY = level.getMaxBuildHeight() - 1;
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
         for (int x = x0; x < x0 + 16; x++)
             for (int z = z0; z < z0 + 16; z++) {
                 if (n.getValue(x / 64.0, z / 64.0) < line) continue;
@@ -234,7 +234,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
     // ---- craters ----
 
     private static boolean crater(WorldGenLevel level, RandomSource r, int x0, int z0, int minY) {
-        int maxY = level.getMaxBuildHeight() - 1;
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
         double radius = 3 + r.nextDouble() * 1.5; // the bowl and its one-block ring stay inside the chunk
         int ri = (int) Math.ceil(radius);
         int ccx = x0 + ri + 1 + r.nextInt(16 - 2 * (ri + 1)), ccz = z0 + ri + 1 + r.nextInt(16 - 2 * (ri + 1));

@@ -56,7 +56,7 @@ public final class AnchoredItems {
         if (item.getY() >= level.getMinBuildHeight()) return;
         // Fallen into the void: back on the surface above where it fell (the sea's top, or land); over open void,
         // back where it last lay; failing both, held where it is rather than lost.
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, item.getBlockX(), item.getBlockZ());
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, item.getBlockX(), item.getBlockZ());
         Vec3 to;
         if (top > level.getMinBuildHeight()) to = new Vec3(item.getX(), top + 0.5, item.getZ());
         else if (item.getPersistentData().contains(SAFE)) to = Vec3.atBottomCenterOf(net.minecraft.core.BlockPos.of(item.getPersistentData().getLong(SAFE))).add(0, 0.5, 0);

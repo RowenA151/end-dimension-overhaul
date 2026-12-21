@@ -62,7 +62,7 @@ public final class WyrmSpawner {
         // Never in the Roost: the dragon's own ground (as for Grazers).
         int[] perch = Domains.perch(level, c);
         if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(x, z, perch[0], perch[1], EndOverhaulConfig.roostRadius())) return out;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return out; // over the tear ocean or the void
         int lo = EndOverhaulConfig.wyrmHeightMin(), hi = Math.max(lo, EndOverhaulConfig.wyrmHeightMax());
         int n = cap - near >= 2 && r.nextInt(3) == 0 ? 2 : 1;
@@ -77,7 +77,7 @@ public final class WyrmSpawner {
             BlockPos own0 = new BlockPos(wx, 0, wz);
             if (tickingOnly ? !level.isPositionEntityTicking(own0) : !level.hasChunkAt(own0)) continue;
             if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(wx, wz, perch[0], perch[1], EndOverhaulConfig.roostRadius())) continue;
-            int own = level.getHeight(Heightmap.Types.MOTION_BLOCKING, wx, wz);
+            int own = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, wx, wz);
             if (own <= Math.max(level.getMinBuildHeight(), 0) + 1) continue;
             w.moveTo(wx + 0.5, own + lo + r.nextInt(hi - lo + 1), wz + 0.5, r.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(w) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(w, level, MobSpawnType.NATURAL)) continue;

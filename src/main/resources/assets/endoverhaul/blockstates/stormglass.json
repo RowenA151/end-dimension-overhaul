@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "natural=false,quiet=false": {"model": "endoverhaul:block/stormglass"},
+    "natural=true,quiet=false": {"model": "endoverhaul:block/stormglass"},
+    "natural=false,quiet=true": {"model": "endoverhaul:block/stormglass_quiet"},
+    "natural=true,quiet=true": {"model": "endoverhaul:block/stormglass_quiet"}
+  }
+}

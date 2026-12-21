@@ -536,7 +536,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                     x = Mth.floor(20.0F * Mth.cos(2.0F * (-(float) Math.PI + (float) (Math.PI / 4) * (i - 20))));
                     z = Mth.floor(20.0F * Mth.sin(2.0F * (-(float) Math.PI + (float) (Math.PI / 4) * (i - 20))));
                 }
-                int ground = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(o.getX() + x, 0, o.getZ() + z)).getY();
+                int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.heightmapPos(level(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(o.getX() + x, 0, o.getZ() + z)).getY();
                 int y = Math.max(o.getY() + 10, ground + up);
                 nodes[i] = new Node(o.getX() + x, y, o.getZ() + z);
             }
@@ -1425,7 +1425,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         for (double[] s : DragonFlight.legSamples(x0, z0, x1, z1, LEG_SAMPLE)) {
             int x = Mth.floor(s[0]), z = Mth.floor(s[1]);
             if (!end.hasChunk(x >> 4, z >> 4) || !live.test(new BlockPos(x, y, z))) return Integer.MIN_VALUE;
-            top = Math.max(top, end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+            top = Math.max(top, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
         }
         return top;
     }
@@ -1546,7 +1546,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 double d = r * (0.75 + 0.25 * random.nextDouble());
                 int x = Mth.floor(crystal.getX() + Math.cos(a) * d), z = Mth.floor(crystal.getZ() + Math.sin(a) * d);
                 if (!server.hasChunk(x >> 4, z >> 4)) continue;
-                int y = server.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(server, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 // the ground round the pillar's foot: not the void, and not the pillar's own top
                 if (y > server.getMinBuildHeight() + 1 && y < crystal.getY() - 3) {
                     at = new Vec3(x + 0.5, y + 0.2, z + 0.5);

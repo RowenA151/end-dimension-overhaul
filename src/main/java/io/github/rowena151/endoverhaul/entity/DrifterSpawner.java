@@ -107,7 +107,7 @@ public final class DrifterSpawner {
     /** The top void-tear block of a column with at least two blocks of tears and room above; null if none. */
     @Nullable
     public static BlockPos surface(ServerLevel level, int x, int z) {
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z), z);
         for (int y = m.getY(); y > level.getMinBuildHeight(); y--) {
             m.setY(y);
             if (!VoidDrifter.isTears(level.getFluidState(m))) continue;

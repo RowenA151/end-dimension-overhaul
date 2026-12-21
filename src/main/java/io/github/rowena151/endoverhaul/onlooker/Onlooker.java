@@ -638,12 +638,12 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     }
 
     private static int groundAt(Level level, Vec3 at) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z));
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z));
     }
 
     /** A drifting height at (x, z): high over the ground there (cruiseMin to cruiseMax, u picks where), or near {@code now} over the void. */
     public static double cruiseY(Level level, int x, int z, double now, double u) {
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         int lo = OnlookerConfig.cruiseMin(), hi = OnlookerConfig.cruiseMax();
         if (ground <= level.getMinBuildHeight() + 1 || !level.getFluidState(new BlockPos(x, ground - 1, z)).isEmpty()) return now + (u * 2 - 1) * 3;
         return Math.min(level.getMaxBuildHeight() - 4, ground + lo + u * (hi - lo));

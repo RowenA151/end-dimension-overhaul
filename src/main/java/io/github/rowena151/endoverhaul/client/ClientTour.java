@@ -109,10 +109,10 @@ public final class ClientTour {
         server.execute(() -> {
             var end = server.getLevel(net.minecraft.world.level.Level.END);
             if (fogEdge == null) {
-                int x = perch[0], z = perch[1], ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int x = perch[0], z = perch[1], ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 for (int step = 0; step < 200; step++, x -= 4) {
                     end.getChunk(x >> 4, z >> 4);
-                    int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     if (y < 10) break;
                     ground = y;
                 }
@@ -120,7 +120,7 @@ public final class ClientTour {
             }
             var p = server.getPlayerList().getPlayers().get(0);
             double x = out ? fogEdge[0] - 28 : fogEdge[0] + 12;
-            double y = out ? fogEdge[1] + 3 : end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) x, fogEdge[2]) + 1.6;
+            double y = out ? fogEdge[1] + 3 : io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) x, fogEdge[2]) + 1.6;
             p.teleportTo(end, x + 0.5, y, fogEdge[2] + 0.5, 90.0F, 5.0F);
         });
     }
@@ -185,7 +185,7 @@ public final class ClientTour {
         d.setNoAi(false); // an older run may have saved it NoAI
         var phases = d.getPhaseManager();
         if (perched) {
-            int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, perch[0], perch[1]);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, perch[0], perch[1]);
             d.moveTo(perch[0] + 0.5, y, perch[1] + 0.5, d.getYRot(), 0);
             phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
         } else {
@@ -239,7 +239,7 @@ public final class ClientTour {
                 double dx = x.farX() - x.nearX(), dz = x.farZ() - x.nearZ(), len = Math.max(1, Math.hypot(dx, dz));
                 int cx = x.farX() + (int) Math.round(dx / len * (r - 2)), cz = x.farZ() + (int) Math.round(dz / len * (r - 2));
                 endL.getChunk(cx >> 4, cz >> 4, ChunkStatus.FULL, true);
-                int y = endL.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endL, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
                 n++;
                 String face = " facing " + (cx + 0.5) + " " + y + " " + (cz + 0.5);
                 STOPS.add(new Stop("dungeon" + n + "-above", List.of("gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true",
@@ -659,7 +659,7 @@ public final class ClientTour {
         // T13: the Eyrie Spire, from across the Eyrie, its forecourt, the break and lift, the vault pod, and from the perch.
         int[] sp = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(ex, ez, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
         endLevel.getChunk(sp[0] >> 4, (sp[1] - 11) >> 4, ChunkStatus.FULL, true);
-        int spy = endLevel.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp[0], sp[1] - 11);
+        int spy = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp[0], sp[1] - 11);
         String spireSetup = "gamemode spectator @s";
         STOPS.add(new Stop("spire-far", List.of(spireSetup, "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
                 end + "tp @s " + (sp[0] - 44.5) + " " + (spy + 22) + " " + (sp[1] - 30.5) + " facing " + sp[0] + " " + (spy + 20) + " " + sp[1]), 300));
@@ -676,7 +676,7 @@ public final class ClientTour {
         // T22b: from the 3x3 portal in the forecourt (where a player arrives), with and without night vision.
         int[] portal = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(c, e);
         endLevel.getChunk(portal[0] >> 4, portal[1] >> 4, ChunkStatus.FULL, true);
-        int py = endLevel.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, portal[0] + 1, portal[1] + 1);
+        int py = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, portal[0] + 1, portal[1] + 1);
         String fromPortal = end + "tp @s " + (portal[0] + 1.5) + " " + (py + 1.6) + " " + (portal[1] + 1.5) + " facing " + sp[0] + " " + (spy + 16) + " " + sp[1];
         STOPS.add(new Stop("spire-from-portal", List.of(spireSetup, "effect give @s minecraft:night_vision infinite 0 true", fromPortal), 120, () -> {
             // Log the chorus rooted round the Spire: in its footprint (the Spire's own pith-root chorus), and in the
@@ -787,7 +787,7 @@ public final class ClientTour {
             if (vfound != null) {
                 int vx = vfound.getFirst().getX() + 8, vz = vfound.getFirst().getZ() + 8;
                 theEnd.getChunk(vx >> 4, vz >> 4);
-                int vy = theEnd.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, vx, vz);
+                int vy = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(theEnd, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, vx, vz);
                 STOPS.add(new Stop("village-above", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
                         end + "tp @s " + (vx - 20.5) + " " + (vy + 22) + " " + (vz - 20.5) + " -45 40"), 300));
                 STOPS.add(new Stop("village-top-east", List.of(end + "tp @s " + (vx + 12.5) + " " + (vy + 14) + " " + (vz + 0.5) + " 0 90"), 80));
@@ -1266,7 +1266,7 @@ public final class ClientTour {
         STOPS.add(new Stop("void-as-void-low", List.of(end + "tp @s " + (ex + domR + 140.5) + " 20 " + (ez + 0.5) + " -90 20"), 200));
         int lifeX = ex + domR / 2;
         var lifeChunk = seaL.getChunk(lifeX >> 4, ez >> 4, ChunkStatus.FULL, true);
-        int lifeY = Math.max(70, lifeChunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lifeX & 15, ez & 15));
+        int lifeY = Math.max(70, io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(lifeChunk, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lifeX & 15, ez & 15));
         STOPS.add(new Stop("look-domain-life", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active",
                 end + "tp @s " + (lifeX + 0.5) + " " + (lifeY + 10) + " " + (ez + 0.5) + " -90 30"), 260));
         if (!all) STOPS.removeIf(st -> onlys.stream().noneMatch(st.name()::startsWith));

@@ -60,7 +60,7 @@ public final class ElderWyrmSpawner {
         if (!d.equals(Domains.livingAt(level, x, z)) || Domains.life(level, x + 0.5, z + 0.5) < EndOverhaulConfig.elderWyrmMinLife()) return null;
         int[] perch = Domains.perch(level, d);
         if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(x, z, perch[0], perch[1], EndOverhaulConfig.roostRadius())) return null;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return null;
         int lo = EndOverhaulConfig.elderWyrmHeightMin(), hi = EndOverhaulConfig.elderWyrmHeightMax();
         ElderWyrm w = ModElderWyrms.ELDER_WYRM.get().create(level);

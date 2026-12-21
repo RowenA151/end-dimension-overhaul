@@ -75,7 +75,7 @@ final class FenTour {
                 }
             }
         EndOverhaul.LOGGER.info("TOUR Breath Fen focus near {} {}: {} (height there {}, block at y 60 {})", at[0], at[1], java.util.Arrays.toString(best),
-                end.getHeight(Heightmap.Types.MOTION_BLOCKING, at[0], at[1]), end.getBlockState(new BlockPos(at[0], 60, at[1])));
+                io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, at[0], at[1]), end.getBlockState(new BlockPos(at[0], 60, at[1])));
         return best == null ? new int[] {at[0], topAt(end, at[0], at[1]), at[1]} : best;
     }
 

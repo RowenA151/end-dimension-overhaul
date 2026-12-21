@@ -245,7 +245,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
      * void or tears with nothing below, within a few blocks of {@code now}.
      */
     public static double cruiseY(Level level, int x, int z, double now, double u) {
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         int lo = EndOverhaulConfig.puffwispCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.puffwispCruiseMax());
         // Over the void, or over the void-tear sea (or any fluid), it keeps near its own height.
         if (ground <= level.getMinBuildHeight() + 1 || !level.getFluidState(new BlockPos(x, ground - 1, z)).isEmpty()) return now + (u * 2 - 1) * 3;

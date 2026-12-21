@@ -82,6 +82,7 @@
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",
     "GroveParticleLifeMixin",
-    "CryingObsidianLifeMixin"
+    "CryingObsidianLifeMixin",
+    "LevelRendererSkyCullMixin"
   ]
 }

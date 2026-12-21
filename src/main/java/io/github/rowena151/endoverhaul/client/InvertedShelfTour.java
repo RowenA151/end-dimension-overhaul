@@ -53,13 +53,13 @@ final class InvertedShelfTour {
         int x = at[0], z = at[1];
         for (int i = -4; i <= 4; i++)
             for (int j = -4; j <= 4; j++) end.getChunk((x >> 4) + i, (z >> 4) + j, ChunkStatus.FULL, true);
-        int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z);
         InvertedShelf.Column col = new InvertedShelf.Column();
         double f = TallTerrainDensity.hangingColumn(l, x, z, col);
         double vb = TallTerrain.vanillaBottom(f), bottom = col.any() ? col.bottom : vb - 20;
         // the island's rim along +x from the spot, and a shelf near the spot
         int rim = x;
-        while (rim < x + 160 && end.getHeight(Heightmap.Types.MOTION_BLOCKING, rim, z) > end.getMinBuildHeight() + 2) rim++;
+        while (rim < x + 160 && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, rim, z) > end.getMinBuildHeight() + 2) rim++;
         int[] shelf = null;
         for (int dx = -20; dx <= 20 && shelf == null; dx++)
             for (int dz = -20; dz <= 20 && shelf == null; dz++) {

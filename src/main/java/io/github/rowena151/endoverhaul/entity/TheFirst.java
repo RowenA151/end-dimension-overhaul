@@ -414,7 +414,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         // Only End ground (End Stone or the Grove's soils) with nothing over it turns to sculk (a heightmap: the End has no sky light). A roofed floor,
         // a base even of End Stone, gets veins at most.
         if (random.nextDouble() < EndOverhaulConfig.firstSculkGroundShare() && ground.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)
-                && sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, feet.getX(), feet.getZ()) <= feet.getY()) {
+                && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, feet.getX(), feet.getZ()) <= feet.getY()) {
             sl.setBlockAndUpdate(below, Blocks.SCULK.defaultBlockState());
         } else if (sl.getBlockState(feet).isAir() && ground.isFaceSturdy(sl, below, Direction.UP)) {
             sl.setBlockAndUpdate(feet, Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true));
@@ -964,7 +964,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             double d = Math.sqrt(dx * dx + dz * dz), step = Math.min(d, 16);
             int x = Mth.floor(getX() + dx / d * step), z = Mth.floor(getZ() + dz / d * step);
             if (!level().hasChunkAt(new BlockPos(x, 0, z))) return;
-            int y = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             getNavigation().moveTo(x + 0.5, y, z + 0.5, 1.0);
         }
 

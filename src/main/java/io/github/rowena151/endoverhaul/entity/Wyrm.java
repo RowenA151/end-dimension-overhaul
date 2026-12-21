@@ -219,7 +219,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             for (int dz = -range; dz <= range; dz++) {
                 int x = getBlockX() + dx, z = getBlockZ() + dz;
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (y <= level.getMinBuildHeight() + 1 || y > getBlockY() + 2) continue; // the void (tear pools fail the fluid check)
                 BlockPos c = new BlockPos(x, y, z);
                 if (best != null && c.distSqr(blockPosition()) >= best.distSqr(blockPosition())) continue;
@@ -589,7 +589,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         // at an island's edge is never shoved off it (and a mid-air push would replace their own momentum).
         int lx = Mth.floor(from.getX() + away.x * 3), lz = Mth.floor(from.getZ() + away.z * 3);
         boolean footing = from.onGround() && !from.isShiftKeyDown() && level.hasChunk(lx >> 4, lz >> 4)
-                && level.getHeight(Heightmap.Types.MOTION_BLOCKING, lx, lz) >= from.getY() - 2;
+                && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, lx, lz) >= from.getY() - 2;
         if (footing) {
             from.push(away.x * push, 0.35, away.z * push);
             from.hurtMarked = true; // send the push to the client: no damage
@@ -598,7 +598,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         double d = 12 + random.nextInt(6);
         double tx = getX() - away.x * d, tz = getZ() - away.z * d;
         boolean land = level.hasChunk(Mth.floor(tx) >> 4, Mth.floor(tz) >> 4)
-                && (level.dimension() != Level.END || level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(tx), Mth.floor(tz)) > Math.max(level.getMinBuildHeight(), 0) + 1);
+                && (level.dimension() != Level.END || io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, Mth.floor(tx), Mth.floor(tz)) > Math.max(level.getMinBuildHeight(), 0) + 1);
         if (!land) {
             tx = getX();
             tz = getZ();
@@ -735,7 +735,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 double cx = homed ? home.getX() + 0.5 : getX(), cz = homed ? home.getZ() + 0.5 : getZ();
                 int x = Mth.floor(cx + Math.cos(a) * d), z = Mth.floor(cz + Math.sin(a) * d);
                 if (!sl.hasChunk(x >> 4, z >> 4)) continue;
-                int ground = sl.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (ground <= Math.max(sl.getMinBuildHeight(), 0) + 1 && sl.dimension() == Level.END) continue;
                 if (nourished && !BreathGrazer.nourishing(sl, new Vec3(x, getY(), z))) continue;
                 int lo = EndOverhaulConfig.wyrmHeightMin(), hi = Math.max(lo, EndOverhaulConfig.wyrmHeightMax());

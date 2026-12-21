@@ -254,7 +254,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         public void start() {
             ticks = 100;
             double x = getX() + (random.nextDouble() * 2 - 1) * 6, z = getZ() + (random.nextDouble() * 2 - 1) * 6;
-            int ground = level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+            int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
             // Over the void it keeps near its own height.
             double y = ground <= level().getMinBuildHeight() + 1 ? getY() + random.nextDouble() * 2 - 1 : ground + 1 + random.nextDouble() * 4;
             target = new Vec3(x, y, z);

@@ -682,7 +682,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
                 double ang = random.nextDouble() * Math.PI * 2, d = 6 + random.nextDouble() * 16;
                 int x = Mth.floor(getX() + Math.cos(ang) * d), z = Mth.floor(getZ() + Math.sin(ang) * d);
                 if (!sl.hasChunk(x >> 4, z >> 4)) continue;
-                int ground = sl.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (ground <= Math.max(sl.getMinBuildHeight(), 0) + 1 && sl.dimension() == Level.END) continue; // never out over the void
                 if (!breathHolds(sl, new Vec3(x + 0.5, getY(), z + 0.5))) continue; // never past the breath's edge
                 int lo = EndOverhaulConfig.elderWyrmHeightMin(), hi = EndOverhaulConfig.elderWyrmHeightMax();

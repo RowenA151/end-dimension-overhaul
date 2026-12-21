@@ -96,7 +96,7 @@ public class RiftOutpostStructure extends Structure {
     /** The crypt's floor y and the stair's climb (island top over the floor), or null where the island is too thin. */
     private static int[] cryptSite(GenerationContext ctx, int x, int z) {
         var gen = ctx.chunkGenerator();
-        int min = ctx.heightAccessor().getMinBuildHeight(), max = ctx.heightAccessor().getMaxBuildHeight();
+        int min = ctx.heightAccessor().getMinBuildHeight(), max = Math.min(ctx.heightAccessor().getMaxBuildHeight(), io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling() + 1); // the ground, never the sky (docs/22)
         NoiseColumn[] cols = new NoiseColumn[SAMPLES.length];
         int minTop = Integer.MAX_VALUE, stairTop = 0;
         for (int i = 0; i < SAMPLES.length; i++) {
