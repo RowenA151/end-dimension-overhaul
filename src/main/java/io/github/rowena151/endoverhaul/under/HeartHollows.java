@@ -44,9 +44,10 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class HeartHollows {
     private HeartHollows() {}
 
-    /** The Heart's place in a hollow's cradle: the Heart Tree's middle, halfway up. */
+    /** The Heart's place in a hollow's cradle: in the Heart Tree's trunk, {@code cradleHeight} over the floor. */
     public static BlockPos cradle(CaveSites.Site s) {
-        return new BlockPos(s.x(), s.floor() + s.h() / 2, s.z());
+        // low in the tree ({@code cradleHeight}), so the Heart reads over its plate from the chamber floor
+        return new BlockPos(s.x(), s.floor() + Math.max(3, Math.min(UnderConfig.cradleHeight(), s.h() - 6)), s.z());
     }
 
     private static int kind(CaveSites sites) {

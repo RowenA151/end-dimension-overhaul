@@ -31,8 +31,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Dresses a Heart Hollow (plan Dec 21) inside the chamber {@link CaveSites} cut: the Heart Tree (a Heartvein trunk floor
- * to roof, thicker at foot and crown, roots over the floor and branches across the roof) with its cradle halfway up (a
- * basket of corner ribs and a lamp-lit lintel over a 3x3 plate, open on all four sides, holding a natural Dragon Heart)
+ * to roof, thicker at foot and crown, roots over the floor and branches across the roof) with its cradle low in it ({@code cradleHeight}) (a
+ * basket of corner ribs on lamp-lit feet and a lamp-lit lintel, open on all four sides and underneath, holding a natural
+ * Dragon Heart on a one-block stem so it shows from the chamber floor)
  * and Pulse Pods on its trunk, a sealed tear pool with
  * Tear Frogs, Breathblooms on the floor, Driftvines from the roof, and Heartvein arches round the vent's mouth.
  *
@@ -127,6 +128,9 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                         boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
                         if (inner) {
                             if (dx == 0 && dz == 0 && y == yc) level.setBlock(m.set(x, y, z), ModDomain.DRAGON_HEART.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                            // a pale lamp hung from the trunk right over the Heart: the dark Heart reads against it from below
+                            else if (dx == 0 && dz == 0 && y == yc + 2 && UnderConfig.cradleLamps())
+                                level.setBlock(m.set(x, y, z), ModTearPond.PALE_FROGLIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                             else level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                             continue;
                         }
@@ -136,8 +140,16 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                         else if (d <= 2.9) level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                         continue;
                     }
-                    if (y == yc - 1 && Math.abs(dx) <= 1 && Math.abs(dz) <= 1 || d <= r || y == yc - 1 && ring)
-                        level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
+                    if (y == yc - 1) {
+                        // Under the basket: just the 3x3 plate the Heart needs (HeartHollows.cradled), with no rim round it
+                        // to hide the Heart from the floor below; the corner ribs rise from lamp-lit feet.
+                        boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
+                        if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
+                        else if (corner) level.setBlock(m.set(x, y, z), UnderConfig.cradleLamps() ? lamp : up, Block.UPDATE_CLIENTS);
+                        else if (d <= 2.9) level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        continue;
+                    }
+                    if (d <= r) level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
                 }
             }
         if (in(cradle.getX(), cradle.getZ(), x0, z0)) {

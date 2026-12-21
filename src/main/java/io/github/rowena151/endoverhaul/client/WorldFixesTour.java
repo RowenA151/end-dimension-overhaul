@@ -49,13 +49,29 @@ final class WorldFixesTour {
             int mid = cradle.getY();
             double[] a = {cradle.getX(), cradle.getZ()};
             double r = Math.min(heart.rx(), heart.rz()) * 0.75;
-            // from the chamber floor, as a player walking in would see it
-            double cx = a[0] + r * 0.7, cz = a[1] + r * 0.3;
-            int ground = mid;
-            var at = new net.minecraft.core.BlockPos.MutableBlockPos((int) Math.floor(cx), mid, (int) Math.floor(cz));
-            while (ground > heart.floor() - 8 && end.getBlockState(at.setY(ground - 1)).isAir()) ground--;
-            sink.add("wfx-heart-floor", List.of(tp(cx, ground + 1.6, cz, a[0] + 0.5, mid + 0.5, a[1] + 0.5)), 200, null);
-            sink.add("wfx-heart-close", List.of(tp(a[0] + 6.5, mid + 2, a[1] - 3.5, a[0] + 0.5, mid + 0.5, a[1] + 0.5)), 120, null);
+            // from the chamber floor, as a player walking in would see it: the first open floor 11-14 blocks out from the
+            // trunk (two blocks of air over solid ground, at the floor's level), looking at the Heart
+            double fx = a[0] + r * 0.7, fz = a[1] + r * 0.3;
+            int ground = heart.floor();
+            var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+            search:
+            for (int d = 11; d <= 14; d++)
+                for (int i = 0; i < 16; i++) {
+                    double t = i * Math.PI / 8;
+                    int x = (int) Math.floor(a[0] + 0.5 + Math.cos(t) * d), z = (int) Math.floor(a[1] + 0.5 + Math.sin(t) * d);
+                    for (int y = heart.floor() - 2; y <= heart.floor() + 3; y++)
+                        if (!end.getBlockState(at.set(x, y - 1, z)).isAir() && end.getBlockState(at.set(x, y, z)).isAir()
+                                && end.getBlockState(at.set(x, y + 1, z)).isAir() && end.getBlockState(at.set(x, y + 2, z)).isAir()) {
+                            fx = x + 0.5;
+                            fz = z + 0.5;
+                            ground = y;
+                            break search;
+                        }
+                }
+            EndOverhaul.LOGGER.info("TOUR heart floor view from {} {} {} (cradle {})", fx, ground, fz, cradle);
+            sink.add("wfx-heart-floor", List.of(tp(fx, ground + 1.62, fz, a[0] + 0.5, mid + 0.4, a[1] + 0.5)), 200, null);
+            // square on through one of the basket's windows (the ribs stand at its corners)
+            sink.add("wfx-heart-close", List.of(tp(a[0] + 6.5, mid + 1.2, a[1] + 0.5, a[0] + 0.5, mid + 0.4, a[1] + 0.5)), 120, null);
         }
         int ex = c0.centerX() * e, ez = c0.centerZ() * e;
         sink.add("wfx-towers-noon", List.of("time set noon", tp(ex - 110.5, 120, ez - 60.5, ex, 95, ez)), 300, null);

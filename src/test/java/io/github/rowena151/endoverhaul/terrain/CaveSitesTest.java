@@ -71,9 +71,9 @@ class CaveSitesTest {
         for (int c = -6; c <= 6; c++) assertEquals(a.site(0, c, -c), b.site(0, c, -c));
     }
 
-    private static final CaveSites.Breach BREACH_SHAPE = new CaveSites.Breach(3.0, 150, 2.0, 50, 5.0, 0.45, 6, -25, -15, 12, 20, 8.0);
-    private static final CaveSites.Kind BREACH = new CaveSites.Kind("endoverhaul:deep_breach", 0x2D7BE5A1C9F04E63L, 512, 10, 14, 1.0, 20, 28, 0, 6,
-            4.5, 0.25, 6.5, 8, BREACH_SHAPE);
+    // The shipped breach (cell 720 since Dec 21), so this test never drifts from the default config.
+    private static final CaveSites.Breach BREACH_SHAPE = io.github.rowena151.endoverhaul.config.UnderConfig.BREACH_SHAPE;
+    private static final CaveSites.Kind BREACH = io.github.rowena151.endoverhaul.config.UnderConfig.BREACH;
 
     @Test
     void aBreachIsOpenFromTheMouthDownToItsLandingSlab() {

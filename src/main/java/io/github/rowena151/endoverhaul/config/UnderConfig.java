@@ -543,9 +543,9 @@ public final class UnderConfig {
             EndZones.Zone.MUSHROOM, 0.15, EndZones.Zone.OBSIDIAN, 0.15);
     private static ModConfigSpec.IntValue H_LIFE_R, H_CRADLE_R, H_WELL_CLEAR, H_VEIN_REACH, H_DIE_TICKS, H_BEAT, H_BEAT_LEN, H_VEIN_LIGHT, H_BEAT_LIGHT,
             H_ROOTS, H_ROOT_MIN, H_ROOT_MAX, H_BRANCHES, H_POOL, H_FROGS_MIN, H_FROGS_MAX, H_BLOOMS_MIN, H_BLOOMS_MAX, H_VINES_MIN, H_VINES_MAX, H_ARCHES,
-            H_CRADLE_REFRESH, H_PODS_MIN, H_PODS_MAX, H_POD_SPACING, H_POD_LIGHT, H_POD_YOUNG_LIGHT, H_POD_REGEN_TICKS, H_POD_REGEN_LEVEL, H_BEAT_MOTES;
+            H_CRADLE_REFRESH, H_CRADLE_HEIGHT, H_PODS_MIN, H_PODS_MAX, H_POD_SPACING, H_POD_LIGHT, H_POD_YOUNG_LIGHT, H_POD_REGEN_TICKS, H_POD_REGEN_LEVEL, H_BEAT_MOTES;
     private static ModConfigSpec.BooleanValue H_CRADLE_LAMPS;
-    private static ModConfigSpec.DoubleValue H_POD_GROW, H_POD_SPROUT, H_POD_MIN_LIFE;
+    private static ModConfigSpec.DoubleValue H_POD_GROW, H_POD_SPROUT, H_POD_MIN_LIFE, H_CRADLE_SPARKS;
     private static ModConfigSpec.DoubleValue H_LIFE, H_CRADLE_LIFE, H_FADE_DAYS, H_RETURN_DAYS, H_RIM_WEIGHT, H_RIM_FROM, H_RIM_TO, H_BEAT_VOLUME, H_TRUNK;
 
     private static void heart(ModConfigSpec.Builder b) {
@@ -585,8 +585,12 @@ public final class UnderConfig {
         H_VINES_MIN = b.comment("Fewest Driftvine strands from the roof.").defineInRange("vinesMin", 4, 0, 32);
         H_VINES_MAX = b.comment("Most Driftvine strands from the roof.").defineInRange("vinesMax", 6, 0, 32);
         H_ARCHES = b.comment("Heartvein arches round the vent's mouth on the island top.").defineInRange("crownArches", 5, 0, 16);
-        H_CRADLE_LAMPS = b.comment("The natural cradle's frame: four Violet Void Froglights at its lintel's corners, lighting the Heart in its",
+        H_CRADLE_HEIGHT = b.comment("Blocks the natural cradle's Heart sits over the chamber floor (at most the chamber's height less 6): low enough",
+                "that the Heart shows over its plate from most of the floor.").defineInRange("cradleHeight", 5, 3, 20);
+        H_CRADLE_LAMPS = b.comment("The natural cradle's frame: Violet Void Froglights at its lintel's corners and its ribs' feet and a Pale one hung over the Heart, lighting it in its",
                 "basket so it reads from the chamber floor.").define("cradleLamps", true);
+        H_CRADLE_SPARKS = b.comment("Chance each client display tick that a cradled Heart sheds a pale spark rising out of its basket (0: none).")
+                .defineInRange("cradleSparkChance", 0.35, 0.0, 1.0);
         H_BEAT_MOTES = b.comment("Motes a cradled Heart gives off on each beat (seen from the chamber floor; 0: none).").defineInRange("beatMotes", 14, 0, 64);
         H_PODS_MIN = b.comment("Fewest Pulse Pods a natural Heart Tree holds when it is made.").defineInRange("pulsePodsMin", 10, 0, 64);
         H_PODS_MAX = b.comment("Most Pulse Pods a natural Heart Tree holds when it is made.").defineInRange("pulsePodsMax", 14, 0, 64);
@@ -622,7 +626,9 @@ public final class UnderConfig {
     public static double beatVolume() { return get(H_BEAT_VOLUME, 1.5); }
     public static int cradleRefreshTicks() { return get(H_CRADLE_REFRESH, 100); }
     public static double heartTrunkRadius() { return get(H_TRUNK, 1.6); }
+    public static int cradleHeight() { return get(H_CRADLE_HEIGHT, 5); }
     public static boolean cradleLamps() { return get(H_CRADLE_LAMPS, true); }
+    public static double cradleSparkChance() { return get(H_CRADLE_SPARKS, 0.35); }
     public static int beatMotes() { return get(H_BEAT_MOTES, 14); }
     public static int pulsePodsMin() { return get(H_PODS_MIN, 10); }
     public static int pulsePodsMax() { return Math.max(pulsePodsMin(), get(H_PODS_MAX, 14)); }
