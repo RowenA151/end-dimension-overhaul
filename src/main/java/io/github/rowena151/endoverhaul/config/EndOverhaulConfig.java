@@ -2230,6 +2230,7 @@ public final class EndOverhaulConfig {
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
+        SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         STARTUP_SPEC = b.build();
     }
 
