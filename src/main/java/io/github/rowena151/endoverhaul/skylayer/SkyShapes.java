@@ -252,6 +252,10 @@ public final class SkyShapes {
     public record RockShape(SkyLayout.Rock r) implements Shape {
         @Override
         public void fill(int x0, int z0, Sink sink) {
+            if (r.cradle()) {
+                cradle(x0, z0, sink);
+                return;
+            }
             int reach = r.radius() + 2;
             for (int x = Math.max(x0, r.x() - reach); x <= Math.min(x0 + 15, r.x() + reach); x++)
                 for (int z = Math.max(z0, r.z() - reach); z <= Math.min(z0 + 15, r.z() + reach); z++) {
@@ -261,23 +265,64 @@ public final class SkyShapes {
                     double t = d / rw;
                     int top = r.top() - (t > 0.8 ? 1 : 0);
                     int bottom = top - Math.max(1, (int) Math.round(r.depth() * Math.pow(1 - t, 1.3)));
-                    boolean bowl = r.cradle() && d < 2.2;
-                    for (int y = bottom; y <= top - (bowl ? 1 : 0); y++) {
-                        Mat m = y >= top - 1 ? Mat.END_STONE : y <= bottom + 1 ? Mat.VOID_SLATE : r.cradle() && Math.floorMod(y, 5) == 0 ? Mat.OBSIDIAN : Mat.END_STONE;
+                    for (int y = bottom; y <= top; y++) sink.set(x, y, z, y >= top - 1 ? Mat.END_STONE : y <= bottom + 1 ? Mat.VOID_SLATE : Mat.END_STONE);
+                }
+            if (r.extra() > 0 && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), r.top() + 1, r.z(), Mat.DRIFT_CRYSTAL);
+        }
+
+        /**
+         * A brood rock: a cupped nest, its floor dipping to the clutch and its lip rising in broken obsidian crags, over a
+         * keel that tapers to drips of Void Slate, with a few pebbles drifting round it.
+         */
+        private void cradle(int x0, int z0, Sink sink) {
+            int R = r.radius(), reach = R + 2;
+            for (int x = Math.max(x0, r.x() - reach); x <= Math.min(x0 + 15, r.x() + reach); x++)
+                for (int z = Math.max(z0, r.z() - reach); z <= Math.min(z0 + 15, r.z() + reach); z++) {
+                    double dx = x - r.x(), dz = z - r.z(), d = Math.sqrt(dx * dx + dz * dz), a = Math.atan2(dz, dx);
+                    double rw = R * (1 + 0.18 * wobble(r.seed(), a));
+                    if (d > rw) continue;
+                    double t = d / rw;
+                    // the cup: low in the middle, rising to the lip
+                    int floor = r.top() - 2 + (int) Math.round(3 * t * t);
+                    long cell = SkyLayout.mix(r.seed() ^ ((long) x * 341873128712L + (long) z * 132897987541L));
+                    int keel = (int) Math.round(r.depth() * Math.pow(1 - t, 0.9) * (0.85 + 0.3 * SkyLayout.unit(cell)));
+                    if (t < 0.35 && SkyLayout.unit(cell >>> 7) < 0.25) keel += 2 + (int) (SkyLayout.unit(cell >>> 13) * 4); // drips
+                    int bottom = floor - Math.max(1, keel);
+                    for (int y = bottom; y <= floor; y++) {
+                        Mat m = y >= floor - 1 ? Mat.END_STONE : y <= bottom + 2 ? Mat.VOID_SLATE
+                                : Math.floorMod(y + (int) (t * 3), 6) == 0 ? Mat.OBSIDIAN : Mat.END_STONE;
                         sink.set(x, y, z, m);
                     }
-                    if (r.cradle() && d >= 2.2 && d < 3.3) sink.set(x, top + 1, z, Mat.OBSIDIAN);
+                    // the lip: obsidian crags with gaps, taller on one side
+                    if (t > 0.72 && t <= 0.95) {
+                        double w = wobble(r.seed() + 17, a * 2);
+                        if (w > -0.35) {
+                            int h = 1 + (int) Math.round(Math.max(0, w) * 3 + 0.5 * (1 + Math.cos(a - SkyLayout.unit(r.seed()) * 6.283)));
+                            for (int y = floor + 1; y <= floor + h; y++) sink.set(x, y, z, y == floor + h && h >= 3 ? Mat.BONE : Mat.OBSIDIAN);
+                        }
+                    }
                 }
-            if (r.cradle()) {
-                // the clutch: one to three Wyrm Eggs in the bowl
-                int[][] spots = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-                int start = (int) (SkyLayout.unit(r.seed()) * 5);
-                for (int k = 0; k < r.extra(); k++) {
-                    int[] s = spots[(start + k * 2) % 5];
-                    int x = r.x() + s[0], z = r.z() + s[1];
-                    if (inChunk(x, z, x0, z0)) sink.set(x, r.top(), z, Mat.WYRM_EGG);
-                }
-            } else if (r.extra() > 0 && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), r.top() + 1, r.z(), Mat.DRIFT_CRYSTAL);
+            // the clutch: one to three Wyrm Eggs in the bowl
+            int[][] spots = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+            int start = (int) (SkyLayout.unit(r.seed()) * 5);
+            for (int k = 0; k < r.extra(); k++) {
+                int[] s = spots[(start + k * 2) % 5];
+                int x = r.x() + s[0], z = r.z() + s[1];
+                if (inChunk(x, z, x0, z0)) sink.set(x, r.top() - 1, z, Mat.WYRM_EGG);
+            }
+            // pebbles drifting round it
+            for (int k = 0; k < 3; k++) {
+                long h = SkyLayout.mix(r.seed() + 101 + k);
+                double a = SkyLayout.unit(h) * 6.283, dist = R + 3 + SkyLayout.unit(h >>> 9) * 5;
+                int px = r.x() + (int) Math.round(Math.cos(a) * dist), pz = r.z() + (int) Math.round(Math.sin(a) * dist);
+                int py = r.top() - 6 + (int) (SkyLayout.unit(h >>> 17) * 10), pr = 1 + (int) (SkyLayout.unit(h >>> 23) * 2);
+                for (int x = Math.max(x0, px - pr); x <= Math.min(x0 + 15, px + pr); x++)
+                    for (int z = Math.max(z0, pz - pr); z <= Math.min(z0 + 15, pz + pr); z++) {
+                        int q = Math.abs(x - px) + Math.abs(z - pz);
+                        if (q > pr) continue;
+                        for (int y = py - (pr - q); y <= py; y++) sink.set(x, y, z, y == py ? Mat.END_STONE : Mat.VOID_SLATE);
+                    }
+            }
         }
     }
 }

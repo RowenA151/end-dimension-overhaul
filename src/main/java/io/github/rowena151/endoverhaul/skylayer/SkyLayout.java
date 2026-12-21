@@ -282,10 +282,10 @@ public final class SkyLayout {
         int x = i * cell + m + (int) (unit(mix(h + 1)) * Math.max(1, cell - 2 * m));
         int z = j * cell + m + (int) (unit(mix(h + 2)) * Math.max(1, cell - 2 * m));
         if (!inDomain(lattice, x, z) || nearRoost(lattice, p, x, z, 16)) return null;
-        int r = 4 + (int) (unit(mix(h + 3)) * 5);
+        int r = 6 + (int) (unit(mix(h + 3)) * 6);
         int top = Math.min(436, p.cradleBottom() + 10 + (int) (unit(mix(h + 4)) * 26));
         int eggs = 1 + (int) (unit(mix(h + 5)) * 3);
-        return new Rock(x, z, top, r, (int) Math.round(r * 1.4), true, eggs, mix(h + 6));
+        return new Rock(x, z, top, r, (int) Math.round(r * 1.5), true, eggs, mix(h + 6));
     }
 
     /** The islet of Starward Shoals cell (i, j), or null. */
@@ -327,7 +327,7 @@ public final class SkyLayout {
                 out.add(new SkyShapes.HaloShape(h));
             }
         // cradle rocks and shoal islets
-        rocks(out, lattice, p, x0, z0, p.cradleCell(), 12, true);
+        rocks(out, lattice, p, x0, z0, p.cradleCell(), 24, true);
         rocks(out, lattice, p, x0, z0, p.shoalCell(), 10, false);
         return out;
     }
@@ -337,7 +337,7 @@ public final class SkyLayout {
             for (int j = Math.floorDiv(z0 - reach, cell); j <= Math.floorDiv(z0 + 15 + reach, cell); j++) {
                 Rock r = cradle ? cradleRock(lattice, p, i, j) : shoal(lattice, p, i, j);
                 if (r == null) continue;
-                int rr = r.radius() + 3;
+                int rr = r.radius() + (r.cradle() ? 11 : 3);
                 if (r.x() + rr < x0 || r.x() - rr > x0 + 15 || r.z() + rr < z0 || r.z() - rr > z0 + 15) continue;
                 out.add(new SkyShapes.RockShape(r));
             }
