@@ -11,6 +11,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(ROOT, 'src/main/resources/assets/endoverhaul/textures')
+if len(sys.argv) < 2: sys.exit('usage: python3 scripts/book-textures.py /path/to/unzipped-1.21.1-client')
 VAN = os.path.join(sys.argv[1], 'assets/minecraft/textures')
 
 # icon name -> texture: m: mod, v: vanilla; 'potion:<hex>' tints the vanilla potion's liquid
@@ -31,11 +32,11 @@ ICONS = {
  'ct-redstone':'v:item/redstone', 'ct-residue':'m:item/brewer_residue', 'ct-shell':'v:item/shulker_shell', 'ct-sugar':'v:item/sugar',
  'ct-xpbottle':'v:item/experience_bottle', 'ct-anchored':'m:item/anchored_upgrade_smithing_template', 'ct-crumbled':'m:block/crumbled_purpur',
  'debris':'v:block/ancient_debris_side', 'diamond':'v:item/diamond', 'draconic-compass':'m:item/draconic_compass_00',
- 'dragon-egg':'v:block/dragon_egg', 'dragon-scale':'m:item/wyrm_scale', 'drift-crystal':'m:block/drift_crystal',
+ 'dragon-egg':'v:block/dragon_egg', 'dragon-scale':'v:item/phantom_membrane', 'drift-crystal':'m:block/drift_crystal',
  'driftberries':'m:item/driftberries', 'drifting-eye':'m:item/drifting_ender_eye', 'echo-shard':'v:item/echo_shard',
  'en-bell':'v:item/bell', 'en-compass':'v:item/compass_00', 'en-drifting':'m:item/drifting_ender_eye',
  'en-fragment':'m:item/architectural_fragment', 'en-lodestone':'v:block/lodestone_side', 'end-compass':'v:item/recovery_compass_00',
- 'end-crystal':'v:item/end_crystal', 'ender-chest':'v:block/obsidian', 'ender-relay':'m:block/ender_relay_front', 'eye':'v:item/ender_eye',
+ 'end-crystal':'v:item/end_crystal', 'ender-relay':'m:block/ender_relay_front', 'eye':'v:item/ender_eye',
  'first-liquid':'m:item/first_liquid', 'froglight-grey':'m:block/pale_void_froglight_side', 'froglight-teal':'m:block/teal_void_froglight_side',
  'froglight-violet':'m:block/violet_void_froglight_side', 'gel-block':'m:block/breath_gel_block', 'glass-bottle':'v:item/glass_bottle',
  'golden-chorus':'m:item/golden_chorus_fruit', 'gravity-crystal':'m:item/gravity_crystal', 'grazer-flank':'m:item/grazer_flank',
@@ -51,7 +52,7 @@ ICONS = {
  'nw-spider-eye':'v:item/fermented_spider_eye', 'nw-sugar':'v:item/sugar', 'nw-trinket':'m:item/first_trinket', 'nw-wart':'v:item/nether_wart',
  'nw-xp':'v:item/experience_bottle', 'pearl':'v:item/ender_pearl', 'phantom-membrane':'v:item/phantom_membrane',
  'pickaxe':'v:item/netherite_pickaxe', 'pinstone':'m:block/pinstone', 'pith-joint':'m:block/pith_joint', 'popped-chorus':'v:item/popped_chorus_fruit',
- 'portal':'v:block/end_portal_frame_top', 'respawn-anchor':'v:block/respawn_anchor_side4', 'scale-pile':'m:block/scale_pile',
+ 'portal':'m:block/rift_gate_core_side_0', 'respawn-anchor':'v:block/respawn_anchor_side0', 'scale-pile':'m:block/scale_pile',
  'scorched-stone':'m:block/scorched_end_stone', 'seeped-sculk':'v:block/sculk', 'severed-tether':'m:item/severed_tether',
  'shelf-bud':'m:block/large_shelf_crystal_bud', 'shelf-crystal':'m:block/shelf_crystal', 'smithing':'v:block/smithing_table_front',
  'spore-puff':'m:block/spore_puff', 'spyglass':'m:item/amethyst_spyglass', 'stabilised-chorus':'m:item/stabilised_chorus_fruit',
@@ -64,7 +65,7 @@ ICONS = {
  'worn-end-stone':'m:block/worn_end_stone', 'wyrm-egg':'m:block/wyrm_egg_not_cracked_north', 'wyrm-scale':'m:item/wyrm_scale',
  'xp-bottle':'v:item/experience_bottle', 'xp-orb':'orb', 'potion-phase':'potion:8a5cf0', 'potion-ascent':'potion:cfe8ff',
  'potion-shifting':'potion:3fe6d2', 'potion-anchoring':'potion:6a5a7a', 'ct-potion':'potion:b77dff', 'mote-light':'m:block/mote_light_glass',
- 'tear-cube':'m:item/void_tears_bucket', 'chain-post':'m:block/chain_post_stone',
+ 'chain-post':'m:block/chain_post_stone',
 }
 # 3D block colour (the book's palette) -> [texture, tint]
 BLOCKS = {
@@ -114,6 +115,7 @@ def pack(img):
             c = '' if p[3] < 100 else '%02x%02x%02x' % p[:3]
             if c not in pal: pal.append(c)
             idx.append(pal.index(c))
+    assert len(pal) <= 90, 'palette too big: %d' % len(pal)
     return [pal, ''.join(chr(35 + i if 35 + i != 92 else 126) for i in idx)]
 
 def load(spec):
@@ -121,10 +123,11 @@ def load(spec):
     if spec == 'orb': return orb()
     return frame(Image.open(path(spec)))
 
-icons = {}
+icons, missing = {}, []
 for n, s in sorted(ICONS.items()):
     try: icons[n] = pack(load(s))
-    except FileNotFoundError as e: print('skip', n, e.filename)
+    except FileNotFoundError as e: missing.append('%s (%s)' % (n, e.filename))
+if missing: sys.exit('missing textures: ' + ', '.join(missing))
 blocks = {c: pack(load(s)) + [t] for c, (s, t) in BLOCKS.items()}
 out = os.path.join(ROOT, 'book/tex.js')
 with open(out, 'w') as f:

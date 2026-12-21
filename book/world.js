@@ -20,21 +20,22 @@ function ntex(j){
 let TAG = '', REG = null;
 const MS = {};
 // Real block textures from tex.js (scripts/book-textures.py), keyed by the palette colour they stand for.
+// Only whole blocks get them (voxel grids and cube-shaped bx calls ask with o.rt); other shapes keep plain colour.
 const RT = {};
 function realTex(c){
-  const e = window.TEX && typeof c === 'string' && window.TEX.blocks[c.toLowerCase()]; if (!e) return null;
+  const e = window.TEX && typeof c === 'string' && window.TEX.blocks[c = c.toLowerCase()]; if (!e) return null;
   if (RT[c]) return RT[c];
   const [pal, s, tint] = e, cv = document.createElement('canvas'); cv.width = cv.height = 16; const x = cv.getContext('2d');
   for (let i=0;i<256;i++){ let k = s.charCodeAt(i); k = (k === 126 ? 92 : k) - 35; if (pal[k]){ x.fillStyle = '#'+pal[k]; x.fillRect(i%16, (i/16)|0, 1, 1); } }
   const t = new TH.CanvasTexture(cv); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false;
-  return RT[c] = {t, tint};
+  return RT[c] = {t, tint, cut: pal.includes('')};
 }
 function M(c, o={}){
-  const k = [c, o.op||1, o.glow?1:0, o.j||'', o.add?1:0, TAG].join('|');
+  const k = [c, o.op||1, o.glow?1:0, o.j||'', o.add?1:0, o.flat?1:0, o.rt?1:0, TAG].join('|');
   if (MS[k]) return MS[k];
   const p = {color: new TH.Color(c)};
-  const rt = !o.flat && !o.glow && realTex(c);
-  if (rt){ p.map = rt.t; p.color = new TH.Color(rt.tint); }
+  const rt = o.rt && !o.flat && !o.glow && realTex(c);
+  if (rt){ p.map = rt.t; p.color = new TH.Color(rt.tint); if (rt.cut) p.alphaTest = .5; }
   else if (!o.flat) p.map = ntex(o.j ?? .16);
   const m = o.glow ? new TH.MeshBasicMaterial(p) : new TH.MeshLambertMaterial(p);
   if ((o.op||1) < 1){ m.transparent = true; m.opacity = o.op; m.depthWrite = false; }
@@ -44,14 +45,14 @@ function M(c, o={}){
   return MS[k] = m;
 }
 const BG = new TH.BoxGeometry(1,1,1);
-function bx(g,x,y,z,w,h,d,c,o){ const m = new TH.Mesh(BG, M(c,o)); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
+function bx(g,x,y,z,w,h,d,c,o){ const cube = Math.max(w,h,d) <= Math.min(w,h,d)*1.05; const m = new TH.Mesh(BG, M(c, cube ? {...o, rt:1} : o)); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
 class VB {
   constructor(){ this.m = new Map(); }
   add(x,y,z,c,o){ const k = c+'|'+(o?JSON.stringify(o):''); let e = this.m.get(k); if(!e){ e = {c,o,p:[]}; this.m.set(k,e); } e.p.push(x,y,z); }
   build(g,s=1){
     const geo = s===1 ? BG : new TH.BoxGeometry(s,s,s), Mx = new TH.Matrix4(), out = [];
     for (const {c,o,p} of this.m.values()){
-      const n = p.length/3, im = new TH.InstancedMesh(geo, M(c,o), n);
+      const n = p.length/3, im = new TH.InstancedMesh(geo, M(c,{...o, rt:1}), n);
       for (let i=0;i<n;i++){ Mx.makeTranslation(p[i*3]*s, p[i*3+1]*s, p[i*3+2]*s); im.setMatrixAt(i, Mx); }
       im.frustumCulled = false; g.add(im); out.push(im);
     }
