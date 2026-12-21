@@ -213,7 +213,9 @@ public class EyriePillarPiece extends BuildPiece {
     /** The ruined pillar's spiral stair, from the ground at its face round and up to the ledge. */
     private void stair() {
         int lx = face[0] * (radius + 1), lz = face[1] * (radius + 1);
-        BlockPos g = surface(lx, base + 7, lz);
+        // The ground under the stair's foot, read past this piece's own plinth and steps: the piece is built chunk by chunk
+        // and each chunk works the stair out again, so every chunk must find the same foot (or the flights do not meet).
+        BlockPos g = ground(lx, base + 7, lz);
         int from = g == null ? base + 4 : Math.max(base, g.getY() - origin.getY() + 1);
         BlockState step = Blocks.END_STONE_BRICK_STAIRS.defaultBlockState();
         for (int[] s : CrystalTowers.spiral(radius, face, from, height - 1, seedFor(7600 + index))) {
@@ -267,6 +269,18 @@ public class EyriePillarPiece extends BuildPiece {
     }
 
     /** The surface block of column (x, z) at or below dy, scanning down through air; null if none within reach. */
+    /** As {@link #surface}, but this piece's own plinth, steps and ladders count as air (the same answer in every chunk). */
+    private BlockPos ground(int x, int dy, int z) {
+        BlockPos.MutableBlockPos p = at(x, dy, z).mutable();
+        for (int k = 0; k < 48 && own(level().getBlockState(p)); k++) p.move(0, -1, 0);
+        return own(level().getBlockState(p)) ? null : p.immutable();
+    }
+
+    private static boolean own(BlockState s) {
+        return s.isAir() || s.getBlock() instanceof StairBlock || s.is(Blocks.LADDER)
+                || s.is(ModGround.VOID_SLATE_BRICKS.get()) || s.is(ModGround.POLISHED_VOID_SLATE.get());
+    }
+
     private BlockPos surface(int x, int dy, int z) {
         BlockPos.MutableBlockPos p = at(x, dy, z).mutable();
         for (int k = 0; k < 48 && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);
