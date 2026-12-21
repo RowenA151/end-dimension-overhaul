@@ -2236,6 +2236,7 @@ public final class EndOverhaulConfig {
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
+        GroveConfig.define(b); // change plan Dec 20: chorusGrove
         STARTUP_SPEC = b.build();
     }
 

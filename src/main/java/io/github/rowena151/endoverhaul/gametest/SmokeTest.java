@@ -2629,6 +2629,53 @@ public final class SmokeTest {
             require(found != null, "no large chorus tree in the first " + looked + " dry tree chunks round the Eyrie");
             EndOverhaul.LOGGER.info("SMOKE Large chorus tree with its geode at {} ({} tree chunks looked at)", found, looked);
         }));
+        add.accept(new Check("Chorus Grove rework: an Elder Pith stands over a pocket, and a Wyrm Clutch's brood eggs hold life on a domain's rim", () -> {
+            var gc = l.cluster(0, 0);
+            int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
+            BlockPos elder = null;
+            int sites = 0;
+            search:
+            for (int ring = 0; ring <= 96; ring++)
+                for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
+                    int[] site = io.github.rowena151.endoverhaul.chorus.ElderPith.site(l, (x0 >> 4) + cx, (z0 >> 4) + cz);
+                    if (site == null) continue;
+                    if (sites++ >= 8) break search;
+                    var ch = end.getChunk(site[0] >> 4, site[1] >> 4);
+                    int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site[0] & 15, site[1] & 15);
+                    for (int y = top; y > top - 12; y--) {
+                        BlockPos at = new BlockPos(site[0], y, site[1]);
+                        if (io.github.rowena151.endoverhaul.entity.WyrmNests.isCrown(end, at) && io.github.rowena151.endoverhaul.entity.WyrmNests.isElderCrown(end, at)) {
+                            elder = at;
+                            break search;
+                        }
+                    }
+                }
+            require(elder != null, "no Elder Pith grew at any of the first " + sites + " Elder sites round the Eyrie");
+            EndOverhaul.LOGGER.info("SMOKE Elder Pith crown at {} ({} sites looked at)", elder, sites);
+            var cs = io.github.rowena151.endoverhaul.config.GroveConfig.clutchSites();
+            int looked = 0;
+            io.github.rowena151.endoverhaul.lattice.ClutchSites.Site clutch = null;
+            int ci0 = io.github.rowena151.endoverhaul.lattice.ClutchSites.cell(x0, cs.spacing()), cj0 = io.github.rowena151.endoverhaul.lattice.ClutchSites.cell(z0, cs.spacing());
+            search2:
+            for (int ring = 0; ring <= 12; ring++)
+                for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                    var site = io.github.rowena151.endoverhaul.lattice.ClutchSites.inCell(l, ci0 + i, cj0 + j, cs);
+                    if (site == null) continue;
+                    if (looked++ >= 30) break search2;
+                    end.getChunk(site.x() >> 4, site.z() >> 4);
+                    io.github.rowena151.endoverhaul.chorus.WyrmClutches.clear();
+                    if (io.github.rowena151.endoverhaul.chorus.WyrmClutches.eggs(end, site) > 0) {
+                        clutch = site;
+                        break search2;
+                    }
+                }
+            require(clutch != null, "no Wyrm Clutch with brood eggs at the first " + looked + " clutch sites");
+            double life = io.github.rowena151.endoverhaul.domain.Domains.life(end, clutch.x() + 10.5, clutch.z() + 0.5);
+            require(life >= io.github.rowena151.endoverhaul.config.GroveConfig.clutchLife() - 1e-9, "a clutch's ground has life " + life);
+            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutch with brood eggs at {}, {} ({} sites looked at)", clutch.x(), clutch.z(), looked);
+        }));
         add.accept(new Check("Chorus Nests with Crawlers inside hang on chorus in the living domain's Chorus Grove", () -> {
             var gc = l.cluster(0, 0);
             int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;

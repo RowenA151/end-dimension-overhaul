@@ -81,6 +81,12 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos o = ctx.origin();
         int cx = o.getX() >> 4, cz = o.getZ() >> 4;
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
+        // The Elder Pith of the pocket, if this chunk holds it, then the joined canopy (change plan Dec 20); where neither
+        // grows anything (the pocket's shallow edge), the old sparse single tree.
+        boolean grew = false;
+        if (io.github.rowena151.endoverhaul.config.GroveConfig.elder()) grew = ElderPith.place(level, l, cx, cz, r);
+        if (io.github.rowena151.endoverhaul.config.GroveConfig.canopy()) grew |= ElderPith.canopy(level, l, cx, cz, r);
+        if (grew) return true;
         if (!holdsTree(level.getSeed(), l, cx, cz)) return false;
         for (int t = 0; t < 8; t++) {
             // The centre four blocks inside the chunk: the crown and its chorus reach at most 7 out.
@@ -105,7 +111,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The trunk's footprint stands on End Stone no more than two blocks below the base, with open air above. */
-    private static boolean footing(WorldGenLevel level, BlockPos base) {
+    static boolean footing(WorldGenLevel level, BlockPos base) {
         for (int dx = -2; dx <= 2; dx++)
             for (int dz = -2; dz <= 2; dz++) {
                 if (dx * dx + dz * dz > 5) continue;
@@ -284,14 +290,14 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** A Pith Joint at {@code at} (air, on top of wood) and the type's chorus on top of it. */
-    private static void joint(LevelAccessor level, BlockPos at, RandomSource r, ChorusType type, int spread) {
+    static void joint(LevelAccessor level, BlockPos at, RandomSource r, ChorusType type, int spread) {
         if (!level.isEmptyBlock(at) || !level.isEmptyBlock(at.above())) return;
         level.setBlock(at, ModChorus.PITH_JOINT.get().defaultBlockState(), 2);
         ChorusGrowth.grow(level, at.above(), r, spread, type);
     }
 
     /** Fills under the trunk's footprint (within {@code reach}, squared) down to the ground, so it never floats over a dip. */
-    private static void fillUnder(LevelAccessor level, BlockPos base, int reach, BlockState pith) {
+    static void fillUnder(LevelAccessor level, BlockPos base, int reach, BlockState pith) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -2; dx <= 2; dx++)
             for (int dz = -2; dz <= 2; dz++) {
@@ -302,7 +308,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The type's litter about the foot, as under any chorus. */
-    private static void litter(LevelAccessor level, BlockPos base, RandomSource r, ChorusType type, int radius, int tries) {
+    static void litter(LevelAccessor level, BlockPos base, RandomSource r, ChorusType type, int radius, int tries) {
         BlockState litter = type.litter().defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = 0; i < tries; i++) {
