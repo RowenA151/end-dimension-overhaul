@@ -36,12 +36,12 @@
           "biome": "endoverhaul:heart_hollow"
         },
         {
-          "rule": "endoverhaul:deep_shelf",
-          "biome": "endoverhaul:deep_shelf"
-        },
-        {
           "rule": "endoverhaul:inverted_shelf",
           "biome": "endoverhaul:inverted_shelf"
+        },
+        {
+          "rule": "endoverhaul:deep_shelf",
+          "biome": "endoverhaul:deep_shelf"
         }
       ]
     }
