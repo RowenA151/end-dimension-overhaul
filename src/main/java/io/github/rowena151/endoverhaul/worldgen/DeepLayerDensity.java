@@ -35,7 +35,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
     }
 
     private static DeepLayer make(ClusterLattice l) {
-        return new DeepLayer(l.seed(), UnderConfig.deepLayer(), new DeepLayer.Probe() {
+        return new DeepLayer(l.seed(), UnderConfig.deepLayer(), UnderConfig.deepForms(), new DeepLayer.Probe() {
             @Override
             public double islandHeight(int x, int z) {
                 return ClusterIslandsDensity.height(l, x, z);
@@ -50,6 +50,13 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
                 if (c != null && c.domainRadius() > 0 && c.distance(x / (double) e, z / (double) e) < c.domainRadius() * 0.5) return UnderConfig.slabCoverInner();
                 return UnderConfig.slabCover();
             }
+
+            @Override
+            public double underTop(int x, int z, double fallback) {
+                // only the Inverted Shelf's hanging range reaches below the ordinary keels
+                if (EndBiomes.zone(l, x, z) == EndZones.Zone.INVERTED) return fallback;
+                return UnderConfig.underTopPlain();
+            }
         });
     }
 
@@ -62,8 +69,11 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
         DeepLayer layer;
         int cx = Integer.MIN_VALUE, cz = Integer.MIN_VALUE;
         final boolean[] valid = new boolean[256];
-        final double[] lo = new double[256], hi = new double[256];
-        final double[] tmp = new double[2];
+        final DeepLayer.Column[] cols = new DeepLayer.Column[256];
+
+        ChunkCache() {
+            for (int i = 0; i < 256; i++) cols[i] = new DeepLayer.Column();
+        }
     }
 
     private static final ThreadLocal<ChunkCache> CACHE = ThreadLocal.withInitial(ChunkCache::new);
@@ -72,11 +82,12 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
     public double compute(FunctionContext ctx) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return -1;
-        int y = ctx.blockY();
         DeepLayer.Settings s = UnderConfig.deepLayer();
-        if (!s.enabled() || y > s.topMax() + 1 || y < s.bottomMin() - 1) return -1;
-        int x = ctx.blockX(), z = ctx.blockZ();
+        if (!s.enabled()) return -1;
         DeepLayer layer = layer(l);
+        int y = ctx.blockY();
+        if (y > layer.ceiling()) return -1;
+        int x = ctx.blockX(), z = ctx.blockZ();
         ChunkCache c = CACHE.get();
         int cx = x >> 4, cz = z >> 4;
         if (c.layer != layer || c.cx != cx || c.cz != cz) {
@@ -86,15 +97,13 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
             java.util.Arrays.fill(c.valid, false);
         }
         int i = ((x & 15) << 4) | (z & 15);
+        DeepLayer.Column col = c.cols[i];
         if (!c.valid[i]) {
-            layer.column(x, z, c.tmp);
-            c.lo[i] = c.tmp[0];
-            c.hi[i] = c.tmp[1];
+            layer.column(x, z, col);
             c.valid[i] = true;
         }
-        c.tmp[0] = c.lo[i];
-        c.tmp[1] = c.hi[i];
-        return DeepLayer.density(c.tmp, y);
+        if (col.n == 0 && col.stack == null) return -1;
+        return layer.density(col, y);
     }
 
     @Override

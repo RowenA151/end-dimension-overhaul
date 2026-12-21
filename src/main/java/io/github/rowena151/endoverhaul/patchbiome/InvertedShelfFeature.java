@@ -231,7 +231,7 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Hangs up to {@code length} Driftvine segments under {@code from}, stopping at anything not air; ripe in {@code berries} of them. */
-    static int hang(WorldGenLevel level, RandomSource r, BlockPos from, int length, int ageMin, int ageMax, double berries) {
+    public static int hang(WorldGenLevel level, RandomSource r, BlockPos from, int length, int ageMin, int ageMax, double berries) {
         int k = 0;
         while (k < length && level.isEmptyBlock(from.below(k + 1)) && from.below(k + 1).getY() > level.getMinBuildHeight() + 1) k++;
         if (k == 0) return 0;
