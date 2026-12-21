@@ -14,7 +14,7 @@ public final class SkyConfig {
     private SkyConfig() {}
 
     private static ModConfigSpec.BooleanValue ISLANDS, VEIL, CULL, THERMALS, CATCH, CHAIN, NEST;
-    private static ModConfigSpec.IntValue BIOME_BOTTOM, GROUND_CEILING, VEIL_BOTTOM, VEIL_Y, VEIL_TOP, BAND_FOG,
+    private static ModConfigSpec.IntValue BIOME_BOTTOM, GROUND_CEILING, VEIL_BOTTOM, VEIL_Y, VEIL_TOP, BAND_FOG, VEIL_FALLBACK_FOG,
             ROOST_MAX, ROOST_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_Y_MIN, CRAG_Y_MAX, GLASS_MIN, GLASS_MAX,
             HALO_CELL, HALO_Y, HALO_RADIUS, CRADLE_BOTTOM, CRADLE_CELL, SHOAL_CELL, SHOAL_Y_MIN, SHOAL_Y_MAX,
             LIFT_REACH, THERMALS_MIN, THERMALS_MAX, THERMAL_BOTTOM, THERMAL_FIGHT, CATCH_TICKS, CHAIN_FLOOR,
@@ -31,7 +31,9 @@ public final class SkyConfig {
                 "the ground below this, never a sky island).").defineInRange("groundCeiling", 255, 128, 440);
         VEIL = b.comment("Client: draw the Starveil and its band fog.").define("veil", true);
         CULL = b.comment("Client: from under the veil, skip drawing chunk sections at or above biomeBottom (cheap, and hides the sky",
-                "fully on the vanilla renderer; under Sodium the sheet alone hides it).").define("veilCull", true);
+                "fully on the vanilla renderer; under Sodium, or with this off, the fog turns round under the veil instead).").define("veilCull", true);
+        VEIL_FALLBACK_FOG = b.comment("Client: under Sodium (or veilCull off), from under the veil the terrain fog is round and ends before",
+                "biomeBottom, so the sky islands fade out; it never closes nearer than this many blocks.").defineInRange("veilFallbackFogMin", 96, 16, 512);
         VEIL_BOTTOM = b.comment("Client: the veil band's lower face, y.").defineInRange("veilBottom", 256, 160, 440);
         VEIL_Y = b.comment("Client: the Starveil sheet's height, y; also where a fall is caught.").defineInRange("veilY", 288, 160, 440);
         VEIL_TOP = b.comment("Client: the veil band's upper face, y.").defineInRange("veilTop", 304, 160, 440);
@@ -130,6 +132,7 @@ public final class SkyConfig {
     public static int veilY() { return i(VEIL_Y, 288); }
     public static int veilTop() { return Math.max(veilBottom() + 1, i(VEIL_TOP, 304)); }
     public static int bandFogEnd() { return i(BAND_FOG, 32); }
+    public static int veilFallbackFogMin() { return i(VEIL_FALLBACK_FOG, 96); }
     public static double veilOpacityAbove() { return d(VEIL_ABOVE, 0.55); }
     public static double veilOpacityBelow() { return d(VEIL_BELOW, 0.18); }
     public static double stormglassGrowChance() { return d(GLASS_GROW, 0.03); }

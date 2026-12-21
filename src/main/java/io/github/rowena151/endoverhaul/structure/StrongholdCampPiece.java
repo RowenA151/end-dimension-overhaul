@@ -130,7 +130,7 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         int[] out = new int[SAMPLES.length];
         for (int i = 0; i < SAMPLES.length; i++) {
             int x = origin.getX() + SAMPLES[i][0], z = origin.getZ() + SAMPLES[i][1];
-            int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            int floor = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.OCEAN_FLOOR, x, z), surface = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
             out[i] = surface > floor ? Integer.MIN_VALUE : floor;
         }
         return new Site(origin, stairGround, out, false);

@@ -28,6 +28,17 @@ public final class SkyShapes {
         return 0.55 * Math.sin(3 * a + p1) + 0.3 * Math.sin(5 * a + p2) + 0.15 * Math.sin(9 * a + p3);
     }
 
+    /** Smooth value noise in [0, 1) on a unit grid, seeded: the crags' rocky relief. */
+    static double noise(long seed, double x, double z) {
+        int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
+        double fx = x - ix, fz = z - iz;
+        fx = fx * fx * (3 - 2 * fx);
+        fz = fz * fz * (3 - 2 * fz);
+        double a = SkyLayout.unit(SkyLayout.hash(seed, ix, iz, 0x4E01)), b = SkyLayout.unit(SkyLayout.hash(seed, ix + 1, iz, 0x4E01));
+        double c = SkyLayout.unit(SkyLayout.hash(seed, ix, iz + 1, 0x4E01)), d = SkyLayout.unit(SkyLayout.hash(seed, ix + 1, iz + 1, 0x4E01));
+        return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
+    }
+
     private static boolean inChunk(int x, int z, int x0, int z0) {
         return x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
     }
@@ -67,7 +78,21 @@ public final class SkyShapes {
             if (d > rw) return Integer.MIN_VALUE;
             double t = d / rw;
             int dome = c.main() ? 0 : (int) Math.round(2 * (1 - t * t));
-            return c.top() + dome - (t > 0.88 ? 1 : 0);
+            return c.top() + dome - (t > 0.88 ? 1 : 0) + relief(x, z, t);
+        }
+
+        /**
+         * Storm-cut relief on the top: low ridges and knuckles of rock in patches, up to 3 over the crag, kept low on the
+         * windward-cut rim and off the main crag's middle (where the perch and the bones stand on the flat).
+         */
+        int relief(int x, int z, double t) {
+            if (c.main() && t < 0.7) return 0;
+            // ridges lie across the wind: stretch the noise along it
+            double w = roost.wind(), u = x * Math.cos(w) + z * Math.sin(w), v = -x * Math.sin(w) + z * Math.cos(w);
+            double n = 0.7 * noise(c.seed() + 3, u / 4.0, v / 9.0) + 0.3 * noise(c.seed() + 5, x / 2.5, z / 2.5);
+            int r = n > 0.8 ? 3 : n > 0.68 ? 2 : n > 0.57 ? 1 : 0;
+            if (t > 0.86) r = Math.min(r, 1);
+            return r;
         }
 
         private void column(int x, int z, Sink sink) {
@@ -83,8 +108,16 @@ public final class SkyShapes {
             for (int y = bottom; y <= top; y++) {
                 // wind grooves: every fourth layer cut back on the rim
                 if (t > 0.9 && Math.floorMod(y, 4) == 0 && y < top) continue;
-                Mat m = y == top ? Mat.END_STONE : t > 0.45 && Math.floorMod(c.top() - y, 7) == 3 ? Mat.OBSIDIAN : Mat.END_STONE;
+                Mat m = y > c.top() + 1 && y < top ? Mat.VOID_SLATE // the outcrops' dark cores show at their steps
+                        : y == top ? Mat.END_STONE : t > 0.45 && Math.floorMod(c.top() - y, 7) == 3 ? Mat.OBSIDIAN : Mat.END_STONE;
                 sink.set(x, y, z, m);
+            }
+            // loose boulders on the flats: a block or two of obsidian or slate, here and there
+            long bh = SkyLayout.hash(c.seed(), x, z, 0xB01D);
+            if (t > (c.main() ? 0.72 : 0.2) && t < 0.85 && SkyLayout.unit(bh) < 0.012) {
+                Mat bm = SkyLayout.unit(SkyLayout.mix(bh)) < 0.5 ? Mat.OBSIDIAN : Mat.VOID_SLATE;
+                sink.set(x, top + 1, z, bm);
+                if (SkyLayout.unit(SkyLayout.mix(bh + 1)) < 0.35) sink.set(x, top + 2, z, Mat.END_STONE);
             }
             // Stormglass on the windward rim: small clusters, 1-3 tall
             if (t > 0.7 && t < 0.9) {
@@ -217,10 +250,20 @@ public final class SkyShapes {
                         // 20-30% of each ring is gone, in a few long gaps (never at the spoke's landing)
                         double g = wobble(SkyLayout.mix(h.seed() + 60 + k), a);
                         boolean atSpoke = k == 0 && Math.abs(Math.IEEEremainder(a - sp, Math.PI * 2)) < 0.25;
-                        if (g > 0.42 && !atSpoke) continue;
                         int y = h.y() + tilt(h, k, a);
+                        long bh = SkyLayout.hash(h.seed(), x, z, 0x6A95 + k);
+                        if (g > 0.42 && !atSpoke) {
+                            // the gaps: the ring's broken pieces still drift where it was
+                            if (SkyLayout.unit(bh) < 0.07) sink.set(x, y + (int) (SkyLayout.unit(SkyLayout.mix(bh)) * 5) - 2, z, SkyLayout.unit(bh >>> 5) < 0.5 ? Mat.END_STONE : Mat.VOID_SLATE);
+                            continue;
+                        }
                         sink.set(x, y, z, Mat.END_STONE);
-                        if (Math.abs(d - radius[k]) < width[k] / 2 - 0.5) sink.set(x, y - 1, z, Mat.VOID_SLATE);
+                        // the underside: Void Slate, deepest along the ring's middle, ragged
+                        double mid = 1 - Math.abs(d - radius[k]) / (width[k] / 2);
+                        int under = (int) Math.round(mid * (1.5 + 2.5 * noise(h.seed() + k, d / 3.0, a * radius[k] / 5.0)));
+                        for (int q = 1; q <= under; q++) sink.set(x, y - q, z, Mat.VOID_SLATE);
+                        // here and there an End Rod stands on the ring's top, a lamp along the way round
+                        if (mid > 0.5 && !atSpoke && SkyLayout.unit(bh >>> 9) < 0.006) sink.set(x, y + 1, z, Mat.END_ROD);
                     }
                     // the spoke: a one-block path from the inner ring to the platform under the star
                     double along = dx * Math.cos(sp) + dz * Math.sin(sp), across = -dx * Math.sin(sp) + dz * Math.cos(sp);

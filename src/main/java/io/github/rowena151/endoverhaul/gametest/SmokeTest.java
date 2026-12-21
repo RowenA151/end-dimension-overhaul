@@ -2359,6 +2359,24 @@ public final class SmokeTest {
             require("starward_shoals".equals(biome.apply(new BlockPos(ox, p.biomeBottom() + 8, ez))), "no Starward Shoals at " + ox + "," + ez);
             EndOverhaul.LOGGER.info("SMOKE sky layer: main crag {} {} top {} keel {}, nest {} {} {}, {} Stormglass, {} bones, Fixed Star at {}",
                     main.x(), main.z(), cragTop, cragLow, nest[0], nest[1], nest[2], glass, bones, sp);
+            // cost: fresh 6 x 6 chunk blocks generated under a satellite crag and in the same domain's open sky, timed
+            var sat = roost.crags().get(roost.crags().size() - 1);
+            java.util.function.BiFunction<Integer, Integer, Double> genMs = (bx, bz) -> {
+                long t0 = System.nanoTime();
+                for (int i = -3; i < 3; i++)
+                    for (int j = -3; j < 3; j++) end.getChunk((bx >> 4) + i, (bz >> 4) + j, ChunkStatus.FULL, true);
+                return (System.nanoTime() - t0) / 1e6 / 36;
+            };
+            var st = io.github.rowena151.endoverhaul.skylayer.SkyLayerFeature.STATS;
+            long c0 = st.get(0), n0 = st.get(1), s0 = st.get(2), sn0 = st.get(3), b0 = st.get(4);
+            double under = genMs.apply(sat.x(), sat.z());
+            long c1 = st.get(0), n1 = st.get(1), s1 = st.get(2), sn1 = st.get(3), b1 = st.get(4);
+            double open = genMs.apply(ex - roost.radius() - 200, ez);
+            EndOverhaul.LOGGER.info("SMOKE sky layer cost: chunk gen {} ms/chunk under a crag ({} sky chunks, sky feature {} ms each, {} blocks each), {} ms/chunk in open sky;"
+                    + " sky feature over all {} chunks so far: {} ms each, {} with a shape at {} ms each",
+                    String.format("%.1f", under), s1 - s0, String.format("%.2f", (sn1 - sn0) / 1e6 / Math.max(1, s1 - s0)), (b1 - b0) / Math.max(1, s1 - s0),
+                    String.format("%.1f", open), st.get(0), String.format("%.3f", st.get(1) / 1e6 / Math.max(1, st.get(0))), st.get(2),
+                    String.format("%.2f", st.get(3) / 1e6 / Math.max(1, st.get(2))));
         }));
         add.accept(new Check("rough terrain runs first in the Margin, Wastes, Shelf and deep Wastes, never in a domain's grove", () -> {
             var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);

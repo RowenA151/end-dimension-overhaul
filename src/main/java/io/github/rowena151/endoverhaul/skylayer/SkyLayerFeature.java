@@ -26,14 +26,34 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
+    /** Cost counters for the smoke test's report: [chunks, nanos, chunks with a shape, nanos in those, blocks set]. */
+    public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(5);
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         if (!SkyConfig.islands()) return false;
+        long t0 = System.nanoTime();
+        int[] n = {0};
+        boolean placed = placeTimed(ctx, n);
+        long dt = System.nanoTime() - t0;
+        STATS.incrementAndGet(0);
+        STATS.addAndGet(1, dt);
+        if (n[0] >= 0) {
+            STATS.incrementAndGet(2);
+            STATS.addAndGet(3, dt);
+            STATS.addAndGet(4, n[0]);
+        }
+        return placed;
+    }
+
+    private boolean placeTimed(FeaturePlaceContext<NoneFeatureConfiguration> ctx, int[] n) {
+        n[0] = -1;
         WorldGenLevel level = ctx.level();
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
         ClusterLattice lattice = EndLattice.forSeed(level.getSeed());
         List<SkyShapes.Shape> shapes = SkyLayout.shapesNear(lattice, SkyConfig.layout(), x0, z0);
         if (shapes.isEmpty()) return false;
+        n[0] = 0;
         int top = level.getMaxBuildHeight() - 1, bottom = level.getMinBuildHeight();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean[] any = {false};
@@ -42,6 +62,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 if (y < bottom || y > top || x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) return;
                 level.setBlock(p.set(x, y, z), state(m), 2);
                 any[0] = true;
+                n[0]++;
             });
         return any[0];
     }

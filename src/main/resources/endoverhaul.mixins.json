@@ -24,6 +24,8 @@
     "SittingScanningAccessor",
     "DragonPhaseOriginMixin",
     "DragonPerchHeightMixin",
+    "NaturalSpawnerSkyCapMixin",
+    "ChunkGenSpawnBiomeMixin",
     "DragonBreathAgeMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",

@@ -206,7 +206,8 @@ public final class SkyRuntime {
             Vec3 v = mover.getDeltaMovement();
             double want;
             if (fight) want = -SkyConfig.thermalDowndraft();
-            else if (!opened && p.getY() > SkyConfig.chainFloor() - 2) {
+            else if (!opened && !p.isPassenger() && p.getY() > SkyConfig.chainFloor() - 2) {
+                // (a rider is not held: an Elder Wyrm or a Drifter flight is earned, so the thermal carries them on up)
                 // the chain holds them under the veil: the thermal only buoys them there
                 want = 0;
                 if (now % 40 == 0) p.displayClientMessage(Component.translatable("message.endoverhaul.sky.chained").withStyle(ChatFormatting.DARK_PURPLE), true);
