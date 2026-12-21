@@ -413,6 +413,14 @@ public final class SmokeTest {
             var camp = net.minecraft.world.phys.AABB.of(campBox).inflate(4, 10, 4);
             var pillagers = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp);
             int want = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdPillagers());
+            // A stronghold out at sea with no dry, level ground within stronghold.campSearch: no post to stand on, so no
+            // camp pillagers (none left in the water); the inside ones still guard it (Dec 21, seed 4: a sea stronghold).
+            if (campPiece.get().atSea() && !campPiece.get().moved()) {
+                require(pillagers.isEmpty(), pillagers.size() + " pillagers at a camp with no dry ground: " + campPiece.get().describe());
+                require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.minmax(new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4)).inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
+                EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {} is at sea, no dry ground in reach: {}", ox, oy, oz, campPiece.get().describe());
+                return;
+            }
             if (pillagers.size() < want) {
                 StringBuilder near = new StringBuilder();
                 for (var q : ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp.inflate(96, 64, 96)))
@@ -1634,6 +1642,8 @@ public final class SmokeTest {
                 require(links.pair(id).map(p -> p.chained() == want).orElse(false), "link of satellite " + s + (want ? " not re-chained" : " re-chained though travelled both ways"));
                 int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
                 BlockPos half = riftHalf(end, xz[0], xz[1], id);
+                // as at the kill: a half loaded after the resummon takes its chains on the next tick's queued task
+                if (half != null) io.github.rowena151.endoverhaul.dragon.ClusterFights.syncLoadedGates(end, end.getChunkAt(half));
                 require(half != null && end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED) == want,
                         "Eyrie half of satellite " + s + " shows the wrong chains");
                 if (want) require(end.getBlockState(half.above()).is(net.minecraft.world.level.block.Blocks.CHAIN), "no chains hung again over " + half);

@@ -109,7 +109,7 @@ final class DomainSpawnSmoke {
     /** Endermen over the spots: passes, Breath Moss spots, Breath Moss passes, and the reasons refused (logged). */
     static int[] endermen(ServerLevel end, java.util.List<BlockPos> spots, String label) {
         var why = new java.util.TreeMap<String, Integer>();
-        int pass = 0, moss = 0, mossPass = 0;
+        int pass = 0, moss = 0, mossPass = 0, excused = 0;
         for (BlockPos p : spots) {
             boolean onMoss = end.getBlockState(p.below()).is(ModBloom.BREATH_MOSS.get());
             String r = enderman(end, p);
@@ -117,11 +117,18 @@ final class DomainSpawnSmoke {
             if (r == null) {
                 pass++;
                 if (onMoss) mossPass++;
-            } else why.merge(r + "@" + end.getBiome(p).unwrapKey().map(k -> k.location().getPath()).orElse("?"), 1, Integer::sum);
+                continue;
+            }
+            String biome = end.getBiome(p).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+            why.merge(r + "@" + biome, 1, Integer::sum);
+            // Since biomes lie anywhere by noise (PR 385) a domain can hold ground that refuses Endermen by its own design:
+            // a biome that lists none (a cave or sky biome's quart over the land), or the glow of a giant Duskcap's cap
+            // (light 11, over domainEndermanLight) over the floor of a Duskcap Forest. Those spots are not counted.
+            if (r.equals("biome") || r.startsWith("light ") && biome.equals("duskcap_forest")) excused++;
         }
-        EndOverhaul.LOGGER.info("SMOKE Endermen in a {} domain: {} of {} land spots pass ({} of {} on Breath Moss); refused: {}", label, pass, spots.size(),
-                mossPass, moss, why);
-        return new int[] {pass, moss, mossPass};
+        EndOverhaul.LOGGER.info("SMOKE Endermen in a {} domain: {} of {} land spots pass ({} of {} on Breath Moss, {} refused by their biome's design); refused: {}", label, pass, spots.size(),
+                mossPass, moss, excused, why);
+        return new int[] {pass, moss, mossPass, excused};
     }
 
     static void check(ServerLevel end, ClusterLattice l) {
@@ -137,7 +144,8 @@ final class DomainSpawnSmoke {
 
         // A living domain: Endermen on its ground, Breath Moss included.
         int[] living = endermen(end, spots, "living");
-        require(living[0] >= spots.size() * 0.9, "Endermen pass on only " + living[0] + " of " + spots.size() + " land spots in a living domain");
+        require(living[0] >= (spots.size() - living[3]) * 0.9, "Endermen pass on only " + living[0] + " of " + (spots.size() - living[3]) + " land spots in a living domain ("
+                    + living[3] + " more refused by their biome's design)");
         require(living[2] * 2 >= living[1], "Endermen pass on only " + living[2] + " of " + living[1] + " Breath Moss spots in a living domain");
 
         // The domain's own creatures come to a player standing in it.
@@ -168,7 +176,8 @@ final class DomainSpawnSmoke {
         try {
             reg.setState(d, DomainState.SLAIN, end.getGameTime());
             int[] quiet = endermen(end, spots, "quiet");
-            require(quiet[0] >= spots.size() * 0.9, "Endermen pass on only " + quiet[0] + " of " + spots.size() + " land spots in a quiet domain");
+            require(quiet[0] >= (spots.size() - quiet[3]) * 0.9, "Endermen pass on only " + quiet[0] + " of " + (spots.size() - quiet[3]) + " land spots in a quiet domain ("
+                    + quiet[3] + " more refused by their biome's design)");
         } finally {
             reg.restore(d.key(), before);
         }

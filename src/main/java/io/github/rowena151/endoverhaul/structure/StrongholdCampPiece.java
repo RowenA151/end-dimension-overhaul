@@ -107,6 +107,12 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         return b.toString();
     }
 
+    /** Whether no pillager post and not the camp's middle is dry: a camp at sea, with no dry ground in reach to move to. */
+    public boolean atSea() {
+        for (int k = FIRST_POST; k < SAMPLES.length; k++) if (grounds[k] != Integer.MIN_VALUE) return false;
+        return true;
+    }
+
     /** Whether this camp was moved off the stair to dry ground. */
     public boolean moved() {
         return moved;

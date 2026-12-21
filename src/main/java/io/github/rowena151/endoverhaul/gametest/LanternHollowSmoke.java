@@ -87,7 +87,8 @@ public final class LanternHollowSmoke {
                     var b = end.getBlockState(m.set(spot[0], y, spot[1]));
                     col.append(y).append('=').append(b.isAir() ? "air" : b.getBlock().builtInRegistryHolder().key().location().getPath()).append(' ');
                 }
-                missing = spot[0] + "," + spot[1] + " (roof " + (int) Math.floor(CaveSites.roofAt(s, spot[0], spot[1])) + "): " + col;
+                missing = spot[0] + "," + spot[1] + " (roof " + (int) Math.floor(CaveSites.roofAt(s, spot[0], spot[1])) + ", floor " + s.floor() + "): " + col
+                        + densities(end, l, s, spot[0], spot[1]);
             }
         }
         roosts = Math.max(roosts, found);
@@ -102,5 +103,27 @@ public final class LanternHollowSmoke {
         require(end.getBlockState(flue).isAir() || end.getBlockState(flue).is(net.minecraft.world.level.block.Blocks.VINE), "the flue at " + flue + " is shut: " + end.getBlockState(flue));
         EndOverhaul.LOGGER.info("SMOKE lantern hollow at {} (r {}, floor {}, top {}): {} open columns, {} roosts ({} with moths), {} garden litter, {} dressed",
                 mid, (int) s.rx(), s.floor(), s.top(), open, roosts, lit, garden, LanternHollowFeature.DRESSED.size());
+    }
+
+    /** The cave and island densities at a column of a hollow (diagnostics for a missing roost). */
+    private static String densities(net.minecraft.server.level.ServerLevel end, io.github.rowena151.endoverhaul.lattice.ClusterLattice l, CaveSites.Site s, int x, int z) {
+        io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity[] cave = {null};
+        end.getChunkSource().randomState().router().finalDensity().mapAll(f -> {
+            if (f instanceof io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity c && cave[0] == null) cave[0] = c;
+            return f;
+        });
+        double h = io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z);
+        StringBuilder b = new StringBuilder("; height ").append(String.format("%.1f", h)).append(", vanilla bottom ")
+                .append(String.format("%.1f", io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(h))).append(", vanilla top ")
+                .append(String.format("%.1f", io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaTop(h)));
+        if (cave[0] == null) return b.append(", no cave density in the router").toString();
+        int roof = (int) Math.ceil(CaveSites.roofAt(s, x, z));
+        int[] ys = {s.floor() - io.github.rowena151.endoverhaul.config.UnderConfig.caveFloorThickness(), s.floor() + 5, roof, roof + io.github.rowena151.endoverhaul.config.UnderConfig.caveRoofThickness()};
+        for (int y : ys) {
+            var ctx = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, y, z);
+            b.append(String.format(", y%d cave %.2f island %.2f final %.2f", y, cave[0].compute(ctx), cave[0].island().compute(ctx),
+                    end.getChunkSource().randomState().router().finalDensity().compute(ctx)));
+        }
+        return b.toString();
     }
 }
