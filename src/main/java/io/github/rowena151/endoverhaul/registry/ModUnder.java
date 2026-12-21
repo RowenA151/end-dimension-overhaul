@@ -88,6 +88,12 @@ public final class ModUnder {
             () -> new io.github.rowena151.endoverhaul.under.HeartveinBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.MANGROVE_LOG)
                     .mapColor(MapColor.COLOR_MAGENTA).randomTicks().lightLevel(io.github.rowena151.endoverhaul.under.HeartveinBlock::light)));
     public static final DeferredItem<BlockItem> HEARTVEIN_ITEM = ITEMS.register("heartvein", () -> new TooltipBlockItem(HEARTVEIN.get(), new Item.Properties()));
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.under.PulsePodBlock> PULSE_POD = BLOCKS.register("pulse_pod",
+            () -> new io.github.rowena151.endoverhaul.under.PulsePodBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.COCOA)
+                    .mapColor(MapColor.COLOR_CYAN).lightLevel(io.github.rowena151.endoverhaul.under.PulsePodBlock::light).pushReaction(PushReaction.DESTROY)));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.item.PulsePodItem> PULSE_POD_ITEM = ITEMS.register("pulse_pod",
+            () -> new io.github.rowena151.endoverhaul.item.PulsePodItem(PULSE_POD.get(), new Item.Properties()
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build())));
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.HeartHollowFeature> HEART_HOLLOW = FEATURES.register("heart_hollow",
             io.github.rowena151.endoverhaul.under.HeartHollowFeature::new);
 

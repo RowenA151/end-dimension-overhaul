@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.domain.HeartRegistry;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -86,6 +87,22 @@ public class HeartveinBlock extends RotatedPillarBlock {
             if (r.nextDouble() < Math.min(1, 1365.0 / Math.max(1, UnderConfig.veinDieTicks())))
                 level.setBlock(pos, state.setValue(SPENT, true).setValue(BEAT, false), Block.UPDATE_ALL);
         } else if (state.getValue(SPENT) && state.getValue(NATURAL) && near) level.setBlock(pos, state.setValue(SPENT, false), Block.UPDATE_ALL);
+        else if (!state.getValue(SPENT) && near && r.nextDouble() < UnderConfig.pulsePodSproutChance()) sprout(level, pos, state, r);
+    }
+
+    /**
+     * A living vein near a Heart sprouts a Pulse Pod on one of its open sides, where there is life enough and no other pod
+     * within {@code pulsePodSpacing} (one pod to a vein, and a tree holds a dozen or so).
+     */
+    public static boolean sprout(ServerLevel level, BlockPos pos, BlockState vein, RandomSource r) {
+        Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(r);
+        BlockPos at = pos.relative(side);
+        if (!level.getBlockState(at).isAir() || !io.github.rowena151.endoverhaul.under.PulsePodBlock.thriving(level, at, vein)) return false;
+        int s = UnderConfig.pulsePodSpacing();
+        for (BlockPos q : BlockPos.betweenClosed(at.offset(-s, -s, -s), at.offset(s, s, s)))
+            if (level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModUnder.PULSE_POD.get())) return false;
+        level.setBlock(at, PulsePodBlock.pod(side.getOpposite(), 0), Block.UPDATE_ALL);
+        return true;
     }
 
     @Override

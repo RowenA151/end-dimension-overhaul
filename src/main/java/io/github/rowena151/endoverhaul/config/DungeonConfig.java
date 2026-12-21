@@ -15,8 +15,10 @@ public final class DungeonConfig {
 
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, ABANDON,
-            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS;
-    private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE;
+            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, BLINK_RANGE, BLINK_REARM, BEAM_INTERVAL, BEAM_WARN,
+            SKIRT, TERRACE_STEP, GROUND_STEP;
+    private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET,
+            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -25,7 +27,7 @@ public final class DungeonConfig {
                 "run (holding a Threshold Key makes it keyed: more creatures, tougher, better loot, and the key is used up). The run's waves",
                 "come against one clock; clear them all and the Trial Vault opens once for each player who fought, who then waits out a",
                 "cooldown at that dungeon. Which waves and loot a run gets comes from the theme table (data/<ns>/dungeon_themes) by the",
-                "biome under the core and the dragon life there.").push("dungeons");
+                "biome under the core (or a cave under or near its island) and the dragon life there.").push("dungeons");
         ON = b.comment("Whether Trial Cores start runs at all.").define("enabled", true);
         RUN_SECONDS = b.comment("Seconds a whole run has to clear every wave before it fails.").defineInRange("runSeconds", 360, 10, 7200);
         WAVE_DELAY = b.comment("Ticks between one wave falling and the next coming.").defineInRange("waveDelayTicks", 60, 0, 1200);
@@ -54,6 +56,36 @@ public final class DungeonConfig {
                 .defineInRange("vaultSearch", 16, 1, 48);
         ISLAND_RADIUS = b.comment("Radius of an offshoot dungeon's arena island, blocks (world gen; the offshoot gates themselves are riftExtras.*).")
                 .defineInRange("islandRadius", 12, 8, 20);
+        CAVE_REACH = b.comment("Blocks round a Trial Core (sideways) searched for a cave biome under or near its island, whose dungeon theme a share of",
+                "its runs then take (the Chime Warren, Lantern Crypt, Upturned, Drowned Reliquary); 0: cave themes never come up.")
+                .defineInRange("caveThemeReach", 96, 0, 256);
+        CAVE_DEPTH = b.comment("Blocks under a Trial Core searched for a cave biome (never below the deep layer's top, which lies under everything).")
+                .defineInRange("caveThemeDepth", 112, 8, 320);
+        CAVE_STEP = b.comment("Blocks between the columns (and heights) sampled in that search.").defineInRange("caveThemeStep", 12, 4, 32);
+        CAVE_SHARE = b.comment("Share of runs at a dungeon with a cave near it that take the cave's theme (the rest take the biome's own).")
+                .defineInRange("caveThemeShare", 0.6, 0.0, 1.0);
+        HAZARD_TICKS = b.comment("Ticks between checks of an arena's traps (blink traps and pushing beams, for themes that have them).")
+                .defineInRange("hazardTicks", 2, 1, 20);
+        BLINK_RADIUS = b.comment("Blocks from a blink trap's middle a player sets it off.").defineInRange("blinkTrapRadius", 1.0, 0.3, 4.0);
+        BLINK_RANGE = b.comment("Farthest (blocks) a blink trap throws a player, like a chorus fruit.").defineInRange("blinkRange", 8, 2, 32);
+        BLINK_REARM = b.comment("Seconds a blink trap stays spent before it can blink again.").defineInRange("blinkRearmSeconds", 6, 0, 600);
+        BEAM_INTERVAL = b.comment("Seconds between one pushing beam firing and the next starting to glow.").defineInRange("beamIntervalSeconds", 7, 1, 600);
+        BEAM_WARN = b.comment("Ticks a pushing beam glows along its line before it fires.").defineInRange("beamWarnTicks", 40, 0, 400);
+        BEAM_WIDTH = b.comment("Blocks either side of a pushing beam's line a player is caught by it.").defineInRange("beamWidth", 1.25, 0.25, 8.0);
+        BEAM_PUSH = b.comment("Sideways speed a pushing beam gives a caught player, away from the core (blocks a tick).").defineInRange("beamPush", 1.6, 0.0, 6.0);
+        BEAM_LIFT = b.comment("Upward speed a pushing beam gives a caught player (blocks a tick).").defineInRange("beamLift", 0.35, 0.0, 2.0);
+        BEAM_OFFSET = b.comment("Farthest a pushing beam's line passes from the core, as a share of the arena's radius.").defineInRange("beamOffset", 0.5, 0.0, 1.0);
+        SKIRT = b.comment("Width (blocks) of an arena's broken rim, where the floor steps down into the island's own ground (world gen).")
+                .defineInRange("arenaSkirt", 5, 0, 10);
+        TERRACE_STEP = b.comment("Height of each step of that rim's terraces, blocks (world gen).").defineInRange("arenaTerraceStep", 2, 1, 6);
+        GROUND_STEP = b.comment("Blocks between the samples of the island's ground taken round an arena when it is planned (blended between; world gen).")
+                .defineInRange("arenaGroundStep", 4, 1, 16);
+        EDGE_WOBBLE = b.comment("How ragged an arena's outline is, as a share of its radius (world gen).").defineInRange("arenaEdgeWobble", 0.16, 0.0, 0.4);
+        WEAR = b.comment("Share of an arena's floor worn: cracked, crumbled or grown over by the island's own ground (world gen).")
+                .defineInRange("arenaWear", 0.22, 0.0, 1.0);
+        RUBBLE = b.comment("Chance a column of an arena's rim carries rubble or the biome's dressing (world gen).").defineInRange("arenaRubble", 0.12, 0.0, 1.0);
+        BROKEN_PILLARS = b.comment("Share of an arena's rim pillars that stand broken, their tops fallen beside them (world gen).")
+                .defineInRange("arenaBrokenPillars", 0.35, 0.0, 1.0);
         b.pop();
     }
 
@@ -85,6 +117,27 @@ public final class DungeonConfig {
     public static boolean firstClearKey() { return get(FIRST_KEY, true); }
     public static int vaultSearch() { return get(VAULT_SEARCH, 16); }
     public static int islandRadius() { return get(ISLAND_RADIUS, 12); }
+    public static int caveThemeReach() { return get(CAVE_REACH, 96); }
+    public static int caveThemeDepth() { return get(CAVE_DEPTH, 112); }
+    public static int caveThemeStep() { return get(CAVE_STEP, 12); }
+    public static double caveThemeShare() { return get(CAVE_SHARE, 0.6); }
+    public static int hazardTicks() { return get(HAZARD_TICKS, 2); }
+    public static double blinkTrapRadius() { return get(BLINK_RADIUS, 1.0); }
+    public static int blinkRange() { return get(BLINK_RANGE, 8); }
+    public static int blinkRearmTicks() { return get(BLINK_REARM, 6) * 20; }
+    public static int beamIntervalTicks() { return get(BEAM_INTERVAL, 7) * 20; }
+    public static int beamWarnTicks() { return get(BEAM_WARN, 40); }
+    public static double beamWidth() { return get(BEAM_WIDTH, 1.25); }
+    public static double beamPush() { return get(BEAM_PUSH, 1.6); }
+    public static double beamLift() { return get(BEAM_LIFT, 0.35); }
+    public static double beamOffset() { return get(BEAM_OFFSET, 0.5); }
+    public static int arenaSkirt() { return get(SKIRT, 5); }
+    public static int arenaTerraceStep() { return get(TERRACE_STEP, 2); }
+    public static int arenaGroundStep() { return get(GROUND_STEP, 4); }
+    public static double arenaEdgeWobble() { return get(EDGE_WOBBLE, 0.16); }
+    public static double arenaWear() { return get(WEAR, 0.22); }
+    public static double arenaRubble() { return get(RUBBLE, 0.12); }
+    public static double arenaBrokenPillars() { return get(BROKEN_PILLARS, 0.35); }
 
     /** The run's rules from the config. */
     public static TrialRun.Rules rules() {

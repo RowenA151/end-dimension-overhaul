@@ -28,7 +28,9 @@ public final class FirstConfig {
             "endoverhaul:abyss_moss*8=1", "endoverhaul:hoard_crystal*2=3", "endoverhaul:void_tears_bottle*4=2", "minecraft:amethyst_shard*8=1", "minecraft:string*12=1",
             "endoverhaul:duskcap*12=2",
             // Dec 21 (Obsidian Wastes): the quarries are where you fill it
-            "minecraft:crying_obsidian*6=2");
+            "minecraft:crying_obsidian*6=2",
+            // Dec 21 (Heart Hollow): the Heart Tree's pods
+            "endoverhaul:pulse_pod*4=1");
     private static final List<String> DEFAULT_HORNS = List.of("minecraft:ponder_goat_horn=0.2", "minecraft:sing_goat_horn=0.3",
             "minecraft:seek_goat_horn=0.1", "minecraft:feel_goat_horn=0.25", "minecraft:admire_goat_horn=-0.15", "minecraft:call_goat_horn=-0.3",
             "minecraft:yearn_goat_horn=0.35", "minecraft:dream_goat_horn=0.4");

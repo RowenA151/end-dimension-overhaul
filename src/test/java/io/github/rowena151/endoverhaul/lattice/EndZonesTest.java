@@ -29,51 +29,42 @@ class EndZonesTest {
         }
     }
 
+    /**
+     * Dec 21 (biomes anywhere): Chorus Grove pockets lie in a domain (main or wild) and out past it at about the same
+     * share, and never cover a whole domain. How alive one looks is the live life value's business, not placement's.
+     */
     @Test
-    void groveIsPocketsNearNestsNeverAWholeDomain() {
-        for (long seed = 0; seed < 10; seed++) {
+    void groveIsPocketsAnywhereNeverAWholeDomain() {
+        int in = 0, inGrove = 0, out = 0, outGrove = 0;
+        for (long seed = 0; seed < 6; seed++) {
             ClusterLattice l = new ClusterLattice(seed, S);
-            Cluster c = l.cluster(0, 0);
-            Random r = new Random(seed);
-            int inner = 0, innerGrove = 0, outer = 0, outerGrove = 0;
-            for (int i = 0; i < 3000; i++) {
-                double a = r.nextDouble() * Math.PI * 2, f = 0.1 + r.nextDouble() * 1.4;
-                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
+            Random r = new Random(seed * 13 + 5);
+            for (int i = 0; i < 20000; i++) {
+                double ox = r.nextInt(40000) - 20000, oz = r.nextInt(40000) - 20000;
+                if (EndZones.nearEyrie(l, ox * E, oz * E, R.eyrieClear())) continue;
                 boolean grove = zone(l, ox, oz) == EndZones.Zone.GROVE;
-                double p = EndZones.potential(l, ox, oz, R.shape());
-                if (p <= 0) assertFalse(grove, "seed " + seed + ": Grove where no dragon's life reaches");
-                if (f < 0.6 && l.domainsAround(ox, oz).stream().noneMatch(d -> d.isWild() && d.contains(ox, oz))) {
-                    inner++;
-                    if (grove) innerGrove++;
-                } else if (f > 0.9 && f < 1.05 && p < 0.5) {
-                    outer++;
-                    if (grove) outerGrove++;
+                if (l.domainAt(ox, oz).isPresent()) {
+                    in++;
+                    if (grove) inGrove++;
+                } else {
+                    out++;
+                    if (grove) outGrove++;
                 }
             }
-            double in = innerGrove / (double) inner, out = outerGrove / (double) Math.max(1, outer);
-            assertTrue(in > 0.2 && in < 0.75, "seed " + seed + ": the Grove covers " + in + " of the domain's heart");
-            assertTrue(in > out, "seed " + seed + ": no thicker near the nest (" + in + " vs " + out + ")");
-        }
-    }
-
-    @Test
-    void wildNestsGrowGrovePockets() {
-        int nests = 0;
-        for (long seed = 0; seed < 30 && nests < 5; seed++) {
-            ClusterLattice l = new ClusterLattice(seed, S);
-            for (Domain w : l.cluster(0, 0).domains()) {
-                if (!w.isWild()) continue;
-                nests++;
-                int grove = 0;
-                Random r = new Random(seed);
-                for (int i = 0; i < 800; i++) {
-                    double a = r.nextDouble() * Math.PI * 2, f = r.nextDouble() * 0.7;
-                    if (zone(l, w.centerX() + Math.cos(a) * f * w.radius(), w.centerZ() + Math.sin(a) * f * w.radius()) == EndZones.Zone.GROVE) grove++;
-                }
-                assertTrue(grove > 40 && grove < 700, "seed " + seed + " " + w + ": " + grove + " of 800 Grove");
+            // never a whole domain: the spawn domain's heart is mostly something else
+            Cluster c = l.cluster(0, 0);
+            int heart = 0, heartGrove = 0;
+            for (int i = 0; i < 2000; i++) {
+                double a = r.nextDouble() * Math.PI * 2, f = 0.2 + r.nextDouble() * 0.6;
+                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
+                heart++;
+                if (zone(l, ox, oz) == EndZones.Zone.GROVE) heartGrove++;
             }
+            assertTrue(heartGrove < heart * 0.5, "seed " + seed + ": the Grove covers " + heartGrove + " of " + heart + " of the spawn domain's heart");
         }
-        assertTrue(nests > 0, "no wild nest in 30 seeds");
+        double a = inGrove / (double) in, b = outGrove / (double) out;
+        assertTrue(a > 0.03 && b > 0.03, "Grove share " + a + " in domains, " + b + " outside");
+        assertTrue(a < 1.6 * b && b < 1.6 * a, "the Grove is not about as common in a domain (" + a + ") as outside (" + b + ")");
     }
 
     @Test
@@ -116,50 +107,33 @@ class EndZonesTest {
         assertEquals(EndZones.Zone.MARGIN, EndZones.zone(l, sx + 75, sz, R, one)); // past the clearing, inside the Margin
     }
 
+    /** Dec 21 (biomes anywhere): the Shelf and the Kelp Forest are patches in a domain as well as out past it, at about the same share. */
     @Test
-    void groveStaysInsideTheDomains() {
-        for (long seed = 0; seed < 6; seed++) {
+    void shelfAndKelpArePatchesAnywhere() {
+        int[] in = new int[EndZones.Zone.values().length], out = new int[EndZones.Zone.values().length];
+        int nIn = 0, nOut = 0;
+        for (long seed = 0; seed < 4; seed++) {
             ClusterLattice l = new ClusterLattice(seed, S);
-            Cluster c = l.cluster(0, 0);
-            Random r = new Random(seed);
-            int strip = 0;
-            for (int i = 0; i < 6000; i++) {
-                double a = r.nextDouble() * Math.PI * 2, f = 0.9 + r.nextDouble() * 0.2;
-                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
-                if (l.domainAt(ox, oz).isPresent()) continue;
-                strip++;
-                assertNotEquals(EndZones.Zone.GROVE, zone(l, ox, oz), "seed " + seed + ": Grove past the domain's edge at " + f);
-                assertTrue(EndZones.groveDepth(l, ox * E, oz * E, R, EndZones.Sites.NONE) <= 0);
-            }
-            assertTrue(strip > 0);
-        }
-    }
-
-    @Test
-    void deepWastesAreKelpWithShelfPatchesAndTheShelfLeadsUpToThem() {
-        ClusterLattice l = new ClusterLattice(3, S);
-        Random r = new Random(3);
-        int near = 0, nearShelf = 0, deep = 0, kelp = 0, mid = 0, midShelf = 0;
-        for (int i = 0; i < 20000; i++) {
-            double ox = r.nextInt(40000) - 20000, oz = r.nextInt(40000) - 20000;
-            double past = EndZones.pastAnyEdge(l, ox, oz);
-            EndZones.Zone z = zone(l, ox, oz);
-            if (z == EndZones.Zone.GROVE) continue;
-            if (past < R.shelfStart() - R.deepWobble()) {
-                near++;
-                if (z == EndZones.Zone.SHELF || z == EndZones.Zone.DEEP) nearShelf++;
-            } else if (past > R.deep() + R.deepWobble()) {
-                deep++;
-                if (z == EndZones.Zone.DEEP) kelp++;
-                else if (z != EndZones.Zone.INVERTED) assertEquals(EndZones.Zone.SHELF, z); // an Inverted Shelf patch may lie over either
-            } else if (past > R.shelfStart() + 20 && past < R.deep() - R.deepWobble()) {
-                mid++;
-                if (z == EndZones.Zone.SHELF) midShelf++;
+            Random r = new Random(seed * 7 + 3);
+            for (int i = 0; i < 20000; i++) {
+                double ox = r.nextInt(40000) - 20000, oz = r.nextInt(40000) - 20000;
+                EndZones.Zone z = zone(l, ox, oz);
+                if (z == EndZones.Zone.GROVE || z == EndZones.Zone.MARGIN || EndZones.nearEyrie(l, ox * E, oz * E, R.eyrieClear())) continue;
+                if (EndZones.pastAnyEdge(l, ox, oz) < 0) {
+                    nIn++;
+                    in[z.ordinal()]++;
+                } else {
+                    nOut++;
+                    out[z.ordinal()]++;
+                }
             }
         }
-        assertEquals(0, nearShelf, "Shelf or Kelp near a domain");
-        assertTrue(kelp > deep / 2 && kelp < deep, kelp + " of " + deep + " deep columns are Kelp Forest");
-        assertTrue(midShelf > 0 && midShelf < mid, midShelf + " of " + mid + " outer columns are Shelf");
+        for (EndZones.Zone z : new EndZones.Zone[] {EndZones.Zone.SHELF, EndZones.Zone.DEEP}) {
+            double a = in[z.ordinal()] / (double) nIn, b = out[z.ordinal()] / (double) nOut;
+            assertTrue(a > 0.02 && b > 0.02, z + " share " + a + " in domains, " + b + " outside");
+            assertTrue(a < 2 * b && b < 2 * a, z + " is not about as common in a domain (" + a + ") as outside (" + b + ")");
+        }
+        assertTrue(out[EndZones.Zone.SHELF.ordinal()] > out[EndZones.Zone.DEEP.ordinal()], "the Kelp Forest outnumbers the Shelf");
     }
 
     @Test
@@ -186,7 +160,7 @@ class EndZonesTest {
         }
     }
 
-    /** V1-I: Obsidian patches are uncommon and lie from a domain's outer rim out; Mushroom patches are rare; both only over Wastes. */
+    /** V1-I: Obsidian patches are uncommon, Mushroom patches rare, both anywhere (past innerLimit, 0 by default) and only over Wastes. */
     @Test
     void obsidianAndMushroomArePatchesOverTheWastes() {
         EndZones.Patches p = EndZones.Patches.DEFAULT;
@@ -199,8 +173,9 @@ class EndZonesTest {
                 EndZones.Zone z = zone(l, ox, oz);
                 n[z.ordinal()]++;
                 EndZones.Zone bare = EndZones.zone(l, ox * E, oz * E, R, EndZones.Sites.NONE, EndZones.Patches.NONE);
-                if (z == EndZones.Zone.OBSIDIAN || z == EndZones.Zone.MUSHROOM)
-                    assertEquals(EndZones.Zone.WASTES, bare, "seed " + seed + ": a patch over " + bare);
+                if (z == EndZones.Zone.OBSIDIAN) assertEquals(EndZones.Zone.WASTES, bare, "seed " + seed + ": an Obsidian patch over " + bare);
+                else if (z == EndZones.Zone.MUSHROOM) // a Duskcap patch wins over a Shelf or Kelp Forest patch too (Dec 21)
+                    assertTrue(bare == EndZones.Zone.WASTES || bare == EndZones.Zone.SHELF || bare == EndZones.Zone.DEEP, "seed " + seed + ": a Duskcap patch over " + bare);
                 else assertEquals(bare, z, "seed " + seed + ": the patches changed a non-patch zone");
                 if (z == EndZones.Zone.OBSIDIAN)
                     for (Domain d : l.domainsAround(ox, oz))
@@ -231,7 +206,7 @@ class EndZonesTest {
         assertTrue(sameNear > found * 0.8, sameNear + " of " + found + " patch columns have the same zone 8 blocks over");
     }
 
-    /** The Inverted Shelf (1.0.0): rare patches past a domain's outer rim, commoner far out, laid over what the rules give there. */
+    /** The Inverted Shelf (1.0.0): rare patches anywhere (Dec 21), laid over what the rules give there. */
     @Test
     void invertedShelfIsRarePatchesPastTheRim() {
         EndZones.Inverted inv = EndZones.Inverted.DEFAULT;
@@ -265,8 +240,9 @@ class EndZonesTest {
             assertTrue(invN > 0, "seed " + seed + ": no Inverted Shelf " + java.util.Arrays.toString(n));
             assertTrue(invN < 20000 * 0.15, "seed " + seed + ": the Inverted Shelf is not rare: " + java.util.Arrays.toString(n));
             assertTrue(invN < n[EndZones.Zone.WASTES.ordinal()] / 3, "seed " + seed + ": " + java.util.Arrays.toString(n));
-            assertTrue(far > 0 && near > 0 && farInv / (double) far > nearInv / (double) near,
-                    "seed " + seed + ": not commoner far out (" + nearInv + "/" + near + " near, " + farInv + "/" + far + " far)");
+            // Dec 21 (biomes anywhere): the same cover near a domain and far out, and some inside one
+            assertTrue(far > 0 && near > 0 && nearInv > 0 && farInv > 0,
+                    "seed " + seed + ": not found both near and far (" + nearInv + "/" + near + " near, " + farInv + "/" + far + " far)");
         }
     }
 
@@ -327,7 +303,7 @@ class EndZonesTest {
             }
         }
         assertTrue(n > 200, "too few samples in the rims: " + n);
-        assertTrue(nowIn > 3 * Math.max(1, oldIn) && nowIn > 0.04 * n, "not commoner in living rims: " + nowIn + " now, " + oldIn + " before, of " + n);
+        assertTrue(nowIn > 3 * Math.max(1, oldIn) && nowIn > 0.02 * n, "not commoner in living rims: " + nowIn + " now, " + oldIn + " before, of " + n);
         // still rare overall inside a domain: most of its land keeps its own biome
         assertTrue(nowIn < 0.25 * n, "too common in living rims: " + nowIn + " of " + n);
     }

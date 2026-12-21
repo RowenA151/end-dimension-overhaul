@@ -38,16 +38,14 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         super(NoneFeatureConfiguration.CODEC);
     }
 
-    /** Whether chunk (cx, cz) holds a tree: a fixed roll per chunk in a Grove pocket of any domain (main or wild), likelier toward its nest. */
+    /**
+     * Whether chunk (cx, cz) holds a tree: a fixed roll per chunk in a Grove pocket, in a domain or out past it (Dec 21:
+     * biomes anywhere), likelier toward a nest (main or wild, by the seeded nests: never the live state).
+     */
     public static boolean holdsTree(long seed, ClusterLattice l, int cx, int cz) {
-        int e = l.settings().endScale();
-        double x = (cx * 16 + 8.0) / e, z = (cz * 16 + 8.0) / e;
-        // Any dragon's domain, main or wild (V1-D), by the seeded nests: never the live state.
-        var dom = l.domainAt(x, z);
-        if (dom.isEmpty()) return false;
         // Trees grow in the Grove's pockets only (V1-D): the chunk's middle in one.
         if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, cx * 16 + 8.0, cz * 16 + 8.0) <= 0) return false;
-        double d = dom.get().distance(x, z) / Math.max(1, dom.get().radius());
+        double d = io.github.rowena151.endoverhaul.worldgen.EndBiomes.domainFraction(l, cx * 16 + 8.0, cz * 16 + 8.0); // past 1: the edge's chance
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 17)
                 < io.github.rowena151.endoverhaul.worldgen.EyrieGen.decorationFactor(seed, cx * 16 + 8.0, cz * 16 + 8.0) * ChainPostFeature.chance(d, EndOverhaulConfig.treeChanceCenter(), EndOverhaulConfig.treeChanceEdge());
     }

@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /**
  * The Duskcap Forest's landmark (change plan Dec 20, Biome decisions: Duskcap Forest): one <b>Elder Duskcap</b> per
  * patch, in the chunk whose patch depth is the deepest of every chunk {@code duskcapForest.elderSpacingChunks} round
- * it. A 3x3 stem 26-30 tall on a flared 5x5 foot, bracket caps up the stem (the bounce steps while the forest is lit),
+ * it (chunks whose middle is over the void don't count). A 3x3 stem 26-30 tall on a flared 5x5 foot, bracket caps up the stem (the bounce steps while the forest is lit),
  * a radius-10 cap with a drooping rim, and a Wayfarer's urn with an End Rod beside it on the crown. Placement is pure
  * seed and patch maths (cached per chunk), and the whole Elder stays within 12 blocks of a stem kept near its chunk's
  * middle, so this is safe on any world-gen thread.
@@ -40,6 +40,9 @@ public final class ElderDuskcap {
         Double d = DEPTH.get(k);
         if (d == null) {
             d = EndBiomes.patchDepth(l, cx * 16 + 8.0, cz * 16 + 8.0, EndZones.Zone.MUSHROOM);
+            // a chunk over the void can't hold the Elder (it would be lost), so the deepest chunk with land takes it
+            if (d > 0 && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, cx * 16 + 8, cz * 16 + 8)
+                    < io.github.rowena151.endoverhaul.config.DuskcapConfig.elderMinLand()) d = -1.0;
             DEPTH.put(k, d);
         }
         return d;

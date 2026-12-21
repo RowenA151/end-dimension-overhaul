@@ -904,9 +904,10 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
 
     @Override
     public boolean isFood(ItemStack stack) {
-        // A Breathbloom (open or not) is what it breeds on; dragon's breath and Breath Gel still do too.
+        // A Breathbloom (open or not) is what it breeds on; dragon's breath and Breath Gel still do too, and a Pulse Pod anywhere.
         return stack.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_ITEM.get()) || stack.is(Items.DRAGON_BREATH)
-                || stack.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get());
+                || stack.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())
+                || stack.is(io.github.rowena151.endoverhaul.registry.ModUnder.PULSE_POD_ITEM.get());
     }
 
     /** It drifts in the End's dark, above the ground: no light or grass rule for its spawns (as for Drifters). */

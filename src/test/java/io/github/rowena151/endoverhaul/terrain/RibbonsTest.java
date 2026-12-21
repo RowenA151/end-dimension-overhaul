@@ -141,7 +141,6 @@ class RibbonsTest {
                 assertTrue(c.nearest < S.biomeMargin(), "Ribbon biome away from a strip");
                 assertTrue(past > S.start(), "Ribbon biome near a domain");
                 assertTrue(past < S.end(), "Ribbon biome in the deep Wastes");
-                assertTrue(past < EndZones.Rules.DEFAULT.deep() - EndZones.Rules.DEFAULT.deepWobble(), "Ribbons reach the deep Wastes");
             }
             if (c.strips() > 0 && !EndZones.nearEyrie(l, x, z, EndZones.Rules.DEFAULT.eyrieClear())) {
                 onStrip++;

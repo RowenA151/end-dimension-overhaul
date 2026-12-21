@@ -87,7 +87,10 @@ public class RiftOutpostStructure extends Structure {
         var biome = ctx.biomeSource().getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(cx), net.minecraft.core.QuartPos.fromBlock(y),
                 net.minecraft.core.QuartPos.fromBlock(cz), ctx.randomState().sampler());
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-        return new DungeonIslandPiece(new BlockPos(cx, y, cz), seed, x, r, x.farX() - cx, x.farZ() - cz, floating, DungeonIslandPiece.Palette.of(id));
+        // The island's own ground round the arena, so its rim can step down into it (pure noise: no chunk is read).
+        var ground = DungeonIslandPiece.Ground.sample(ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState(), cx, cz, DungeonIslandPiece.reach(r),
+                io.github.rowena151.endoverhaul.config.DungeonConfig.arenaGroundStep());
+        return new DungeonIslandPiece(new BlockPos(cx, y, cz), seed, x, r, x.farX() - cx, x.farZ() - cz, floating, DungeonIslandPiece.Palette.of(id), ground);
     }
 
     /** The crypt's floor y and the stair's climb (island top over the floor), or null where the island is too thin. */

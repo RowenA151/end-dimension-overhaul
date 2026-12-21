@@ -226,6 +226,30 @@ public final class ClientTour {
         timer = s.waitTicks();
     }
 
+    /**
+     * The offshoot dungeon islands round the spawn cluster's satellites (the far ends of their DUNGEON gates): each arena
+     * from above and from its side, to see it sit in its island (P3-1 of the Dec 21 audit).
+     */
+    private static void dungeonStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, String end) {
+        ServerLevel endL = server.getLevel(Level.END);
+        int r = io.github.rowena151.endoverhaul.config.DungeonConfig.islandRadius(), n = 0;
+        for (Satellite s : l.cluster(0, 0).satellites())
+            for (var x : io.github.rowena151.endoverhaul.rift.RiftExtraGates.plan(l, s)) {
+                if (x.kind() != io.github.rowena151.endoverhaul.rift.RiftExtras.Kind.DUNGEON || n >= 3) continue;
+                double dx = x.farX() - x.nearX(), dz = x.farZ() - x.nearZ(), len = Math.max(1, Math.hypot(dx, dz));
+                int cx = x.farX() + (int) Math.round(dx / len * (r - 2)), cz = x.farZ() + (int) Math.round(dz / len * (r - 2));
+                endL.getChunk(cx >> 4, cz >> 4, ChunkStatus.FULL, true);
+                int y = endL.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
+                n++;
+                String face = " facing " + (cx + 0.5) + " " + y + " " + (cz + 0.5);
+                STOPS.add(new Stop("dungeon" + n + "-above", List.of("gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true",
+                        end + "tp @s " + (cx - 16.5) + " " + (y + 22) + " " + (cz - 16.5) + face), 260));
+                STOPS.add(new Stop("dungeon" + n + "-side", List.of(end + "tp @s " + (cx + 30.5) + " " + (y + 6) + " " + (cz + 8.5) + face), 160));
+                STOPS.add(new Stop("dungeon" + n + "-floor", List.of(end + "tp @s " + (cx + 0.5 - dx / len * 14) + " " + (y + 1.5) + " " + (cz + 0.5 - dz / len * 14)
+                        + " facing " + (cx + 0.5) + " " + (y + 1) + " " + (cz + 0.5)), 120));
+            }
+    }
+
     /** Works out coordinates on the server thread's data (read-only lookups plus forced chunk loads). */
     private static void plan(Minecraft mc) {
         var server = mc.getSingleplayerServer();
@@ -834,6 +858,7 @@ public final class ClientTour {
         boolean all = onlys.isEmpty();
         if (all || onlys.stream().anyMatch(o -> "city".startsWith(o) || o.startsWith("city"))) cityStops(server, l, c, end);
         if (all || has(onlys, "court")) courtStops(server, l, c, end);
+        if (all || has(onlys, "dungeon")) dungeonStops(server, l, end);
         if (all || has(onlys, "first")) {
             // The First at a well, on an end stone stage high over the Overworld ruin (no First village worldgen yet).
             int wx = ox - 40, wy = oy + 60, wz = oz;
@@ -1213,6 +1238,7 @@ public final class ClientTour {
             StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "deepx")) DeepLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the reshaped deep layer
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1259,7 +1285,7 @@ public final class ClientTour {
         // Rough islands: walk out from the domain's edge along +x until the 2D island field shows land past the Margin.
         for (String kind : new String[] {"rough-wastes", "rough-deep"}) {
             double want = kind.equals("rough-wastes") ? io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin() + 80
-                    : io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep() + 60;
+                    : 1060; // far out past the domain (the rough deep-Wastes terrain; the Kelp Forest itself lies anywhere since Dec 21)
             int[] land = null;
             for (int a = 0; a < 64 && land == null; a++) {
                 double ang = a * 0.37;

@@ -186,8 +186,10 @@ public class SwinglineGameTests {
         ItemStack line = new ItemStack(ModSwingline.SWINGLINE.get());
         h.assertTrue(line.getMaxDamage() == SwinglineConfig.durability(), "durability " + line.getMaxDamage());
         h.assertTrue(line.getItem().isValidRepairItem(line, new ItemStack(Items.STRING)), "String doesn't mend it");
-        for (String table : List.of("end_city", "end_city_top", "decaying_city", "rift_crypt", "eyrie", "keeper_dungeon")) {
-            String path = "/data/endoverhaul/loot_table/vault/" + table + ".json";
+        // The old vaults, and the Trial Vault's common table every dungeon theme rolls (dungeons.commonLoot).
+        for (String table : List.of("vault/end_city", "vault/end_city_top", "vault/decaying_city", "vault/rift_crypt", "vault/eyrie", "vault/keeper_dungeon",
+                "dungeon/common")) {
+            String path = "/data/endoverhaul/loot_table/" + table + ".json";
             try (var in = EndOverhaul.class.getResourceAsStream(path)) {
                 h.assertTrue(in != null, "no " + path);
                 String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -196,6 +198,8 @@ public class SwinglineGameTests {
                 throw new IllegalStateException(e);
             }
         }
+        h.assertTrue(io.github.rowena151.endoverhaul.config.DungeonConfig.commonLoot().equals("endoverhaul:dungeon/common"),
+                "the Trial Vault's common loot is " + io.github.rowena151.endoverhaul.config.DungeonConfig.commonLoot());
         h.succeed();
     }
 }

@@ -31,8 +31,10 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Dresses a Heart Hollow (plan Dec 21) inside the chamber {@link CaveSites} cut: the Heart Tree (a Heartvein trunk floor
- * to roof, thicker at foot and crown, roots over the floor and branches across the roof) with its cradle halfway up (a
- * basket of veins round a 3x3 plate, open on the vent's side, holding a natural Dragon Heart), a sealed tear pool with
+ * to roof, thicker at foot and crown, roots over the floor and branches across the roof) with its cradle low in it ({@code cradleHeight}) (a
+ * basket of corner ribs on lamp-lit feet and a lamp-lit lintel, open on all four sides and underneath, holding a natural
+ * Dragon Heart on a one-block stem so it shows from the chamber floor)
+ * and Pulse Pods on its trunk, a sealed tear pool with
  * Tear Frogs, Breathblooms on the floor, Driftvines from the roof, and Heartvein arches round the vent's mouth.
  *
  * <p>Every piece comes from the site's seed and each chunk writes only its own columns. Thread safe.
@@ -85,6 +87,7 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         if (!level.getBlockState(m.set(s.x(), s.floor() + 1, s.z())).isAir() && in(s.x(), s.z(), x0, z0)) return any; // not cut here
         tree(level, s, x0, z0, m);
+        pods(level, s, x0, z0, m);
         pool(level, s, x0, z0, r, m);
         blooms(level, s, x0, z0, m);
         vines(level, s, x0, z0, r, m);
@@ -103,11 +106,8 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
     private static void tree(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
         BlockPos cradle = HeartHollows.cradle(s);
         int yc = cradle.getY();
-        // the vent's side, where the basket stays open
-        Direction open = Direction.getNearest(s.sx() - s.x(), 0, s.sz() - s.z());
-        if (open.getAxis().isVertical()) open = Direction.NORTH;
         double R = UnderConfig.heartTrunkRadius();
-        BlockState up = vein(Direction.Axis.Y);
+        BlockState up = vein(Direction.Axis.Y), lamp = ModTearPond.VIOLET_FROGLIGHT.get().defaultBlockState();
         for (int dx = -4; dx <= 4; dx++)
             for (int dz = -4; dz <= 4; dz++) {
                 int x = s.x() + dx, z = s.z() + dz;
@@ -122,17 +122,34 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                     boolean ring = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && d <= 2.9;
                     boolean basket = y >= yc && y <= yc + 2;
                     if (basket) {
+                        // The cradle: a basket open on all four sides (three-wide windows two high), four corner ribs and a
+                        // lintel ring over it, so the Heart shows from anywhere on the floor; lamps at the lintel's corners.
                         boolean inner = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
-                        boolean openSide = dx * open.getStepX() + dz * open.getStepZ() >= 1;
-                        if (inner || openSide && y < yc + 2) {
+                        boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
+                        if (inner) {
                             if (dx == 0 && dz == 0 && y == yc) level.setBlock(m.set(x, y, z), ModDomain.DRAGON_HEART.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                            // a pale lamp hung from the trunk right over the Heart: the dark Heart reads against it from below
+                            else if (dx == 0 && dz == 0 && y == yc + 2 && UnderConfig.cradleLamps())
+                                level.setBlock(m.set(x, y, z), ModTearPond.PALE_FROGLIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                            else level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                             continue;
                         }
-                        if (ring) level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
+                        if (ring && y == yc + 2)
+                            level.setBlock(m.set(x, y, z), corner && UnderConfig.cradleLamps() ? lamp : up, Block.UPDATE_CLIENTS);
+                        else if (corner) level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
+                        else if (d <= 2.9) level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                         continue;
                     }
-                    if (y == yc - 1 && Math.abs(dx) <= 1 && Math.abs(dz) <= 1 || d <= r || y == yc - 1 && ring)
-                        level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
+                    if (y == yc - 1) {
+                        // Under the basket: just the 3x3 plate the Heart needs (HeartHollows.cradled), with no rim round it
+                        // to hide the Heart from the floor below; the corner ribs rise from lamp-lit feet.
+                        boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
+                        if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
+                        else if (corner) level.setBlock(m.set(x, y, z), UnderConfig.cradleLamps() ? lamp : up, Block.UPDATE_CLIENTS);
+                        else if (d <= 2.9) level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        continue;
+                    }
+                    if (d <= r) level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
                 }
             }
         if (in(cradle.getX(), cradle.getZ(), x0, z0)) {
@@ -158,6 +175,39 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                     int y = under(level, s, x, z, m);
                     if (y != Integer.MIN_VALUE && y > yc + 4) level.setBlock(m.set(x, y, z), vein(ax), Block.UPDATE_CLIENTS);
                 }
+            }
+        }
+    }
+
+    /**
+     * {@code pulsePodsMin..Max} Pulse Pods on the trunk, ripe and unripe, at seeded heights and bearings clear of the cradle:
+     * each hangs on the first open side found walking out from the trunk's middle (a pod whose vein lies in the next chunk
+     * is left for the tree to sprout later).
+     */
+    private static void pods(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x9D1E5E0DL));
+        int lo = UnderConfig.pulsePodsMin(), n = lo + r.nextInt(UnderConfig.pulsePodsMax() - lo + 1);
+        int yc = HeartHollows.cradle(s).getY();
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            int y = s.floor() + 2 + r.nextInt(Math.max(1, s.h() - 6));
+            int age = r.nextInt(3) == 0 ? 1 : PulsePodBlock.MAX_AGE;
+            if (y >= yc - 2 && y <= yc + 3) continue; // the cradle stays clear
+            int px = s.x(), pz = s.z();
+            for (double d = 0.5; d < 6; d += 0.5) {
+                int x = s.x() + (int) Math.round(Math.cos(a) * d), z = s.z() + (int) Math.round(Math.sin(a) * d);
+                if (x == px && z == pz) continue;
+                BlockState here = level.getBlockState(m.set(x, y, z));
+                if (!here.is(ModUnder.HEARTVEIN.get())) {
+                    if (here.isAir() && in(x, z, x0, z0) && in(px, pz, x0, z0) && level.getBlockState(m.set(px, y, pz)).is(ModUnder.HEARTVEIN.get())) {
+                        Direction toVein = Direction.getNearest(px - x, 0, pz - z);
+                        if (toVein.getAxis().isHorizontal() && level.getBlockState(new BlockPos(x, y, z).relative(toVein)).is(ModUnder.HEARTVEIN.get()))
+                            level.setBlock(m.set(x, y, z), PulsePodBlock.pod(toVein, age), Block.UPDATE_CLIENTS);
+                    }
+                    break;
+                }
+                px = x;
+                pz = z;
             }
         }
     }

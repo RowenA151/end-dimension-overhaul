@@ -75,6 +75,19 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - Names are final (docs/14); keep "Rift Gate". Don't use "First" as a modifier in compounds: name the
   First's things after what they are.
 
+## The journey (a guideline, not a gate)
+Rowen, 2026-12-21: the mod should read as one journey rather than a pile of systems. Use this as a
+general guideline when designing, polishing and reviewing. Don't build hard locks around it.
+- **Surface first.** Islands, domains, the First and their wells, dungeons, then the dragon.
+- **The deep layer opens through exploration.** Players find their way down through natural entry points:
+  caves and Deep Breaches, the Inverted Shelf, vines, creatures, and jumping. Each way in should feel
+  earned and be hinted at from above. The deep layer does NOT unlock the sky.
+- **The sky is the finale.** The dragon's chain holds players down, so they can't elytra up to the sky
+  early. The dragon's death breaks the chain and opens the sky.
+- Every system should feed this path where it naturally can. Polish rounds aim at it.
+- Biomes can sit anywhere. Life (domains, Hearts, clutches) decides whether they look alive or quiet, in
+  new and already-generated chunks.
+
 ## For reviewers
 Check each PR for: a new item or mob with no clear use; a biome that applies an effect; whole-biome ground
 cover; red/orange in new art; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old

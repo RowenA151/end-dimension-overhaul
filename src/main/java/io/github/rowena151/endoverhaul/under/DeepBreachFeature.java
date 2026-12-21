@@ -38,8 +38,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * {@code slateSolidBelowY}) with doubled Hoard Crystal veins, a natural Breathing Slate vent and Driftvines on every rest
  * ledge (Abyss Moss below {@code mossBelowY}), a sealed cache on the midway ledge (Crawler Sacs beside it when quiet),
  * the Throat's Void Slate fangs tipped with Abyss Moss and moss on its walls, and the landing slab: Void Slate, Abyss
- * Moss under the lip, a sealed Void Tears catch pool in its middle (Tear Frogs when alive) and the Drowned Reliquary's
- * spot ({@link #RELIQUARY}).
+ * Moss under the lip, a sealed Void Tears catch pool in its middle (Tear Frogs when alive), and the Drowned Reliquary
+ * sunk into the slab's rim ({@link DrownedReliquary}).
  *
  * <p>Every piece comes from the site's seed and the pure shape, and each chunk writes only its own columns. Thread safe.
  */
@@ -47,21 +47,8 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
     /** Breaches dressed so far, by their landing pool (smoke diagnostics; never read by world gen). */
     public static final java.util.concurrent.ConcurrentLinkedDeque<BlockPos> DRESSED = new java.util.concurrent.ConcurrentLinkedDeque<>();
 
-    /** The dungeon theme the breach's landing holds (the Dungeons track's theme id, chosen there by the deep_shelf biome). */
-    public static final String RELIQUARY_THEME = "endoverhaul:drowned_reliquary";
-
-    /**
-     * The Drowned Reliquary's hook: called once per breach, in world gen, with the spot on the landing slab beside the
-     * catch pool (the breach is its front door). TODO(dungeons): the repeatable dungeons (PR 349/351, not merged into
-     * this branch) set this to place a Trial Core there; its theme comes from the deep_shelf biome
-     * ({@link #RELIQUARY_THEME}). Until then it places nothing.
-     */
-    public static volatile Reliquary RELIQUARY = (level, spot, themeId, r) -> {};
-
-    @FunctionalInterface
-    public interface Reliquary {
-        void place(WorldGenLevel level, BlockPos spot, String themeId, RandomSource r);
-    }
+    /** Drowned Reliquaries built so far, by their Trial Core (smoke diagnostics; never read by world gen). */
+    public static final java.util.concurrent.ConcurrentLinkedDeque<BlockPos> RELIQUARIES = new java.util.concurrent.ConcurrentLinkedDeque<>();
 
     public DeepBreachFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -105,15 +92,17 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean dress(WorldGenLevel level, ClusterLattice l, CaveSites.Site s, int x0, int z0, RandomSource r) {
-        double reach = s.kind().reach();
-        if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return false;
         boolean alive = EndBiomes.potential(l, s.x(), s.z()) >= UnderConfig.breachAlivePotential();
+        double reach = s.kind().reach();
+        if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach)
+            return DrownedReliquary.build(level, s, x0, z0, alive); // the hall may reach a little past the breach's own chunks
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = walls(level, s, x0, z0, m);
         any |= rim(level, s, x0, z0, m);
         any |= ledges(level, s, x0, z0, alive, r, m);
         any |= fangs(level, s, x0, z0, m);
         any |= slab(level, s, x0, z0, alive, r, m);
+        any |= DrownedReliquary.build(level, s, x0, z0, alive);
         hoard(level, s, x0, z0, r, m);
         return any;
     }
@@ -287,7 +276,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         return any;
     }
 
-    /** The landing slab: Void Slate, Abyss Moss under the lip, the catch pool in its middle, frogs when alive, the Reliquary's spot. */
+    /** The landing slab: Void Slate, Abyss Moss under the lip, the catch pool in its middle, frogs when alive. */
     private static boolean slab(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, RandomSource r, BlockPos.MutableBlockPos m) {
         int top = CaveSites.slabTop(s);
         double[] c = CaveSites.slabCentre(s);
@@ -328,10 +317,6 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
             BlockPos pool = new BlockPos(px, top, pz);
-            // the Reliquary's door: on the slab, past the moss under the lip
-            double t = s.ph() + Math.PI;
-            BlockPos spot = BlockPos.containing(c[0] + Math.cos(t) * (lip + 2), top + 1, c[1] + Math.sin(t) * (lip + 2));
-            RELIQUARY.place(level, spot, RELIQUARY_THEME, r);
             DRESSED.addFirst(pool);
             while (DRESSED.size() > 16) DRESSED.pollLast();
         }
