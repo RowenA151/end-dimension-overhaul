@@ -100,10 +100,10 @@ public final class GameTestFilter {
      * renamed or new slow test just falls back to the hash; the shards log their slowest tests to update this list.
      */
     private static final List<String> SLOW = List.of("baredeyeglaresatrange", "threephasesbyhealth", "hurtmidchargerefunds",
-            "theeyeaimsatthenearestwell", "endvaultsdroprarevoidbooksbutneverfirstsight", "unboundkeeperslamstheground",
+            "theeyeaimsatthenearestwell", "flyingatawallitpullsupandneverpassesthrough", "endvaultsdroprarevoidbooksbutneverfirstsight", "unboundkeeperslamstheground",
             "astarfalldivestrikesitsringandstaysdown", "aplayerridingdrainsthepad", "loweringtheglassorlosingthelightrefunds",
             "lastbreathsparesthosebehindcover", "handoverhandkeepstheoldropeonamiss", "afullchargeleapsaboutfivejumpshighandlandsunhurt",
-            "locatestructureanddomainsearchesanswer");
+            "locatestructureanddomainsearchesanswer", "drinkingagainlaunchesagain");
 
     /**
      * Shard i of n (1-based): a known slow test by its place in {@link #SLOW}, any other by its name's hash
