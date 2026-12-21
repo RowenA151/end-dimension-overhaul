@@ -79,12 +79,14 @@ public final class DeepLayerGameTests {
         h.succeed();
     }
 
-    /** Abyss Moss's light: 4 alive, 1 quiet (both stop hostile spawns in the End, whose limit is 0). */
+    /** Abyss Moss's light: its configured alive and quiet levels, the quiet one dimmer and both above 0 (any block light stops hostile spawns in the End). */
     @GameTest(template = "empty5")
     public static void abyssMossGlows(GameTestHelper h) {
         var s = ModUnder.ABYSS_MOSS.get().defaultBlockState();
-        h.assertTrue(s.getLightEmission() == 4, "alive moss light " + s.getLightEmission());
-        h.assertTrue(s.setValue(io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET, true).getLightEmission() == 1, "quiet moss light");
+        int quiet = s.setValue(io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET, true).getLightEmission();
+        h.assertTrue(s.getLightEmission() == io.github.rowena151.endoverhaul.config.UnderConfig.abyssMossLight(), "alive moss light " + s.getLightEmission());
+        h.assertTrue(quiet == io.github.rowena151.endoverhaul.config.UnderConfig.abyssMossLightQuiet(), "quiet moss light " + quiet);
+        h.assertTrue(quiet > 0 && quiet < s.getLightEmission(), "quiet moss should glow dimmer, but still glow");
         h.succeed();
     }
 

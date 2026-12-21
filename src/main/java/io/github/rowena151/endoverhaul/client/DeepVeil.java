@@ -22,11 +22,14 @@ import org.joml.Matrix4f;
  * above it"): a few stacked navy sheets between {@code deepLayer.veilBottom} and {@code veilTop}, keyed only to the
  * camera's height (it reads no world data). From above they hide the slabs, all but a faint hint; from inside the layer
  * they are thinner, so the islands' undersides show dim overhead. Below the veil the fog closes to
- * {@code deepFogEnd} and turns navy #0E2A3A, so the next slabs show.
+ * {@code deepFogEnd} and turns deep blue, lifting to teal near the sea ({@code deepFogColor}, {@code deepFogColorSea}),
+ * so the next slabs show.
  */
 public final class DeepVeil {
     private DeepVeil() {}
 
+
+    /** The veil sheets' own navy (they hide the layer from above, so they stay dark whatever the fog below). */
     private static final float NR = 0x0E / 255F, NG = 0x2A / 255F, NB = 0x3A / 255F;
 
     public static void register() {
@@ -41,9 +44,13 @@ public final class DeepVeil {
         });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
             if (!below(e.getCamera())) return;
-            e.setRed(NR);
-            e.setGreen(NG);
-            e.setBlue(NB);
+            // deep blue under the veil, lifting to the sea's teal near the tears: moody, but the shapes read against it
+            int sea = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL, top = UnderConfig.veilBottom();
+            float t = (float) Mth.clamp((top - e.getCamera().getPosition().y) / Math.max(1, top - sea), 0, 1);
+            int a = UnderConfig.deepFogColor(), b = UnderConfig.deepFogColorSea();
+            e.setRed(Mth.lerp(t, (a >> 16 & 255) / 255F, (b >> 16 & 255) / 255F));
+            e.setGreen(Mth.lerp(t, (a >> 8 & 255) / 255F, (b >> 8 & 255) / 255F));
+            e.setBlue(Mth.lerp(t, (a & 255) / 255F, (b & 255) / 255F));
         });
     }
 

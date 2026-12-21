@@ -110,8 +110,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * Dresses the chunk's shoal tops and undersides from the pure columns: Abyss Moss in patches (thick round spout holes),
-     * End Rods on drip tips, Driftvine and now and then an Upfall Cluster on open undersides, and a slate needle or two on
-     * the tops. Writes only this chunk's columns (a needle keeps a block inside it).
+     * End Rods on drip tips, Driftvine and now and then an Upfall Cluster on open undersides, a mossy tide line on the sea
+     * stacks, and a slate needle or two on the tops. Writes only this chunk's columns (a needle keeps a block inside it).
      */
     private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, RandomSource r) {
         MossPatches patches = moss(l.seed());
@@ -126,6 +126,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         double vine = UnderConfig.driftvineChance() * (1 - UnderConfig.driftvineLifeShare() + UnderConfig.driftvineLifeShare() * life), cluster = UnderConfig.upfallClusterChance(), rod = UnderConfig.dripRodChance();
         double berries = InvertedShelfConfig.berryShare() * life;
         int vMin = UnderConfig.driftvineMin(), vMax = UnderConfig.driftvineMax();
+        int sea = layer.forms().seaLevel(), tide = UnderConfig.tideMossHeight();
+        double tideSpray = UnderConfig.tideMossSpray();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(), n = new BlockPos.MutableBlockPos();
         DeepLayer.Column col = new DeepLayer.Column();
         int[] tops = new int[256];
@@ -176,6 +178,17 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     any |= InvertedShelfFeature.hang(level, r, m.immutable(), len, InvertedShelfConfig.vineTipAgeMin(), InvertedShelfConfig.vineTipAgeMax(), berries) > 0;
                 }
             }
+            // a sea stack's tide line: moss where the sea's spray wets it, a glowing band that shows where the stacks stand
+            if (col.stack != null && tide > 0)
+                for (int y = sea + 1; y <= sea + tide; y++) {
+                    if (!slateOnly(level.getBlockState(m.set(x, y, z)))) continue;
+                    boolean open = false;
+                    for (Direction d : Direction.Plane.HORIZONTAL) open |= level.getBlockState(n.setWithOffset(m, d)).isAir();
+                    if (open && patches.mossed(x + y * 37, z - y * 23, tideSpray * (1 - (y - sea - 1) / (double) tide))) {
+                        level.setBlock(m, mossState, Block.UPDATE_CLIENTS);
+                        any = true;
+                    }
+                }
         }
         any |= needles(level, x0, z0, tops, r);
         return any;
