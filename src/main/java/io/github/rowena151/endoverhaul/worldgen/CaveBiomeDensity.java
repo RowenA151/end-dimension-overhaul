@@ -92,7 +92,10 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
             }
             if (CaveSites.inChamber(s, x, y, z, 0)) {
                 double roof = CaveSites.roofAt(s, x, z);
-                if (EndCaveDensity.islandAt(island, x, s.floor() - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
+                // caveFloorThickness of rock under the air at y, not under the planned floor: where the island's underside
+                // rises over the plan the floor rises with it (an uneven floor), instead of the whole column staying
+                // solid (Dec 21, seed -42: a Lantern Hollow left mostly uncut, its garden 20 litter blocks).
+                if (EndCaveDensity.islandAt(island, x, y - 1 - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
                 if (EndCaveDensity.islandAt(island, x, (int) Math.ceil(roof) + UnderConfig.caveRoofThickness(), z) <= 0
                         && !CaveSites.inShaft(s, x, (int) Math.ceil(roof) + 1, z, 1)) return 1;
                 return -1;

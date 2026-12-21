@@ -179,8 +179,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The top solid block under the chamber's open floor at (x, z), or MIN_VALUE where the chamber was not cut. */
     private static int floorAt(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int floor, int z) {
-        if (!level.getBlockState(m.set(x, floor + 1, z)).isAir()) return Integer.MIN_VALUE;
-        for (int y = floor; y > floor - 4; y--) if (!level.getBlockState(m.set(x, y, z)).isAir()) return y;
+        // the floor rises a little where the island's underside does (CaveBiomeDensity): look a few blocks over the plan too
+        for (int y = floor + 4; y > floor - 4; y--)
+            if (!level.getBlockState(m.set(x, y, z)).isAir()) return level.getBlockState(m.set(x, y + 1, z)).isAir() ? y : Integer.MIN_VALUE;
         return Integer.MIN_VALUE;
     }
 
