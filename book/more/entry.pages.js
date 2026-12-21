@@ -34,7 +34,7 @@ window.BOOK.add('strongholds', [
 ${fig('entry_eyes','An Overworld cluster from above. The ground is tinted by which satellite is nearest. Throw an Eye from four places: it always flies to the nearest satellite, never to the main stronghold in the middle.', btns('thr', [['c','Beside the stronghold'],['n','North'],['e','East'],['sw','Far south-west']]), 'tall')}`},
 {title:'Following the Eyes', html:`
 <h2>The Eye only knows the satellites</h2>
-<p>Vanilla’s ring of strongholds is gone. Each cluster in the Overworld is one main stronghold at its centre and 3 to 11 satellites (most often 5 to 7), 250 to 750 blocks out in a star or a hex, nudged by noise. A cluster is always placed near world spawn, so the first one is never a trek. ${st('Built')}</p>
+<p>Vanilla’s ring of strongholds is gone. Each cluster in the Overworld is one main stronghold at its centre and 3 to 7 satellites (almost always 3 to 5), 250 to 750 blocks out in a star or a hex, nudged by noise. A cluster is always placed near world spawn, so the first one is never a trek. ${st('Built')}</p>
 <p>An Eye of Ender looks only for the satellites, the <b>Threshold Strongholds</b>. However close you stand to the main stronghold, the Eye turns away from it and leads you to whichever satellite is nearest. The safe door is the one you find first.</p>
 <ul class="pr">
 <li><b>/locate</b> still finds both: the Threshold Strongholds, and the vanilla stronghold at the centre. Admins also have <code>/endoverhaul locate overworld</code>, which lists the nearest of every mod structure with a button that takes you there.</li>
@@ -44,7 +44,7 @@ ${fig('entry_eyes','An Overworld cluster from above. The ground is tinted by whi
 </ul>
 ${tb(['Distance','Overworld','End (× 8)'],[
 ['Main stronghold to a satellite','250–750','2,000–6,000'],
-['Satellites per cluster','3–11, most often 5–7','one island each'],
+['Satellites per cluster','3–7, almost always 3–5','one island each'],
 ['Cluster to cluster','~4,000','~32,000']])}
 <p class="small">Every distance is a config value (<code>lattice.*</code>, a startup setting). Try the buttons opposite: the line shows the trip the Eye picks.</p>`},
 
@@ -139,8 +139,8 @@ ${tb(['Setting','Default','Setting','Default'],[
 ['healthPerFighter / maxFighters','0.5 / 4','xp','120'],
 ['resetTicks','200 (10 s)','bossBarRange / vertical','24 / 8']])}
 <h3>What it drops</h3>
-<div class="strip">${I('trial-key','A Trial Key for each fighter')}${I('xp-altar','120 XP')}</div>
-<p>A Trial Key for each player who hurt it and stands within 48 blocks, up to four, each one only its own fighter can pick up; with no fighter near, one key for anyone. Then 2 to 6 chains and 4 to 10 end stone. The body stays for its 4-second death animation, sinking into the floor, and its death breaks every Shellward in the hall.</p>
+<div class="strip">${I('trial-key','A Threshold Key for each fighter')}${I('xp-altar','120 XP')}</div>
+<p>A Threshold Key for each player who hurt it and stands within 48 blocks, up to four, each one only its own fighter can pick up; with no fighter near, one key for anyone. Then 2 to 6 chains and 4 to 10 end stone. The body stays for its 4-second death animation, sinking into the floor, and its death breaks every Shellward in the hall.</p>
 <p class="small">Combat numbers live in <code>keeper</code> and <code>keeperCombat</code>; keys in <code>keeperHunt</code>.</p>`},
 {title:'Walking away', html:`
 ${film('entry_keeper_reset','Leave the hall and the Keeper gives up: ten seconds with nobody to fight, then it walks home and heals, but only to the top of its current phase.')}`},
@@ -165,12 +165,12 @@ ${film('entry_keeper_reset','Leave the hall and the Keeper gives up: ten seconds
 </ul>`},
 
 {title:'The vault and the Chart', html:`
-${film('entry_vault','The reward room: each fighter’s Trial Key goes into the vault, which hands it back unbound with a Rift Gate and a Survey of the next dungeon. Then the Cluster Chart from a stronghold’s storeroom unfolds into the cluster it maps, Overworld and End.')}`},
+${film('entry_vault','The reward room: each fighter’s Threshold Key goes into the vault, which hands it back unbound with a Rift Gate and a Survey of the next dungeon. Then the Cluster Chart from a stronghold’s storeroom unfolds into the cluster it maps, Overworld and End.')}`},
 {title:'What the vault gives', html:`
 <h2>One vault, a share for every fighter</h2>
-<p>The Keeper’s vault is a vanilla vault block keyed to the Trial Key. Each player can open it once; it counts that Keeper’s fight when it stands within 48 blocks of the Keeper’s post.</p>
+<p>The Keeper’s vault is a vanilla vault block keyed to the Threshold Key. Each player can open it once; it counts that Keeper’s fight when it stands within 48 blocks of the Keeper’s post.</p>
 ${tb(['Always','Sometimes'],[
-['The Trial Key back, unbound: the dungeon lies far from any domain, so it frees whichever chained link you choose','1 or 2 rolls: 2 to 5 ender pearls, 1 or 2 Eyes of Ender, 3 to 8 chorus fruit, or a diamond'],
+['The Threshold Key back, unbound: the dungeon lies far from any domain, so it frees whichever chained link you choose','1 or 2 rolls: 2 to 5 ender pearls, 1 or 2 Eyes of Ender, 3 to 8 chorus fruit, or a diamond'],
 ['A Rift Gate, if you fought that Keeper (the fight is saved with the world, keyed by its post)','An enchanted book with a rare Void enchantment (15%)'],
 ['A Keeper’s Survey that skips this dungeon and leads to the next','The music disc <i>Lattice</i> (8%)']])}
 <p>Four builders’ urns stand round the vault, one stack each: pearls, chorus fruit, crying obsidian, chains, gold, XP bottles, now and then a diamond or a book.</p>
@@ -198,18 +198,18 @@ ${tb(['Sockets','Already filled','You add'],[['2','0','2'],['3','1','2'],['4','2
 <p>Frames work like Nether portals: the Overworld frame takes you to eight times its position, and the return frame brings you back. A Threshold frame always lands in its own satellite’s arrival room. You arrive standing on one of the frame’s blocks facing away from the opening, never in the hole or a wall. Coming home, you come out beside the stronghold’s frame, deep underground, if a lit frame is within 24 blocks of the mapped point. Items and mobs dropping through come out on the surface.</p>`},
 
 {title:'The arrival room', html:`
-${film('entry_arrival','Arriving on a satellite island: the roofless arrival room, the return frame, a broken frame, the Rift Gate half, the waystone outside, the Trial Key, and a pearl through to the Eyrie. Since Dec 20 the half needs no key to cross out: its chain is on the Eyrie’s side.')}`},
+${film('entry_arrival','Arriving on a satellite island: the roofless arrival room, the return frame, a broken frame, the Rift Gate half, the waystone outside, the Threshold Key, and a pearl through to the Eyrie. Since the abyss round the half is sealed until a key from the dungeons opens it.')}`},
 {title:'A quiet room on an island', html:`
 <h2>The arrival room</h2>
 <p>Every satellite island has one, at its centre: an open, ruined hall of end stone bricks with no roof, so you arrive inside it. ${st('Built')} Since Dec 16 it is no longer a square. Its plan is drawn from the seed: an apse with a reliquary and a pale lamp, or a shallow window bay with a bench; a side chapel off one or both walls (a tomb, a lamp niche, or broken floor with dead chorus); notched or chamfered corners; and a porch before the arched door, a portico, a walled narthex or a portico half fallen.</p>
 ${tb(['In the room','What it is for'],[
 ['The return frame','Already lit, four Eyes in alternate sockets. Back home, beside the stronghold’s frame'],
 ['A broken frame','Two frame blocks, one a socket, and a slab: a hint that frames are only objects'],
-['The island’s Rift Gate half','Pre-paired with a half on the Eyrie. Since Dec 20 (PR 324) it is lit, with no chain column over it: one pearl takes you out to the Eyrie, no key needed'],
+['The island’s Rift Gate half','Pre-paired with a half on the Eyrie. Sealed with chains until a Threshold Key opens it (the first dungeon clear pays one); once lit it stays lit, and one pearl takes you to the Eyrie'],
 ['Nothing hostile','No hostile mob spawns in the room']])}
 <p>Outside, 15 blocks out, stands a lit <b>waystone</b>: an extra Rift Gate on a void slate dais, an arrow of slabs pointing where it leads. It hops you to a far shrine, a crypt, a Keeper’s dungeon or, since Dec 20, the rim of a First well past the domain’s edge (the Well waystone: a sculk ring and a First cairn with an End Rod pointing out). Farther out, about 30 blocks, is the <b>arrival court</b> (next pages).</p>
-<p>The link is chained only on the dragon’s side: the Eyrie half lets you in, not out. A Trial Key used on either half frees the way back early, and the dragon’s death frees every link. Until then neither half can be mined, and no mob walks through either way. You are never stranded: the Eyrie’s own 3×3 portal is always lit and goes home to the main stronghold. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
-<div class="strip">${I('trial-key','Trial Key')}${I('portal','Rift Gate half')}${I('pearl','One pearl a trip')}</div>`},
+<p>On the dragon’s side the link is chained too: the Eyrie half lets you in, not out. A Threshold Key used on either half frees the way back early, and the dragon’s death frees every link. Until then neither half can be mined, and no mob walks through either way. You are never stranded: the Eyrie’s own 3×3 portal is always lit and goes home to the main stronghold. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
+<div class="strip">${I('trial-key','Threshold Key')}${I('portal','Rift Gate half')}${I('pearl','One pearl a trip')}</div>`},
 {title:'The arrival court', html:`
 ${film('entry_court','Out from the arrival room to its court: the ledge, the rings of paving, the old frame lying flat where it fell, the First’s standing stones, and the Wayfinder stone whose rod already points to the nearest well, with its urn.')}`},
 {title:'Where the First once arrived', html:`
@@ -225,7 +225,7 @@ ${film('entry_court','Out from the arrival room to its court: the ledge, the rin
 <p>Nothing in the court takes anyone anywhere. Standing in it earns the advancement <b>Stones That Waited</b>. The urn’s fragments, with four Shelf Crystals and an Eye of Ender, are enough for a Drifting Ender Eye (see Getting around).</p>
 <p class="small">Config: <code>arrivalCourt.enabled</code>, <code>distance</code> 30, <code>maxStep</code> 6, <code>wellSearch</code> 12,288.</p>`},
 {title:'The Eyrie’s ring', html:`
-${film('entry_eyrie_ring','The Eyrie as a hub: one chained half per satellite in a ring round the portal, each under its own shrine. Since Dec 20 each spoke is open outward from its satellite; a Trial Key frees one spoke’s way back, and the dragon’s death frees every one left.')}`},
+${film('entry_eyrie_ring','The Eyrie as a hub: one chained half per satellite in a ring round the portal, each under its own shrine. Since Dec 20 each spoke is open outward from its satellite; a Threshold Key frees one spoke’s way back, and the dragon’s death frees every one left.')}`},
 {title:'Keys and spokes', html:`
 <h2>Every satellite is one more spoke</h2>
 <p>On the Eyrie the portal stands in the Spire’s forecourt: the 3×3 frame where the main stronghold’s portal lands, always lit. Round it lies the landing, a broken ring walk with a path in from each shrine, and in the shrines hang the cluster’s halves, one per satellite, each facing its own island and chained on this side until the dragon dies. ${st('Built')}</p>
@@ -234,7 +234,7 @@ ${tb(['Shrine','How it looks'],[
 ['Light (the rest)','A 3×3 dais and one slender void slate post whose arm holds the dark keystone the half hangs from, an End Rod at its tip']])}
 ${tb(['Key','From','Frees'],[
 ['Nothing','Since Dec 20 (PR 324)','Every satellite’s way out to the Eyrie: one pearl, no key'],
-['Trial Key','The Keeper’s drop, one for each fighter; the vault hands it back unbound','The way back on any one chained link you choose, from either half'],
+['Threshold Key','The Keeper’s drop, one for each fighter; the vault hands it back unbound','The way back on any one chained link you choose, from either half'],
 ['The dragon’s death','Killing the Eyrie Dragon','Every link still chained, one after another']])}
 <p>So a fresh player reaches the Eyrie from any satellite with a pearl, and comes home by the Eyrie’s lit portal. The player who beats a Keeper can carry its key to any link they like to open the way back to that satellite, and every link freed makes the hub one spoke bigger.</p>
 <ul class="pr">
@@ -255,7 +255,7 @@ ${tb(['','A Threshold Stronghold','The main stronghold'],[
 ['Where you land','A quiet arrival room on a satellite island','The Eyrie’s portal in the Spire’s forecourt, under the dragon and its storm'],
 ['What you take with you','The Chart, a Keeper’s Survey, supplies','A loose Rift Gate, 2 to 4 rolls of pearls, Eyes or a Tuning Fork'],
 ['Risk','Low','High']])}
-<p>The stronghold’s portal always lands on its own cluster’s Eyrie. The Eyrie’s portal takes you back. Its ring of halves is still chained on this side, so you can’t pearl out to the satellites until a Trial Key frees a link or the dragon dies.</p>
+<p>The stronghold’s portal always lands on its own cluster’s Eyrie. The Eyrie’s portal takes you back. Its ring of halves is still chained on this side, so you can’t pearl out to the satellites until a Threshold Key frees a link or the dragon dies.</p>
 <p>No End frame ever plays the credits: going through one marks you as having seen them, because the vanilla dragon fight is gone.</p>`},
 {title:'What you see and hear', html:`
 <h2>Reading the Keeper by ear</h2>
@@ -382,7 +382,7 @@ ${tb(['Jump bar','Power','Height','From a standstill','At a cruise','In the air'
 ['A tap','40%','17 blocks','17 blocks','42 blocks','2.9 s'],
 ['Half','70%','54 blocks','38 blocks','81 blocks','5.2 s'],
 ['Full','100%','111 blocks','58 blocks','121 blocks','7.4 s']])}
-<p>The tears lie at Y −40, far below the islands, so a full leap is what gets you back up. The speed it keeps is capped at its own top speed, so chained leaps can’t bank more, and hitting a wall in the air drops it on that axis. Coming down onto the tears it skims on above its top speed, losing 3% a tick for up to 60 ticks, instead of stopping dead.</p>
+<p>The tears lie at Y −56, far below the islands, so a full leap is what gets you back up. The speed it keeps is capped at its own top speed, so chained leaps can’t bank more, and hitting a wall in the air drops it on that axis. Coming down onto the tears it skims on above its top speed, losing 3% a tick for up to 60 ticks, instead of stopping dead.</p>
 <h3>Thrown ashore</h3>
 <p>If the leap comes down low over solid ground, the Drifter throws you off forward at 0.8 blocks a tick with 3 seconds of slow falling, then hops back to where it took off and drops to the tears. Solid ground means sturdy blocks within 2 under its middle and under both its sides, so a lone pillar or a bridge over the sea doesn’t count. Get off in mid-air and you get slow falling too.</p>
 <p class="small">Config: <code>drifters.breachPower</code> 3.0, <code>leapForward</code> 1.25, <code>leapGravity</code> 0.04, <code>landingGlideTicks</code> 60, <code>flingSpeed</code> 0.8. Height is about the square of the launch over twice the gravity.</p>`},
@@ -452,7 +452,7 @@ ${film('entry_drifting_eye','From the arrival court’s urn to a First well: fra
 <p>An End 32,000 blocks across can’t be tested by walking, so admins (permission level 2) get <code>/endoverhaul locate</code> (Dec 16).</p>
 ${tb(['Command','What it does'],[
 ['<code>/endoverhaul locate overworld</code>','Lists the nearest of every mod structure that can generate in the Overworld, nearest first, each with a click-to-teleport button'],
-['<code>/endoverhaul locate end</code>','The same for the End: Keeper’s dungeons, First wells, shrines, crypts, cities and the rest'],
+['<code>/endoverhaul locate end</code>','The same for the End: Keeper’s dungeons, First wells, dungeon islands, cities and the rest'],
 ['<code>/endoverhaul locate end &lt;structure&gt; [count]</code>','Only that structure, the nearest few, searched as far as vanilla’s /locate'],
 ['<code>/endoverhaul locate goto &lt;dimension&gt; &lt;x&gt; &lt;z&gt; [structure]</code>','What the button runs: lands you on solid ground at or next to the structure, never in the End’s void']])}
 <ul class="pr">

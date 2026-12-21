@@ -270,7 +270,7 @@ ${tb(['','New moon','Full moon','Config'],[
 ${tb(['Object','What it says'],[
 [I('chart','Cluster Chart'),'Someone mapped this cluster at 32:1, round the main stronghold under the Eyrie. They knew'],
 ['Keeper’s Survey','An End map with a red X on the nearest Keeper’s hall: the builders kept track of their guards'],
-[I('trial-key','Trial Key'),'The builders locked their survey and set a guard on it'],
+[I('trial-key','Threshold Key'),'The builders locked their survey and set a guard on it'],
 ['Threshold murals and survey books','The builders taught the next visitor how the frame, the key and the wells work'],
 ['The arrival court','The First landed here first, through a door now laid flat in the paving'],
 [I('echo-shard','Echo Shard'),'A First faded here'],
@@ -468,8 +468,8 @@ ${pfilm('compat_mods','Optional mods, each in a short film: Aileron, Curios and 
 ${jade('End Brewer',['Brewing: 62%','Clumps: 3'],'potion-shifting')}
 ${jade('Breath Grazer',['Orbs: 2 / 3','Next orb in 140 s'],'breath')}
 ${jade('Rift Gate',['Cracks: 2/6'],'portal')}
-${jade('Rift Gate',['Chained on the dragon’s side: it lets you in, not out. A Trial Key frees it; the dragon’s death frees all'],'portal')}${jade('Rift Gate',['Open out to the Eyrie; the way back is chained there until the dragon dies or a Trial Key frees it'],'portal')}
-${jade('Rift Gate',['Reaches toward a Threshold Keeper’s hall (it holds a Trial Key)'],'portal')}
+${jade('Rift Gate',['Chained on the dragon’s side: it lets you in, not out. A Threshold Key frees it; the dragon’s death frees all'],'portal')}${jade('Rift Gate',['Leads to the dragon’s Eyrie. Sealed: a key from the dungeons opens it'],'portal')}
+${jade('Rift Gate',['Reaches toward a Threshold Keeper’s hall (it holds a Threshold Key)'],'portal')}
 ${jade('Breathbloom',['Holding 12 XP'],'breathbloom')}
 ${jade('The First',['Wellkeeper: judges the well’s offerings'],'first-liquid')}
 ${jade('Vaulter',['Wild: feed it Driftberries where it can’t see you looking'],'driftberries')}
@@ -664,7 +664,7 @@ ${tb(['The promise','Now'],[
 ['A container made from a cracked shell','Not built']])}`},
 
 {title:'What replaced vanilla', html:`
-${pfilm('open_replaced','Six vanilla things and what stands in their place: the dragon, End gateways, city chests, brewing stands, ender chests and the stronghold ring, now 3 to 11 Threshold Strongholds a cluster.')}`},
+${pfilm('open_replaced','Six vanilla things and what stands in their place: the dragon, End gateways, city chests, brewing stands, ender chests and the stronghold ring, now 3 to 7 Threshold Strongholds a cluster.')}`},
 
 {title:'The timers after a kill', html:`
 ${film('open_timers','The Destabilised timers on a log clock: Grazers, Wyrms, Ingestors and coral, shulkers, and the cities, from the kill to ten days after.')}`},
