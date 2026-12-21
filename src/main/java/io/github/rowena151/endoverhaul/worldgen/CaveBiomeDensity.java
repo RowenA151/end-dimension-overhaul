@@ -46,6 +46,10 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         return new CaveSites(l.seed(), UnderConfig.caveKinds(), (kind, x, z, r) -> {
             double c = UnderConfig.caveChance(kind.id(), EndBiomes.zone(l, x, z));
             if (c <= 0) return 0;
+            if (kind.breach() != null) { // a Deep Breach keeps clear of structures
+                int clear = UnderConfig.breachStructureClearance();
+                if (TallTerrainDensity.structureDistance(l, x, z, clear + (int) kind.reach()) < clear + kind.reach()) return 0;
+            }
             int e = l.settings().endScale();
             Cluster cl = EndZones.domainCluster(l, x / (double) e, z / (double) e);
             if (cl != null && cl.domainRadius() > 0 && cl.distance(x / (double) e, z / (double) e) < cl.domainRadius() * UnderConfig.caveDomainInnerShare()) return 0;
@@ -64,12 +68,16 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return 1;
         int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
-        if (y < -42) return 1; // no floor lies this low (floorYMin's range)
+        if (y < -42) return 1; // no floor lies this low (floorYMin's range), nor a breach's drop
         CaveSites sites = sites(l);
         for (int k = 0; k < sites.kinds().size(); k++) {
             CaveSites.Site s = sites.near(k, x, z);
             if (s == null) continue;
             if (CaveSites.inShaft(s, x, y, z, 0)) return -1;
+            if (s.kind().breach() != null) { // a Deep Breach: the Throat opens below, its forced keel holds it (BreachRockDensity)
+                if (CaveSites.inChamber(s, x, y, z, 0)) return -1;
+                continue;
+            }
             if (CaveSites.inChamber(s, x, y, z, 0)) {
                 double roof = CaveSites.roofAt(s, x, z);
                 if (EndCaveDensity.islandAt(island, x, s.floor() - UnderConfig.caveFloorThickness(), z) <= 0) return 1;

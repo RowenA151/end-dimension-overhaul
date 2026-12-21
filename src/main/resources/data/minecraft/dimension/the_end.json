@@ -29,6 +29,10 @@
           "biome": "endoverhaul:crystal_hollow"
         },
         {
+          "rule": "endoverhaul:deep_breach",
+          "biome": "endoverhaul:deep_breach"
+        },
+        {
           "rule": "endoverhaul:deep_shelf",
           "biome": "endoverhaul:deep_shelf"
         }

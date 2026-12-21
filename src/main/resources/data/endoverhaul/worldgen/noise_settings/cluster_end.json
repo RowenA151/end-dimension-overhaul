@@ -162,7 +162,13 @@
         }
       },
       "argument2": {
-        "type": "endoverhaul:deep_layer"
+        "type": "minecraft:max",
+        "argument1": {
+          "type": "endoverhaul:deep_layer"
+        },
+        "argument2": {
+          "type": "endoverhaul:deep_breach"
+        }
       }
     },
     "fluid_level_floodedness": 0.0,

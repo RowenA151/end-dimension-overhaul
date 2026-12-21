@@ -70,4 +70,55 @@ class CaveSitesTest {
         CaveSites a = new CaveSites(99L, List.of(GROTTO), (k, x, z, r) -> 0.5), b = new CaveSites(99L, List.of(GROTTO), (k, x, z, r) -> 0.5);
         for (int c = -6; c <= 6; c++) assertEquals(a.site(0, c, -c), b.site(0, c, -c));
     }
+
+    private static final CaveSites.Breach BREACH_SHAPE = new CaveSites.Breach(3.0, 150, 2.0, 50, 5.0, 0.45, 6, -25, -15, 12, 20, 8.0);
+    private static final CaveSites.Kind BREACH = new CaveSites.Kind("endoverhaul:deep_breach", 0x2D7BE5A1C9F04E63L, 512, 10, 14, 1.0, 20, 28, 0, 6,
+            4.5, 0.25, 6.5, 8, BREACH_SHAPE);
+
+    @Test
+    void aBreachIsOpenFromTheMouthDownToItsLandingSlab() {
+        CaveSites cs = new CaveSites(5L, List.of(BREACH), (k, x, z, r) -> 1);
+        for (int c = -3; c <= 3; c++) {
+            CaveSites.Site s = cs.site(0, c, -c);
+            assertNotNull(s);
+            // the shaft's axis is open from the Throat up past the mouth
+            for (int y = s.top(); y < 90; y++) {
+                double[] a = CaveSites.axis(s, y);
+                assertTrue(CaveSites.inShaft(s, (int) Math.floor(a[0]), y, (int) Math.floor(a[1]), 0), "shaft shut at y " + y);
+            }
+            // the Throat is a bell: wide at its lip, narrowing up
+            assertTrue(CaveSites.throatRadius(s, s.floor()) > CaveSites.throatRadius(s, s.top()) + 3);
+            for (int y = s.floor(); y <= s.top(); y++) {
+                double[] a = CaveSites.axis(s, y);
+                assertTrue(CaveSites.inChamber(s, (int) Math.floor(a[0]), y, (int) Math.floor(a[1]), 0), "throat shut at y " + y);
+            }
+            // under the lip: open down to the slab, whose top is rock right under the axis
+            double[] c0 = CaveSites.slabCentre(s);
+            int top = CaveSites.slabTop(s), cx = (int) Math.floor(c0[0]), cz = (int) Math.floor(c0[1]);
+            assertTrue(top <= -15 && top >= -25);
+            assertTrue(CaveSites.inChamber(s, cx, top + 1, cz, 0), "the drop is shut over the slab");
+            assertTrue(CaveSites.inSlab(s, cx, top, cz) && CaveSites.inSlab(s, cx, top - 6, cz), "no landing slab under the Throat");
+            assertFalse(CaveSites.inSlab(s, cx, top + 1, cz));
+            // the forced keel is round the lip, never in the Throat
+            double r = CaveSites.throatRadius(s, s.floor()) * CaveSites.wobble(s, 0) + 2;
+            assertTrue(CaveSites.inKeel(s, (int) Math.floor(c0[0] + r), s.floor() + 1, cz), "no keel round the lip");
+            assertFalse(CaveSites.inKeel(s, cx, s.floor() + 1, cz));
+            assertSame(s, cs.at(cx, top, cz, 0), "the landing slab is part of the breach");
+        }
+    }
+
+    @Test
+    void breachLedgesSpiralEveryStepAndAreRock() {
+        CaveSites cs = new CaveSites(9L, List.of(BREACH), (k, x, z, r) -> 1);
+        CaveSites.Site s = cs.site(0, 2, 2);
+        for (int y = s.top() + BREACH.ledgeStep(); y < 50; y += BREACH.ledgeStep()) {
+            double t = CaveSites.ledgeAngle(s, y);
+            double[] a = CaveSites.axis(s, y);
+            double d = CaveSites.shaftRadius(s, y, t) - 1;
+            int x = (int) Math.floor(a[0] + Math.cos(t) * d), z = (int) Math.floor(a[1] + Math.sin(t) * d);
+            assertFalse(CaveSites.inShaft(s, x, y, z, 0), "no ledge at y " + y);
+            assertTrue(CaveSites.inKeel(s, x, y, z) || y > s.top() + BREACH_SHAPE.keelUp(), "the keel leaves the low ledge open at y " + y + " (top " + s.top() + ", d " + d + ", r " + CaveSites.shaftRadius(s, y, t) + ")");
+        }
+        assertTrue(BREACH.reach() > BREACH.rMax());
+    }
 }

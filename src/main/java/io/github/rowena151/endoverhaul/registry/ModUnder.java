@@ -72,11 +72,19 @@ public final class ModUnder {
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.WeepingGrottoFeature> WEEPING_GROTTO = FEATURES.register("weeping_grotto",
             io.github.rowena151.endoverhaul.under.WeepingGrottoFeature::new);
 
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.under.BreathingSlateBlock> BREATHING_SLATE = BLOCKS.register("breathing_slate",
+            () -> new io.github.rowena151.endoverhaul.under.BreathingSlateBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.DEEPSLATE)
+                    .mapColor(MapColor.COLOR_CYAN).sound(ModSounds.VOID_SLATE).lightLevel(s -> 3)));
+    public static final DeferredItem<BlockItem> BREATHING_SLATE_ITEM = ITEMS.register("breathing_slate", () -> new TooltipBlockItem(BREATHING_SLATE.get(), new Item.Properties()));
+    public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.DeepBreachFeature> DEEP_BREACH = FEATURES.register("deep_breach",
+            io.github.rowena151.endoverhaul.under.DeepBreachFeature::new);
+
     public static final DeferredHolder<Feature<?>, DeepLayerFeature> DEEP_LAYER = FEATURES.register("deep_layer", DeepLayerFeature::new);
 
     static {
         DENSITY_TYPES.register("deep_layer", () -> io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity.MAP_CODEC);
         DENSITY_TYPES.register("cave_biomes", () -> io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.MAP_CODEC);
+        DENSITY_TYPES.register("deep_breach", () -> io.github.rowena151.endoverhaul.worldgen.BreachRockDensity.MAP_CODEC);
     }
 
     public static void register(IEventBus bus) {
@@ -90,5 +98,6 @@ public final class ModUnder {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onUse);
         UnderBiomes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.SpoutBottles::onUse);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.BreathingSlateBlock::onTick);
     }
 }

@@ -50,12 +50,19 @@ public final class UnderBiomes {
     public static final String WEEPING_GROTTO = "endoverhaul:weeping_grotto";
     public static final String LANTERN_HOLLOW = "endoverhaul:lantern_hollow";
     public static final String CRYSTAL_HOLLOW = "endoverhaul:crystal_hollow";
+    public static final String DEEP_BREACH = "endoverhaul:deep_breach";
+
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> DEEP_BREACH_KEY = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(DEEP_BREACH));
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> DEEP_SHELF_KEY = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(DEEP_SHELF));
 
     /** Registers the rules (mod construction). */
     public static void register() {
         VerticalBiomeRules.GLOBAL.register(cave(WEEPING_GROTTO, -40));
         VerticalBiomeRules.GLOBAL.register(cave(LANTERN_HOLLOW, -40));
         VerticalBiomeRules.GLOBAL.register(cave(CRYSTAL_HOLLOW, -40));
+        VerticalBiomeRules.GLOBAL.register(cave(DEEP_BREACH, -40));
         VerticalBiomeRules.GLOBAL.register(DEEP);
     }
 }

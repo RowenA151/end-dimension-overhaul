@@ -511,6 +511,14 @@
         },
         {
           "page": "chime_crawler_spawn_egg"
+        },
+        {
+          "page": "deep_breach",
+          "icon": "endoverhaul:breathing_slate",
+          "title": "guide.endoverhaul.title.deep_breach"
+        },
+        {
+          "page": "breathing_slate"
         }
       ]
     },
