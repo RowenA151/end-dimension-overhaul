@@ -116,7 +116,7 @@ public final class SmallLifeGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "small_life")
+    @GameTest(template = "empty5", batch = "frog_drifter_meal")
     public static void frogsEatSmallDriftersNoOneKeepsForAFroglight(GameTestHelper h) {
         floor(h, Blocks.STONE);
         TearFrog frog = h.spawn(ModTearPond.TEAR_FROG.get(), new BlockPos(1, 1, 1));
