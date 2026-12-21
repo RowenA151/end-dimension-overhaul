@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
 import net.minecraft.core.BlockPos;
@@ -33,6 +32,21 @@ import net.minecraft.world.level.biome.Climate;
  */
 public final class LocateBiomes {
     private LocateBiomes() {}
+
+    private static java.util.concurrent.ForkJoinPool pool;
+
+    private static synchronized java.util.concurrent.ForkJoinPool pool() {
+        if (pool == null) {
+            java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
+            pool = new java.util.concurrent.ForkJoinPool(LocateConfig.biomeThreads(), p -> {
+                var t = java.util.concurrent.ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(p);
+                t.setName("endoverhaul-locate-biome-" + n.incrementAndGet());
+                t.setDaemon(true);
+                return t;
+            }, null, false);
+        }
+        return pool;
+    }
 
     /** One found biome: where (x, sampled y, z) and its horizontal distance. */
     public record BiomeHit(Holder<Biome> biome, BlockPos pos, double distance) {}
@@ -53,7 +67,8 @@ public final class LocateBiomes {
         String what = (target == null ? "every biome" : Locate.pretty(target.asPrintable())) + " in " + d.label;
         String again = "/endoverhaul locate biome " + d.id + (target == null ? "" : " " + target.asPrintable());
         LocateJobs.start(new LocateJobs.Job(src, what) {
-            final CompletableFuture<Void> work = CompletableFuture.runAsync(scan, Util.backgroundExecutor());
+            // Its own pool: the ring's parallel sampling forks into the pool it runs on, and world gen's workers stay free.
+            final CompletableFuture<Void> work = CompletableFuture.runAsync(scan, pool());
 
             @Override
             protected boolean step(long deadline) {

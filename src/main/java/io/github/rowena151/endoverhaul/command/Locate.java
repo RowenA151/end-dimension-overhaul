@@ -67,6 +67,7 @@ public final class Locate {
     static final DynamicCommandExceptionType NOT_HERE = new DynamicCommandExceptionType(
             o -> Component.literal(o + " is not found in that dimension"));
     static final SimpleCommandExceptionType NO_LEVEL = new SimpleCommandExceptionType(Component.literal("That dimension is not loaded"));
+    static final DynamicCommandExceptionType TOO_MANY = new DynamicCommandExceptionType(o -> Component.literal("At most " + o + " results (locateCommand.maxCount)"));
     static final DynamicCommandExceptionType BAD_ID = new DynamicCommandExceptionType(o -> Component.literal("Unknown: " + o));
 
     /** How far a search reaches: the word said ("near", "far" or "custom") and the blocks it stands for. */
@@ -167,14 +168,19 @@ public final class Locate {
         node.executes(c -> a.run(c, new Reach("near", near.getAsInt()), -1));
         node.then(reachNode(Commands.literal("near"), c -> new Reach("near", near.getAsInt()), a, counted));
         node.then(reachNode(Commands.literal("far"), c -> new Reach("far", far.getAsInt()), a, counted));
-        node.then(reachNode(Commands.argument("blocks", IntegerArgumentType.integer(16, 10_000_000)),
-                c -> new Reach("custom", IntegerArgumentType.getInteger(c, "blocks")), a, counted));
+        // Any positive number parses as a reach (so a number is never read as an id); it is held to the kind's far reach.
+        node.then(reachNode(Commands.argument("blocks", IntegerArgumentType.integer(1)),
+                c -> new Reach("custom", Math.max(16, Math.min(far.getAsInt(), IntegerArgumentType.getInteger(c, "blocks")))), a, counted));
         return node;
     }
 
     private static <T extends ArgumentBuilder<CommandSourceStack, T>> T reachNode(T n, ReachOf r, Action a, boolean counted) {
         n.executes(c -> a.run(c, r.of(c), -1));
-        if (counted) n.then(Commands.argument("count", IntegerArgumentType.integer(1, 50)).executes(c -> a.run(c, r.of(c), IntegerArgumentType.getInteger(c, "count"))));
+        if (counted) n.then(Commands.argument("count", IntegerArgumentType.integer(1)).executes(c -> {
+            int count = IntegerArgumentType.getInteger(c, "count");
+            if (count > LocateConfig.maxCount()) throw TOO_MANY.create(LocateConfig.maxCount());
+            return a.run(c, r.of(c), count);
+        }));
         return n;
     }
 
@@ -288,8 +294,10 @@ public final class Locate {
             this.reach = reach;
             this.count = count;
             this.again = again;
-            int[] budget = {target == null || pick.size() > 1 ? LocateConfig.overviewChecks() : LocateConfig.structureChecks()};
-            for (var s : pick) searches.add(new LocateStructures.Search(level, s, origin, count, reach.blocks(), budget, LocateConfig.structureMaxRings()));
+            // Each structure has a budget of its own, so one that runs out can't leave the rest unsearched.
+            int each = target == null || pick.size() > 1 ? LocateConfig.overviewChecks() : LocateConfig.structureChecks();
+            for (var s : pick)
+                searches.add(new LocateStructures.Search(level, s, origin, count, reach.blocks(), new int[] {each}, LocateConfig.structureMaxRings()));
         }
 
         @Override
@@ -310,18 +318,21 @@ public final class Locate {
         @Override
         protected void report(boolean partial) {
             List<Found> found = new ArrayList<>();
-            List<ResourceLocation> missing = new ArrayList<>();
+            List<ResourceLocation> missing = new ArrayList<>(), unfinished = new ArrayList<>();
+            boolean cut = partial;
             for (var s : searches) {
                 var hits = s.result();
                 ResourceLocation id = s.structure().unwrapKey().orElseThrow().location();
-                if (hits.isEmpty()) missing.add(id);
+                cut |= s.cut();
+                if (hits.isEmpty()) (s.cut() || partial ? unfinished : missing).add(id);
                 for (Hit h : hits) found.add(structureFound(d, h));
             }
             found.sort(Comparator.comparingDouble(Found::distance));
             if (target != null && found.size() > count) found = found.subList(0, count);
             String title = target == null ? "Nearest structures in " + d.label : "Nearest " + pretty(target.asPrintable()) + " in " + d.label;
-            send(source, title, from(source, d, origin), reach, partial, origin, found, again, count);
+            send(source, title, from(source, d, origin), reach, cut, origin, found, again, count);
             if (target == null && !missing.isEmpty()) sendMissing(source, reach, missing, id -> "/endoverhaul locate structure " + d.id + " " + id);
+            if (target == null && !unfinished.isEmpty()) sendUnfinished(source, unfinished, id -> "/endoverhaul locate structure " + d.id + " " + id);
         }
     }
 
@@ -339,12 +350,12 @@ public final class Locate {
             String again, int count) {
         if (found.isEmpty()) {
             MutableComponent none = Component.literal("None found: " + title.replaceFirst("^Nearest ", "") + ", within " + reach.label() + " of " + fromText
-                    + (partial ? " (the search ran out of time)" : "") + ". ").withStyle(ChatFormatting.GRAY);
+                    + (partial ? " (the search stopped early: out of checks or time)" : "") + ". ").withStyle(ChatFormatting.GRAY);
             if (!reach.word().equals("far") || partial) none.append(button("[Search far]", "Search out to " + blocks(reachFar(again)), again + " far"));
             src.sendFailure(none);
             return;
         }
-        MutableComponent head = Component.literal(title + " from " + fromText + " (" + reach.label() + (partial ? ", stopped early: out of time" : "") + "):")
+        MutableComponent head = Component.literal(title + " from " + fromText + " (" + reach.label() + (partial ? ", stopped early: out of checks or time" : "") + "):")
                 .withStyle(ChatFormatting.GOLD);
         if (!reach.word().equals("far")) head.append(Component.literal(" ")).append(button("[Far]", "Search farther", again + " far"));
         src.sendSuccess(() -> head, false);
@@ -371,6 +382,20 @@ public final class Locate {
             none.append(Component.literal(pretty(id)).withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command.apply(id) + " far"))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(id + "\nClick to search far")))));
+        }
+        src.sendSuccess(() -> none, false);
+    }
+
+    /** "Not searched to the end: A, B", each name its own search (with the whole budget for one structure). */
+    static void sendUnfinished(CommandSourceStack src, List<ResourceLocation> ids, Function<ResourceLocation, String> command) {
+        MutableComponent none = Component.literal("Not searched to the end (ran out of checks or time; click one to search it alone): ")
+                .withStyle(ChatFormatting.GRAY);
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) none.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
+            ResourceLocation id = ids.get(i);
+            none.append(Component.literal(pretty(id)).withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command.apply(id)))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(id + "\nClick to search for it alone")))));
         }
         src.sendSuccess(() -> none, false);
     }
@@ -437,7 +462,10 @@ public final class Locate {
         for (String[] r : rows)
             src.sendSuccess(() -> Component.literal(" ").append(button("/endoverhaul locate " + r[0], r[1], "/endoverhaul locate " + r[0]).withStyle(ChatFormatting.AQUA))
                     .append(Component.literal("  " + r[1]).withStyle(ChatFormatting.GRAY)), false);
-        src.sendSuccess(() -> Component.literal(" /endoverhaul locate block <block|#tag>  Blocks in loaded chunks").withStyle(ChatFormatting.GRAY), false);
+        src.sendSuccess(() -> Component.literal(" /endoverhaul locate block <block|#tag> [near|far|blocks] [count]  Blocks in loaded chunks")
+                .withStyle(ChatFormatting.GRAY), false);
+        src.sendSuccess(() -> Component.literal(" ").append(button("/endoverhaul spawn", "List the structures you can build here", "/endoverhaul spawn")
+                .withStyle(ChatFormatting.AQUA)).append(Component.literal("  Build one of the mod's structures where you stand").withStyle(ChatFormatting.GRAY)), false);
         return 1;
     }
 
@@ -475,11 +503,12 @@ public final class Locate {
             src.sendFailure(Component.literal("No ground within " + radius + " blocks of " + x + ", " + z + " in the End; not teleporting over the void"));
             return 0;
         }
-        if (floating) to = new BlockPos(x, box != null ? Math.min(level.getMaxBuildHeight() - 2, box.maxY() + 2) : Math.max(level.getSeaLevel(), 100), z);
+        if (floating) to = new BlockPos(x, box != null ? Math.min(level.getMaxBuildHeight() - 2, box.maxY() + 2)
+                : Math.min(level.getMaxBuildHeight() - 2, Math.max(level.getSeaLevel(), LocateConfig.noGroundY())), z);
         else to = ground.get();
         player.teleportTo(level, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot());
         player.resetFallDistance();
-        if (floating) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 30));
+        if (floating) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * LocateConfig.slowFallSeconds()));
         String where = String.format(Locale.ROOT, "%d %d %d in %s", to.getX(), to.getY(), to.getZ(), d.label);
         String what = structureId == null ? "" : " (" + pretty(structureId) + ")";
         String note = floating ? ". No ground found nearby: you have Slow Falling"

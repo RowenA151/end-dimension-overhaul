@@ -12,7 +12,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -108,7 +107,8 @@ public final class LocateStructures {
         private final ArrayDeque<ChunkPos> pending = new ArrayDeque<>();
         @Nullable private StructurePlacement current;
         private int ring, rings;
-        private boolean done;
+        private boolean done, cut, walking;
+        private int walkRings;
 
         Search(ServerLevel level, Holder<Structure> structure, BlockPos origin, int count, int maxBlocks, int[] budget, int maxRings) {
             this.maxRings = maxRings;
@@ -139,11 +139,31 @@ public final class LocateStructures {
                 if (!pending.isEmpty()) {
                     if (budget[0] <= 0) {
                         done = true;
+                        cut = true;
                         break;
                     }
                     check(current, pending.poll());
                     if (System.nanoTime() > deadline) return done;
                     continue;
+                }
+                if (walking && ring <= walkRings) {
+                    // An unusual placement: every chunk of this ring that its own rule picks. Chunks of ring r are at
+                    // least (r - 1) * 16 blocks away.
+                    if (ring > 1 && enough((ring - 1) * 16.0)) {
+                        walking = false;
+                        continue;
+                    }
+                    int cx = origin.getX() >> 4, cz = origin.getZ() >> 4, sides = Math.max(1, 8 * ring);
+                    for (int i = 0; i < sides; i++) {
+                        int[] o = LocateLoaded.ringOffset(ring, i);
+                        if (current.isStructureChunk(state, cx + o[0], cz + o[1])) pending.add(new ChunkPos(cx + o[0], cz + o[1]));
+                    }
+                    ring++;
+                    continue;
+                }
+                if (walking) {
+                    walking = false;
+                    if (maxBlocks > io.github.rowena151.endoverhaul.config.LocateConfig.unusualPlacementReach()) cut = hits.size() < count;
                 }
                 if (current instanceof RandomSpreadStructurePlacement spread && ring <= rings) {
                     // Ring r+1 starts at least (r * spacing) chunks away, less one cell for lattice satellites that sit
@@ -152,6 +172,7 @@ public final class LocateStructures {
                         current = null;
                         continue;
                     }
+                    if (ring == rings && rings == maxRings && (double) rings * spread.spacing() * 16 < maxBlocks) cut = hits.size() < count;
                     fillRing(spread, state.getLevelSeed());
                     ring++;
                     continue;
@@ -174,15 +195,18 @@ public final class LocateStructures {
                 } else if (current instanceof RandomSpreadStructurePlacement spread) {
                     rings = Math.min(maxRings, Math.max(1, (int) Math.ceil(maxBlocks / (spread.spacing() * 16.0)) + 1));
                 } else {
-                    // An unknown placement type (another mod's): vanilla's own search, in one go.
-                    var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), origin,
-                            Math.min(maxRings, Math.max(1, maxBlocks / 256)), false);
-                    if (found != null && horizontal(origin, found.getFirst().getX(), found.getFirst().getZ()) <= maxBlocks
-                            && seen.add(ChunkPos.asLong(found.getFirst())))
-                        hits.add(new Hit(structure, found.getFirst(), horizontal(origin, found.getFirst().getX(), found.getFirst().getZ())));
+                    // Any other placement type (the Eyrie's pillars, other mods'): vanilla's search can't walk these, so
+                    // walk chunk rings asking the placement itself, out to a capped reach.
+                    walking = true;
+                    walkRings = (Math.min(maxBlocks, io.github.rowena151.endoverhaul.config.LocateConfig.unusualPlacementReach()) >> 4) + 1;
                 }
             }
             return true;
+        }
+
+        /** Whether it stopped before covering its whole reach (out of checks, or past its ring cap) short of its count. */
+        public boolean cut() {
+            return cut;
         }
 
         /** The hits so far, nearest first, at most {@code count}. */

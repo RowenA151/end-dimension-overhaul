@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -25,6 +26,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 public final class LocateJobs {
     private LocateJobs() {}
+
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     /** A search. {@link #step} runs on the server thread until the deadline (System.nanoTime) and says whether it is done. */
     public abstract static class Job {
@@ -58,6 +61,10 @@ public final class LocateJobs {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> onTick(e));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
+            Job old = RUNNING.remove(e.getEntity().getStringUUID()); // nobody left to tell
+            if (old != null) old.stop();
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             RUNNING.values().forEach(Job::stop);
             RUNNING.clear();
@@ -74,10 +81,15 @@ public final class LocateJobs {
         job.startedNanos = System.nanoTime();
         job.lastProgress = job.startedNanos;
         long deadline = job.startedNanos + budgetNanos();
-        if (job.step(deadline)) {
-            job.report(false);
+        boolean done;
+        try {
+            done = job.step(deadline);
+            if (done) job.report(false);
+        } catch (RuntimeException ex) {
+            fail(job, ex);
             return;
         }
+        if (done) return;
         RUNNING.put(key(job.source), job);
         job.source.sendSystemMessage(Component.literal("Searching for " + job.what + "... ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal("[Cancel]").withStyle(Style.EMPTY.withColor(ChatFormatting.RED).withUnderlined(true)
@@ -103,7 +115,16 @@ public final class LocateJobs {
     }
 
     private static String key(CommandSourceStack source) {
-        return source.getEntity() != null ? source.getEntity().getStringUUID() : source.getTextName();
+        // Command blocks and the console have no entity: tell them apart by where they run from.
+        return source.getEntity() != null ? source.getEntity().getStringUUID()
+                : source.getTextName() + "@" + source.getLevel().dimension().location() + BlockPos.containing(source.getPosition()).toShortString();
+    }
+
+    /** A search that threw: logged and dropped, never left to throw again every tick. */
+    private static void fail(Job job, RuntimeException ex) {
+        job.stop();
+        LOGGER.error("/endoverhaul locate: the search for {} failed", job.what, ex);
+        job.source.sendFailure(Component.literal("The search for " + job.what + " failed: " + ex));
     }
 
     private static long budgetNanos() {
@@ -125,13 +146,24 @@ public final class LocateJobs {
             // Each search gets an equal share of what is left of the budget.
             long s = System.nanoTime();
             long left = deadline == Long.MAX_VALUE ? Long.MAX_VALUE : s + Math.max(0, (deadline - s) / (jobs.size() - i));
-            boolean done = job.step(left);
+            boolean done;
+            try {
+                done = job.step(left);
+            } catch (RuntimeException ex) {
+                RUNNING.remove(entry.getKey(), job);
+                fail(job, ex);
+                continue;
+            }
             long t = System.nanoTime();
             boolean late = budget != Long.MAX_VALUE && t - job.startedNanos > timeout;
             if (done || late) {
                 RUNNING.remove(entry.getKey(), job);
                 job.stop();
-                job.report(!done);
+                try {
+                    job.report(!done);
+                } catch (RuntimeException ex) {
+                    fail(job, ex);
+                }
             } else if (t - job.lastProgress >= progressEvery && job.source.getEntity() instanceof ServerPlayer p) {
                 job.lastProgress = t;
                 p.displayClientMessage(Component.literal(String.format(java.util.Locale.ROOT, "Searching for %s: %d%%", job.what,

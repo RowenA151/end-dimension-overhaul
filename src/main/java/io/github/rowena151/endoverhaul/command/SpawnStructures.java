@@ -86,6 +86,8 @@ public final class SpawnStructures {
             n -> Component.literal("That would touch " + n + " chunks, more than spawnCommand.maxChunks (" + SpawnConfig.maxChunks() + ")"));
     private static final DynamicCommandExceptionType FAILED = new DynamicCommandExceptionType(
             id -> Component.literal(id + " found no place to start here (it may be tied to the world's lattice: a live dragon's cell)"));
+    private static final DynamicCommandExceptionType LATTICE_BOUND = new DynamicCommandExceptionType(id -> Component.literal(id
+            + " is tied to the lattice (a real Eyrie or Rift Gate) and can't be spawned elsewhere; /endoverhaul spawn lists what can"));
     private static final SimpleCommandExceptionType OUT_OF_WORLD = new SimpleCommandExceptionType(Component.literal("That spot is outside the world"));
     /** Extra-gate numbers from here up are never planned ({@link RiftExtras#MAX} is far below): a spawned rift half's own. */
     private static final int SPAWNED_GATE_N = 1000;
@@ -345,6 +347,9 @@ public final class SpawnStructures {
         } else {
             Structure structure = registry.get(id);
             if (structure == null) throw UNKNOWN.create(id);
+            // The mod's other structures (the Eyrie arena and pillars, rift outposts) are tied to the lattice: built by their
+            // own placement they would carry real Rift Gate links and dragon data, so only the list above may be spawned.
+            if (id.getNamespace().equals(EndOverhaul.MODID)) throw LATTICE_BOUND.create(id);
             if (variant != null) throw BAD_VARIANT.create("none");
             job = new Job(level, pos, null);
             var gen = level.getChunkSource().getGenerator();

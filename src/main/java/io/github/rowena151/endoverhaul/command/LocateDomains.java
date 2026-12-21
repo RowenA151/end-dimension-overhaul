@@ -35,7 +35,7 @@ public final class LocateDomains {
         BlockPos origin = Locate.originIn(src, Dim.END);
         int n = count < 0 ? LocateConfig.defaultCount() : count;
         double owX = origin.getX() / (double) e, owZ = origin.getZ() / (double) e;
-        int cells = (int) Math.ceil(reach.blocks() / (double) e / Math.max(16, lattice.settings().clusterSpacing())) + 1;
+        int cells = (int) Math.ceil(reach.blocks() / (double) e / Math.max(1, lattice.settings().clusterSpacing())) + 1;
         record D(Domain dom, int x, int z, double dist) {}
         List<D> all = new ArrayList<>();
         for (var cl : lattice.clustersAround(owX, owZ, cells))

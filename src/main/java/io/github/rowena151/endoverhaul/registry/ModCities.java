@@ -79,7 +79,6 @@ public final class ModCities {
         PIECES.register(bus);
         ATTACHMENTS.register(bus);
         io.github.rowena151.endoverhaul.city.CityRuntimeDecay.register();
-        io.github.rowena151.endoverhaul.command.LocateJobs.register();
         io.github.rowena151.endoverhaul.city.EndCities.register();
     }
 }
