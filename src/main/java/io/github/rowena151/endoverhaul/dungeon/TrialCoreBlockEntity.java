@@ -47,6 +47,8 @@ import net.minecraft.world.phys.AABB;
 public class TrialCoreBlockEntity extends BlockEntity {
     /** The tag every creature a core brings in carries. */
     public static final String MOB_TAG = "endoverhaul.trial_mob";
+    /** Persistent-data key on each wave creature: its core's position, so a hit on it joins the hitter to that core's run. */
+    public static final String CORE_KEY = "endoverhaul.trial_core";
     private static final ResourceLocation KEYED_HEALTH = EndOverhaul.id("keyed_trial_health");
 
     private final TrialRun run = new TrialRun();
@@ -92,9 +94,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
         var rules = DungeonConfig.rules();
         if (run.tick(now, rules) == TrialRun.Outcome.FAILED) failed(sl);
         if (!DungeonConfig.enabled()) return say(player, Component.translatable("message.endoverhaul.dungeon.off"));
+        // On Peaceful the waves' monsters vanish as they come, which would clear every wave for nothing.
+        if (sl.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && run.phase() != TrialRun.Phase.ACTIVE)
+            return say(player, Component.translatable("message.endoverhaul.dungeon.peaceful"));
         switch (run.phase()) {
             case ACTIVE -> {
-                run.join(player.getUUID());
                 return say(player, Component.translatable("message.endoverhaul.dungeon.running"));
             }
             case RESTING -> {
@@ -166,19 +170,27 @@ public class TrialCoreBlockEntity extends BlockEntity {
             return;
         }
         if ((now + worldPosition.hashCode()) % 10 != 0) return;
+        // Only with every creature's chunk loaded: right after a chunk load or a restart the wave's creatures come back a
+        // little after the core, and counting them gone then would clear waves nobody fought.
+        if (!arenaEntitiesLoaded(sl)) return;
+        ThemeTable.Theme t = DungeonThemes.byId(theme).orElse(null);
+        if (t == null || sl.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+            run.fail(now, rules);
+            failed(sl);
+            return;
+        }
+        // Players in the arena keep the run going; only those who hurt its creatures (and the starter) fight in it.
         List<ServerPlayer> here = arenaPlayers(sl);
-        for (ServerPlayer p : here) run.join(p.getUUID());
         if (!here.isEmpty()) lastFighterSeen = now;
         else if (now - lastFighterSeen >= DungeonConfig.abandonTicks()) {
             run.fail(now, rules);
             failed(sl);
             return;
         }
-        ThemeTable.Theme t = DungeonThemes.byId(theme).orElse(null);
         if (nextWaveAt >= 0) {
             if (now >= nextWaveAt) {
                 nextWaveAt = -1;
-                if (t != null) spawnWave(sl, t);
+                spawnWave(sl, t);
                 setChanged();
             }
         } else {
@@ -216,7 +228,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
     }
 
     private void failed(ServerLevel sl) {
-        for (Entity e : liveMobs()) {
+        List<Entity> gone = liveMobs();
+        // Also any of this core's creatures it lost track of (one that came back after its run had moved on).
+        int leash = DungeonConfig.leashRadius();
+        for (Entity e : sl.getEntitiesOfClass(Entity.class, new AABB(worldPosition).inflate(leash), this::ours))
+            if (!gone.contains(e)) gone.add(e);
+        for (Entity e : gone) {
             sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
             e.discard();
         }
@@ -286,9 +303,13 @@ public class TrialCoreBlockEntity extends BlockEntity {
                     le.setHealth(le.getMaxHealth());
                 }
                 e.addTag(MOB_TAG);
-                if (!sl.addFreshEntity(e)) continue;
+                e.getPersistentData().putLong(CORE_KEY, worldPosition.asLong());
+                mobs.add(e.getUUID()); // before it joins, so creatureJoined keeps it
+                if (!sl.addFreshEntity(e)) {
+                    mobs.remove(e.getUUID());
+                    continue;
+                }
                 made++;
-                mobs.add(e.getUUID());
                 sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
                 aim(e, fighters);
             }
@@ -345,6 +366,50 @@ public class TrialCoreBlockEntity extends BlockEntity {
             n.setPersistentAngerTarget(near.getUUID());
             n.startPersistentAngerTimer();
         }
+    }
+
+    /** Whether {@code e} is a wave creature of this core. */
+    private boolean ours(Entity e) {
+        return e.getTags().contains(MOB_TAG) && e.getPersistentData().getLong(CORE_KEY) == worldPosition.asLong();
+    }
+
+    /** Whether the entities of every chunk a wave creature may be in (within the leash) are loaded. */
+    private boolean arenaEntitiesLoaded(ServerLevel sl) {
+        int leash = DungeonConfig.leashRadius() + 2;
+        int x0 = (worldPosition.getX() - leash) >> 4, x1 = (worldPosition.getX() + leash) >> 4;
+        int z0 = (worldPosition.getZ() - leash) >> 4, z1 = (worldPosition.getZ() + leash) >> 4;
+        for (int cx = x0; cx <= x1; cx++)
+            for (int cz = z0; cz <= z1; cz++)
+                if (!sl.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) return false;
+        return true;
+    }
+
+    /**
+     * A wave creature was hurt by {@code attacker}: they fight in its core's run (and are owed by its vault on a clear).
+     * Standing in the arena alone (or AFK) earns nothing.
+     */
+    public static void creatureHurt(Entity victim, Entity attacker) {
+        if (!(attacker instanceof ServerPlayer p) || !(victim.level() instanceof ServerLevel sl) || !victim.getTags().contains(MOB_TAG)) return;
+        if (!victim.getPersistentData().contains(CORE_KEY)) return;
+        BlockPos at = BlockPos.of(victim.getPersistentData().getLong(CORE_KEY));
+        if (sl.isLoaded(at) && sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE
+                && core.mobs.contains(victim.getUUID())) {
+            core.run.join(p.getUUID());
+            core.setChanged();
+        }
+    }
+
+    /**
+     * A wave creature joins the level (spawned, or loaded back from disk): true if it should be dropped, because its core
+     * is loaded and no longer fighting it (its run failed or moved on while it was unloaded), so creatures never leak out
+     * of a finished run.
+     */
+    public static boolean strayCreature(Entity e) {
+        if (!(e.level() instanceof ServerLevel sl) || !e.getTags().contains(MOB_TAG) || !e.getPersistentData().contains(CORE_KEY)) return false;
+        BlockPos at = BlockPos.of(e.getPersistentData().getLong(CORE_KEY));
+        if (!sl.isLoaded(at)) return false;
+        if (!(sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core)) return true;
+        return core.run.phase() != TrialRun.Phase.ACTIVE || !core.mobs.contains(e.getUUID());
     }
 
     /** Living players (not spectators) in the core's arena. */

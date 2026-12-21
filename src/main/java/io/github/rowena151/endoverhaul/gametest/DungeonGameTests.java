@@ -169,4 +169,45 @@ public class DungeonGameTests {
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
+
+    /** Only players who hurt the waves fight: a bystander in the arena (an AFK player) is not owed, and gets no first-clear key. */
+    @GameTest(template = "empty27", batch = "dungeon_fighters", timeoutTicks = 1200)
+    public static void onlyPlayersWhoHurtTheWavesArePaid(GameTestHelper h) {
+        arena(h);
+        ServerPlayer starter = player(h), hitter = player(h), idle = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(starter, ItemStack.EMPTY), "the core did not start a run");
+        h.onEachTick(() -> {
+            if (core.run().phase() != TrialRun.Phase.ACTIVE) return;
+            for (Entity e : core.liveMobs()) {
+                e.hurt(h.getLevel().damageSources().playerAttack(hitter), 1.0F);
+                e.kill();
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(core.run().phase() == TrialRun.Phase.RESTING, "the run is " + core.run().phase());
+            TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+            h.assertTrue(vault.owes(starter.getUUID()), "the starter is not owed");
+            h.assertTrue(vault.owes(hitter.getUUID()), "the player who hurt the waves is not owed");
+            h.assertFalse(vault.owes(idle.getUUID()), "a bystander who never hurt a creature is owed");
+            h.assertFalse(core.run().onCooldown(idle.getUUID(), h.getLevel().getGameTime()), "a bystander's dungeon was spent");
+            for (ServerPlayer q : new ServerPlayer[] {starter, hitter, idle}) h.getLevel().getServer().getPlayerList().remove(q);
+        });
+    }
+
+    /** A wave creature its core no longer fights (its run failed while it was unloaded) is dropped when it loads back. */
+    @GameTest(template = "empty27", batch = "dungeon_strays", timeoutTicks = 100)
+    public static void aCreatureLeftBehindByItsRunIsDropped(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        Entity mob = core.liveMobs().get(0);
+        h.assertFalse(TrialCoreBlockEntity.strayCreature(mob), "a creature of the running wave counts as a stray");
+        core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
+        h.assertTrue(TrialCoreBlockEntity.strayCreature(mob), "a creature of a failed run is kept");
+        for (Entity e : core.liveMobs()) e.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
 }
