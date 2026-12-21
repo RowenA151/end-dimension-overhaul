@@ -1,0 +1,159 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.dragon.BreathZoneLife;
+import io.github.rowena151.endoverhaul.entity.GrazerSpawner;
+import io.github.rowena151.endoverhaul.entity.WyrmSpawner;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.Domain;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.EventHooks;
+
+/**
+ * The smoke test's check that dragon domains are not empty of life (Rowen, Dec 21: "mobs definitely need to be able to
+ * spawn inside dragon domains"). Land columns across the spawn cluster's living domain, outside the breath zone, are put
+ * through vanilla's natural-spawn gates for an Enderman (the biome's list, the ground, the light and placement checks,
+ * the position check); nearly all must pass, Breath Moss ground too (its glow shut them out before {@code domainEndermanLight}). Grazers and Wyrms must come to a player standing in the
+ * domain. Then the domain is marked slain and the Endermen must still spawn (a quiet domain is not lifeless); the
+ * breath zone round the perch keeps refusing them (T13, kept on purpose). The registry entry is restored after.
+ */
+final class DomainSpawnSmoke {
+    private DomainSpawnSmoke() {}
+
+    private static void require(boolean ok, String msg) {
+        if (!ok) throw new AssertionError(msg);
+    }
+
+    /** Why an Enderman could not spawn at a spot, or null if it could. */
+    static String enderman(ServerLevel end, BlockPos at) {
+        var list = end.getBiome(at).value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
+        if (list.stream().noneMatch(d -> d.type == EntityType.ENDERMAN)) return "biome";
+        if (!SpawnPlacements.isSpawnPositionOk(EntityType.ENDERMAN, end, at)) return "ground";
+        if (!SpawnPlacements.checkSpawnRules(EntityType.ENDERMAN, end, MobSpawnType.NATURAL, at, end.random))
+            return end.getBrightness(LightLayer.BLOCK, at) > end.dimensionType().monsterSpawnBlockLightLimit() ? "light " + end.getBrightness(LightLayer.BLOCK, at) : "placement";
+        EnderMan m = EntityType.ENDERMAN.create(end);
+        if (m == null) return "create";
+        m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        try {
+            if (!end.noCollision(m)) return "room";
+            if (!EventHooks.checkSpawnPosition(m, end, MobSpawnType.NATURAL)) return "position";
+        } finally {
+            m.discard();
+        }
+        return null;
+    }
+
+    /** Land spots (the air over the top block) across a domain, outside the breath zone; at most {@code max}. */
+    static java.util.List<BlockPos> spots(ServerLevel end, ClusterLattice l, Cluster c, int max) {
+        int e = l.settings().endScale();
+        int cx = c.centerX() * e, cz = c.centerZ() * e;
+        double rad = c.domainRadius() * e;
+        var out = new java.util.ArrayList<BlockPos>();
+        for (int k = 0; k < 64 && out.size() < max; k++) {
+            double a = k * Math.PI * 2 / 64 + 0.07;
+            for (double r = 120; r < rad * 0.85 && out.size() < max; r += 40) {
+                int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
+                if (BreathZoneLife.refused(end, x + 0.5, z + 0.5) || Domains.at(end, x + 0.5, z + 0.5) == null) continue;
+                end.getChunk(x >> 4, z >> 4);
+                int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (y <= end.getMinBuildHeight() + 2 || !end.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) continue;
+                out.add(new BlockPos(x, y, z));
+            }
+        }
+        return out;
+    }
+
+    /** Endermen over the spots: passes, Breath Moss spots, Breath Moss passes, and the reasons refused (logged). */
+    static int[] endermen(ServerLevel end, java.util.List<BlockPos> spots, String label) {
+        var why = new java.util.TreeMap<String, Integer>();
+        int pass = 0, moss = 0, mossPass = 0;
+        for (BlockPos p : spots) {
+            boolean onMoss = end.getBlockState(p.below()).is(ModBloom.BREATH_MOSS.get());
+            String r = enderman(end, p);
+            if (onMoss) moss++;
+            if (r == null) {
+                pass++;
+                if (onMoss) mossPass++;
+            } else why.merge(r, 1, Integer::sum);
+        }
+        EndOverhaul.LOGGER.info("SMOKE Endermen in a {} domain: {} of {} land spots pass ({} of {} on Breath Moss); refused: {}", label, pass, spots.size(),
+                mossPass, moss, why);
+        return new int[] {pass, moss, mossPass};
+    }
+
+    static void check(ServerLevel end, ClusterLattice l) {
+        Cluster c = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        var reg = DomainRegistry.get(end.getServer());
+        Domain d = Domains.at(end, c.centerX() * e + 200.5, c.centerZ() * e + 0.5);
+        require(d != null, "no domain 200 blocks from the spawn Eyrie");
+        var before = reg.touch(d, end.getGameTime());
+        require(before.state() == DomainState.ACTIVE, "the spawn domain is " + before.state() + " at the start");
+        var spots = spots(end, l, c, 240);
+        require(spots.size() >= 40, "only " + spots.size() + " land spots in the spawn domain");
+
+        // A living domain: Endermen on its ground, Breath Moss included.
+        int[] living = endermen(end, spots, "living");
+        require(living[0] >= spots.size() * 0.9, "Endermen pass on only " + living[0] + " of " + spots.size() + " land spots in a living domain");
+        require(living[2] * 2 >= living[1], "Endermen pass on only " + living[2] + " of " + living[1] + " Breath Moss spots in a living domain");
+
+        // The domain's own creatures come to a player standing in it.
+        var p = FakePlayerFactory.getMinecraft(end);
+        int grazers = 0, wyrms = 0;
+        for (int i = 0; i < spots.size() && (grazers == 0 || wyrms == 0); i += 3) {
+            BlockPos s = spots.get(i);
+            if (Domains.life(end, s.getX() + 0.5, s.getZ() + 0.5) < 0.5) continue;
+            for (int dx = -5; dx <= 5; dx++)
+                for (int dz = -5; dz <= 5; dz++) end.getChunk((s.getX() >> 4) + dx, (s.getZ() >> 4) + dz);
+            p.moveTo(s.getX() + 0.5, s.getY(), s.getZ() + 0.5);
+            for (int t = 0; t < 8 && grazers == 0; t++) {
+                var g = GrazerSpawner.trySpawnNear(end, p, false);
+                grazers += g.size();
+                g.forEach(Entity::discard);
+            }
+            for (int t = 0; t < 8 && wyrms == 0; t++) {
+                var w = WyrmSpawner.trySpawnNear(end, p, false);
+                wyrms += w.size();
+                w.forEach(Entity::discard);
+            }
+        }
+        EndOverhaul.LOGGER.info("SMOKE domain creatures near a player in the living domain: {} Grazers, {} Wyrms", grazers, wyrms);
+        require(grazers > 0, "no Grazer herd came to a player in the living spawn domain");
+        require(wyrms > 0, "no Wyrm came to a player in the living spawn domain");
+
+        // A quiet domain still has Endermen.
+        try {
+            reg.setState(d, DomainState.SLAIN, end.getGameTime());
+            int[] quiet = endermen(end, spots, "quiet");
+            require(quiet[0] >= spots.size() * 0.9, "Endermen pass on only " + quiet[0] + " of " + spots.size() + " land spots in a quiet domain");
+        } finally {
+            reg.restore(d.key(), before);
+        }
+
+        // The breath zone round the perch stays lifeless (T13, on purpose).
+        int[] perch = Domains.perch(end, d);
+        BlockPos nest = new BlockPos(perch[0] + 30, 0, perch[1]);
+        if (BreathZoneLife.refused(end, nest.getX() + 0.5, nest.getZ() + 0.5)) {
+            end.getChunk(nest.getX() >> 4, nest.getZ() >> 4);
+            BlockPos at = nest.atY(end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nest.getX(), nest.getZ()));
+            String r = enderman(end, at);
+            require(r != null, "an Enderman can spawn in the breath zone at " + at);
+            EndOverhaul.LOGGER.info("SMOKE breath zone at {} refuses an Enderman ({})", at.toShortString(), r);
+        }
+    }
+}
