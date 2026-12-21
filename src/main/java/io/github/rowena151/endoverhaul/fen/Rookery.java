@@ -167,7 +167,8 @@ public final class Rookery {
             for (int w = -1; w <= 1; w++) {
                 int x = base.getX() + fx * out + across.getStepX() * w, z = base.getZ() + fz * out + across.getStepZ() * w;
                 level.setBlock(p.set(x, base.getY() - 2, z), silt, 2);
-                level.setBlock(p.set(x, base.getY() - 1, z), tears, 2);
+                // Right under the column, stone: the column stays sealed (never carries anyone home) even once the pool dries.
+                level.setBlock(p.set(x, base.getY() - 1, z), out == 3 && w == 0 ? stone : tears, 2);
                 if (!(out == 3 && w == 0) && replaceable(level.getBlockState(p.set(x, base.getY(), z)))) level.setBlock(p, air, 2);
             }
         return true;

@@ -55,6 +55,10 @@ public final class FenReworkGameTests {
         var pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, h.relativePos(fall));
         h.assertTrue(VoidTearsLift.lift(level, fall, pig) && pig.getDeltaMovement().y > 0, "the tear-fall does not lift");
         pig.discard();
+        // A dead fen dries the foot pool: the column above it must stay sealed, or touching it would carry you home.
+        io.github.rowena151.endoverhaul.fen.FenSiltBlock.settle(level, base.offset(4, -2, 0), true);
+        h.assertTrue(level.getBlockState(base.offset(4, -1, 0)).isAir(), "the foot pool did not dry");
+        h.assertTrue(VoidTearsLift.sealed(level, base.offset(3, 0, 0)), "the tear-fall over a dried foot pool is not sealed");
         clear(h, base, 8, 30);
         h.succeed();
     }
