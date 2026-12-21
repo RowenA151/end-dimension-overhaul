@@ -61,6 +61,11 @@ public final class CatchupPace {
             return changes >= maxChanges || reads >= maxReads || clock.getAsLong() >= deadline;
         }
 
+        /** Whether the time is up (checked before each block that may change, so one block's work is the most a tick runs over). */
+        public boolean timeUp() {
+            return clock.getAsLong() >= deadline;
+        }
+
         /** Whether another block may change now. */
         public boolean mayChange() {
             return changes < maxChanges;

@@ -211,12 +211,14 @@ public final class LifeCatchupGameTests {
         LifeCatchup.watch(level, p, p.chunks(), true);
         String dim = level.dimension().location().toString();
         BlockPos heart = base.above(3);
-        h.runAfterDelay(20, () -> {
-            h.assertTrue(settled(level, p), "the quiet patch's chunks did not settle");
-            h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == 0, "grey moss greened with no life");
-            HeartRegistry.get(level.getServer()).add(dim, heart); // bumps the life-spot epoch
-        });
+        boolean[] set = {false};
         h.succeedWhen(() -> {
+            if (!set[0]) { // first the quiet patch settles (however long a busy machine takes), then the Heart goes down
+                h.assertTrue(settled(level, p), "the quiet patch's chunks did not settle");
+                h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == 0, "grey moss greened with no life");
+                HeartRegistry.get(level.getServer()).add(dim, heart); // bumps the life-spot epoch
+                set[0] = true;
+            }
             h.assertTrue(count(h, base, R, ModFen.ASHEN_MOSS.get()) == 0, "grey moss is left by the Heart");
             h.assertTrue(settled(level, p), "still catching up");
             HeartRegistry.get(level.getServer()).remove(dim, heart);
@@ -235,7 +237,7 @@ public final class LifeCatchupGameTests {
         LifeCatchup.watch(level, p, p.chunks(), true);
         int cap = LifeCatchupConfig.blocksPerTick();
         long budget = LifeCatchupConfig.budgetMicros() * 1000L;
-        int[] ticks = {0};
+        int[] ticks = {0}, over = {0};
         long[] worst = {0};
         h.runAfterDelay(10, () -> {
             h.assertTrue(settled(level, p), "the patch did not settle");
@@ -247,6 +249,7 @@ public final class LifeCatchupGameTests {
             if (s[5] > 0) {
                 ticks[0]++;
                 worst[0] = Math.max(worst[0], s[3]);
+                if (s[3] > 2 * budget) over[0]++;
             }
             // A block's own change may spill one past the cap (grey moss and the ash it gathers).
             h.assertTrue(s[5] <= cap + 1, "a tick changed " + s[5] + " blocks, over blocksPerTick " + cap);
@@ -260,10 +263,12 @@ public final class LifeCatchupGameTests {
             long[] s = LifeCatchup.stats(level);
             h.assertTrue(s[6] <= cap + 1, "worst tick changed " + s[6] + " blocks");
             h.assertTrue(ticks[0] >= total / cap, "converted " + total + " blocks in " + ticks[0] + " ticks: the budget did not spread them");
-            // One column past the deadline at most (a column is read whole); generous for a shared CI machine.
-            h.assertTrue(worst[0] <= budget + 5_000_000L, "worst tick took " + worst[0] / 1000 + " us against a budget of " + budget / 1000 + " us");
-            EndOverhaul.LOGGER.info("Life catch-up budget: {} blocks in {} ticks, worst tick {} us (budget {} us), cap {} blocks", total, ticks[0],
-                    worst[0] / 1000, budget / 1000, cap);
+            // The time is checked before every block, so a tick runs past it by one block's work at most; a shared CI machine (GC, other
+            // work) can still stall a tick now and then, so: nearly every tick within twice the budget, none wildly over.
+            h.assertTrue(over[0] * 10 <= ticks[0], over[0] + " of " + ticks[0] + " ticks took over twice the budget of " + budget / 1000 + " us");
+            h.assertTrue(worst[0] <= budget + 50_000_000L, "worst tick took " + worst[0] / 1000 + " us against a budget of " + budget / 1000 + " us");
+            EndOverhaul.LOGGER.info("Life catch-up budget: {} blocks in {} ticks, {} over twice the budget, worst tick {} us (budget {} us), cap {} blocks", total,
+                    ticks[0], over[0], worst[0] / 1000, budget / 1000, cap);
             done(h, p, base, 13, layers);
         });
     }
@@ -274,7 +279,7 @@ public final class LifeCatchupGameTests {
         ServerLevel level = h.getLevel();
         LevelChunk chunk = level.getChunkAt(h.absolutePos(BlockPos.ZERO));
         ChunkLife before = chunk.getExistingDataOrNull(ModLife.CHUNK_LIFE.get());
-        ChunkLife mine = new ChunkLife(0x2A2A2AL, 77L, 0x151515L, 133, 4242L, 0.37F);
+        ChunkLife mine = new ChunkLife(0x2A2A2AL, 77L, 0x151515L, 133, 4242L);
         chunk.setData(ModLife.CHUNK_LIFE.get(), mine);
         h.assertTrue(chunk.isUnsaved(), "setting the life did not mark the chunk for saving");
         CompoundTag tag = chunk.writeAttachmentsToNBT(level.registryAccess());

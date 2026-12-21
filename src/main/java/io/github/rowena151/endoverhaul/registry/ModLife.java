@@ -16,7 +16,7 @@ public final class ModLife {
 
     /** The life a chunk's blocks show ({@link ChunkLife}); absent on a chunk never checked (it shows what world gen laid). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ChunkLife>> CHUNK_LIFE = ATTACHMENTS.register("chunk_life",
-            () -> AttachmentType.builder(() -> new ChunkLife(0, 0, 0, 0, -1, 0)).serialize(ChunkLife.CODEC).build());
+            () -> AttachmentType.builder(() -> new ChunkLife(0, 0, 0, 0, -1)).serialize(ChunkLife.CODEC).build());
 
     public static void register(IEventBus bus) {
         ATTACHMENTS.register(bus);

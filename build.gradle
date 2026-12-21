@@ -92,6 +92,8 @@ neoForge {
             server()
             programArgument '--nogui'
             systemProperty 'endoverhaul.smokeTest', 'true'
+            // -PsmokeOnly=text runs only the checks whose name holds the text (quick reruns of one check).
+            systemProperty 'endoverhaul.smokeOnly', (project.findProperty('smokeOnly') ?: '').toString()
             systemProperty 'java.awt.headless', 'true'
             gameDirectory = project.file('run-smoke')
         }

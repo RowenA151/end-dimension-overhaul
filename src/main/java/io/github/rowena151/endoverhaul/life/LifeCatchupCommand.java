@@ -23,7 +23,8 @@ public final class LifeCatchupCommand {
                     ChunkLife d = level.getChunkAt(at).getExistingDataOrNull(ModLife.CHUNK_LIFE.get());
                     long[] s = LifeCatchup.stats(level);
                     String here = d == null ? "never checked (shows what world gen laid)"
-                            : String.format("shows %s, life %.2f at its middle when checked%s%s", Long.toHexString(d.shown()), d.life(),
+                            : String.format("shows %s (live life here %.2f)%s%s", Long.toHexString(d.shown()),
+                                    level.dimension() == net.minecraft.world.level.Level.END ? LifeEnv.END.life(level, at) : 0.0,
                                     d.catchingUp() ? String.format(", catching up to %s: %d/256 columns", Long.toHexString(d.target()), d.progress()) : "",
                                     d.redoAt() >= 0 ? ", due again at " + d.redoAt() : "");
                     String text = String.format("Chunk %d, %d: %s%nCatch-up: %d jobs, %d checks queued, %d chunks watched; last tick %.3f ms (%d blocks changed, %d read), worst %.3f ms / %d blocks; %d changed, %d checks in all",

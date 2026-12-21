@@ -258,15 +258,13 @@ public final class LifeCatchup {
         long live = liveSignature(level, chunk, env, t);
         long target = LifeLook.merge(shown, live);
         long key = env.key(level, chunk.getPos());
-        float mid = (float) env.life(level, new BlockPos(chunk.getPos().getMiddleBlockX(),
-                chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 8, 8), chunk.getPos().getMiddleBlockZ()));
         boolean redo = !fresh && data.redoAt() >= 0 && now >= data.redoAt();
         // Part way through a catch-up toward another look, some columns already show that one: they must come back too.
         boolean partial = !fresh && data.catchingUp() && data.target() != target;
         Job job = st.jobs.get(pos);
         if (target == shown && !redo && !partial) {
             st.jobs.remove(pos);
-            chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(shown, key, shown, 0, fresh ? -1 : data.redoAt(), mid));
+            chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(shown, key, shown, 0, fresh ? -1 : data.redoAt()));
             return;
         }
         if (job != null && job.target == target) return; // already on its way there
@@ -274,7 +272,7 @@ public final class LifeCatchup {
         if (mask == 0) {
             // Nothing here follows life: it shows the target at once.
             st.jobs.remove(pos);
-            chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(target, key, target, 0, -1, mid));
+            chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(target, key, target, 0, -1));
             return;
         }
         boolean dying = LifeLook.dying(shown, target);
@@ -287,7 +285,7 @@ public final class LifeCatchup {
         job = new Job(pos, target, start, duration, dying, mask, progress);
         st.jobs.put(pos, job);
         if (st.ordered.add(pos)) st.jobOrder.add(pos);
-        chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(shown, key, target, progress, -1, mid));
+        chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(shown, key, target, progress, -1));
     }
 
     /** Works a job for this tick; false when it is finished or gone. */
@@ -298,6 +296,9 @@ public final class LifeCatchup {
             st.jobs.remove(job.pos);
             return false;
         }
+        // A block changed at the chunk's edge updates its neighbours: with one not loaded, that would load (or generate) it on
+        // the server thread. Wait until the chunk's neighbours are loaded too (a chunk at the loaded area's rim).
+        if (!neighboursLoaded(level, chunk.getPos())) return true;
         LifeRules.Where where = LifeEnv.where(level, env);
         int due = CatchupPace.due(now - job.start, job.duration);
         int before = job.progress;
@@ -310,14 +311,21 @@ public final class LifeCatchup {
             job.progress++;
         }
         ChunkLife data = chunk.getExistingDataOrNull(ModLife.CHUNK_LIFE.get());
-        if (data == null) data = new ChunkLife(job.target, 0, job.target, 0, -1, 0);
+        if (data == null) data = new ChunkLife(job.target, 0, job.target, 0, -1);
         if (job.progress >= CatchupPace.COLUMNS) {
             st.jobs.remove(job.pos);
             chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(job.target, data.key(), job.target, 0,
-                    job.redoAt == Long.MAX_VALUE ? -1 : job.redoAt, data.life()));
+                    job.redoAt == Long.MAX_VALUE ? -1 : job.redoAt));
             return false;
         }
-        if (job.progress != before) chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(data.shown(), data.key(), job.target, job.progress, -1, data.life()));
+        if (job.progress != before) chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(data.shown(), data.key(), job.target, job.progress, -1));
+        return true;
+    }
+
+    private static boolean neighboursLoaded(ServerLevel level, ChunkPos c) {
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if ((dx != 0 || dz != 0) && level.getChunkSource().getChunkNow(c.x + dx, c.z + dz) == null) return false;
         return true;
     }
 
@@ -329,7 +337,11 @@ public final class LifeCatchup {
         int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, lx, lz);
         if (top < level.getMinBuildHeight()) return true;
         LifeRules.Spot spot = new LifeRules.Spot();
-        spot.look = env.look(level, new BlockPos(x, top, z), t);
+        // The column takes the look of the sample it falls by in the chunk's target (9 points, about 5 blocks apart): no
+        // life sum per column, and the chunk ends showing exactly the signature it records.
+        spot.look = LifeLook.at(job.target, LifeLook.sampleOf(lx, lz));
+        long slowest = 0;
+        BlockState slowBlock = null;
         spot.end = env.end();
         spot.now = now;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -342,9 +354,15 @@ public final class LifeCatchup {
                 BlockState s = section.getBlockState(lx, ly, lz);
                 b.read(1);
                 if (!LifeRules.cares(s)) continue;
-                if (!b.mayChange()) return false;
+                if (!b.mayChange() || b.timeUp()) return false;
                 p.set(x, base + ly, z);
+                long s0 = System.nanoTime();
                 int n = LifeRules.settle(level, p.immutable(), s, spot, where);
+                long sn = System.nanoTime() - s0;
+                if (sn > slowest) {
+                    slowest = sn;
+                    slowBlock = s;
+                }
                 if (n > 0) {
                     b.changed(n);
                     wisp(level, p, job.dying);
@@ -352,6 +370,9 @@ public final class LifeCatchup {
             }
         }
         job.redoAt = Math.min(job.redoAt, spot.redoAt);
+        long slow = 20_000L * LifeCatchupConfig.budgetMicros(); // a column twenty budgets long is worth a line in the log
+        if (slowest > slow)
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.debug("Life catch-up: slow block at {} {}: {} us ({})", x, z, slowest / 1000, slowBlock);
         return true;
     }
 

@@ -3476,6 +3476,8 @@ public final class SmokeTest {
                     lift == null ? new int[] {0, 0} : new int[] {lift[0] + 300, lift[1] + 300});
         }));
         int pass = 0;
+        String only = System.getProperty("endoverhaul.smokeOnly", "");
+        if (!only.isEmpty()) checks.removeIf(c -> !c.name().contains(only));
         for (Check c : checks) {
             it.unimi.dsi.fastutil.longs.LongSet before = fullChunks(end);
             int heldBefore = end.getChunkSource().chunkMap.size();

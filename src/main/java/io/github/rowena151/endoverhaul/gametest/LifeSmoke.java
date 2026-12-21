@@ -72,8 +72,9 @@ final class LifeSmoke {
             EndOverhaul.LOGGER.info("SMOKE life catch-up: no alive fen within 80000, skipped");
             return;
         }
-        for (int i = -2; i <= 2; i++)
-            for (int j = -2; j <= 2; j++) end.getChunk((at[0] >> 4) + i, (at[1] >> 4) + j, ChunkStatus.FULL, true);
+        // The fen's chunks and a ring round them: catch-up works a chunk only once its neighbours are loaded.
+        for (int i = -3; i <= 3; i++)
+            for (int j = -3; j <= 3; j++) end.getChunk((at[0] >> 4) + i, (at[1] >> 4) + j, ChunkStatus.FULL, true);
         Domain d = Domains.at(end, at[0] + 0.5, at[1] + 0.5);
         if (d == null) throw new AssertionError("the alive fen at " + at[0] + "," + at[1] + " lies in no domain");
         DomainRegistry reg = DomainRegistry.get(end.getServer());
