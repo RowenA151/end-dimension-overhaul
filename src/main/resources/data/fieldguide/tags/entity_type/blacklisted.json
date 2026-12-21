@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "endoverhaul:dragon_lightning"
+    "endoverhaul:dragon_lightning",
+    "endoverhaul:swingline_hook"
   ]
 }

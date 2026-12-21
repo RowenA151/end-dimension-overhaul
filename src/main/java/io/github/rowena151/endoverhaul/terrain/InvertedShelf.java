@@ -34,7 +34,7 @@ public final class InvertedShelf {
      * @param shelfEvery   tiers between a spire's shelves
      * @param shelfOut     how far a shelf juts out past its tier
      * @param shelfThick   thickness of a shelf
-     * @param floor        nothing hangs below this y (the void-tear sea lies at -40)
+     * @param floor        nothing hangs below this y (the void-tear sea lies at -56)
      * @param thickExp     exponent of the island's thickness curve (rim to plateau); under 1 thickens it quickly
      * @param thinDepth    share of the underside's depth a thin island still hangs (the rest grows with thickness)
      * @param jagShare     share of the underside's depth the jag noise takes away at its shallowest

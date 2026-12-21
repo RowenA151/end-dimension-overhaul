@@ -1,6 +1,6 @@
 // Pages for the cities area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
 // Chapters: cities (End Cities, loot, storage), structures, vaults (Vaults and keys), gear (End gear).
-// Facts from the mod on main (Dec 20, 2026, PR 320): config defaults, loot tables, lang strings and the code itself.
+// Facts from the mod on main: config defaults, loot tables, lang strings and the code itself.
 {
 const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 
@@ -210,7 +210,7 @@ ${pct([['XP bottles ×2–5',29.7],['Glowstone ×3–8',24.1],['Redstone ×3–8
 <h3>Fragment Rubble (1 or 2 rolls)</h3>
 ${pct([['XP bottles ×1–3',33.1],['Architectural Fragment',28],['Glowstone ×2–4',28],['Redstone ×2–5',22.7],['Chorus Fruit ×1–3',17.3],['Dragon’s Breath',5.9],['Sealed First Liquid',5.9]])}
 <h3>Elsewhere</h3>
-<p>The <b>Eyrie Vault</b> always gives a Rift Gate, a Drifting Ender Eye and a Sealed First Liquid (Dec 20), then two rolls among Void Enchantment, Dragon Scales ×2–4 and the spire trim, a rare Void book 50% of the time and the music disc Lattice 12%. The <b>Keeper’s vault</b> gives a Keeper’s Survey, the Trial Key back unbound and a Rift Gate, then a roll or two of pearls, an Eye, chorus or a diamond, a rare Void book 15% and the disc 8%. A <b>crypt’s reliquary</b> is on the next page.</p>
+<p>The <b>Eyrie Vault</b> always gives a Rift Gate, a Drifting Ender Eye and a Sealed First Liquid, then two rolls among Void Enchantment, Dragon Scales ×2–4 and the spire trim, a rare Void book 50% of the time and the music disc Lattice 12%. The <b>Keeper’s vault</b> gives a Keeper’s Survey, the Threshold Key back unbound and a Rift Gate, then a roll or two of pearls, an Eye, chorus or a diamond, a rare Void book 15% and the disc 8%. A <b>crypt’s reliquary</b> is on the next page.</p>
 <p class="small">Diamond gear and basic materials are gone from End loot. The loot is enhancement: Void Enchantments, templates, End enchantment books, energy-dense materials, sealed First things.</p>`},
 {title:'Loot, table by table', html:`
 <h3>A crypt’s reliquary (1 or 2 rolls, then one sure roll)</h3>
@@ -245,11 +245,11 @@ ${film('cities_custodian','The Custodian on its own model in a top room: tending
 <p>An <b>Ender Relay</b> is where the End lets you send things home. It never opens a screen at the Relay itself: crouch and use it with a stack in hand to put the stack in, use it without crouching to take back up to a stack of the most recent kind.</p>
 <h3>Where Relays are</h3>
 <ul>
-<li>As shrines on End land, in domains and in the Wastes: a 5×5 dais of End Stone Bricks with the Relay on an obsidian heart and two end rods to find it by. None within 256 blocks of an Eyrie (relay.eyrieClearance), and since Dec 20 none within 64 of a satellite’s arrival room, court or waystones (relay.satelliteClearance), so a shrine never stamps over an arrival court.</li>
+<li>As shrines on End land, in domains and in the Wastes: a 5×5 dais of End Stone Bricks with the Relay on an obsidian heart and two end rods to find it by. None within 256 blocks of an Eyrie (relay.eyrieClearance), and None within 64 of a satellite’s arrival room, court or waystones (relay.satelliteClearance), so a shrine never stamps over an arrival court.</li>
 <li>Wherever an End City would have put an ender chest.</li>
 <li>Wherever you put one: seven Obsidian round an Eye of Ender, with an Architectural Fragment on top, make an Ender Relay of your own. It works like a found one and mines back with a diamond pickaxe.</li>
 </ul>
-<p>Overworld villages no longer build a Relay plot (Rowen, Dec 19).</p>
+<p></p>
 <h3>Whose store it is</h3>
 ${tb(['Where the Relay is','Which store','Holds'],[
 ['Inside a living domain','The domain’s communal store, shared by everyone there','1,728 items'],
@@ -278,7 +278,7 @@ ${tb(['Rule','Default'],[
 window.BOOK.add('structures', [
 {title:'The Threshold Stronghold', html:`
 <h2>A satellite is a stronghold with a camp at its door</h2>
-<p class="lede">Follow an Eye of Ender and it leads you to the nearest satellite of a stronghold cluster. Since 1.0.0 what you dig into there is a <b>Threshold Stronghold</b>: a small stronghold of its own, built in stone bricks with an End frame at the back. It replaced the old Threshold Ruin, and the Keeper moved out to the End. ${st('Built')}</p>
+<p class="lede">Follow an Eye of Ender and it leads you to the nearest satellite of a stronghold cluster. What you dig into there is a <b>Threshold Stronghold</b>: a small stronghold of its own, built in stone bricks with an End frame at the back. The Keeper itself lives out in the End, in a dungeon of its own.</p>
 ${tb(['Part','Where, front to back','What is in it'],[
 ['The stair','Down from the surface','The way in, with a pillagers’ survey camp round its mouth'],
 ['The corridor','At the stair’s foot','A guardroom off its west side'],
@@ -295,18 +295,18 @@ ${film('struct_ruin','A Threshold Stronghold cut open from the side: the camp at
 
 {title:'The Keeper’s dungeon', html:`
 <h2>Far out in the Wastes, under a broken parapet</h2>
-<p>The Threshold Keeper guards its own dungeon now, cut into a thick End island far out past every domain: at most one in each region 1,536 blocks square, at least 384 blocks from any domain’s edge and 24 from any well, under at least 4 blocks of rock. ${st('Built')}</p>
+<p>The Threshold Keeper guards its own dungeon, cut into a thick End island far out past every domain: at most one in each region 1,536 blocks square, at least 384 blocks from any domain’s edge and 24 from any well, under at least 4 blocks of rock. ${st('Built')}</p>
 ${tb(['Part','What is in it'],[
 ['The shaft','Down from a broken parapet on the island’s top'],
 ['The corridor','A Chainbound Crawler spawner in its alcove'],
 ['The hall','Ten blocks high, banded columns, Shellward posts, and the Keeper asleep'],
-['The reward room','Four urns and the Keeper’s vault, which takes the Trial Key']])}
-<p>The Keeper still has 120 health, the sweep, the chain pull, the Chain Slam and the Eye’s Glare. It grows by half its health for each extra fighter up to four, and drops a Trial Key for each of them and 120 XP. Its vault gives a Keeper’s Survey (so the hunt goes on to the next dungeon), the key back unbound, and a Rift Gate.</p>
-<p class="small">A stronghold’s Survey marks the nearest dungeon, a vault’s the next one along. A satellite’s farthest extra Rift Gate leads to one now and then. Getting into the End has every move of the fight.</p>`},
+['The reward room','Four urns and the Keeper’s vault, which takes the Threshold Key']])}
+<p>The Keeper still has 120 health, the sweep, the chain pull, the Chain Slam and the Eye’s Glare. It grows by half its health for each extra fighter up to four, and drops a Threshold Key for each of them and 120 XP. Its vault gives a Keeper’s Survey (so the hunt goes on to the next dungeon), the key back unbound, and a Rift Gate.</p>
+<p class="small">A stronghold’s Survey marks the nearest dungeon, a vault’s the next one along. Getting into the End has every move of the fight.</p>`},
 
 {title:'The Eyrie', html:`
 <h2>The nest, the pillars and the Spire</h2>
-<p class="lede">Every cluster’s centre island is an Eyrie. It is where the dragon lives, and since 1.0.0 it has a nest and a tower rather than a dais and a bowl. ${st('Built')}</p>
+<p class="lede">Every cluster’s centre island is an Eyrie. It is where the dragon lives, and It has a nest and a tower rather than a dais and a bowl. ${st('Built')}</p>
 <ul>
 <li><b>The nest.</b> A rough, natural hill 16 blocks high, 56 blocks south of the centre, with terraces, shoulders and rock tors. On top is a hollow three deep with a scorched floor, Scale Piles and one block of bedrock, flush: the dragon lies there, and a Heart set on it resummons.</li>
 <li><b>The pillars.</b> Ten obsidian pillars with End Crystals, scattered from 38 to 190 blocks out, nearer likelier, with the side toward the Spire left open. The two shortest are caged.</li>
@@ -324,18 +324,18 @@ ${film('struct_eyrie','An Eyrie from the cloud line down: the nest and its socke
 <h2>The arrival room and the arrival court</h2>
 <h3>The arrival room ${st('Built')}</h3>
 <p>A frame drops you at 8× its Overworld position, which is always the middle of a satellite island. There you stand in an open, ruined room with no roof, so you can never land inside a wall. No hostile mob spawns in it.</p>
-<p>In the room are the lit 2×2 frame you came through, which is the way back; a broken frame in a corner, as a hint that frames are things that can move; and the island’s half of a Rift Gate link, lit: one pearl takes you to the Eyrie, no key needed (Dec 20). The link is chained on the Eyrie’s side, so the way back waits until a Trial Key frees it (one key, one link) or the dragon dies (all of them). Outside, 15 blocks out, waystones carry the satellite’s extra Rift Gates, already lit.</p>
+<p>In the room are the lit 2×2 frame you came through, which is the way back; a broken frame in a corner, as a hint that frames are things that can move; and the island’s half of a Rift Gate link, sealed until you open it with a Threshold Key from the dungeons; then one pearl takes you to the Eyrie. The link is chained on the Eyrie’s side too, so the way back waits until a Threshold Key frees it (one key, one link) or the dragon dies (all of them). Outside, 15 blocks out, waystones carry the satellite’s extra Rift Gates, already lit.</p>
 <h3>The arrival court ${st('Built')}</h3>
-<p>The Lattice Gates were cut on Dec 19, and their stones moved here. About 30 blocks from the room, on ground near the room’s height, stands the court where the First once arrived: rings of paving, an avenue back to the room, and an arch, a henge or the ruin of an arch over it. The old frame lies flat in the paving. At the avenue’s end a <b>Wayfinder stone</b> holds an End Rod already turned toward the nearest First well, and a builders’ urn at its foot holds two to four Architectural Fragments. Nothing in the court takes anyone anywhere.</p>
-<p class="small">The Lattice itself is reached by stepping into a First well, or with a Sealed First Liquid, now. Its own chapter has the rest.</p>`},
+<p>About 30 blocks from the room, on ground near the room’s height, stands the court where the First once arrived: rings of paving, an avenue back to the room, and an arch, a henge or the ruin of an arch over it. The old frame lies flat in the paving. At the avenue’s end a <b>Wayfinder stone</b> holds an End Rod already turned toward the nearest First well, and a builders’ urn at its foot holds two to four Architectural Fragments. Nothing in the court takes anyone anywhere.</p>
+<p class="small">The Lattice itself is reached by stepping into a First well, or with a Sealed First Liquid. Its own chapter has the rest.</p>`},
 {title:'Where you land', html:`
 ${pfilm('struct_more','Two places by the arrival. Pick one: the arrival room a frame drops you in, and the arrival court beside it with its Wayfinder stone.')}`},
 
 {title:'Three small First pieces', html:`
 <h2>The altar, the anchor and the cold doorway</h2>
-<p>Two of these are things you make now, not things you find.</p>
-<div class="blk">${I('xp-altar')}<div><h4>The XP Altar ${st('Built')}</h4><p>Crafted from three Architectural Fragments round a Sculk Catalyst on three Polished Void Slate. Since Dec 18 it no longer generates in the Overworld (Rowen); old worlds keep the ones they had. A Rift Gate moved six times breaks. Use the Broken Rift Gate on the altar and it burns 8 sculk blocks within 6 blocks of itself, nearest first, and the wear is gone. Any other worn tool, weapon or armour piece used on it is mended too, 32 durability for each sculk block. Burnt sculk turns to plain deepslate. Short of fuel, it tells you how short: “The altar needs more sculk nearby (5 of 8)”. A bottle of First Liquid poured near it seeps in and grows 8 Seeped Sculk.</p></div></div>
-<div class="blk">${I('respawn-anchor')}<div><h4>The End Respawn Anchor ${st('Built')}</h4><p>A First-made respawn point that works in every dimension and never explodes. It holds up to 4 charges: a block of sculk is one, four bottles of First Liquid or Bottled Void Motes are one, or crouch with an empty hand to pour in 100 XP points. Charges don’t pay for waking there. They pay for a death: charged, it pulls everything you carried back to itself, and that spends every charge. It never touches the sleep timer, so phantoms still come. Craft it from four Crying Obsidian, four Echo Shards and a Recovery Compass, or get one now and then from a Void Well or a Decaying City’s Cracked Vault (8%). The First’s well sites no longer have one standing.</p></div></div>
+<p>Two of these are things you make, not things you find.</p>
+<div class="blk">${I('xp-altar')}<div><h4>The XP Altar ${st('Built')}</h4><p>Crafted from three Architectural Fragments round a Sculk Catalyst on three Polished Void Slate.  A Rift Gate moved six times breaks. Use the Broken Rift Gate on the altar and it burns 8 sculk blocks within 6 blocks of itself, nearest first, and the wear is gone. Any other worn tool, weapon or armour piece used on it is mended too, 32 durability for each sculk block. Burnt sculk turns to plain deepslate. Short of fuel, it tells you how short: “The altar needs more sculk nearby (5 of 8)”. A bottle of First Liquid poured near it seeps in and grows 8 Seeped Sculk.</p></div></div>
+<div class="blk">${I('respawn-anchor')}<div><h4>The End Respawn Anchor ${st('Built')}</h4><p>A First-made respawn point that works in every dimension and never explodes. It holds up to 4 charges: a block of sculk is one, four bottles of First Liquid or Bottled Void Motes are one, or crouch with an empty hand to pour in 100 XP points. Charges don’t pay for waking there. They pay for a death: charged, it pulls everything you carried back to itself, and that spends every charge. It never touches the sleep timer, so phantoms still come. Craft it from four Crying Obsidian, four Echo Shards and a Recovery Compass, or get one now and then from a Void Well or a Decaying City’s Cracked Vault (8%). </p></div></div>
 <div class="blk">${I('echo-shard')}<div><h4>The Dead Lattice frame ${st('Built')}</h4><p>Every Ancient City generated with the mod gets one more frame: the First’s small one, one block wide and two tall, against the back wall of a side bay in the lower hall behind vanilla’s great frame. It is a Cold Doorway. Step through and you are in that city’s cold room, with candles, bones, sculk and the odd echo shard. Three times in ten there is chorus, a bottle of Void Tears or nether wart, and about one room in eight holds a Potion of Dimensional Phase.</p></div></div>`},
 {title:'Three small First pieces', html:`
 ${pfilm('struct_small','Three small pieces. Pick one: a crafted XP Altar mending a gate, the End Respawn Anchor charging and catching a death, and the Dead Lattice frame in an Ancient City.')}`},
@@ -346,14 +346,14 @@ ${tb(['Structure','Where','What you go there for'],[
 ['Threshold Stronghold','Overworld, on each satellite point','The Cluster Chart, a Keeper’s Survey, a frame into the End'],
 ['Arrival room','The middle of each satellite island','The way home, a Rift Gate half open out to the Eyrie, waystones'],
 ['Arrival court','Beside each arrival room','A Wayfinder stone, a builders’ urn of fragments'],
-['Keeper’s dungeon','The Wastes, past every domain','The Keeper, its vault, Trial Keys, the next Survey'],
+['Keeper’s dungeon','The Wastes, past every domain','The Keeper, its vault, Threshold Keys, the next Survey'],
 ['Shrines and crypts','Far ends of a satellite’s extra gates','A spent altar now and then; a crypt’s reliquary vault'],
 ['Eyrie','The centre island of each cluster','The dragon, the Spire and its portal, the Eyrie Vault'],
 ['Domain End City','A living domain’s outer edge','Guarded Vaults, the Custodian’s top vault, the Void Altar, a caged Brewer'],
 ['Decaying End City','Past the edge, and the Wastes','Cracked Vaults, rubble, feral Brewers, Shellless shulkers'],
 ['First well site','The Wastes and Margins','The First and their well; First Liquid, which sealed opens the Lattice'],
 ['Ender Relay','Cities, End shrines, or crafted','Storage that follows you across dimensions'],
-['XP Altar','Crafted (old worlds: the Overworld surface)','Mending a Broken Rift Gate, and worn gear'],
+['XP Altar','Crafted','Mending a Broken Rift Gate, and worn gear'],
 ['End Respawn Anchor','Crafted, a Void Well, a Decaying City vault','A respawn point that brings your things back'],
 ['Dead Lattice frame','Every Ancient City','A cold room, and the Dead Lattice']])}
 <p class="small">Every placement number above (spacing, clearance, chance) is a config value. The 3D picker two chapters back shows the shapes at rest; the films in this chapter show them in use.</p>`},
