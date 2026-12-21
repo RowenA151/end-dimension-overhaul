@@ -19,15 +19,27 @@ function ntex(j){
 }
 let TAG = '', REG = null;
 const MS = {};
+// Real block textures from tex.js (scripts/book-textures.py), keyed by the palette colour they stand for.
+const RT = {};
+function realTex(c){
+  const e = window.TEX && typeof c === 'string' && window.TEX.blocks[c.toLowerCase()]; if (!e) return null;
+  if (RT[c]) return RT[c];
+  const [pal, s, tint] = e, cv = document.createElement('canvas'); cv.width = cv.height = 16; const x = cv.getContext('2d');
+  for (let i=0;i<256;i++){ let k = s.charCodeAt(i); k = (k === 126 ? 92 : k) - 35; if (pal[k]){ x.fillStyle = '#'+pal[k]; x.fillRect(i%16, (i/16)|0, 1, 1); } }
+  const t = new TH.CanvasTexture(cv); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false;
+  return RT[c] = {t, tint};
+}
 function M(c, o={}){
   const k = [c, o.op||1, o.glow?1:0, o.j||'', o.add?1:0, TAG].join('|');
   if (MS[k]) return MS[k];
   const p = {color: new TH.Color(c)};
-  if (!o.flat) p.map = ntex(o.j ?? .16);
+  const rt = !o.flat && !o.glow && realTex(c);
+  if (rt){ p.map = rt.t; p.color = new TH.Color(rt.tint); }
+  else if (!o.flat) p.map = ntex(o.j ?? .16);
   const m = o.glow ? new TH.MeshBasicMaterial(p) : new TH.MeshLambertMaterial(p);
   if ((o.op||1) < 1){ m.transparent = true; m.opacity = o.op; m.depthWrite = false; }
   if (o.add) m.blending = TH.AdditiveBlending;
-  m.userData.base = new TH.Color(c);
+  m.userData.base = p.color.clone();
   if (REG) REG.push(m);
   return MS[k] = m;
 }
