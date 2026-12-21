@@ -2,6 +2,7 @@
 {
 const W = window.WK;
 const {TH, C, rng, hn, M, bx, VB, island, lights, V3, SC, ss, seg, kf, person, burst, showBurst, clock, atmos, beamBetween, beamMesh, lab, itemModel, pickScene} = W;
+const {blk, bgeo, btex} = W;
 function mobSample(k, t){
   if (k.length === 1 || t <= k[0][0]) return k[0][1];
   const z = k[k.length-1]; if (t >= z[0]) return z[1];
@@ -59,13 +60,30 @@ function env(s, o={}){ lights(s, o.a ?? .72, o.d ?? .85); atmos(s, Object.assign
 function scn(o){ return env(new TH.Scene(), o); }
 const L = n => Array.from({length:n}, () => ({t:'', p:V3(), hide:true}));
 const hideAll = Ls => Ls.forEach(l => { if (!l.hud) l.hide = true; });
-const ORB = '#c6ff6a', SEEP = '#2b5a66', SEEPV = '#9a6bff', BRICK = '#d8d2a4', BRICK2 = '#c2bc8c', CRY = '#3a1f5e', WORN = '#a9a487';
+// the blocks a First well site is built of (FirstWellPiece): plain colours stay only for XP orbs and glows
+const ORB = '#c6ff6a', SEEP = 'seeped_sculk', SEEPV = '#9a6bff', BRICK = 'end_stone_bricks', BRICK2 = 'cracked_end_stone_bricks', CRY = 'crying_obsidian', WORN = 'worn_end_stone';
+// Void Tears as the game draws them (EndOverhaulClient): the still-water texture tinted with the biome's water colour
+// (the Wastes' navy by default), on a box of any size, lit faintly from within (scale and visibility animate as before)
+function tearBox(g, x, y, z, w, h, d, col='#0e2a3a'){ const t = btex('v:water_still', true);
+  const m = new TH.Mesh(new TH.BoxGeometry(1,1,1), new TH.MeshLambertMaterial({map:t, color:col, emissive:new TH.Color(col), emissiveMap:t, emissiveIntensity:.55, transparent:true, opacity:.92}));
+  m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
+// the breath storm as the mod draws it (BreathSky): each cloud box a see-through box whose every face is the soft
+// square of its storm_puff sprite, so edges are soft and overlaps build up density (position, scale and opacity animate as before)
+let CHIP = null;
+function storm(list){
+  if (!CHIP){ CHIP = new TH.BoxGeometry(1,1,1); const uv = CHIP.attributes.uv; for (let i=0;i<uv.count;i++) uv.setX(i, .5 + uv.getX(i)*.5); }
+  list.forEach(m => { const o = m.material; m.geometry = CHIP; m.material = new TH.MeshBasicMaterial({map:W.btex('m:env/storm_puff'), color:o.color.clone(), transparent:true, opacity:Math.min(1, o.opacity*1.5), depthWrite:false}); m.material.userData.base = o.color.clone(); });
+  return list;
+}
+// half a block (a slab) of a full block that sat as a 1 by 0.5 by 1 box centred at y
+const SLAB = {end_stone_bricks:'end_stone_brick_slab', cracked_end_stone_bricks:'end_stone_brick_slab', purpur_block:'purpur_slab'};
+const slab = (g, x, y, z, c) => blk(g, SLAB[c] || c, x, y + .25, z);
 function orb(g, s=.26){ const o = new TH.Group(); bx(o,0,0,0,s,s,s,ORB,{glow:1}); bx(o,0,0,0,s*1.9,s*1.9,s*1.9,'#7cff3a',{glow:1,op:.25,add:1}); g.add(o); return o; }
 // a Void Well: rim, the glowing pool, and its heart
-function wellAt(vb, x, y, z){ for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++){ const d = Math.hypot(dx,dz); if (d < 2.6){ if (d > 1.8) vb.add(x+dx,y,z+dz,'#2a2238'); else vb.add(x+dx,y-.3,z+dz,'#0f2b2a',{glow:1}); } } }
+function wellAt(vb, x, y, z){ for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++){ const d = Math.hypot(dx,dz); if (d < 2.6){ if (d > 1.8) vb.add(x+dx,y,z+dz,BRICK); else if (dx || dz) vb.add(x+dx,y,z+dz,'void_well'); } } }
 // a First well's worked chorus patch (as the mod builds it): three rows of cut stubs in furrowed End Stone, the rows'
 // ends frayed and a stub here and there pulled, each row keeping its middle stub; some stubs carry a flower
-const FURROW = '#b8b088', STUB = '#7a5a8a', STUBF = '#c9a3e0', BONE = '#e8e2c8', SLATE = '#3c3a48';
+const FURROW = WORN, STUB = 'chorus_plant', STUBF = 'chorus_flower', BONE = 'bone_block', SLATE = 'cobbled_void_slate';
 function cropPatch(vb, g, cx, cz, seed=1, y=0){
   for (let v=-2; v<=2; v++) for (let u=-2; u<=2; u++){
     const x = cx+u, z = cz+v;
@@ -74,7 +92,7 @@ function cropPatch(vb, g, cx, cz, seed=1, y=0){
     const r = hn(u,v,seed+850);
     if (r < .25 && u !== 0) continue;
     bx(g, x, y+.85, z, .42, .7, .42, STUB);
-    if (r > .7) bx(g, x, y+1.38, z, .55, .36, .55, STUBF);
+    if (r > .7) blk(g, STUBF, x, y+1.48, z, {s:.55});
   }
 }
 // a whole First well site round its Heart (Heart at the origin), as the mod builds one since 1.0.0: the well in a
@@ -98,9 +116,9 @@ function village(s, o={}){
   }
   island(vb,0,0,0,R,(x,z,n,d) => inWell(x,z) ? null : tops.get(K(x,z)) || (hn(x,z,seed+3) > .97 && d < R-2 && d > 3.5 ? C.sculk : C.es),seed);
   // the well: a 3 by 3 pool on an obsidian floor, in a rim of end stone bricks with stones missing
-  for (let x=-1; x<=1; x++) for (let z=-1; z<=1; z++){ vb.add(x,-1,z,C.obs); if (x || z) vb.add(x,-.3,z,'#0f2b2a',{glow:1}); }
+  for (let x=-1; x<=1; x++) for (let z=-1; z<=1; z++){ vb.add(x,-1,z,C.obs); if (x || z) vb.add(x,0,z,'void_well'); }
   for (let x=-2; x<=2; x++) for (let z=-2; z<=2; z++){ if (!(Math.abs(x) === 2 || Math.abs(z) === 2)) continue; const r = hn(x,z,seed+60); vb.add(x,0,z, r < .18 ? C.es : r < .45 ? BRICK2 : BRICK); }
-  for (const [x,z] of [[2,2],[-2,2],[2,-2],[-2,-2]]){ const r = hn(x,z,seed+70); if (r < .4) continue; vb.add(x,1,z, r < .7 ? BRICK2 : C.pur); if (r > .9) vb.add(x,2,z,BRICK2); }
+  for (const [x,z] of [[2,2],[-2,2],[2,-2],[-2,-2]]){ const r = hn(x,z,seed+70); if (r < .4) continue; vb.add(x,1,z, r < .7 ? 'end_stone_brick_wall' : C.pur2); if (r > .9) vb.add(x,2,z,'end_stone_brick_wall'); }
   if (built){
     // the starter cairns, the first of them its totem, topped with a withered chorus flower
     const stack = (x,z,h) => { const cols = [C.es, C.obs, C.pur, BONE, C.es, C.obs]; for (let k=0; k<h; k++) vb.add(x,1+k,z, cols[(k + Math.abs(x*7+z*3)) % cols.length]); };
@@ -108,20 +126,20 @@ function village(s, o={}){
     cropPatch(vb, s, P.patch.x, P.patch.z, seed);
     // weathered fragments of something older: a broken wall, a fallen purpur pillar, an obsidian slab leaning on crying obsidian, old paving
     [[3,1],[4,2],[5,2],[6,1]].forEach(([z,h],k) => { for (let y=1; y<=h; y++) vb.add(-10,y,z, hn(k,y,seed+80) < .3 ? C.pur : hn(y,k,seed+81) < .5 ? BRICK2 : BRICK); });
-    bx(s,-10,1.75,6,1,.5,1,BRICK);
-    vb.add(9,1,1,C.pur); for (const z of [2,3,4]) vb.add(9,1,z,C.pur);
-    vb.add(-7,1,-7,C.obs); vb.add(-7,2,-7,CRY,{glow:1}); const lean = bx(s,-6.3,1.6,-7,.5,2.2,1,C.obs); lean.rotation.z = .45;
-    for (const [x,z] of [[1,-10],[2,-10],[3,-10],[2,-11]]) vb.add(x,0,z,BRICK); bx(s,2,.75,-10,1,.5,1,BRICK2);
+    slab(s,-10,1.75,6,BRICK);
+    vb.add(9,1,1,C.pur2); for (const z of [2,3,4]) vb.add(9,1,z,C.pur2);
+    vb.add(-7,1,-7,C.obs); vb.add(-7,2,-7,CRY); const lean = bx(s,-6.3,1.6,-7,.5,2.2,1,C.obs); lean.rotation.z = .45;
+    for (const [x,z] of [[1,-10],[2,-10],[3,-10],[2,-11]]) vb.add(x,0,z,BRICK); slab(s,2,.75,-10,BRICK2);
     // small markers: a brick pile under a purpur slab, a bone-capped stone, an End Rod waymark
-    vb.add(10,1,-2,BRICK); bx(s,10,1.75,-2,1,.5,1,C.pur);
+    vb.add(10,1,-2,BRICK); slab(s,10,1.75,-2,C.pur);
     vb.add(-1,1,10,C.obs); vb.add(-1,2,10,BONE);
-    vb.add(-5,1,-10,BRICK2); bx(s,-5,2.2,-10,.18,1.4,.18,'#f4f0ff',{glow:1});
+    vb.add(-5,1,-10,'end_stone_brick_wall'); blk(s,'end_rod',-5,2,-10);
   }
   if (o.vb) o.vb(vb);
   vb.build(s);
   // the totem's next block, for a scene that shows it raised (hidden until then)
   P.grow = bx(s, -8, 1 + (o.totem ?? 4), -4, 1, 1, 1, C.pur); P.grow.visible = false;
-  P.heart = bx(s,0,.4,0,.6,.6,.6,'#2fa38f',{glow:1});
+  P.heart = blk(s,'well_heart',0,.2,0);
   P.pulse = (T, k=0) => { const h = .9 + Math.sin(T*2)*.12 + k; P.heart.scale.set(.6*h,.6*h,.6*h); P.heart.rotation.y = T*.6; };
   return P;
 }
@@ -137,9 +155,9 @@ const streamAt = (ps, a, b, t, T, on, wob=.15) => ps.forEach((p,i) => { const u 
 
 // ---------- the Wastes: the XP economy ----------
 SC.wastes_xp = () => {
-  const s = scn({seed:61, col:'#9ee35a', top:'#10202a', bot:'#05060c'});
+  const s = scn({seed:61, col:'#9ee35a', biome:'first_margin'});
   const altar = V3(6,1,8), gate = V3(8,.5,9);
-  const P = village(s, {seed:12, vb: vb => { vb.add(altar.x,altar.y,altar.z,'#3b5a3a'); }});
+  const P = village(s, {seed:12, vb: vb => { vb.add(altar.x,altar.y,altar.z,'xp_altar'); }});
   const altarTop = bx(s, altar.x, altar.y+.52, altar.z, .7,.06,.7, '#9ee35a', {glow:1});
   const G = gateObj(s, gate.x, gate.y, gate.z); G.rotation.y = -.8; G.userData.set(false);
   const wk = first('wellkeeper'), ga = first('gatherer'), me = first('mender'); [wk,ga,me].forEach(r => s.add(r.g));
@@ -148,7 +166,7 @@ SC.wastes_xp = () => {
   const splash = burst(s,'#9ee35a'), splash2 = burst(s,'#58e2c8'), mend = burst(s,'#c58cff'), eat = burst(s,'#9ee35a');
   const stray = [[-7,8.6],[-6.2,9.3],[-7.6,9.6],[-6.6,8],[-5.8,8.8]].map(([x,z]) => { const o = orb(s); o.userData.h = V3(x,.75,z); return o; });
   const strm = pour(s, 14, ORB);
-  const seep = [[5,6],[4,7],[4,8],[5,9],[6,10],[7,6],[3,8],[6,6]].map(([x,z],i) => { const m = new TH.Group(); m.position.set(x,.52,z); bx(m,0,0,0,1.01,.06,1.01,SEEP); bx(m,0,.04,0,.6,.02,.6,SEEPV,{glow:1,op:.7}); s.add(m); m.userData.i = i; return m; });
+  const seep = [[5,6],[4,7],[4,8],[5,9],[6,10],[7,6],[3,8],[6,6]].map(([x,z],i) => { const m = new TH.Group(); m.position.set(x,.52,z); bx(m,0,0,0,1.01,.06,1.01,SEEP); s.add(m); m.userData.i = i; return m; });
   const drip = pour(s, 6, '#58e2c8');
   const Ls = L(6), hud = {t:'', p:V3(), hud:true}; Ls.push(hud);
   const plK = [[0,11,.5,11],[3,11,.5,11],[6,3.6,.5,3.4],[30,3.6,.5,3.4],[33,8,.5,-3.3],[36.5,8,.5,-3.3],[39,4.2,.5,6.6],[50,4.2,.5,6.6]];
@@ -218,7 +236,7 @@ SC.wastes_xp = () => {
 
 // a First well living one Overworld day
 SC.wastes_day = () => {
-  const s = scn({seed:71, col:'#7cf0d8', top:'#0e1a2a', bot:'#05060c'});
+  const s = scn({seed:71, col:'#7cf0d8', biome:'first_margin'});
   const tearP = V3(-11,.5,-7);
   const P = village(s, {seed:19, r:14});
   const tear = W.tearModel(); tear.position.copy(tearP); tear.rotation.y = .9; s.add(tear);
@@ -242,7 +260,7 @@ SC.wastes_day = () => {
   };
   // where they stepped: sculk left behind (about one block in twenty steps)
   const trail = [];
-  for (const k of ['ga','wf','me']) for (let t=0.6; t<40; t+=.9){ const a = kfs(K[k],t), b = kfs(K[k],t+.3); if (a.distanceTo(b) < .05 || hn(t*7,k.length,3) > .55) continue; const vein = hn(t,k.length*9,5) > .3; const m = bx(s, Math.round(a.x), vein ? .52 : .5, Math.round(a.z), 1.01, vein ? .04 : 1.01, 1.01, vein ? '#1a5a60' : C.sculk); m.visible = false; trail.push([t, m]); }
+  for (const k of ['ga','wf','me']) for (let t=0.6; t<40; t+=.9){ const a = kfs(K[k],t), b = kfs(K[k],t+.3); if (a.distanceTo(b) < .05 || hn(t*7,k.length,3) > .55) continue; const vein = hn(t,k.length*9,5) > .3; const m = bx(s, Math.round(a.x), vein ? .52 : .5, Math.round(a.z), 1.01, vein ? .04 : 1.01, 1.01, C.sculk); m.visible = false; trail.push([t, m]); }
   const Ls = L(7), hud = {t:'', p:V3(), hud:true}; Ls.push(hud);
   return {scene:s, cam:{fov:48}, labels:Ls,
     film:{dur:40, steps:[
@@ -293,7 +311,7 @@ SC.wastes_day = () => {
 
 // each role of the First as a short film
 SC.wastes_roles = () => {
-  const s = scn({seed:81, col:'#7cf0d8', top:'#0e1a2a', bot:'#05060c'});
+  const s = scn({seed:81, col:'#7cf0d8', biome:'first_margin'});
   const defs = {
     wellkeeper:{name:'Wellkeeper', cam:{t:V3(0,2,0), d:22}, build(g){
       this.P = village(g, {seed:3, r:10, build:false});
@@ -369,7 +387,7 @@ SC.wastes_roles = () => {
     wayfinder:{name:'Wayfinder', cam:{t:V3(14,2,0), d:44}, build(g){
       const vb = new VB(); island(vb,0,0,0,9,C.es,21); wellAt(vb,0,0,0); island(vb,34,0,0,8,C.es,22); island(vb,17,-2,9,3,C.es,23);
       wellAt(vb,35,0,0);
-      vb.build(g); this.heart2 = bx(g,35,.4,0,.6,.6,.6,'#2fa38f',{glow:1});
+      vb.build(g); this.heart2 = blk(g,'well_heart',35,.2,0);
       this.wf = first('wayfinder'); g.add(this.wf.g); this.pl = person(); g.add(this.pl);
       this.mt = itemModel('mote',.05); g.add(this.mt); this.b = burst(g,'#c9b8ff'); this.b2 = burst(g,'#c9b8ff'); this.b3 = burst(g,'#7cf0d8');
       this.li = W.lithModel(); this.li.scale.setScalar(.7); g.add(this.li);
@@ -445,10 +463,10 @@ SC.wastes_roles = () => {
 
 // draining a well, and bottling its cloud instead
 SC.wastes_drain = () => {
-  const s = scn({seed:91, col:'#7cf0d8', top:'#0e1a2a', bot:'#05060c'});
+  const s = scn({seed:91, col:'#7cf0d8', biome:'first_margin'});
   const P = village(s, {seed:23, r:11, build:false});
   const pool = []; s.traverse(o => { if (o.isInstancedMesh && o.material.color && o.material.color.getHexString() === '0f2b2a') pool.push(o); });
-  const dark = bx(s,0,-.15,0,3.2,.1,3.2,'#06040c'); 
+  const dark = bx(s,0,.05,0,3.2,.1,3.2,'#06040c'); 
   const fs = ['wellkeeper','gatherer','mender','wayfinder','mourner'].map(r => first(r)); fs.forEach(r => s.add(r.g));
   const home = [[2.6,-1.6],[-4,4],[5,4],[-5,-3],[0,6.5]].map(([x,z]) => V3(x,.5,z));
   const pl = person(); s.add(pl); const bt = itemModel('glass-bottle',.05), fl = itemModel('first-liquid',.05); s.add(bt, fl);
@@ -489,7 +507,7 @@ SC.wastes_drain = () => {
 
 // ---------- Brewers and the Ingestor ----------
 SC.wastes_brew = () => {
-  const s = scn({seed:101, col:'#e07fc2', top:'#22112e', bot:'#07040c'});
+  const s = scn({seed:101, col:'#e07fc2', biome:'end_wastes'});
   const floor = (g, col, col2, r=7) => { const vb = new VB(); island(vb,0,0,0,r,(x,z) => hn(x,z,4) > .5 ? col : col2,31); vb.build(g); };
   const defs = {
     brew:{name:'Brewing', cam:{t:V3(0,1,0), d:10}, build(g){ floor(g, C.pur, C.pur2);
@@ -523,7 +541,7 @@ SC.wastes_brew = () => {
       if (t > 6) lab(Ls,0, gr < 1 ? 'Bud: a baby Brewer' : 'Grown', k.g.position.clone().add(V3(0,1.6*gr+.3,0)));
       Ls[7].t = t < 6 ? 'Brewing itself' : t < 10 ? 'Next bud in: 24,000 ticks' : `Baby grown: ${Math.round(seg(t,10,15)*100)}%`;
     }},
-    feral:{name:'Feral and calmed', cam:{t:V3(0,1,0), d:14}, build(g){ floor(g, '#8a6e8a', '#6e5a6e', 8);
+    feral:{name:'Feral and calmed', cam:{t:V3(0,1,0), d:14}, build(g){ floor(g, 'crumbled_purpur', 'crumbled_purpur_pillar', 8);
       this.b = rig('end-brewer'); g.add(this.b.g); this.pl = person(); g.add(this.pl); this.fr = itemModel('chorus',.04); g.add(this.fr);
       this.ring = new TH.Mesh(new TH.RingGeometry(7.8,8,64), new TH.MeshBasicMaterial({color:'#ff9a6a', transparent:true, opacity:.6, side:TH.DoubleSide})); this.ring.rotation.x = -Math.PI/2; g.add(this.ring);
     }, film:{dur:20, steps:[[0,'In a Decaying City’s brewing room the Brewers have gone feral.'],[3,'Come within 8 blocks and one runs from you.'],[9,'A Chorus Fruit calms it: the fruit it grew among. So does a lead.'],[14,'Calmed, it is an ordinary Brewer: feed it, take its clumps, lead it home.']],
@@ -538,7 +556,7 @@ SC.wastes_brew = () => {
     }},
     grow:{name:'Growing an Ingestor', cam:{t:V3(0,1.5,0), d:12}, build(g){ floor(g, C.es, C.es2, 8);
       this.b = rig('end-brewer'); this.i = rig('ingestor'); g.add(this.b.g, this.i.g); this.pl = person(); g.add(this.pl);
-      this.cl = W.cloudBoxes(g, 14, 9, 6, '#d78fcf', .2, 7); this.br = itemModel('breath',.04); g.add(this.br); this.bu = burst(g,'#ff9ae6');
+      this.cl = storm(W.cloudBoxes(g, 14, 9, 6, '#d78fcf', .2, 7)); this.br = itemModel('breath',.04); g.add(this.br); this.bu = burst(g,'#ff9ae6');
     }, film:{dur:24, steps:[[0,'Only where breath hangs: inside a living domain, or a Dragon Heart’s zone.'],[3,'Feed a Brewer bottles of Dragon’s Breath. It swells a little with each.'],[12,'The sixteenth needs room for what it grows into, and no cage round it.'],[14,'It grows into an Ingestor: three blocks of dark churning sac on short legs.'],[19,'Too big for a lead, it stays where it grew. It no longer brews; it cultivates.']],
       cam:t => ({p:kf([[0,-2,4,7],[12,-1.6,3.4,5.6],[14,-3,5.5,9],[24,-3.5,6,10]],t), t:kf([[0,0,1,0],[12,0,1,0],[14,0,1.8,0],[24,0,1.8,0]],t)})},
     upd(t,T,Ls){ hideAll(Ls);
@@ -572,7 +590,7 @@ SC.wastes_brew = () => {
       Ls[7].t = t < 7 ? 'No culture' : t < 22.4 ? `Cultivating: Phantom Membrane (${n}/8) · day ${days}` : 'Cultivating: Coral Dust (0/8)';
     }},
     shrink:{name:'Shrinking back', cam:{t:V3(0,1.5,0), d:12}, build(g){ floor(g, C.es, C.es2, 8);
-      this.i = rig('ingestor'); this.b = rig('end-brewer'); g.add(this.i.g, this.b.g); this.cl = W.cloudBoxes(g, 14, 9, 6, '#d78fcf', .2, 9);
+      this.i = rig('ingestor'); this.b = rig('end-brewer'); g.add(this.i.g, this.b.g); this.cl = storm(W.cloudBoxes(g, 14, 9, 6, '#d78fcf', .2, 9));
       this.sp = [itemModel('phantom-membrane',.03), itemModel('phantom-membrane',.03), itemModel('phantom-membrane',.03)]; this.sp.forEach(m => g.add(m)); this.bu = burst(g,'#c58cff');
     }, film:{dur:16, steps:[[0,'An Ingestor needs breath in the air, like the Grazers.'],[3,'Its dragon dies. The breath clears, and the domain is gone.'],[7,'Out of a living domain or a Heart’s zone for long, the Ingestor shrinks back into a Brewer.'],[10.5,'Its stock and its seed spill out. A Dragon Heart placed nearby would have kept it.']],
       cam:t => ({p:kf([[0,7,6,10],[16,6,5,9]],t), t:kf([[0,0,1.6,0],[16,0,1.2,0]],t)})},
@@ -598,7 +616,7 @@ function seaPlane(s, y=-14){ const c = document.createElement('canvas'); c.width
   const m = new TH.Mesh(new TH.PlaneGeometry(300,300), new TH.MeshBasicMaterial({map:t})); m.rotation.x = -Math.PI/2; m.position.y = y; s.add(m); return t; }
 const lithAt = (R, mode, T, t0) => R.pose(mode === 'dock' ? [['breathe',T],['dock',t0]] : mode === 'crumble' ? [['crumble',t0]] : mode === 'hurt' ? [['breathe',T],['drift',T],['hurt',t0]] : [['breathe',T],['drift',T]]);
 SC.wastes_lane = () => {
-  const s = scn({R:40, seed:111, y0:-14, h:26});
+  const s = scn({R:40, seed:111, y0:-14, h:26, biome:'end_wastes'});
   const vb = new VB(); island(vb,-24,0,0,9,C.es,51); island(vb,24,0,0,9,C.es,52); vb.build(s);
   const sea = seaPlane(s);
   const li = rig('lith'); s.add(li.g);
@@ -641,8 +659,8 @@ SC.wastes_lane = () => {
 };
 // eight variants on one model, from the biomes at its lane's ends
 SC.wastes_lithvars = () => {
-  const s = scn({R:24, seed:121, y0:-10});
-  const V = {bare:['Bare','Plain pitted end stone: the common one, anywhere in the Wastes',C.es],grove:['Grove','A crown of small chorus: lanes ending in a Chorus Grove or the Margin','#b78ac8'],shelf:['Shelf','Studded with crystal shards: Crystal Shelf lanes','#c9a8ff'],pooled:['Pooled','A crying-obsidian hollow on top, wet with tears: Kelp Forest edges',CRY],kelp:['Kelp-trailing','Void Tendrils trailing from its underside: the Void Kelp Forest','#2fa38f'],carved:['Carved','Worn First carvings on its flanks: First Margin lanes',BRICK],ruin:['Ruin-bearing','A broken purpur fragment, half a city wall: the Wastes, now and then',C.pur],pocked:['Pocked','Craters, obsidian scars and sheared edges: the deep Wastes','#8f8c78']};
+  const s = scn({R:24, seed:121, y0:-10, biome:'end_wastes'});
+  const V = {bare:['Bare','Plain pitted end stone: the common one, anywhere in the Wastes',C.es],grove:['Grove','A crown of small chorus: lanes ending in a Chorus Grove or the Margin','breath_moss'],shelf:['Shelf','Studded with crystal shards: Crystal Shelf lanes','shelf_crystal'],pooled:['Pooled','A crying-obsidian hollow on top, wet with tears: Kelp Forest edges',CRY],kelp:['Kelp-trailing','Void Tendrils trailing from its underside: the Void Kelp Forest','tendril_mat'],carved:['Carved','Worn First carvings on its flanks: First Margin lanes',BRICK],ruin:['Ruin-bearing','A broken purpur fragment, half a city wall: the Wastes, now and then',C.pur],pocked:['Pocked','Craters, obsidian scars and sheared edges: the deep Wastes',WORN]};
   const defs = {};
   for (const [k,[name,txt,col]] of Object.entries(V)) defs[k] = {name, cam:{t:V3(0,0,0), d:17, el:.25}, build(g){
       const vb = new VB(); island(vb,-12,-1,0,5,(x,z,n) => n > .6 ? col : C.es, 60 + name.length); vb.build(g);
@@ -655,7 +673,7 @@ SC.wastes_lithvars = () => {
 };
 // brought down, it limps to shore and crumbles; the lane grows a new one
 SC.wastes_lithlife = () => {
-  const s = scn({R:40, seed:131, y0:-14, h:26});
+  const s = scn({R:40, seed:131, y0:-14, h:26, biome:'end_wastes'});
   const vb = new VB(); island(vb,-24,0,0,9,C.es,53); island(vb,24,0,0,9,C.es,54); vb.build(s); const sea = seaPlane(s);
   const li = rig('lith', {v:'bare'}), nu = rig('lith', {v:'bare'}); s.add(li.g, nu.g);
   const r1 = person(), mi = person('#d06a3d'); s.add(r1, mi); const pk = itemModel('pickaxe',.04); s.add(pk);
@@ -693,14 +711,14 @@ SC.wastes_lithlife = () => {
 };
 // a Lith Mooring: point a lane at it, call it with a bell, hold it with redstone
 SC.wastes_mooring = () => {
-  const s = scn({R:40, seed:141, y0:-14, h:26});
+  const s = scn({R:40, seed:141, y0:-14, h:26, biome:'end_wastes'});
   const vb = new VB(); island(vb,-22,0,0,8,C.es,55); island(vb,22,0,0,8,C.es,56); island(vb,10,0,26,7,C.es,57); vb.build(s); const sea = seaPlane(s);
   const MP = V3(10,1,20.5), MA = V3(-17,1,-3);
-  const lode = bx(s,MP.x,MP.y,MP.z,1,1,1,'#6a6a72'); bx(s,MP.x,MP.y+.51,MP.z,.6,.04,.6,'#d14f4f',{glow:1});
+  const lode = blk(s,'lodestone',MP.x,MP.y,MP.z); bx(s,MP.x,MP.y+.51,MP.z,.6,.04,.6,'#d14f4f',{glow:1});
   const worn = [[1,0],[-1,0],[0,1],[0,-1]].map(([a,b]) => bx(s,MP.x+a,MP.y,MP.z+b,1,1,1,WORN));
-  const loA = bx(s,MA.x,MA.y,MA.z,1,1,1,'#6a6a72'); [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => bx(s,MA.x+a,MA.y,MA.z+b,1,1,1,WORN));
-  const bell = new TH.Group(); bell.position.set(-18,1,2); bx(bell,0,.3,0,.1,1,.1,'#5a4030'); bx(bell,0,1.1,0,.7,.6,.7,'#e8c34a'); s.add(bell);
-  const lamp = bx(s,-15,1,-5,1,1,1,'#5a3a20'), lever = bx(s,-16,1,-3,.3,.3,.3,'#9a9a9a'), dust = bx(s,-15.5,.52,-4,1.4,.04,.2,'#7a1010');
+  const loA = blk(s,'lodestone',MA.x,MA.y,MA.z); [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => bx(s,MA.x+a,MA.y,MA.z+b,1,1,1,WORN));
+  const bell = new TH.Group(); bell.position.set(-18,1,2); bx(bell,0,.3,0,.1,1,.1,'dark_oak_planks'); bx(bell,0,1.1,0,.7,.6,.7,'gold_block'); s.add(bell);
+  const lamp = blk(s,'redstone_lamp',-15,1,-5), lever = blk(s,'lever',-16,1,-3), dust = blk(s,'redstone_wire',-15.5,1,-4); dust.material = dust.material.clone();
   const li = rig('lith', {v:'carved'}); s.add(li.g); const pl = person(); s.add(pl); const cp = itemModel('lodestone-compass',.04); s.add(cp);
   const lane = beamMesh(s,'#c58cff',.08); const bu = burst(s,'#d14f4f');
   const A = V3(-13.5,-.3,0), B = V3(13.5,-.3,0), Cc = V3(10,-.3,15.5);
@@ -727,7 +745,7 @@ SC.wastes_mooring = () => {
       const pm = go(pl, [[0,12,.5,23],[5,12,.5,23],[7,11.3,.5,22],[7.9,11.3,.5,22],[8,-17,.5,1],[11,-15,.5,.6],[24,-15,.5,.6],[24.5,-17.6,.5,1.6],[31.8,-17.6,.5,1.6],[32.5,-16.5,.5,-2.4],[40,-16.5,.5,-2.4]], t, {face:t < 8 ? MP : t < 24 ? p : t < 32 ? bell.position : lever.position}); pl.userData.walk(T, pm);
       cp.visible = t > 5 && t < 12; cp.position.copy(pl.position).add(V3(.5,1.5,.3)); cp.rotation.y = T;
       bell.rotation.z = t > 24.5 && t < 26 ? Math.sin(T*20)*.3 : 0;
-      const on = t > 33; lever.position.y = on ? 1.4 : 1; const lit = on || (dk && t > 31); lamp.material = M(lit ? '#ffd27a' : '#5a3a20', lit ? {glow:1} : {}); dust.material = M(on ? '#ff3a3a' : '#7a1010', on ? {glow:1} : {});
+      const on = t > 33; lever.position.y = on ? 1.4 : 1; const lit = on || (dk && t > 31); lamp.material = lit ? M('#ffd27a', {glow:1}) : bgeo('redstone_lamp').mat; dust.material.color.set(on ? '#ffffff' : '#5a3a3a');
       lab(Ls,0,'Lith Mooring', MP.clone().add(V3(0,2,0))); Ls[0].hide = t > 8 && t < 22;
       if (t > 8 && t < 14) lab(Ls,1, t < 10 ? 'Lane: docked end stays…' : '…far end moves to the Mooring', 0,1,8);
       if (t > 23.5 && t < 31) lab(Ls,2,'Bell within 8 blocks', -18,3.4,2);
@@ -745,12 +763,12 @@ function land(vb, r, hfn, o={}){
   for (let x=-r;x<=r;x++) for (let z=-r;z<=(cut ? 0 : r);z++){
     const d = Math.hypot(x,z), n = hn(x+ox, z+oz, 7); if (d > r - .3 + (n-.5)*1.2) continue; if (!keep(x,z)) continue;
     const top = Math.round(hfn(x,z,d)), depth = Math.max(2, Math.round(Math.pow(1 - d/(r+1), 1.4)*r*.9 + n*2));
-    for (let y=-depth; y<=top; y++){ if (o.hole && o.hole(x,y,z)) continue; const face = cut && z === 0; vb.add(ox+x, oy+y, oz+z, y === top ? (o.topc ? o.topc(x,z) : C.es) : face ? (hn(x,y,1) > .5 ? '#b9b283' : '#a9a276') : (hn(x,y,z) > .55 ? C.es2 : C.es)); }
+    for (let y=-depth; y<=top; y++){ if (o.hole && o.hole(x,y,z)) continue; const face = cut && z === 0; vb.add(ox+x, oy+y, oz+z, y === top ? (o.topc ? o.topc(x,z) : C.es) : face ? (hn(x,y,1) > .5 ? C.es2 : C.es) : (hn(x,y,z) > .55 ? C.es2 : C.es)); }
   }
 }
 function spireVB(vb, x0, y0, z0, h, base, seed, dir=1){ for (let k=0;k<h;k++){ const u = k/h, rr = Math.max(.4, base*Math.pow(1-u, 1.1)*(.8 + hn(k,seed,3)*.4)); const jx = Math.round((hn(k,seed,5)-.5)*u*2), jz = Math.round((hn(seed,k,6)-.5)*u*2); for (let a=-Math.ceil(rr);a<=Math.ceil(rr);a++) for (let b=-Math.ceil(rr);b<=0;b++) if (Math.hypot(a,b) <= rr) vb.add(x0+a+jx, y0+k*dir, z0+b+jz, hn(a,k,b) > .6 ? C.es2 : C.es); } }
 SC.wastes_rough = () => {
-  const s = scn({R:30, seed:151, y0:-12, h:26});
+  const s = scn({R:30, seed:151, y0:-12, h:26, biome:'end_wastes'});
   const R = 13, hill = (x,z,d) => 2.5*(1 - (d/R)*(d/R));
   const defs = {
     smooth:{name:'Domain: smooth', build(g){ const vb = new VB(); land(vb,R,hill); vb.build(g); },
@@ -765,8 +783,8 @@ SC.wastes_rough = () => {
     big:{name:'Big spire', build(g){ const vb = new VB(), Rb = 22; land(vb,Rb,(x,z,d) => 3*(1 - (d/Rb)*(d/Rb)), {}); const sv = new VB(); spireVB(sv,0,0,0,56,10,4); this.G = new TH.Group(); sv.build(this.G, .5); this.G.position.set(0,1.5,0); vb.build(g, .5); g.add(this.G); },
       upd(T,Ls){ this.G.scale.y = Math.max(.02, seg(T % 9, .5, 5)); lab(Ls,0,'Big spires are the island’s own shape: base radius 7 to 13, rising 34 to 62 blocks',0,30,0); lab(Ls,1,'One cell in 192 blocks, on its thickest land; never within 80 blocks of a city, a First well or a relay',0,-12,0); }},
     pocked:{name:'Pocked', build(g){ const cr = [[2,-1,5],[-6,-2,3.2]], dep = (x,z) => { let m = 0; for (const [cx,cz,r] of cr){ const d = Math.hypot(x-cx,z-cz); if (d < r) m = Math.max(m, 4*(1 - (d/r)*(d/r))); } return m; };
-        this.a = new TH.Group(); this.b = new TH.Group(); const va = new VB(), vb2 = new VB(); land(va,R,hill); land(vb2,R,(x,z,d) => hill(x,z,d) - Math.round(dep(x,z)), {topc:(x,z) => dep(x,z) > .5 ? '#8f8c78' : C.es}); va.build(this.a); vb2.build(this.b); g.add(this.a, this.b);
-        this.pools = cr.map(([x,z,r]) => { const m = bx(this.b, x, -1.2, Math.min(0,z), r*1.1, .2, r*.9, '#1a0f30', {glow:1}); return m; }); },
+        this.a = new TH.Group(); this.b = new TH.Group(); const va = new VB(), vb2 = new VB(); land(va,R,hill); land(vb2,R,(x,z,d) => hill(x,z,d) - Math.round(dep(x,z)), {topc:(x,z) => dep(x,z) > .5 ? WORN : C.es}); va.build(this.a); vb2.build(this.b); g.add(this.a, this.b);
+        this.pools = cr.map(([x,z,r]) => { const m = tearBox(this.b, x, -1.2, Math.min(0,z), r*1.1, .2, r*.9); return m; }); },
       upd(T,Ls){ const on = (T % 7) > 2.5; this.a.visible = !on; this.b.visible = on; this.pools.forEach((p,i) => p.scale.y = .2 + seg(T % 7, 3 + i*.4, 4.5)*.6); lab(Ls,0, on ? 'Pocked: craters 4 blocks deep, each with a void-tear pool' : 'Deep Wastes ground, before',0,8,0); lab(Ls,1,'Only in the deep Wastes (the Void Kelp Forest): 20% a chunk. Ground under structures is left alone.',0,-11,0); }}
   };
   for (const d of Object.values(defs)){ const u = d.upd; d.upd = function(t,T,Ls){ hideAll(Ls); u.call(this,T,Ls); }; d.cam = {t:V3(0,-1,0), d:50, el:.22}; }
@@ -786,7 +804,7 @@ SC.wastes_roughdial = () => {
       const shear = roll(1) < .45*ro, step = roll(2) < .5*ro, spire = roll(3) < .25*ro*2.2, crater = zi === 3 && roll(4) < .2*ro*2.5;
       const h0 = (x,z,d) => 3.5*(1 - d/r); let hf = step ? (x,z,d) => Math.floor(h0(x,z,d)/2)*2 : h0;
       const hf2 = crater ? (x,z,d) => hf(x,z,d) - (Math.hypot(x-1,z) < 2.5 ? 2 : 0) : hf;
-      land(vb, r, shear ? (x,z,d) => hf2(x,z,d) + (x > 0 ? 3 : 0) : hf2, {x:cx, z:cz, cut:false, topc:(x,z) => crater && Math.hypot(x-1,z) < 1.5 ? '#1a0f30' : zi === 0 ? '#cfc993' : C.es});
+      land(vb, r, shear ? (x,z,d) => hf2(x,z,d) + (x > 0 ? 3 : 0) : hf2, {x:cx, z:cz, cut:false, topc:(x,z) => crater && Math.hypot(x-1,z) < 1.5 ? C.obs : C.es});
       if (spire) spireVB(vb, cx-2, Math.round(hf2(-2,0,2))+1, cz, 8 + Math.round(roll(5)*8), 1.6, i+zi*9);
       tags.push([V3(cx, 9, cz), [shear && 'sheared', step && 'stepped', spire && 'spire', crater && 'crater'].filter(Boolean).join(', ') || 'smooth']); });
     vb.build(G); G.visible = false; s.add(G); return {G, tags, name, ro}; });
@@ -803,23 +821,23 @@ SC.wastes_babies = () => {
   const ground = (g, r=9, col=C.es) => { const vb = new VB(); island(vb,0,0,0,r,(x,z,n) => n > .9 ? C.es2 : col, 77); vb.build(g); };
   const mob = (g, id, sc, x, y, z, ry=0) => { const R = rig(id); R.g.scale.setScalar(sc); R.g.position.set(x,y,z); R.g.rotation.y = ry; g.add(R.g); return R; };
   const defs = {
-    grazer:{name:'Breath Grazers', cam:{t:V3(0,4,0), d:22}, build(g){ ground(g); this.cl = W.cloudBoxes(g, 10, 10, 7, '#d78fcf', .18, 3); this.m = [[1,0],[1,2.1],[.5,1],[.5,3.1]].map(([sc,a]) => mob(g,'breath-grazer',sc*1.6,0,4,0)); this.a = [0,2.1,1,3.1]; },
+    grazer:{name:'Breath Grazers', cam:{t:V3(0,4,0), d:22}, build(g){ ground(g); this.cl = storm(W.cloudBoxes(g, 10, 10, 7, '#d78fcf', .18, 3)); this.m = [[1,0],[1,2.1],[.5,1],[.5,3.1]].map(([sc,a]) => mob(g,'breath-grazer',sc*1.6,0,4,0)); this.a = [0,2.1,1,3.1]; },
       upd(T,Ls){ this.m.forEach((R,i) => { const a = T*.2 + this.a[i], r = i < 2 ? 5 : 3.4; R.g.position.set(Math.cos(a)*r, 4.5 + Math.sin(T+i)*.3, Math.sin(a)*r); R.g.rotation.y = -a; R.play('drift', T+i); }); lab(Ls,0,'Babies of a Grazer herd',this.m[2].g.position.clone().add(V3(0,2,0))); lab(Ls,1,'Herd size reads the domain’s age',0,9,0); }},
     drifter:{name:'Void Drifters', cam:{t:V3(0,-12,0), d:20}, build(g){ this.sea = seaPlane(g,-14); this.m = [[2.2,0],[1.2,2],[.6,1],[.5,3.5]].map(([sc]) => mob(g,'void-drifter',sc,0,-13.3,0)); this.sc = [5,3,2,4]; this.pod = itemModel('tendril-pod',.06); g.add(this.pod); },
       upd(T,Ls){ this.sea.offset.set(T*.004,0); this.m.forEach((R,i) => { const a = T*.15 + i*1.6, r = this.sc[i]; R.g.position.set(Math.cos(a)*r, -13.3, Math.sin(a)*r); R.g.rotation.y = -a; R.play('drift', T+i); }); this.pod.position.set(0,-12,0); this.pod.rotation.y = T; lab(Ls,0,'Large and small Drifters, and their babies',0,-9,0); lab(Ls,1,'Tendril Pods or Chorus Fruit breed them',0,-11,0); }},
-    wyrm:{name:'Wyrm eggs', cam:{t:V3(0,8,0), d:26}, build(g){ ground(g); W.bigChorus(g,0,.5,0,11); this.egg = new TH.Group(); bx(this.egg,0,.45,0,.7,.9,.7,'#d9c6e8'); bx(this.egg,.1,.6,.36,.2,.3,.02,'#8a6aa0'); this.egg.position.set(0,11,0); g.add(this.egg); this.w = [mob(g,'wyrm',1.6,0,0,0), mob(g,'wyrm',1.6,0,0,0)]; this.h = mob(g,'wyrm',.7,0,0,0); },
+    wyrm:{name:'Wyrm eggs', cam:{t:V3(0,8,0), d:26}, build(g){ ground(g); W.bigChorus(g,0,.5,0,11); this.egg = new TH.Group(); blk(this.egg,'wyrm_egg',0,.5,0); this.egg.position.set(0,11,0); g.add(this.egg); this.w = [mob(g,'wyrm',1.6,0,0,0), mob(g,'wyrm',1.6,0,0,0)]; this.h = mob(g,'wyrm',.7,0,0,0); },
       upd(T,Ls){ this.w.forEach((R,i) => { const a = T*.25 + i*Math.PI, r = 7; R.g.position.set(Math.cos(a)*r, 10 + Math.sin(T+i), Math.sin(a)*r); R.g.rotation.y = -a; R.play('swim', T); }); const k = T % 8, hatched = k > 4; this.egg.visible = !hatched; this.egg.rotation.z = k > 3 && k < 4 ? Math.sin(T*20)*.15 : 0; this.h.g.visible = hatched; this.h.g.position.set(Math.cos(T*.5)*2.5, 11.5 + (k-4)*.3, Math.sin(T*.5)*2.5); this.h.g.rotation.y = -T*.5; this.h.play('hover', T);
         lab(Ls,0, hatched ? 'A hatchling: a healthy domain' : 'An egg in the chorus crown', 0,13.5,0); lab(Ls,1,'Laid by two Wyrms sharing one large chorus tree in an old domain; no player breeding',0,-3,0); }},
-    crawler:{name:'Chorus Crawler nymphs', cam:{t:V3(0,2,0), d:12}, build(g){ ground(g,7); W.chorusPlant(g,-2,.5,-1,1); W.chorusPlant(g,3,.5,-2,.9); const hv = new TH.Group(); bx(hv,0,0,0,1.6,1.4,1.6,'#8a6e9a'); bx(hv,0,0,.81,.6,.5,.02,'#1a1024'); hv.position.set(0,2.2,-2.6); g.add(hv); bx(g,0,1.2,-2.6,.2,1.4,.2,'#5e4a6c');
+    crawler:{name:'Chorus Crawler nymphs', cam:{t:V3(0,2,0), d:12}, build(g){ ground(g,7); W.chorusPlant(g,-2,.5,-1,1); W.chorusPlant(g,3,.5,-2,.9); const hv = new TH.Group(); blk(hv,'chorus_hive',0,0,0,{s:1.5}); hv.position.set(0,2.2,-2.6); g.add(hv); bx(g,0,1.2,-2.6,.2,1.4,.2,'chorus_plant');
         this.ad = [mob(g,'chorus-crawler',1.6,-1.6,.5,1), mob(g,'chorus-crawler',1.6,2.6,.5,.6)]; this.ny = [mob(g,'chorus-crawler',.8,-.5,.5,-.8), mob(g,'chorus-crawler',.8,.8,.5,-1)]; },
       upd(T,Ls){ this.ad.forEach((R,i) => R.play('tend', T+i)); this.ny.forEach((R,i) => { R.g.rotation.y = Math.sin(T*.5+i)*1.2; R.play(i ? 'idle' : 'walk', T); }); lab(Ls,0,'Nymphs: half size and pale, staying by the hive for a day',0,1.8,-.8); lab(Ls,1,'Adults tend chorus up to 8 blocks out',-1.6,1.9,1); }},
     brewer:{name:'Brewer buds', cam:{t:V3(0,1,0), d:7}, build(g){ ground(g,6,C.pur); this.a = mob(g,'end-brewer',1,-.6,.5,0,.4); this.b = mob(g,'end-brewer',.5,.9,.5,.6,-.4); },
       upd(T,Ls){ this.a.play('idle',T); this.b.play('walk',T); this.b.g.position.x = .9 + Math.sin(T*.5)*.4; lab(Ls,0,'Fed its own Residue, a Brewer buds once a day',-.6,2.1,0); lab(Ls,1,'The bud grows up over a day',.9,1.3,.6); }},
-    seam:{name:'Seam Crawler hatchlings', cam:{t:V3(0,1,0), d:11}, build(g){ const vb = new VB(); for (let x=-6;x<=6;x++) for (let z=-5;z<=2;z++){ vb.add(x,0,z,'#8a8462'); if (z === -5) for (let y=1;y<=4;y++) vb.add(x,y,z, hn(x,y,1) > .8 ? '#2fa38f' : C.es2); } vb.add(-3,2,-4,'#c7c08b'); vb.build(g); bx(g,-3,2,-3.48,.3,.3,.02,'#6a3fd0',{glow:1});
+    seam:{name:'Seam Crawler hatchlings', cam:{t:V3(0,1,0), d:11}, build(g){ const vb = new VB(); for (let x=-6;x<=6;x++) for (let z=-5;z<=2;z++){ vb.add(x,0,z,C.es); if (z === -5) for (let y=1;y<=4;y++) vb.add(x,y,z, hn(x,y,1) > .8 ? 'pinstone' : C.es2); } vb.add(-3,2,-4,'crawler_sac'); vb.build(g); bx(g,-3,2,-3.48,.3,.3,.02,'#6a3fd0',{glow:1});
         this.ad = mob(g,'seam-crawler',1,-3,.5,-1.5,.4); this.h = [mob(g,'seam-crawler',.45,.5,.5,0), mob(g,'seam-crawler',.45,-1.2,.5,1)]; this.f = mob(g,'tear-frog',1.4,3,.5,.4,-1.6); },
       upd(T,Ls){ this.ad.play('idle',T); this.h.forEach((R,i) => { R.play('walk',T+i); R.g.rotation.y = Math.sin(T*.4+i)*1.5; }); const k = T % 4; this.f.play(k > 2.4 && k < 2.9 ? 'tongue' : 'idle', k > 2.4 ? k-2.4 : T); this.h[0].g.visible = !(k > 2.8 && k < 3.8);
         lab(Ls,0,'Hatchlings: 0.45 the size, 8 health',.5,1.4,0); lab(Ls,1,'Tear Frogs eat them until they grow up (12,000 ticks)',3,1.6,.4); }},
-    frog:{name:'Tear Frogs', cam:{t:V3(0,.6,0), d:8}, build(g){ ground(g,6); bx(g,0,.45,-1.6,3,.1,2,'#1a0f30',{glow:1}); this.a = mob(g,'tear-frog',1.4,-1.8,.5,.8,1.2); this.b = mob(g,'tear-frog',1.4,1.8,.5,.8,-1.2); this.c = mob(g,'tear-frog',1.4,0,.5,2.6,0); this.fr = itemModel('chorus',.04); g.add(this.fr); },
+    frog:{name:'Tear Frogs', cam:{t:V3(0,.6,0), d:8}, build(g){ ground(g,6); tearBox(g,0,.45,-1.6,3,.1,2,'#1f7a80'); this.a = mob(g,'tear-frog',1.4,-1.8,.5,.8,1.2); this.b = mob(g,'tear-frog',1.4,1.8,.5,.8,-1.2); this.c = mob(g,'tear-frog',1.4,0,.5,2.6,0); this.fr = itemModel('chorus',.04); g.add(this.fr); },
       upd(T,Ls){ const k = T % 8; this.a.play(k > 2 && k < 3.6 ? 'croak' : 'idle', k > 2 ? k-2 : T); this.b.play('idle', T+1); this.c.g.visible = k > 4; this.c.g.scale.setScalar(1.4*seg(k,4,4.6)); this.c.play(k > 4.6 && k < 5.4 ? 'leap' : 'idle', k-4.6);
         this.fr.visible = k < 2; this.fr.position.set(0,1.2 + Math.sin(T*2)*.1,.6); this.fr.rotation.y = T; lab(Ls,0,'Two fed frogs make a new frog outright',0,2.4,.6); lab(Ls,1,'No frogspawn, no tadpoles',0,-1.6,1); }}
   };
@@ -851,19 +869,19 @@ function caveIsland(s, o={}){
     const gd = Math.hypot(x-geo.x, y-geo.y, z-geo.z); if (gd < 2) continue;
     let c = hn(x,y*3,z) > .55 ? C.es2 : C.es, op;
     const wall = carve(x+1,y,z)||carve(x-1,y,z)||carve(x,y+1,z)||carve(x,y-1,z)||carve(x,y,z+1);
-    if (gd < 3.2) { c = gd < 2.7 ? '#b48ee8' : '#4a4a55'; if (gd < 2.7) op = {glow:1}; }
-    else if (y === 0) c = '#cfc993';
-    else if (Math.abs(x*.5 + y*.9 + 2) < .8 && x > 7) { c = hn(x,y,z) > .7 ? CRY : C.obs; if (c === CRY) op = {glow:1}; }
+    if (gd < 3.2) c = gd < 2.7 ? (hn(x,y,z) > .85 ? 'budding_amethyst' : 'amethyst_block') : 'calcite';
+    else if (y === 0) c = C.es;
+    else if (Math.abs(x*.5 + y*.9 + 2) < .8 && x > 7) c = hn(x,y,z) > .7 ? CRY : C.obs;
     else if (wall && y < -15 && hn(x*3,y,z*5) > .85 && x < 8) c = BRICK;
-    else if (wall) c = hn(x,y,z) > .5 ? '#8a8460' : '#7a7454';
-    if (z === 0 && !wall && c !== C.obs && c !== CRY && gd >= 3.2) c = hn(x,y,1) > .5 ? '#e4ddb0' : '#d6cf9f';
+    else if (wall) c = hn(x,y,z) > .5 ? C.es2 : C.es;
+    if (z === 0 && !wall && c !== C.obs && c !== CRY && gd >= 3.2) c = hn(x,y,1) > .5 ? C.es2 : C.es;
     vb.add(x,y,z,c,op);
   }
-  for (let x=-1;x<=5;x++) for (let z=-5;z<=0;z++) if (Math.pow((x-2)/3.6,2) + Math.pow((z+3)/2.6,2) < 1) vb.add(x,-17.6,z,'#1a0f30',{glow:1});
+  for (let x=-1;x<=5;x++) for (let z=-5;z<=0;z++) if (Math.pow((x-2)/3.6,2) + Math.pow((z+3)/2.6,2) < 1) tearBox(s,x,-17.6,z,1,.875,1,'#1f7a80');
   vb.build(s);
   return {geo, ch, carve};
 }
-function sacObj(g, x, y, z, ry=0){ const S = new TH.Group(); S.position.set(x,y,z); S.rotation.y = ry; bx(S,0,0,0,.8,.9,.6,'#c7c08b'); bx(S,.15,.1,.2,.4,.4,.3,'#efe9c0'); const e = bx(S,0,0,.31,.3,.3,.02,'#6a3fd0',{glow:1}); g.add(S); S.userData.e = e; return S; }
+function sacObj(g, x, y, z, ry=0){ const S = new TH.Group(); S.position.set(x,y,z); S.rotation.y = ry; blk(S,'crawler_sac',0,0,0,{s:.8}); const e = bx(S,0,0,.41,.3,.3,.02,'#6a3fd0',{glow:1}); g.add(S); S.userData.e = e; return S; }
 SC.wastes_cavefly = () => {
   const s = new TH.Scene(); lights(s,.62,.7); atmos(s,{R:30, y0:-30, h:40, n:90, seed:181, col:'#8f7ad8', size:2});
   const K = caveIsland(s);
@@ -871,7 +889,7 @@ SC.wastes_cavefly = () => {
   const pl = person(); s.add(pl);
   const cr = [rig('seam-crawler'), rig('seam-crawler'), rig('seam-crawler')]; cr.forEach(c => s.add(c.g));
   const hat = rig('seam-crawler'); hat.g.scale.setScalar(.45); s.add(hat.g);
-  const fl = bx(s,1,-17,-1,1,1,1,'#3fd0b0',{glow:1}); const lt = new TH.PointLight('#7cf0d8', 0, 14, 1.6); lt.position.set(1,-16,0); s.add(lt);
+  const fl = blk(s,'teal_void_froglight',1,-17,-1); const lt = new TH.PointLight('#7cf0d8', 0, 14, 1.6); lt.position.set(1,-16,0); s.add(lt);
   const glow = new TH.Mesh(new TH.SphereGeometry(1,16,10), new TH.MeshBasicMaterial({color:'#7cf0d8', transparent:true, opacity:.08, depthWrite:false, blending:TH.AdditiveBlending})); glow.position.set(1,-16.5,-1); s.add(glow);
   const Ls = L(6);
   const burstMove = (t, a, b, t0, t1) => { const n = Math.floor((t1-t0)/1.3), u = (t-t0)/(t1-t0)*n, k = Math.floor(u), f = u-k; const g2 = f < .62 ? f/.62 : 1; return a.clone().lerp(b, Math.min(1,(k + g2)/n)); };
@@ -944,9 +962,9 @@ SC.wastes_cavegen = () => {
 SC.wastes_light = () => {
   const s = new TH.Scene(); lights(s,.5,.55); s.background = new TH.Color('#0b0716');
   const N = 15, cells = [];
-  const vb = new VB(); for (let x=0;x<N;x++) for (let z=-2;z<=2;z++){ vb.add(x,-1,z,'#8a8462'); if (Math.abs(z) === 2) for (let y=0;y<=2;y++) vb.add(x,y,z*1.0, hn(x,y,z) > .85 ? '#2fa38f' : '#7a7454'); } vb.build(s);
+  const vb = new VB(); for (let x=0;x<N;x++) for (let z=-2;z<=2;z++){ vb.add(x,-1,z,C.es); if (Math.abs(z) === 2) for (let y=0;y<=2;y++) vb.add(x,y,z*1.0, hn(x,y,z) > .85 ? 'pinstone' : C.es2); } vb.build(s);
   for (let x=0;x<N;x++){ const m = bx(s,x,-.48,0,.96,.04,2.9,'#ffd27a',{glow:1,op:.5}); cells.push(m); }
-  const torch = new TH.Group(); bx(torch,0,.3,0,.15,.7,.15,'#6a4a2a'); const fl = bx(torch,0,.75,0,.22,.22,.22,'#ffd27a',{glow:1}); torch.position.set(1,-.5,0); s.add(torch);
+  const torch = new TH.Group(); blk(torch,'torch',0,.5,0); const fl = bx(torch,0,.72,0,.12,.12,.12,'#ffd27a',{glow:1}); torch.position.set(1,-.5,0); s.add(torch);
   const pl = new TH.PointLight('#ffd27a', 1, 12, 1.4); pl.position.set(1,1.2,0); s.add(pl);
   const sac = sacObj(s, 13.5, .6, -1.5, 0);
   const cr = [rig('seam-crawler'), rig('seam-crawler')]; cr.forEach(c => s.add(c.g));
@@ -971,9 +989,9 @@ SC.wastes_beasts = () => {
   const mob = (g, id, sc=1) => { const R = rig(id); R.g.scale.setScalar(sc); g.add(R.g); return R; };
   const hopY = (t, f=1, h=1) => Math.abs(Math.sin(t*Math.PI*f))*h;
   const defs = {
-    tearcube:{name:'Tear Cube', build(g){ ground(g, 9, C.es, 3); bx(g,-4,.42,-3,4,.1,3,'#1a0f30',{glow:1});
+    tearcube:{name:'Tear Cube', build(g){ ground(g, 9, C.es, 3); tearBox(g,-4,.42,-3,4,.1,3,'#1f7a80');
       this.big = mob(g,'tear-cube',4); this.h = [mob(g,'tear-cube',2), mob(g,'tear-cube',2)]; this.sm = [mob(g,'tear-cube',1.2), mob(g,'tear-cube',1.2)]; this.m2 = mob(g,'tear-cube',2);
-      this.pl = person(); g.add(this.pl); this.fr = mob(g,'tear-frog',1.4); this.fl = bx(g,3,1,-4,1,1,1,'#9b6bff',{glow:1}); this.vt = itemModel('void-tears',.04); g.add(this.vt); this.b = burst(g,'#9b6bff'); this.b2 = burst(g,'#9b6bff');
+      this.pl = person(); g.add(this.pl); this.fr = mob(g,'tear-frog',1.4); this.fl = blk(g,'violet_void_froglight',3,1,-4); this.vt = itemModel('void-tears',.04); g.add(this.vt); this.b = burst(g,'#9b6bff'); this.b2 = burst(g,'#9b6bff');
       this.field = new TH.Mesh(new TH.SphereGeometry(3,16,10), new TH.MeshBasicMaterial({color:'#9fe3ff', transparent:true, opacity:.1, depthWrite:false})); this.field.position.set(-5,2,4); g.add(this.field); this.fc = mob(g,'tear-cube',1.2); },
       film:{dur:30, steps:[[0,'A Tear Cube: a cube of void tears with a turning black core, pulled up out of a pool. A slime in body.'],[3,'Its bite can shove you 2 to 4 blocks sideways through open air, never through a wall or off an edge.'],[7,'Killed, it always splits in two: sizes go 4, 2, 1.'],[11.5,'Two cubes of one size that touch merge into the next size up. Split pieces wait 600 ticks first, or they would fold straight back.'],[16.5,'Small ones are Tear Frog food. A frog that eats one leaves a Void Froglight in its own colour.'],[21,'Killed any other way, a small cube now and then (1 in 10) drops a Bottle of Void Tears.'],[25,'In a Drift field it bounces 1.3 times higher.']],
         cam:t => ({p:kf([[0,6,6,12],[7,4,6,11],[11.5,0,6,10],[16.5,6,4,4],[21,-1,4,8],[25,-8,5,12],[30,-6,6,13]],t), t:kf([[0,0,1,0],[11.5,0,1,0],[16.5,3,1,-3],[21,0,1,1],[25,-5,1.5,4],[30,-5,1.5,4]],t)})},
@@ -998,8 +1016,8 @@ SC.wastes_beasts = () => {
         if (t > 22.2 && t < 26) lab(Ls,3,'Bottle of Void Tears', 0,2,2);
         if (t > 24.5) lab(Ls,0,'Drift field: bounces 1.3× higher', -5,5.4,4);
       }},
-    seam:{name:'Seam Crawler', build(g){ const vb = new VB(); for (let x=-7;x<=7;x++) for (let z=-4;z<=3;z++){ vb.add(x,0,z,'#8a8462'); if (z === -4) for (let y=1;y<=9;y++) vb.add(x,y,z, hn(x,y,4) > .88 ? '#2fa38f' : y > 7 ? C.es2 : '#7a7454'); } vb.build(g);
-        this.c = mob(g,'seam-crawler'); this.c2 = mob(g,'seam-crawler'); this.pl = person(); g.add(this.pl); this.st = [itemModel('string',.04), itemModel('string',.04)]; this.st.forEach(q => g.add(q)); this.tr = new TH.Group(); bx(this.tr,0,.3,0,.15,.7,.15,'#6a4a2a'); bx(this.tr,0,.75,0,.22,.22,.22,'#ffd27a',{glow:1}); g.add(this.tr); this.lt = new TH.PointLight('#ffd27a',0,10,1.5); g.add(this.lt); },
+    seam:{name:'Seam Crawler', build(g){ const vb = new VB(); for (let x=-7;x<=7;x++) for (let z=-4;z<=3;z++){ vb.add(x,0,z,C.es); if (z === -4) for (let y=1;y<=9;y++) vb.add(x,y,z, hn(x,y,4) > .88 ? 'pinstone' : y > 7 ? C.es2 : C.es); } vb.build(g);
+        this.c = mob(g,'seam-crawler'); this.c2 = mob(g,'seam-crawler'); this.pl = person(); g.add(this.pl); this.st = [itemModel('string',.04), itemModel('string',.04)]; this.st.forEach(q => g.add(q)); this.tr = new TH.Group(); blk(this.tr,'torch',0,.5,0); bx(this.tr,0,.72,0,.12,.12,.12,'#ffd27a',{glow:1}); g.add(this.tr); this.lt = new TH.PointLight('#ffd27a',0,10,1.5); g.add(this.lt); },
       film:{dur:26, steps:[[0,'A Seam Crawler is a spider underneath: it climbs walls and leaps. It lives only in the End caves.'],[2.5,'It moves in short jerky bursts, 16 ticks, then freezes dead still for 10.'],[7,'It waits on a wall above. When you pass within 3 blocks to the side and at least 2 below, it lets go and drops on you.'],[11.5,'It bites for 3 and has 16 health. It falls 8 blocks before a fall hurts it.'],[15,'Set a torch by it: caught in light of 10 or more, it runs for the dark, up to 8 blocks away.'],[20.5,'It drops 0 to 2 String: the End’s own string.']],
         cam:t => ({p:kf([[0,0,5,12],[7,2,5,11],[11.5,3,3,8],[15,-2,4,10],[20.5,3,3,7],[26,0,5,12]],t), t:kf([[0,0,3,-3],[7,1,3,-3],[11.5,2,1,0],[15,0,1.5,-1],[20.5,2,.8,0],[26,0,2,-2]],t)})},
       upd(t,T,Ls){ hideAll(Ls); const c = this.c;
@@ -1015,8 +1033,8 @@ SC.wastes_beasts = () => {
         lab(Ls,0, t < 8 ? ((t/1.3)%1 < .62 ? 'Burst' : 'Freeze') : t < 15.4 ? 'Drop and bite' : t < 20.5 ? 'Runs from light' : 'String', c.g.position.clone().add(V3(0,1.4,.6)));
       }},
     chorus:{name:'Chorus Crawler', build(g){ ground(g, 9, C.es, 21); W.chorusPlant(g,-4,.5,-1,1.1); W.chorusPlant(g,3,.5,-3,1); W.chorusPlant(g,5,.5,2,.9);
-        const st = bx(g,-4,3.4,-1,.5,1.6,.5,'#5e4a6c'); this.nest = new TH.Group(); bx(this.nest,0,0,0,1.6,1.4,1.6,'#8a6e9a'); this.eyes = [0,1,2].map(i => bx(this.nest,-.4+i*.4,.1,.81,.14,.1,.02,'#e8d8ff',{glow:1})); this.nest.position.set(-3,3.6,-.2); g.add(this.nest);
-        this.c = [mob(g,'chorus-crawler',1.6), mob(g,'chorus-crawler',1.6)]; this.lit = [0,1].map(i => bx(g,3.6 + i*2.6,.55,-1.8 + i*4.6,.6,.1,.6,'#9a6cc0')); this.stab = bx(g,3,1.5,-3,1.06,1.06,1.06,'#c9a8ff',{glow:1}); this.pl = person(); g.add(this.pl); this.fr = [0,1,2].map(() => itemModel('chorus',.035)); this.fr.forEach(q => g.add(q)); },
+        const st = bx(g,-4,3.4,-1,.5,1.6,.5,'chorus_plant'); this.nest = new TH.Group(); blk(this.nest,'chorus_nest',0,0,0,{s:1.5}); this.eyes = [0,1,2].map(i => bx(this.nest,-.4+i*.4,.1,.81,.14,.1,.02,'#e8d8ff',{glow:1})); this.nest.position.set(-3,3.6,-.2); g.add(this.nest);
+        this.c = [mob(g,'chorus-crawler',1.6), mob(g,'chorus-crawler',1.6)]; this.lit = [0,1].map(i => blk(g,'chorus_litter',3.6 + i*2.6,1,-1.8 + i*4.6)); this.stab = bx(g,3,1.5,-3,1.06,1.06,1.061,'stabilised_chorus_plant'); this.pl = person(); g.add(this.pl); this.fr = [0,1,2].map(() => itemModel('chorus',.035)); this.fr.forEach(q => g.add(q)); },
       film:{dur:28, steps:[[0,'A Chorus Nest hangs off a chorus stem. Eyes show in its holes, one pair for each Crawler at home.'],[3,'They come out only while someone is within 32 blocks, and phase from stalk to stalk, up to 8 blocks a hop.'],[7.5,'Each feed is 60 ticks clinging to a plant. Now and then (15%) a Chorus Litter drops beneath it.'],[12,'Four feeds on one plant turn its lowest block into tended Stabilised Chorus, without any dragon.'],[16.5,'Full after 4 feeds, a Crawler goes home to deposit. A nest or hive fills over 5 deposits.'],[21,'Shear a full hive for 2 to 4 fruit. With no lit campfire beneath, they scatter for a day. They also leave when one of the First comes within 8 blocks.']],
         cam:t => ({p:kf([[0,-1,5,9],[3,-1,5,9],[3.5,4,6,12],[11.5,4,6,12],[12,5,4,6],[16,5,4,6],[16.5,-1,6,9],[20.5,-1,6,9],[21,-1,5,9],[28,-1,5,9]],t), t:kf([[0,-3,3,-0.5],[3,-3,3,-0.5],[3.5,2,3,0],[11.5,2,3,0],[12,3,2,-3],[16,3,2,-3],[16.5,-3,3,0],[20.5,-3,3,0],[21,-3,2.5,0.5],[28,-3,2.5,0.5]],t)})},
       upd(t,T,Ls){ hideAll(Ls);
