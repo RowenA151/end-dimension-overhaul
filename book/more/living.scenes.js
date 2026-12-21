@@ -845,7 +845,7 @@ SC.living_hive = () => {
       cr.forEach((m,i) => { const q = at(i, t, T); m.visible = q.vis && !(t > 44 && t < 47 && i > 0); const pv = m.userData.pv || q.p.clone(); if (q.a === 'walk') face(m, pv, q.p); else if (q.a === 'chew' || q.a === 'climb') m.rotation.y = Math.PI/2; m.userData.pv = q.p.clone(); m.position.copy(q.p); m.userData.set(q.a, q.at); if (t > 44 && t < 47){ m.position.add(V3((i-1)*seg(t,44,46)*8, seg(t,44,46)*3, 0)); } });
       const lvl = t < 13 ? 0 : Math.min(5, Math.floor((t - 13)/4.4) + (t > 26 ? 1 : 0)); pips.forEach((p,i) => p.material.color.set(i < lvl ? '#ffd27a' : '#3a2a4a'));
       hb.material.color.set(lvl >= 5 ? '#a98fbf' : CL.hive);
-      stabB.forEach((b,i) => b.material.color.set(t > 20 + i*2.2 ? CL.stab : C.chorus));
+      stabB.forEach((b,i) => b.material.color.set(t > 20 + i*2.2 ? CL.stab : W.bcol(C.chorus)));
       cloud.forEach((c,i) => { const k = seg(t,25,31); c.visible = t > 25 && t < 32; c.position.set(-8 + k*14 + (i%3)*1.5, 5.5 + (i%2)*.5, -2 + ((i*5)%4)); });
       camp.visible = t > 36; flame.visible = t > 36.5 && t < 44; flame.scale.y = .5 + Math.abs(Math.sin(T*9))*.4;
       fruit.forEach((f,i) => f(t > 40 && t < 44 ? seg(t, 40 + i*.4, 41.2 + i*.4) : 0, T));

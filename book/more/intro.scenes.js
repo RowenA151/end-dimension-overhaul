@@ -1418,7 +1418,7 @@ SC.intro_sc_dist = () => {
   const pl = person(); pl.scale.setScalar(2); pl.position.set(10,.5,10); G.add(pl);
   const rings = [], add = (r, col, op=.9, cx=0, cz=0) => { const l = ringLine(G, r, col, 1, op, 160); l.position.set(cx,0,cz); rings.push(l); return l; };
   const roost = add(80,'#ff9ae6');
-  home.sats.forEach(([x,z]) => { const ex = (x - home.cx)*8, ez = (z - home.cz)*8; const m = new TH.Mesh(new TH.CircleGeometry(96, 24), new TH.MeshBasicMaterial({color:C.es, side:TH.DoubleSide})); m.rotation.x = -Math.PI/2; m.position.set(ex,0,ez); G.add(m); });
+  home.sats.forEach(([x,z]) => { const ex = (x - home.cx)*8, ez = (z - home.cz)*8; const m = new TH.Mesh(new TH.CircleGeometry(96, 24), new TH.MeshBasicMaterial({color:W.bcol(C.es), side:TH.DoubleSide})); m.rotation.x = -Math.PI/2; m.position.set(ex,0,ez); G.add(m); });
   const satBand = ringBand(G, 2000, 6000, '#9fd0ff', 0, .12);
   const dom = add(R, '#c58cff');
   // a wild nest past the edge: the stand-in's own if it rolled one, else one at the middle of the allowed band

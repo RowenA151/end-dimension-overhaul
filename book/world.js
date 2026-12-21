@@ -2,7 +2,8 @@
 {
 const TH = THREE;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const C = {es:'#d9d3a1', es2:'#c7c08b', obs:'#1b1426', pur:'#a77ba7', pur2:'#8f638f', grass:'#5f9a45', dirt:'#7a5a3a', brick:'#77767a', brick2:'#5f5e63', frame:'#3d6b5a', chorus:'#7b4f8c', chfl:'#d8b8e8', sculk:'#0d3a3f', void:'#0b0716'};
+// The scenes' core blocks, as real block ids (see blk/bgeo below). void stays a colour.
+const C = {es:'end_stone', es2:'end_stone', obs:'obsidian', pur:'purpur_block', pur2:'purpur_pillar', grass:'grass_block', dirt:'dirt', brick:'stone_bricks', brick2:'cracked_stone_bricks', frame:'end_portal_frame', chorus:'chorus_plant', chfl:'chorus_flower', sculk:'sculk', void:'#0b0716'};
 
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const hn = (x,z,s) => { const v = Math.sin(x*127.1+z*311.7+s*74.7)*43758.5453; return v - Math.floor(v); };
@@ -19,24 +20,11 @@ function ntex(j){
 }
 let TAG = '', REG = null;
 const MS = {};
-// Real block textures from tex.js (scripts/book-textures.py), keyed by the palette colour they stand for.
-// Only whole blocks get them (voxel grids and cube-shaped bx calls ask with o.rt); other shapes keep plain colour.
-const RT = {};
-function realTex(c){
-  const e = window.TEX && typeof c === 'string' && window.TEX.blocks[c = c.toLowerCase()]; if (!e) return null;
-  if (RT[c]) return RT[c];
-  const [pal, s, tint] = e, cv = document.createElement('canvas'); cv.width = cv.height = 16; const x = cv.getContext('2d');
-  for (let i=0;i<256;i++){ let k = s.charCodeAt(i); k = (k === 126 ? 92 : k) - 35; if (pal[k]){ x.fillStyle = '#'+pal[k]; x.fillRect(i%16, (i/16)|0, 1, 1); } }
-  const t = new TH.CanvasTexture(cv); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false;
-  return RT[c] = {t, tint, cut: pal.includes('')};
-}
 function M(c, o={}){
-  const k = [c, o.op||1, o.glow?1:0, o.j||'', o.add?1:0, o.flat?1:0, o.rt?1:0, TAG].join('|');
+  const k = [c, o.op||1, o.glow?1:0, o.j||'', o.add?1:0, o.flat?1:0, TAG].join('|');
   if (MS[k]) return MS[k];
-  const p = {color: new TH.Color(c)};
-  const rt = o.rt && !o.flat && !o.glow && realTex(c);
-  if (rt){ p.map = rt.t; p.color = new TH.Color(rt.tint); if (rt.cut) p.alphaTest = .5; }
-  else if (!o.flat) p.map = ntex(o.j ?? .16);
+  const p = {color: new TH.Color(bcol(c))};
+  if (!o.flat) p.map = ntex(o.j ?? .16);
   const m = o.glow ? new TH.MeshBasicMaterial(p) : new TH.MeshLambertMaterial(p);
   if ((o.op||1) < 1){ m.transparent = true; m.opacity = o.op; m.depthWrite = false; }
   if (o.add) m.blending = TH.AdditiveBlending;
@@ -45,14 +33,137 @@ function M(c, o={}){
   return MS[k] = m;
 }
 const BG = new TH.BoxGeometry(1,1,1);
-function bx(g,x,y,z,w,h,d,c,o){ const cube = Math.max(w,h,d) <= Math.min(w,h,d)*1.05; const m = new TH.Mesh(BG, M(c, cube ? {...o, rt:1} : o)); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
+function bx(g,x,y,z,w,h,d,c,o={}){
+  if (isBlk(c) && !o.glow && !o.flat){
+    // a block id: one block (any equal size) draws its real model; any other box tiles the block's textures
+    if (Math.abs(w-h) < .02 && Math.abs(h-d) < .02) return blk(g, c, x, y, z, {s:w, op:o.op});
+    const {geo, mat} = tiledBox(c, w, h, d, o), m = new TH.Mesh(geo, mat); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m;
+  }
+  const m = new TH.Mesh(BG, M(c,o)); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
+// ---------- real blocks, textures and particles (blocks.js, made by scripts/book-blocks.py) ----------
+// A colour string ('#rrggbb') draws as before. A block id ('end_stone', 'purpur_pillar', 'drift_crystal', 'minecraft:x'
+// where a mod block shares the name) draws the game's own model and textures: vb.add(x,y,z,'end_stone'),
+// bx(g,x,y,z,w,h,d,'purpur_block') (a non-unit box tiles the texture per block), blk(g,'lantern',x,y,z).
+const isBlk = c => typeof c === 'string' && !!(window.BLK && window.BLK.blocks[c]);
+const BTX = {}, BCV = {}, BAVG = {};
+// a texture's pixels as a canvas (first frame), decoded once
+function bcanvas(k){
+  if (BCV[k]) return BCV[k];
+  const [pal, s, w] = window.BLK.tex[k], h = s.length / w, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const x = cv.getContext('2d'), id = x.createImageData(w, h); let r=0, g=0, b=0, n=0;
+  for (let i=0;i<s.length;i++){ let q = s.charCodeAt(i); q = (q === 126 ? 92 : q) - 35; const c = pal[q]; if (!c) continue;
+    const v = parseInt(c.slice(0,6),16), a = c.length > 6 ? parseInt(c.slice(6),16) : 255;
+    id.data[i*4] = v>>16; id.data[i*4+1] = (v>>8)&255; id.data[i*4+2] = v&255; id.data[i*4+3] = a; r += v>>16; g += (v>>8)&255; b += v&255; n++; }
+  x.putImageData(id, 0, 0);
+  if (n) BAVG[k] = '#' + [r,g,b].map(v => Math.round(v/n).toString(16).padStart(2,'0')).join('');
+  cv.userData = {cut: pal.includes(''), soft: pal.some(c => c.length > 6)};
+  return BCV[k] = cv;
+}
+function texOf(cv, rep){
+  const t = new TH.CanvasTexture(cv); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false;
+  if (rep) t.wrapS = t.wrapT = TH.RepeatWrapping; return t;
+}
+function btex(k, rep){ const key = k + (rep ? '|r' : ''); return BTX[key] || (BTX[key] = texOf(bcanvas(k), rep)); }
+// the block's average colour (its top face), for lines, discs and labels that stand for it
+function bcol(c){
+  if (!isBlk(c)) return c;
+  const e = window.BLK.blocks[c].e, f = e[0].fc.u || e[0].fc.n || Object.values(e[0].fc)[0];
+  bcanvas(f.t); return BAVG[f.t] || '#888888';
+}
+// one material per block: soft alpha makes it transparent, cut-outs use alphaTest, light-giving blocks glow a little
+function bmat(map, cut, soft, glow, o={}){
+  const p = {map, side:TH.DoubleSide};
+  if (cut) p.alphaTest = .5;
+  if (soft || (o.op||1) < 1){ p.transparent = true; p.depthWrite = false; p.alphaTest = .02; }
+  if (glow){ p.emissive = new TH.Color('#ffffff'); p.emissiveMap = map; p.emissiveIntensity = .55; }
+  const m = new TH.MeshLambertMaterial(p); if ((o.op||1) < 1) m.opacity = o.op;
+  m.userData.base = m.color.clone();
+  if (REG) REG.push(m);
+  return m;
+}
+const BGEO = {}, BATL = {};
+// a block's textures side by side in one canvas (tinted faces get their own tinted copy), so the block is one material
+function batlas(name){
+  if (BATL[name]) return BATL[name];
+  const B = window.BLK.blocks[name], tiles = [], at = {};
+  for (const e of B.e) for (const d in e.fc){ const f = e.fc[d], k = f.t + (f.tint && B.tint ? '|' + B.tint : ''); if (!(k in at)){ at[k] = tiles.length; tiles.push([f.t, f.tint && B.tint ? '#' + B.tint : '']); } }
+  let W = 0, H = 0, cut = false, soft = false; const pos = [];
+  for (const [t] of tiles){ const cv = bcanvas(t); pos.push(W); W += cv.width; H = Math.max(H, cv.height); cut = cut || cv.userData.cut; soft = soft || cv.userData.soft; }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  tiles.forEach(([t, tint], i) => {
+    const src = bcanvas(t); x.drawImage(src, pos[i], 0);
+    if (tint){ x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(pos[i], 0, src.width, src.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, pos[i], 0); x.restore(); }
+  });
+  return BATL[name] = {cv, at, pos, W, H, cut, soft, tiles, tex: texOf(cv)};
+}
+// one block's model as a geometry plus its material; centred on the origin, 1 unit per block
+function bgeo(name, o={}){
+  const key = name + '|' + (o.op||1) + '|' + TAG; if (BGEO[key]) return BGEO[key];
+  const B = window.BLK.blocks[name], A = batlas(name), pos = [], nor = [], uv = [], geo = new TH.BufferGeometry();
+  const P = (x,y,z) => new TH.Vector3(x/16-.5, y/16-.5, z/16-.5);
+  let vi = 0;
+  for (const e of B.e){
+    const [fx,fy,fz] = e.f, [tx,ty,tz] = e.to;
+    const Q = {u:[P(fx,ty,fz),P(tx,ty,fz),P(tx,ty,tz),P(fx,ty,tz),[0,1,0]], d:[P(fx,fy,tz),P(tx,fy,tz),P(tx,fy,fz),P(fx,fy,fz),[0,-1,0]],
+      n:[P(tx,ty,fz),P(fx,ty,fz),P(fx,fy,fz),P(tx,fy,fz),[0,0,-1]], s:[P(fx,ty,tz),P(tx,ty,tz),P(tx,fy,tz),P(fx,fy,tz),[0,0,1]],
+      w:[P(fx,ty,fz),P(fx,ty,tz),P(fx,fy,tz),P(fx,fy,fz),[-1,0,0]], e:[P(tx,ty,tz),P(tx,ty,fz),P(tx,fy,fz),P(tx,fy,tz),[1,0,0]]};
+    let q = null, O = null, sc = null;
+    if (e.rot){ const [ax, ang, org, re] = e.rot; q = new TH.Quaternion().setFromAxisAngle(V3(ax==='x'?1:0, ax==='y'?1:0, ax==='z'?1:0), ang*Math.PI/180); O = P(...org);
+      if (re){ const k = 1/Math.cos(Math.abs(ang)*Math.PI/180); sc = V3(ax==='x'?1:k, ax==='y'?1:k, ax==='z'?1:k); } }
+    for (const d in e.fc){
+      const f = e.fc[d], c = Q[d]; if (!c) continue;
+      const ti = A.at[f.t + (f.tint && B.tint ? '|' + B.tint : '')], tw = bcanvas(f.t).width, th = bcanvas(f.t).height;
+      const [u1,v1,u2,v2] = f.uv, cu = [[u1,v1],[u2,v1],[u2,v2],[u1,v2]], k = ((f.r||0)/90)|0;
+      const vs = c.slice(0,4).map(v => { v = v.clone(); if (q){ v.sub(O); if (sc) v.multiply(sc); v.applyQuaternion(q).add(O); } return v; });
+      const nv = V3(...c[4]); if (q) nv.applyQuaternion(q);
+      for (let i=0;i<4;i++){ pos.push(vs[i].x, vs[i].y, vs[i].z); nor.push(nv.x, nv.y, nv.z); const t = cu[(i + 4 - k) % 4];
+        uv.push((A.pos[ti] + t[0]/16*tw)/A.W, 1 - (t[1]/16*th)/A.H); }
+      vi += 4;
+    }
+  }
+  const idx = []; for (let qq=0;qq<vi;qq+=4) idx.push(qq, qq+2, qq+1, qq, qq+3, qq+2);
+  geo.setIndex(idx); geo.setAttribute('position', new TH.Float32BufferAttribute(pos,3)); geo.setAttribute('normal', new TH.Float32BufferAttribute(nor,3)); geo.setAttribute('uv', new TH.Float32BufferAttribute(uv,2));
+  return BGEO[key] = {geo, mat: bmat(A.tex, A.cut, A.soft, !!B.glow, o)};
+}
+// one real block, its model centred at x,y,z (o.ry turns it, o.s scales it)
+function blk(g, name, x, y, z, o={}){
+  const {geo, mat} = bgeo(name, o), m = new TH.Mesh(geo, mat);
+  m.position.set(x,y,z); if (o.ry) m.rotation.y = o.ry; if (o.s) m.scale.setScalar(o.s); g.add(m); return m;
+}
+// a box of any size wearing a block's texture at one texture per block (walls, slabs and pillars drawn as one box).
+// One material per box: a flat box shows the block's top texture, any other its side texture.
+const TBG = {}, TBM = {};
+function tiledBox(name, w, h, d, o={}){
+  const B = window.BLK.blocks[name], f = B.e[0].fc, flat = h < Math.min(w, d)*.5;
+  const fc = (flat ? f.u : f.n || f.s) || f.u || Object.values(f)[0], tint = fc.tint && B.tint ? '#' + B.tint : '';
+  const gk = [w,h,d].join('|'), mk = [fc.t, tint, o.op||1, TAG].join('|');
+  if (!TBG[gk]){ const geo = new TH.BoxGeometry(1,1,1), uv = geo.attributes.uv, dims = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+    for (let fi=0; fi<6; fi++) for (let i=0;i<4;i++){ const j = fi*4+i; uv.setXY(j, uv.getX(j)*Math.max(1,Math.round(dims[fi][0])), uv.getY(j)*Math.max(1,Math.round(dims[fi][1]))); }
+    TBG[gk] = geo; }
+  if (!TBM[mk]){ const cv = bcanvas(fc.t); let src = cv;
+    if (tint){ src = document.createElement('canvas'); src.width = cv.width; src.height = cv.height; const x = src.getContext('2d'); x.drawImage(cv,0,0); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(0,0,cv.width,cv.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(cv,0,0); }
+    TBM[mk] = bmat(texOf(src, 1), cv.userData.cut, cv.userData.soft, !!B.glow, o); }
+  return {geo: TBG[gk], mat: TBM[mk]};
+}
+// a real particle sprite field: n sprites of a vanilla or mod particle around the origin (spread r), tinted col
+function pfx(s, kind, o={}){
+  const ks = (window.BLK.particles[kind] || window.BLK.particles.portal), n = o.n || 40, r = rng(o.seed || 5), R = o.r ?? 1.5;
+  const g = new TH.Group(); g.userData.parts = [];
+  const mats = ks.map(k => { const m = new TH.SpriteMaterial({map:btex(k), color:o.col || '#ffffff', transparent:true, depthWrite:false, blending:o.add === false ? TH.NormalBlending : TH.AdditiveBlending}); if (REG) REG.push(m); return m; });
+  for (let i=0;i<n;i++){
+    const sp = new TH.Sprite(mats[(r()*mats.length)|0]), v = V3(r()-.5, r()-.5, r()-.5).normalize().multiplyScalar(R*(.3 + r()*.7));
+    sp.position.copy(v); sp.scale.setScalar((o.size || .25)*(.6 + r()*.8)); sp.userData.v = v; g.add(sp); g.userData.parts.push(sp);
+  }
+  g.userData.mats = mats; s.add(g); return g;
+}
 class VB {
   constructor(){ this.m = new Map(); }
   add(x,y,z,c,o){ const k = c+'|'+(o?JSON.stringify(o):''); let e = this.m.get(k); if(!e){ e = {c,o,p:[]}; this.m.set(k,e); } e.p.push(x,y,z); }
   build(g,s=1){
     const geo = s===1 ? BG : new TH.BoxGeometry(s,s,s), Mx = new TH.Matrix4(), out = [];
     for (const {c,o,p} of this.m.values()){
-      const n = p.length/3, im = new TH.InstancedMesh(geo, M(c,{...o, rt:1}), n);
+      const n = p.length/3, bl = isBlk(c) && !(o && (o.glow || o.flat)) && bgeo(c, o || {});
+      const im = bl ? new TH.InstancedMesh(s === 1 ? bl.geo : bl.geo.clone().scale(s,s,s), bl.mat, n) : new TH.InstancedMesh(geo, M(c,o), n);
       for (let i=0;i<n;i++){ Mx.makeTranslation(p[i*3]*s, p[i*3+1]*s, p[i*3+2]*s); im.setMatrixAt(i, Mx); }
       im.frustumCulled = false; g.add(im); out.push(im);
     }
@@ -813,7 +924,16 @@ function person(shirt='#3d7fd0'){
   return g;
 }
 function flag(col){ const g = new TH.Group(); bx(g,0,1.2,0,.12,2.4,.12,'#5a4030'); bx(g,.45,2.1,0,.8,.5,.06,col); return g; }
-function burst(s, col){ const m = new TH.Mesh(new TH.SphereGeometry(1,16,10), new TH.MeshBasicMaterial({color:col, transparent:true, opacity:0, depthWrite:false, blending:TH.AdditiveBlending})); s.add(m); return m; }
+// A puff of the game's own particles (portal for violet, end_rod for pale or cyan, dragon_breath for pink): sprites of the
+// real particle texture, one shared material (so .material.opacity / .color still work), spread over a unit sphere.
+function burstKind(col){ const c = new TH.Color(bcol(col)), h = {}; c.getHSL(h);
+  if (h.s < .25 || (h.h > .42 && h.h < .58)) return 'end_rod'; if (h.h > .8 || h.h < .05) return 'dragon_breath'; return 'portal'; }
+function burst(s, col, kind){
+  const ks = window.BLK.particles[kind || burstKind(col)], g = new TH.Group(), r = rng(11);
+  const mat = new TH.SpriteMaterial({map:btex(ks[Math.min(ks.length-1, 3)]), color:bcol(col), transparent:true, opacity:0, depthWrite:false, blending:TH.AdditiveBlending});
+  for (let i=0;i<26;i++){ const sp = new TH.Sprite(mat), v = V3(r()-.5, r()-.5, r()-.5).normalize().multiplyScalar(.35 + r()*.65); sp.position.copy(v); sp.scale.setScalar(.18 + r()*.16); g.add(sp); }
+  g.material = mat; s.add(g); return g;
+}
 const showBurst = (m, p, k) => { m.visible = k > 0 && k < 1; m.position.copy(p); m.scale.setScalar(.5 + k*4); m.material.opacity = (1-k)*.8; };
 const clock = s => { s = Math.round(s); if (s >= 3600) return `${(s/3600).toFixed(1)} h`; return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
 
@@ -1030,15 +1150,20 @@ function skyBg(top, bot){
 }
 function atmos(s, o={}){
   const R = o.R || 40, n = o.n || 220, r = rng(o.seed || 17);
-  s.background = skyBg(o.top || '#24123c', o.bot || '#06040c');
+  // o.biome: the biome's own sky and fog colours (data/endoverhaul/worldgen/biome) and its ambient particle
+  const bi = o.biome && window.BLK.biomes[o.biome];
+  s.background = skyBg(o.top || (bi && bi.sky_color) || '#24123c', o.bot || (bi && bi.fog_color && new TH.Color(bi.fog_color).multiplyScalar(.45).getStyle()) || '#06040c');
   const sp = new Float32Array(1400*3);
   for (let i=0;i<1400;i++){ const th = r()*Math.PI*2, ph = Math.acos(r()*2-1), d = 600; sp[i*3] = Math.sin(ph)*Math.cos(th)*d; sp[i*3+1] = Math.cos(ph)*d; sp[i*3+2] = Math.sin(ph)*Math.sin(th)*d; }
   const sg = new TH.BufferGeometry(); sg.setAttribute('position', new TH.BufferAttribute(sp,3));
-  const stars = new TH.Points(sg, new TH.PointsMaterial({color:'#cfc4ff', size:1.6, sizeAttenuation:false, fog:false})); s.add(stars);
+  // stars: the mod's own void star sprite
+  const stars = new TH.Points(sg, new TH.PointsMaterial({map:btex('m:env/void_star'), color:'#ffffff', size:5, sizeAttenuation:false, fog:false, transparent:true, depthWrite:false, alphaTest:.05})); s.add(stars);
   const pp = new Float32Array(n*3), sd = [];
   for (let i=0;i<n;i++){ pp[i*3] = (r()-.5)*R*2; pp[i*3+1] = (o.y0 ?? -6) + r()*(o.h || 26); pp[i*3+2] = (r()-.5)*R*2; sd.push(.3 + r()*.8); }
   const pg = new TH.BufferGeometry(); pg.setAttribute('position', new TH.BufferAttribute(pp,3));
-  const pts = new TH.Points(pg, new TH.PointsMaterial({color:o.col || '#d9a8ff', size:o.size || 3, sizeAttenuation:false, transparent:true, opacity:.75, depthWrite:false, blending:TH.AdditiveBlending})); s.add(pts);
+  // drifting motes: the biome's ambient particle (or the portal particle), as the real particle texture
+  const pk = window.BLK.particles[o.particle || (bi && bi.particle) || 'portal'] || window.BLK.particles.portal;
+  const pts = new TH.Points(pg, new TH.PointsMaterial({map:btex(pk[Math.min(pk.length-1, 2)]), color:o.col || '#d9a8ff', size:(o.size || 3)*3, sizeAttenuation:false, transparent:true, opacity:.85, depthWrite:false, blending:TH.AdditiveBlending})); s.add(pts);
   const y0 = o.y0 ?? -6, h = o.h || 26;
   (s.userData.tick = s.userData.tick || []).push((T,dt) => {
     for (let i=0;i<n;i++){ pp[i*3+1] += sd[i]*dt*.8; pp[i*3] += Math.sin(T*.5 + i)*dt*.3; if (pp[i*3+1] > y0 + h) pp[i*3+1] = y0; }
@@ -2151,6 +2276,6 @@ window.WORLD = {
   }
 };
 // The scene kit for extension files in more/: they add scenes to WK.SC (and creatures to WK.BEASTS); boot.js mounts.
-window.WK = {TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild};
+window.WK = {burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild};
 document.documentElement.classList.add('w3d');
 }
