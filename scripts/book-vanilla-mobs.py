@@ -19,9 +19,10 @@ MOD = os.path.join(os.path.dirname(__file__), '..', 'src/main/resources/assets/e
 def r(x, n=3):
     v = round(float(x), n); return int(v) if v == int(v) else v
 
-def model(parts, tw, th, img):
+def model(parts, tw, th, img, alts=None):
     """parts: [name, parent, (px,py,pz) java offset (absolute), (rx,ry,rz) radians, [(u,v, x,y,z, w,h,d, inflate, mirror)]]"""
     px_ = img.load(); bones = []; els = []
+    ALT = [px_] + [a.load() for a in (alts or [])]
     for name, parent, p, rot, cubes in parts:
         bones.append({'n': name, 'p': parent, 'o': [r(-p[0]), r(24 - p[1]), r(p[2])],
                       'r': [r(-math.degrees(rot[0])), r(-math.degrees(rot[1])), r(math.degrees(rot[2]))]})
@@ -42,10 +43,10 @@ def model(parts, tw, th, img):
                  'u': [[r(a) for a in q] for q in faces]}
             if inf: e['i'] = r(inf)
             if tr: e['tr'] = 1
-            if all(px_[min(int(i), img.width-1), min(int(j), img.height-1)][3] == 0
+            if all(all(q_[min(int(i), img.width-1), min(int(j), img.height-1)][3] == 0 for q_ in ALT)
                    for q in faces for i in range(int(min(q[0], q[2])), int(max(q[0], q[2])))
                    for j in range(int(min(q[1], q[3])), int(max(q[1], q[3])))):
-                continue   # an empty overlay (Steve's hat, jacket, trousers) draws nothing
+                continue   # an overlay that no default skin draws on (hat, jacket, trousers) is left out
             els.append(e)
     return {'tw': tw, 'th': th, 'bones': bones, 'els': els}
 
@@ -102,11 +103,24 @@ OUT = {}
 # --- the player (wide arms; the book's person() reads this), skins in player/wide ---
 steve = rgba(f'{TEX}/player/wide/steve.png')
 P = humanoid(arm_u=(40, 16), leg_u=(0, 16), left_arm=(32, 48, False), left_leg=(16, 48, False))
-D = model(P, 64, 64, steve)
+SKINS = ['alex', 'ari', 'efe', 'kai', 'makena', 'noor', 'sunny', 'zuri']
+D = model(P, 64, 64, steve, [rgba(f'{TEX}/player/wide/{sk}.png') for sk in SKINS])
 D['anims'] = [clip('idle', 8, 'loop', idle_fn()), clip('walk', 1, 'loop', walk_fn())]
 OUT['player'] = D; save(steve, 'player')
 for sk in ['alex', 'ari', 'efe', 'kai', 'makena', 'noor', 'sunny', 'zuri']:
     save(rgba(f'{TEX}/player/wide/{sk}.png'), f'player-{sk}')
+# --- the pillager (IllagerModel, 64x64): long head with nose, robed body, arms at its sides (it holds a crossbow) ---
+pt = rgba(f'{TEX}/illager/pillager.png')
+IP = [['head', None, (0, 0, 0), (0, 0, 0), [(0, 0, -4, -10, -4, 8, 10, 8, 0, False)]],
+      ['hat', 'head', (0, -2, 0), (0, 0, 0), [(24, 0, -1, -1, -6, 2, 4, 2, 0, False)]],
+      ['body', None, (0, 0, 0), (0, 0, 0), [(16, 20, -4, 0, -3, 8, 12, 6, 0, False), (0, 38, -4, 0, -3, 8, 20, 6, .5, False)]],
+      ['right_arm', None, (-5, 2, 0), (0, 0, 0), [(40, 46, -3, -2, -2, 4, 12, 4, 0, False)]],
+      ['left_arm', None, (5, 2, 0), (0, 0, 0), [(40, 46, -1, -2, -2, 4, 12, 4, 0, True)]],
+      ['right_leg', None, (-2, 12, 0), (0, 0, 0), [(0, 22, -2, 0, -2, 4, 12, 4, 0, False)]],
+      ['left_leg', None, (2, 12, 0), (0, 0, 0), [(0, 22, -2, 0, -2, 4, 12, 4, 0, True)]]]
+D = model(IP, 64, 64, pt)
+D['anims'] = [clip('idle', 8, 'loop', idle_fn(look=10)), clip('walk', 1, 'loop', walk_fn())]
+OUT['pillager'] = D; save(pt, 'pillager')
 # --- the zombie: a humanoid on a 64x64 sheet, arms held out ---
 zt = rgba(f'{TEX}/zombie/zombie.png')
 D = model(humanoid(overlays=False), 64, 64, zt)

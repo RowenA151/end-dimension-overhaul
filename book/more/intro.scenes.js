@@ -1536,7 +1536,7 @@ SC.intro_sc_tour = () => {
   for (let i=0;i<26;i++){ const x = EDGE + 12 + r()*260, z = (r()-.5)*90; if (Math.abs(x - WN) < 8 || Math.abs(x - WL) < 8) continue; island(vb, Math.round(x), -2 - Math.round(r()*3), Math.round(z), 2 + r()*4, C.es, 40+i); }
   island(vb, EDGE + 72, -3, -14, 4, C.es, 60); for (let y=-2;y<=6;y++) for (const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]]) if (hn(dx,y,dz) > .3) vb.add(EDGE+72+dx,y,-14+dz, hn(dx,y,3) > .5 ? 'void_slate_bricks' : 'void_slate');
   const SH0 = EDGE + 5600/U, KF = EDGE + 8000/U, END = KF + 40;
-  for (let i=0;i<14;i++){ const x = Math.round(SH0 + r()*(KF-SH0)), z = Math.round((r()-.5)*60); island(vb, x, -2, z, 3 + r()*2, 'crystal_shelf', 70+i); for (let y=-1;y<=3 + (r()*7|0);y++) vb.add(x, y, z, 'shelf_crystal'); }
+  for (let i=0;i<14;i++){ const x = Math.round(SH0 + r()*(KF-SH0)), z = Math.round((r()-.5)*60); island(vb, x, -2, z, 3 + r()*2, C.es, 70+i); for (let y=-1;y<=3 + (r()*7|0);y++) vb.add(x, y, z, 'shelf_crystal'); }
   for (let i=0;i<8;i++){ const x = Math.round(KF + 2 + r()*(END - KF - 4)), z = Math.round((r()-.5)*50); island(vb, x, -3, z, 2 + r()*3, C.es, 90+i); }
   vb.build(s);
   const tend = []; for (let i=0;i<40;i++){ const x = KF + 2 + r()*(END - KF), z = (r()-.5)*70; tend.push(bx(s, x, -6, z, .4, 8 + r()*6, .4, 'void_tendril')); }

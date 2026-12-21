@@ -90,11 +90,13 @@ def blockstate_models(ns, name):
     out = []
     if 'variants' in j:
         v = j['variants']
-        key = '' if '' in v else next(iter(v))
-        # prefer a plain, unrotated, lower/north/axis=y look when the state has those properties
-        for pref in ('facing=north', 'axis=y', 'half=lower', 'type=bottom', 'age=0', 'facing=up'):
-            ks = [k for k in v if pref in k.split(',')]
-            if ks: key = ks[0]; break
+        # the plain look: an upright, floor-standing, straight, bottom/lower, unturned variant where the state has one
+        pref = ('facing=up', 'shape=straight', 'face=floor', 'attachment=floor', 'axis=y', 'half=lower', 'half=bottom',
+                'type=bottom', 'age=0', 'lit=false', 'powered=false', 'open=false')
+        def score(k):
+            m = v[k]; m = m[0] if isinstance(m, list) else m
+            return (sum(p in k.split(',') for p in pref), -bool(m.get('x') or m.get('y')))
+        key = '' if '' in v else max(v, key=score)
         m = v[key]; m = m[0] if isinstance(m, list) else m
         out.append(m)
     else:

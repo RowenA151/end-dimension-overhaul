@@ -614,14 +614,15 @@ function mobPartGeo(D, e, pv){
   geo.rotateY(Math.PI); geo.scale(1/16, 1/16, 1/16); return geo;
 }
 function person(shirt='#3d7fd0'){
-  const D = window.MOBD.player, s = String(shirt).toLowerCase();
+  // the grey-blue figures of the stronghold camps are Pillagers (StrongholdCampPiece spawns them): the illager model
+  const s = String(shirt).toLowerCase(), pil = s === '#5a6470' || s === '#3a3a40', D = window.MOBD[pil ? 'pillager' : 'player'];
   let h = 0; for (const ch of s) h = (h*31 + ch.charCodeAt(0)) >>> 0;
-  const skin = s === '#3d7fd0' ? 'player' : 'player-' + PSKINS[h % PSKINS.length];
+  const skin = pil ? 'pillager' : s === '#3d7fd0' ? 'player' : 'player-' + PSKINS[h % PSKINS.length];
   const mat = new TH.MeshLambertMaterial({map:skinTex(skin), alphaTest:.5, side:TH.DoubleSide});
   const g = new TH.Group(), parts = {};
   for (const n of ['right_leg','left_leg','body','head','hat','right_arm','left_arm']){
     const b = D.bones.find(x => x.n === n), els = D.els.filter(e => e.b === n);
-    const geos = PGEO[n] || (PGEO[n] = els.map(e => mobPartGeo(D, e, b.o)));
+    const gk = (pil ? 'pillager:' : '') + n, geos = PGEO[gk] || (PGEO[gk] = els.map(e => mobPartGeo(D, e, b.o)));
     const m = new TH.Mesh(geos[0] || MOB_PX, mat); if (!geos[0]) m.visible = false;
     geos.slice(1).forEach(q => m.add(new TH.Mesh(q, mat)));
     m.position.set(-b.o[0]/16, b.o[1]/16, -b.o[2]/16); g.add(m); parts[n] = m;
@@ -1658,7 +1659,7 @@ SC.intravel = () => {
     chorus:{name:'Stabilised Chorus', build(g){
       const vb = new VB(); island(vb,-8,0,0,5,C.es,91); island(vb,9,2,-3,4,C.es,92); island(vb,0,-3,9,3,C.es,93); vb.build(g);
       chorusPlant(g,-10,.5,-2,.7);
-      this.pl = person(); g.add(this.pl); this.gh = [0,1,2,3].map(() => { const p = person('#8a6e9a'); p.children.forEach(c => { c.material = c.material.clone(); c.material.transparent = true; c.material.opacity = .35; }); g.add(p); return p; });
+      this.pl = person(); g.add(this.pl); this.gh = [0,1,2,3].map(() => { const p = person('#8a6e9a'); const gm = {}; p.traverse(c => { if (c.isMesh){ const k = c.material.uuid; c.material = gm[k] || (gm[k] = c.material.clone()); c.material.transparent = true; c.material.opacity = .35; } }); g.add(p); return p; });
       this.f1 = itemModel('chorus',.06); this.f2 = itemModel('stabilised-chorus',.06); g.add(this.f1, this.f2); this.b1 = burst(g,'#c8a8d8'); this.b2 = burst(g,'#c8a8d8');
     }, cam:{t:V3(0,2,0), d:40}, film:{dur:18, steps:[[0,'Wild chorus fruit throws you somewhere random nearby: a gamble in a world full of drops.'],[7,'Stabilised Chorus grows only inside active domains, symmetric and settled.'],[9,'Its fruit teleports you with intent: to the nearest safe surface in range.'],[14,'The stability is environmental. Its seeds grow ordinary chorus outside a domain.']],
       cam:t => ({p:kf([[0,-10,10,18],[9,0,12,20],[18,6,10,18]],t), t:kf([[0,-6,1,0],[9,0,1,0],[18,6,2,-2]],t)})},
@@ -1840,7 +1841,7 @@ SC.blocks = () => {
         lab(L,0,'Blooms open and glow (light 6) as the dragon passes',this.d.position.clone().add(V3(0,3,0))); lab(L,1,n ? 'Comparator alarm: the bell rings' : 'Comparator alarm: quiet',-9,2.6,0); lab(L,2,'Feed an open bloom to a Grazer to breed it',4,2,-6); }},
     coral:{name:'Coral fans and bone meal', cam:{t:V3(3,2,0), d:30}, build(g){ const vb = new VB(), r = rng(12);
       island(vb,-3,0,0,8,C.es,13); island(vb,12,-1,0,4,C.es,14); vb.build(g);
-      this.fan = []; for (let i=0;i<16;i++){ const x = Math.round(-3 + (r()-.5)*11), z = Math.round((r()-.5)*11); const c = r()>.3 ? 'domain_coral_fan' : 'domain_coral'; const f = blk(g,c,x,1,z); f.rotation.y = r()*3; this.fan.push(f); }
+      this.fan = []; for (let i=0;i<16;i++){ const x = Math.round(-3 + (r()-.5)*11), z = Math.round((r()-.5)*11); const c = r()>.3 ? 'domain_coral_fan' : 'domain_coral'; const f = blk(g,c,x,1,z); f.material = f.material.clone(); f.material.userData.base = f.material.color.clone(); f.rotation.y = r()*3; this.fan.push(f); }
       for (let i=0;i<6;i++){ const x = 12 + Math.round((r()-.5)*4), z = Math.round((r()-.5)*4); blk(g,'bleached_domain_coral_fan',x,0,z,{ry:x+z}); }
       this.gz = grazerModel(); this.gz.position.set(-5,2,-2); g.add(this.gz); this.cl = cloudBoxes(g, 10, 3, 4, '#d78fcf', .25, 9); this.cl.forEach(c => c.position.x -= 5);
       this.bm = itemModel('bone-meal',.06); this.bm.position.set(12,2.2,0); g.add(this.bm);
