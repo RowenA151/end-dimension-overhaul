@@ -259,6 +259,30 @@ public final class WellCauseways {
         return f;
     }
 
+    /**
+     * The causeway stones that carry a waymark (Dec 21) whose centre lies in the box [x0, x1] x [z0, z1] (End blocks):
+     * every {@code every}-th stone of each link, counted from its first end. Each link is taken once. Pure.
+     */
+    public List<Stone> waymarks(int x0, int z0, int x1, int z1, int every) {
+        List<Stone> out = new ArrayList<>();
+        if (every <= 0) return out;
+        int ri = Math.floorDiv((x0 + x1) / 2, region), rj = Math.floorDiv((z0 + z1) / 2, region);
+        java.util.Set<Link> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.Set<String> ends = new java.util.HashSet<>();
+        for (int i = ri - columnReach; i <= ri + columnReach; i++)
+            for (int j = rj - columnReach; j <= rj + columnReach; j++)
+                for (Link l : links(i, j)) {
+                    if (!seen.add(l) || !ends.add(l.ax() + "," + l.az() + "," + l.bx() + "," + l.bz())) continue;
+                    if (l.maxX() < x0 || l.minX() > x1 || l.maxZ() < z0 || l.minZ() > z1) continue;
+                    Stone[] st = l.stones();
+                    for (int k = every - 1; k < st.length; k += every) {
+                        Stone s = st[k];
+                        if (s.x() >= x0 && s.x() < x1 + 1 && s.z() >= z0 && s.z() < z1 + 1) out.add(s);
+                    }
+                }
+        return out;
+    }
+
     /** The island profile of {@code ClusterIslandsDensity}: 80 plateau, zero at r, -100 beyond. */
     static float island(double d, double r) {
         return (float) Math.max(-100.0, Math.min(80.0, 100.0 - d * 100.0 / r));

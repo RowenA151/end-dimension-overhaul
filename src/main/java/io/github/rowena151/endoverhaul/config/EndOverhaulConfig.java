@@ -2227,6 +2227,7 @@ public final class EndOverhaulConfig {
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
+        MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
