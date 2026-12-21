@@ -337,6 +337,9 @@ idea {
 def junitConfig = layout.buildDirectory.dir('minecraft-junit/config').get().asFile
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    // CI runs the test classes in -PtestForks=N JVMs side by side (each boots FML in build/minecraft-junit; the config
+    // files they write there are the same defaults). Locally one fork: the box is shared.
+    maxParallelForks = (project.findProperty('testForks') ?: '1').toString().toInteger()
     testLogging { events "failed"; exceptionFormat "full" }
     doFirst { junitConfig.deleteDir() }
 }

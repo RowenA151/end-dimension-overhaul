@@ -1545,7 +1545,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 double a = random.nextDouble() * Math.PI * 2;
                 double d = r * (0.75 + 0.25 * random.nextDouble());
                 int x = Mth.floor(crystal.getX() + Math.cos(a) * d), z = Mth.floor(crystal.getZ() + Math.sin(a) * d);
-                if (!server.hasChunk(x >> 4, z >> 4)) continue;
+                // only where entities tick: an orb in a chunk still loading (loaded, entities not yet visible) or at the
+                // loaded edge would hang there unseen (2026-12-21: the heal-spill game test found none round the pillar)
+                if (!server.isPositionEntityTicking(new net.minecraft.core.BlockPos(x, crystal.getBlockY(), z))) continue;
                 int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(server, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 // the ground round the pillar's foot: not the void, and not the pillar's own top
                 if (y > server.getMinBuildHeight() + 1 && y < crystal.getY() - 3) {
