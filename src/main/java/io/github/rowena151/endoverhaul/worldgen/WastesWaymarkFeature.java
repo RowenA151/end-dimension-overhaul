@@ -54,8 +54,8 @@ public class WastesWaymarkFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The worn crests on this chunk's End Stone tops in the End Wastes. */
     private static boolean crests(WorldGenLevel level, long seed, int x0, int z0) {
-        int scale = EndOverhaulConfig.wornCrestScale();
-        double band = EndOverhaulConfig.wornCrestBand(), cover = EndOverhaulConfig.wornCrestCover();
+        int scale = io.github.rowena151.endoverhaul.config.TerrainShapeConfig.wornCrestScale();
+        double band = io.github.rowena151.endoverhaul.config.TerrainShapeConfig.wornCrestBand(), cover = io.github.rowena151.endoverhaul.config.TerrainShapeConfig.wornCrestCover();
         if (band <= 0 || cover <= 0) return false;
         BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
