@@ -182,7 +182,7 @@ public class EyriePillarPiece extends BuildPiece {
      * What makes a tower read from afar (Dec 21 audit): a band of Teal Void Froglights in the collar and lamps up the
      * climbing face ({@code towerLamps}, every {@code towerLampSpacing}), and on a standing tower a crenellated parapet
      * round the top with End Rod finials and an End Rod spike on the cage's roof ({@code towerCrown}). A ruined pillar
-     * keeps only some of its face lamps and no crown. The cage's glowing corners are set by {@link #cage}.
+     * keeps only some of its face lamps and no crown, but its two highest rune bands glow at the four points. The cage's glowing corners are set by {@link #cage}.
      */
     private void lights(int[] back) {
         int r = radius, h = height;
@@ -208,6 +208,15 @@ public class EyriePillarPiece extends BuildPiece {
                     if (x == face[0] * (r + 1) && z == face[1] * (r + 1) || x == back[0] * (r + 1) && z == back[1] * (r + 1)) continue; // the ladders
                     set(x, h - 2, z, lamp);
                 }
+            // a ruin keeps its two highest rune bands lit at the four points, so its top still reads against the void
+            if (ruined) {
+                int lit = 0;
+                for (int y = h - 2; y > base + 4 && lit < 2; y--) {
+                    if (Math.floorMod(y - (base + 4), 6) != 5) continue;
+                    lit++;
+                    for (int[] d : new int[][] {{r, 0}, {-r, 0}, {0, r}, {0, -r}}) set(d[0], y, d[1], lamp);
+                }
+            }
         }
         if (ruined || !io.github.rowena151.endoverhaul.config.CrystalTowerConfig.towerCrown()) return;
         // the parapet: merlons on the top's rim (gaps left where a ladder comes up), End Rods on the four outermost

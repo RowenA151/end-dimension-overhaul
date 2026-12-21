@@ -45,12 +45,17 @@ final class WorldFixesTour {
         }
         if (heart != null) {
             load(end, heart);
-            int mid = (heart.floor() + heart.top()) / 2;
-            double[] a = CaveSites.axis(heart, mid);
+            var cradle = io.github.rowena151.endoverhaul.under.HeartHollows.cradle(heart);
+            int mid = cradle.getY();
+            double[] a = {cradle.getX(), cradle.getZ()};
             double r = Math.min(heart.rx(), heart.rz()) * 0.75;
             // from the chamber floor, as a player walking in would see it
-            sink.add("wfx-heart-floor", List.of(tp(a[0] + r, heart.floor() + 2, a[1] + r * 0.3, a[0] + 0.5, mid + 0.5, a[1] + 0.5)), 200, null);
-            sink.add("wfx-heart-close", List.of(tp(a[0] + 6.5, mid + 1, a[1] - 3.5, a[0] + 0.5, mid + 0.5, a[1] + 0.5)), 120, null);
+            double cx = a[0] + r * 0.7, cz = a[1] + r * 0.3;
+            int ground = mid;
+            var at = new net.minecraft.core.BlockPos.MutableBlockPos((int) Math.floor(cx), mid, (int) Math.floor(cz));
+            while (ground > heart.floor() - 8 && end.getBlockState(at.setY(ground - 1)).isAir()) ground--;
+            sink.add("wfx-heart-floor", List.of(tp(cx, ground + 1.6, cz, a[0] + 0.5, mid + 0.5, a[1] + 0.5)), 200, null);
+            sink.add("wfx-heart-close", List.of(tp(a[0] + 6.5, mid + 2, a[1] - 3.5, a[0] + 0.5, mid + 0.5, a[1] + 0.5)), 120, null);
         }
         int ex = c0.centerX() * e, ez = c0.centerZ() * e;
         sink.add("wfx-towers-noon", List.of("time set noon", tp(ex - 110.5, 120, ez - 60.5, ex, 95, ez)), 300, null);
