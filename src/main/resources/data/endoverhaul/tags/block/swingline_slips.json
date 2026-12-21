@@ -1,0 +1,16 @@
+{
+  "values": [
+    "#minecraft:impermeable",
+    "minecraft:glass_pane",
+    { "id": "#c:glass_panes", "required": false },
+    "#minecraft:ice",
+    "minecraft:slime_block",
+    "minecraft:honey_block",
+    "minecraft:barrier",
+    "#minecraft:leaves",
+    "minecraft:nether_portal",
+    "minecraft:end_portal",
+    "minecraft:end_gateway",
+    "endoverhaul:chain_post"
+  ]
+}
