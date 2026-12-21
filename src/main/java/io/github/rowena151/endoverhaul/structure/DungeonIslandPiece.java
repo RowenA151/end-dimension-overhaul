@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.structure;
 
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
@@ -25,10 +26,14 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 /**
  * An offshoot dungeon's island (change plan, Dec 21): the far end of a satellite's {@link RiftExtras.Kind#DUNGEON} gate.
- * A round arena of radius {@code dungeons.islandRadius} on its own knot of End Stone (founded down to the ground where
- * there is any), a ring of pillars with end rods, the Trial Core on a dais in the middle, the Trial Vault facing it
- * across the floor, and the gate home floating on a plate at the arena's near rim, exactly at the gate's planned far
- * point. Its stone follows the biome it stands in ({@link Palette}); its waves and loot follow the biome and life at run
+ * An arena of about radius {@code dungeons.islandRadius} on its own knot of End Stone (founded down to the ground where
+ * there is any), set into its island rather than stamped on it: a ragged outline ({@code dungeons.arenaEdgeWobble}), a
+ * floor worn toward its rim ({@code arenaWear}), and a rim of terraces ({@code arenaSkirt}, {@code arenaTerraceStep})
+ * that step down (or cut up) to the island's own ground, read from the generator's noise when the piece is planned
+ * ({@link Ground}), or crumble off as a lip over the void; rubble and the biome's dressing on the rim
+ * ({@code arenaRubble}); a ring of pillars with end rods, some broken with their tops fallen ({@code arenaBrokenPillars});
+ * an entry arch from the gate; the Trial Core on a dais in the middle, the Trial Vault facing it across the floor, and the
+ * gate home floating on a plate at the arena's near rim, exactly at the gate's planned far point. Its stone follows the biome it stands in ({@link Palette}); its waves and loot follow the biome and life at run
  * time ({@code dungeon_themes}).
  *
  * <p>Built through the piece's clipped setter, so it is safe in parallel world generation. Origin: the arena floor's middle.
@@ -54,11 +59,57 @@ public class DungeonIslandPiece extends BuildPiece {
     private final int radius, gateX, gateZ;
     private final boolean floating;
     private final Palette palette;
+    /** The island's own ground round the arena ({@link Ground}), from the generator's noise when the piece was planned. */
+    private final Ground ground;
 
-    /** {@code gateX, gateZ} are the gate's piece-local column (on the near rim). */
-    public DungeonIslandPiece(BlockPos origin, long seed, RiftExtras.Extra x, int radius, int gateX, int gateZ, boolean floating, Palette palette) {
-        super(ModDungeons.DUNGEON_ISLAND_PIECE.get(), origin, seed, new BoundingBox(origin.getX() - radius - 2, origin.getY() - 26, origin.getZ() - radius - 2,
-                origin.getX() + radius + 2, origin.getY() + 10, origin.getZ() + radius + 2));
+    /**
+     * The ground round an arena: the top solid y of the generator's base terrain (no features, no structures), sampled every
+     * {@code step} blocks over a square of half-width {@code extent} round the arena's middle, read back by bilinear
+     * blend; {@link #NONE} (MIN_VALUE) where a column is void. Taken from the generator's noise when the piece is planned,
+     * so building it never reads a neighbouring chunk (C2ME safe) and every chunk sees the same ground.
+     */
+    public record Ground(int extent, int step, int[] tops) {
+        public static final int NONE = Integer.MIN_VALUE;
+
+        /** No ground known: every column reads {@code y}. */
+        public static Ground flat(int y) {
+            return new Ground(0, 1, new int[] {y});
+        }
+
+        /** Samples the base terrain round (cx, cz); a column whose top is within 10 of the bottom of the world is void. */
+        public static Ground sample(net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.world.level.LevelHeightAccessor h,
+                net.minecraft.world.level.levelgen.RandomState rs, int cx, int cz, int extent, int step) {
+            int n = extent * 2 / step + 1;
+            int[] tops = new int[n * n];
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++) {
+                    int y = gen.getBaseHeight(cx - extent + i * step, cz - extent + j * step, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, h, rs);
+                    tops[i * n + j] = y > h.getMinBuildHeight() + 10 ? y - 1 : NONE;
+                }
+            return new Ground(extent, step, tops);
+        }
+
+        /** The ground's top y at piece-local column (x, z) (blended), or {@link #NONE} where it is void there. */
+        public int at(int x, int z) {
+            if (tops.length == 1) return tops[0];
+            int n = extent * 2 / step + 1;
+            double fx = Math.max(0, Math.min(n - 1, (x + extent) / (double) step)), fz = Math.max(0, Math.min(n - 1, (z + extent) / (double) step));
+            int i = Math.min(n - 2, (int) fx), j = Math.min(n - 2, (int) fz);
+            double u = fx - i, v = fz - j;
+            int a = tops[i * n + j], b = tops[(i + 1) * n + j], c = tops[i * n + j + 1], d = tops[(i + 1) * n + j + 1];
+            if (a == NONE || b == NONE || c == NONE || d == NONE) {
+                // Void at a corner: the nearest corner decides (a ragged island edge, not a smeared one).
+                int near = u < 0.5 ? (v < 0.5 ? a : c) : (v < 0.5 ? b : d);
+                return near;
+            }
+            return (int) Math.round((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v);
+        }
+    }
+
+    /** {@code gateX, gateZ} are the gate's piece-local column (on the near rim); {@code ground}: the island's ground round it. */
+    public DungeonIslandPiece(BlockPos origin, long seed, RiftExtras.Extra x, int radius, int gateX, int gateZ, boolean floating, Palette palette, Ground ground) {
+        super(ModDungeons.DUNGEON_ISLAND_PIECE.get(), origin, seed, new BoundingBox(origin.getX() - reach(radius), origin.getY() - 26, origin.getZ() - reach(radius),
+                origin.getX() + reach(radius), origin.getY() + 10, origin.getZ() + reach(radius)));
         this.pair = x.pair(seed);
         this.ref = x.ref();
         this.radius = radius;
@@ -66,6 +117,12 @@ public class DungeonIslandPiece extends BuildPiece {
         this.gateZ = gateZ;
         this.floating = floating;
         this.palette = palette;
+        this.ground = ground == null ? Ground.flat(origin.getY() - 1) : ground;
+    }
+
+    /** How far from its middle an arena of {@code radius} may build: its ragged outline and its rim's terraces. */
+    public static int reach(int radius) {
+        return (int) Math.ceil(radius * (1 + DungeonConfig.arenaEdgeWobble()) + DungeonConfig.arenaSkirt() * 1.35) + 3;
     }
 
     public DungeonIslandPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -83,6 +140,8 @@ public class DungeonIslandPiece extends BuildPiece {
             p = Palette.SLATE;
         }
         this.palette = p;
+        int[] tops = tag.getIntArray("ground");
+        this.ground = tops.length == 0 ? Ground.flat(origin.getY() - 1) : new Ground(tag.getInt("gext"), Math.max(1, tag.getInt("gstep")), tops);
     }
 
     @Override
@@ -95,6 +154,9 @@ public class DungeonIslandPiece extends BuildPiece {
         tag.putInt("gz", gateZ);
         tag.putBoolean("floating", floating);
         tag.putString("palette", palette.name());
+        tag.putIntArray("ground", ground.tops());
+        tag.putInt("gext", ground.extent());
+        tag.putInt("gstep", ground.step());
     }
 
     private static BlockState b(Block block) {
@@ -112,6 +174,52 @@ public class DungeonIslandPiece extends BuildPiece {
         };
     }
 
+    /** The palette's worn floor: what a floor block turns into where the arena has crumbled (cracked, cobbled, grown over). */
+    private BlockState[] worn() {
+        return switch (palette) {
+            case OBSIDIAN -> new BlockState[] {b(ModGround.COBBLED_VOID_SLATE.get()), b(Blocks.OBSIDIAN), b(ModGround.CRUSTED_END_STONE.get())};
+            case PURPUR -> new BlockState[] {b(Blocks.PURPUR_PILLAR), b(ModEndStone.CRACKED_END_STONE_BRICKS.get()), b(Blocks.END_STONE)};
+            case FIRST -> new BlockState[] {b(ModEndStone.CRACKED_END_STONE_BRICKS.get()), b(ModEndStone.END_COBBLESTONE.get()), b(Blocks.END_STONE)};
+            case CHORUS -> new BlockState[] {b(ModEndStone.MOSSY_END_COBBLESTONE.get()), b(ModGround.CHORUS_LOAM.get()), b(Blocks.END_STONE)};
+            default -> new BlockState[] {b(ModGround.COBBLED_VOID_SLATE.get()), b(ModEndStone.END_COBBLESTONE.get()), b(Blocks.END_STONE)};
+        };
+    }
+
+    /** The palette's rubble lying on the rim: a slab of its stone, a loose block, a little of the biome's own. */
+    private BlockState rubble(double u) {
+        BlockState slabBottom;
+        BlockState loose;
+        switch (palette) {
+            case OBSIDIAN -> {
+                slabBottom = b(ModGround.COBBLED_VOID_SLATE_SLAB.get());
+                loose = u < 0.75 ? b(Blocks.OBSIDIAN) : b(ModGround.POLISHED_VOID_SLATE.get());
+            }
+            case PURPUR -> {
+                slabBottom = b(Blocks.PURPUR_SLAB);
+                loose = u < 0.75 ? b(Blocks.PURPUR_BLOCK) : b(ModShelf.SMALL_SHELF_CRYSTAL_BUD.get()).setValue(AmethystClusterBlock.FACING, Direction.UP);
+            }
+            case FIRST -> {
+                slabBottom = b(Blocks.END_STONE_BRICK_SLAB);
+                loose = u < 0.75 ? b(ModEndStone.CRACKED_END_STONE_BRICKS.get()) : b(ModEndStone.CHISELED_END_STONE_BRICKS.get());
+            }
+            case CHORUS -> {
+                slabBottom = b(ModEndStone.MOSSY_END_COBBLESTONE_SLAB.get());
+                loose = u < 0.75 ? b(ModEndStone.MOSSY_END_COBBLESTONE.get()) : b(Blocks.CHORUS_FLOWER).setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5);
+            }
+            default -> {
+                slabBottom = b(ModGround.VOID_SLATE_BRICK_SLAB.get());
+                loose = u < 0.75 ? b(ModGround.COBBLED_VOID_SLATE.get()) : b(ModEndStone.END_COBBLESTONE.get());
+            }
+        }
+        return u < 0.55 ? slabBottom : loose;
+    }
+
+    /** The outline's wobble at bearing {@code t}, in [-1, 1]: the arena is no stamped circle. */
+    private double wobble(double t) {
+        double p1 = rand(11) * Math.PI * 2, p2 = rand(12) * Math.PI * 2, p3 = rand(13) * Math.PI * 2;
+        return 0.55 * Math.sin(3 * t + p1) + 0.3 * Math.sin(5 * t + p2) + 0.15 * Math.sin(11 * t + p3);
+    }
+
     /** Where the vault stands (piece-local x, z): across the core from the gate. */
     public static int[] vaultSpot(int gateX, int gateZ) {
         double len = Math.max(1, Math.hypot(gateX, gateZ));
@@ -120,30 +228,113 @@ public class DungeonIslandPiece extends BuildPiece {
 
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        BlockState[] s = stones();
-        BlockState floor = s[0], accent = s[1], pillar = s[2], air = b(Blocks.AIR), stone = b(Blocks.END_STONE);
-        int r = radius;
-        for (int x = -r - 1; x <= r + 1; x++)
-            for (int z = -r - 1; z <= r + 1; z++) {
-                double d = Math.hypot(x, z);
-                if (d > r + 0.5) continue;
-                // The island's knot under the floor, tapering; founded to the ground below where there is ground.
-                int depth = (int) Math.round((1 - d / (r + 1)) * 12) + 2 + (int) (rand(x * 31 + z) * 2);
-                for (int y = -1; y >= -depth; y--) set(x, y, z, y < -3 && rand(500 + x * 37 + z * 3 + y) < 0.25 ? b(ModEndStone.END_COBBLESTONE.get()) : stone);
-                if (!floating) foundation(x, -depth - 1, z, stone, 16);
-                boolean rim = d > r - 1.5;
-                boolean ring = Math.abs(d - 7) < 0.5 || Math.abs(d - 3) < 0.5;
-                set(x, 0, z, rim ? accent : ring ? accent : floor);
-                for (int y = 1; y <= 9; y++) set(x, y, z, air);
+        BlockState[] s = stones(), w = worn();
+        BlockState floor = s[0], accent = s[1], pillar = s[2], air = b(Blocks.AIR), stone = b(Blocks.END_STONE), cobble = b(ModEndStone.END_COBBLESTONE.get());
+        int r = radius, reach = reach(r), skirt = DungeonConfig.arenaSkirt(), step = DungeonConfig.arenaTerraceStep();
+        double wob = DungeonConfig.arenaEdgeWobble(), wear = DungeonConfig.arenaWear(), rubbleChance = DungeonConfig.arenaRubble();
+        double gateBearing = Math.atan2(gateZ, gateX), gateDist = Math.hypot(gateX, gateZ);
+        for (int x = -reach; x <= reach; x++)
+            for (int z = -reach; z <= reach; z++) {
+                if (!inClip(x, 0, z)) continue;
+                double d = Math.hypot(x, z), t = Math.atan2(z, x);
+                int salt = x * 7919 + z * 104729;
+                // The floor's ragged outline; kept whole round the gate's plate and over the creatures' spawn ring.
+                double edge = r * (1 + wob * wobble(t)) + (rand(salt) - 0.5) * 0.8;
+                edge = Math.max(edge, DungeonConfig.spawnRadiusMax() + 1.5);
+                double off = Math.abs(Math.atan2(Math.sin(t - gateBearing), Math.cos(t - gateBearing)));
+                if (off < 0.6) edge = Math.max(edge, gateDist + 2.5);
+                int g = ground.at(x, z);
+                int gy = g == Ground.NONE ? Ground.NONE : g - origin.getY();
+                if (d <= edge) {
+                    // The arena floor over the island's knot (tapering; founded to the ground below where there is ground).
+                    int depth = (int) Math.round((1 - d / (edge + 1)) * 12) + 2 + (int) (rand(x * 31 + z) * 2);
+                    for (int y = -1; y >= -depth; y--) set(x, y, z, y < -3 && rand(500 + x * 37 + z * 3 + y) < 0.25 ? cobble : stone);
+                    if (!floating) foundation(x, -depth - 1, z, stone, 16);
+                    boolean rim = d > edge - 1.5;
+                    boolean ring = Math.abs(d - 7) < 0.5 || Math.abs(d - 3) < 0.5;
+                    BlockState top = rim || ring ? accent : floor;
+                    // Worn more toward the rim, never round the dais: cracked, cobbled, or the island's own stone showing through.
+                    double wearHere = wear * (0.25 + 0.75 * (d / edge) * (d / edge));
+                    if (d > 3.5 && rand(900 + salt) < wearHere) top = w[(int) (rand(901 + salt) * w.length)];
+                    else if (rim && rand(902 + salt) < 0.3) top = w[0];
+                    set(x, 0, z, top);
+                    for (int y = 1; y <= 9; y++) set(x, y, z, air);
+                    continue;
+                }
+                // The rim: terraces stepping from the floor down (or up) to the island's own ground, so the arena sits in its
+                // island instead of on it; over the void a crumbling lip.
+                double width = Math.max(1, skirt * (1 + 0.35 * wobble(t + 1.3)));
+                double tt = (d - edge) / width;
+                if (skirt <= 0 || tt > 1) continue;
+                double jag = rand(1200 + salt);
+                int top;
+                if (gy == Ground.NONE || gy < -24) {
+                    if (tt > 0.45 && jag < tt * 0.8) continue; // the lip breaks off
+                    top = -(int) Math.round(tt * 2.2);
+                    int under = 1 + (int) Math.round((1 - tt) * 4 + rand(1201 + salt) * 2);
+                    for (int y = top - 1; y >= top - under; y--) set(x, y, z, rand(1202 + salt + y) < 0.35 ? cobble : stone);
+                } else {
+                    double sm = tt * tt * (3 - 2 * tt);
+                    double raw = gy * sm + (jag - 0.5) * step * 0.8;
+                    top = (int) (step * Math.round(raw / step));
+                    top = gy < 0 ? Math.max(gy, Math.min(0, top)) : Math.min(gy, Math.max(0, top));
+                    if (top > gy) {
+                        for (int y = top - 1; y > gy; y--) set(x, y, z, rand(1203 + salt + y) < 0.3 ? cobble : stone);
+                    } else if (top < gy) {
+                        for (int y = Math.min(gy, 24); y > top; y--) set(x, y, z, air);
+                    }
+                }
+                // Its surface: the arena's worn stone near the floor, fading to the island's own ground.
+                BlockState face;
+                double fu = rand(1204 + salt);
+                if (tt < 0.35) face = fu < 0.5 ? w[0] : fu < 0.8 ? w[1] : accent;
+                else if (tt < 0.7) face = fu < 0.4 ? w[1] : fu < 0.7 ? cobble : stone;
+                else face = fu < 0.15 ? cobble : stone;
+                set(x, top, z, face);
+                if (rand(1500 + salt) < rubbleChance * (1 - tt * 0.5)) set(x, top + 1, z, rubble(rand(1501 + salt)));
             }
-        // The ring of pillars round the rim, an end rod on each (the arena's lights).
+        // The entry arch: the way in from the gate home, framed.
+        double ux = gateDist < 1 ? 0 : gateX / gateDist, uz = gateDist < 1 ? -1 : gateZ / gateDist;
+        double ax = gateX - ux * 2.5, az = gateZ - uz * 2.5;
+        int[][] arch = new int[2][];
+        for (int side = 0; side < 2; side++) {
+            double sgn = side == 0 ? -1 : 1;
+            int px = (int) Math.round(ax - uz * 2.5 * sgn), pz = (int) Math.round(az + ux * 2.5 * sgn);
+            arch[side] = new int[] {px, pz};
+            for (int y = 1; y <= 4; y++) set(px, y, pz, pillar);
+        }
+        int lx0 = arch[0][0], lz0 = arch[0][1], lx1 = arch[1][0], lz1 = arch[1][1];
+        int n = Math.max(1, Math.max(Math.abs(lx1 - lx0), Math.abs(lz1 - lz0)));
+        for (int i = 0; i <= n; i++)
+            set((int) Math.round(lx0 + (lx1 - lx0) * i / (double) n), 5, (int) Math.round(lz0 + (lz1 - lz0) * i / (double) n), accent);
+        set((int) Math.round(ax), 4, (int) Math.round(az), Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN));
+        // The ring of pillars round the rim, an end rod on each (the arena's lights); some broken, their tops fallen inward.
         for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4 + Math.PI / 8;
-            int px = (int) Math.round(Math.cos(a) * (r - 1)), pz = (int) Math.round(Math.sin(a) * (r - 1));
+            double a = i * Math.PI / 4 + Math.PI / 8 + (rand(710 + i) - 0.5) * 0.25;
+            double pr = r - 2.5;
+            int px = (int) Math.round(Math.cos(a) * pr), pz = (int) Math.round(Math.sin(a) * pr);
             if (Math.abs(px - gateX) <= 2 && Math.abs(pz - gateZ) <= 2) continue; // leave the way to the gate open
-            int h = 3 + (rand(700 + i) < 0.3 ? -1 : 0);
+            boolean nearArch = false;
+            for (int[] q : arch) nearArch |= Math.abs(px - q[0]) <= 2 && Math.abs(pz - q[1]) <= 2;
+            if (nearArch) continue;
+            boolean broken = rand(700 + i) < DungeonConfig.arenaBrokenPillars();
+            if (!broken) {
+                int h = 3 + (rand(730 + i) < 0.3 ? 1 : 0);
+                for (int y = 1; y <= h; y++) set(px, y, pz, pillar);
+                set(px, h + 1, pz, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+                continue;
+            }
+            int h = 1 + (int) (rand(720 + i) * 2);
             for (int y = 1; y <= h; y++) set(px, y, pz, pillar);
-            set(px, h + 1, pz, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+            set(px, h + 1, pz, rubble(rand(740 + i) * 0.5));
+            // The fallen top lies on the floor inward of its stump, its rod still lit at the end.
+            double fx = -Math.cos(a), fz = -Math.sin(a);
+            BlockState lying = pillar.hasProperty(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
+                    ? pillar.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Math.abs(fx) > Math.abs(fz) ? Direction.Axis.X : Direction.Axis.Z)
+                    : pillar;
+            for (int k = 2; k <= 3; k++) set(px + (int) Math.round(fx * k), 1, pz + (int) Math.round(fz * k), lying);
+            Direction out = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? Direction.EAST : Direction.WEST) : (fz > 0 ? Direction.SOUTH : Direction.NORTH);
+            set(px + (int) Math.round(fx * 4), 1, pz + (int) Math.round(fz * 4), Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
         }
         // The dais and the Trial Core.
         for (int x = -1; x <= 1; x++)

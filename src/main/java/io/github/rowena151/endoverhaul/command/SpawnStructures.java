@@ -243,7 +243,9 @@ public final class SpawnStructures {
                     }
                     int r = DungeonConfig.islandRadius();
                     var x = j.extra(RiftExtras.Kind.DUNGEON, 1, o.getX(), o.getZ() - (r - 2));
-                    return new Plan(List.of(new DungeonIslandPiece(o, j.seed, x, r, 0, -(r - 2), false, p)), p.name().toLowerCase(Locale.ROOT));
+                    var cs = j.level.getChunkSource();
+                    var ground = DungeonIslandPiece.Ground.sample(cs.getGenerator(), j.level, cs.randomState(), o.getX(), o.getZ(), DungeonIslandPiece.reach(r), DungeonConfig.arenaGroundStep());
+                    return new Plan(List.of(new DungeonIslandPiece(o, j.seed, x, r, 0, -(r - 2), false, p, ground)), p.name().toLowerCase(Locale.ROOT));
                 });
     }
 
