@@ -3732,6 +3732,7 @@ public final class SmokeTest {
             it.unimi.dsi.fastutil.longs.LongSet before = fullChunks(end);
             int heldBefore = end.getChunkSource().chunkMap.size();
             long started = System.nanoTime();
+            Thread watch = watch(c.name());
             try {
                 c.body().run();
                 pass++;
@@ -3743,6 +3744,7 @@ public final class SmokeTest {
             long ms = (System.nanoTime() - started) / 1_000_000;
             if (ms > 15_000) EndOverhaul.LOGGER.info("SMOKE slow check ({} s, {} chunks loaded): {}", ms / 1000, end.getChunkSource().chunkMap.size() - heldBefore, c.name());
             releaseScan(end, before, heldBefore, c.name());
+            watch.interrupt();
         }
         EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
@@ -3811,6 +3813,34 @@ public final class SmokeTest {
         source.chunkMap.flushWorker();
         EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held, {} still unloading after {} passes, {} ms; heap {})", held - source.chunkMap.size(), check,
                 source.chunkMap.size(), map.endoverhaul$pendingUnloads().size(), passes, (System.nanoTime() - t0) / 1_000_000, heapUsed(false));
+    }
+
+    /** Minutes one check (and the release after it) may take: the slowest takes about five. */
+    private static final int STUCK_MINUTES = 12;
+
+    /** Watches one check from its own thread: past {@link #STUCK_MINUTES} it logs what every thread is doing and stops the run as failed. */
+    private static Thread watch(String check) {
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(STUCK_MINUTES * 60_000L);
+            } catch (InterruptedException done) {
+                return;
+            }
+            EndOverhaul.LOGGER.error("SMOKE FAIL: stuck for {} minutes in \"{}\"; heap {}", STUCK_MINUTES, check, heapUsed(false));
+            for (var e : Thread.getAllStackTraces().entrySet()) {
+                StringBuilder b = new StringBuilder();
+                for (var f : e.getValue()) b.append("\n    at ").append(f);
+                EndOverhaul.LOGGER.error("SMOKE STUCK {} ({}){}", e.getKey().getName(), e.getKey().getState(), b);
+            }
+            try {
+                Thread.sleep(3000); // let the log out
+            } catch (InterruptedException ignored) {
+            }
+            Runtime.getRuntime().halt(1);
+        }, "smoke-watch");
+        t.setDaemon(true);
+        t.start();
+        return t;
     }
 
     /** Heap in use (after a full collection with {@code gc}), "used of max" in MB (diagnostics for the smoke server's heap). */
