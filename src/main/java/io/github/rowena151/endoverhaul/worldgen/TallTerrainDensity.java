@@ -706,11 +706,17 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
         long h = mix(mix(l.seed() ^ 0x4F1BBCDCBFA53E0BL) + ci * 0x9E3779B97F4A7C15L + cj * 0xC2B2AE3D27D4EB4FL);
         double roll = unit(h);
         double pFloat = fs.stackChance(), pArch = fs.archChance();
+        // Waymark Arches (Dec 21): commoner and taller where the cell's middle is End Wastes, and they point to a well
+        boolean waymark = TerrainShapeConfig.waymarkChance() > 0
+                && EndBiomes.zone(l, ci * cell + cell / 2.0, cj * cell + cell / 2.0) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES;
+        if (waymark) pArch = Math.max(pArch, TerrainShapeConfig.waymarkChance());
         boolean floater = roll < pFloat, arch = !floater && roll < pFloat + pArch;
         if (!floater && !arch) return null;
         // thick land in the cell's interior, well clear of anything the mask keeps as it was
         int edge = fs.edge(), step = Math.max(1, fs.step());
-        double land = floater ? fs.stackLand() : fs.archLand();
+        // a Waymark Arch stands on smaller islands than other arches, so the Wastes' islands carry them
+        double land = floater ? fs.stackLand() : waymark ? Math.min(fs.archLand(), TerrainShapeConfig.waymarkLand()) : fs.archLand();
+        double footLand = waymark ? Math.min(fs.archFootLand(), TerrainShapeConfig.waymarkFootLand()) : fs.archFootLand();
         int x0 = ci * cell, z0 = cj * cell;
         int n = 0;
         for (int x = x0 + edge; x <= x0 + cell - edge; x += step)
@@ -745,20 +751,33 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             return new TallTerrain.Floater(fx, fz, y, r, mix(h + 6));
         }
         double ang = unit(mix(h + 3)) * Math.PI;
-        double half = fs.archMinHalf() + (Math.max(fs.archMinHalf(), fs.archMaxHalf()) - fs.archMinHalf()) * unit(mix(h + 2));
+        int minHalf = fs.archMinHalf(), minRise = fs.archMinRise(), maxRise = Math.max(fs.archMinRise(), fs.archMaxRise());
+        double wellX = Double.NaN, wellZ = Double.NaN;
+        if (waymark) {
+            minRise = TerrainShapeConfig.waymarkRiseMin();
+            maxRise = Math.max(minRise, TerrainShapeConfig.waymarkRiseMax());
+            minHalf = Math.max(minHalf, (int) Math.ceil(minRise / 1.15)); // a span wide enough for the rise
+            var well = FirstSites.nearestSite(l, atX, atZ, TerrainShapeConfig.waymarkWellRange());
+            if (well.isPresent()) {
+                wellX = well.get().x() + 0.5;
+                wellZ = well.get().z() + 0.5;
+                // the opening (across the span) faces the well
+                ang = Math.atan2(wellZ - atZ, wellX - atX) + Math.PI / 2;
+            }
+        }
+        double half = minHalf + (Math.max(minHalf, fs.archMaxHalf()) - minHalf) * unit(mix(h + 2));
         int ax = (int) Math.round(atX + Math.cos(ang) * half), az = (int) Math.round(atZ + Math.sin(ang) * half);
         int bx = (int) Math.round(atX - Math.cos(ang) * half), bz = (int) Math.round(atZ - Math.sin(ang) * half);
-        if (ClusterIslandsDensity.height(l, ax, az) < fs.archFootLand() || ClusterIslandsDensity.height(l, bx, bz) < fs.archFootLand()) return null;
+        if (ClusterIslandsDensity.height(l, ax, az) < footLand || ClusterIslandsDensity.height(l, bx, bz) < footLand) return null;
         if (maskAt(l, ts, ax, az) < fs.minMask() || maskAt(l, ts, bx, bz) < fs.minMask()) return null;
         double ta = groundTop(l, ts, tt, ax, az), tb = groundTop(l, ts, tt, bx, bz), tm = groundTop(l, ts, tt, atX, atZ);
         if (Math.abs(ta - tb) > 5) return null;
         double base = Math.min(ta, tb) - 1;
-        double rise = Math.min(half * 1.15, Math.max(half * 0.7, fs.archMinRise()
-                + (Math.max(fs.archMinRise(), fs.archMaxRise()) - fs.archMinRise()) * unit(mix(h + 5))));
+        double rise = Math.min(half * 1.15, Math.max(half * 0.7, minRise + (maxRise - minRise) * unit(mix(h + 5))));
         double thick = fs.archThick() + fs.archThickVar() * unit(mix(h + 6)), width = fs.archWidth() + fs.archWidthVar() * unit(mix(h + 7));
         rise = Math.min(rise, fs.archCap() - thick - base);
         if (rise < 10 || base + rise - thick / 2 < tm + 6) return null; // the span must stand clear of the ground under it
-        return new TallTerrain.Arch(atX, atZ, ang, half, base, rise, thick, width);
+        return new TallTerrain.Arch(atX, atZ, ang, half, base, rise, thick, width, waymark, wellX, wellZ);
     }
 
     /** The top of the land at (x, z) as the terrain will make it: the vanilla top, or a lifted island's top. */

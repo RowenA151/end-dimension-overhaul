@@ -13,6 +13,8 @@ public final class TerrainShapeConfig {
     private TerrainShapeConfig() {}
 
     private static ModConfigSpec.BooleanValue TALL, RIBBONS;
+    private static ModConfigSpec.DoubleValue WAYMARK_CHANCE, WAYMARK_LAND, WAYMARK_FOOT_LAND;
+    private static ModConfigSpec.IntValue WAYMARK_RISE_MIN, WAYMARK_RISE_MAX, WAYMARK_RANGE;
     private static ModConfigSpec.DoubleValue LIFT_MAX, LIFT_COVER, CLIFF_F, TIER_F, TIER_SHARE, OVERHANG, FLARE, KEEL_MAX, KEEL_COVER, KEEL_F,
             KEEL_FLOOR, DOMAIN_SHARE, EYRIE_CLEAR, SAT_CLEAR, PATH_CLEAR, CLEAR_RAMP, STACK_CHANCE, ARCH_CHANCE, LIFT_MIN_R, LIFT_FULL_R, ORIGIN_CLEAR;
     private static ModConfigSpec.IntValue LIFT_SCALE, WOBBLE_SCALE, KEEL_SCALE, STRUCT_CLEAR, FEATURE_CELL, STACK_MIN_R, STACK_MAX_R, STACK_MIN_GAP,
@@ -83,6 +85,14 @@ public final class TerrainShapeConfig {
         STACK_CAP = b.comment("No stacked island's crown stands above this y (a big one shrinks to fit).").defineInRange("stackedIslandCap", ft.stackCap(), 64.0, 124.0);
         STACK_MIN_FIT = b.comment("A stacked island shrunk under the cap to less than this radius is dropped.").defineInRange("stackedIslandMinFit", ft.stackMinFit(), 1.0, 40.0);
         ARCH_CHANCE = b.comment("Chance per cell (without a stacked island) of a stone arch standing on the land.").defineInRange("archChance", ft.archChance(), 0.0, 1.0);
+        WAYMARK_CHANCE = b.comment("Waymark Arches (Dec 21): chance per cell of an arch where the cell's middle is End Wastes (archChance elsewhere).",
+                "Its opening faces the nearest First well within waymarkWellRange, with a lamp and an arrow on its crown.").defineInRange("waymarkChance", 0.8, 0.0, 1.0);
+        WAYMARK_RISE_MIN = b.comment("Least rise of a Waymark Arch over its feet.").defineInRange("waymarkRiseMin", 18, 6, 60);
+        WAYMARK_RISE_MAX = b.comment("Greatest rise of a Waymark Arch over its feet.").defineInRange("waymarkRiseMax", 26, 6, 60);
+        WAYMARK_LAND = b.comment("Island height a Waymark Arch's middle needs (as archLand; lower, so the Wastes' smaller islands carry them).").defineInRange("waymarkLand", 20.0, 0.0, 256.0);
+        WAYMARK_FOOT_LAND = b.comment("Island height each of a Waymark Arch's feet needs.").defineInRange("waymarkFootLand", 16.0, 0.0, 256.0);
+        WAYMARK_RANGE = b.comment("End blocks within which a Waymark Arch faces the nearest standing First well (farther: a random way, no arrow).")
+                .defineInRange("waymarkWellRange", 600, 0, 4096);
         ARCH_LAND = b.comment("Island height an arch's middle needs under it.").defineInRange("archLand", ft.archLand(), 0.0, 80.0);
         ARCH_FOOT_LAND = b.comment("Island height each of an arch's feet needs under it.").defineInRange("archFootLand", ft.archFootLand(), 0.0, 80.0);
         ARCH_MIN_HALF = b.comment("Least half-span of an arch (foot to middle).").defineInRange("archMinHalfSpan", ft.archMinHalf(), 6, 60);
@@ -220,6 +230,13 @@ public final class TerrainShapeConfig {
     }
 
     /** The stacked islands', arches' and structure clearance's settings (read once the STARTUP spec has loaded; defaults before). */
+    public static double waymarkChance() { return v(WAYMARK_CHANCE, 0.8); }
+    public static int waymarkRiseMin() { return Math.min(i(WAYMARK_RISE_MIN, 18), i(WAYMARK_RISE_MAX, 26)); }
+    public static int waymarkRiseMax() { return i(WAYMARK_RISE_MAX, 26); }
+    public static int waymarkWellRange() { return i(WAYMARK_RANGE, 600); }
+    public static double waymarkLand() { return v(WAYMARK_LAND, 20.0); }
+    public static double waymarkFootLand() { return v(WAYMARK_FOOT_LAND, 16.0); }
+
     public static TallTerrain.Features features() {
         var c = featureCache;
         if (c != null) return c;

@@ -311,9 +311,20 @@ public final class TallTerrain {
     /**
      * A stone arch standing on an island: the middle of its span at (x, z), its feet {@code half} blocks either way
      * along {@code angle}, standing on {@code base}, rising {@code rise} over it; {@code thick} the rib's depth and
-     * {@code width} its breadth across the span.
+     * {@code width} its breadth across the span. A Waymark Arch (Dec 21, End Wastes) carries the well its opening faces
+     * ({@code wellX}, {@code wellZ}; NaN for none: a waymark too far from any well faces a random way).
      */
-    public record Arch(double x, double z, double angle, double half, double base, double rise, double thick, double width) {
+    public record Arch(double x, double z, double angle, double half, double base, double rise, double thick, double width, boolean waymark,
+            double wellX, double wellZ) {
+        public Arch(double x, double z, double angle, double half, double base, double rise, double thick, double width) {
+            this(x, z, angle, half, base, rise, thick, width, false, Double.NaN, Double.NaN);
+        }
+
+        /** Whether this Waymark Arch points to a well. */
+        public boolean pointsToWell() {
+            return waymark && !Double.isNaN(wellX);
+        }
+
         public double minY() {
             return base - 4;
         }

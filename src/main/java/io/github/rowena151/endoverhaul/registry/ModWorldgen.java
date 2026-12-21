@@ -53,6 +53,9 @@ public final class ModWorldgen {
             FEATURES.register("void_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearSpireFeature> TEAR_SPIRE =
             FEATURES.register("tear_spire", () -> new io.github.rowena151.endoverhaul.worldgen.TearSpireFeature(io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.Config.CODEC));
+    /** The End Wastes' Waymark Arch keystones and worn crests (Dec 21). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature> WASTES_WAYMARKS =
+            FEATURES.register("wastes_waymarks", io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature::new);
     /** Rough terrain outside the domains: shears, steps, spires and tear-pool craters (once per chunk, before anything else). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature> ROUGH_WASTES =
             FEATURES.register("rough_wastes", () -> new io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));

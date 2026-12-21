@@ -69,6 +69,25 @@ public final class FirstSites {
         return best <= reach ? best : Double.POSITIVE_INFINITY;
     }
 
+    /** The nearest standing well within {@code reach} of End (x, z), if any. */
+    public static Optional<FirstWellSites.Site> nearestSite(ClusterLattice l, double x, double z, double reach) {
+        FirstWellSites w = wells(l);
+        int span = w.region();
+        int i0 = Math.floorDiv((int) Math.floor(x - reach), span), i1 = Math.floorDiv((int) Math.floor(x + reach), span);
+        int j0 = Math.floorDiv((int) Math.floor(z - reach), span), j1 = Math.floorDiv((int) Math.floor(z + reach), span);
+        FirstWellSites.Site best = null;
+        double bd = reach;
+        for (int i = i0; i <= i1; i++)
+            for (int j = j0; j <= j1; j++) {
+                Optional<FirstWellSites.Site> s = standing(l, w, i, j);
+                if (s.isPresent() && s.get().distance(x, z) <= bd) {
+                    bd = s.get().distance(x, z);
+                    best = s.get();
+                }
+            }
+        return Optional.ofNullable(best);
+    }
+
     /** The well of region (i, j) if one stands there: a site no End City kept off. */
     public static Optional<FirstWellSites.Site> standing(ClusterLattice l, int i, int j) {
         return standing(l, wells(l), i, j);

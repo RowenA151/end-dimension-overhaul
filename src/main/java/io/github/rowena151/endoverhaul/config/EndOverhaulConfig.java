@@ -272,6 +272,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS, DECAYING_SHELLLESS;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
+    private static final ModConfigSpec.IntValue WORN_SCALE;
+    private static final ModConfigSpec.DoubleValue WORN_BAND, WORN_COVER;
     private static final ModConfigSpec.IntValue SHELF_START, BIOME_EYRIE_CLEAR, GROVE_SCALE, SHELF_SCALE, BIOME_DEEP_WOBBLE;
     private static final ModConfigSpec.DoubleValue GROVE_COVER, MARGIN_WOBBLE, SHELF_COVER, SHELF_DEEP_COVER, QUIET_GROVE_SPAWNS;
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
@@ -1329,6 +1331,10 @@ public final class EndOverhaulConfig {
         GROVE_SPREAD = b.comment("The haze looks for ground this many blocks round you as well as under you, so it thins gradually as you leave an island's edge.").defineInRange("groveHazeSpread", 8.0, 0.0, 64.0);
         SHELF_START = b.comment("Overworld blocks past the nearest domain's edge where Crystal Shelf patches begin; they thicken toward deepWastes and scatter through the deep Wastes.")
                 .defineInRange("crystalShelf", 700, 1, 100000);
+        WORN_SCALE = b.comment("End Wastes worn crests (Dec 21): rough size of the ridge noise whose crests are Worn End Stone, where fed Scutters dig best.")
+                .defineInRange("wornCrestScale", 48, 8, 1024);
+        WORN_BAND = b.comment("How near a ridge line counts as its crest (0..1 of the noise; 0 turns worn crests off).").defineInRange("wornCrestBand", 0.08, 0.0, 1.0);
+        WORN_COVER = b.comment("Share of the ridges that are worn.").defineInRange("wornCrestCover", 0.5, 0.0, 1.0);
         b.pop();
         b.comment("Crystal Shelf (docs/11): crystal spires and low-gravity pockets, bounded fields around Drift Crystals, never in a domain").push("shelf");
         SHELF_RADIUS = b.comment("Radius of a Drift Crystal's low-gravity field, blocks.").defineInRange("fieldRadius", 12, 1, 48);
@@ -3061,6 +3067,9 @@ public final class EndOverhaulConfig {
                 biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), shelfStart(), biomeDeep(), safe(BIOME_DEEP_WOBBLE, 150), safe(SHELF_SCALE, 320),
                 safeD(SHELF_COVER, 0.6), safeD(SHELF_DEEP_COVER, 0.2), lifeShape());
     }
+    public static int wornCrestScale() { return safe(WORN_SCALE, 48); }
+    public static double wornCrestBand() { return safeD(WORN_BAND, 0.08); }
+    public static double wornCrestCover() { return safeD(WORN_COVER, 0.5); }
     public static int shelfStart() { return safe(SHELF_START, 700); }
     public static int shelfRadius() { return safe(SHELF_RADIUS, 12); }
     public static double shelfGravity() { return safeD(SHELF_GRAVITY, 0.25); }

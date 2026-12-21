@@ -39,7 +39,8 @@
     ],
     [],
     [
-      "endoverhaul:dimensional_tear"
+      "endoverhaul:dimensional_tear",
+      "endoverhaul:wastes_waymarks"
     ]
   ],
   "has_precipitation": false,
