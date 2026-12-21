@@ -287,6 +287,7 @@ public final class EndInfo {
             {"crystal_cathedral", "shelf_crystal"},
             {"kelp_bell", "void_tendril"},
             {"waymast", "well_heart"},
+            {"waypost", "end_respawn_anchor"},
             {"sky_layer", "stormglass"},
             {"elder_perch", "dragon_scale"}
     };

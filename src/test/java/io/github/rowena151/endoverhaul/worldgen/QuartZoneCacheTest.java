@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
  * in the order a chunk's biome fill asks (per section: quart x, y, z with z innermost, 16 sections), and a rough
  * timing of both (printed as "QUART ZONE BENCH").
  */
+@org.junit.jupiter.api.parallel.Isolated("times the cache against no cache")
 class QuartZoneCacheTest {
     private static final EndZones.Rules R = EndZones.Rules.DEFAULT;
 

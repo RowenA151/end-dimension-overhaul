@@ -43,6 +43,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModOvercharge.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRelay.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModQuarry.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModWayposts.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLattice.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModFirst.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDeadLattice.register(modBus);
@@ -143,6 +144,7 @@ public final class EndOverhaul {
             io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
         });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
+        io.github.rowena151.endoverhaul.gametest.GameTestFilter.registerIfEnabled();
     }
 
     public static net.minecraft.resources.ResourceLocation id(String path) {

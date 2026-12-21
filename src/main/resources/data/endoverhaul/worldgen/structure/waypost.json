@@ -1,0 +1,7 @@
+{
+  "type": "endoverhaul:waypost",
+  "biomes": "#endoverhaul:has_structure/waypost",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

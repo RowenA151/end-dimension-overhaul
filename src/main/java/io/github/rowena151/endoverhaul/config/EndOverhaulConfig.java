@@ -2267,6 +2267,7 @@ public final class EndOverhaulConfig {
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
+        WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         CathedralConfig.define(b); // Dec 21: the Crystal Shelf's Cathedral
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
@@ -2277,6 +2278,7 @@ public final class EndOverhaulConfig {
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
+        LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest

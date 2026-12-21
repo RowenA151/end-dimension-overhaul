@@ -1,0 +1,124 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.gametest.framework.GlobalTestReporter;
+import net.minecraft.gametest.framework.LogTestReporter;
+import net.minecraft.gametest.framework.TestReporter;
+import net.minecraft.gametest.framework.TestFunction;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+
+/**
+ * Runs a subset of the game tests on the game-test server (CI shards, quick local reruns). Off unless one of:
+ * <ul>
+ *   <li>{@code -Dendoverhaul.gameTestShard=i/n} (Gradle: {@code -PgameTestShard=i/n}, 1-based): only the tests whose
+ *   name hashes to shard i of n. Every test lands in exactly one shard, so the n shards together run the whole suite.</li>
+ *   <li>{@code -Dendoverhaul.gameTestOnly=a,b} (Gradle: {@code -PgameTestOnly=a,b}): only the tests whose name or batch
+ *   contains one of the texts (case ignored), e.g. {@code -PgameTestOnly=aborderwell}.</li>
+ * </ul>
+ * The server copies the registered tests at construction and batches them in {@code initServer} after
+ * ServerAboutToStartEvent, so trimming its copy there is enough. Dev runs only (the game-test server never runs in
+ * production), so reflection on the Mojang-named field is safe.
+ */
+public final class GameTestFilter {
+    private GameTestFilter() {}
+
+    public static void registerIfEnabled() {
+        String shard = System.getProperty("endoverhaul.gameTestShard", ""), only = System.getProperty("endoverhaul.gameTestOnly", "");
+        if (shard.isBlank() && only.isBlank()) return;
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+            if (!(e.getServer() instanceof GameTestServer server)) return;
+            // Parsed here, not at mod construction: a mod-loading error ends the game-test server with exit code 0
+            // (NeoForge 21.1), so a typo in -PgameTestShard would pass the check; a throw here crashes it with 1.
+            Predicate<TestFunction> keep;
+            try {
+                keep = predicate(shard, only);
+            } catch (RuntimeException ex) {
+                throw new IllegalStateException("Bad game-test filter: -PgameTestShard=" + shard + " -PgameTestOnly=" + only, ex);
+            }
+            GlobalTestReporter.replaceWith(new TimingReporter());
+            try {
+                Field f = GameTestServer.class.getDeclaredField("testFunctions");
+                f.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                List<TestFunction> tests = (List<TestFunction>) f.get(server);
+                int before = tests.size();
+                tests.removeIf(keep.negate());
+                EndOverhaul.LOGGER.info("Game-test filter kept {} of {} tests", tests.size(), before);
+                // An empty run would pass without testing anything: a typo in -PgameTestOnly must fail.
+                if (tests.isEmpty()) throw new IllegalStateException("The game-test filter matched no tests");
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException("Could not filter the game tests", ex);
+            }
+        });
+    }
+
+    /** The vanilla log reporter, and at the end the slowest tests: what to look at when one shard runs long. */
+    private static final class TimingReporter implements TestReporter {
+        private final LogTestReporter log = new LogTestReporter();
+        private final List<String> times = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @Override
+        public void onTestFailed(GameTestInfo info) {
+            log.onTestFailed(info);
+        }
+
+        @Override
+        public void onTestSuccess(GameTestInfo info) {
+            log.onTestSuccess(info);
+            times.add(String.format(Locale.ROOT, "%6d ms  %s (batch %s)", info.getRunTime(), info.getTestName(), info.getTestFunction().batchName()));
+        }
+
+        @Override
+        public void finish() {
+            log.finish();
+            times.stream().sorted(java.util.Comparator.reverseOrder()).limit(15).forEach(t -> EndOverhaul.LOGGER.info("Slow game test: {}", t));
+        }
+    }
+
+    /** Null when no filter is set. */
+    static Predicate<TestFunction> predicate(String shard, String only) {
+        Predicate<TestFunction> keep = null;
+        if (!shard.isBlank()) {
+            String[] parts = shard.trim().split("/");
+            if (parts.length != 2) throw new IllegalArgumentException("gameTestShard must be i/n: " + shard);
+            int i = Integer.parseInt(parts[0].trim()), n = Integer.parseInt(parts[1].trim());
+            if (n < 1 || i < 1 || i > n) throw new IllegalArgumentException("gameTestShard must be i/n with 1 <= i <= n: " + shard);
+            keep = t -> inShard(t.testName(), i, n);
+        }
+        if (!only.isBlank()) {
+            List<String> texts = List.of(only.toLowerCase(Locale.ROOT).split(",")).stream().map(String::trim)
+                    .filter(s -> !s.isEmpty()).toList();
+            Predicate<TestFunction> match = t -> texts.stream().anyMatch(s ->
+                    t.testName().toLowerCase(Locale.ROOT).contains(s) || t.batchName().toLowerCase(Locale.ROOT).contains(s));
+            keep = keep == null ? match : keep.and(match);
+        }
+        return keep;
+    }
+
+    /**
+     * The slowest tests (CI, 2026-12-21: 3 to 11 s each, against well under a second for most), slowest first. They are
+     * dealt round the shards in turn so no shard gets several: a shard's time is about the sum of its slowest few. A
+     * renamed or new slow test just falls back to the hash; the shards log their slowest tests to update this list.
+     */
+    private static final List<String> SLOW = List.of("baredeyeglaresatrange", "threephasesbyhealth", "hurtmidchargerefunds",
+            "theeyeaimsatthenearestwell", "flyingatawallitpullsupandneverpassesthrough", "endvaultsdroprarevoidbooksbutneverfirstsight", "unboundkeeperslamstheground",
+            "astarfalldivestrikesitsringandstaysdown", "aplayerridingdrainsthepad", "loweringtheglassorlosingthelightrefunds",
+            "lastbreathsparesthosebehindcover", "handoverhandkeepstheoldropeonamiss", "afullchargeleapsaboutfivejumpshighandlandsunhurt",
+            "locatestructureanddomainsearchesanswer", "drinkingagainlaunchesagain");
+
+    /**
+     * Shard i of n (1-based): a known slow test by its place in {@link #SLOW}, any other by its name's hash
+     * (String.hashCode is fixed by the spec, so stable across JVMs).
+     */
+    public static boolean inShard(String testName, int i, int n) {
+        int slow = SLOW.indexOf(testName);
+        return (slow >= 0 ? slow % n : Math.floorMod(testName.hashCode(), n)) == i - 1;
+    }
+}

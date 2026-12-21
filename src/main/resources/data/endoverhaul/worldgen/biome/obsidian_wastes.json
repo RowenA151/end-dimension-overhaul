@@ -2,14 +2,14 @@
   "carvers": {},
   "downfall": 0.5,
   "effects": {
-    "fog_color": 3024464,
+    "fog_color": 2251641,
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
       "sound": "endoverhaul:ambient.wastes.mood",
       "tick_delay": 6000
     },
-    "sky_color": 789012,
+    "sky_color": 662052,
     "water_color": 1577514,
     "water_fog_color": 460045,
     "additions_sound": {

@@ -1,4 +1,4 @@
-"""T14: the weather particles (soft glowing dots): ember_mote (warm amber/rose) and swarm_mote (cool cyan-violet)."""
+"""T14: the weather particles (soft glowing dots): ember_mote (pale star-gold; amber/rose until the Dec 21 polish, which read as peach stars) and swarm_mote (cool cyan-violet)."""
 import math
 import os
 from PIL import Image
@@ -22,5 +22,5 @@ def dot(core, rim, size=8):
 
 
 os.makedirs(OUT, exist_ok=True)
-dot((255, 236, 190), (240, 120, 110)).save(os.path.join(OUT, "ember_mote.png"))
+dot((255, 251, 232), (0xE8, 0xDF, 0xAE)).save(os.path.join(OUT, "ember_mote.png"))
 dot((235, 255, 255), (130, 150, 255)).save(os.path.join(OUT, "swarm_mote.png"))

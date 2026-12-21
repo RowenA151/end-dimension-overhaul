@@ -179,7 +179,7 @@ W.SC.entry_keeper_fight = () => {
       [31.6,'The Eye’s Glare: a line of light grows toward you for 1.5 seconds and burns only if you are still in sight.'],
       [33.8,'The hall’s banded columns are the cover. Behind one, the Glare hisses out against the stone.'],
       [37,'One more sweep and a long opening finish it.'],
-      [42,'It sinks into the floor over 4 seconds. It leaves a Trial Key for each fighter, 2 to 6 chains, 4 to 10 end stone and 120 XP.']],
+      [42,'It sinks into the floor over 4 seconds. It leaves a Threshold Key for each fighter, 2 to 6 chains, 4 to 10 end stone and 120 XP.']],
       cam(t){
         if (t < 4) return {p:kf([[0,6,9,-20],[4,7,7,-15]],t), t:kf([[0,0,2,-9],[4,0,1.5,-3]],t)};
         if (t < 7.5) return {p:kf([[4,7,5,-12],[7.5,9,7,-13]],t), t:V3(0,2,0)};
@@ -224,7 +224,7 @@ W.SC.entry_keeper_fight = () => {
       Lk.hide = !(t > 12.4 && t < 15.4 || t > 20 && t < 23 || t > 26.9 && t < 29.9 || t > 38.4 && t < 42 || t > 15.9 && t < 16.9 || t > 29.6 && t < 30.6);
       Lk.t = t > 15.9 && t < 16.9 ? 'Sheds its chains · invulnerable' : t > 29.6 && t < 30.6 ? 'The Eye is bared · invulnerable' : t > 38.4 ? 'Opening · ×2 damage · 4.5 s' : 'Opening · ×2 damage'; Lk.p.copy(K.g.position).add(V3(0,3.6,0));
       Lx.hide = !(t > 24.3 && t < 25.3 || t > 33.8 && t < 35 || t > 3.6 && t < 6.5 || t > 46);
-      Lx.t = t > 46 ? 'Trial Key' : t > 33.8 ? 'Out of sight: the Glare hisses out' : t > 24 ? 'In the air: the slam misses' : 'Waking: invulnerable for 2 s';
+      Lx.t = t > 46 ? 'Threshold Key' : t > 33.8 ? 'Out of sight: the Glare hisses out' : t > 24 ? 'In the air: the slam misses' : 'Waking: invulnerable for 2 s';
       Lx.p.copy(t > 46 ? V3(-.6,2.6,-.4) : t > 33.8 ? V3(-5.5,9.2,-3.5) : t > 24 ? pl.position.clone().add(V3(0,3.3,0)) : V3(0,4,0));
     }};
 };
@@ -364,7 +364,7 @@ W.SC.entry_dungeon = () => {
       [14,'The Keeper’s hall, 19 blocks by 16 and ten high: four banded columns for cover from the Glare, murals of the Eye and the Keeper, chains and soul lanterns.'],
       [18,'Two Shellwards stand shut by the way in. The Keeper lies sunk into the floor in the middle. Nothing moves until you come within 8 blocks.'],
       [24,'Behind the hall, the reward room: the Keeper’s vault, and four of the builders’ urns. No chests, no barrels: nothing in the End opens a screen.'],
-      [30,'The vault takes a Trial Key once from each player. The film after the fight shows what it gives.']],
+      [30,'The vault takes a Threshold Key once from each player. The film after the fight shows what it gives.']],
       cam(t){ return {p:kf([[0,26,40,-50],[4,18,30,-38],[8,22,20,-24],[14,26,22,-8],[19,18,16,-12],[24,22,18,10],[30,16,14,20],[36,26,30,-24]],t), t:kf([[0,0,16,-22],[4,0,10,-20],[8,2,2,-12],[14,0,2,0],[19,0,1,-2],[24,0,1,12],[30,0,1,14],[36,0,4,0]],t)}; }},
     update(T,dt){ const t = this.ft; const p = kf(P, t); pl.position.copy(p); pl.userData.walk(T, kf(P,t+.05).distanceTo(p) > .01 && !(t > 3.5 && t < 7)); face(pl, p, V3(11,p.y,40));
       CB.pose('idle', T); L[7].hide = false; L[7].p.copy(p).add(V3(-11,2.8,-22));
@@ -546,7 +546,7 @@ W.SC.entry_vault = () => {
   const V = vaultBlock(s, 0, 1, 2);
   const p1 = person(), p2 = person('#d04f4f'); s.add(p1, p2);
   const key = itemModel('trial-key',.06); s.add(key);
-  const loot = [['chart','Keeper’s Survey: the next dungeon'],['portal','Rift Gate (you fought it)'],['trial-key','Trial Key, back unbound'],['pearl','Ender Pearls ×4']].map(([n,l]) => { const m = itemModel(n,.06); s.add(m); return [m,l]; });
+  const loot = [['chart','Keeper’s Survey: the next dungeon'],['portal','Rift Gate (you fought it)'],['trial-key','Threshold Key, back unbound'],['pearl','Ender Pearls ×4']].map(([n,l]) => { const m = itemModel(n,.06); s.add(m); return [m,l]; });
   const loot2 = [['trial-key','Their own key, unbound'],['eye','Eyes of Ender ×2']].map(([n,l]) => { const m = itemModel(n,.06); s.add(m); return [m,l]; });
   const mapM = plane(s, chartTex(), 1, 1); mapM.rotation.x = -Math.PI/2;
   const pins = SATS.map(() => bx(s,0,0,0,.35,1.2,.35,'#ffffff',{glow:1})); const xpin = bx(s,0,0,0,.6,1.6,.6,'#c8302a',{glow:1});
@@ -557,7 +557,7 @@ W.SC.entry_vault = () => {
   const labs = Array.from({length:6}, () => ({t:'', p:V3(), hide:true}));
   return {scene:s, cam:{fov:50}, labels:labs,
     film:{dur:40, steps:[
-      [0,'The vault in the Keeper’s reward room wakes when you come near holding a Trial Key. Each fighter got a key of their own.'],
+      [0,'The vault in the Keeper’s reward room wakes when you come near holding a Threshold Key. Each fighter got a key of their own.'],
       [2.5,'Put the key in. It turns, glows, and ejects its loot one item at a time.'],
       [5,'A Keeper’s Survey that leads to the next dungeon, a Rift Gate for anyone who fought this Keeper, and the key back, unbound.'],
       [9,'Your friend opens it once too, with their own key: the same share, and one or two rolls of pearls, Eyes, chorus fruit or a diamond.'],

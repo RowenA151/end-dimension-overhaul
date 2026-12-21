@@ -29,7 +29,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
 | Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
-| Threshold Keeper | Overworld | Satellite miniboss construct; drops the Trial Key | Core |
+| Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
 | Dimensional Tear | Feature | Vertical slash; a First well within \~2,000 blocks; framing it does nothing (tear pockets cut 2026-12-19) | Core |
 | Well Heart | Feature | Refills the well over a day; unmineable; retaliates | Committed |
@@ -78,7 +78,7 @@ Every number below is in the STARTUP config section `smallLife` (`config/SmallLi
 - Tear Cube: a glass bottle used on a tiny cube catches it as a Bottle of Void Tears (`tearCubeBottling`), in any dimension: the way to carry tears out of the End.
 - Ingestor seeds (`#endoverhaul:ingestor_seeds`) gain Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries and Husk Segment, so every small mob's drop can be cultivated.
 - Fen Ash: four Fen Ash and a Breath Gel craft two Breath Moss (`breath_moss_from_fen_ash`), Ashen Moss and a Breath Gel craft one (`breath_moss_from_ashen_moss`), and one Fen Ash crafts Light Gray Dye: a dead fen is the stuff of a live one.
-- Doc claims settled the same day: the Grazer is not bottled for breath and drops no breath (gel only, the 2026-12-18 decision); the Echo Shard and Warden hesitation is cut; the Threshold Keeper has no Eye of Ender stagger or Eye drop (the Eye in its head is the Trial Key); two Cracked Shells make a Shulker Shell, never a small container. All corrected in the bestiary.
+- Doc claims settled the same day: the Grazer is not bottled for breath and drops no breath (gel only, the 2026-12-18 decision); the Echo Shard and Warden hesitation is cut; the Threshold Keeper has no Eye of Ender stagger or Eye drop (the Eye in its head is the Threshold Key); two Cracked Shells make a Shulker Shell, never a small container. All corrected in the bestiary.
 - Tests: `SmallLifeGameTests` (fed Scutter's meal and refill, the moss haul, frogs and small Drifters, the mite pearl, bottling a tiny cube, the froglight lure and gathering, the Ingestor seeds and Fen Ash recipes); `FrogCrawlerGameTests` now allows a pearl from an eaten mite.
 
 ## Aberrants hunt (combat audit 2, 2026-12-20, ticket E)

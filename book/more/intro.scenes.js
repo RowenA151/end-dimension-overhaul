@@ -482,7 +482,7 @@ SC.intro_dec20 = () => {
     }, film:{dur:18, steps:[
       [0,'Every Threshold Stronghold storeroom chest now holds a Keeper’s Survey (PR 315): a map to the nearest Keeper’s dungeon.'],
       [4.5,'Bring friends. Each extra fighter adds half the Keeper’s health, up to four.'],
-      [9,'When it falls it leaves a Trial Key for each player who fought it, and only they can pick theirs up.'],
+      [9,'When it falls it leaves a Threshold Key for each player who fought it, and only they can pick theirs up.'],
       [12.5,'The vault takes each key once and gives it back, with a Rift Gate for every fighter and a Survey to the next Keeper.']],
       cam:t => ({p:kf([[0,-14,5,9],[4,-6,7,14],[9,2,6,12],[12.5,14,6,7],[18,15,6,5]],t), t:kf([[0,-9,2,0],[4,4,2,0],[9,5,1,0],[12.5,10,2,-2],[18,10,2,-2]],t)})},
     upd(t,T,L){ const d = defs.keeper, dead = t > 9;
@@ -497,7 +497,7 @@ SC.intro_dec20 = () => {
       showBurst(d.fx, V3(5,2,0), (t-9)/.8);
       lab(L,0,'Storeroom chest · Keeper’s Survey',-9,5.2,0); L[0].hide = t > 4.5;
       lab(L,1,`Threshold Keeper · fighters ${t > 4.5 ? 3 : 0}`,5,5.6,0); L[1].hide = !(t > 4.5 && t < 9);
-      lab(L,2,'A Trial Key each',5,3.4,1.2); L[2].hide = !(t > 9.5 && t < 12.5);
+      lab(L,2,'A Threshold Key each',5,3.4,1.2); L[2].hide = !(t > 9.5 && t < 12.5);
       lab(L,3,'Vault: a Rift Gate per fighter, the next Survey',11,5,-2); L[3].hide = !(t > 13);
       L[4].hide = true; L[5].t = 'Built · PR 315'; }},
     court:{name:'The arrival court', build(g){
@@ -817,7 +817,7 @@ SC.intro_phil_b = () => {
       { const c = drifterModel(); c.scale.setScalar(.4); c.position.copy(this.P[3]).add(V3(0,.5,0)); g.add(c); this.o.push(c); }
       { const c = endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'}); c.scale.setScalar(.3); c.position.copy(this.P[4]); g.add(c); this.o.push(c); }
       { const c = itemModel('dragon-scale',.08); c.position.copy(this.P[5]).add(V3(0,1,0)); g.add(c); this.o.push(c); }
-      this.n = ['End Crystals: the pillars, and they heal the dragon','Vaults: the Trial Key and the Eyrie Vault','Leads: walk a Grazer herd to a Heart','Striders: the Void Drifter rides over tears as they ride lava','Piglins: Destabilised runs on a timer the same way','Turtle scutes: the dragon sheds Dragon Scales'];
+      this.n = ['End Crystals: the pillars, and they heal the dragon','Vaults: the Threshold Key and the Eyrie Vault','Leads: walk a Grazer herd to a Heart','Striders: the Void Drifter rides over tears as they ride lava','Piglins: Destabilised runs on a timer the same way','Turtle scutes: the dragon sheds Dragon Scales'];
     }, film:{dur:21, steps:[
       [0,'Every mechanic should look like something Mojang could have shipped. Each one leans on something vanilla already has.'],
       [3,'End Crystals and vaults.'],[9,'Leads and striders.'],[15,'Piglin conversion and scutes.']],
@@ -1026,7 +1026,7 @@ SC.intro_fs_keeper = () => {
       [11.6,'After a sweep it is open for 3 seconds and takes double damage. That is your window.'],
       [18,'At 60% health it sheds its chains: now a double sweep, and the Chain Slam.'],
       [23,'At 25% its Eye is bared. It moves faster, its openings last longer, and it charges the Glare: a beam that lands only if you are still in its sight.'],
-      [28,'It falls and leaves a Trial Key for each player who fought it, each one only its fighter can pick up. Arrows did half damage all along, unless it was exposed.'],
+      [28,'It falls and leaves a Threshold Key for each player who fought it, each one only its fighter can pick up. Arrows did half damage all along, unless it was exposed.'],
       [31.5,'In the reward room the vault takes each key once and gives it back, with a Rift Gate for every fighter and a Keeper’s Survey to the next dungeon.']],
       cam(t){ return {p:kf([[0,6,5,16],[3,7,6,13],[6,10,7,10],[10,8,6,8],[14,-7,5,8],[18,8,8,10],[23,-8,5,4],[26,-9,6,8],[28,5,4,7],[31,4,3,6],[32,4,4,-1],[37,3,4,-2]],t), t:kf([[0,0,2,-2],[6,0,2,0],[10,0,1.5,-1],[23,0,2,-2],[28,0,1,-2],[31,0,1,-2],[32,0,1.4,-9.6],[37,0,1.4,-9.6]],t)}; }},
     update(T){ const t = this.ft, L = this.labels;
@@ -1058,7 +1058,7 @@ SC.intro_fs_keeper = () => {
       L[3].hide = !(t > 32);
       showBurst(hit, pp.clone().lerp(kpos, .5).add(V3(0,1.6,0)), ((t*2.5) % 1) / .6 * ((t > 12.4 && t < 14.6) || (t > 26.8 && t < 28) ? 1 : -1));
       showBurst(die, kpos.clone().add(V3(0,1.5,0)), (t-29.2)/1);
-      const h = hp(t); hud.t = t < 3 ? 'Dormant' : t > 33 ? 'Vault: key back · a Rift Gate each · the next Survey' : t > 29 ? 'A Trial Key for each fighter' : hudBar(h*1.5, 180);
+      const h = hp(t); hud.t = t < 3 ? 'Dormant' : t > 33 ? 'Vault: key back · a Rift Gate each · the next Survey' : t > 29 ? 'A Threshold Key for each fighter' : hudBar(h*1.5, 180);
       L[0].hide = false; L[0].t = t < 3 ? 'Dormant' : t < 5 ? 'Rising · invulnerable' : t < 7.8 && t > 6 ? 'Chain pull · 6–16 blocks' : t > 10 && t < 11.6 ? 'Sweep wind-up' : t > 11.6 && t < 14.6 ? 'Open · double damage' : t > 18 && t < 19 ? 'Sheds its chains' : t > 19 && t < 22 ? (t > 21 ? 'Chain Slam' : 'Double sweep') : t > 23 && t < 28 ? (gl ? (t < 25.4 ? 'The Glare: charging' : 'Out of sight: the Glare misses') : 'Eye bared · faster') : t > 28 ? 'Falls' : 'Threshold Keeper';
       L[0].p.copy(kpos).add(V3(0,4.4,0));
       L[1].hide = !(t > 29 && t < 32.5); L[1].t = 'Two fighters, two keys'; L[1].p.set(kpos.x, 2.6, kpos.z + 1);

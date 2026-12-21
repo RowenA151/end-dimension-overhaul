@@ -84,6 +84,9 @@ neoForge {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'java.awt.headless', 'true'
+            // CI shards (-PgameTestShard=i/n) and quick reruns (-PgameTestOnly=text,text): see gametest/GameTestFilter.
+            systemProperty 'endoverhaul.gameTestShard', (project.findProperty('gameTestShard') ?: '').toString()
+            systemProperty 'endoverhaul.gameTestOnly', (project.findProperty('gameTestOnly') ?: '').toString()
             gameDirectory = project.file('run-gametest')
         }
 
@@ -334,6 +337,15 @@ idea {
 def junitConfig = layout.buildDirectory.dir('minecraft-junit/config').get().asFile
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    // Test classes run side by side on -PtestThreads=N threads in the one FML-booted JVM (CI: 4; locally 1, the box is
+    // shared). A class that changes global state or times itself is @Isolated: it runs alone.
+    def testThreads = (project.findProperty('testThreads') ?: '1').toString()
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
+    systemProperty 'junit.jupiter.execution.parallel.mode.default', 'same_thread'
+    systemProperty 'junit.jupiter.execution.parallel.mode.classes.default', 'concurrent'
+    systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'fixed'
+    systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', testThreads
+    systemProperty 'junit.jupiter.execution.parallel.config.fixed.max-pool-size', testThreads
     testLogging { events "failed"; exceptionFormat "full" }
     doFirst { junitConfig.deleteDir() }
 }

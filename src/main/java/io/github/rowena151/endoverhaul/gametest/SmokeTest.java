@@ -574,6 +574,56 @@ public final class SmokeTest {
             require(furniture == 0, furniture + " Overworld furniture blocks in the quarry at " + mid);
             require(io.github.rowena151.endoverhaul.structure.QuarryGuard.near(end, mid.getX(), mid.getZ()), "the Peeled spawner does not see the quarry at " + mid);
         }));
+        add.accept(new Check("a Waypost: a stair tower where two Ribbon strips cross, its kept anchor, open doors, /locate finds it", () -> {
+            var l2 = EndLattice.get(server);
+            double sx = spawn.centerX() * (double) e, sz = spawn.centerZ() * (double) e;
+            long t0 = System.nanoTime();
+            // The Ribbons lie out past the domains (8,000 to 9,500 End blocks from the spawn Eyrie on the CI seeds): widen until one shows.
+            int reach = 9000;
+            var sites = io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(l2, sx, sz, reach);
+            while (sites.isEmpty() && reach < 24000) sites = io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(l2, sx, sz, reach += 5000);
+            EndOverhaul.LOGGER.info("SMOKE Waypost sites within {} of the spawn Eyrie: {} ({} ms)", reach, sites.size(), (System.nanoTime() - t0) / 1_000_000);
+            require(!sites.isEmpty(), "no Waypost within " + reach + " of the spawn Eyrie");
+            var site = sites.get(0);
+            var holder = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .getHolderOrThrow(io.github.rowena151.endoverhaul.structure.WaypostStructure.KEY);
+            var chunk = end.getChunk(site.chunkX(), site.chunkZ(), ChunkStatus.STRUCTURE_STARTS);
+            var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+            require(start != null && start.isValid() && start.getPieces().get(0) instanceof io.github.rowena151.endoverhaul.structure.WaypostPiece, "no Waypost start at " + site);
+            var piece = (io.github.rowena151.endoverhaul.structure.WaypostPiece) start.getPieces().get(0);
+            var box = piece.getBoundingBox();
+            for (int cx = (box.minX() >> 4) - 1; cx <= (box.maxX() >> 4) + 1; cx++)
+                for (int cz = (box.minZ() >> 4) - 1; cz <= (box.maxZ() >> 4) + 1; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            BlockPos o = piece.origin();
+            var plan = piece.layout();
+            EndOverhaul.LOGGER.info("SMOKE Waypost at {} (lower walk {}, upper walk {}, {} blocks from the spawn Eyrie, well {})", o, site.floor(), site.upper(),
+                    Math.round(site.distance(sx, sz)), site.hasWell() ? site.wellX() + "," + site.wellZ() : "none");
+            require(end.getBiome(o).is(io.github.rowena151.endoverhaul.entity.DrifterSpawner.RIBBONS), "the Waypost at " + o + " is not on the Ribbons: " + end.getBiome(o));
+            var anchor = end.getBlockState(piece.anchorPos());
+            require(anchor.is(io.github.rowena151.endoverhaul.registry.ModFirst.END_RESPAWN_ANCHOR.get()) && anchor.getValue(io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.FIXED),
+                    "no kept anchor at " + piece.anchorPos() + ": " + anchor);
+            int steps = 0;
+            for (int k = 0; k < plan.steps(); k++) {
+                int[] c = plan.cell(k);
+                if (end.getBlockState(o.offset(c[0], plan.stepY(k), c[1])).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE_STAIRS.get())
+                        && end.getBlockState(o.offset(c[0], plan.stepY(k) + 1, c[1])).isAir()) steps++;
+            }
+            require(steps == plan.steps(), "only " + steps + " of " + plan.steps() + " steps are clear");
+            int[] lo = plan.lowerDoor(), up = plan.upperDoor();
+            int sill = plan.upperSill() + 1;
+            // both doors open onto ground: the lower strip under the bottom landing, the upper strip by the top one
+            require(end.getBlockState(o.offset(lo[0] * 2, 1, lo[1] * 2)).isAir() && end.getBlockState(o.offset(lo[0] * 4, -2, lo[1] * 4)).isSolid(),
+                    "the bottom door does not open onto the lower strip");
+            require(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid(),
+                    "the upper door does not open onto the upper strip");
+            // under the tower's footing (y - 1): the strip's rock or the piece's foundation, not the void
+            int hanging = 0;
+            for (int x = -2; x <= 2; x++)
+                for (int z = -2; z <= 2; z++) if (end.getBlockState(o.offset(x, -2, z)).isAir()) hanging++;
+            require(hanging <= 2, hanging + " columns of the Waypost's footing hang over air");
+            var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, o, 1, 800);
+            require(!hits.isEmpty() && hits.get(0).pos().getX() >> 4 == site.chunkX() && hits.get(0).pos().getZ() >> 4 == site.chunkZ(), "/locate does not find the Waypost at " + o);
+        }));
         add.accept(new Check("a Keeper dungeon: underground in an End island past the domains, Keeper in its hall, vault and spawner", () -> {
             int dr = spawn.domainRadius() * e;
             BlockPos from = new BlockPos(spawn.centerX() * e + dr + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonDomainDistance(), 64, spawn.centerZ() * e);

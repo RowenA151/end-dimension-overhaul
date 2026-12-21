@@ -65,14 +65,25 @@ public final class WeatherClient {
     /** The End's sky, with the weather's soft light added to the dark (a Mote Swarm's, an Ember Fall's). */
     public static final class EndEffects extends DimensionSpecialEffects.EndEffects {
         @Override
+        public net.minecraft.world.phys.Vec3 getBrightnessDependentFogColor(net.minecraft.world.phys.Vec3 fog, float brightness) {
+            return AbyssSky.fogScale(fog);
+        }
+
+        @Override
+        public boolean renderSky(ClientLevel level, int ticks, float partialTick, org.joml.Matrix4f modelView, net.minecraft.client.Camera camera,
+                org.joml.Matrix4f projection, boolean foggy, Runnable setupFog) {
+            return AbyssSky.render(level, partialTick, modelView, camera);
+        }
+
+        @Override
         public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int pixelX,
                 int pixelY, Vector3f colors) {
             float swarm = factor(WeatherKind.MOTE_SWARM) * (float) EndOverhaulConfig.swarmLight();
             float ember = factor(WeatherKind.EMBER_FALL) * (float) EndOverhaulConfig.emberLight();
             if (swarm <= 0 && ember <= 0) return;
             colors.x += (1 - colors.x) * Mth.clamp(swarm * 0.7F + ember, 0, 1);
-            colors.y += (1 - colors.y) * Mth.clamp(swarm * 0.85F + ember * 0.6F, 0, 1);
-            colors.z += (1 - colors.z) * Mth.clamp(swarm + ember * 0.35F, 0, 1);
+            colors.y += (1 - colors.y) * Mth.clamp(swarm * 0.85F + ember * 0.92F, 0, 1);
+            colors.z += (1 - colors.z) * Mth.clamp(swarm + ember * 0.72F, 0, 1);
         }
     }
 

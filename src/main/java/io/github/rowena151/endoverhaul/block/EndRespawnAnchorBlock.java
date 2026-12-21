@@ -40,15 +40,54 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     public static final IntegerProperty CHARGE = BlockStateProperties.RESPAWN_ANCHOR_CHARGES;
     /** First Liquid poured in toward the next charge (the low-efficiency fuel). */
     public static final IntegerProperty MOTES = IntegerProperty.create("motes", 0, 3);
+    /**
+     * A Waypost's anchor (Ribbons landmark, Dec 21): the tower keeps it, so it cannot be broken outside creative or blown
+     * up ({@code waypost.anchorFixed}). Only world gen sets it; a placed anchor never has it.
+     */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty FIXED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("fixed");
 
     public EndRespawnAnchorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(CHARGE, 0).setValue(MOTES, 0));
+        registerDefaultState(stateDefinition.any().setValue(CHARGE, 0).setValue(MOTES, 0).setValue(FIXED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(CHARGE, MOTES);
+        b.add(CHARGE, MOTES, FIXED);
+    }
+
+    /** Whether {@code s} is a Waypost's kept anchor (and the config keeps it). */
+    public static boolean fixed(BlockState s) {
+        return s.getBlock() instanceof EndRespawnAnchorBlock && s.getValue(FIXED) && io.github.rowena151.endoverhaul.config.WaypostConfig.anchorFixed();
+    }
+
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        if (fixed(state) && !player.getAbilities().instabuild) return 0.0F;
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
+    public float getExplosionResistance(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return fixed(state) ? 3_600_000.0F : super.getExplosionResistance(state, level, pos, explosion);
+    }
+
+    /** A Wither or a dragon would break the kept anchor (and drop a free one): they cannot. */
+    @Override
+    public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        return !fixed(state) && super.canEntityDestroy(state, level, pos, entity);
+    }
+
+    /** Never dropped by an explosion that somehow gets through (a mod's blast ignoring resistance). */
+    @Override
+    public boolean canDropFromExplosion(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return !fixed(state) && super.canDropFromExplosion(state, level, pos, explosion);
+    }
+
+    @Override
+    public net.minecraft.world.level.material.PushReaction getPistonPushReaction(BlockState state) {
+        return fixed(state) ? net.minecraft.world.level.material.PushReaction.BLOCK : super.getPistonPushReaction(state);
     }
 
     public static int charge(BlockState s) {
