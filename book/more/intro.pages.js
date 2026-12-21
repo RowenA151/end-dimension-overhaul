@@ -31,7 +31,7 @@ ${tb(['PR','What it did'],[
 ['312','Fed Scutters dig up finds, Void Froglights lure motes, frogs eat small Drifters'],
 ['313','An End advancement tab, “The First’s Home”: 42 advancements counting its root and Surveyed, with custom triggers'],
 ['314','Dragons fight fair: any attack wakes them and is blamed on someone, unowned blasts hit softer, and health and rewards grow with every fighter'],
-['315','The Keeper hunt: a Keeper’s Survey in every Threshold Stronghold chest, a Trial Key and a vault Rift Gate for each fighter'],
+['315','The Keeper hunt: a Keeper’s Survey in every Threshold Stronghold chest, a Threshold Key and a vault Rift Gate for each fighter'],
 ['316','Every extra gate says where it leads; a blue-lit Keeper’s waystone at about a third of satellites; no crying obsidian at chained gates'],
 ['317','The <b>Wayfarer’s Guide to the End</b>, the in-game guide book, and seven creative tabs'],
 ['318, 319','The Elder Wyrm turns back at the breath’s edge instead of carrying you into the void; the Custodian and the Aberrants hunt fairly in company'],
@@ -45,7 +45,7 @@ ${tb(['PR','What it did'],[
 ['321','<b>Economy.</b> A well drinks at most 3 Hoard Crystals and 6 Shelf Crystal Clusters a day (the rest float back), so an XP farm can’t turn into First Liquid without end. Packed Breathbloom beds share 8 blooms’ worth of XP between them. Blooms pay every 4 minutes, the Roost trail 4 XP: standing under the dragon pays more than a safe bloom patch again (288 against 240 XP an hour). Wyrms give 3 XP, a Lith 30 to 50, and a Wing Membrane crafts into 2 Phantom Membranes'],
 ['322','<b>Thin biomes get finds and threats.</b> Wayfarer’s urns (a Decorated Pot by a small cairn, its own loot per biome) in the Margin, Kelp Forest, Ribbons and Duskcap Forest. Aberrants walk into the First Margin, Shellless Shulkers sit on the Crystal Shelf, Seam Crawlers come up under dark Duskcaps, the Peeled and the Hollow walk the Ribbons, and Tear Cubes live in an alive fen’s pools'],
 ['323','<b>Speed.</b> End chunks generate 35 to 55% faster (an exact column cache for the floor noise), and the storm deck rebuilds cheaper. Nothing looks different'],
-['324','<b>Rift Gate chains only on the dragon’s side.</b> A satellite’s half is lit: one pearl to the Eyrie, no key. The Eyrie half won’t send you back until the dragon dies or a Trial Key frees it; the Eyrie’s lit portal always takes you home'],
+['324','<b>Rift Gate chains only on the dragon’s side.</b> A satellite’s half is lit: one pearl to the Eyrie, no key. The Eyrie half won’t send you back until the dragon dies or a Threshold Key frees it; the Eyrie’s lit portal always takes you home'],
 ['325','<b>Into the well.</b> Step into a full First well and you sink through the Lattice to another; the well stands dry for a day. Lattice trips became a 2-second hold and one flight of 8 to 16 seconds, and only a fresh crouch takes you out'],
 ['326','<b>Well roads.</b> An unaimed trip goes 768 to 3,072 blocks toward a well the way you face, never straight back, and the action bar says which way and how far'],
 ['327','This book, ten times over, current to PR 320'],
@@ -92,7 +92,7 @@ ${film('intro_divert','A trip from above, to scale: the passing wells within 1,2
 <p class="lede">Rowen played on Dec 15 and the fixes landed on Dec 16 in PR 144. Most still stand. Where later work changed a fix, the right-hand column says how it plays at PR 320.</p>
 ${tb(['Fix','Then (PR 144)','Now (PR 320)'],[
 [I('breath-gel','Grazer orbs'),'Three orbs; pop one for a Breath Bulb that crafts Dragon’s Breath','Still three orbs, a 10 s flight after the second, 5 min regrowth while fed. A popped orb now drops <b>Breath Gel</b>, a brewing base; Dragon’s Breath comes only from the dragon (PR 262)'],
-['Drifter leap','Rises about 13, carries about 32','A full breach clears about 110 blocks, from the sea at Y −40 up onto the islands, and carries about 60 (PRs 227, 297). The fling ashore and 3 s of Slow Falling stay'],
+['Drifter leap','Rises about 13, carries about 32','A full breach clears about 110 blocks, from the sea at Y −56 up onto the islands, and carries about 60 (PRs 227, 297). The fling ashore and 3 s of Slow Falling stay'],
 ['The void','A dark violet star field','A near-black shade with no stars by default: the void reads as vanilla’s again (PR 227)'],
 ['The storm deck','Cells cross in a day to a clear eye','Cells drift in over three days, with no clear eye; up to 80,000 per domain (PR 229 on)'],
 ['Sky lights','Each light a 4 to 7 star figure','Every Rift Gate is one star, gates within 256 blocks merge, near stars join into constellations; faint by eye, named through First-sight (PRs 238, 261, 293)'],
@@ -154,7 +154,7 @@ ${pfilm('intro_phil_a','Three principles as short films: the same dragon left al
 <p>The End does not draw you a waypoint. It leaves cues for players who learn them. Breath clouds thicken toward an Eyrie, and a living domain’s edge shimmers like the inside of a dome. In the End a plain compass points at the nearest living Eyrie. The Cluster Chart shows a cluster at 32:1, and a Keeper’s Survey puts an X on a Keeper. A Drifting Ender Eye drifts toward the nearest First well, and a bottled Void Mote, shaken, feels for one too. The arrival court’s Wayfinder rod already points at one. At home the night sky is the network’s map.</p>
 <h3>No screens</h3>
 <p>Nothing that generates in the End opens a screen, End City chests included. Interaction is an item, a creature or a structure: you throw an offering into a Void Well, you crouch and use an Ender Relay to hand it something. Items carry a one-line tooltip that says what they do. Rowen made two exceptions: the Relay panel beside an ender chest at home, and the Wayfarer’s Guide to the End (Dec 19), a book every player is handed on first joining.</p>
-${tip('Rift Gate',['eA portal pair: place the Anchor, carry the Tether, throw a pearl to cross'])}${tip('Trial Key',['eOpens the vault behind a Threshold Keeper’s hall'])}${tip('Sealed First Liquid',['eDrink in the End to cross the Lattice to your aimed star or a far well the way you face; sneak-use unseals'])}
+${tip('Rift Gate',['eA portal pair: place the Anchor, carry the Tether, throw a pearl to cross'])}${tip('Threshold Key',['eOpens the vault behind a Threshold Keeper’s hall'])}${tip('Sealed First Liquid',['eDrink in the End to cross the Lattice to your aimed star or a far well the way you face; sneak-use unseals'])}
 <h3>Vanilla plus</h3>
 <p>Every mechanic should look like something Mojang could have shipped, so each one leans on something vanilla already has: End Crystals, vaults, leads, striders, piglin conversion, scutes, the sniffer’s dig. A player who knows vanilla can guess how the new thing works before reading anything.</p>`},
 {title:'Reading the End', html:`
@@ -191,7 +191,7 @@ ${tb(['Decision','Principle','Outcome'],[
 <h2>A performance budget is a design rule</h2>
 <p>A dimension eight times the Overworld is only playable if most of it costs nothing. These are build targets, checked in every milestone’s test pass, and they shaped what the mod could ask for.</p>
 ${tb(['System','Budget'],[
-['Void chunks, most of the End','Empty air over the void-tear sea at Y −40. No features, no structure checks beyond the lattice lookup'],
+['Void chunks, most of the End','Empty air over the void-tear sea at Y −56. No features, no structure checks beyond the lattice lookup'],
 ['Lattice and registry lookups','Constant time: position to cluster is arithmetic on the seeded grid plus a 3×3 look round, never a search'],
 ['Chain Post checks','Only for fall-flying players, at most every 4 ticks, against posts indexed per chunk'],
 ['Ambient ecology','Spawned from registry state when observed, never saved, capped per player'],
@@ -212,7 +212,7 @@ window.BOOK.add('first-session', [
 <p class="lede">The story on the last two pages, told again with what the mod is doing at each step, as it plays at PR 320. Each act has a page of text and a film.</p>
 <h3>Act one: the Eye</h3>
 ${story('You throw an Eye of Ender and follow it. A few hundred blocks on it dives into the ground beside a dug-out stair, and pillagers are camped round it.')}
-<p>Vanilla’s ring of strongholds is gone. The Overworld is laid out by the cluster lattice: one main stronghold at each cluster’s centre and 3 to 11 satellites (most often 5 to 7) 250 to 750 blocks around it. Eyes of Ender, and /locate, find the nearest structure, which is almost always a satellite: a <b>Threshold Stronghold</b>. The safer door is the one players find first.</p>
+<p>Vanilla’s ring of strongholds is gone. The Overworld is laid out by the cluster lattice: one main stronghold at each cluster’s centre and 3 to 7 satellites (almost always 3 to 5) 250 to 750 blocks around it. Eyes of Ender, and /locate, find the nearest structure, which is almost always a satellite: a <b>Threshold Stronghold</b>. The safer door is the one players find first.</p>
 <p>It is a small classic stronghold, half buried: a stair down from a gatehouse, a corridor, the survey library, a storeroom, four offshoot rooms and the portal room. Pillagers got there first. Their survey camp (two tents, a campfire, a cartography table, banners) sits at the stair’s mouth with four pillagers, a captain among them, and four more hold the rooms. One stronghold in four is the deep kind they never found: 56 blocks down, unlit, decayed and empty of pillagers.</p>
 <p>The main stronghold is still out there, and its portal room has a loose Rift Gate pair and a portal straight onto the Eyrie. The Cluster Chart is how you find it.</p>
 ${steps([['eye','Throw','an Eye leads to the nearest satellite'],['sword','Clear','the camp and the rooms'],['chart','Read','the Chart for the main stronghold']])}`},
@@ -245,13 +245,13 @@ ${tb(['Phase','What it does','How to answer'],[
 ['Guard','Chain pull from 6 to 16 blocks; a telegraphed sweep, 10 damage in 4.5 blocks after a 1.2 s wind-up','Step out of the sweep, then hit hard: for 3 s after it, it takes double damage'],
 ['Unbound, at 60%','Sheds its chains: a double sweep and the Chain Slam, 9 damage in 5 blocks','Watch for two sweeps, not one'],
 ['Bared Eye, at 25%','Faster, longer openings, and the Glare, a 30-tick charged beam of 8 damage','Break line of sight behind the hall’s pillars']])}
-<p>Arrows do half damage unless it is exposed. No single blow skips a phase, so the Bared Eye is always fought. Each extra fighter adds half its health, up to four. When it falls it leaves a <b>Trial Key</b> for each player who fought it, only they can pick up. The vault takes each key once and gives it back, with a Rift Gate for every fighter and a Survey to the next Keeper.</p>`},
+<p>Arrows do half damage unless it is exposed. No single blow skips a phase, so the Bared Eye is always fought. Each extra fighter adds half its health, up to four. When it falls it leaves a <b>Threshold Key</b> for each player who fought it, only they can pick up. The vault takes each key once and gives it back, with a Rift Gate for every fighter and a Survey to the next Keeper.</p>`},
 {title:'Act four: the Keeper', html:`
 ${film('intro_fs_keeper','The Threshold Keeper on the mod’s own model and animations: dormant, rising, chain pull, the sweep and its opening, the second phase, the bared Eye and its Glare, then a key for each fighter and the vault’s payout.')}`},
 {title:'Act five: the Eyrie', html:`
 <h3>Act five: the Eyrie</h3>
 ${story('Back in the quiet room you throw a pearl through the island’s Rift Gate and step out on the Eyrie. Something huge lies curled in a scorched hollow on a hill, and lets you be.')}
-<p>Since Dec 20 (PR 324) the satellite’s half needs no key: the link is chained only on the dragon’s side, so the Eyrie half won’t send you back while the dragon lives, and the Eyrie’s lit portal takes you home instead. On the Trial Key the tooltip reads “Frees this island’s Rift Gate link both ways, ahead of the dragon”. One key frees one link; the kill frees them all.</p>
+<p>Since Dec 20 (PR 324) the satellite’s half needs no key: the link is chained only on the dragon’s side, so the Eyrie half won’t send you back while the dragon lives, and the Eyrie’s lit portal takes you home instead. On the Threshold Key the tooltip reads “Frees this island’s Rift Gate link both ways, ahead of the dragon”. One key frees one link; the kill frees them all.</p>
 <p>The nest stands on a rugged hill 16 blocks high, 56 blocks south of the island’s centre, beside the Eyrie Spire. Ten obsidian pillars with End Crystals are scattered 38 to 190 blocks out, nearer more likely. The dragon’s breath has scoured a lifeless clearing about 64 blocks round the nest. With nobody near it the <b>Eyrie Dragon</b> lies down to rest; it lets you be as long as you leave it alone. Any attack wakes it, and only those who attack see its boss bar.</p>
 <p>Within 80 blocks of the perch is the <b>Roost</b>, the ecosystem at full strength. Breath Grazers feed in the clouds with their mouths open, Wyrms coil through the breath, and an End storm throws lightning on the pillars.</p>
 <p>Try to fly and you find the <b>Chain Posts</b>. Fall-fly below the breath layer near one and its chains reach out and drag you down at 1.2 blocks a tick: Grounded. Short hops work; sustained flight does not. Above the clouds there is no grounding, and the Potion of Ascent is the quick way up.</p>
@@ -284,7 +284,7 @@ ${film('intro_fs_home','Night at home. Every link is a star, dim until it is lit
 <h2>The session where nobody kills it</h2>
 <p>Act six is optional. Here is the same week with the dragon left alive.</p>
 ${tb(['Day','What you do','What you get'],[
-['1','Clear a stronghold, take the Chart and the Survey, hop a waystone to a Keeper','A Trial Key, a Rift Gate of your own, and one link to the Eyrie freed both ways'],
+['1','Clear a stronghold, take the Chart and the Survey, hop a waystone to a Keeper','A Threshold Key, a Rift Gate of your own, and one link to the Eyrie freed both ways'],
 ['2','Stand in the Roost through a perch cycle or two','Falling XP, a Dragon Scale every 5 to 8 minutes, heal-spill XP if you break nothing'],
 ['3','Bottle breath from the clouds; pop Grazer orbs','Dragon’s Breath, Breath Gel, Breathbloom XP, no deaths'],
 ['4','Put a Grazer on a lead, or set down a Wyrm Egg in the domain','A breath farm, or a tended Wyrm that sheds scales for Breath Gel'],
@@ -298,7 +298,7 @@ ${tb(['Day','What you do','What you get'],[
 // ---------------------------------------------------------------- Scale and geometry
 window.BOOK.add('scale', [
 {title:'The lattice, from the seed', html:`
-${film('intro_sc_lattice','The cluster lattice built step by step from the seed: cells, jittered centres, the spawn cluster near 0, 0, 3 to 11 satellites, domains, and wild dragons’ nests past the edge. Then the End reads the same picture times eight.')}`},
+${film('intro_sc_lattice','The cluster lattice built step by step from the seed: cells, jittered centres, the spawn cluster near 0, 0, 3 to 7 satellites, domains, and wild dragons’ nests past the edge. Then the End reads the same picture times eight.')}`},
 {title:'Roll a seed', html:`
 <h2>Same rules, any seed</h2>
 <p>The lattice is deterministic: the same seed and settings give the same clusters on every machine, every time, from any thread. That is what lets the Overworld and the End agree without either placing anything on its own.</p>
@@ -306,7 +306,7 @@ ${film('intro_sc_lattice','The cluster lattice built step by step from the seed:
 <ul class="pr">
 <li>Cells are <b>4,000</b> Overworld blocks square. One cluster per cell, its centre moved up to <b>0.2</b> of the spacing.</li>
 <li>Cell 0, 0 is special: its centre lies <b>600 to 1,200</b> blocks from the world origin.</li>
-<li>Each cluster has <b>3 to 11</b> satellites, <b>250 to 750</b> blocks out. Counts 5 to 7 weigh fully; each step further weighs half the one before.</li>
+<li>Each cluster has <b>3 to 7</b> satellites, <b>250 to 750</b> blocks out, peaking at 4; 6 or 7 is about one cluster in twenty (the abyss round cut it from 3 to 11: eight was too confusing).</li>
 <li>A domain’s radius is the farthest satellite plus <b>250</b>.</li>
 <li>Half the clusters hold <b>1 or 2</b> wild dragon nests just past the domain’s edge, each with a domain of radius <b>150</b>, kept clear of every other domain.</li>
 </ul>

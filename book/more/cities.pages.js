@@ -210,7 +210,7 @@ ${pct([['XP bottles ×2–5',29.7],['Glowstone ×3–8',24.1],['Redstone ×3–8
 <h3>Fragment Rubble (1 or 2 rolls)</h3>
 ${pct([['XP bottles ×1–3',33.1],['Architectural Fragment',28],['Glowstone ×2–4',28],['Redstone ×2–5',22.7],['Chorus Fruit ×1–3',17.3],['Dragon’s Breath',5.9],['Sealed First Liquid',5.9]])}
 <h3>Elsewhere</h3>
-<p>The <b>Eyrie Vault</b> always gives a Rift Gate, a Drifting Ender Eye and a Sealed First Liquid (Dec 20), then two rolls among Void Enchantment, Dragon Scales ×2–4 and the spire trim, a rare Void book 50% of the time and the music disc Lattice 12%. The <b>Keeper’s vault</b> gives a Keeper’s Survey, the Trial Key back unbound and a Rift Gate, then a roll or two of pearls, an Eye, chorus or a diamond, a rare Void book 15% and the disc 8%. A <b>crypt’s reliquary</b> is on the next page.</p>
+<p>The <b>Eyrie Vault</b> always gives a Rift Gate, a Drifting Ender Eye and a Sealed First Liquid (Dec 20), then two rolls among Void Enchantment, Dragon Scales ×2–4 and the spire trim, a rare Void book 50% of the time and the music disc Lattice 12%. The <b>Keeper’s vault</b> gives a Keeper’s Survey, the Threshold Key back unbound and a Rift Gate, then a roll or two of pearls, an Eye, chorus or a diamond, a rare Void book 15% and the disc 8%. A <b>crypt’s reliquary</b> is on the next page.</p>
 <p class="small">Diamond gear and basic materials are gone from End loot. The loot is enhancement: Void Enchantments, templates, End enchantment books, energy-dense materials, sealed First things.</p>`},
 {title:'Loot, table by table', html:`
 <h3>A crypt’s reliquary (1 or 2 rolls, then one sure roll)</h3>
@@ -300,8 +300,8 @@ ${tb(['Part','What is in it'],[
 ['The shaft','Down from a broken parapet on the island’s top'],
 ['The corridor','A Chainbound Crawler spawner in its alcove'],
 ['The hall','Ten blocks high, banded columns, Shellward posts, and the Keeper asleep'],
-['The reward room','Four urns and the Keeper’s vault, which takes the Trial Key']])}
-<p>The Keeper still has 120 health, the sweep, the chain pull, the Chain Slam and the Eye’s Glare. It grows by half its health for each extra fighter up to four, and drops a Trial Key for each of them and 120 XP. Its vault gives a Keeper’s Survey (so the hunt goes on to the next dungeon), the key back unbound, and a Rift Gate.</p>
+['The reward room','Four urns and the Keeper’s vault, which takes the Threshold Key']])}
+<p>The Keeper still has 120 health, the sweep, the chain pull, the Chain Slam and the Eye’s Glare. It grows by half its health for each extra fighter up to four, and drops a Threshold Key for each of them and 120 XP. Its vault gives a Keeper’s Survey (so the hunt goes on to the next dungeon), the key back unbound, and a Rift Gate.</p>
 <p class="small">A stronghold’s Survey marks the nearest dungeon, a vault’s the next one along. A satellite’s farthest extra Rift Gate leads to one now and then. Getting into the End has every move of the fight.</p>`},
 
 {title:'The Eyrie', html:`
@@ -324,7 +324,7 @@ ${film('struct_eyrie','An Eyrie from the cloud line down: the nest and its socke
 <h2>The arrival room and the arrival court</h2>
 <h3>The arrival room ${st('Built')}</h3>
 <p>A frame drops you at 8× its Overworld position, which is always the middle of a satellite island. There you stand in an open, ruined room with no roof, so you can never land inside a wall. No hostile mob spawns in it.</p>
-<p>In the room are the lit 2×2 frame you came through, which is the way back; a broken frame in a corner, as a hint that frames are things that can move; and the island’s half of a Rift Gate link, lit: one pearl takes you to the Eyrie, no key needed (Dec 20). The link is chained on the Eyrie’s side, so the way back waits until a Trial Key frees it (one key, one link) or the dragon dies (all of them). Outside, 15 blocks out, waystones carry the satellite’s extra Rift Gates, already lit.</p>
+<p>In the room are the lit 2×2 frame you came through, which is the way back; a broken frame in a corner, as a hint that frames are things that can move; and the island’s half of a Rift Gate link, lit: one pearl takes you to the Eyrie, no key needed (Dec 20). The link is chained on the Eyrie’s side, so the way back waits until a Threshold Key frees it (one key, one link) or the dragon dies (all of them). Outside, 15 blocks out, waystones carry the satellite’s extra Rift Gates, already lit.</p>
 <h3>The arrival court ${st('Built')}</h3>
 <p>The Lattice Gates were cut on Dec 19, and their stones moved here. About 30 blocks from the room, on ground near the room’s height, stands the court where the First once arrived: rings of paving, an avenue back to the room, and an arch, a henge or the ruin of an arch over it. The old frame lies flat in the paving. At the avenue’s end a <b>Wayfinder stone</b> holds an End Rod already turned toward the nearest First well, and a builders’ urn at its foot holds two to four Architectural Fragments. Nothing in the court takes anyone anywhere.</p>
 <p class="small">The Lattice itself is reached by stepping into a First well, or with a Sealed First Liquid, now. Its own chapter has the rest.</p>`},
@@ -346,7 +346,7 @@ ${tb(['Structure','Where','What you go there for'],[
 ['Threshold Stronghold','Overworld, on each satellite point','The Cluster Chart, a Keeper’s Survey, a frame into the End'],
 ['Arrival room','The middle of each satellite island','The way home, a Rift Gate half open out to the Eyrie, waystones'],
 ['Arrival court','Beside each arrival room','A Wayfinder stone, a builders’ urn of fragments'],
-['Keeper’s dungeon','The Wastes, past every domain','The Keeper, its vault, Trial Keys, the next Survey'],
+['Keeper’s dungeon','The Wastes, past every domain','The Keeper, its vault, Threshold Keys, the next Survey'],
 ['Shrines and crypts','Far ends of a satellite’s extra gates','A spent altar now and then; a crypt’s reliquary vault'],
 ['Eyrie','The centre island of each cluster','The dragon, the Spire and its portal, the Eyrie Vault'],
 ['Domain End City','A living domain’s outer edge','Guarded Vaults, the Custodian’s top vault, the Void Altar, a caged Brewer'],
