@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "endoverhaul:block/trial_core_active_top",
+    "side": "endoverhaul:block/trial_core_active_side"
+  }
+}

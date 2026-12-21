@@ -1,0 +1,40 @@
+{
+  "biomes": [
+    "endoverhaul:end_wastes"
+  ],
+  "life": "alive",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/fallen_spire_alive",
+  "waves": [
+    [
+      {
+        "entity": "minecraft:shulker",
+        "count": 2
+      },
+      {
+        "entity": "minecraft:enderman",
+        "count": 2
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 3
+      },
+      {
+        "entity": "minecraft:shulker",
+        "count": 1
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      },
+      {
+        "entity": "minecraft:enderman",
+        "count": 1
+      }
+    ]
+  ]
+}

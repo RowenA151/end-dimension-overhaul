@@ -1,0 +1,34 @@
+{
+  "biomes": [],
+  "life": "alive",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/wayfarer_ruin_alive",
+  "waves": [
+    [
+      {
+        "entity": "minecraft:enderman",
+        "count": 2
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 1
+      }
+    ]
+  ]
+}
