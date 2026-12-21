@@ -207,7 +207,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             // hung (Dec 21: 2 of 9 on seed -42). The island's bottom by its height value, as the vanilla shape has it.
             if (l != null) {
                 double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z));
-                if (Double.isNaN(bottom) || bottom > s.floor() - UnderConfig.caveFloorThickness() - 1) continue;
+                if (Double.isNaN(bottom) || bottom > s.floor() - UnderConfig.caveFloorThickness() - 1 - UnderConfig.caveBottomSlack()) continue;
             }
             boolean clear = true;
             for (int[] q : out) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < gap * gap) clear = false;
