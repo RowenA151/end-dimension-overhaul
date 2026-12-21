@@ -119,4 +119,40 @@ final class PatchLand {
             }
         return true;
     }
+    /**
+     * Whether no structure on this chunk or those round it reaches down to {@code yTop} or below there: {@link #free} for
+     * growth under the islands, where a quarry or a hall standing on an island's top is no reason to leave the underside
+     * bare (2026-12-21: biomes anywhere put Obsidian Quarries over the Inverted Shelf, and its chandeliers went missing).
+     * Reads the structures' pieces from their start chunks, as vanilla's own decoration does (the features step may read
+     * starts up to 8 chunks out); a start farther than that counts as reaching down. Thread safe: reads the region only.
+     */
+    static boolean freeBelow(WorldGenLevel level, int cx, int cz, int yTop) {
+        int minX = (cx - 1) << 4, minZ = (cz - 1) << 4, maxX = ((cx + 2) << 4) - 1, maxZ = ((cz + 2) << 4) - 1;
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) {
+                if (!level.hasChunk(cx + i, cz + j)) continue;
+                var c = level.getChunk(cx + i, cz + j);
+                for (var start : c.getAllStarts().values())
+                    if (reaches(start, minX, minZ, maxX, maxZ, yTop)) return false;
+                for (var e : c.getAllReferences().entrySet())
+                    for (long ref : e.getValue()) {
+                        net.minecraft.world.level.ChunkPos p = new net.minecraft.world.level.ChunkPos(ref);
+                        if (Math.max(Math.abs(p.x - cx), Math.abs(p.z - cz)) > 8) return false;
+                        var start = level.getChunk(p.x, p.z, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(e.getKey());
+                        if (start == null) return false;
+                        if (reaches(start, minX, minZ, maxX, maxZ, yTop)) return false;
+                    }
+            }
+        return true;
+    }
+
+    /** Whether a piece of {@code start} lies over the area (minX..maxX, minZ..maxZ) at {@code yTop} or below. */
+    private static boolean reaches(net.minecraft.world.level.levelgen.structure.StructureStart start, int minX, int minZ, int maxX, int maxZ, int yTop) {
+        if (!start.isValid()) return false;
+        for (var piece : start.getPieces()) {
+            var b = piece.getBoundingBox();
+            if (b.minY() <= yTop && b.maxX() >= minX && b.minX() <= maxX && b.maxZ() >= minZ && b.minZ() <= maxZ) return true;
+        }
+        return false;
+    }
 }

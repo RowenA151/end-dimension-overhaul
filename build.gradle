@@ -326,9 +326,14 @@ idea {
     }
 }
 
+// Unit tests boot FML in build/minecraft-junit and read the mod's config from its config/ folder. A saved toml keeps
+// the values it was written with when a default changes, so the tests would check stale numbers: start from the
+// defaults every run (2026-12-21: KelpBellsTest and WaymarkArchTest failed locally on a pre-"biomes anywhere" toml).
+def junitConfig = layout.buildDirectory.dir('minecraft-junit/config').get().asFile
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     testLogging { events "failed"; exceptionFormat "full" }
+    doFirst { junitConfig.deleteDir() }
 }
 
 // Game tests always start from a fresh world, so world-gen changes are what gets tested.

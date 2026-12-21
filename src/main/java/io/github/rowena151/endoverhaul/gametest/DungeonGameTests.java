@@ -331,7 +331,7 @@ public class DungeonGameTests {
      */
     @GameTest(template = "empty27", batch = "dungeon_arena", timeoutTicks = 60)
     public static void anArenaStepsDownIntoItsIslandWithARaggedRim(GameTestHelper h) {
-        // Several seeds: the arena's shape is random, and every one must hold.
+        // Several seeds: the arena's shape is random, and every one must hold (the same six wherever the test runs).
         for (long seed = 20261221L; seed < 20261221L + 6; seed++) arenaOver(h, seed);
         h.succeed();
     }
@@ -350,7 +350,9 @@ public class DungeonGameTests {
         int[] tops = new int[13 * 13];
         java.util.Arrays.fill(tops, h.absolutePos(new BlockPos(0, groundY, 0)).getY());
         var ground = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Ground(24, 4, tops);
-        var piece = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece(o, seed, x, r, 0, -10, false,
+        // The piece's randomness mixes its seed with its position (BuildPiece.rand): undo the position so the same six
+        // arenas are built wherever the test runs (2026-12-21: it failed now and then, by where its batch was placed).
+        var piece = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece(o, seed ^ o.asLong(), x, r, 0, -10, false,
                 io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Palette.SLATE, ground);
         BlockPos lo = h.absolutePos(new BlockPos(1, 1, 1)), hi = h.absolutePos(new BlockPos(25, 13, 25));
         var clip = new net.minecraft.world.level.levelgen.structure.BoundingBox(lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ());

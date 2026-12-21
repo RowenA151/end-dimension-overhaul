@@ -138,7 +138,7 @@ public class FirstWellPiece extends BuildPiece {
             taken.add(m);
             markers.add(new int[] {m[0], m[1], i});
         }
-        List<int[]> tears = age == FirstWellSites.Age.BORDER ? tearSpots(taken) : List.of();
+        List<int[]> tears = age == FirstWellSites.Age.BORDER ? tearSpots(taken, built(cairns, patch, fragments, mast)) : List.of();
         return new Layout(cairns, patch, fragments, markers, columns, vault, tears, mast);
     }
 
@@ -265,7 +265,7 @@ public class FirstWellPiece extends BuildPiece {
         for (int y = 2; y <= shaftTop; y++) set(x, y, z, y % 5 == 0 ? bricks : Blocks.PURPUR_PILLAR.defaultBlockState());
         if (border) {
             // the fallen top: a few pillar blocks lying on the ground beside the stump
-            int fx = rand(1710) < 0.5 ? 2 : -2, len = 2 + (int) (rand(1711) * 2);
+            int fx = mastFallX(), len = mastFallLength();
             for (int i = 0; i < len; i++)
                 set(x + fx + (fx > 0 ? i : -i), 1, z, Blocks.PURPUR_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
             return;
@@ -461,15 +461,7 @@ public class FirstWellPiece extends BuildPiece {
     public List<int[]> footprint() {
         Layout plan = layout();
         List<int[]> out = new ArrayList<>(pathCells());
-        for (int[] f : plan.fragments()) {
-            int x = f[0], z = f[1], dx = f[3] == 1 ? 0 : 1, dz = f[3] == 1 ? 1 : 0;
-            switch (f[2]) {
-                case 0 -> { for (int k = -1; k <= 1; k++) out.add(new int[] {x + dx * k, z + dz * k}); }
-                case 1 -> { for (int k = 0; k <= pillarLength(f[4], x, z, dx, dz, plan.cairns()); k++) out.add(new int[] {x + dx * k, z + dz * k}); }
-                case 2 -> { out.add(new int[] {x, z}); out.add(new int[] {x + dx, z + dz}); }
-                default -> { for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {x + px, z + pz}); }
-            }
-        }
+        for (int[] f : plan.fragments()) out.addAll(fragmentCells(f, plan.cairns()));
         if (plan.patch() != null)
             for (int px = -2; px <= 2; px++) for (int pz = -2; pz <= 2; pz++) out.add(new int[] {plan.patch()[0] + px, plan.patch()[1] + pz});
         for (int[] m : plan.markers()) out.add(new int[] {m[0], m[1]});
@@ -611,8 +603,50 @@ public class FirstWellPiece extends BuildPiece {
         return out;
     }
 
-    /** A border well's Dimensional Tears: {@code borderTears} spots {@code borderTearRadius} out, clear of everything planned: {x, z, alongX}. */
-    private List<int[]> tearSpots(List<int[]> taken) {
+    /**
+     * The columns the planned things build on beyond their one spot in {@code taken}: the fragments' whole footprints
+     * (a fallen pillar lies up to three blocks out), the crop patch's 5x5 and a border Waymast's fallen top. A tear on one
+     * of them found no ground or was built over (2026-12-21: about one border well in twenty stood a tear short).
+     */
+    private List<int[]> built(List<int[]> cairns, int[] patch, List<int[]> fragments, int[] mast) {
+        List<int[]> out = new ArrayList<>();
+        for (int[] f : fragments) out.addAll(fragmentCells(f, cairns));
+        if (patch != null)
+            for (int px = -2; px <= 2; px++) for (int pz = -2; pz <= 2; pz++) out.add(new int[] {patch[0] + px, patch[1] + pz});
+        if (mast != null && age == FirstWellSites.Age.BORDER) {
+            int fx = mastFallX(), len = mastFallLength();
+            for (int i = 0; i < len; i++) out.add(new int[] {mast[0] + fx + (fx > 0 ? i : -i), mast[1]});
+        }
+        return out;
+    }
+
+    /** Which way a border Waymast's top fell along x (2 or -2: where its first block lies) and how many blocks it lies. */
+    private int mastFallX() {
+        return rand(1710) < 0.5 ? 2 : -2;
+    }
+
+    private int mastFallLength() {
+        return 2 + (int) (rand(1711) * 2);
+    }
+
+    /** The columns fragment {@code f} ({x, z, kind, alongZ, index}) builds on. */
+    private List<int[]> fragmentCells(int[] f, List<int[]> cairns) {
+        List<int[]> out = new ArrayList<>();
+        int x = f[0], z = f[1], dx = f[3] == 1 ? 0 : 1, dz = f[3] == 1 ? 1 : 0;
+        switch (f[2]) {
+            case 0 -> { for (int k = -1; k <= 1; k++) out.add(new int[] {x + dx * k, z + dz * k}); }
+            case 1 -> { for (int k = 0; k <= pillarLength(f[4], x, z, dx, dz, cairns); k++) out.add(new int[] {x + dx * k, z + dz * k}); }
+            case 2 -> { out.add(new int[] {x, z}); out.add(new int[] {x + dx, z + dz}); }
+            default -> { for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {x + px, z + pz}); }
+        }
+        return out;
+    }
+
+    /**
+     * A border well's Dimensional Tears: {@code borderTears} spots {@code borderTearRadius} out, clear of everything
+     * planned ({@code taken}) and of the columns it builds on ({@code built}): {x, z, alongX}.
+     */
+    private List<int[]> tearSpots(List<int[]> taken, List<int[]> built) {
         List<int[]> out = new ArrayList<>();
         int lo = WellAgeConfig.borderTearsMin(), hi = WellAgeConfig.borderTearsMax();
         int n = lo + (int) (rand(1700) * (hi - lo + 1));
@@ -623,7 +657,7 @@ public class FirstWellPiece extends BuildPiece {
                 double a = a0 + i * Math.PI * 2 / Math.max(1, n) + t * 0.45 + (rand(1710 + i) - 0.5) * 0.6;
                 double r = rMin + rand(1720 + i * 7 + t) * (rMax - rMin);
                 int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
-                if (!clearOf(taken, x, z) || !onIslet(x, z)) continue;
+                if (!clearOf(taken, x, z) || !clearOf(built, x, z) || !onIslet(x, z)) continue;
                 taken.add(new int[] {x, z});
                 // Across the line to the Heart, so the tear's face turns toward the well.
                 out.add(new int[] {x, z, Math.abs(x) < Math.abs(z) ? 1 : 0});
@@ -880,8 +914,20 @@ public class FirstWellPiece extends BuildPiece {
         for (int y = top + 1; y <= top + h; y++) {
             if (!inClip(x, y, z)) continue;
             BlockState s = level().getBlockState(at(x, y, z));
-            if (!s.isAir() && (s.canBeReplaced() || !s.isSolid() || s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER))) set(x, y, z, Blocks.AIR.defaultBlockState());
+            if (!s.isAir() && (s.canBeReplaced() || !s.isSolid() || skin(x, y, z) || s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER)))
+                set(x, y, z, Blocks.AIR.defaultBlockState());
         }
+    }
+
+    /**
+     * Whether the block at relative (x, y, z) is a skin on the ground with nothing to stand on: a sculk vein is solid to
+     * the heightmaps but has no collision, so a builder clears it and stands on the ground under it (2026-12-21: a vein
+     * on a border well's tear spot cost it the tear).
+     */
+    private boolean skin(int x, int y, int z) {
+        BlockPos p = at(x, y, z);
+        BlockState s = level().getBlockState(p);
+        return !s.isAir() && s.getCollisionShape(level(), p).isEmpty();
     }
 
     /** Relative y of the ground's top block at relative (x, z) if it is in this chunk and near the well's level, else -1000. */
@@ -889,8 +935,9 @@ public class FirstWellPiece extends BuildPiece {
         if (!inClip(x, 0, z)) return -1000;
         BlockPos p = at(x, 0, z);
         int y = level().getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1 - origin.getY();
-        // Stand on what is solid: skip down through chorus and plants.
-        while (y > -6 && !level().getBlockState(at(x, y, z)).isSolid()) y--;
+        // Stand on what is solid: skip down through chorus and plants, and through sculk veins and the like (solid to the
+        // heightmap, but only a skin on the ground).
+        while (y > -6 && (!level().getBlockState(at(x, y, z)).isSolid() || skin(x, y, z))) y--;
         if (Math.abs(y) > 5) return -1000;
         BlockState s = level().getBlockState(at(x, y, z));
         return s.is(ModGround.END_GROUND) || s.is(ModLith.WORN_END_STONE.get()) || s.is(Blocks.END_STONE_BRICKS) || s.is(Blocks.SCULK)
