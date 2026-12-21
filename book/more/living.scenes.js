@@ -172,7 +172,7 @@ SC.living_flyover = () => {
     film:{dur:58, steps:[
       [0,'Start at the Eyrie, the dragon’s island at the centre of its domain. Biomes are fixed at world gen by seeded noise and a few rules. The Eyrie and 128 blocks round it stay End Wastes, the vanilla look.'],
       [5,'Chorus Grove pockets: noise patches about 224 blocks across, commonest where the dragon’s life would be full (out to 70% of the radius). Inside one it is lush: dense chorus, open Breathblooms, coral, Grazers under the breath storm.'],
-      [13,'Pockets cover at most 45% of the land, so plain End Wastes lies between them. Inside a pocket the flora thins with lushness, from 1 near the nest to 0.35 at the edge, and no pocket crosses the edge.'],
+      [13,'Pockets cover at most 60% of the land, so plain End Wastes lies between them. Inside a pocket the flora thins with lushness, from 1 near the nest to 0.35 at the edge, and no pocket crosses the edge.'],
       [19,'Past the domain’s edge lies End Wastes, most of the End. The First’s wells stand only out here, at most one to a 256-block square, and a First Margin rings each one for about 112 blocks.'],
       [26,'The Wastes: sparse, rough islands over the void-tear sea, Lith lanes between Moorings, and a Ribbon snaking past.'],
       [34,'A Crystal Shelf patch, which could as well stand inside a domain. Crusted islands, pale crystal spires, and Drift fields of low gravity round the natural crystals.'],

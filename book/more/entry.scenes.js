@@ -281,7 +281,7 @@ W.SC.entry_stronghold = () => {
       [0,'A Threshold Stronghold from the surface. Pillagers found it first: two tents, a campfire with benches, crates, banners, four of them and a captain.'],
       [4,'The stair goes down 15 blocks from a dug-out gatehouse. Where the ground stands higher, a ladder shaft runs up to it.'],
       [9,'A corridor in old stone brick, mossy and cracked, with the guardroom off one side: arrows and sometimes a worn crossbow in its barrels.'],
-      [13,'The survey library. Its lectern holds one of the builders’ four survey books. The cistern lies off one side, the map room off the other.'],
+      [13,'The survey library. Its lectern holds one of the builders’ five survey books. The cistern lies off one side, the map room off the other.'],
       [18,'The storeroom: the chest with the Cluster Chart and a Keeper’s Survey, and a spent Void Altar. Its barrels and the cells’ hold supplies.'],
       [25,'The cells beyond, behind iron bars. Pillagers hold a few of these rooms, so the way in is never quite empty.'],
       [28,'The portal room: the 2×2 frame on a dais between railed lava pools, a silverfish spawner, and the builders’ mural of the frame over the far wall.'],

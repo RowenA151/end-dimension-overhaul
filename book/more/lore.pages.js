@@ -263,7 +263,7 @@ ${tb(['','New moon','Full moon','Config'],[
 
 {title:'Things that tell the story', html:`
 <h2>The story is in the objects</h2>
-<p>No lore tablets, no voiced lines. The Wayfarer’s Guide to the End says how things work, not what happened. The nearest thing to words are the four survey books on Threshold lecterns, “On the Frames”, “The Chained Halves”, “The Wells Beyond” and “What the Builders Left”, signed by a Threshold surveyor: practical notes in the builders’ voice, never a history. Each era speaks through what it left behind.</p>
+<p>No lore tablets, no voiced lines. The Wayfarer’s Guide to the End says how things work, not what happened. The nearest thing to words are the five survey books on Threshold lecterns, “On the Frames”, “The Chained Halves”, “The Wells Beyond”, “What the Builders Left” and “The First Ender Chest”, signed by a Threshold surveyor: practical notes in the builders’ voice. Each era speaks through what it left behind.</p>
 ${tb(['Object','What it says'],[
 [I('chart','Cluster Chart'),'Someone mapped this cluster at 32:1, round the main stronghold under the Eyrie. They knew'],
 ['Keeper’s Survey','An End map with a red X on the nearest Keeper’s hall: the builders kept track of their guards'],

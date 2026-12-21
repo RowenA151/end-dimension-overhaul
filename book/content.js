@@ -309,7 +309,7 @@ ${tb(['Method','Cost','Best for'],[
 [I('lift-pad','Lift Pad'),'Free in a living domain, stored XP elsewhere','Straight up a column of End Rod light, and down again'],
 [I('breath-gel','Puffwisp on a lead'),'Breath Gel to breed one','Floating II for whoever holds the lead: a slow, safe fall'],
 [I('potion-ascent','Potion of Ascent'),'Phantom Membrane','Getting above the cloud layer in a domain'],
-[I('portal','Extra Rift Gates'),'Free: a waystone by each arrival room, already lit','Hopping from a satellite straight to a far shrine, crypt or Keeper’s dungeon'],
+[I('portal','Extra Rift Gates'),'Free: a waystone by each arrival room, already lit','Hopping from a satellite straight to a dungeon island, a Keeper’s dungeon or a First well'],
 [I('potion-anchoring','Spatial Anchoring'),'First Liquid, breath, tears, stabilised chorus','Shifting dimension at the true coordinates instead of × 8 or ÷ 8'],
 [I('drifting-eye','The Lattice'),'Step into a full First well (it runs dry for a day), or drink a Sealed First Liquid anywhere in the End','Crossing the world in seconds to a star you aimed at; unaimed, a road of 768 to 3,072 blocks to a well the way you face']])}
 <p class="small">Elytra are grounded by Chain Posts below a domain’s clouds; the Dragonwing Elytra ignores them but wears out fast there.</p>`},
@@ -326,7 +326,7 @@ ${film('film_cross','The long trip as first designed: Overworld to End by potion
 </ol>
 <p class="small">The main stronghold’s own portal goes straight to the Eyrie: high risk, for players who know what they’re doing. Void Tears gate the Dimensional Phase potion, so strongholds are the only way in the first time.</p>`},
 {ch:'travel', title:'First way in', html:`
-${film('film_entry','From an Overworld satellite to the Eyrie: Eye, key, frame, arrival room, the chained link, and a pearl through. The satellite’s half is sealed again, until a key from the dungeons opens it.')}`},
+${film('film_entry','From an Overworld satellite to the Eyrie: Eye, key, frame, arrival room, the chained link, and a pearl through. The satellite’s half is sealed until a key from the dungeons opens it.')}`},
 {ch:'travel', title:'Falling is a journey', html:`
 <h2>Falling is a journey, not a death</h2>
 <p>The void under the End is ${I('void-tears','Void Tears')}, an ocean with its surface at Y −56, far below the islands. Its surface is drawn near black all the way to the fog, so from the islands it reads as the vanilla void; the tear spires are small stubs. Falling in sends you to the Overworld at your End position ÷ 8, at the surface or the nearest open spot. From the End’s outer clusters that can be tens of thousands of blocks from home.</p>
@@ -423,7 +423,7 @@ ${shots([['storm-above','The Dragon Storm from above'],['storm-wall-outside','Th
 {ch:'dragon', title:'The dragon', html:`
 <h2>A server should argue about whether to kill it</h2>
 <p>Every cluster has its own dragon and its own fight. The vanilla dragon is cut: each Eyrie has an <b>Eyrie Dragon</b>, a new entity with its own model and flight, and a controller per cluster runs its pillars, crystals, the boss bar, the kill and the resummon. ${st('Built')} The boss bar, and with it the fight music, shows only to players who have attacked it (a hit, a shot or a broken crystal), and goes again on death, on leaving, or 200 blocks away.</p>
-<p>It circles its Roost, banks into turns, and now and then flies a wide patrol loop out over its domain, trailing breath and setting broken Chain Posts back as it goes. It telegraphs its charge with a wind-up and its fireball with a pause. Left alone it is calm: it sits curled in its nest for three to six minutes, gets up now and then to look round, stretch or roar at the sky, flies its circle and settles again. A player standing near doesn’t wake it. Hitting it or breaking a crystal does, and it fights until a minute passes with no new provocation. Endermen never pick fights with it. The living dragon gives services; the kill gives objects. Each time a pillar’s crystal mends it, a little XP spills round that pillar’s foot (3 points, at most every 2 seconds).</p>
+<p>It circles its Roost, banks into turns, and now and then flies a wide patrol loop out over its domain, trailing breath and setting broken Chain Posts back as it goes. Provoked, it fights in three phases with fourteen telegraphed attacks (see Fourteen attacks). Left alone it is calm: it sits curled in its nest for three to six minutes, gets up now and then to look round, stretch or roar at the sky, flies its circle and settles again. A player standing near doesn’t wake it. Hitting it or breaking a crystal does, and it fights until a minute passes with no new provocation. Endermen never pick fights with it. The living dragon gives services; the kill gives objects. Each time a pillar’s crystal mends it, a little XP spills round that pillar’s foot (3 points, at most every 2 seconds).</p>
 <h3>What a living dragon gives</h3>
 ${tb(['Service','How'],[
 ['Falling XP','Trails XP orbs while flying over the Roost'],
@@ -551,20 +551,19 @@ ${fig('network','A cluster’s links. A Threshold Key frees one spoke’s way ba
 <circle cx="100" cy="150" r="3" fill="#ff6b6b"/><text x="92" y="140" fill="#e8e2ff" font-size="11" text-anchor="end">orphaned</text>
 <circle class="flk" cx="205" cy="168" r="3" fill="#fff"/><text x="212" y="180" fill="#e8e2ff" font-size="11">loose Tether</text>
 <circle cx="110" cy="236" r="3" fill="#8a8696"/><text x="118" y="250" fill="#e8e2ff" font-size="11">inside a domain</text>
-</svg><figcaption>Near links sit high, far ones sink toward the horizon. Every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie. A spyglass shows the lights clearly but nameless; only one carrying First-sight names them. The Amethyst Spyglass only adds stars further out and never moves one.</figcaption></figure>
+</svg><figcaption>Near links sit high, far ones sink toward the horizon. Every gate is exactly one star, a plain glow that differs only in size, brightness and colour; gates within 256 End blocks of each other are one star, larger and brighter for each doubling, and it sits on its first gate so it never moves as more join. Each real pair is joined by one faint line, up to 6,000 blocks long, so each satellite’s star joins its own Eyrie’s and nothing else. A spyglass shows the lights clearly but nameless; only one carrying First-sight names them. The Amethyst Spyglass only adds stars further out and never moves one.</figcaption></figure>
 <p class="small">The server sends each player the raw graph about once a minute and on every unlock, move or break; the client draws it after the stars. The End sky shows nothing: inside, you navigate by the Chart.</p>`},
 
 {ch:'portals', title:'Extra Rift Gates', html:`
 <h2>Gates you hop to ${st('Built')}</h2>
 <p>Every satellite plans one to four <b>extra Rift Gates</b> (each further one rarer), linked past the dragon’s node so they are already lit. The near half is a <b>waystone</b>, a small Void Slate plinth beside the satellite’s arrival room. Its far half stands out in the Wastes:</p>
 <ul>
-<li><b>A shrine:</b> a stepped End Stone Brick plinth with purpur obelisks, floating as a small knot over the void where there is no ground.</li>
-<li><b>A crypt:</b> a stair down to a chamber, a gallery with shulkers, a reliquary of decorated pots and an ossuary with endermites. End materials only.</li>
+<li><b>A dungeon island:</b> a round arena with a Trial Core and a Trial Vault, 1,000 to 1,500 blocks out (see Dungeons, vaults and keys).</li>
 <li><b>A Keeper’s dungeon:</b> sometimes a satellite’s farthest extra gate leads straight to the nearest one, past the domain’s edge.</li>
 <li><b>A First well</b>: otherwise, half the time, the farthest gate is a <b>Well gate</b>, its waystone a sculk ring and a First cairn. Its far half is set on the nearest well’s rim on first use.</li>
 </ul>
 <p>Extra gates are full Rift Gates: the fork, travel and recall work on them, and both halves are stars in the sky. They are never chained.</p>
-${shots([['v1-waystone','A waystone by an arrival room'],['v1-shrine','A far shrine in a Grove pocket'],['v1-shrine-floating','A shrine floating over the void'],['v1-crypt-reliquary','A crypt’s reliquary']])}`},
+${shots([['v1-waystone','A waystone by an arrival room']])}`},
 {ch:'portals', title:'The sky, from home', html:`
 ${fig('sky','Stand in the Overworld at night and look up. Drag to look around; the spyglass zooms in. Eyries are purple, satellites white; colour tints mark moved, orphaned and in-domain links.', btn('spy','Spyglass'), 'tall')}`},
 {ch:'portals', title:'Lights with names', html:`
@@ -680,7 +679,7 @@ ${tb(['Domain End City','Decaying End City'],[
 ['Full loot in vaults','Damaged vaults, fragment blocks on the ground, void tears seeping up'],
 ['Living amethyst on the purpur','Amethyst crumbled away; shulkers in cracked shells or Shellless; First architecture grown over the purpur'],
 ['Caged End Brewers in the brewing rooms and on ships','Feral Brewers'],
-['Spent Void Altars beside some vaults, charging at full strength','Spent altars charging at the Decaying share'],
+['The city’s one Void Altar, which serves Overcharge at full strength once spent','The same altar, at the Decaying share'],
 ['Guarded Vaults and a top vault','Cracked Vaults, Crumbled Purpur and Fragment Rubble']])}
 <p class="small">One structure set, two processors. The registry picks the state at generation, and the Destabilised timers carry a city from one to the other at runtime. End Cities start at a domain’s outer edge or out in the Wastes, never on an Eyrie or near its satellites.</p>`},
 
@@ -719,7 +718,7 @@ ${pfig('struct','Nine structures in the redesigned End. Pick one to inspect it.'
 <h2>Biomes by noise and rules, alive or quiet by life</h2>
 <p>Biomes are set at world gen by seeded noise and a few rules, and never change. Most of them can turn up anywhere: inside a dragon’s domain, at its rim or far out in the Wastes. What changes is the <b>life value</b> from living dragons: each biome has an alive look and a quiet one, so the same biome inside a domain and out past it look like two different places, and a kill turns one into the other over a few days. End Stone stays the ground almost everywhere, so the End keeps its vanilla look.</p>
 ${tb(['','Biome','Where'],[
-[BI('wastes'),'End Wastes','The default, about 60% of the End; every Eyrie and its arrival keep it',st('Built')],
+[BI('wastes'),'End Wastes','The commonest biome; with Obsidian and the Ribbons, 40 to 50% of the End. Every Eyrie and its arrival keep it',st('Built')],
 [BI('grove'),'Chorus Grove','The domain garden: noise pockets near every nest, main and wild, more where life would be fuller; never a whole domain',st('Built')],
 [BI('margin'),'First Margin','A ragged ring round each First well',st('Built')],
 [BI('crystal'),'Crystal Shelf','Patches anywhere, in a domain or out in the Wastes; it looks the same either way',st('Built')],
@@ -748,11 +747,11 @@ ${shots([['v1-biome-map','48,000 End blocks of a 1.0.0 world: Grove pockets (vio
 <p>End Stone is still most of the ground. Obsidian comes up through it in ground patches, outcrops, ridges, leaning shards and the odd stump of a spike; the more life there would be, the more of it is crying obsidian. Where a dragon lives the crying obsidian weeps up to four times as much; faint reverse-portal motes drift in both looks.</p>
 <p>${st('Built')} <b>The First’s quarries</b>: old terraced pits the First cut into these islands for their blocks. A rounded, ragged pit two or three terraces deep, obsidian faces streaked with weeping crying obsidian, chipped void slate floors, a polished haul stair to the bottom and a purpur lift frame on the rim with its fallen fellow on a terrace. A Cracked Vault framed in void slate bricks sits in the bottom face: crying obsidian, obsidian, Architectural Fragments, and sometimes an Echo Shard, a Sealed First Liquid or a Void Enchantment. One Peeled keeps it, and more Peeled come within 32 blocks. They are rare: at most one per 32 × 32 chunks, and only where a patch has room, kept 128 blocks from wells and 320 from Eyries.</p>
 <h3>Duskcap Forest ${st('Built')}</h3>
-<p>The mushroom biome, meant to feel mystical rather than whimsical: giant mushrooms 15 to 28 blocks tall on stem stalks, with broad violet caps of a new block, <b>Duskcap</b>, plus small stalks and mycelium patches. A lilac ground mist hangs in both looks. Where dragons live the caps glow, spores fall and motes rise; where none live the caps go dark and the air is still. Patches are bigger (a run of about 120 blocks, the nearest often within 1,000 blocks of spawn), and <b>Seam Crawlers</b> come up under dark caps: a glowing cap keeps them off, so a living dragon’s forest is safe and a dead one is not. A wayfarer’s urn turns up in about 4% of its chunks.</p>
+<p>The mushroom biome, meant to feel mystical rather than whimsical: giant mushrooms 15 to 28 blocks tall on stem stalks, with broad violet caps of a new block, <b>Duskcap</b>, plus small stalks and mycelium patches. A lilac ground mist hangs in both looks. Where dragons live the caps glow, spores fall and motes rise; where none live the caps go dark and the air is still. Patches run about 120 blocks, the nearest often within 1,000 blocks of spawn, and <b>Seam Crawlers</b> come up under dark caps: a glowing cap keeps them off, so a living dragon’s forest is safe and a dead one is not. A wayfarer’s urn turns up in about 4% of its chunks.</p>
 ${shots([['v1-obsidian-alive','Obsidian Wastes, alive'],['v1-obsidian-quiet','The same spot, quiet'],['v1-duskcap-alive','Duskcap Forest, alive'],['v1-duskcap-quiet','Duskcap Forest, quiet'],['v1-duskcap-under','Under a glowing Duskcap']])}`},
 {ch:'biomes', title:'The Ribbons and taller islands', html:`
 <h3>The Ribbons ${st('Built')}</h3>
-<p>Long, snaking strips of End Stone 4.5 to 30 blocks wide that rise and fall around Y 66; in half their regions a second layer runs 28 blocks higher, so strips stack and cross. They run anywhere outside an Eyrie’s clearing, through domains and out across the Wastes; inside a living domain Breath Moss creeps along their crowns. Sparse vanilla chorus grows on them. The Peeled and the Hollow walk the strips, and wayfarer’s urns stand on about 5% of their chunks, half with an End Rod waymark. The strips are half again as wide with a flatter crown, and their edges are worn like eroded rock: the outline wanders and is notched, short shelves jut out over a cut-back underside, and loose chunks float a few blocks off the edge. There is no floating dust: every loose piece holds at least 10 blocks.</p>
+<p>Long, snaking strips of End Stone 7 to 34 blocks wide that rise and fall around Y 66; in half their regions a second layer runs 28 blocks higher, so strips stack and cross. They run anywhere outside an Eyrie’s clearing, through domains and out across the Wastes; inside a living domain Breath Moss creeps along their crowns. Sparse vanilla chorus grows on them. The Peeled and the Hollow walk the strips, and wayfarer’s urns stand on about 5% of their chunks, half with an End Rod waymark. The strips have a flat crown, and their edges are worn like eroded rock: the outline wanders and is notched, short shelves jut out over a cut-back underside, and loose chunks float a few blocks off the edge. There is no floating dust: every loose piece holds at least 10 blocks.</p>
 <h3>Taller, cliffier islands ${st('Built')}</h3>
 <p>Outer islands lift up to 38 blocks into tiered mesas with grooved cliffs, overhangs and deep keels; stacked islands and arches are rare. None of it comes near an Eyrie, satellites, wild nests, the paths between them or any spot a structure can start, and it stays plain End Stone. It costs under half a percent of a chunk’s terrain time.</p>
 ${shots([['v1-ribbons-under','A ribbon from beneath'],['ribbons-lens','A ribbon’s rounded edge'],['v1-tall-mesa','A tiered mesa with grooved cliffs'],['v1-stacked','A stacked island'],['v1-arch','An arch in the Wastes']])}
@@ -768,7 +767,7 @@ ${shots([['v1-inverted-side','The hanging range from the side: terraces, then sp
 
 {ch:'biomes', title:'The Breath Fen', html:`
 <h3>The Breath Fen ${st('Built')}</h3>
-<p>Low, misty hollows sunk a few blocks into big islands, with Breath Moss floors in ragged patches and small tear pools; End Stone is still most of the ground. Fens lie in patches anywhere in the End: inside a domain they are alive, out past one they are dead. They are bigger (a run of about 90 blocks).</p>
+<p>Low, misty hollows sunk a few blocks into big islands, with Breath Moss floors in ragged patches and small tear pools; End Stone is still most of the ground. Fens lie in patches anywhere in the End: inside a domain they are alive, out past one they are dead. Patches run about 90 blocks.</p>
 <p><b>Alive</b>, it is the lushest place in the End: patches of Breath Moss and carpets over the End Stone, Breathblooms, Grazers nesting, full tear pools and a thick pale haze with drifting motes. <b>Dead</b>, it is extremely dead: the moss turns to grey <b>Ashen Moss</b> and crumbles to bare stone, the pools dry out to cracked <b>Fen Silt</b>, grey <b>Fen Ash</b> settles and falls in place of haze, nothing spawns and there is no sound at all. An alive fen’s pools hold Tear Frogs and, Tear Cubes.</p>
 <p>The biome only decides what is there; the live life decides how alive it looks. Kill the dragon and over the next days the moss greys and the pools dry; bring life back (a new dragon, or a Heart’s zone) and they green and fill again. <code>/locate biome endoverhaul:breath_fen</code> finds one.</p>
 <p class="small">Config: <code>breathFen.*</code>. Old worlds are out of scope.</p>`},
@@ -787,7 +786,7 @@ ${shots([['v1-inverted-side','The hanging range from the side: terraces, then sp
 <p class="small">Obsidian Wastes, Duskcap Forest and the Ribbons have no diorama; see the pages before.</p>
 <p class="small">Pick a biome under the model. Drag to turn it.</p>`},
 {ch:'biomes', title:'Biomes up close', html:`
-${pfig('biome','Six biomes as dioramas: the original five and the Inverted Shelf. Pick one to look at it.')}`},
+${pfig('biome','Six biomes as dioramas: five surface biomes and the Inverted Shelf. Pick one to look at it.')}`},
 
 {ch:'ecology', title:'Ecology', html:`
 <h2>Three biospheres push against each other</h2>
@@ -1019,7 +1018,7 @@ ${tb(['Mob','Babies','What the baby adds'],[
 ${shots([['elderwyrm-ride','An Elder Wyrm hovering with a rider in its saddle (a stand-in Husk)'],['elderwyrm-coiled','An Elder Wyrm coiled at rest']])}`},
 {ch:'caves', title:'Under the islands', html:`
 <h2>End caves</h2>
-<p>Inside the big islands only: each cluster’s central island, the large satellites and the biggest Wastes islands. Small islands stay solid, so a cave is always somewhere you go into, never a hole that drops you out the bottom. Entrances are cracks in the island’s side and underside; the surface keeps its vanilla look. ${st('Built')}</p>
+<p>Inside the big islands only: each cluster’s central island, the large satellites and the biggest Wastes islands. Small islands stay solid, so a cave is always somewhere you go into, never a hole that drops you out the bottom. Entrances are cracks in the island’s side and underside, and now and then a seam mouth: a dark 2-3 wide hole in the ground straight down into a chamber. ${st('Built')}</p>
 <ul>
 <li><b>Shape:</b> tall narrow fissures and a few rounded chambers. No lava, no water. Small void-tear pools in the deepest chambers.</li>
 <li><b>In the walls:</b> amethyst geodes shelled in end stone, and obsidian and Crying Obsidian veins. No ingot ore, on purpose: <b>Hoard Crystal</b> veins in Void Slate drop only XP. Veins of <b>Pinstone</b>, thickest under domain islands, which stop teleports where you set them down (see Odd things of the End).</li>
@@ -1056,7 +1055,7 @@ ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custo
 <li>mining speed or attack damage +20%.</li>
 </ul>
 <p>${tip('Diamond Pickaxe',['eEfficiency VI','eFortune III','oOvercharged 412/500 · enchantments +1, 20% stronger'])} It shimmers with violet and gold bands in place of the enchantment glint, in hand, in frames and as worn armour, sheds gold and violet motes, and shows a thin charge bar. When the charge runs out it is the same item as before.</p>
-<p class="small">One Overcharged item per player. Charge counts uses, not minutes. A Decaying City’s altar gives half the uses. Spent altars stand in places: beside some End City vaults, in every Threshold Stronghold’s storeroom and in the Spire’s forecourt.</p>
+<p class="small">One Overcharged item per player. Charge counts uses, not minutes. A Decaying City’s altar gives half the uses. Spent altars stand in places: a spent city altar, every Threshold Stronghold’s storeroom and in the Spire’s forecourt.</p>
 ${tb(['Config (voidAltars)','Default','What it does'],[
 ['overchargeDepth','1 (0–3)','Levels every enchantment counts above its own while charged'],
 ['overchargeMode','TEMPORARY','PERMANENT: a charge taken at the cap and used up leaves +1 on one enchantment'],

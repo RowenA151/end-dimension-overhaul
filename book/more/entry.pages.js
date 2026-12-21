@@ -64,7 +64,7 @@ ${tb(['Room','What is in it'],[
 <li>Storeroom and cell barrels: bread, golden carrots, torches, arrows, iron, blaze powder, now and then a pearl, obsidian or a Potion of Slow Falling.</li>
 <li>Guardroom barrels: arrows, spectral and Slow Falling arrows, nuggets, sometimes a worn crossbow.</li>
 <li>Map room barrels: paper, maps, ink, amethyst, a Compass (30%; in the End it points to the nearest living Eyrie), a Spyglass (20%) and a survey book (35%).</li>
-<li>Four survey books in the builders’ voice teach the frames and the chart, the chained halves and the Keepers, the First’s wells, and the vaults and fragments.</li>
+<li>Five survey books in the builders’ voice teach the frames and the chart, the chained halves and the Keepers, the First’s wells, the vaults and fragments, and the first ender chest.</li>
 </ul>
 <p><b>The deep kind.</b> One stronghold in four was never found: 56 blocks down, its stair caved in, unlit, decayed and infested, with no camp and no pillagers.</p>
 <p class="small">Config: <code>stronghold.*</code> and <code>structureLoot.*</code>. There is no boss in the Overworld any more: the Keeper moved into the End.</p>`},
@@ -207,7 +207,7 @@ ${tb(['In the room','What it is for'],[
 ['A broken frame','Two frame blocks, one a socket, and a slab: a hint that frames are only objects'],
 ['The island’s Rift Gate half','Pre-paired with a half on the Eyrie. Sealed with chains until a Threshold Key opens it (the first dungeon clear pays one); once lit it stays lit, and one pearl takes you to the Eyrie'],
 ['Nothing hostile','No hostile mob spawns in the room']])}
-<p>Outside, 15 blocks out, stands a lit <b>waystone</b>: an extra Rift Gate on a void slate dais, an arrow of slabs pointing where it leads. It hops you to a far shrine, a crypt, a Keeper’s dungeon or, The rim of a First well past the domain’s edge (the Well waystone: a sculk ring and a First cairn with an End Rod pointing out). Farther out, about 30 blocks, is the <b>arrival court</b> (next pages).</p>
+<p>Outside, 15 blocks out, stands a lit <b>waystone</b>: an extra Rift Gate on a void slate dais, an arrow of slabs pointing where it leads. It hops you to a dungeon island far out, a Keeper’s dungeon or, The rim of a First well past the domain’s edge (the Well waystone: a sculk ring and a First cairn with an End Rod pointing out). Farther out, about 30 blocks, is the <b>arrival court</b> (next pages).</p>
 <p>On the dragon’s side the link is chained too: the Eyrie half lets you in, not out. A Threshold Key used on either half frees the way back early, and the dragon’s death frees every link. Until then neither half can be mined, and no mob walks through either way. You are never stranded: the Eyrie’s own 3×3 portal is always lit and goes home to the main stronghold. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
 <div class="strip">${I('trial-key','Threshold Key')}${I('portal','Rift Gate half')}${I('pearl','One pearl a trip')}</div>`},
 {title:'The arrival court', html:`
@@ -302,7 +302,7 @@ ${tb(['Setting','Default','What it means'],[
 ['minGap / maxGap','24 / 160','How wide a gap gets a lane'],
 ['maxClimb','24','Most height between a lane’s two ends'],
 ['homeRange','256','A lane, and anything it is pointed at, stays this close to home'],
-['regionSize / perRegion','512 / 3','At most three lanes in each 512-block square'],
+['regionSize / perRegion','512 / 4','At most four lanes in each 512-block square (twelve in a Lith-rich region)'],
 ['viewRange','112','Its Lith is put down within this range of a player'],
 ['health','100','Armoured: only pickaxes do full damage'],
 ['regrowDays','5','A dead Lith’s lane grows a new one']])}
@@ -443,7 +443,7 @@ ${pfilm('entry_phase','Five Phase landings. Pick one: up onto an island, up over
 ${tb(['','',''],[[I('shelf-bud','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-bud','Shelf Crystal')],[I('en-fragment','Fragment'),I('eye','Eye of Ender'),I('en-fragment','Fragment')],[I('shelf-bud','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-bud','Shelf Crystal')]])}
 <p>Four Architectural Fragments round an Eye of Ender, with a Shelf Crystal in each corner. The fragments are easy: an arrival court’s urn holds 2 to 4, so two courts are an Eye. The Shelf Crystals mean a trip to the Crystal Shelf first, which is why the recipe asks for them: on landing alone, the court’s urn would have made the Eye moot.</p>
 <h3>Where else they come from</h3>
-${tb(['Source','Chance'],[['The Eyrie Vault, after the kill','Always'],['A Domain City vault or the top vault','20%'],['A Rift crypt’s reliquary vault','10%'],['A Shelf Crystal Cluster thrown into a Void Well','Now and then, instead of a Bottled Void Mote']])}
+${tb(['Source','Chance'],[['The Eyrie Vault, after the kill','Always'],['A Domain City vault or the top vault','20%'],['A Shelf Crystal Cluster thrown into a Void Well','Now and then, instead of a Bottled Void Mote']])}
 <p class="small">The same job is done for free by the arrival court’s Wayfinder stone and by any End Rod set on crying obsidian over obsidian: the rod swings to point at the nearest well past 96 blocks. The Eye is the one you can carry.</p>`},
 {title:'The Drifting Eye, thrown', html:`
 ${film('entry_drifting_eye','From the arrival court’s urn to a First well: fragments and Shelf Crystals crafted round an Eye, the Eye thrown, drifting slow over the void toward the nearest well, and coming back to the hand.')}`},

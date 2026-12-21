@@ -25,7 +25,7 @@ window.BOOK.add('biomes', [
 <p>The pages before give the rules. This one puts numbers on them, in the order you meet them if you fly in a straight line out of a domain. Distances are End blocks, for a domain 8,000 blocks in radius (its farthest satellite plus a 250-block margin, times eight). Every number is a config value.</p>
 ${tb(['From the Eyrie','What the rules make','Config'],[
 ['0 to 128','End Wastes round every Eyrie: you land in the vanilla look','<code>eyrieWastesRadius</code> 128'],
-['128 to 8,000',BI('grove')+' Chorus Grove pockets, noise patches about 224 across, at most 45% of the land where the dragon’s life would be full, and End Wastes between','<code>grovePocketScale</code>, <code>groveCover</code>'],
+['128 to 8,000',BI('grove')+' Chorus Grove pockets, noise patches about 224 across, at most 60% of the land where the dragon’s life would be full, and End Wastes between','<code>grovePocketScale</code>, <code>groveCover</code>'],
 ['from 4,000',BI('inverted')+' Inverted Shelf ranges may hang under islands (half the radius); the Shelf is the band under them','<code>invertedShelf.*</code>'],
 ['from 5,200',BI('wastes')+' Obsidian Wastes patches may start (0.65 of the radius)','<code>obsidianInner</code>'],
 ['8,000','The domain’s edge: no Grove pocket crosses it','lattice'],
@@ -33,7 +33,7 @@ ${tb(['From the Eyrie','What the rules make','Config'],[
 ['8,960 to 14,560',BI('crystal')+' The Ribbons, 120 to 820 Overworld blocks past the edge','<code>terrain.ribbons.*</code>'],
 ['from 13,600',BI('crystal')+' Crystal Shelf patches, thickening to 60% cover at the deep Wastes','<code>crystalShelf</code> 700 OW'],
 ['from about 16,000',BI('kelp')+' Void Kelp Forest, the deep Wastes; the line wanders 1,200 either way, and 20% of it is still Shelf','<code>deepWastes</code> 1,000 OW']])}
-<p>A Breath Fen can turn up anywhere past the Eyrie’s clearing, more often inside a domain. Duskcap Forest is rare anywhere in the Wastes.</p>
+<p>A Breath Fen can turn up anywhere past the Eyrie’s clearing, as often inside a domain as out. Duskcap Forest is rare anywhere in the Wastes.</p>
 <h3>The farther out, the rougher</h3>
 ${bars([['Domains',0,'smooth, so a base is easy to lay out'],['First Margin',25,'roughness 0.25'],['End Wastes and Shelf',60,'0.6'],['Deep Wastes',100,'1.0, and the only craters']])}
 <p class="small">Roughness shears, steps, spires and pocks the islands outside the domains (<code>rough.*</code>). Changing any placement number seams an existing world, so set them before you generate.</p>`},
@@ -88,7 +88,7 @@ ${fig('living_margin','A Margin round its well: the First walking and leaving sc
 
 {title:'End Wastes', html:`
 <h3>${BI('wastes')} End Wastes: cold, sparse, paid in XP</h3>
-<p>Most of the End, about 60% of it, and every Eyrie and its arrival. Past the domains the islands are smaller and rougher (0.6), with big spires and tear spires rising from the void-tear sea. The tone rule says the Wastes stay cold and sparse: no new flora here, on purpose.</p>
+<p>The commonest biome (with Obsidian and the Ribbons, 40 to 50% of the End), and every Eyrie and its arrival. Past the domains the islands are smaller and rougher (0.6), with big spires and tear spires rising from the void-tear sea. The tone rule says the Wastes stay cold and sparse: no new flora here, on purpose.</p>
 <ul>
 <li><b>First wells and villages</b>, at most one to a 256-block square, each with its Margin, Motes and Gatherers carrying stray XP home (within 32 blocks of the well).</li>
 <li><b>Decaying End Cities</b>, with feral Brewers and Fragment Rubble.</li>
@@ -136,7 +136,7 @@ ${tb(['Biome','You hear','You see'],[
 <p>Open Breathblooms (6), coral fans (4), Tendril Pods (4), Breath Moss (3), and the Void Froglights frogs leave, which Seam Crawlers (they shun light 10 or more) keep away from. A cleared domain has no music at all.</p>`},
 {title:'Who lives where', html:`
 <h2>Who lives where</h2>
-<p>Nothing is kept out of a dragon’s domain: every creature here can spawn inside one, and life decides how many and which look. A few, Grazers and Wyrms, need life and spawn only where it is. Counts are per player, spawning no nearer than a quarter (or a third) of the range. Prey spawn at a wild share where there is no life.</p>
+<p>Nothing is kept out of a dragon’s domain: every creature here can spawn inside one, and life decides how many and which look. A few, Grazers and Wyrms, need life and spawn only where it is. Endermen spawn on a domain’s glowing ground up to block light 7, so lighting a base there takes more torches. Counts are per player, spawning no nearer than a quarter (or a third) of the range. Prey spawn at a wild share where there is no life.</p>
 ${tb(['Creature','Where','Around you'],[
 ['Breath Grazer','Living domains, a placed Heart’s zone; 1.6 times as many in a living Breath Fen','2 in a new domain, +0.5 a day, up to 8 within 48'],
 ['Wyrm','Living domains','1, +0.25 a day, up to 4 within 64'],
@@ -144,11 +144,11 @@ ${tb(['Creature','Where','Around you'],[
 ['Wyrm Shadow','By Wyrms; never within 32 of a tamed cat','up to 2 within 48'],
 ['Chorus Crawler','Nests on chorus, mostly Groves; hives','2 or 3 a nest, 3 a hive'],
 ['Chorus Moth, Vaulter','Chorus Grove, commonest where it is alive','small groups'],
-['Scutter, Shardmole','End Wastes; Crystal Shelf. Commonest where it is alive','small groups'],
+['Scutter, Shardmole','End Wastes; Crystal Shelf, and Obsidian Wastes at half the Shelf rate. Commonest where it is alive','small groups'],
 ['Puffwisp','Rarely, over the Wastes, the Shelf and the Grove’s edges','rare'],
 ['Onlooker','High over the islands, domains included; never near a First well','commonest where there is no life'],
 ['The First, Motes','Round their wells; dead domains after 3 days','up to 8 Motes round a well'],
-['Void Drifter','Void-tear seas everywhere','6 within 48; 12 in the Kelp Forest'],
+['Void Drifter','Void-tear seas everywhere','6 within 48; 9 under the Ribbons; 12 in the Kelp Forest'],
 ['Tear Frog, Tear Cube','Pools; cubes in the Wastes, the Kelp Forest and an alive Breath Fen’s pools','4 frogs within 48, in twos and threes; 3 cubes, alone'],
 ['Seam Crawler','End caves, 6+ blocks under the surface; Also under a dark Duskcap (a glowing one keeps them off)','up to 4 within 40, plus what sacs hatch'],
 ['Aberrant Enderman, Shellless Shulker, the Peeled','Aberrants walk into the First Margin (never within 24 of a well); Shellless on the Crystal Shelf (2 at most); the Peeled and the Hollow on the Ribbons, three times as often round a quarry','one roll per player and kind every 5 s, 24 to 48 blocks off; never on Peaceful']])}`}
