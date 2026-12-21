@@ -124,7 +124,20 @@ public final class DeepBreachSmoke {
         int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
         BlockPos door = BlockPos.containing(c[0] + 0.5 + Math.cos(t) * (R + 1), CaveSites.slabTop(s) + 1, c[1] + 0.5 + Math.sin(t) * (R + 1));
         require(end.getBlockState(door).isAir() && end.getBlockState(door.above()).isAir(), "the Reliquary's door at " + door + " is shut: " + end.getBlockState(door));
-        EndOverhaul.LOGGER.info("SMOKE Drowned Reliquary at {} (biome {}, theme {}): vault {}, {} of {} ring spots open, door {} ({} built)",
-                core, biome, theme.id(), vault, open, asked, door, DeepBreachFeature.RELIQUARIES.size());
+        // the floor: tiled, with the channel ring and a few puddles wet, never flooded (each of its rolls a fresh draw)
+        int floorY = c[2], channel = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryChannelRadius(), cells = 0, wet = 0, mossy = 0;
+        for (int dx = -R; dx <= R; dx++)
+            for (int dz = -R; dz <= R; dz++) {
+                double d = Math.hypot(dx, dz);
+                if (d <= 3.5 || d > R - 1 || Math.abs(d - channel) < 1.2) continue;
+                var b = end.getBlockState(new BlockPos(c[0] + dx, floorY, c[1] + dz));
+                cells++;
+                if (b.getFluidState().isSource()) wet++;
+                else if (b.is(io.github.rowena151.endoverhaul.registry.ModUnder.ABYSS_MOSS.get())) mossy++;
+            }
+        require(cells > 20 && wet * 5 < cells, "the Reliquary's floor at " + core + " is flooded: " + wet + " of " + cells + " cells are tears");
+        require(cells - wet - mossy > cells / 3, "the Reliquary's floor at " + core + " is hardly tiled: " + mossy + " moss, " + wet + " tears of " + cells);
+        EndOverhaul.LOGGER.info("SMOKE Drowned Reliquary at {} (biome {}, theme {}): vault {}, {} of {} ring spots open, door {}, floor {} wet {} moss of {} ({} built)",
+                core, biome, theme.id(), vault, open, asked, door, wet, mossy, cells, DeepBreachFeature.RELIQUARIES.size());
     }
 }

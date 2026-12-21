@@ -39,6 +39,11 @@ public final class DrownedReliquary {
         return z ^ (z >>> 33);
     }
 
+    /** A fresh roll in [0, 1) from column hash {@code h} and a salt (each salt an independent draw). */
+    private static double roll(long h, int salt) {
+        return frac(mix(h + salt * 0x9E3779B97F4A7C15L));
+    }
+
     private static double frac(long h) {
         return (h >>> 11) * 0x1.0p-53;
     }
@@ -103,7 +108,7 @@ public final class DrownedReliquary {
                 for (int y = F - 1; y >= F - lens; y--) {
                     BlockState b = level.getBlockState(m.set(x, y, z));
                     if (b.isAir() || b.is(Blocks.END_STONE) || b.getFluidState().isSource() && !b.is(ModFluids.VOID_TEARS_BLOCK.get()))
-                        level.setBlock(m, y < F - 2 && frac(h >>> 3) < 0.3 ? cobbled : slate, Block.UPDATE_CLIENTS);
+                        level.setBlock(m, y < F - 2 && roll(h, 3) < 0.3 ? cobbled : slate, Block.UPDATE_CLIENTS);
                 }
                 boolean doorway = angleOff(t, door) * Math.max(1, d) <= 1.6;
                 if (d <= R + 0.5) {
@@ -112,10 +117,10 @@ public final class DrownedReliquary {
                     boolean bridge = false;
                     for (int k = 0; k < 4; k++) if (angleOff(t, door + k * Math.PI / 2) * d <= 1.1) bridge = true;
                     boolean wet = channel > 0 && Math.abs(d - channel) < 0.55 && !bridge;
-                    if (wet || d > 3.5 && frac(h >>> 9) < puddles && !doorway) {
+                    if (wet || d > 3.5 && roll(h, 9) < puddles && !doorway) {
                         level.setBlock(m.set(x, F - 1, z), slate, Block.UPDATE_CLIENTS);
                         floor = tears;
-                    } else if (d > 2.2 && (frac(h >>> 17) < moss || Math.hypot(x + 0.5 - sc[0], z + 0.5 - sc[1]) <= fall)) floor = abyss;
+                    } else if (d > 2.2 && (roll(h, 17) < moss || Math.hypot(x + 0.5 - sc[0], z + 0.5 - sc[1]) <= fall)) floor = abyss;
                     level.setBlock(m.set(x, F, z), floor, Block.UPDATE_CLIENTS);
                     for (int y = F + 1; y <= top + wall + 4; y++) level.setBlock(m.set(x, y, z), air, Block.UPDATE_CLIENTS);
                     // the steps down from the door: each a block lower going in
@@ -135,11 +140,11 @@ public final class DrownedReliquary {
                     } else {
                         int crown = top + wall - (int) Math.round(Math.max(0, Math.sin(3 * t + s.ph()) + 0.6 * Math.sin(7 * t)) * wall * 0.8) - (int) ((h >>> 21) & 1);
                         for (int y = F; y <= crown; y++)
-                            level.setBlock(m.set(x, y, z), y > top && frac(h >>> (25 + (y & 7))) < 0.25 ? cobbled : bricks, Block.UPDATE_CLIENTS);
+                            level.setBlock(m.set(x, y, z), y > top && roll(h, 25 + (y & 7)) < 0.25 ? cobbled : bricks, Block.UPDATE_CLIENTS);
                     }
                 } else if (d <= R + 2.5) {
                     // a rubble apron round the wall's foot, flush with the slab where there is slab
-                    if (level.getBlockState(m.set(x, top, z)).isAir() && frac(h >>> 29) < 0.35) level.setBlock(m, cobbled, Block.UPDATE_CLIENTS);
+                    if (level.getBlockState(m.set(x, top, z)).isAir() && roll(h, 29) < 0.35) level.setBlock(m, cobbled, Block.UPDATE_CLIENTS);
                 }
                 any = true;
             }
