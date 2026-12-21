@@ -103,8 +103,19 @@ public final class LifeCatchup {
         final List<Patch> patches = new ArrayList<>();
         Iterator<Long> sweep;
         // stats
-        long lastNanos, maxNanos, totalChanges, totalChecks, ticks, overTicks, maxCheckNanos, maxColumnNanos, maxDrainNanos;
+        long lastNanos, maxNanos, totalChanges, totalChecks, ticks, overTicks, maxCheckNanos, maxColumnNanos, maxDrainNanos, lastCpuNanos, maxCpuNanos;
         int lastChanges, lastReads, maxChanges;
+    }
+
+    private static final java.lang.management.ThreadMXBean THREADS = java.lang.management.ManagementFactory.getThreadMXBean();
+    private static final boolean CPU_TIME = THREADS.isCurrentThreadCpuTimeSupported();
+
+    /**
+     * The server thread's own CPU time, ns (wall time where the JVM cannot tell): for the stats only, so a tick the OS or a
+     * GC pause stalled is told apart from one whose own work ran over. The budget itself runs on wall time.
+     */
+    private static long cpu() {
+        return CPU_TIME ? THREADS.getCurrentThreadCpuTime() : System.nanoTime();
     }
 
     /** Scales every pace (the smoke test, whose checks run inside one tick, sets 0: all due at once). */
@@ -215,7 +226,7 @@ public final class LifeCatchup {
         }
         LevelState st = STATES.get(level.dimension());
         if (st == null || st.loaded.isEmpty() && (!end || SOON.isEmpty())) return;
-        long t0 = System.nanoTime();
+        long t0 = System.nanoTime(), cpu0 = cpu();
         st.maxDrainNanos = Math.max(st.maxDrainNanos, t0 - d0);
         CatchupPace.Budget b = new CatchupPace.Budget(LifeCatchupConfig.budgetMicros() * 1000L, LifeCatchupConfig.blocksPerTick(),
                 LifeCatchupConfig.readsPerTick(), System::nanoTime);
@@ -270,6 +281,8 @@ public final class LifeCatchup {
         }
         long took = System.nanoTime() - t0;
         st.lastNanos = took;
+        st.lastCpuNanos = cpu() - cpu0;
+        st.maxCpuNanos = Math.max(st.maxCpuNanos, st.lastCpuNanos);
         st.ticks++;
         if (took > 2000L * LifeCatchupConfig.budgetMicros()) st.overTicks++;
         st.maxNanos = Math.max(st.maxNanos, took);
@@ -328,7 +341,8 @@ public final class LifeCatchup {
         Job job = st.jobs.get(pos);
         if (target == shown && !redo && !partial) {
             st.jobs.remove(pos);
-            chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(shown, key, shown, 0, fresh ? -1 : data.redoAt()));
+            ChunkLife same = new ChunkLife(shown, key, shown, 0, fresh ? -1 : data.redoAt());
+            if (!same.equals(data)) chunk.setData(ModLife.CHUNK_LIFE.get(), same); // unchanged: the chunk need not be saved again
             return;
         }
         if (job != null && job.target == target) {
@@ -506,13 +520,14 @@ public final class LifeCatchup {
 
     /**
      * Stats for a level: {jobs, queued checks, loaded, last tick ns, max tick ns, last changes, max changes, last reads, total changes,
-     * total checks, ticks worked, ticks over twice the budget, worst check ns, worst column ns, worst event drain ns}.
+     * total checks, ticks worked, ticks over twice the budget, worst check ns, worst column ns, worst event drain ns, last tick's
+     * CPU ns, worst tick's CPU ns}.
      */
     public static long[] stats(ServerLevel level) {
         LevelState st = STATES.get(level.dimension());
-        if (st == null) return new long[15];
+        if (st == null) return new long[17];
         return new long[] {st.jobs.size(), st.checks.size(), st.loaded.size(), st.lastNanos, st.maxNanos, st.lastChanges, st.maxChanges, st.lastReads,
-                st.totalChanges, st.totalChecks, st.ticks, st.overTicks, st.maxCheckNanos, st.maxColumnNanos, st.maxDrainNanos};
+                st.totalChanges, st.totalChecks, st.ticks, st.overTicks, st.maxCheckNanos, st.maxColumnNanos, st.maxDrainNanos, st.lastCpuNanos, st.maxCpuNanos};
     }
 
     /** Clears the max-tick stats (tests measure from here). */
@@ -526,6 +541,7 @@ public final class LifeCatchup {
         st.maxCheckNanos = 0;
         st.maxColumnNanos = 0;
         st.maxDrainNanos = 0;
+        st.maxCpuNanos = 0;
     }
 
     /** Queues a life check of every loaded chunk now (the admin command, tests). */

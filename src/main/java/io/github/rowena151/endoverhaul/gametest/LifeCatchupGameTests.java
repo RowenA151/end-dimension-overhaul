@@ -239,8 +239,8 @@ public final class LifeCatchupGameTests {
         LifeCatchup.watch(level, p, p.chunks(), true);
         int cap = LifeCatchupConfig.blocksPerTick();
         long budget = LifeCatchupConfig.budgetMicros() * 1000L;
-        int[] ticks = {0}, over = {0};
-        long[] worst = {0};
+        int[] ticks = {0}, over = {0}, overWall = {0};
+        long[] worst = {0}, worstCpu = {0};
         h.runAfterDelay(10, () -> {
             h.assertTrue(settled(level, p), "the patch did not settle");
             LifeCatchup.resetStats(level);
@@ -251,7 +251,10 @@ public final class LifeCatchupGameTests {
             if (s[5] > 0) {
                 ticks[0]++;
                 worst[0] = Math.max(worst[0], s[3]);
-                if (s[3] > 2 * budget) over[0]++;
+                worstCpu[0] = Math.max(worstCpu[0], s[15]);
+                if (s[3] > 2 * budget) overWall[0]++;
+                if (s[15] > 2 * budget) over[0]++; // the server thread's own CPU time: a busy machine's stalls are not catch-up's
+
             }
             // A block's own change may spill one past the cap (grey moss and the ash it gathers).
             h.assertTrue(s[5] <= cap + 1, "a tick changed " + s[5] + " blocks, over blocksPerTick " + cap);
@@ -265,12 +268,12 @@ public final class LifeCatchupGameTests {
             long[] s = LifeCatchup.stats(level);
             h.assertTrue(s[6] <= cap + 1, "worst tick changed " + s[6] + " blocks");
             h.assertTrue(ticks[0] >= total / cap, "converted " + total + " blocks in " + ticks[0] + " ticks: the budget did not spread them");
-            // The time is checked before every block, so a tick runs past it by one block's work at most; a shared CI machine (GC, other
-            // work) can still stall a tick now and then, so: nearly every tick within twice the budget, none wildly over.
-            h.assertTrue(over[0] * 10 <= ticks[0], over[0] + " of " + ticks[0] + " ticks took over twice the budget of " + budget / 1000 + " us");
+            // The time is checked before every block, so a tick runs past it by one block's work at most. Counted in the thread's CPU
+            // time, as a shared machine (other builds, GC) stalls the wall clock: nearly every tick within twice the budget, none wildly over.
+            h.assertTrue(over[0] * 10 <= ticks[0], over[0] + " of " + ticks[0] + " ticks spent over twice the budget of " + budget / 1000 + " us of CPU");
             h.assertTrue(worst[0] <= budget + 50_000_000L, "worst tick took " + worst[0] / 1000 + " us against a budget of " + budget / 1000 + " us");
-            EndOverhaul.LOGGER.info("Life catch-up budget: {} blocks in {} ticks, {} over twice the budget, worst tick {} us (budget {} us), cap {} blocks", total,
-                    ticks[0], over[0], worst[0] / 1000, budget / 1000, cap);
+            EndOverhaul.LOGGER.info("Life catch-up budget: {} blocks in {} ticks, {} over twice the budget in CPU ({} by the wall clock), worst tick {} us CPU, {} us wall (budget {} us), cap {} blocks",
+                    total, ticks[0], over[0], overWall[0], worstCpu[0] / 1000, worst[0] / 1000, budget / 1000, cap);
             done(h, p, base, 13, layers);
         });
     }

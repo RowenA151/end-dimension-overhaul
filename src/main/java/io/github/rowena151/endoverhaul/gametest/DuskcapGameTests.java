@@ -60,6 +60,20 @@ public final class DuskcapGameTests {
             h.assertTrue(maxX - minX + 1 >= 19, "the cap is only " + (maxX - minX + 1) + " wide");
             h.assertTrue(low >= 12, "only " + low + " bracket cap blocks under the cap");
             h.assertTrue(rod, "no End Rod on the crown");
+            // Life catch-up switches the whole cap at once (LifeRules.settleCap): time it on the biggest cap there is.
+            java.util.List<BlockPos> caps = new java.util.ArrayList<>();
+            for (BlockPos q : BlockPos.betweenClosed(foot.offset(-13, 0, -13), foot.offset(13, height + 8, 13)))
+                if (level.getBlockState(q).is(ModPatchBiomes.DUSKCAP.get())) caps.add(q.immutable());
+            for (BlockPos q : caps) level.setBlock(q, level.getBlockState(q).setValue(DuskcapBlock.LIT, true), 2);
+            long t0 = System.nanoTime();
+            var cluster = io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.settle(level, caps.get(caps.size() - 1));
+            int size = cluster.size();
+            long flip = System.nanoTime() - t0;
+            t0 = System.nanoTime();
+            io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.settle(level, caps.get(caps.size() - 1));
+            long flood = System.nanoTime() - t0;
+            EndOverhaul.LOGGER.info("Elder cap switch: {} of {} cap blocks in one cap, switched in {} us, looked over (no change) in {} us", size, caps.size(), flip / 1000, flood / 1000);
+            for (BlockPos q : cluster) h.assertFalse(level.getBlockState(q).getValue(DuskcapBlock.LIT), "a cap block stayed lit with no life (the cap did not switch whole)");
         } finally {
             for (BlockPos q : BlockPos.betweenClosed(foot.offset(-13, -1, -13), foot.offset(13, 42, 13))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
         }

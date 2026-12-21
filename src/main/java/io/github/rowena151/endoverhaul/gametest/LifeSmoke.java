@@ -100,8 +100,8 @@ final class LifeSmoke {
             long[] s = LifeCatchup.stats(end);
             EndOverhaul.LOGGER.info("SMOKE life catch-up: fen at {} {} in domain {}: {} Breath Moss tops alive; slain: {} Ashen Moss, {} green, in {} ticks; returned: {} Breath Moss, {} grey, in {} ticks; {} End chunks watched, {} blocks changed in all",
                     at[0], at[1], d, green[0], grey[1], grey[0], t1, back[0], back[1], t2, s[2], s[8]);
-            EndOverhaul.LOGGER.info("SMOKE life catch-up timing: {} ticks worked, {} over twice the {} us budget; worst tick {} us, worst check {} us, worst column {} us, worst event drain {} us",
-                    s[10], s[11], io.github.rowena151.endoverhaul.config.LifeCatchupConfig.budgetMicros(), s[4] / 1000, s[12] / 1000, s[13] / 1000, s[14] / 1000);
+            EndOverhaul.LOGGER.info("SMOKE life catch-up timing: {} ticks worked, {} over twice the {} us budget; worst tick {} us ({} us of CPU), worst check {} us, worst column {} us, worst event drain {} us",
+                    s[10], s[11], io.github.rowena151.endoverhaul.config.LifeCatchupConfig.budgetMicros(), s[4] / 1000, s[16] / 1000, s[12] / 1000, s[13] / 1000, s[14] / 1000);
             if (back[0] == 0) throw new AssertionError("the fen did not green again");
         } finally {
             reg.restore(d.key(), was);
