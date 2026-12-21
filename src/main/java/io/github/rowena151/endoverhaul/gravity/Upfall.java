@@ -114,7 +114,11 @@ public final class Upfall {
         if (!(ent.level() instanceof ServerLevel level)) return;
         if (ent instanceof LivingEntity le && le.getAttribute(Attributes.GRAVITY) instanceof AttributeInstance g && g.getModifier(MODIFIER) != null
                 && flipped(le)) le.fallDistance = Math.min(le.fallDistance, (float) GravityConfig.flipFallCap());
-        if (ent.isPassenger()) return;
+        if (ent.isPassenger()) {
+            // The crystal cannot be used while riding (GravityCrystalItem), so mounting lets it go: no free flip after.
+            if (ent instanceof Player p && crystalOn(p)) GravityCrystalItem.release(level, p);
+            return;
+        }
         if (ent instanceof Player p && crystalOn(p)) GravityCrystalItem.tickHeld(level, p);
         update(level, ent);
     }
