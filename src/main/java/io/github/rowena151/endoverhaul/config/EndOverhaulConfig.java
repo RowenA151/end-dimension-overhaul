@@ -2229,6 +2229,7 @@ public final class EndOverhaulConfig {
         GuideConfig.define(b); // the guide book: guide
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
+        CathedralConfig.define(b); // Dec 21: the Crystal Shelf's Cathedral
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         STARTUP_SPEC = b.build();
     }
