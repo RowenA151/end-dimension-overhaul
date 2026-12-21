@@ -1,4 +1,4 @@
-// Original pixel-art icons (16x16), drawn for this book. Not Mojang textures.
+// Pixel-art icons (16x16). Where tex.js has the real mod or Minecraft texture for an icon, that is drawn instead.
 {
 const T = {
 bottle:[
@@ -631,8 +631,15 @@ const D = {
  'book-voidbane':['book',{B:'#1a1036',b:'#6a3fd0',R:'#d14fc8',r:'#ffd6f1'}]
 };
 const cache = {};
+// Real textures (tex.js, made by scripts/book-textures.py) win over the hand-drawn art when an icon has one.
+const realPix = name => { const e = window.TEX && window.TEX.icons[name]; if(!e) return null;
+  const [pal, s] = e, out = [];
+  for(let i=0;i<256;i++){ let k = s.charCodeAt(i); k = (k === 126 ? 92 : k) - 35; if(pal[k]) out.push([i%16, (i/16)|0, '#'+pal[k]]); }
+  return out; };
+const svgOf = px => `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${px.map(([x,y,c]) => `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`).join('')}</svg>`;
 window.ICON = function(name, label){
   let s = cache[name];
+  if(!s){ const px = realPix(name); if(px) s = cache[name] = svgOf(px); }
   if(!s){
     const d = D[name]; if(!d) return '';
     const rows = T[d[0]].map(r => (r + '................').slice(0,16).split(''));
@@ -657,6 +664,7 @@ window.ICON = function(name, label){
 // Extension files add icons: ICONDEF(name, template, palette, edits) reuses a template; pass rows (16 strings) to add a new template.
 window.ICONDEF = function(name, tmpl, pal, edits, rows){ if (rows) T[tmpl] = rows; D[name] = [tmpl, pal || {}, edits]; delete cache[name]; };
 window.ICONPIX = function(name){
+  const rp = realPix(name); if(rp) return rp;
   const d = D[name]; if(!d) return null;
   const pal = Object.assign({}, P, d[1]);
   const rows = T[d[0]].map(r => (r + '................').slice(0,16).split(''));
