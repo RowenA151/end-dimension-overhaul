@@ -373,13 +373,13 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     public BlockPos findFlower(ServerLevel sl) {
         int range = EndOverhaulConfig.grazerFlowerRange();
         // Looked for from the ground under it: from the breath layer the blooms are far below, out of a 3D radius.
-        BlockPos under = new BlockPos(getBlockX(), sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()), getBlockZ());
+        BlockPos under = new BlockPos(getBlockX(), io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()), getBlockZ());
         BlockPos best = sl.getPoiManager().findClosest(h -> h.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_POI_TYPE.getKey()), under, range,
                 net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).orElse(null);
         for (int i = 0; i < 12; i++) {
             int x = getBlockX() + random.nextInt(2 * range + 1) - range, z = getBlockZ() + random.nextInt(2 * range + 1) - range;
             if (!sl.hasChunk(x >> 4, z >> 4)) continue;
-            int top = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
             for (int dy = 0; dy >= -1; dy--) {
                 BlockPos q = new BlockPos(x, top + dy, z);
                 if (flower(sl.getBlockState(q)) && (best == null || q.distSqr(blockPosition()) < best.distSqr(blockPosition()))) best = q;
@@ -489,7 +489,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         }
 
         private void toRise() {
-            int ground = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
+            int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
             int lo = cruiseMin(), hi = Math.max(lo, cruiseMax());
             riseTo = Math.max(riseTo, ground + lo + random.nextInt(hi - lo + 1));
             phase = MOTION_RISE;
@@ -553,7 +553,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private BlockPos findNest(ServerLevel level) {
         for (BreathGrazer other : level.getEntitiesOfClass(BreathGrazer.class, getBoundingBox().inflate(24), g -> g != this && g.nest != null))
             return other.nest;
-        int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
         if (ground <= level.getMinBuildHeight() + 1) return null;
         BlockPos at = new BlockPos(getBlockX(), ground, getBlockZ());
         if (!level.getFluidState(at.below()).isEmpty()) return null;
@@ -688,7 +688,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
                 double ox = nest != null ? nest.getX() + 0.5 : getX(), oz = nest != null ? nest.getZ() + 0.5 : getZ();
                 int spread = nest != null ? 3 : 10;
                 double x = ox + random.nextInt(2 * spread + 1) - spread, z = oz + random.nextInt(2 * spread + 1) - spread;
-                int ground = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
+                int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
                 if (ground <= Math.max(level().getMinBuildHeight(), 0) + 1) continue; // the void or the tear ocean
                 if (!level().getFluidState(new BlockPos((int) Math.floor(x), ground - 1, (int) Math.floor(z))).isEmpty()) continue;
                 if (level() instanceof ServerLevel sl && sl.dimension() == Level.END && !nourishing(sl, new Vec3(x, ground, z))) continue;

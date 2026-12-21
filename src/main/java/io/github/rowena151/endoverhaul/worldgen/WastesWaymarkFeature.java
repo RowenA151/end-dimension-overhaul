@@ -63,7 +63,7 @@ public class WastesWaymarkFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < 256; i++) {
             int x = x0 + (i & 15), z = z0 + (i >> 4);
             if (!WornCrests.worn(seed, x, z, scale, band, cover)) continue;
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= level.getMinBuildHeight() + 1 || !level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue;
             if (!level.getBiome(m).is(WASTES)) continue;
             level.setBlock(m, worn, Block.UPDATE_CLIENTS);

@@ -60,7 +60,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < 256; i++) {
             int x = x0 + (i & 15), z = z0 + (i >> 4);
             tops[i] = Integer.MIN_VALUE;
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // open sea, a tear spire, someone's structure
             if (built(built, x, y, z)) continue;
@@ -83,7 +83,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             int lx = (i & 31) - 8, lz = (i >> 5) - 8, x = x0 + lx, z = z0 + lz;
             rim[i] = Integer.MIN_VALUE;
             if (!done[((lx >> 4) + 1) + ((lz >> 4) + 1) * 3]) continue; // the chunk's own, or a neighbour still to come
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue;
             if (built(built, x, y, z)) continue;
@@ -180,7 +180,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
     static boolean rimEdge(WorldGenLevel level, int x, int y, int z) {
         int[][] off = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}};
         for (int[] o : off) {
-            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE, x + o[0], z + o[1]) - 1;
+            int h = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x + o[0], z + o[1]) - 1;
             if (h < y - 3) return true;
         }
         return false;

@@ -24,7 +24,13 @@ public final class FenMoss {
     public static boolean tick(ServerLevel level, BlockPos pos, RandomSource random) {
         double roll = random.nextDouble();
         if (roll >= Math.max(FenConfig.greyChance(), FenConfig.bloomGrowChance())) return false;
-        if (!FenLife.inFen(level, pos)) return false;
+        if (!FenLife.inFen(level, pos)) {
+            // Outside a fen (life catch-up, mossGreysEverywhere): in the End it only greys where the life is dead.
+            if (level.dimension() != net.minecraft.world.level.Level.END || !io.github.rowena151.endoverhaul.config.LifeCatchupConfig.mossGreysEverywhere()
+                    || roll >= FenConfig.greyChance()) return false;
+            if (BreathFen.look(FenLife.life(level, pos), FenConfig.deadLife(), FenConfig.aliveLife()) != BreathFen.Look.DEAD) return false;
+            return settle(level, pos, 0, roll);
+        }
         return settle(level, pos, FenLife.life(level, pos), roll);
     }
 

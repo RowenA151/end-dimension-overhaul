@@ -102,7 +102,7 @@ public final class TearPondSpawner {
     /** The void-tear block at the top of a column, with open air over it; null if the column's top isn't tears. */
     @Nullable
     public static BlockPos poolSurface(ServerLevel level, int x, int z) {
-        return poolSurface(level, new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z));
+        return poolSurface(level, new BlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z), z));
     }
 
     /** The same, looking down from {@code from} through air: the first block that isn't air must be tears. */

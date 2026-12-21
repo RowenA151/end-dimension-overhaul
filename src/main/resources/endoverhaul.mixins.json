@@ -24,6 +24,8 @@
     "SittingScanningAccessor",
     "DragonPhaseOriginMixin",
     "DragonPerchHeightMixin",
+    "NaturalSpawnerSkyCapMixin",
+    "ChunkGenSpawnBiomeMixin",
     "DragonBreathAgeMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
@@ -82,6 +84,7 @@
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",
     "GroveParticleLifeMixin",
-    "CryingObsidianLifeMixin"
+    "CryingObsidianLifeMixin",
+    "LevelRendererSkyCullMixin"
   ]
 }

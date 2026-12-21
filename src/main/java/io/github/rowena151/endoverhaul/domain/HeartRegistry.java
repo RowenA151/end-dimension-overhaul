@@ -31,11 +31,17 @@ public final class HeartRegistry extends SavedData {
     }
 
     public void add(String dimension, BlockPos pos) {
-        if (hearts.add(key(dimension, pos))) setDirty();
+        if (hearts.add(key(dimension, pos))) {
+            setDirty();
+            io.github.rowena151.endoverhaul.life.LifeEpoch.bump(); // the land round it catches up
+        }
     }
 
     public void remove(String dimension, BlockPos pos) {
-        if (hearts.remove(key(dimension, pos))) setDirty();
+        if (hearts.remove(key(dimension, pos))) {
+            setDirty();
+            io.github.rowena151.endoverhaul.life.LifeEpoch.bump();
+        }
     }
 
     /** The Hearts placed in {@code dimension}. */

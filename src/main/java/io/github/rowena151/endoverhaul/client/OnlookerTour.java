@@ -27,7 +27,7 @@ final class OnlookerTour {
         int x = 1400, z = 300;
         for (int i = -3; i <= 3; i++)
             for (int j = -3; j <= 3; j++) end.getChunk((x >> 4) + i, (z >> 4) + j, ChunkStatus.FULL, true);
-        int ground = end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z);
         int y = ground > end.getMinBuildHeight() + 4 ? ground + 1 : 90;
         String sum = END + "summon endoverhaul:onlooker ";
         String kill = "kill @e[type=endoverhaul:onlooker]";

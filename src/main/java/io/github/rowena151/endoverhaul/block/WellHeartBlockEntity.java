@@ -312,7 +312,7 @@ public class WellHeartBlockEntity extends BlockEntity {
                 for (int dz = -d; dz <= d; dz++) {
                     if (Math.abs(dx) != d && Math.abs(dz) != d) continue;
                     int x = worldPosition.getX() + dx, z = worldPosition.getZ() + dz;
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     if (Math.abs(y - worldPosition.getY()) > 6) continue;
                     TheFirst f = ModFirst.THE_FIRST.get().create(level);
                     if (f == null) return null;
@@ -488,7 +488,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     /** One of this village's First on the ground at column (x, z) near the well, if it fits there. */
     private boolean spawnAt(ServerLevel level, int x, int z) {
         if (Math.abs(x - worldPosition.getX()) <= 2 && Math.abs(z - worldPosition.getZ()) <= 2) return false; // not in the well
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (y <= level.getMinBuildHeight() + 1 || Math.abs(y - worldPosition.getY()) > 6) return false;
         TheFirst f = ModFirst.THE_FIRST.get().create(level);
         if (f == null) return false;

@@ -61,7 +61,7 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
             double t = EyrieGen.breathDepth(seed, x + 0.5, z + 0.5);
             // In the fringe a column lives or not by the same draw that lets flora root there.
             if (t <= 0 || EyrieGen.inSpire(seed, x + 0.5, z + 0.5, 2) || !EyrieGen.inNest(seed, x + 0.5, z + 0.5)) continue;
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockState s = level.getBlockState(m.set(x, y, z));
             // Down through anything that lives on the ground: it withers.

@@ -300,7 +300,7 @@ public final class LocateStructures {
      */
     public static Optional<BlockPos> findRoomNear(ServerLevel level, int x, int y, int z, int reach) {
         level.getChunk(x >> 4, z >> 4);
-        if (y >= level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)) return Optional.empty();
+        if (y >= io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)) return Optional.empty();
         int[][] columns = {{0, 0}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}, {4, 4}, {-4, 4}, {4, -4}, {-4, -4}, {6, 0}, {-6, 0}, {0, 6}, {0, -6}};
         for (int dy = 0; dy <= reach; dy++)
             for (int[] c : columns)
@@ -315,7 +315,7 @@ public final class LocateStructures {
     @Nullable
     private static BlockPos standAt(ServerLevel level, int x, int z) {
         level.getChunk(x >> 4, z >> 4); // generates it, so the heightmap is real
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (y <= level.getMinBuildHeight() || y >= level.getMaxBuildHeight() - 2) return null;
         BlockPos feet = new BlockPos(x, y, z);
         return canStand(level, feet) ? feet : null;

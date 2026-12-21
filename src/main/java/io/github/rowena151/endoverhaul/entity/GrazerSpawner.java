@@ -68,7 +68,7 @@ public final class GrazerSpawner {
         // Never in the Roost: the dragon's own ground.
         int[] perch = Domains.perch(level, c);
         if (io.github.rowena151.endoverhaul.dragon.DragonArena.inRoost(x, z, perch[0], perch[1], EndOverhaulConfig.roostRadius())) return out;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return out; // over the void-tear ocean or the void: no land to graze
         int herd = 1 + r.nextInt(Math.max(1, Math.min(EndOverhaulConfig.grazerHerd(), cap - near)));
         for (int i = 0; i < herd; i++) {
@@ -78,7 +78,7 @@ public final class GrazerSpawner {
             int mx = x + r.nextInt(7) - 3, mz = z + r.nextInt(7) - 3;
             BlockPos own0 = new BlockPos(mx, 0, mz);
             if (tickingOnly ? !level.isPositionEntityTicking(own0) : !level.hasChunkAt(own0)) continue;
-            int own = level.getHeight(Heightmap.Types.MOTION_BLOCKING, mx, mz);
+            int own = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, mx, mz);
             if (own <= Math.max(level.getMinBuildHeight(), 0) + 1) continue;
             g.moveTo(mx + 0.5, own + 3 + r.nextInt(5), mz + 0.5, r.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(g) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(g, level, MobSpawnType.NATURAL)) continue;

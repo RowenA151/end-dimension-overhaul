@@ -52,7 +52,7 @@ final class FenTour {
     }
 
     /** The fen spot's lowest floor near it (the heart of a hollow), or a pool if one is near: x, floor y, z. */
-    private static int[] focus(ServerLevel end, int[] at) {
+    static int[] focus(ServerLevel end, int[] at) {
         for (int i = -3; i <= 3; i++)
             for (int j = -3; j <= 3; j++) end.getChunk((at[0] >> 4) + i, (at[1] >> 4) + j, ChunkStatus.FULL, true);
         int[] best = null;
@@ -75,12 +75,12 @@ final class FenTour {
                 }
             }
         EndOverhaul.LOGGER.info("TOUR Breath Fen focus near {} {}: {} (height there {}, block at y 60 {})", at[0], at[1], java.util.Arrays.toString(best),
-                end.getHeight(Heightmap.Types.MOTION_BLOCKING, at[0], at[1]), end.getBlockState(new BlockPos(at[0], 60, at[1])));
+                io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, at[0], at[1]), end.getBlockState(new BlockPos(at[0], 60, at[1])));
         return best == null ? new int[] {at[0], topAt(end, at[0], at[1]), at[1]} : best;
     }
 
     /** The highest solid or fluid block of a column, scanned down (the heightmaps of chunks generated on the client's call may lag). */
-    private static int topAt(ServerLevel end, int x, int z) {
+    static int topAt(ServerLevel end, int x, int z) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
         for (int y = 127; y > end.getMinBuildHeight(); y--) {
             var st = end.getBlockState(p.setY(y));

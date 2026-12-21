@@ -2243,8 +2243,6 @@ public final class EndOverhaulConfig {
         MUSH_MIN_H = b.comment("Shortest giant Duskcap stalk, blocks.").defineInRange("giantMinHeight", 15, 4, 48);
         MUSH_MAX_H = b.comment("Tallest giant Duskcap stalk, blocks.").defineInRange("giantMaxHeight", 28, 4, 48);
         MUSH_GLOW = b.comment("Live life at or above which a Duskcap's cap glows. Caps grow dim; a whole cap switches at once when its chunk loads and at each check.").defineInRange("glowLife", 0.2, 0.0, 1.0);
-        MUSH_GLOW_EVERY = b.comment("Ticks between checks of the loaded Duskcaps' glow against the live life (0: only when a chunk loads).").defineInRange("glowCheckInterval", 200, 0, 72000);
-        MUSH_GLOW_CHUNKS = b.comment("Most chunks of Duskcaps checked per tick (spreads a forest's switch over a few ticks).").defineInRange("glowChunksPerTick", 4, 1, 256);
         MUSH_SPORES = b.comment("Drifting spores and light motes made round you per tick at full live life in the biome (client); none where life is 0.").defineInRange("spores", 3.0, 0.0, 50.0);
         MUSH_MIST = b.comment("How far you can see through the Mushroom biome's ground mist, blocks (client); it thins to nothing mistClear blocks up.").defineInRange("mistDistance", 72, 8, 1024);
         MUSH_MIST_QUIET = b.comment("The mist's distance where life is 0, blocks: a quiet patch is dimmer and a little closer.").defineInRange("mistDistanceQuiet", 56, 8, 1024);
@@ -2278,17 +2276,19 @@ public final class EndOverhaulConfig {
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
+        SkyConfig.define(b); // docs/22: skyLayer
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         SpawnConfig.define(b); // admin command: spawnCommand
         LocateConfig.define(b); // admin command: locateCommand
+        LifeCatchupConfig.define(b); // Dec 21 (life catch-up): lifeCatchup
         STARTUP_SPEC = b.build();
     }
 
     private static final ModConfigSpec.IntValue OBS_CROWN_SPACING, OBS_CROWN_MAX, OBS_CROWN_MIN, OBS_CROWN_BLADES_MIN, OBS_CROWN_BLADES_MAX;
     private static final ModConfigSpec.DoubleValue OBS_CROWN, OBS_CROWN_LEAN;
-    private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_GLOW_EVERY, MUSH_GLOW_CHUNKS, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
+    private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
     private static final ModConfigSpec.DoubleValue OBS_EDGE_RAMP, OBS_EDGE_SPILL, OBS_SPILL_SHARE, MUSH_EDGE_RAMP, MUSH_EDGE_SPILL, MUSH_SPILL_SHARE;
     private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
             MUSH_COVER, MUSH_GROUND, MUSH_GIANT, MUSH_GLOW, MUSH_SPORES;
@@ -2331,8 +2331,6 @@ public final class EndOverhaulConfig {
     public static int mushroomGiantMinHeight() { return safe(MUSH_MIN_H, 15); }
     public static int mushroomGiantMaxHeight() { return Math.max(mushroomGiantMinHeight(), safe(MUSH_MAX_H, 28)); }
     public static double mushroomGlowLife() { return safeD(MUSH_GLOW, 0.2); }
-    public static int mushroomGlowCheckInterval() { return safe(MUSH_GLOW_EVERY, 200); }
-    public static int mushroomGlowChunksPerTick() { return safe(MUSH_GLOW_CHUNKS, 4); }
     public static double mushroomSpores() { return safeD(MUSH_SPORES, 3.0); }
     public static int mushroomMistDistance() { return safe(MUSH_MIST, 72); }
     public static int mushroomMistDistanceQuiet() { return safe(MUSH_MIST_QUIET, 56); }

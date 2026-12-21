@@ -151,7 +151,7 @@ final class StructTourPatchBiomes {
     private static int ground(ServerLevel end, int x, int z) {
         for (int i = -2; i <= 2; i++)
             for (int j = -2; j <= 2; j++) end.getChunk((x >> 4) + i, (z >> 4) + j, ChunkStatus.FULL, true);
-        return end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z);
     }
 
     /** The highest block of one of {@code blocks} within 40 blocks of (x, z) on the generated chunks, or null. */
@@ -160,7 +160,7 @@ final class StructTourPatchBiomes {
         for (int bx = x - 40; bx <= x + 40; bx++)
             for (int bz = z - 40; bz <= z + 40; bz++) {
                 var ch = end.getChunk(bx >> 4, bz >> 4);
-                int top = ch.getHeight(Heightmap.Types.WORLD_SURFACE, bx & 15, bz & 15);
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, Heightmap.Types.WORLD_SURFACE, bx & 15, bz & 15);
                 for (int y = top; y > top - 40 && y > end.getMinBuildHeight(); y--) {
                     var st = ch.getBlockState(new BlockPos(bx, y, bz));
                     boolean hit = false;

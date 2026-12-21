@@ -140,7 +140,7 @@ public final class PreySpawner {
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return out;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return out; // the void or the tear sea: no land
         var here = level.getBiome(new BlockPos(x, ground, z));
         if (!k.livesIn(here)) return out;
@@ -149,7 +149,7 @@ public final class PreySpawner {
         for (int i = 0; i < n; i++) {
             int mx = x + r.nextInt(5) - 2, mz = z + r.nextInt(5) - 2;
             if (!level.isPositionEntityTicking(new BlockPos(mx, 0, mz))) continue;
-            int own = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mx, mz);
+            int own = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mx, mz);
             if (own <= Math.max(level.getMinBuildHeight(), 0) + 1) continue;
             BlockPos under = new BlockPos(mx, own - 1, mz);
             if (!k.flies && (!level.getFluidState(under).isEmpty() || !level.getBlockState(under).isFaceSturdy(level, under, net.minecraft.core.Direction.UP))) continue;

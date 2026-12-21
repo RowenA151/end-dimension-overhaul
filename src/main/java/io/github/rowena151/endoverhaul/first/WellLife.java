@@ -77,7 +77,7 @@ public final class WellLife {
     @Nullable
     static BlockPos groundAt(ServerLevel sl, int x, int z, BlockPos near) {
         if (!sl.isLoaded(new BlockPos(x, near.getY(), z))) return null;
-        int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (y <= sl.getMinBuildHeight() + 1 || Math.abs(y - near.getY()) > 6) return null;
         return new BlockPos(x, y, z);
     }

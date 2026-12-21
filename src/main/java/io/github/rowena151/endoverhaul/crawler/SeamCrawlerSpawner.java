@@ -89,7 +89,7 @@ public final class SeamCrawlerSpawner {
      * {@code caves.roofReach} above it, so the open void under an island's underside doesn't count.
      */
     public static boolean underRoof(LevelReader level, BlockPos pos, int depth) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) - pos.getY() >= depth
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) - pos.getY() >= depth
                 && roofWithin(level, pos, EndOverhaulConfig.cavesRoofReach());
     }
 

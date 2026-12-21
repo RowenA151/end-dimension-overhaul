@@ -143,7 +143,7 @@ public class ObsidianQuarryPiece extends BuildPiece {
     private int ground(int x, int z) {
         if (!inClip(x, 0, z)) return Integer.MIN_VALUE;
         BlockPos p = at(x, 0, z);
-        int y = level().getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1;
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1;
         if (y <= level().getMinBuildHeight() + 1) return Integer.MIN_VALUE;
         while (y > level().getMinBuildHeight() + 1 && !level().getBlockState(new BlockPos(p.getX(), y, p.getZ())).isSolid()) y--;
         return y - origin.getY();

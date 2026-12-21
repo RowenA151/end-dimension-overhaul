@@ -73,7 +73,7 @@ public final class MothFlights {
         double[] a = CaveSites.axis(s, s.top() + 20);
         for (int i = 0; i < 8; i++) {
             double t = i * Math.PI / 4;
-            y = Math.max(y, level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(a[0] + Math.cos(t) * r), (int) Math.floor(a[1] + Math.sin(t) * r)));
+            y = Math.max(y, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, (int) Math.floor(a[0] + Math.cos(t) * r), (int) Math.floor(a[1] + Math.sin(t) * r)));
         }
         double[] top = CaveSites.axis(s, y);
         return new Vec3(top[0], y + 4, top[1]);

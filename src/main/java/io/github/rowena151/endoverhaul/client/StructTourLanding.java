@@ -79,7 +79,7 @@ final class StructTourLanding {
         for (int[] h : halves)
             for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight(); y--)
                 if (end.getBlockState(new BlockPos(h[0], y + io.github.rowena151.endoverhaul.structure.EyrieShrine.GATE_DY, h[1])).is(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE.get())) return y;
-        return end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ex + 6, ez - 6);
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ex + 6, ez - 6);
     }
 
     private static String tp(double x, double y, double z, double fx, double fy, double fz) {

@@ -150,7 +150,7 @@ public final class EyrieRewards {
      */
     public static BlockPos floor(ServerLevel end, int x, int z) {
         end.getChunk(x >> 4, z >> 4);
-        int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, top, z);
         for (int i = 0; i < POST_LOOK && p.getY() > end.getMinBuildHeight() && !end.getBlockState(p).is(Blocks.BEDROCK); i++) p.move(0, -1, 0);
         if (!end.getBlockState(p).is(Blocks.BEDROCK)) return new BlockPos(x, top, z);

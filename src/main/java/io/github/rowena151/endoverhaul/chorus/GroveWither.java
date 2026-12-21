@@ -2,7 +2,6 @@ package io.github.rowena151.endoverhaul.chorus;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.GroveConfig;
-import io.github.rowena151.endoverhaul.domain.Domains;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
@@ -51,10 +50,10 @@ public final class GroveWither {
     /** Withers the first chorus found down column (x, z) if it is dead Grove; the number of blocks turned. Public for tests. */
     public static int tryColumn(ServerLevel level, int x, int z) {
         if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) return 0;
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
         if (top <= level.getMinBuildHeight()) return 0;
         if (!level.getNoiseBiome(x >> 2, top >> 2, z >> 2).is(GROVE)) return 0;
-        if (Domains.life(level, x + 0.5, z + 0.5) >= GroveConfig.witherLife()) return 0;
+        if (io.github.rowena151.endoverhaul.fen.FenLife.life(level, new BlockPos(x, top, z)) >= GroveConfig.witherLife()) return 0; // a Heart's zone keeps it too
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, top, z);
         for (int i = 0; i < 40 && p.getY() > level.getMinBuildHeight(); i++, p.move(Direction.DOWN)) {
             BlockState s = level.getBlockState(p);
@@ -74,6 +73,15 @@ public final class GroveWither {
 
     /** Turns the whole joined plant at {@code start} (plain or stabilised stems and flowers) Unstable; the number turned. */
     public static int wither(ServerLevel level, BlockPos start) {
+        return turn(level, start, ChorusType.UNSTABLE);
+    }
+
+    /**
+     * Turns the whole joined plant at {@code start} to {@code to} (up to {@code witherMaxBlocks}): toward Unstable every
+     * plain or stabilised stem and flower withers; toward plain or stable only Unstable ones recover (life catch-up,
+     * {@link io.github.rowena151.endoverhaul.life.LifeRules}). Keeps the shape (stem joins, flower age). The number turned.
+     */
+    public static int turn(ServerLevel level, BlockPos start, ChorusType to) {
         int max = GroveConfig.witherMaxBlocks();
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> todo = new ArrayDeque<>();
@@ -84,17 +92,22 @@ public final class GroveWither {
             BlockPos at = todo.poll();
             BlockState s = level.getBlockState(at);
             ChorusType t = ChorusType.of(s);
-            if (t == null || t == ChorusType.UNSTABLE) continue;
-            Block to = s.is(t.flower()) ? ChorusType.UNSTABLE.flower() : ChorusType.UNSTABLE.plant();
-            // Keep the shape (stem joins, flower age); no shape updates, since the whole plant turns together.
-            level.setBlock(at, to.withPropertiesOf(s), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            n++;
+            if (t == null) continue;
+            if (t != to && (to == ChorusType.UNSTABLE || t == ChorusType.UNSTABLE)) {
+                Block into = s.is(t.flower()) ? to.flower() : to.plant();
+                // No shape updates, since the whole plant turns together.
+                level.setBlock(at, into.withPropertiesOf(s), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                n++;
+            } else {
+                continue; // the walk goes on only through blocks it turns
+            }
             for (Direction d : Direction.values()) {
                 BlockPos o = at.relative(d);
                 if (seen.add(o) && level.isLoaded(o) && ChorusType.of(level.getBlockState(o)) != null) todo.add(o);
             }
         }
-        if (n > 0) level.playSound(null, start, SoundEvents.CHORUS_FLOWER_DEATH, SoundSource.BLOCKS, 0.6F, 0.7F);
+        if (n > 0) level.playSound(null, start, to == ChorusType.UNSTABLE ? SoundEvents.CHORUS_FLOWER_DEATH : SoundEvents.CHORUS_FLOWER_GROW,
+                SoundSource.BLOCKS, 0.6F, to == ChorusType.UNSTABLE ? 0.7F : 1.1F);
         return n;
     }
 }

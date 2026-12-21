@@ -186,6 +186,7 @@ public final class EndOverhaulClient {
         PackPass.register();
         VoidSurface.register();
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
+        Starveil.register(); // docs/22: the Starveil over the sky layer
         BreathSky.register();
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();

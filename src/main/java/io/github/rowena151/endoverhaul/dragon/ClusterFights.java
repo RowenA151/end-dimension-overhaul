@@ -359,7 +359,7 @@ public final class ClusterFights {
 
     private static ClusterDragon spawn(ServerLevel end, Cluster c, int[] perch) {
         end.getChunk(perch[0] >> 4, perch[1] >> 4, ChunkStatus.FULL, true);
-        int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, perch[0], perch[1]);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, perch[0], perch[1]);
         // The dragon lies on the socket in its nest's hollow, never on a Heart standing on it.
         BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
         if (end.getBlockState(floor.above()).is(Blocks.BEDROCK)) y = EyrieRewards.pedestal(end, floor).getY();
@@ -427,7 +427,7 @@ public final class ClusterFights {
         if (w != null) DomainRegistry.get(server).noteWild(w); // so a dragon can find its way back (wildDragons.returns)
         io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key); // docs/20: its young scatter, their domains fade
         BlockPos o = dragon.getFightOrigin();
-        EyrieRewards.dropWild(end, end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o), dragon.rewardFighters());
+        EyrieRewards.dropWild(end, io.github.rowena151.endoverhaul.skylayer.SkyGround.heightmapPos(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o), dragon.rewardFighters());
         EndOverhaul.LOGGER.info("Wild dragon {}/wild{} slain", dragon.cell(), dragon.wild());
     }
 

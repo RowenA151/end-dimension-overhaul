@@ -34,6 +34,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModDomain.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModChains.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCities.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModLife.register(modBus); // Dec 21: life catch-up
         io.github.rowena151.endoverhaul.command.LocateJobs.register(); // /endoverhaul locate's sliced searches
         io.github.rowena151.endoverhaul.registry.ModEnchanting.register(modBus);
         io.github.rowena151.endoverhaul.firstsight.FirstSight.register(modBus);
@@ -93,6 +94,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHoard.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModUnder.register(modBus); // plan Dec 21: the deep layer and cave biomes
+        io.github.rowena151.endoverhaul.registry.ModSky.register(modBus); // docs/22: the sky layer
         io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);
@@ -111,7 +113,6 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.domain.DomainSpawnLight.register();
         io.github.rowena151.endoverhaul.first.VillageSculk.register();
         io.github.rowena151.endoverhaul.first.WellListening.register(); // ticket A: horns, music, an Aberrant laid to rest
-        io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.register();
         io.github.rowena151.endoverhaul.fen.FenLife.register(); // docs/20: no spawns in a dead Breath Fen
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);

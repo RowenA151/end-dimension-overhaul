@@ -33,6 +33,6 @@ public abstract class DragonPerchHeightMixin extends AbstractDragonPhaseInstance
             BlockPos o = dragon.getFightOrigin();
             if (o.getX() == pos.getX() && o.getZ() == pos.getZ() && o.getY() > level.getMinBuildHeight()) return o;
         }
-        return level.getHeightmapPos(type, pos);
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.heightmapPos(level, type, pos);
     }
 }

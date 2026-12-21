@@ -293,7 +293,7 @@ public final class RiftExtraGates {
             var bb = start.getBoundingBox();
             int cx = bb.getCenter().getX(), cz = bb.getCenter().getZ();
             end.getChunk(cx >> 4, cz >> 4, ChunkStatus.FULL, true);
-            spots.add(new BlockPos(cx, end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) + 1, cz));
+            spots.add(new BlockPos(cx, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) + 1, cz));
         }
         for (BlockPos p : spots) {
             end.getChunk(p.getX() >> 4, p.getZ() >> 4, ChunkStatus.FULL, true);

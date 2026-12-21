@@ -61,7 +61,7 @@ public final class BreathZoneLife {
         int count = (int) Math.ceil(n * t);
         for (int i = 0; i < count; i++) {
             double x = p.getX() + (r.nextDouble() - 0.5) * 24, z = p.getZ() + (r.nextDouble() - 0.5) * 24;
-            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+            int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
             if (ground <= level.getMinBuildHeight() + 1 || Math.abs(ground - p.getY()) > 24) continue;
             ParticleOptions kind = r.nextInt(4) == 0 ? ParticleTypes.DRAGON_BREATH : ParticleTypes.WHITE_ASH;
             level.sendParticles(p, kind, false, x, ground + 0.3 + r.nextDouble() * 2.5, z, 3, 0.8, 0.4, 0.8, 0.005);

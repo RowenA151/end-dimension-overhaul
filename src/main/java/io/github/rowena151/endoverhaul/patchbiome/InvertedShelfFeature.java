@@ -36,8 +36,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * live state; the live life shows in the upfall motes on the client ({@code client/PatchBiomeAmbience}).
  *
  * <p>Reads and writes only the chunk being decorated (a needle tip's neighbours may be read one block into the next
- * chunk, which the region allows), with the seed and the lattice's pure maths: thread safe. Leaves chunks with a
- * structure on or by them alone.
+ * chunk, which the region allows), with the seed and the lattice's pure maths: thread safe. Leaves chunks alone where a
+ * structure on or by them reaches down into the Shelf's band (one standing on the island's top does not count).
  */
 public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
     public InvertedShelfFeature() {
@@ -49,8 +49,9 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
-        if (!PatchLand.free(level, x0 >> 4, z0 >> 4)) return false;
         var l = EndLattice.forSeed(level.getSeed());
+        // Only a structure reaching down into the Shelf's band keeps the undersides bare; one on the island's top does not.
+        if (!PatchLand.freeBelow(level, x0 >> 4, z0 >> 4, bandTop(l, x0, z0) + UNDERSIDE_REACH)) return false;
         double life = EndBiomes.potential(l, x0 + 8, z0 + 8);
         double vine = lerp(InvertedShelfConfig.vineQuiet(), InvertedShelfConfig.vineAlive(), life);
         double lantern = lerp(InvertedShelfConfig.lanternQuiet(), InvertedShelfConfig.lanternAlive(), life);
@@ -77,6 +78,19 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return changed;
+    }
+
+    /** Blocks over the Shelf's band the growth may reach up to find the underside a vine hangs from ({@link #vinesNear} looks 24 up). */
+    private static final int UNDERSIDE_REACH = 26;
+
+    /**
+     * The highest y the Shelf claims in the chunk at (x0, z0), sampled every 4 blocks (the margin of
+     * {@link #UNDERSIDE_REACH} covers the columns between); the rule's ceiling where no sample hangs.
+     */
+    private static int bandTop(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x0, int z0) {
+        int top = Integer.MIN_VALUE;
+        for (int i = 0; i < 16; i++) top = Math.max(top, InvertedShelfRule.top(l, x0 + 2 + (i & 3) * 4, z0 + 2 + (i >> 2) * 4));
+        return top == Integer.MIN_VALUE ? new InvertedShelfRule().maxY() : top;
     }
 
     private static double lerp(double a, double b, double t) {

@@ -125,14 +125,22 @@ public class DomainCoralBlock extends TooltipBlock {
      * no domain or Heart feeds (coral carried into the Wastes, or out of the End), at once.
      */
     public static boolean bleachDue(ServerLevel level, BlockPos pos) {
+        return level.getGameTime() >= bleachAt(level, pos);
+    }
+
+    /**
+     * The game time unfed coral at {@code pos} bleaches at ({@link Long#MIN_VALUE}: at once, no dead domain holds it), as
+     * {@link #bleachDue} reads it; life catch-up waits for it too.
+     */
+    public static long bleachAt(ServerLevel level, BlockPos pos) {
         DomainRegistry.Entry dead = Destabilisation.deadDomain(level, pos.getX() + 0.5, pos.getZ() + 0.5);
-        if (dead == null) return true;
+        if (dead == null) return Long.MIN_VALUE;
         ClusterLattice l = EndLattice.get(level.getServer());
         int s = l.settings().endScale();
         double x = (pos.getX() + 0.5) / s, z = (pos.getZ() + 0.5) / s;
         Cluster c = l.nearestCluster(x, z);
         double d = Math.min(1.0, c.distance(x, z) / Math.max(1, c.domainRadius()));
-        return level.getGameTime() - dead.stateSince() >= delay(d);
+        return dead.stateSince() + delay(d);
     }
 
     /** Ticks after a domain's death before coral at fraction {@code d} (0 Eyrie, 1 edge) of its radius bleaches. */

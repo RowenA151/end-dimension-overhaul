@@ -161,7 +161,7 @@ public final class Pilgrims {
         if (!lit(level, s.x(), s.z())) return null;
         int ex = s.x(), ez = s.z() - ThresholdStrongholdPiece.FRAME_Z;
         if (!level.hasChunk(ex >> 4, ez >> 4)) return new BlockPos(s.x(), pos.getY(), s.z());
-        return new BlockPos(ex, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez), ez);
+        return new BlockPos(ex, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez), ez);
     }
 
     /** Whether Threshold portal blocks fill the opening at (x, z) (its 2x2 round the point), in a loaded chunk. */
@@ -174,7 +174,7 @@ public final class Pilgrims {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int ox = -1; ox <= 0; ox++)
             for (int oz = -1; oz <= 0; oz++)
-                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++)
+                for (int y = level.getMinBuildHeight(); y <= Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); y++)
                     if (level.getBlockState(m.set(x + ox, y, z + oz)).is(portal)) return true;
         return false;
     }
@@ -189,7 +189,7 @@ public final class Pilgrims {
         if (!EndOverhaulConfig.visitsOn() || level.dimension() != Level.OVERWORLD || !night(dayTime)) return null;
         // A heightmap read on a chunk not loaded would load (or generate) it: only columns already ticking.
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return spawnOn(level, new BlockPos(x, y, z), to, dayTime);
     }
 

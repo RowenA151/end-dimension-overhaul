@@ -168,7 +168,7 @@ public final class BiomeSpawns {
     /** Where a kind would stand at column (x, z), or null: an open top, or the ground in the shade under a dim Duskcap. */
     @Nullable
     static BlockPos footing(ServerLevel level, Kind k, int x, int z, int nearY) {
-        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (top <= Math.max(level.getMinBuildHeight(), 0) + 1) return null; // the void or the void-tear sea
         if (k.footing == Footing.OPEN) {
             BlockPos at = new BlockPos(x, top, z);

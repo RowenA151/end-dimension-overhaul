@@ -74,7 +74,7 @@ final class StructTourExtras {
                     EndOverhaul.LOGGER.warn("TOUR extra gate {} {}: no far half at {} {}", x.ref(), x.kind(), x.farX(), x.farZ());
                     continue;
                 }
-                int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, g.getX(), g.getZ());
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, g.getX(), g.getZ());
                 boolean under = top > g.getY() + 4;
                 int gx = g.getX(), gy = g.getY(), gz = g.getZ();
                 EndOverhaul.LOGGER.info("TOUR extra gate {} {} at {} ({})", x.ref(), x.kind(), g, under ? "crypt" : "shrine");
@@ -144,7 +144,7 @@ final class StructTourExtras {
 
     private static int ground(ServerLevel end, int x, int z) {
         end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-        return end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
     }
 
     private static String tp(double x, double y, double z, double fx, double fy, double fz) {

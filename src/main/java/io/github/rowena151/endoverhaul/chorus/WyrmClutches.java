@@ -165,7 +165,7 @@ public final class WyrmClutches {
         int bx = (s.x() >> 4) << 4, bz = (s.z() >> 4) << 4;
         for (int x = bx + 3; x < bx + 13; x++)
             for (int z = bz + 3; z < bz + 13; z++) {
-                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(chunk, Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
                 for (int y = top; y >= top - 3; y--) {
                     BlockState st = chunk.getBlockState(p.set(x, y, z));
                     if (st.getBlock() instanceof WyrmEggBlock && st.getValue(WyrmEggBlock.BROOD)) n++;
@@ -178,6 +178,7 @@ public final class WyrmClutches {
     /** A brood egg near {@code pos} was taken: the clutches round it count again when next asked. */
     public static void forget(ServerLevel level, BlockPos pos) {
         if (level.dimension() != Level.END) return;
+        io.github.rowena151.endoverhaul.life.LifeEpoch.bump(); // a clutch may have lost its last egg: the land round it catches up
         for (ClutchSites.Site s : ClutchSites.near(EndLattice.get(level.getServer()), pos.getX(), pos.getZ(), 24, GroveConfig.clutchSites())) COUNTS.remove(key(s));
     }
 
