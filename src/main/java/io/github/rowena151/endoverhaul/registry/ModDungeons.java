@@ -56,5 +56,12 @@ public final class ModDungeons {
         BLOCK_ENTITIES.register(bus);
         ATTACHMENTS.register(bus);
         io.github.rowena151.endoverhaul.dungeon.DungeonThemes.register();
+        // A hit on a wave creature joins the hitter to its run; a creature its finished run left behind is dropped.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) ->
+                TrialCoreBlockEntity.creatureHurt(e.getEntity(), e.getSource().getEntity()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (!e.loadedFromDisk() || e.getLevel().isClientSide()) return;
+            if (TrialCoreBlockEntity.strayCreature(e.getEntity())) e.setCanceled(true);
+        });
     }
 }
