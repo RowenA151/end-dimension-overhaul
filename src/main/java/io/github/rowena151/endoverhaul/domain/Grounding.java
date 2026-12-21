@@ -175,6 +175,13 @@ public final class Grounding {
      * from one), the dragon's roar. Works anywhere, not only in a domain.
      */
     public static void chainGround(ServerPlayer p, @org.jetbrains.annotations.Nullable BlockPos post, int foldTicks) {
+        // Over the void with nothing to be drawn toward (a crystal's or the dragon's chain with no land under its fixing
+        // either), folding the elytra would only drop the player into the void: the chain rattles off and lets them fly.
+        if (overVoid(p.serverLevel(), p.getBlockX(), p.getBlockZ())
+                && (post == null || overVoid(p.serverLevel(), post.getX(), post.getZ()))) {
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.0F, 1.4F);
+            return;
+        }
         State s = STATES.computeIfAbsent(p.getUUID(), k -> new State());
         s.foldUntil = p.serverLevel().getGameTime() + foldTicks;
         s.post = post;
@@ -185,6 +192,11 @@ public final class Grounding {
         drag(p, post);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 1.2F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
+    }
+
+    /** Whether column (x, z) has no ground to land on (the void), as {@link #drag} judges it. */
+    private static boolean overVoid(ServerLevel level, int x, int z) {
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) <= level.getMinBuildHeight() + 5;
     }
 
     /** Whether the player's elytra are held folded by a chain now. */
