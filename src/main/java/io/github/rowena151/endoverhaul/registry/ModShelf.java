@@ -80,6 +80,7 @@ public final class ModShelf {
             () -> new PoiType(ImmutableSet.copyOf(DRIFT_CRYSTAL.get().getStateDefinition().getPossibleStates()), 0, 1));
 
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> CRYSTAL_SHELF_FEATURE = FEATURES.register("crystal_shelf", CrystalShelfFeature::new);
+    public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> CRYSTAL_CATHEDRAL_FEATURE = FEATURES.register("crystal_cathedral", io.github.rowena151.endoverhaul.shelf.CrystalCathedralFeature::new);
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);

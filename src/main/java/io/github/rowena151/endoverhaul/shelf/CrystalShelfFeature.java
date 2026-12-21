@@ -149,7 +149,41 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         if (land > 0) crust(level, seed, tops, 16, land, x0, z0, minY, crystal, crusted);
         if (rimLand > 0) crust(level, seed, rim, 32, Math.min(rimLand, 256), x0 - 8, z0 - 8, minY, crystal, crusted);
         buds(level, RandomSource.create(seed ^ net.minecraft.world.level.ChunkPos.asLong(cx, cz) * 0x9E3779B97F4A7C15L), crusted);
+        if (land > 0) rimSlate(level, seed, tops, x0, z0);
         return true;
+    }
+
+    /**
+     * Rim patches (Dec 21): where the chunk's own island tops lie near an edge (a column 2 blocks off falls away by more
+     * than 3, or is open sea) and the patch field ranks high, the top End Stone turns to Void Slate, so the Shelf's rims
+     * read darker than its crusted middles. A pure function of position and seed, reading only the chunk and 2 blocks
+     * round it, so chunks agree whichever is made first.
+     */
+    private static void rimSlate(WorldGenLevel level, long seed, int[] tops, int x0, int z0) {
+        double cover = io.github.rowena151.endoverhaul.config.CathedralConfig.rimCover();
+        if (cover <= 0) return;
+        int scale = io.github.rowena151.endoverhaul.config.CathedralConfig.rimScale();
+        BlockState slate = io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get().defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 256; i++) {
+            int y = tops[i];
+            if (y == Integer.MIN_VALUE) continue;
+            int x = x0 + (i & 15), z = z0 + (i >> 4);
+            if (!rimEdge(level, x, y, z)) continue;
+            if (io.github.rowena151.endoverhaul.ground.GroundMath.patchRank(seed ^ 0x5A17E5L, x, z, scale) < 1 - cover) continue;
+            if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // crusted already, or a spire's foot
+            level.setBlock(m, slate, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Whether the island top at (x, y, z) is near its edge: a column 2 blocks off is much lower, or empty. */
+    static boolean rimEdge(WorldGenLevel level, int x, int y, int z) {
+        int[][] off = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+        for (int[] o : off) {
+            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE, x + o[0], z + o[1]) - 1;
+            if (h < y - 3) return true;
+        }
+        return false;
     }
 
     /** Whether chunk (cx, cz) has had its features (its own shelf) made already. */
