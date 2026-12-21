@@ -59,6 +59,33 @@ public final class DeepLayerSmoke {
             require(end.getBlockState(at).is(ModUnder.TEARSPOUT.get()), "no Tearspout in the slab's hole at " + at + ": " + end.getBlockState(at));
             spoutMsg = "at " + at;
         }
-        EndOverhaul.LOGGER.info("SMOKE deep layer: slab at {} {} (y {}..{}), spout {}", x, z, col[0], col[1], spoutMsg);
+        // a sea stack wears a glowing tide line of moss round its foot
+        String tideMsg = "off";
+        int tide = io.github.rowena151.endoverhaul.config.UnderConfig.tideMossHeight(), sea = layer.forms().seaLevel(), sc = layer.forms().stackCell();
+        if (tide > 0) {
+            int bx = Math.floorDiv(x, sc), bz = Math.floorDiv(z, sc), stacks = 0, mossy = 0;
+            BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+            for (int r = 0; r < 12 && stacks < 4; r++)
+                for (int dx = -r; dx <= r && stacks < 4; dx++)
+                    for (int dz = -r; dz <= r && stacks < 4; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        DeepLayer.Stack st = layer.stack(bx + dx, bz + dz);
+                        if (st == null) continue;
+                        stacks++;
+                        int sx = (int) Math.floor(st.x()), sz = (int) Math.floor(st.z()), reach = (int) Math.ceil(st.r() * 1.6) + 1;
+                        for (int cx = (sx - reach) >> 4; cx <= (sx + reach) >> 4; cx++)
+                            for (int cz = (sz - reach) >> 4; cz <= (sz + reach) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                        int n = 0;
+                        for (int ix = -reach; ix <= reach; ix++)
+                            for (int iz = -reach; iz <= reach; iz++)
+                                for (int y = sea + 1; y <= sea + tide; y++)
+                                    if (end.getBlockState(m.set(sx + ix, y, sz + iz)).is(ModUnder.ABYSS_MOSS.get())) n++;
+                        if (n > 0) mossy++;
+                    }
+            require(stacks > 0, "no sea stack within 12 stack cells of the slab at " + x + " " + z);
+            require(mossy > 0, "none of " + stacks + " sea stacks wears a mossy tide line");
+            tideMsg = mossy + "/" + stacks + " stacks";
+        }
+        EndOverhaul.LOGGER.info("SMOKE deep layer: slab at {} {} (y {}..{}), spout {}, tide line {}", x, z, col[0], col[1], spoutMsg, tideMsg);
     }
 }

@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /**
- * Abyss Moss (plan "Deep layer"): the cyan moss on deep slab tops. It glows at light 4 while the dragons above live and
- * dulls to light 1 when they are gone; either way any block light stops hostile spawns in the End (its monster light
+ * Abyss Moss (plan "Deep layer"): the cyan moss on deep slab tops. It glows (light 6 by default) while the dragons above live
+ * and dulls (light 2) when they are gone; either way any block light stops hostile spawns in the End (its monster light
  * limit is 0). Landing on it takes {@code deepLayer.abyssMossFallCut} of the fall damage away. It smelts into Cyan Dye.
  */
 public class AbyssMossBlock extends Block {
@@ -35,9 +35,9 @@ public class AbyssMossBlock extends Block {
         b.add(TearspoutBlock.QUIET);
     }
 
-    /** Light 4 alive, 1 quiet. */
+    /** {@code deepLayer.abyssMossLight} alive, {@code abyssMossLightQuiet} quiet (read once, when block states are cached). */
     public static int light(BlockState s) {
-        return s.getValue(TearspoutBlock.QUIET) ? 1 : 4;
+        return s.getValue(TearspoutBlock.QUIET) ? UnderConfig.abyssMossLightQuiet() : UnderConfig.abyssMossLight();
     }
 
     @Override
