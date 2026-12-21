@@ -35,6 +35,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModCities.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEnchanting.register(modBus);
         io.github.rowena151.endoverhaul.firstsight.FirstSight.register(modBus);
+        io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModOvercharge.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRelay.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModQuarry.register(modBus);

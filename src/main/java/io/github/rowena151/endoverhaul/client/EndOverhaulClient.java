@@ -163,6 +163,7 @@ public final class EndOverhaulClient {
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
+        TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
         // and the dome wall must draw over them.
         PackPass.register();

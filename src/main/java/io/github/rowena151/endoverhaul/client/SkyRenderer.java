@@ -369,4 +369,12 @@ public final class SkyRenderer {
             mc.gui.setOverlayMessage(Component.translatable("sky.endoverhaul.distance", name(spied), dist), false);
         }
     }
+
+    /** The light a First-sight glass has held long enough to read (and so lock), or 0: the trip's charge keeps on it. */
+    static long heldId() {
+        if (spied == null) return 0;
+        int hold = Math.min(lens().amethyst ? EndOverhaulConfig.skyAmethystSpyglassTicks() : EndOverhaulConfig.skySpyglassTicks(),
+                EndOverhaulConfig.firstSightScanTicks());
+        return spyTicks >= hold ? spied.id() : 0;
+    }
 }

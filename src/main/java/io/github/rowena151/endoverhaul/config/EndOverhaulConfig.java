@@ -1031,6 +1031,7 @@ public final class EndOverhaulConfig {
         FS_GRADE = b.comment("Strength of the violet grade through a First-sight spyglass (sky deep violet, End Stone dark olive, chorus and crystal cold teal); 0 turns it off (client).").defineInRange("gradeStrength", 1.0, 0.0, 1.0);
         FS_FOG_TINT = b.comment("With an Iris shader pack drawing the world the grade cannot run: the fog is tinted violet this much instead (client).").defineInRange("fallbackFogTint", 0.6, 0.0, 1.0);
         FS_WASH = b.comment("With an Iris shader pack drawing the world: a violet wash this opaque is laid over the frame (under the HUD) in place of the grade, which the fog tint alone barely shows in the End; 0 turns it off (client).").defineInRange("fallbackWash", 0.35, 0.0, 1.0);
+        TripConfig.define(b); // the First-sight trip (2026-12-21): trip, tripChargeTicks, tripBaseLevels, ...
         b.pop();
         b.comment("The Puffwisp (T20): a drifting gas sac that lowers gravity round it (the Floating effect), more for whoever holds its lead.").push("puffwisp");
         PW_AURA_RADIUS = b.comment("Blocks round a Puffwisp within which living things get Floating.").defineInRange("auraRadius", 4.0, 0.0, 16.0);

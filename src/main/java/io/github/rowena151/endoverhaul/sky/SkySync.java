@@ -213,6 +213,12 @@ public final class SkySync {
         return n == null ? -1 : linksAt(n.x(), n.z());
     }
 
+    /** The lights last sent (the gates the sky shows), raw. */
+    public static List<SkyGraph.Node> shown() {
+        List<SkyGraph.Node> l = lastSent;
+        return l == null ? List.of() : l;
+    }
+
     /** The light {@code id} as last sent, or null. */
     @javax.annotation.Nullable
     public static SkyGraph.Node node(long id) {
