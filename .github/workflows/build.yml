@@ -42,6 +42,8 @@ jobs:
       # Caches ~/.gradle (dependencies, NeoForm/Minecraft artifacts and assets, build cache). Main writes it from
       # this job only; branches and the game-test jobs read it.
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # TEMP: measure a warm cache on this branch
       # Unit test classes on four threads (a runner has four cores; build.gradle, test task).
       - name: Build and unit tests
         run: ./gradlew build -PtestThreads=4 $RETRY
