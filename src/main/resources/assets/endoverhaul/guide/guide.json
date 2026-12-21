@@ -492,6 +492,14 @@
         },
         {
           "page": "weeping_stone"
+        },
+        {
+          "page": "lantern_hollow",
+          "icon": "endoverhaul:moth_roost",
+          "title": "guide.endoverhaul.title.lantern_hollow"
+        },
+        {
+          "page": "moth_roost"
         }
       ]
     },

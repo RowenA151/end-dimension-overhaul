@@ -56,7 +56,7 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
                 if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < need) return 0;
             }
             return c;
-        });
+        }, UnderConfig.caveSiteTries());
     }
 
     @Override

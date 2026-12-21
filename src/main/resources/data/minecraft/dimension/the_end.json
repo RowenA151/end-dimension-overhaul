@@ -21,6 +21,10 @@
           "biome": "endoverhaul:weeping_grotto"
         },
         {
+          "rule": "endoverhaul:lantern_hollow",
+          "biome": "endoverhaul:lantern_hollow"
+        },
+        {
           "rule": "endoverhaul:deep_shelf",
           "biome": "endoverhaul:deep_shelf"
         }

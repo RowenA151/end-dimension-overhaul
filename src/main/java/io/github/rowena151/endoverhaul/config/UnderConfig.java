@@ -83,14 +83,16 @@ public final class UnderConfig {
                 .defineInRange("hostHeightExtra", 12.0, 0.0, 80.0);
         INNER_HALF = b.comment("Share of a domain's radius inside which no cave biome stands (its inner half).").defineInRange("domainInnerShare", 0.5, 0.0, 1.5);
         FLOOR_THICK = b.comment("Solid island a cave biome's chamber keeps under its floor (columns without it are left uncut).").defineInRange("floorThickness", 4, 1, 20);
+        SITE_TRIES = b.comment("Spots tried in each grid cell for one that fits a cave biome (a host island is often smaller than a cell); the cell's chance is kept.").defineInRange("siteTries", 8, 1, 64);
         ROOF_THICK = b.comment("Solid island a chamber keeps over its roof (columns without it are left uncut); the shaft is the one opening.").defineInRange("roofThickness", 6, 2, 30);
         b.pop();
         grotto(b);
+        lantern(b);
     }
 
     // ---- small cave biomes ----
     private static ModConfigSpec.DoubleValue MIN_ISLAND_EXTRA, INNER_HALF;
-    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK;
+    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES;
 
     /** One kind's shape keys, defined in its own section. */
     private record KindSpec(ModConfigSpec.IntValue cell, ModConfigSpec.IntValue rMin, ModConfigSpec.IntValue rMax, ModConfigSpec.DoubleValue zScale,
@@ -163,6 +165,7 @@ public final class UnderConfig {
     public static double caveHostHeightExtra() { return get(MIN_ISLAND_EXTRA, 12.0); }
     public static double caveDomainInnerShare() { return get(INNER_HALF, 0.5); }
     public static int caveFloorThickness() { return get(FLOOR_THICK, 4); }
+    public static int caveSiteTries() { return get(SITE_TRIES, 8); }
     public static int caveRoofThickness() { return get(ROOF_THICK, 6); }
 
     // ---- Weeping Grotto ----
@@ -215,6 +218,73 @@ public final class UnderConfig {
     public static int broodCap() { return get(G_BROOD_CAP, 4); }
     public static int broodRange() { return get(G_BROOD_RANGE, 8); }
     public static int sealedPoolDepth() { return get(G_SEALED_DEPTH, 4); }
+
+    // ---- Lantern Hollow ----
+    public static final CaveSites.Kind LANTERN = new CaveSites.Kind("endoverhaul:lantern_hollow", 0x3B9E5D17C40A6F21L, 256, 16, 20, 0.85, 22, 26, 18, 22,
+            1.5, 0.35, 5.0, 4);
+    static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.15, EndZones.Zone.MUSHROOM, 0.10);
+    private static ModConfigSpec.IntValue L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
+            L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
+            L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX;
+    private static ModConfigSpec.DoubleValue L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER;
+
+    private static void lantern(ModConfigSpec.Builder b) {
+        b.comment("Lantern Hollow (plan Dec 21): a domed moth cavern under the Chorus Grove and Duskcap Forest, lit by Moth Roosts, a chorus garden",
+                "under a flue that flares, ragged and overgrown, into the island top. At night the moths fly up the flue; by day they come home.").push("lanternHollow");
+        kind(b, LANTERN, LANTERN_CHANCE, "hollow");
+        L_ROOSTS_MIN = b.comment("Fewest Moth Roosts hung from a hollow's ceiling.").defineInRange("roostsMin", 6, 0, 32);
+        L_ROOSTS_MAX = b.comment("Most Moth Roosts.").defineInRange("roostsMax", 10, 0, 32);
+        L_CAPACITY = b.comment("Chorus Moths a roost holds (at most 3).").defineInRange("roostCapacity", 3, 1, 3);
+        L_BASE_LIGHT = b.comment("Light of an empty roost.").defineInRange("roostBaseLight", 4, 0, 15);
+        L_LIGHT_PER_MOTH = b.comment("Light each moth inside adds (a full roost: 4 + 3 x 2 = 10, which Seam Crawlers never step into).").defineInRange("roostLightPerMoth", 2, 0, 5);
+        L_SHEAR_DUST = b.comment("Moth Dust a full roost (5 dust) gives to shears when calmed.").defineInRange("roostShearDust", 3, 0, 16);
+        L_CALM_LIGHT = b.comment("Block light under a roost that calms it (End Rod, Void Froglight, a lit Duskcap).").defineInRange("calmLight", 10, 1, 15);
+        L_CALM_REACH = b.comment("Blocks under a roost the calming light may be.").defineInRange("calmReach", 3, 1, 8);
+        L_HATCH_TICKS = b.comment("Ticks between hatchings in a roost with 2 or more moths and a chorus flower near (about 2.5 minutes).").defineInRange("hatchTicks", 3000, 20, 1000000);
+        L_HATCH_FLOWER = b.comment("Blocks round a roost a chorus flower must be for it to hatch.").defineInRange("hatchFlowerRange", 8, 1, 32);
+        L_MOTH_CAP = b.comment("A roost hatches nothing while this many Chorus Moths are within mothCapRange.").defineInRange("mothCap", 8, 0, 64);
+        L_MOTH_CAP_RANGE = b.comment("Blocks round a roost the moth cap counts.").defineInRange("mothCapRange", 16, 1, 64);
+        L_ROOST_SEARCH = b.comment("Blocks a moth looks for a roost with room, to go home to by day or to settle a new hatchling in.").defineInRange("roostSearch", 24, 1, 64);
+        L_ROOST_TICK = b.comment("Ticks between a roost's checks (night release, hatching).").defineInRange("roostTickInterval", 200, 20, 6000);
+        L_GARDEN_MIN = b.comment("Least radius of the chorus garden under the flue.").defineInRange("gardenRadiusMin", 5, 1, 16);
+        L_GARDEN_MAX = b.comment("Greatest radius of the chorus garden.").defineInRange("gardenRadiusMax", 7, 1, 16);
+        L_PLANTS_MIN = b.comment("Fewest chorus plants in the garden.").defineInRange("gardenPlantsMin", 4, 0, 16);
+        L_PLANTS_MAX = b.comment("Most chorus plants in the garden.").defineInRange("gardenPlantsMax", 6, 0, 16);
+        L_MOUTH_RANGE = b.comment("Blocks round the flue's mouth the moths' extra chorus grows.").defineInRange("mouthChorusRange", 10, 0, 32);
+        L_MOUTH_PLANTS = b.comment("Extra chorus plants round the mouth (the moths' work by day).").defineInRange("mouthChorusPlants", 5, 0, 32);
+        L_MOUTH_LITTER = b.comment("Share of the mouth's lip edged with Chorus Litter (or Duskcaps in the Duskcap Forest): a ragged, overgrown rim.").defineInRange("mouthLitterShare", 0.7, 0.0, 1.0);
+        L_VINE_MAX = b.comment("Longest vine hanging down the flue's walls from the lip.").defineInRange("flueVineLength", 6, 0, 24);
+        L_ALIVE_POTENTIAL = b.comment("The world-gen life potential at or above which a hollow is dressed alive (full lit roosts, a flowering garden).").defineInRange("alivePotential", 0.25, 0.0, 1.0);
+        L_QUIET_SHARE = b.comment("Share of roosts in a quiet hollow that hold a single moth; the rest are empty and dark.").defineInRange("quietRoostShare", 0.33, 0.0, 1.0);
+        L_CRAWLERS_QUIET = b.comment("Seam Crawlers set under the dark roosts of a quiet hollow at world gen.").defineInRange("quietCrawlers", 2, 0, 16);
+        b.pop();
+    }
+
+    public static int roostsMin() { return get(L_ROOSTS_MIN, 6); }
+    public static int roostsMax() { return Math.max(roostsMin(), get(L_ROOSTS_MAX, 10)); }
+    public static int roostCapacity() { return get(L_CAPACITY, 3); }
+    public static int roostBaseLight() { return get(L_BASE_LIGHT, 4); }
+    public static int roostLightPerMoth() { return get(L_LIGHT_PER_MOTH, 2); }
+    public static int roostShearDust() { return get(L_SHEAR_DUST, 3); }
+    public static int roostCalmLight() { return get(L_CALM_LIGHT, 10); }
+    public static int roostCalmReach() { return get(L_CALM_REACH, 3); }
+    public static int roostHatchTicks() { return get(L_HATCH_TICKS, 3000); }
+    public static int roostHatchFlowerRange() { return get(L_HATCH_FLOWER, 8); }
+    public static int roostMothCap() { return get(L_MOTH_CAP, 8); }
+    public static int roostMothCapRange() { return get(L_MOTH_CAP_RANGE, 16); }
+    public static int roostSearch() { return get(L_ROOST_SEARCH, 24); }
+    public static int roostTickInterval() { return get(L_ROOST_TICK, 200); }
+    public static int gardenRadiusMin() { return get(L_GARDEN_MIN, 5); }
+    public static int gardenRadiusMax() { return Math.max(gardenRadiusMin(), get(L_GARDEN_MAX, 7)); }
+    public static int gardenPlantsMin() { return get(L_PLANTS_MIN, 4); }
+    public static int gardenPlantsMax() { return Math.max(gardenPlantsMin(), get(L_PLANTS_MAX, 6)); }
+    public static int mouthChorusRange() { return get(L_MOUTH_RANGE, 10); }
+    public static int mouthChorusPlants() { return get(L_MOUTH_PLANTS, 5); }
+    public static double mouthLitterShare() { return get(L_MOUTH_LITTER, 0.7); }
+    public static int flueVineLength() { return get(L_VINE_MAX, 6); }
+    public static double lanternAlivePotential() { return get(L_ALIVE_POTENTIAL, 0.25); }
+    public static double lanternQuietShare() { return get(L_QUIET_SHARE, 0.33); }
+    public static int lanternQuietCrawlers() { return get(L_CRAWLERS_QUIET, 2); }
 
     private static <T> T get(ModConfigSpec.ConfigValue<T> v, T fallback) {
         try {
@@ -274,5 +344,7 @@ public final class UnderConfig {
     static {
         DEFAULT_KINDS.add(GROTTO);
         DEFAULT_CHANCES.put(GROTTO.id(), GROTTO_CHANCE);
+        DEFAULT_KINDS.add(LANTERN);
+        DEFAULT_CHANCES.put(LANTERN.id(), LANTERN_CHANCE);
     }
 }

@@ -45,6 +45,12 @@ public final class ModUnder {
     public static final DeferredBlock<io.github.rowena151.endoverhaul.under.VoidTearsCauldron> VOID_TEARS_CAULDRON = BLOCKS.register("void_tears_cauldron",
             () -> new io.github.rowena151.endoverhaul.under.VoidTearsCauldron(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.CAULDRON)));
 
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.under.MothRoostBlock> MOTH_ROOST = BLOCKS.register("moth_roost",
+            () -> new io.github.rowena151.endoverhaul.under.MothRoostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
+                    .sound(net.minecraft.world.level.block.SoundType.WOOL).lightLevel(io.github.rowena151.endoverhaul.under.MothRoostBlock::light)));
+    public static final DeferredItem<BlockItem> MOTH_ROOST_ITEM = ITEMS.register("moth_roost", () -> new TooltipBlockItem(MOTH_ROOST.get(), new Item.Properties()));
+    public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.LanternHollowFeature> LANTERN_HOLLOW = FEATURES.register("lantern_hollow",
+            io.github.rowena151.endoverhaul.under.LanternHollowFeature::new);
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.WeepingGrottoFeature> WEEPING_GROTTO = FEATURES.register("weeping_grotto",
             io.github.rowena151.endoverhaul.under.WeepingGrottoFeature::new);
 

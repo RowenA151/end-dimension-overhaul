@@ -52,11 +52,19 @@ public final class CaveSites {
     private final long seed;
     private final List<Kind> kinds;
     private final Probe probe;
+    private final int tries;
     private final ConcurrentHashMap<Long, Site>[] cache;
 
-    @SuppressWarnings("unchecked")
+    /** As {@link #CaveSites(long, List, Probe, int)} with one spot tried per cell. */
     public CaveSites(long seed, List<Kind> kinds, Probe probe) {
+        this(seed, kinds, probe, 1);
+    }
+
+    /** {@code tries}: spots tried per cell for one the probe allows (a host island is often smaller than a cell). */
+    @SuppressWarnings("unchecked")
+    public CaveSites(long seed, List<Kind> kinds, Probe probe, int tries) {
         this.seed = seed;
+        this.tries = Math.max(1, tries);
         this.kinds = List.copyOf(kinds);
         this.probe = probe;
         this.cache = new ConcurrentHashMap[this.kinds.size()];
@@ -88,22 +96,27 @@ public final class CaveSites {
     private Site make(int k, int cx, int cz) {
         Kind kind = kinds.get(k);
         SplittableRandom r = new SplittableRandom(mix(seed ^ kind.salt() ^ mix(key(cx, cz))));
-        double rx = kind.rMin() + r.nextDouble() * Math.max(0, kind.rMax() - kind.rMin());
-        double margin = rx + 8;
-        int x = (int) (cx * (long) kind.cell() + margin + r.nextDouble() * Math.max(1, kind.cell() - 2 * margin));
-        int z = (int) (cz * (long) kind.cell() + margin + r.nextDouble() * Math.max(1, kind.cell() - 2 * margin));
-        int h = kind.hMin() + r.nextInt(Math.max(1, kind.hMax() - kind.hMin() + 1));
-        int floor = kind.floorMin() + r.nextInt(Math.max(1, kind.floorMax() - kind.floorMin() + 1));
-        double ph = r.nextDouble() * Math.PI * 2;
-        double sa = r.nextDouble() * Math.PI * 2, sd = r.nextDouble() * rx * 0.35;
-        int sx = x + (int) Math.round(Math.cos(sa) * sd), sz = z + (int) Math.round(Math.sin(sa) * sd);
-        long sseed = r.nextLong();
         double roll = r.nextDouble();
-        if (roll >= probe.chance(kind, x, z, rx)) return NONE;
-        Site s = new Site(kind, x, z, floor, rx, rx * kind.zScale(), h, ph, sx, sz, sseed);
-        // an earlier kind wins where two would share an island
-        for (int j = 0; j < k; j++) if (near(j, x, z, rx + kinds.get(j).rMax() + 24)) return NONE;
-        return s;
+        // up to `tries` spots in the cell: the first the probe allows is the cell's one candidate, kept at its chance
+        for (int t = 0; t < tries; t++) {
+            double rx = kind.rMin() + r.nextDouble() * Math.max(0, kind.rMax() - kind.rMin());
+            double margin = rx + 8;
+            int x = (int) (cx * (long) kind.cell() + margin + r.nextDouble() * Math.max(1, kind.cell() - 2 * margin));
+            int z = (int) (cz * (long) kind.cell() + margin + r.nextDouble() * Math.max(1, kind.cell() - 2 * margin));
+            int h = kind.hMin() + r.nextInt(Math.max(1, kind.hMax() - kind.hMin() + 1));
+            int floor = kind.floorMin() + r.nextInt(Math.max(1, kind.floorMax() - kind.floorMin() + 1));
+            double ph = r.nextDouble() * Math.PI * 2;
+            double sa = r.nextDouble() * Math.PI * 2, sd = r.nextDouble() * rx * 0.35;
+            int sx = x + (int) Math.round(Math.cos(sa) * sd), sz = z + (int) Math.round(Math.sin(sa) * sd);
+            long sseed = r.nextLong();
+            double c = probe.chance(kind, x, z, rx);
+            if (c <= 0) continue;
+            if (roll >= c) return NONE;
+            // an earlier kind wins where two would share an island
+            for (int j = 0; j < k; j++) if (near(j, x, z, rx + kinds.get(j).rMax() + 24)) return NONE;
+            return new Site(kind, x, z, floor, rx, rx * kind.zScale(), h, ph, sx, sz, sseed);
+        }
+        return NONE;
     }
 
     private boolean near(int k, int x, int z, double reach) {

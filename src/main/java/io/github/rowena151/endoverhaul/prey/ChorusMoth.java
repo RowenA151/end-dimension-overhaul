@@ -80,6 +80,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, new PanicGoal(this, 1.6));
+        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.under.MothFlights.FlightGoal(this));
         goalSelector.addGoal(3, new SettleGoal());
         goalSelector.addGoal(5, new FlutterGoal());
     }
@@ -163,6 +164,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         BlockState s = sl.getBlockState(flower);
         if (!s.is(Blocks.CHORUS_FLOWER) || random.nextDouble() >= EndOverhaulConfig.mothPollinateChance()) return false;
         growFlower(sl, flower, random);
+        io.github.rowena151.endoverhaul.under.MothFlights.giveDust(this);
         puffIn = EndOverhaulConfig.mothPuffDelay();
         return true;
     }
