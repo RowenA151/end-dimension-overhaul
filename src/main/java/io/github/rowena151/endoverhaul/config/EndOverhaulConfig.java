@@ -2267,6 +2267,7 @@ public final class EndOverhaulConfig {
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
+        WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         CathedralConfig.define(b); // Dec 21: the Crystal Shelf's Cathedral
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers

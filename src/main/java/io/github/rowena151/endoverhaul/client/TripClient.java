@@ -148,7 +148,7 @@ public final class TripClient {
             LatticeSky.Constellation c = figs.get(f);
             FirstSightTrip.Target t = ts.get(f);
             boolean own = SkySync.clientKnown.names().containsKey(t.id());
-            float[] col = own ? GOLD : t.kind() == FirstSightTrip.Kind.WELL ? WELL : GATE;
+            float[] col = own ? GOLD : t.kind() == FirstSightTrip.Kind.WELL ? WELL : t.kind() == FirstSightTrip.Kind.WAYPOST ? PALE : GATE;
             boolean on = t.id() == spied || t.id() == locked;
             float boost = on ? 1.4F : 0.6F;
             float size = (float) Math.max(0.3, Math.min(0.9, c.radiusDegrees() / 4.0));

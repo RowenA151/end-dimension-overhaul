@@ -76,7 +76,7 @@ public final class FirstSightTrip {
     private FirstSightTrip() {}
 
     /** What an End target is. */
-    public enum Kind { WELL, GATE, EYRIE }
+    public enum Kind { WELL, GATE, EYRIE, WAYPOST }
 
     /** A light that can be locked and travelled to: its id, kind, End place and real links (-1: not a gate). */
     public record Target(long id, Kind kind, double x, double z, int links) {}
@@ -208,7 +208,7 @@ public final class FirstSightTrip {
     }
 
     /**
-     * The End targets {@code p} can see from where they stand: standing First wells and the sky's gate lights within the
+     * The End targets {@code p} can see from where they stand: standing First wells, Wayposts and the sky's gate lights within the
      * glass's sky range, nearest first, at most {@code firstSight.maxTargets}. Seeded sites and the sky graph only.
      */
     public static List<Target> targets(ServerPlayer p) {
@@ -222,6 +222,12 @@ public final class FirstSightTrip {
             if (out.size() >= max * 2) break;
             if (Wells.stands(end, s)) out.add(new Target(wellId(s.x(), s.z()), Kind.WELL, s.x() + 0.5, s.z() + 0.5, -1));
         }
+        // Wayposts on the Ribbons (Dec 21): seeded sites within waypost.starRange; the trip lands on the upper strip by the door.
+        for (io.github.rowena151.endoverhaul.worldgen.WaypostSites.Site w : io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(EndLattice.get(p.server), at[0], at[1],
+                Math.min(range, io.github.rowena151.endoverhaul.config.WaypostConfig.starRange()))) {
+            if (out.size() >= max * 3) break;
+            out.add(new Target(w.id(), Kind.WAYPOST, w.landX() + 0.5, w.landZ() + 0.5, -1));
+        }
         for (SkyGraph.Node n : SkySync.shown()) {
             if (Math.hypot(n.x() - at[0], n.z() - at[1]) > range) continue;
             out.add(new Target(n.id(), n.kind() == SkyGraph.Kind.EYRIE ? Kind.EYRIE : Kind.GATE, n.x(), n.z(), -1));
@@ -230,7 +236,7 @@ public final class FirstSightTrip {
         // Link counts only for the targets sent (each is a scan of the sky's stars).
         List<Target> kept = new ArrayList<>(Math.min(max, out.size()));
         for (Target t : out.size() > max ? out.subList(0, max) : out)
-            kept.add(t.kind() == Kind.WELL ? t : new Target(t.id(), t.kind(), t.x(), t.z(), SkySync.linksAt(t.x(), t.z())));
+            kept.add(t.kind() == Kind.WELL || t.kind() == Kind.WAYPOST ? t : new Target(t.id(), t.kind(), t.x(), t.z(), SkySync.linksAt(t.x(), t.z())));
         return List.copyOf(kept);
     }
 
