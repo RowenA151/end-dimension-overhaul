@@ -166,11 +166,6 @@ public final class InvertedShelfSmoke {
     }
 
     /**
-     * An Upfall Chandelier hangs where the pure pick says, near {@code at} (the living-domain spot when there is one): of
-     * the picked chunks in the cells round it, nearest first, one of the first three carries at least
-     * {@code chandelierPrismsMin} prisms (a picked chunk by a structure is left bare, so it may take the next).
-     */
-    /**
      * Logs why a planned chandelier chunk is bare: the column maths at its middle, the first rock over the floor, the
      * biomes in the chunk and any structure on or by it (the feature leaves a chunk alone where one reaches down there).
      */
@@ -199,6 +194,11 @@ public final class InvertedShelfSmoke {
                 structs, biomes, dump(ch, x, z, floor - 4, 80));
     }
 
+    /**
+     * An Upfall Chandelier hangs where the pure pick says, near {@code at} (the living-domain spot when there is one): of
+     * the picked chunks in the cells round it, nearest first, one of the first three carries at least
+     * {@code chandelierPrismsMin} prisms (a picked chunk by a structure is left bare, so it may take the next).
+     */
     static void chandelier(ServerLevel end, ClusterLattice l, int[] at) {
         int cell = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.chandelierCell();
         int cx = Math.floorDiv(at[0], cell), cz = Math.floorDiv(at[1], cell);
