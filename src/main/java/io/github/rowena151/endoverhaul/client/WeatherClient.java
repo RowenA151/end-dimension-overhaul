@@ -78,6 +78,7 @@ public final class WeatherClient {
         @Override
         public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int pixelX,
                 int pixelY, Vector3f colors) {
+            DeepVeil.light(colors);
             float swarm = factor(WeatherKind.MOTE_SWARM) * (float) EndOverhaulConfig.swarmLight();
             float ember = factor(WeatherKind.EMBER_FALL) * (float) EndOverhaulConfig.emberLight();
             if (swarm <= 0 && ember <= 0) return;

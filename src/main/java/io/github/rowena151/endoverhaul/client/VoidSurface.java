@@ -75,6 +75,7 @@ public final class VoidSurface {
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
         if (cam.y <= Y + 0.05) return; // in the tears (or level with them): their own view
+        if (DeepVeil.depth(e.getCamera()) >= 1) return; // inside the deep layer the sea has its own look (DeepSea)
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
         // Tiles out to the fog's end (past it every tile is the same colour); the rest of the way is the outer ring.
         int range = Mth.clamp(Mth.ceil(fogEnd / 16.0F) + 1, 2, 64);
