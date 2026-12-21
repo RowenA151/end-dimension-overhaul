@@ -44,7 +44,9 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
             @Override
             public double cover(int x, int z) {
                 EndZones.Zone zone = EndBiomes.zone(l, x, z);
-                if (zone == EndZones.Zone.DEEP || zone == EndZones.Zone.INVERTED) return UnderConfig.slabCoverDense();
+                // The Shelf is read from its hanging-range placement, not the zone: since E2 (#360) it is a vertical
+                // biome and the 2D zone is never INVERTED.
+                if (zone == EndZones.Zone.DEEP || zone == EndZones.Zone.INVERTED || EndBiomes.invertedDepth(l, x, z) > 0) return UnderConfig.slabCoverDense();
                 int e = l.settings().endScale();
                 Cluster c = EndZones.domainCluster(l, x / (double) e, z / (double) e);
                 if (c != null && c.domainRadius() > 0 && c.distance(x / (double) e, z / (double) e) < c.domainRadius() * 0.5) return UnderConfig.slabCoverInner();
