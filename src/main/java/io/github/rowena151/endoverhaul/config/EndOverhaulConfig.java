@@ -141,7 +141,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
-            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, BIOME_DEEP, GROVE_FOG, GROVE_CLEAR;
+            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RIBBON_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_FLING, DRIFTER_SHADOW, DRIFTER_RIDDEN;
@@ -277,8 +277,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS, DECAYING_SHELLLESS;
     private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
-    private static final ModConfigSpec.IntValue SHELF_START, BIOME_EYRIE_CLEAR, GROVE_SCALE, SHELF_SCALE, BIOME_DEEP_WOBBLE;
-    private static final ModConfigSpec.DoubleValue GROVE_COVER, MARGIN_WOBBLE, SHELF_COVER, SHELF_DEEP_COVER, QUIET_GROVE_SPAWNS;
+    private static final ModConfigSpec.IntValue BIOME_EYRIE_CLEAR, GROVE_SCALE, SHELF_SCALE, KELP_SCALE;
+    private static final ModConfigSpec.DoubleValue GROVE_COVER, MARGIN_WOBBLE, SHELF_COVER, KELP_COVER, QUIET_GROVE_SPAWNS;
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
     private static final ModConfigSpec.DoubleValue SHELF_GRAVITY, SHELF_HEART_SCALE;
     private static final ModConfigSpec.DoubleValue SHELF_DRIFT_CHANCE;
@@ -1317,7 +1317,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The biome layer (docs/11, V1-D): biomes by seeded noise and rules, fixed at world gen. End Wastes is the default;",
                 "Chorus Grove pockets lie where a dragon's domain gives life (main and wild nests), the First Margin round the First's sites,",
-                "Crystal Shelf patches far out and the Void Kelp Forest in the deep Wastes. Changing any of these seams existing worlds.")
+                "Crystal Shelf and Void Kelp Forest patches anywhere past the Eyrie's clearing. Changing any of these seams existing worlds.")
                 .push("biomes");
         BIOME_MARGIN = b.comment("Radius of the First Margin round a First site, End blocks.").defineInRange("firstMarginRadius", 112, 0, 4096);
         MARGIN_WOBBLE = b.comment("How ragged the First Margin's edge is, as a share of its radius.").defineInRange("firstMarginWobble", 0.3, 0.0, 0.9);
@@ -1326,18 +1326,16 @@ public final class EndOverhaulConfig {
         GROVE_COVER = b.comment("Share of the land in Chorus Grove pockets where a dragon's life would be full; it falls with the life shape toward a domain's edge. Below 1, so never a whole domain.")
                 .defineInRange("groveCover", 0.6, 0.0, 0.95);
         SHELF_SCALE = b.comment("Rough size of a Crystal Shelf patch, End blocks.").defineInRange("shelfPatchScale", 320, 16, 4096);
-        SHELF_COVER = b.comment("Share of the land in Crystal Shelf patches where the deep Wastes begin (a quarter of it at crystalShelf, ramping up).").defineInRange("shelfCover", 0.7, 0.0, 1.0);
-        SHELF_DEEP_COVER = b.comment("Share of the deep Wastes (Void Kelp Forest) in Crystal Shelf patches.").defineInRange("shelfDeepCover", 0.2, 0.0, 1.0);
+        SHELF_COVER = b.comment("Share of the land (past the Eyrie's clearing, Margins, Grove pockets, Ribbons, Inverted Shelf and Fen patches) in Crystal Shelf patches,",
+                "the same in a domain and out past it.").defineInRange("shelfCover", io.github.rowena151.endoverhaul.lattice.EndZones.SHELF_COVER_DEFAULT, 0.0, 0.95);
+        KELP_SCALE = b.comment("Rough size of a Void Kelp Forest patch, End blocks.").defineInRange("kelpPatchScale", 384, 16, 4096);
+        KELP_COVER = b.comment("Share of the land left after the Crystal Shelf in Void Kelp Forest patches, the same in a domain and out past it.")
+                .defineInRange("kelpCover", io.github.rowena151.endoverhaul.lattice.EndZones.KELP_COVER_DEFAULT, 0.0, 0.95);
         QUIET_GROVE_SPAWNS = b.comment("Share of the Chorus Grove's own creatures (Vaulters, wild Brewers) that still spawn where its dragon is slain (life 0); full life spawns them all.").defineInRange("quietGroveSpawnShare", 0.3, 0.0, 1.0);
-        BIOME_DEEP_WOBBLE = b.comment("Overworld blocks the deep Wastes' edge wanders either way of deepWastes.").defineInRange("deepWastesWobble", 150, 0, 10000);
-        BIOME_DEEP = b.comment("Overworld blocks past the nearest domain's edge (main or wild) where the deep Wastes (Void Kelp Forest) begin.")
-                .defineInRange("deepWastes", 1000, 1, 100000);
         GROVE_FOG = b.comment("How far you can see down among the chorus of a Chorus Grove, blocks (reduced visibility). It thins to nothing groveHazeClear blocks above the ground.").defineInRange("groveHazeDistance", 128, 8, 1024);
         GROVE_CLEAR = b.comment("Blocks above the ground beneath you at which the Chorus Grove haze is gone.").defineInRange("groveHazeClear", 24, 1, 256);
         GROVE_EASE = b.comment("Seconds the Chorus Grove haze takes to settle as you climb, drop or fly off an island's edge (eased every frame).").defineInRange("groveHazeEaseSeconds", 2.5, 0.0, 30.0);
         GROVE_SPREAD = b.comment("The haze looks for ground this many blocks round you as well as under you, so it thins gradually as you leave an island's edge.").defineInRange("groveHazeSpread", 8.0, 0.0, 64.0);
-        SHELF_START = b.comment("Overworld blocks past the nearest domain's edge where Crystal Shelf patches begin; they thicken toward deepWastes and scatter through the deep Wastes.")
-                .defineInRange("crystalShelf", 350, 1, 100000);
         b.pop();
         b.comment("Crystal Shelf (docs/11): crystal spires and low-gravity pockets, bounded fields around Drift Crystals, never in a domain").push("shelf");
         SHELF_RADIUS = b.comment("Radius of a Drift Crystal's low-gravity field, blocks.").defineInRange("fieldRadius", 12, 1, 48);
@@ -2210,7 +2208,7 @@ public final class EndOverhaulConfig {
                 .push("obsidian");
         OBS_SCALE = b.comment("Rough size of an Obsidian patch, End blocks (the patch noise's grid).").defineInRange("patchScale", 192, 16, 4096);
         OBS_COVER = b.comment("Share of the eligible End Wastes in Obsidian patches.").defineInRange("cover", 0.14, 0.0, 1.0);
-        OBS_INNER = b.comment("Share of a domain's radius inside which no Obsidian patch lies: its outer rim and the Wastes beyond are eligible.").defineInRange("innerLimit", 0.65, 0.0, 2.0);
+        OBS_INNER = b.comment("Share of a domain's radius inside which no Obsidian patch lies (0: anywhere past the Eyrie's clearing, Dec 21).").defineInRange("innerLimit", 0.0, 0.0, 2.0);
         OBS_GROUND = b.comment("Share of an Obsidian patch's island tops turned to obsidian ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.1, 0.0, 1.0);
         OBS_OUTCROPS = b.comment("Most obsidian outcrops (low lumps breaking the ground) per chunk of the biome.").defineInRange("outcrops", 1, 0, 16);
         OBS_RIDGE = b.comment("Chance a chunk of the biome carries an obsidian ridge (a low jagged wall).").defineInRange("ridgeChance", 0.12, 0.0, 1.0);
@@ -2234,7 +2232,7 @@ public final class EndOverhaulConfig {
                 "light motes. Alive (living dragons near) the caps glow and spores drift; quiet, they are dim and still. Placement changes seam existing worlds.")
                 .push("mushroom");
         MUSH_SCALE = b.comment("Rough size of a Mushroom patch, End blocks.").defineInRange("patchScale", 448, 16, 4096);
-        MUSH_COVER = b.comment("Share of the End Wastes in Mushroom patches (rare). Mushroom wins where an Obsidian patch would also be.").defineInRange("cover", 0.07, 0.0, 1.0);
+        MUSH_COVER = b.comment("Share of the End Wastes, Crystal Shelf and Void Kelp Forest in Mushroom patches (rare). Mushroom wins where an Obsidian, Shelf or Kelp patch would also be.").defineInRange("cover", 0.055, 0.0, 1.0);
         MUSH_GROUND = b.comment("Share of a Mushroom patch's island tops turned to mycelium ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.2, 0.0, 1.0);
         MUSH_EDGE_RAMP = b.comment("How far in from a patch's edge its mycelium, stalks and giants ramp up to full, patch-rank units (0.025 is about 30 blocks at patchScale 448; 0: a hard edge).").defineInRange("edgeRamp", 0.025, 0.0, 1.0);
         MUSH_EDGE_SPILL = b.comment("How far out past a patch's edge a little mycelium spills onto the End Wastes next door as scattered specks, patch-rank units (0.015 is about 19 blocks at patchScale 448).").defineInRange("edgeSpill", 0.015, 0.0, 1.0);
@@ -2296,8 +2294,8 @@ public final class EndOverhaulConfig {
     public static io.github.rowena151.endoverhaul.lattice.EndZones.Patches biomePatches() {
         var p = biomePatchesCache;
         if (p != null) return p;
-        p = new io.github.rowena151.endoverhaul.lattice.EndZones.Patches(safe(OBS_SCALE, 192), safeD(OBS_COVER, 0.14), safeD(OBS_INNER, 0.65),
-                safe(MUSH_SCALE, 448), safeD(MUSH_COVER, 0.07));
+        p = new io.github.rowena151.endoverhaul.lattice.EndZones.Patches(safe(OBS_SCALE, 192), safeD(OBS_COVER, 0.14), safeD(OBS_INNER, 0.0),
+                safe(MUSH_SCALE, 448), safeD(MUSH_COVER, 0.055));
         if (STARTUP_SPEC.isLoaded()) biomePatchesCache = p;
         return p;
     }
@@ -3120,10 +3118,10 @@ public final class EndOverhaulConfig {
 
     private static io.github.rowena151.endoverhaul.lattice.EndZones.Rules readBiomeRules() {
         return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, 0.6),
-                biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), shelfStart(), biomeDeep(), safe(BIOME_DEEP_WOBBLE, 150), safe(SHELF_SCALE, 320),
-                safeD(SHELF_COVER, 0.7), safeD(SHELF_DEEP_COVER, 0.2), lifeShape());
+                biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), safe(SHELF_SCALE, 320),
+                safeD(SHELF_COVER, io.github.rowena151.endoverhaul.lattice.EndZones.SHELF_COVER_DEFAULT), safe(KELP_SCALE, 384),
+                safeD(KELP_COVER, io.github.rowena151.endoverhaul.lattice.EndZones.KELP_COVER_DEFAULT), lifeShape());
     }
-    public static int shelfStart() { return safe(SHELF_START, 350); }
     public static int shelfRadius() { return safe(SHELF_RADIUS, 12); }
     public static double shelfGravity() { return safeD(SHELF_GRAVITY, 0.25); }
     public static int heartCrystals() { return safe(SHELF_HEART_CRYSTALS, 3); }
@@ -3143,7 +3141,6 @@ public final class EndOverhaulConfig {
     public static int driftMaxStoredXp() { return safe(SHELF_FUEL_MAX, 1000); }
     public static int driftDrainTicks() { return safe(SHELF_FUEL_DRAIN, 100); }
     public static int driftFeedLevels() { return safe(SHELF_FUEL_FEED, 1); }
-    public static int biomeDeep() { return safe(BIOME_DEEP, 1000); }
     public static int groveFogDistance() { return safe(GROVE_FOG, 128); }
     public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }

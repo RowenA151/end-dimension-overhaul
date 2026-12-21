@@ -75,17 +75,19 @@ public final class DriftFields {
     }
 
     /**
-     * Whether a field could reach {@code pos} at all: in the End, only near the Shelf band (grown crystals stand only
+     * Whether a field could reach {@code pos} at all: in the End, only in or near a Shelf patch (grown crystals stand only
      * there). Pure maths on the lattice, so the POI scan runs only for entities out on the Shelf.
      */
     static boolean nearShelf(Level level, BlockPos pos) {
         if (level.dimension() != Level.END) return testServer(level);
         var l = EndLattice.activeOrNull();
         if (l == null) return false;
-        double s = l.settings().endScale(), slack = (EndOverhaulConfig.shelfRadius() + 32) / s;
+        var rules = EndOverhaulConfig.biomeRules();
+        // Shelf patches lie anywhere (Dec 21); a patch-rank unit is about RANK_BLOCKS * shelfScale End blocks near its edge.
+        double slack = (EndOverhaulConfig.shelfRadius() + 32) / (EndZones.RANK_BLOCKS * Math.max(1, rules.shelfScale()));
+        if (EndZones.shelfRank(l, pos.getX() + 0.5, pos.getZ() + 0.5, rules) > -slack) return true;
+        double s = l.settings().endScale();
         double past = EndZones.pastAnyEdge(l, (pos.getX() + 0.5) / s, (pos.getZ() + 0.5) / s);
-        // Shelf patches start (with the deep Wastes' wandering edge) past crystalShelf and scatter through the deep Wastes.
-        if (past > Math.min(EndOverhaulConfig.shelfStart(), EndOverhaulConfig.biomeDeep()) - EndOverhaulConfig.biomeRules().deepWobble() - slack) return true;
         // A Shard Crown's grown crystal (Dec 21) stands deep in an Obsidian Wastes patch, so its field lies inside one.
         return past > 0 && io.github.rowena151.endoverhaul.worldgen.EndBiomes.patchDepth(l, pos.getX() + 0.5, pos.getZ() + 0.5, EndZones.Zone.OBSIDIAN) > -0.02;
     }

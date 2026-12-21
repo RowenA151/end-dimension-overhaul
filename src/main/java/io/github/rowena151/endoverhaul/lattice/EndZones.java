@@ -12,13 +12,13 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
  *       domain would give the spot ({@link DomainLife.Shape} on the seeded nests, never the live state); never a whole
  *       domain.</li>
  *   <li>First Margin: round the First's sites (whatever {@link Sites} says, with a ragged edge).</li>
- *   <li>Crystal Shelf: noise patches out past {@code shelfStart}, thickening toward the deep Wastes and scattered
- *       through them.</li>
- *   <li>Void Kelp Forest: the deep Wastes, past {@code deep} (with a wandering edge).</li>
+ *   <li>Crystal Shelf: noise patches anywhere past the Eyrie's clearing (Rowen, Dec 21: "most biomes can be anywhere");
+ *       it ignores the dragons' life on purpose.</li>
+ *   <li>Void Kelp Forest: noise patches anywhere past the Eyrie's clearing; always alive.</li>
  *   <li>Obsidian and Mushroom (V1-I): noise patches laid over land that would otherwise be End Wastes
- *       ({@link Patches}): Obsidian uncommon, from a domain's outer rim out; Mushroom rare, anywhere in the Wastes.</li>
- *   <li>Inverted Shelf (1.0.0): rare noise patches from a domain's outer rim out into the deep Wastes ({@link Inverted}),
- *       commoner the farther out; big islands there hang a range of stepped spires and shelves under them.</li>
+ *       ({@link Patches}): Obsidian uncommon, Mushroom rare, both anywhere (Obsidian's inner limit is 0 by default).</li>
+ *   <li>Inverted Shelf (1.0.0): rare noise patches anywhere ({@link Inverted}; its domain limits default to none); big
+ *       islands there hang a range of stepped spires and shelves under them.</li>
  *   <li>Breath Fen (docs/20): noise patches anywhere in the End ({@link Fen}); low misty hollows in big islands, alive or
  *       dead by the live life value, never by the biome.</li>
  * </ul>
@@ -31,7 +31,7 @@ public final class EndZones {
         RIBBON,
         /** Obsidian Wastes and Duskcap Forest (V1-I): patches over what would be End Wastes ({@link Patches}). */
         OBSIDIAN, MUSHROOM,
-        /** Inverted Shelf (1.0.0): rare patches past a domain's outer rim, over the Wastes, Shelf and deep Wastes ({@link Inverted}). */
+        /** Inverted Shelf (1.0.0): rare patches anywhere, over the Wastes, Shelf and deep Wastes ({@link Inverted}). */
         INVERTED,
         /** Breath Fen (docs/20, Dec 19): noise patches anywhere in the End past the Grove, a Ribbon strip and the Inverted Shelf ({@link Fen}). */
         FEN }
@@ -72,12 +72,13 @@ public final class EndZones {
      * @param mushroomCover share of the Wastes in Mushroom patches (rare; Mushroom wins where both would be)
      */
     public record Patches(int obsidianScale, double obsidianCover, double obsidianInner, int mushroomScale, double mushroomCover) {
-        public static final Patches DEFAULT = new Patches(192, 0.14, 0.65, 448, 0.07);
-        public static final Patches NONE = new Patches(192, 0, 0.65, 448, 0);
+        // Dec 21 (biomes anywhere): no inner limit, so Obsidian patches lie in a domain's heart too (past the Eyrie's clearing)
+        public static final Patches DEFAULT = new Patches(192, 0.14, 0, 448, 0.055);
+        public static final Patches NONE = new Patches(192, 0, 0, 448, 0);
     }
 
     /**
-     * The Inverted Shelf's patches (1.0.0): rare, from a domain's outer rim out, commoner toward the deep Wastes. They lie
+     * The Inverted Shelf's patches (1.0.0): rare, anywhere by default (the domain limits below are config, 0 by default). They lie
      * over what would be End Wastes, an Obsidian or Mushroom patch, the Crystal Shelf or the Void Kelp Forest; never the
      * Eyrie's clearing, a Margin, a Grove pocket or a Ribbon strip. End blocks unless noted.
      *
@@ -95,8 +96,9 @@ public final class EndZones {
      */
     public record Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit, double innerRamp, double clearRamp,
             double coverDomain, double domainBand) {
-        public static final Inverted DEFAULT = new Inverted(288, 0.03, 0.08, 900, 0.5, 0.05, 96, 0.14, 0.35);
-        public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0.5, 0.05, 96, 0, 0.35);
+        // Dec 21 (biomes anywhere): one cover everywhere and no inner limit, so a patch may lie anywhere past the Eyrie's clearing
+        public static final Inverted DEFAULT = new Inverted(288, 0.07, 0.07, 900, 0, 0.05, 96, 0.07, 0.35);
+        public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0, 0.05, 96, 0, 0.35);
 
         /** The 1.0.0 placement, before the domain-inner allowance (rare inside domains). */
         public Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit, double innerRamp, double clearRamp) {
@@ -116,19 +118,30 @@ public final class EndZones {
      * @param groveCover   share of the land a Grove pocket covers where a dragon's life would be full (below 1: never a whole domain)
      * @param marginRadius the First Margin's radius round a First site
      * @param marginWobble how ragged the Margin's edge is, as a share of its radius
-     * @param shelfStart   Overworld blocks past the nearest domain's edge where Crystal Shelf patches start
-     * @param deep         Overworld blocks past the nearest domain's edge where the deep Wastes (Void Kelp Forest) start
-     * @param deepWobble   Overworld blocks the deep Wastes' edge wanders either way
-     * @param shelfScale   rough size of a Shelf patch
-     * @param shelfCover   share of the land in Shelf patches at the deep Wastes' edge (it ramps up from none at shelfStart)
-     * @param shelfDeepCover share of the deep Wastes in Shelf patches
+     * @param shelfScale   rough size of a Crystal Shelf patch
+     * @param shelfCover   share of the eligible land in Crystal Shelf patches, the same anywhere (no distance from a domain)
+     * @param kelpScale    rough size of a Void Kelp Forest patch
+     * @param kelpCover    share of the eligible land in Void Kelp Forest patches, the same anywhere (the Shelf wins where both are)
      * @param shape        the life shape round a nest (the same one the live life value uses)
      */
-    public record Rules(double eyrieClear, int groveScale, double groveCover, double marginRadius, double marginWobble, double shelfStart,
-            double deep, double deepWobble, int shelfScale, double shelfCover, double shelfDeepCover, DomainLife.Shape shape) {
-        // Dec 21 (biome balance): the Wastes trio (End Wastes, Obsidian Wastes, Ribbons) comes to 40-50% of the End, so the
-        // Grove fills more of a domain and the Shelf starts nearer (EndZonesTest#wastesTrioIsFortyToFiftyPercent)
-        public static final Rules DEFAULT = new Rules(128, 224, 0.6, 112, 0.3, 350, 1000, 150, 320, 0.7, 0.2, DomainLife.Shape.DEFAULT);
+    public record Rules(double eyrieClear, int groveScale, double groveCover, double marginRadius, double marginWobble,
+            int shelfScale, double shelfCover, int kelpScale, double kelpCover, DomainLife.Shape shape) {
+        // Dec 21 (biome balance): the Wastes trio (End Wastes, Obsidian Wastes, Ribbons) comes to 40-50% of the End
+        // (WastesShareTest). Dec 21 (biomes anywhere): the Shelf and the Kelp Forest are patches anywhere, not bands by
+        // distance from a domain.
+        public static final Rules DEFAULT = new Rules(128, 224, 0.6, 112, 0.3, 320, SHELF_COVER_DEFAULT, 384, KELP_COVER_DEFAULT, DomainLife.Shape.DEFAULT);
+    }
+
+    /** The default Crystal Shelf and Void Kelp Forest covers (config defaults too). */
+    public static final double SHELF_COVER_DEFAULT = 0.16, KELP_COVER_DEFAULT = 0.1;
+
+    /**
+     * The Crystal Shelf patch rank's margin over its bar at End (x, z): positive in a Shelf patch (before the Eyrie's
+     * clearing, a Margin, a Grove pocket, a Ribbon strip, an Inverted Shelf or Fen patch take the spot).
+     */
+    public static double shelfRank(ClusterLattice lattice, double x, double z, Rules r) {
+        if (r.shelfCover() <= 0) return -1;
+        return GroundMath.patchRank(lattice.seed() ^ SHELF_SALT, (int) Math.floor(x), (int) Math.floor(z), r.shelfScale()) - (1 - r.shelfCover());
     }
 
     /** Where the First live. */
@@ -201,7 +214,7 @@ public final class EndZones {
 
     /**
      * The biome zone of End block (x, z). The Eyrie's clearing comes first (it stays End Wastes even where a First
-     * site's Margin would reach it), then the Margin, the Grove pockets, and the outer Wastes' Shelf and Kelp Forest.
+     * site's Margin would reach it), then the Margin, the Grove pockets, and the Shelf and Kelp Forest patches.
      */
     public static Zone zone(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
         return zone(lattice, x, z, r, sites, Patches.DEFAULT, null);
@@ -250,7 +263,10 @@ public final class EndZones {
         double e = lattice.settings().endScale();
         java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
         Zone base = outer(lattice, around, x, z, r, sites, ribbons, inv, fen);
-        return base == Zone.WASTES ? patch(lattice, around, x, z, p) : base;
+        if (base == Zone.WASTES) return patch(lattice, around, x, z, p);
+        // a Duskcap patch wins over a Shelf or Kelp Forest patch too (they lie anywhere now), so the forests stay whole
+        if ((base == Zone.SHELF || base == Zone.DEEP) && mushroomAt(lattice, x, z, p)) return Zone.MUSHROOM;
+        return base;
     }
 
     /**
@@ -379,7 +395,7 @@ public final class EndZones {
      * ~24 at the median edge, EndZonesTest). Used only to put a domain's inner limit, an End-block distance, on the same
      * footing as the noise's margin, so the patch fades out before it too; a property of the noise, not a tuning number.
      */
-    static final double RANK_BLOCKS = 1.5;
+    public static final double RANK_BLOCKS = 1.5;
 
     /**
      * How far into an Obsidian ({@link Zone#OBSIDIAN}) or Duskcap ({@link Zone#MUSHROOM}) patch End (x, z) lies, in
@@ -405,8 +421,9 @@ public final class EndZones {
             d = GroundMath.patchRank(seed ^ OBSIDIAN_SALT, ix, iz, p.obsidianScale()) - (1 - p.obsidianCover());
             d = Math.min(d, -mush);
             double ox = x / e, oz = z / e, perRank = RANK_BLOCKS * Math.max(1, p.obsidianScale());
-            for (Domain dm : around)
-                if (dm.radius() > 0) d = Math.min(d, (dm.distance(ox, oz) - dm.radius() * p.obsidianInner()) * e / perRank);
+            if (p.obsidianInner() > 0)
+                for (Domain dm : around)
+                    if (dm.radius() > 0) d = Math.min(d, (dm.distance(ox, oz) - dm.radius() * p.obsidianInner()) * e / perRank);
         }
         if (d <= -1) return d;
         if (nearEyrie(lattice, x, z, r.eyrieClear()) || inMargin(lattice, x, z, r, sites)) return -1;
@@ -439,19 +456,24 @@ public final class EndZones {
         return s * (1 - smooth(-depth / edgeSpill));
     }
 
+    private static boolean mushroomAt(ClusterLattice lattice, double x, double z, Patches p) {
+        return p.mushroomCover() > 0 && GroundMath.patchRank(lattice.seed() ^ MUSHROOM_SALT, (int) Math.floor(x), (int) Math.floor(z), p.mushroomScale()) > 1 - p.mushroomCover();
+    }
+
     /** End Wastes, or an Obsidian or Mushroom patch over it (V1-I). */
     private static Zone patch(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Patches p) {
         long seed = lattice.seed();
         int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
-        if (p.mushroomCover() > 0 && GroundMath.patchRank(seed ^ MUSHROOM_SALT, ix, iz, p.mushroomScale()) > 1 - p.mushroomCover()) return Zone.MUSHROOM;
+        if (mushroomAt(lattice, x, z, p)) return Zone.MUSHROOM;
         if (p.obsidianCover() <= 0) return Zone.WASTES;
         double e = lattice.settings().endScale();
         double ox = x / e, oz = z / e;
-        for (Domain d : around) if (d.radius() > 0 && d.distance(ox, oz) < d.radius() * p.obsidianInner()) return Zone.WASTES;
+        if (p.obsidianInner() > 0)
+            for (Domain d : around) if (d.radius() > 0 && d.distance(ox, oz) < d.radius() * p.obsidianInner()) return Zone.WASTES;
         return GroundMath.patchRank(seed ^ OBSIDIAN_SALT, ix, iz, p.obsidianScale()) > 1 - p.obsidianCover() ? Zone.OBSIDIAN : Zone.WASTES;
     }
 
-    /** The zone past the Eyrie's clearing and the Margin: a Grove pocket, a Ribbon strip, the outer Wastes' Shelf and Kelp Forest, or End Wastes. */
+    /** The zone past the Eyrie's clearing and the Margin: a Grove pocket, a Ribbon strip, a Shelf or Kelp Forest patch, or End Wastes. */
     private static Zone outer(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r, Sites sites,
             io.github.rowena151.endoverhaul.terrain.Ribbons ribbons, Inverted inv, Fen fen) {
         double e = lattice.settings().endScale();
@@ -462,14 +484,10 @@ public final class EndZones {
         if (ribbons != null && ribbons.biome(ix, iz, past)) return Zone.RIBBON;
         if (invertedRank(lattice, around, x, z, r, sites, inv) > 0) return Zone.INVERTED;
         if (fenRank(lattice, around, x, z, r, sites, fen) > 0) return Zone.FEN;
-        if (past < r.shelfStart() - r.deepWobble()) return Zone.WASTES;
-        long seed = lattice.seed();
-        double deepEdge = Math.max(r.shelfStart() + 1, r.deep() + r.deepWobble() * GroundMath.patchNoise(seed ^ DEEP_SALT, ix, iz, 512));
-        double shelfRank = GroundMath.patchRank(seed ^ SHELF_SALT, ix, iz, r.shelfScale());
-        if (past >= deepEdge) return shelfRank > 1 - r.shelfDeepCover() ? Zone.SHELF : Zone.DEEP;
-        if (past < r.shelfStart()) return Zone.WASTES;
-        double t = Math.min(1, (past - r.shelfStart()) / Math.max(1, deepEdge - r.shelfStart()));
-        return shelfRank > 1 - r.shelfCover() * (0.25 + 0.75 * t) ? Zone.SHELF : Zone.WASTES;
+        // Dec 21 (biomes anywhere): the Shelf and the Kelp Forest are patches anywhere, the same in a domain and out past it
+        if (shelfRank(lattice, x, z, r) > 0) return Zone.SHELF;
+        if (r.kelpCover() > 0 && GroundMath.patchRank(lattice.seed() ^ DEEP_SALT, ix, iz, r.kelpScale()) > 1 - r.kelpCover()) return Zone.DEEP;
+        return Zone.WASTES;
     }
 
     /** Least distance past an edge among domains already looked up (negative inside one). */

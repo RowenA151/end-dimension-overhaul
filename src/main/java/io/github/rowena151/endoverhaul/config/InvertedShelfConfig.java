@@ -38,7 +38,7 @@ public final class InvertedShelfConfig {
                 .defineInRange("coverOuter", p.coverOuter(), 0.0, 0.95);
         COVER_RAMP = b.comment("Overworld blocks past the nearest domain's edge over which the cover grows from coverInner to coverOuter.")
                 .defineInRange("coverRamp", p.coverRamp(), 1.0, 10000.0);
-        INNER_LIMIT = b.comment("Share of a domain's radius inside which no patch lies (its outer rim and the Wastes beyond are eligible).")
+        INNER_LIMIT = b.comment("Share of a domain's radius inside which no patch lies (0: anywhere past the Eyrie's clearing, Dec 21).")
                 .defineInRange("innerLimit", p.innerLimit(), 0.0, 2.0);
         INNER_RAMP = b.comment("Share of a domain's radius past innerLimit over which the cover fades in from nothing, so the patches thin out toward",
                 "a domain's inner part instead of ending in a straight cut.").defineInRange("innerRamp", p.innerRamp(), 0.0, 1.0);
