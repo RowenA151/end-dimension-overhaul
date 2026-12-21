@@ -5,9 +5,19 @@ name: Smoke
 # A failure here is fixed after the fact in a follow-up PR. Locally: scripts/smoke-seeds.sh.
 on:
   workflow_dispatch:
+    inputs:
+      seeds:
+        description: 'Only these seeds, space separated, in one shard (empty: the eight CI seeds in four shards)'
+        required: false
+        default: ''
+      only:
+        description: 'Only the checks whose name holds this text (-PsmokeOnly; empty: every check)'
+        required: false
+        default: ''
 
 concurrency:
-  group: smoke-${{ github.ref }}
+  # A targeted run (seeds or only set) does not cancel a full run on the same branch, nor the other way round.
+  group: smoke-${{ github.ref }}-${{ inputs.seeds }}-${{ inputs.only }}
   cancel-in-progress: true
 
 permissions:
@@ -21,9 +31,9 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      # Paired so each shard takes about three minutes.
+      # Paired so each shard takes a few minutes.
       matrix:
-        seeds: ['1 9001', '20261214 -42', '4 31337', '77 123456789']
+        seeds: ${{ inputs.seeds != '' && fromJSON(format('["{0}"]', inputs.seeds)) || fromJSON('["1 9001", "20261214 -42", "4 31337", "77 123456789"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,4 +42,6 @@ jobs:
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v4
       - name: Smoke test (real world generation)
+        env:
+          SMOKE_ONLY: ${{ inputs.only }}
         run: scripts/smoke-seeds.sh ${{ matrix.seeds }}

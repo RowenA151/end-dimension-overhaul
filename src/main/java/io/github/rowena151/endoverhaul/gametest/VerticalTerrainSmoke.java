@@ -42,6 +42,8 @@ public final class VerticalTerrainSmoke {
                             // as world gen makes it: thinned round structures (wells, outposts, ...) and in the Ribbon biome (not a well's Margin)
                             TallTerrainDensity.ribbonColumn(l, px, pz, col);
                             if (col.layers == 1 && col.inside[0] >= 4 && col.top[0] - col.bottom[0] >= 6 && ClusterIslandsDensity.height(l, px, pz) < -20
+                                    // the biome source asks the zone at the quart's centre, not the block: a spot by a zone's edge can be another biome
+                                    && io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, (px & ~3) + 2, (pz & ~3) + 2) == EndZones.Zone.RIBBON
                                     && io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, px, pz) == EndZones.Zone.RIBBON)
                                 return new int[] {px, pz, (int) Math.floor(col.top[0] - 1)};
                         }

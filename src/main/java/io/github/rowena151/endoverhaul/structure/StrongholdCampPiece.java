@@ -336,13 +336,35 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         if (h.length == 4) m.restrictTo(new BlockPos(h[0], h[1], h[2]), h[3]);
     }
 
+    /** Pillager {@code i}'s column (x, z, ground relative to the origin), or null where the camp has no dry column left. */
+    private int[] postColumn(int i, java.util.Set<Integer> taken) {
+        int g = groundAt(POSTS[i][0], POSTS[i][1]);
+        if (g != Integer.MIN_VALUE) {
+            for (int k = 0; k < SAMPLES.length; k++) if (SAMPLES[k][0] == POSTS[i][0] && SAMPLES[k][1] == POSTS[i][1]) taken.add(k);
+            return new int[] {POSTS[i][0], POSTS[i][1], g};
+        }
+        for (int k = 0; k < SAMPLES.length; k++) {
+            if (taken.contains(k)) continue;
+            int raw = grounds[k];
+            if (raw == Integer.MIN_VALUE || raw >= getBoundingBox().maxY() - 4) continue; // wet, or over the camp's box
+            taken.add(k);
+            return new int[] {SAMPLES[k][0], SAMPLES[k][1], raw - origin.getY()};
+        }
+        return null;
+    }
+
     private void pillagers() {
         int n = Math.min(POSTS.length, EndOverhaulConfig.strongholdPillagers());
+        java.util.Set<Integer> taken = new java.util.HashSet<>();
         for (int i = 0; i < n; i++) {
-            int x = POSTS[i][0], z = POSTS[i][1];
+            // Its post; where that is wet or off the camp's level (a camp the search found no level spot for: Dec 21,
+            // seed 4's stronghold camped no one), the first dry column of the camp not taken. Picked the same way in
+            // every chunk, so each pillager is spawned once, by the chunk its column is in.
+            int[] col = postColumn(i, taken);
+            if (col == null) continue;
+            int x = col[0], z = col[1], g = col[2];
             if (!nearClip(x, z, 0)) continue; // spawned from its own chunk only
-            int g = groundAt(x, z);
-            if (g == Integer.MIN_VALUE || !inClip(x, g, z)) continue;
+            if (!inClip(x, g, z)) continue;
             Pillager p = EntityType.PILLAGER.create(level().getLevel());
             if (p == null) continue;
             BlockPos at = at(x, g, z);

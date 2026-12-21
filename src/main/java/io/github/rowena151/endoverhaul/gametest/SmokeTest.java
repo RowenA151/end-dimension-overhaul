@@ -127,6 +127,8 @@ public final class SmokeTest {
                             }
                             if (y > highestFloor) floorAt = wx + "," + y + "," + wz + " " + ch.getBlockState(new BlockPos(wx, y, wz));
                             highestFloor = Math.max(highestFloor, y);
+                        } else if (!below.isAir() && at.isAir() && spireBlock(below)) {
+                            flanks++; // a tear spire's tip just at the surface: the spire, not the sea floor (only spires build with these)
                         } else if (!below.isAir() && at.isAir() && open(end, new BlockPos(wx, sl, wz))) {
                             // solid ground at the surface with open air all round over it: a shoal (a leaning tear spire
                             // steps sideways as it rises, so it has stone beside it)
@@ -614,8 +616,19 @@ public final class SmokeTest {
             // both doors open onto ground: the lower strip under the bottom landing, the upper strip by the top one
             require(end.getBlockState(o.offset(lo[0] * 2, 1, lo[1] * 2)).isAir() && end.getBlockState(o.offset(lo[0] * 4, -2, lo[1] * 4)).isSolid(),
                     "the bottom door does not open onto the lower strip");
-            require(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid(),
-                    "the upper door does not open onto the upper strip");
+            if (!(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid())) {
+                StringBuilder col = new StringBuilder();
+                for (int y = sill + 3; y >= sill - 10; y--) {
+                    var b = end.getBlockState(o.offset(up[0] * 4, y, up[1] * 4));
+                    col.append(' ').append(o.getY() + y).append('=').append(b.isAir() ? "air" : b.getBlock().builtInRegistryHolder().key().location().getPath());
+                }
+                var r2 = new io.github.rowena151.endoverhaul.terrain.Ribbons.Column();
+                io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.ribbonColumn(l2, o.getX() + up[0] * 4, o.getZ() + up[1] * 4, r2);
+                col.append("; ribbon layers ").append(r2.layers);
+                for (int k = 0; k < r2.layers; k++) col.append(String.format(" [%.1f..%.1f]", r2.bottom[k], r2.top[k]));
+                require(false, "the upper door does not open onto the upper strip: door " + end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)) + " at y " + (o.getY() + sill + 1)
+                        + ", upper walk " + site.upper() + ", column 4 out (dir " + up[0] + "," + up[1] + "):" + col);
+            }
             // under the tower's footing (y - 1): the strip's rock or the piece's foundation, not the void
             int hanging = 0;
             for (int x = -2; x <= 2; x++)
@@ -2783,6 +2796,7 @@ public final class SmokeTest {
             int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
             BlockPos elder = null;
             int sites = 0;
+            StringBuilder elderWhy = new StringBuilder();
             search:
             for (int ring = 0; ring <= 96; ring++)
                 for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
@@ -2792,6 +2806,16 @@ public final class SmokeTest {
                     if (sites++ >= 8) break search;
                     var ch = end.getChunk(site[0] >> 4, site[1] >> 4);
                     int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site[0] & 15, site[1] & 15);
+                    // why a site grew none (in the failure message): ElderPith.place's own conditions, read back
+                    if (elderWhy.length() < 1500) {
+                        int g = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, site[0] & 15, site[1] & 15);
+                        elderWhy.append(" [").append(site[0]).append(',').append(site[1]).append(" top ").append(top).append(' ')
+                                .append(end.getBlockState(new BlockPos(site[0], top, site[1])).getBlock().builtInRegistryHolder().key().location().getPath())
+                                .append(" wg ").append(g).append(" biome ").append(end.getBiome(new BlockPos(site[0], top, site[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?"))
+                                .append(io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(end.getSeed(), site[0], site[1], 10) ? " inSpire" : "")
+                                .append(io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(end.getSeed(), site[0], site[1], 10) ? "" : " breath")
+                                .append(" zone ").append(io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site[0], site[1])).append(']');
+                    }
                     for (int y = top; y > top - 12; y--) {
                         BlockPos at = new BlockPos(site[0], y, site[1]);
                         if (io.github.rowena151.endoverhaul.entity.WyrmNests.isCrown(end, at) && io.github.rowena151.endoverhaul.entity.WyrmNests.isElderCrown(end, at)) {
@@ -2800,7 +2824,7 @@ public final class SmokeTest {
                         }
                     }
                 }
-            require(elder != null, "no Elder Pith grew at any of the first " + sites + " Elder sites round the Eyrie");
+            require(elder != null, "no Elder Pith grew at any of the first " + sites + " Elder sites round the Eyrie:" + elderWhy);
             EndOverhaul.LOGGER.info("SMOKE Elder Pith crown at {} ({} sites looked at)", elder, sites);
             var cs = io.github.rowena151.endoverhaul.config.GroveConfig.clutchSites();
             int looked = 0;
