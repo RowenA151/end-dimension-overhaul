@@ -592,7 +592,7 @@ public final class SmokeTest {
                 for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
             require(io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure.farFromDomains(l, box.getCenter().getX(), box.getCenter().getZ()), "dungeon at " + box.getCenter() + " is near a domain");
             BlockPos hallPost = piece.post();
-            int over = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, hallPost.getX(), hallPost.getZ());
+            int over = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, hallPost.getX(), hallPost.getZ());
             require(over > hallPost.getY() + io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.CEILING + 1, "the hall at " + hallPost + " is not under the island: surface " + over);
             int solid = 0;
             for (int dx = -6; dx <= 6; dx += 3)
@@ -931,11 +931,11 @@ public final class SmokeTest {
             // Its ends sit off two shores with open sea under them, and the way between is clear for its body.
             for (boolean atB : new boolean[] {false, true}) {
                 var end2 = atB ? lane.b : lane.a;
-                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, net.minecraft.util.Mth.floor(end2.x), net.minecraft.util.Mth.floor(end2.z));
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, net.minecraft.util.Mth.floor(end2.x), net.minecraft.util.Mth.floor(end2.z));
                 require(top < end2.y, "a lane end at " + end2 + " sits in the ground (surface " + top + ")");
                 // Its back is flush with the shore beside it, where a rider steps off.
                 var shore = lane.shore(atB, 2.0);
-                int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, net.minecraft.util.Mth.floor(shore.x), net.minecraft.util.Mth.floor(shore.z));
+                int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, net.minecraft.util.Mth.floor(shore.x), net.minecraft.util.Mth.floor(shore.z));
                 require(Math.abs(ground - shore.y) <= 2, "the shore beside " + end2 + " is at y " + ground + ", the Lith's back at " + shore.y);
             }
             var lith = io.github.rowena151.endoverhaul.lith.LithManager.spawn(end, lane, end.getGameTime(), false);
@@ -1245,7 +1245,7 @@ public final class SmokeTest {
             int held = 0, ground = 0;
             StringBuilder seen = new StringBuilder();
             for (int[] d : new int[][] {{12, 0}, {-12, 0}, {0, 12}, {0, -12}, {9, 9}, {-9, 9}, {9, -9}, {-9, -9}}) {
-                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fl.getX() + d[0], fl.getZ() + d[1]) - 1;
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fl.getX() + d[0], fl.getZ() + d[1]) - 1;
                 if (top <= end.getMinBuildHeight() + 1) continue; // void beside an island edge: no hill there to find
                 ground++;
                 seen.append(' ').append(top - fl.getY());
@@ -1258,7 +1258,7 @@ public final class SmokeTest {
             java.util.List<Integer> beyond = new java.util.ArrayList<>();
             for (int k = 0; k < 16; k++) {
                 double a = k * Math.PI / 8;
-                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
                         fl.getX() + (int) Math.round(foot * Math.cos(a)), fl.getZ() + (int) Math.round(foot * Math.sin(a))) - 1;
                 if (top > end.getMinBuildHeight() + 1) beyond.add(top);
             }
@@ -1564,7 +1564,7 @@ public final class SmokeTest {
                 for (int cz = (pedestal.getZ() - 256) >> 4; cz <= (pedestal.getZ() + 256) >> 4; cz++) {
                     if (!end.hasChunk(cx, cz) || !io.github.rowena151.endoverhaul.worldgen.ChainPostFeature.holdsPost(end.getSeed(), l, cx, cz)
                             || !l.nearestCluster((cx * 16 + 8.0) / e, (cz * 16 + 8.0) / e).cell().equals(spawn.cell())) continue;
-                    if (end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, cx * 16 + 8, cz * 16 + 8) <= end.getMinBuildHeight() + 1) continue;
+                    if (io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, cx * 16 + 8, cz * 16 + 8) <= end.getMinBuildHeight() + 1) continue;
                     owed++;
                     if (end.getPoiManager().getInChunk(h -> h.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI),
                             new net.minecraft.world.level.ChunkPos(cx, cz), net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).findAny().isPresent()) held++;
@@ -1633,7 +1633,7 @@ public final class SmokeTest {
                 for (var wp : plan) {
                     var at = io.github.rowena151.endoverhaul.domain.Domains.activeAt(end, wp.x, wp.z);
                     require(at != null && at.cell().equals(spawn.cell()), "patrol waypoint " + wp + " outside its domain");
-                    require(wp.y > end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(wp.x), (int) Math.floor(wp.z)),
+                    require(wp.y > io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(wp.x), (int) Math.floor(wp.z)),
                             "patrol waypoint " + wp + " under the ground");
                 }
                 EndOverhaul.LOGGER.info("SMOKE the dragon replanted a post at {}; its patrol plan has {} waypoints in loaded land", replanted, plan.size());
@@ -2282,7 +2282,7 @@ public final class SmokeTest {
             int x = ac.centerX() * ae + 24, z = ac.centerZ() * ae;
             end.getChunk(x >> 4, z >> 4);
             require(io.github.rowena151.endoverhaul.domain.Domains.isActive(end, x, z), "the spot is not in an active domain");
-            int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
             var deep = io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get().create(end);
             deep.moveTo(x + 0.5, y, z + 0.5);
             end.addFreshEntity(deep);
@@ -2295,6 +2295,70 @@ public final class SmokeTest {
                 deep.discard();
                 if (made != null) made.discard();
             }
+        }));
+        add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
+            require(end.getMaxBuildHeight() == 448 && end.getMinBuildHeight() == -64, "End build range " + end.getMinBuildHeight() + ".." + end.getMaxBuildHeight());
+            var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
+            int ceiling = io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling();
+            java.util.function.Function<BlockPos, String> biome = q -> end.getBiome(q).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+            var roost = io.github.rowena151.endoverhaul.skylayer.SkyLayout.roost(l, p, spawn);
+            var main = roost.crags().get(0);
+            end.getChunk(main.x() >> 4, main.z() >> 4, ChunkStatus.FULL, true);
+            int cragTop = Integer.MIN_VALUE, cragLow = Integer.MAX_VALUE;
+            for (int y = end.getMaxBuildHeight() - 1; y > ceiling; y--)
+                if (end.getBlockState(new BlockPos(main.x(), y, main.z())).is(net.minecraft.world.level.block.Blocks.END_STONE)
+                        || end.getBlockState(new BlockPos(main.x(), y, main.z())).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) {
+                    cragTop = Math.max(cragTop, y);
+                    cragLow = Math.min(cragLow, y);
+                }
+            require(cragTop >= p.cragTopMin() - 1 && cragTop <= p.cragTopMax() + 2, "the main crag's top at " + main.x() + "," + main.z() + " is y " + cragTop);
+            require(cragLow >= p.biomeBottom(), "the main crag hangs below the sky layer, to y " + cragLow);
+            require("high_roost".equals(biome.apply(new BlockPos(main.x(), cragTop, main.z()))), "the crag stands in " + biome.apply(new BlockPos(main.x(), cragTop, main.z())));
+            require(!biome.apply(new BlockPos(main.x(), 80, main.z())).equals("high_roost"), "the Roost's biome reaches the islands");
+            int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, main.x(), main.z());
+            require(ground <= ceiling + 1, "the ground under the crag reads as y " + ground);
+            int[] nest = roost.nest();
+            end.getChunk(nest[0] >> 4, nest[2] >> 4, ChunkStatus.FULL, true);
+            int bricks = 0, glass = 0, bones = 0;
+            for (BlockPos q : BlockPos.betweenClosed(nest[0] - 6, nest[1] - 1, nest[2] - 6, nest[0] + 6, nest[1] + 2, nest[2] + 6))
+                if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS)) bricks++;
+            require(bricks > 40, "no Elder Perch nest at " + nest[0] + "," + nest[1] + "," + nest[2] + " (" + bricks + " bricks)");
+            for (int cx = (main.x() - 32) >> 4; cx <= (main.x() + 32) >> 4; cx++)
+                for (int cz = (main.z() - 32) >> 4; cz <= (main.z() + 32) >> 4; cz++) {
+                    var ch = end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                    for (BlockPos q : BlockPos.betweenClosed(cx << 4, p.biomeBottom(), cz << 4, (cx << 4) + 15, end.getMaxBuildHeight() - 1, (cz << 4) + 15)) {
+                        var st = ch.getBlockState(q);
+                        if (st.is(io.github.rowena151.endoverhaul.registry.ModSky.STORMGLASS.get())) glass++;
+                        else if (st.is(net.minecraft.world.level.block.Blocks.BONE_BLOCK)) bones++;
+                    }
+                }
+            require(glass > 0 && bones > 20, "the main crag has " + glass + " Stormglass and " + bones + " Old Bones blocks");
+            // nothing in the veil band, and the Eyrie's own sky clear
+            for (BlockPos q : BlockPos.betweenClosed(main.x() - 8, ceiling + 1, main.z() - 8, main.x() + 8, p.biomeBottom() - 1, main.z() + 8))
+                require(end.getBlockState(q).isAir(), "a block in the veil band at " + q);
+            int ex = spawn.centerX() * e, ez = spawn.centerZ() * e;
+            end.getChunk(ex >> 4, ez >> 4, ChunkStatus.FULL, true);
+            require(end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ex, ez) <= ceiling + 1, "something in the sky over the Eyrie");
+            // a Halo near the spawn cluster: its Fixed Star, in the Halo biome
+            io.github.rowena151.endoverhaul.skylayer.SkyLayout.Halo halo = null;
+            int ci = Math.floorDiv(ex, p.haloCell()), cj = Math.floorDiv(ez, p.haloCell());
+            for (int r = 1; r <= 8 && halo == null; r++)
+                for (int i = ci - r; i <= ci + r && halo == null; i++)
+                    for (int j = cj - r; j <= cj + r && halo == null; j++) halo = io.github.rowena151.endoverhaul.skylayer.SkyLayout.halo(l, p, i, j);
+            require(halo != null, "no Halo within 8 cells of the spawn Eyrie");
+            int[] star = io.github.rowena151.endoverhaul.skylayer.SkyShapes.fixedStar(halo);
+            end.getChunk(star[0] >> 4, star[2] >> 4, ChunkStatus.FULL, true);
+            BlockPos sp = new BlockPos(star[0], star[1], star[2]);
+            require(end.getBlockState(sp).is(io.github.rowena151.endoverhaul.registry.ModSky.FIXED_STAR.get()), "no Fixed Star at " + sp + ": " + end.getBlockState(sp));
+            require("halo".equals(biome.apply(sp)), "the Fixed Star stands in " + biome.apply(sp));
+            require(!biome.apply(sp.atY(80)).equals("halo"), "the Halo's biome reaches the ground");
+            // the top band over the domain past the Roost is the Wyrm Cradle
+            int ox = ex + roost.radius() + 300;
+            end.getChunk(ox >> 4, ez >> 4, ChunkStatus.FULL, true);
+            require("wyrm_cradle".equals(biome.apply(new BlockPos(ox, p.cradleBottom() + 8, ez))), "no Wyrm Cradle at " + ox + "," + ez);
+            require("starward_shoals".equals(biome.apply(new BlockPos(ox, p.biomeBottom() + 8, ez))), "no Starward Shoals at " + ox + "," + ez);
+            EndOverhaul.LOGGER.info("SMOKE sky layer: main crag {} {} top {} keel {}, nest {} {} {}, {} Stormglass, {} bones, Fixed Star at {}",
+                    main.x(), main.z(), cragTop, cragLow, nest[0], nest[1], nest[2], glass, bones, sp);
         }));
         add.accept(new Check("rough terrain runs first in the Margin, Wastes, Shelf and deep Wastes, never in a domain's grove", () -> {
             var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
@@ -2324,7 +2388,7 @@ public final class SmokeTest {
             int my = spire.baseY() + (int) (spire.height() / 2);
             var mid = new BlockPos((int) Math.round(spire.x() + spire.leanX() / 2), my, (int) Math.round(spire.z() + spire.leanZ() / 2));
             require(end.getBlockState(mid).is(net.minecraft.world.level.block.Blocks.END_STONE), "no end stone halfway up the spire at " + mid + ": " + end.getBlockState(mid));
-            int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, mid.getX(), mid.getZ());
+            int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, mid.getX(), mid.getZ());
             require(top > my, "the height map does not see the spire at " + mid + " (top " + top + ")");
             // Solid all the way down into the island: built in, not floating over it.
             for (int y = my; y >= spire.baseY() - 4; y--)
@@ -2355,11 +2419,11 @@ public final class SmokeTest {
                 if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(tl, x, z) < 40) continue;
                 end.getChunk(x >> 4, z >> 4);
                 if (io.github.rowena151.endoverhaul.tear.DimensionalTearFeature.placeAt(end, x, z, true, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE))
-                    placed = new BlockPos(x, end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z), z);
+                    placed = new BlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z), z);
             }
             require(placed != null, "no Wastes island would take a tear");
             // The tear has no body, so look up from the solid ground for it.
-            int base = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, placed.getX(), placed.getZ());
+            int base = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, placed.getX(), placed.getZ());
             java.util.List<BlockPos> tear = new java.util.ArrayList<>();
             for (int y = base; y < base + 6; y++)
                 if (end.getBlockState(new BlockPos(placed.getX(), y, placed.getZ())).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get()))
@@ -2396,7 +2460,7 @@ public final class SmokeTest {
             require(item.getDeltaMovement().y > 0, "an Anchored item is not rising through the tears");
             item.teleportTo(x + 0.5, end.getMinBuildHeight() - 10, z + 0.5);
             io.github.rowena151.endoverhaul.anchored.AnchoredItems.keep(item);
-            int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+            int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
             require(Math.abs(item.getY() - (top + 0.5)) < 0.01, "an Anchored item in the void came back to " + item.getY() + ", not the surface at " + top);
             item.discard();
             var plain = new net.minecraft.world.entity.item.ItemEntity(end, x + 0.5, 70, z + 0.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
@@ -2533,7 +2597,7 @@ public final class SmokeTest {
                 require(!all.isEmpty(), "64 attempts in an active domain made no Grazer");
                 for (var g : all) {
                     require(!g.shouldBeSaved(), "a wild Grazer would be saved");
-                    int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, g.getBlockX(), g.getBlockZ());
+                    int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, g.getBlockX(), g.getBlockZ());
                     require(g.getY() > ground && g.getY() < ground + 12, "a Grazer spawned at y " + g.getY() + ", ground " + ground);
                 }
                 // The watcher only draws the herd: it goes before the breaths, whose animation trigger would be sent to
@@ -2760,7 +2824,7 @@ public final class SmokeTest {
                 require(!all.isEmpty(), "64 attempts in an active domain made no Wyrm");
                 for (var w : all) {
                     require(!w.shouldBeSaved(), "a wild Wyrm would be saved");
-                    int ground = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, w.getBlockX(), w.getBlockZ());
+                    int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, w.getBlockX(), w.getBlockZ());
                     // Its height is measured over its own column (not the spawn column's), so the configured band holds.
                     int lo = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wyrmHeightMin(), hi = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wyrmHeightMax();
                     require(w.getY() >= ground + lo && w.getY() <= ground + hi, "a Wyrm spawned at y " + w.getY() + ", ground " + ground + " (band +" + lo + "..+" + hi + ")");
@@ -3044,7 +3108,7 @@ public final class SmokeTest {
                                 // the island the noise promised is there once the chunk is made
                                 int x = d.centerX() * es, z = d.centerZ() * es;
                                 end.getChunk(x >> 4, z >> 4);
-                                int top = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
                                 BlockPos ground = io.github.rowena151.endoverhaul.young.YoungDragons.ground(end, new BlockPos(x, top, z));
                                 require(ground != null, "no island under young " + d + " at " + x + " " + z + " (top " + top + ")");
                                 require(d.equals(io.github.rowena151.endoverhaul.domain.Domains.at(end, x + 0.5, z + 0.5)), "the domain questions do not see young " + d);
@@ -3321,7 +3385,7 @@ public final class SmokeTest {
             var held = io.github.rowena151.endoverhaul.item.DriftingEyeItem.land(lost);
             require(lost.isRemoved() && held != null && !held.isRemoved() && held.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get()),
                     "the eye's flight over the void left nothing behind");
-            boolean overVoid = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, voidAt.getX(), voidAt.getZ()) <= end.getMinBuildHeight();
+            boolean overVoid = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, voidAt.getX(), voidAt.getZ()) <= end.getMinBuildHeight();
             require(!overVoid || held.isNoGravity(), "an eye set down over the void would fall out of the world");
             held.discard();
             var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT)
@@ -3363,7 +3427,7 @@ public final class SmokeTest {
                     var chunk = end.getChunk(x >> 4, z >> 4);
                     BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, 0, z);
                     int hi = Integer.MIN_VALUE, lo = Integer.MAX_VALUE;
-                    for (int y = 0; y < end.getMaxBuildHeight(); y++)
+                    for (int y = 0; y <= io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling(); y++)
                         if (chunk.getBlockState(m.setY(y)).is(net.minecraft.world.level.block.Blocks.END_STONE)) {
                             lo = Math.min(lo, y);
                             hi = y;
@@ -3428,7 +3492,7 @@ public final class SmokeTest {
                 var chunk = end.getChunk(m.getX() >> 4, m.getZ() >> 4);
                 BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(m.getX(), m.getY(), m.getZ());
                 int shut = Integer.MIN_VALUE;
-                for (int y = m.getY(); y < end.getMaxBuildHeight() && shut == Integer.MIN_VALUE; y++) if (chunk.getBlockState(q.setY(y)).isSolidRender(chunk, q)) shut = y;
+                for (int y = m.getY(); y <= io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling() && shut == Integer.MIN_VALUE; y++) if (chunk.getBlockState(q.setY(y)).isSolidRender(chunk, q)) shut = y;
                 if (shut == Integer.MIN_VALUE) mouthsOk++;
                 else {
                     String why = "the seam mouth at " + m.toShortString() + " is closed above its chamber by " + chunk.getBlockState(q.setY(shut)) + " at y " + shut
@@ -3545,7 +3609,7 @@ public final class SmokeTest {
             for (int dz = -r; dz <= r; dz++) {
                 int x = near.getX() + dx, z = near.getZ() + dz;
                 if (!end.hasChunk(x >> 4, z >> 4)) { unloaded++; continue; }
-                int y = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 BlockPos at = new BlockPos(x, y, z);
                 if (io.github.rowena151.endoverhaul.domain.Destabilisation.deadDomain(end, x, z) == null) live++;
                 else if (io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(end, net.minecraft.world.phys.Vec3.atBottomCenterOf(at))) heart++;
@@ -3767,7 +3831,8 @@ public final class SmokeTest {
 
     private static int top(ServerLevel level, int x, int z) {
         ChunkAccess chunk = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getMaxBuildHeight() - 1, z);
+        // the ground: the sky layer's islands (docs/22) stand over groundCeiling and are checked on their own
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()), z);
         for (; p.getY() >= level.getMinBuildHeight(); p.move(0, -1, 0))
             if (!chunk.getBlockState(p).isAir()) return p.getY();
         return -1;

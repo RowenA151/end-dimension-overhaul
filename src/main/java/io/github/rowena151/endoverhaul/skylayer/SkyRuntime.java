@@ -268,6 +268,11 @@ public final class SkyRuntime {
         return w;
     }
 
+    /** Test hook for {@link #returnLent}. */
+    public static void returnLentForTests(ServerLevel level) {
+        returnLent(level);
+    }
+
     /** Elder Wyrms whose lending is over go their own way (untamed); one with no rider is kept no longer. */
     static void returnLent(ServerLevel level) {
         long now = level.getGameTime();
