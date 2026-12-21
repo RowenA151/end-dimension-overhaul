@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
  * so neighbours land on different threads and the shared caches (spire and feature cells, chunk corners, lattice,
  * gates, wells) fill under contention, give bit for bit what one thread gives with the caches cold.
  */
+@org.junit.jupiter.api.parallel.Isolated("sets the active seed and clears the shared terrain caches")
 class ConcurrentGenTest {
     private static final long SEED = 20261214L;
     private static final int THREADS = 12, SPAN = 8, STRIDE = 9, STEP = 4;

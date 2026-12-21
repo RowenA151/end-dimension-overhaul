@@ -337,9 +337,15 @@ idea {
 def junitConfig = layout.buildDirectory.dir('minecraft-junit/config').get().asFile
 tasks.named('test', Test).configure {
     useJUnitPlatform()
-    // CI runs the test classes in -PtestForks=N JVMs side by side (each boots FML in build/minecraft-junit; the config
-    // files they write there are the same defaults). Locally one fork: the box is shared.
-    maxParallelForks = (project.findProperty('testForks') ?: '1').toString().toInteger()
+    // Test classes run side by side on -PtestThreads=N threads in the one FML-booted JVM (CI: 4; locally 1, the box is
+    // shared). A class that changes global state or times itself is @Isolated: it runs alone.
+    def testThreads = (project.findProperty('testThreads') ?: '1').toString()
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
+    systemProperty 'junit.jupiter.execution.parallel.mode.default', 'same_thread'
+    systemProperty 'junit.jupiter.execution.parallel.mode.classes.default', 'concurrent'
+    systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'fixed'
+    systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', testThreads
+    systemProperty 'junit.jupiter.execution.parallel.config.fixed.max-pool-size', testThreads
     testLogging { events "failed"; exceptionFormat "full" }
     doFirst { junitConfig.deleteDir() }
 }

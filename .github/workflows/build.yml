@@ -37,9 +37,9 @@ jobs:
       # Caches ~/.gradle (dependencies, NeoForm/Minecraft artifacts and assets, build cache). Main writes it from
       # this job only; branches and the game-test jobs read it.
       - uses: gradle/actions/setup-gradle@v4
-      # Unit tests in three JVMs side by side (a runner has four cores): about 95 s down to about 45.
+      # Unit test classes on four threads (a runner has four cores; build.gradle, test task).
       - name: Build and unit tests
-        run: ./gradlew build -PtestForks=3
+        run: ./gradlew build -PtestThreads=4
       - uses: actions/upload-artifact@v4
         with:
           name: endoverhaul-jar
