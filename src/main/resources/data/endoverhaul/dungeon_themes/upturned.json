@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "endoverhaul:inverted_shelf"
+  ],
+  "life": "any",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/upturned",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "entity": "minecraft:shulker",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 2
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      },
+      {
+        "entity": "minecraft:shulker",
+        "count": 1
+      }
+    ]
+  ]
+}

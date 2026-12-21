@@ -1,0 +1,34 @@
+{
+  "biomes": [],
+  "life": "quiet",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/wayfarer_ruin_quiet",
+  "waves": [
+    [
+      {
+        "entity": "minecraft:endermite",
+        "count": 5
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 2
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:aberrant_enderman",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 1
+      }
+    ]
+  ]
+}

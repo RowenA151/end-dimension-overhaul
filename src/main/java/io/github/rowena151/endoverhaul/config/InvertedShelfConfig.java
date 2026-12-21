@@ -68,7 +68,7 @@ public final class InvertedShelfConfig {
         SHELF_EVERY = b.comment("Tiers between a spire's shelves.").defineInRange("shelfEvery", t.shelfEvery(), 1, 32);
         SHELF_OUT = b.comment("How far a shelf juts out past its tier, blocks.").defineInRange("shelfOut", t.shelfOut(), 0.0, 12.0);
         SHELF_THICK = b.comment("Thickness of a shelf, blocks.").defineInRange("shelfThickness", t.shelfThick(), 1.0, 6.0);
-        FLOOR = b.comment("Nothing hangs below this y (the void-tear sea lies at -40).").defineInRange("floor", t.floor(), -38.0, 20.0);
+        FLOOR = b.comment("Nothing hangs below this y (the void-tear sea lies at -56).").defineInRange("floor", t.floor(), -54.0, 20.0);
         THICK_EXP = b.comment("Exponent of the island's thickness curve from rim to plateau that deepens the range (under 1: thick soon after the rim).")
                 .defineInRange("thicknessExponent", t.thickExp(), 0.1, 4.0);
         THIN_DEPTH = b.comment("Share of the underside's depth a thin island (just past rimHeight) still hangs; the rest grows with thickness.")

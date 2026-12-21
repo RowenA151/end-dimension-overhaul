@@ -66,6 +66,8 @@ public class RiftWaystonePiece extends BuildPiece {
     private final boolean target;
     /** Its gate leads out to a First well (a {@link RiftExtras.Kind#WELL} gate): the Well waystone. */
     private final boolean well;
+    /** Its gate leads to an offshoot dungeon's island (a {@link RiftExtras.Kind#DUNGEON} gate): lit cyan, not white. */
+    private final boolean dungeon;
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> SHRINE_URN = net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/rift_shrine"));
     /** Where a far shrine's urn and its spent altar stand on the plinth (piece-local, on the floor), off the obelisks' corners so they show. */
@@ -82,6 +84,7 @@ public class RiftWaystonePiece extends BuildPiece {
         this.bearing = (float) Math.atan2(x.farZ() - x.nearZ(), x.farX() - x.nearX());
         this.target = x.kind() == RiftExtras.Kind.TARGET;
         this.well = x.kind() == RiftExtras.Kind.WELL;
+        this.dungeon = x.kind() == RiftExtras.Kind.DUNGEON;
     }
 
     public RiftWaystonePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -93,6 +96,7 @@ public class RiftWaystonePiece extends BuildPiece {
         this.bearing = tag.getFloat("bearing");
         this.target = tag.getBoolean("target");
         this.well = tag.getBoolean("well");
+        this.dungeon = tag.getBoolean("dungeon");
     }
 
     @Override
@@ -105,6 +109,7 @@ public class RiftWaystonePiece extends BuildPiece {
         tag.putFloat("bearing", bearing);
         tag.putBoolean("target", target);
         tag.putBoolean("well", well);
+        tag.putBoolean("dungeon", dungeon);
     }
 
     private static BlockState b(Block block) {
@@ -136,6 +141,7 @@ public class RiftWaystonePiece extends BuildPiece {
         if (far) shrine();
         else if (target) keeperWaystone();
         else if (well) wellWaystone();
+        else if (dungeon) dungeonWaystone();
         else waystone();
     }
 
@@ -165,6 +171,29 @@ public class RiftWaystonePiece extends BuildPiece {
                 io.github.rowena151.endoverhaul.lattice.FirstWellSites.CAIRN, i, 3, base.getX(), base.getZ()));
         Direction out = Direction.fromYRot(Math.toDegrees(bearing) - 90);
         set(ex, 3, ez, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
+    }
+
+    /**
+     * The dungeon waystone (change plan, Dec 21: the arrival room must show which gate goes to the dragon and which to the
+     * offshoots): the ordinary waystone, but its corner posts carry sea lanterns (abyss cyan, where an ordinary waystone
+     * burns white end rods) and a void slate post with a sea lantern stands where the arrow lies, so the dungeon gates read
+     * apart from the satellite's own way to the Eyrie.
+     */
+    private void dungeonWaystone() {
+        waystone();
+        for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2) set(x, 2, z, Blocks.SEA_LANTERN.defaultBlockState());
+        int dx = (int) Math.round(Math.cos(bearing) * 2), dz = (int) Math.round(Math.sin(bearing) * 2);
+        int ex = Math.max(-2, Math.min(2, dx)), ez = Math.max(-2, Math.min(2, dz));
+        if (Math.abs(ex) < 2 && Math.abs(ez) < 2) {
+            ex = dx >= 0 ? 2 : -2;
+            ez = dz >= 0 ? 2 : -2;
+        }
+        foundation(ex, -1, ez, Blocks.END_STONE.defaultBlockState(), 6);
+        set(ex, 0, ez, b(ModGround.POLISHED_VOID_SLATE.get()));
+        set(ex, 1, ez, b(ModGround.VOID_SLATE_BRICK_WALL.get()));
+        set(ex, 2, ez, Blocks.SEA_LANTERN.defaultBlockState());
+        set(ex, 3, ez, Blocks.AIR.defaultBlockState());
     }
 
     private void waystone() {

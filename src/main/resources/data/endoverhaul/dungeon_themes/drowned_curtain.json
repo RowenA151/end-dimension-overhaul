@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "endoverhaul:void_kelp_forest"
+  ],
+  "life": "alive",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/drowned_curtain",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 1
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2
+      }
+    ]
+  ]
+}

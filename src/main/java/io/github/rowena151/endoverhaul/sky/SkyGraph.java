@@ -40,11 +40,22 @@ public final class SkyGraph {
     /**
      * One light. {@code count} is how many gates it stands for (1 for a single gate; {@link SkyStars#merge} adds up gates
      * standing close together). {@code id} is the light's own: a gate half keeps it however often it is moved (its pair and side). Names (SkyNames, SkyLore) and visits hang on it.
+     * {@code partner}: the id of the other half of this gate's pair (0: none known), the one real line the sky draws from it.
      */
-    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count) {
+    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count, long partner) {
+        /** A light standing for {@code count} gates, with no partner. */
+        public Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count) {
+            this(x, z, kind, tint, flicker, id, count, 0L);
+        }
+
         /** One gate (count 1). */
         public Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id) {
             this(x, z, kind, tint, flicker, id, 1);
+        }
+
+        /** One gate joined to the light {@code partner} (the other half of its pair). */
+        public static Node paired(double x, double z, Kind kind, Tint tint, boolean flicker, long id, long partner) {
+            return new Node(x, z, kind, tint, flicker, id, 1, partner);
         }
 
         /** A node whose id is its place and kind (tests, and lights with nothing better). */
@@ -112,7 +123,7 @@ public final class SkyGraph {
                         : DimensionScale.OVERWORLD.equals(at.dimension()) ? Tint.OVERWORLD
                         : DimensionScale.END.equals(at.dimension()) && domains.active(end[0], end[1]) ? Tint.DOMAIN : Tint.NONE;
                 Kind kind = SIFT_DIMENSION.equals(p.tuning()) ? Kind.SIFT : p.lattice() != null && side == 1 ? Kind.EYRIE : Kind.SATELLITE;
-                (p.lattice() != null ? lattice : own).add(new Placed(new Node(end[0], end[1], kind, tint, loose, halfId(p.id(), side)),
+                (p.lattice() != null ? lattice : own).add(new Placed(Node.paired(end[0], end[1], kind, tint, loose, halfId(p.id(), side), halfId(p.id(), 1 - side)),
                         at.dimension(), at.x() + 0.5, at.z() + 0.5));
             }
         }
@@ -137,14 +148,14 @@ public final class SkyGraph {
                 java.util.UUID id = RiftLattice.pairId(l.seed(), s);
                 if (known.test(id)) continue;
                 int[] sat = RiftLattice.satelliteHalf(s, e), eyrie = RiftLattice.eyrieHalf(c, s, e);
-                out.add(endLight(sat, Kind.SATELLITE, halfId(id, 0)));
-                out.add(endLight(eyrie, Kind.EYRIE, halfId(id, 1)));
+                out.add(endLight(sat, Kind.SATELLITE, halfId(id, 0), halfId(id, 1)));
+                out.add(endLight(eyrie, Kind.EYRIE, halfId(id, 1), halfId(id, 0)));
             }
         return out;
     }
 
-    private static Placed endLight(int[] xz, Kind kind, long id) {
-        return new Placed(new Node(xz[0] + 0.5, xz[1] + 0.5, kind, Tint.DORMANT, false, id), DimensionScale.END, xz[0] + 0.5, xz[1] + 0.5);
+    private static Placed endLight(int[] xz, Kind kind, long id, long partner) {
+        return new Placed(Node.paired(xz[0] + 0.5, xz[1] + 0.5, kind, Tint.DORMANT, false, id, partner), DimensionScale.END, xz[0] + 0.5, xz[1] + 0.5);
     }
 
     /** A lattice half whose generated spot cannot be worked out: neither shown nor counted as loose. */

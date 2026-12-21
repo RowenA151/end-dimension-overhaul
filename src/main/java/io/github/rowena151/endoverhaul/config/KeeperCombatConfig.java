@@ -42,11 +42,11 @@ public final class KeeperCombatConfig {
                 .define("shellwardStaysOnPeaceful", true);
         b.pop();
 
-        b.comment("The Keeper hunt (audit 2026-12-19): Keeper's Survey maps lead to the Keeper's dungeons, every fighter wins a Trial Key,",
+        b.comment("The Keeper hunt (audit 2026-12-19): Keeper's Survey maps lead to the Keeper's dungeons, every fighter wins a Threshold Key,",
                 "and the vault gives a Rift Gate to each player who fought its Keeper. Distances are End blocks.").push("keeperHunt");
-        KEY_PER_FIGHTER = b.comment("Whether a fallen Keeper drops a Trial Key for each player who hurt it and is still near (each key only its",
+        KEY_PER_FIGHTER = b.comment("Whether a fallen Keeper drops a Threshold Key for each player who hurt it and is still near (each key only its",
                 "fighter can pick up); false: one key for anyone.").define("keyPerFighter", true);
-        MAX_KEYS = b.comment("Most Trial Keys one Keeper drops.").defineInRange("maxKeys", 4, 1, 32);
+        MAX_KEYS = b.comment("Most Threshold Keys one Keeper drops.").defineInRange("maxKeys", 4, 1, 32);
         KEY_RANGE = b.comment("A fighter must be within this many blocks of the Keeper when it falls to win a key.").defineInRange("keyRange", 48.0, 1.0, 512.0);
         GATE_NEEDS_FIGHT = b.comment("Whether the Keeper's vault gives its Rift Gate only to players who fought that Keeper (each once); false:",
                 "to every player who opens it (each once).").define("gateNeedsFight", true);

@@ -21,7 +21,7 @@ public class VoidTearsBlock extends LiquidBlock {
      * The End's sea level (worldgen/noise_settings/cluster_end.json "sea_level", which must match): the tears fill every
      * open block below it, so their surface is at this height. Low, so from the islands the sea reads as the void.
      */
-    public static final int SEA_LEVEL = -40;
+    public static final int SEA_LEVEL = -56;
 
     public VoidTearsBlock(FlowingFluid fluid, Properties props) {
         super(fluid, props);

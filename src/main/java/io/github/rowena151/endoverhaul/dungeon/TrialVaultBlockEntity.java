@@ -1,0 +1,140 @@
+package io.github.rowena151.endoverhaul.dungeon;
+
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The players a Trial Vault owes one opening each (handed over by its core on a clear) and what their run was: its
+ * theme's loot table, the common one, the keyed one on top for a keyed run, and a player's first-ever clear's Threshold
+ * Key ({@code dungeons.firstClearKey}).
+ */
+public class TrialVaultBlockEntity extends BlockEntity {
+    private record Owed(String theme, boolean keyed) {}
+
+    private final Map<UUID, Owed> owed = new LinkedHashMap<>();
+
+    public TrialVaultBlockEntity(BlockPos pos, BlockState state) {
+        super(ModDungeons.TRIAL_VAULT_ENTITY.get(), pos, state);
+    }
+
+    public boolean owes(UUID player) {
+        return owed.containsKey(player);
+    }
+
+    /** The vault owes each of {@code players} one opening for a run of {@code theme} (keyed or not). */
+    public void owe(Collection<UUID> players, String theme, boolean keyed) {
+        for (UUID p : players) owed.put(p, new Owed(theme, keyed));
+        update();
+    }
+
+    /** {@code player} right-clicks the vault: pays them once if it owes them, else says how to earn it. True if it paid. */
+    public boolean open(ServerPlayer player) {
+        if (!(level instanceof ServerLevel sl)) return false;
+        Owed o = owed.remove(player.getUUID());
+        if (o == null) {
+            player.displayClientMessage(Component.translatable("message.endoverhaul.dungeon.vault.empty"), true);
+            sl.playSound(null, worldPosition, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
+            return false;
+        }
+        Direction face = getBlockState().hasProperty(TrialVaultBlock.FACING) ? getBlockState().getValue(TrialVaultBlock.FACING) : Direction.NORTH;
+        eject(sl, worldPosition, face, rewards(sl, worldPosition, player, o.theme(), o.keyed()));
+        sl.playSound(null, worldPosition, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.0F, 1.0F);
+        update();
+        return true;
+    }
+
+    /** What one opening pays {@code player}: the theme's table, the common one, the keyed one for a keyed run, a first-clear key. */
+    public static List<ItemStack> rewards(ServerLevel sl, BlockPos at, ServerPlayer player, String theme, boolean keyed) {
+        List<ItemStack> out = new ArrayList<>();
+        LootParams params = new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(at))
+                .withParameter(LootContextParams.THIS_ENTITY, player).withLuck(player.getLuck()).create(LootContextParamSets.VAULT);
+        String themeLoot = DungeonThemes.byId(theme).map(ThemeTable.Theme::loot).orElse("");
+        for (String table : new String[] {themeLoot, DungeonConfig.commonLoot(), keyed ? DungeonConfig.keyedLoot() : ""}) {
+            ResourceLocation id = table.isEmpty() ? null : ResourceLocation.tryParse(table);
+            if (id == null) continue;
+            LootTable lt = sl.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
+            out.addAll(lt.getRandomItems(params));
+        }
+        if (DungeonConfig.firstClearKey() && !player.getData(ModDungeons.FIRST_KEY_GIVEN.get())) {
+            player.setData(ModDungeons.FIRST_KEY_GIVEN.get(), Boolean.TRUE);
+            out.add(new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get()));
+        }
+        return out;
+    }
+
+    /** Pops {@code items} out of the block at {@code at} through its {@code face}, like a vault. */
+    public static void eject(ServerLevel sl, BlockPos at, Direction face, List<ItemStack> items) {
+        Vec3 out = Vec3.atCenterOf(at).add(face.getStepX() * 0.7, face == Direction.UP ? 0.7 : 0.0, face.getStepZ() * 0.7);
+        for (ItemStack s : items) {
+            if (s.isEmpty()) continue;
+            ItemEntity e = new ItemEntity(sl, out.x, out.y, out.z, s);
+            e.setDeltaMovement(face.getStepX() * 0.1 + (sl.random.nextDouble() - 0.5) * 0.05, 0.15, face.getStepZ() * 0.1 + (sl.random.nextDouble() - 0.5) * 0.05);
+            e.setDefaultPickUpDelay();
+            sl.addFreshEntity(e);
+        }
+        sl.playSound(null, at, SoundEvents.VAULT_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    private void update() {
+        setChanged();
+        if (level instanceof ServerLevel sl) {
+            BlockState s = getBlockState();
+            boolean ready = !owed.isEmpty();
+            if (s.hasProperty(TrialVaultBlock.READY) && s.getValue(TrialVaultBlock.READY) != ready)
+                sl.setBlock(worldPosition, s.setValue(TrialVaultBlock.READY, ready), 3);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ListTag list = new ListTag();
+        owed.forEach((id, o) -> {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("player", id);
+            e.putString("theme", o.theme());
+            e.putBoolean("keyed", o.keyed());
+            list.add(e);
+        });
+        tag.put("owed", list);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        owed.clear();
+        for (Tag t : tag.getList("owed", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            if (e.hasUUID("player")) owed.put(e.getUUID("player"), new Owed(e.getString("theme"), e.getBoolean("keyed")));
+        }
+    }
+}

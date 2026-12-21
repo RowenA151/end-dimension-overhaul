@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ChunkAccessPendingAccessor",
+    "TearSeaNoLavaMixin",
     "ChunkMapHoldersInvoker",
     "ItemStackOverchargeMixin",
     "LivingEntityJumpingAccessor",

@@ -3,6 +3,9 @@
 NeoForge 1.21.1 mod (mod id `endoverhaul`, package `io.github.rowena151.endoverhaul`), JDK 21, ModDevGradle.
 The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design.
 
+**Read `docs/THEME.md` (the theme bible) before any work.** It holds the standing design rules (colour, ground,
+biomes, usefulness, scope, compat); reviewers check every PR against it.
+
 ## Build and test
 - `./gradlew build`: compile + JUnit tests (`src/test`, pure logic: lattice, scaling).
 - `./gradlew runGameTestServer`: headless server that runs every `@GameTestHolder("endoverhaul")` test in

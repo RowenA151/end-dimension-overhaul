@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "endoverhaul:end_wastes"
+  ],
+  "life": "quiet",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/fallen_spire_quiet",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 1
+      }
+    ]
+  ]
+}

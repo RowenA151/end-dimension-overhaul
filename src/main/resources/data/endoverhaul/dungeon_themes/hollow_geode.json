@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "endoverhaul:crystal_shelf"
+  ],
+  "life": "quiet",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/hollow_geode",
+  "waves": [
+    [
+      {
+        "entity": "minecraft:endermite",
+        "count": 5
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 2
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:aberrant_enderman",
+        "count": 2
+      },
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 2
+      }
+    ]
+  ]
+}

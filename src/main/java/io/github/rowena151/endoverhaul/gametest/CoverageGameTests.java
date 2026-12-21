@@ -60,6 +60,7 @@ public class CoverageGameTests {
             // Unbreakable or vanilla-vault-like: they never drop (vanilla's vault has no loot table either), and like
             // vanilla's vault (hardness 50, in no mineable tag) no tool speeds up breaking them.
             "cracked_vault", "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "void_well", "well_heart",
+            "trial_core", "trial_vault", // the repeatable dungeons (change plan, Dec 21)
             // Drops itself from code, with its tether data (RiftGateBlock#playerWillDestroy).
             "rift_gate",
             // The XP altar's fuel: mined, it is gone (RiftGameTests checks it drops nothing).

@@ -134,6 +134,20 @@
           "name": "endoverhaul:music_disc_lattice"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "endoverhaul:swingline_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:swingline"
+        }
+      ]
     }
   ]
 }
