@@ -505,7 +505,7 @@ public final class EndOverhaulConfig {
         FRAME_SNAP = b.comment("A frame arrival in the End within this many End blocks of an Eyrie or satellite point lands on it.")
                 .defineInRange("frameSnapDistance", 1024, 0, 16_384);
         END_PLATFORM_Y = b.comment("Height of the obsidian platform built when an End arrival finds no ground.")
-                .defineInRange("endPlatformY", 49, -40, 250);
+                .defineInRange("endPlatformY", 49, -56, 250);
         NETHER_SCAN_TOP = b.comment("Arriving in the Nether, scan down from this height for open floor.")
                 .defineInRange("netherScanTop", 120, 8, 250);
         HALF_CHARGE = b.comment("Potion of Ascent: duration multiplier of the half charge (Sugar).")
@@ -1570,8 +1570,8 @@ public final class EndOverhaulConfig {
         CAVES_EDGE = b.comment("Blocks a cave keeps from where an island stops being big (see minIslandHeight).").defineInRange("edgeMargin", 24, 0, 128);
         CAVES_ROOF = b.comment("Solid island a cave keeps over its highest block: the surface is never holed.").defineInRange("roofThickness", 10, 4, 40);
         CAVES_FLOOR = b.comment("Solid island a cave keeps under its lowest block. Small, so a few cracks reach the island's underside.").defineInRange("floorThickness", 4, 1, 40);
-        CAVES_MIN_Y = b.comment("Lowest Y a cave block may be.").defineInRange("minY", 6, -40, 120);
-        CAVES_MAX_Y = b.comment("Highest Y a cave block may be.").defineInRange("maxY", 50, -40, 200);
+        CAVES_MIN_Y = b.comment("Lowest Y a cave block may be.").defineInRange("minY", 6, -56, 120);
+        CAVES_MAX_Y = b.comment("Highest Y a cave block may be.").defineInRange("maxY", 50, -56, 200);
         CAVES_FISSURE_SCALE = b.comment("Blocks between fissures, roughly (bigger: fewer, longer fissures).").defineInRange("fissureScale", 44.0, 4.0, 512.0);
         CAVES_FISSURE_WIDTH = b.comment("How wide a fissure is (about fissureWidth x fissureScale blocks).").defineInRange("fissureWidth", 0.055, 0.0, 0.5);
         CAVES_FISSURE_STRETCH = b.comment("How much taller than long a fissure runs.").defineInRange("fissureStretch", 3.0, 0.5, 16.0);
@@ -1584,7 +1584,7 @@ public final class EndOverhaulConfig {
                 "top of its column), so the open void under an island's underside is not a cave. Used by cave decor, Seam Crawler spawns and Void Motes.")
                 .defineInRange("roofReach", 12, 1, 64);
         CAVES_DECOR_TRIES = b.comment("Spots per chunk looked at for a cave's tear pool, carving or Crawler Sac.").defineInRange("decorTries", 24, 0, 256);
-        CAVES_DEEP_Y = b.comment("Chambers whose floor is at or below this Y count as deep: they hold void-tear pools and old First carvings.").defineInRange("deepY", 26, -40, 200);
+        CAVES_DEEP_Y = b.comment("Chambers whose floor is at or below this Y count as deep: they hold void-tear pools and old First carvings.").defineInRange("deepY", 26, -56, 200);
         CAVES_POOL_CHANCE = b.comment("Chance a deep chamber floor spot gets a small void-tear pool.").defineInRange("poolChance", 0.25, 0.0, 1.0);
         CAVES_CARVING_CHANCE = b.comment("Chance a deep chamber wall spot gets an old First carving (end stone bricks; lore only, no sculk).").defineInRange("carvingChance", 0.06, 0.0, 1.0);
         CAVES_SAC_CHANCE = b.comment("Chance a cave wall spot gets a Crawler Sac.").defineInRange("sacChance", 0.08, 0.0, 1.0);

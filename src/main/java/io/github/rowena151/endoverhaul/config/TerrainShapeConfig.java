@@ -50,7 +50,7 @@ public final class TerrainShapeConfig {
         KEEL_SCALE = b.comment("Rough size of the patches of deep-hanging islands, End blocks.").defineInRange("keelScale", t.keelScale(), 32, 4096);
         KEEL_COVER = b.comment("Share of the land with deep undersides.").defineInRange("keelCover", t.keelCover(), 0.0, 1.0);
         KEEL_F = b.comment("Island height where a keel starts (thinner rims hang nothing).").defineInRange("keelHeight", t.keelF(), 1.0, 79.0);
-        KEEL_FLOOR = b.comment("No keel hangs below this y (the void-tear sea lies at -40).").defineInRange("keelFloor", t.keelFloor(), -38.0, 20.0);
+        KEEL_FLOOR = b.comment("No keel hangs below this y (the void-tear sea lies at -56).").defineInRange("keelFloor", t.keelFloor(), -54.0, 20.0);
         DOMAIN_SHARE = b.comment("The lift's strength inside a dragon's domain, as a share of the Wastes' (dragons hold space together).").defineInRange("domainShare", t.domainShare(), 0.0, 1.0);
         EYRIE_CLEAR = b.comment("Blocks past the Eyrie's radius kept at today's profile.").defineInRange("eyrieClear", t.eyrieClear(), 0.0, 2000.0);
         SAT_CLEAR = b.comment("Share of a satellite's or wild nest's island radius kept at today's profile.").defineInRange("satelliteClear", t.satClear(), 0.0, 5.0);
