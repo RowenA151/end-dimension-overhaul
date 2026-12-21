@@ -148,9 +148,8 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                     else if (GroundMath.unit(seed ^ BLOOM_SALT, x, floor, z) < FenConfig.bloomChance()) blooms.add(at.above());
                 } else {
                     STATS.incrementAndGet(MOSS_DEAD);
-                    if (AshenMossBlock.crumbles(at)) continue; // already crumbled to bare stone
-                    level.setBlock(at, ashen, 2);
-                    if (AshenMossBlock.gathersAsh(at)) level.setBlock(at.above(), ash, 2);
+                    // The same dead floor a fen that dies at runtime gets (life catch-up): crumbled stone, grey moss, ash.
+                    io.github.rowena151.endoverhaul.life.LifeRules.layDeadFenFloor(level, at, 2);
                 }
             }
         prime(level, cx, cz);

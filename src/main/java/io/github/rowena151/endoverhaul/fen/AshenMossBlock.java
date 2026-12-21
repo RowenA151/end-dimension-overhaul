@@ -38,7 +38,10 @@ public class AshenMossBlock extends TooltipBlock {
         // before the life and Heart-zone lookups.
         double roll = random.nextDouble();
         if (roll >= Math.max(FenConfig.recoverChance(), Math.max(FenConfig.crumbleChance(), FenConfig.ashSettleChance()))) return;
-        settle(level, pos, FenLife.life(level, pos), roll);
+        double life = FenLife.life(level, pos);
+        // Outside a fen (Breath Moss greyed by life catch-up) grey moss only greens again: it never crumbles or gathers ash.
+        if (BreathFen.look(life, FenConfig.deadLife(), FenConfig.aliveLife()) != BreathFen.Look.ALIVE && !FenLife.inFen(level, pos)) return;
+        settle(level, pos, life, roll);
     }
 
     /** One step toward the look {@code life} asks for (a random tick's work). Public for game tests. */

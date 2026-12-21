@@ -58,7 +58,9 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         DeepLayer layer = DeepLayerDensity.layer(l);
         boolean any = false;
         int sea = VoidTearsBlock.SEA_LEVEL;
-        BlockState spout = ModUnder.TEARSPOUT.get().defaultBlockState();
+        // Born with the quiet look the seeded life asks for (life catch-up's rule; the live life moves it after).
+        BlockState spout = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.TEARSPOUT.get().defaultBlockState(),
+                EndBiomes.potential(l, (chunkX << 4) + 8, (chunkZ << 4) + 8));
         for (DeepLayer.Slab sl : layer.spoutsIn(chunkX, chunkZ))
             any |= column(level, sl.sx(), sl.sz(), sea, (int) Math.floor(layer.rimTop(sl)) + sl.crown(), s.spoutRadius(), spout);
         int[] g = layer.greatIn(chunkX, chunkZ);
@@ -123,6 +125,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
             for (int dz = -1; dz <= 1; dz++)
                 for (DeepLayer.Slab sl : layer.spoutsIn(cx + dx, cz + dz)) holes.add(new int[] {sl.sx(), sl.sz()});
         double life = EndBiomes.potential(l, x0 + 8, z0 + 8);
+        mossState = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(mossState, life);
         double vine = UnderConfig.driftvineChance() * (1 - UnderConfig.driftvineLifeShare() + UnderConfig.driftvineLifeShare() * life), cluster = UnderConfig.upfallClusterChance(), rod = UnderConfig.dripRodChance();
         double berries = InvertedShelfConfig.berryShare() * life;
         int vMin = UnderConfig.driftvineMin(), vMax = UnderConfig.driftvineMax();

@@ -71,6 +71,7 @@ public final class EndOverhaulCommands {
                                                         .executes(EndOverhaulCommands::setState))))))
                 .then(weatherCommands())
                 .then(dragonCommands())
+                .then(io.github.rowena151.endoverhaul.life.LifeCatchupCommand.build())
                 .then(Commands.literal("lith").then(Commands.literal("find").executes(EndOverhaulCommands::findLith))));
     }
 

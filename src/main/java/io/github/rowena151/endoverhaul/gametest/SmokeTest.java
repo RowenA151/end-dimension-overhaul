@@ -3466,6 +3466,7 @@ public final class SmokeTest {
         add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
+        add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
@@ -3475,6 +3476,8 @@ public final class SmokeTest {
                     lift == null ? new int[] {0, 0} : new int[] {lift[0] + 300, lift[1] + 300});
         }));
         int pass = 0;
+        String only = System.getProperty("endoverhaul.smokeOnly", "");
+        if (!only.isEmpty()) checks.removeIf(c -> !c.name().contains(only));
         for (Check c : checks) {
             it.unimi.dsi.fastutil.longs.LongSet before = fullChunks(end);
             int heldBefore = end.getChunkSource().chunkMap.size();

@@ -134,8 +134,11 @@ final class BiomeLifeSmoke {
         // Seam Crawlers under a dim Duskcap, never under a lit one.
         var c0 = l.cluster(0, 0);
         int es = l.settings().endScale();
-        int[] mush = PatchSearch.nearest(l, c0.centerX() * es, c0.centerZ() * es, EndZones.Zone.MUSHROOM, 24000, 20, (x, z) -> dryLand(end, x, z));
-        require(mush != null, "no Duskcap Forest within 24000 End blocks of the spawn Eyrie");
+        // A forest the seeded life leaves dim (world gen grows caps lit where the dragons give life, and they stay lit while they live).
+        double glowLife = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.mushroomGlowLife();
+        int[] mush = PatchSearch.nearest(l, c0.centerX() * es, c0.centerZ() * es, EndZones.Zone.MUSHROOM, 24000, 20,
+                (x, z) -> !io.github.rowena151.endoverhaul.life.LifeLook.glows(EndBiomes.potential(l, x, z), glowLife) && dryLand(end, x, z));
+        require(mush != null, "no dim Duskcap Forest within 24000 End blocks of the spawn Eyrie");
         List<Mob> crawlers = List.of();
         int shaded = 0;
         BlockPos litTest = null;
