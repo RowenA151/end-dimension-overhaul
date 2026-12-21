@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.terrain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The deep layer (plan "Deep layer", Dec 21; reshaped Dec 21 after Rowen's "too flat and basic") as pure shape maths:
@@ -225,10 +224,10 @@ public final class DeepLayer {
     private final Probe probe;
     private final Simplex topNoise, keelNoise, dripNoise;
     private final double reach;
-    private final ConcurrentHashMap<Long, Slab> slabs = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, Shard> shards = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, Stack> stacks = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, int[]> greats = new ConcurrentHashMap<>();
+    private final CellCache<Slab> slabs = new CellCache<>(65536, this::make);
+    private final CellCache<Shard> shards = new CellCache<>(65536, this::makeShard);
+    private final CellCache<Stack> stacks = new CellCache<>(65536, this::makeStack);
+    private final CellCache<int[]> greats = new CellCache<>(16384, this::findGreat);
 
     public DeepLayer(long seed, Settings s, Probe probe) {
         this(seed, s, Forms.DEFAULT, probe);
@@ -273,8 +272,7 @@ public final class DeepLayer {
 
     /** The shoal of grid cell (cx, cz), or null when the cell holds none. */
     public Slab slab(int cx, int cz) {
-        if (slabs.size() > 65536) slabs.clear();
-        Slab sl = slabs.computeIfAbsent(key(cx, cz), k -> make(cx, cz));
+        Slab sl = slabs.get(cx, cz);
         return sl == NONE ? null : sl;
     }
 
@@ -399,8 +397,7 @@ public final class DeepLayer {
 
     /** The shard of grid cell (cx, cz), or null. */
     public Shard shard(int cx, int cz) {
-        if (shards.size() > 65536) shards.clear();
-        Shard sh = shards.computeIfAbsent(key(cx, cz), k -> makeShard(cx, cz));
+        Shard sh = shards.get(cx, cz);
         return sh == NO_SHARD ? null : sh;
     }
 
@@ -442,8 +439,7 @@ public final class DeepLayer {
 
     /** The sea stack of stack cell (cx, cz), or null. */
     public Stack stack(int cx, int cz) {
-        if (stacks.size() > 65536) stacks.clear();
-        Stack st = stacks.computeIfAbsent(key(cx, cz), k -> makeStack(cx, cz));
+        Stack st = stacks.get(cx, cz);
         return st == NO_STACK ? null : st;
     }
 
@@ -628,8 +624,7 @@ public final class DeepLayer {
      */
     public int[] great(int gx, int gz) {
         if (s.greatChance() <= 0) return NO_SPOT;
-        if (greats.size() > 16384) greats.clear();
-        return greats.computeIfAbsent(key(gx, gz), k -> findGreat(gx, gz));
+        return greats.get(gx, gz);
     }
 
     private int[] findGreat(int gx, int gz) {

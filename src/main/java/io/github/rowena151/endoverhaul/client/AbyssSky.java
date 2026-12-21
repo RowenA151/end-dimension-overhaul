@@ -5,7 +5,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LookConfig;
@@ -142,32 +144,83 @@ public final class AbyssSky {
         int n = LookConfig.STARS.i();
         if (n > 0) {
             if (starsFor != n) build(n);
+            if (starMeshFor != n || starMeshUp != up) buildStarMeshes(up);
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO,
                     GlStateManager.DestFactor.ONE);
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-            float size = (float) LookConfig.STAR_SIZE.get(), max = (float) LookConfig.STAR_BRIGHT.get(), tw = (float) LookConfig.STAR_TWINKLE.get();
+            var shader = GameRenderer.getPositionColorShader();
+            float max = (float) LookConfig.STAR_BRIGHT.get(), tw = (float) LookConfig.STAR_TWINKLE.get();
             double time = level.getGameTime() + partial;
-            for (int i = 0; i < n; i++) {
-                int o = i * 7;
-                float y = stars[o + 1];
-                // under the haze near the horizon they fade out
-                float fade = Mth.clamp((float) Math.asin(y) / Math.max(0.05F, up * 0.8F), 0, 1);
-                float a = stars[o + 4] * max * fade * (1 - tw + tw * (0.5F + 0.5F * (float) Math.sin(time * 0.05 + stars[o + 6])));
-                if (a <= 0.01F) continue;
-                float[] c = stars[o + 5] > 0.5F ? GOLD : PALE;
-                SkyDraw.glow(b, pose, stars[o], y, stars[o + 2], stars[o + 3] * 2.2F, c, a * 0.25F, 6);
-                SkyDraw.glow(b, pose, stars[o], y, stars[o + 2], stars[o + 3] * 0.7F, c, a, 5);
+            // the meshes are built in the sky's own space: draw them as the old per-frame vertices were (pose, then the model-view)
+            Matrix4f mv = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose);
+            for (int g = 0; g < PHASES; g++) {
+                VertexBuffer vb = starMeshes[g];
+                if (vb == null) continue;
+                // each group's twinkle, its phase the group's; the vertex alpha already holds each star's brightness and haze fade
+                float a = max * (1 - tw + tw * (0.5F + 0.5F * (float) Math.sin(time * 0.05 + phase(g))));
+                if (a <= 0.001F) continue;
+                RenderSystem.setShaderColor(1, 1, 1, a);
+                vb.bind();
+                vb.drawWithShader(mv, RenderSystem.getProjectionMatrix(), shader);
             }
-            var mesh = b.build();
-            if (mesh != null) BufferUploader.drawWithShader(mesh);
+            VertexBuffer.unbind();
+            RenderSystem.setShaderColor(1, 1, 1, 1);
         }
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         return true;
+    }
+
+    /**
+     * Twinkle phase groups (perf pass 2026-12-21): the stars are built once into one vertex buffer per group of nearby
+     * twinkle phases, instead of every star tessellated (with its trig and its vectors) every frame; a group's twinkle
+     * is set per frame by the shader colour. A star's phase moves by at most half a group's width (pi / 32).
+     */
+    private static final int PHASES = 32;
+    private static VertexBuffer[] starMeshes = new VertexBuffer[PHASES];
+    private static int starMeshFor = -1;
+    private static float starMeshUp = Float.NaN;
+
+    private static float phase(int g) {
+        return (g + 0.5F) * 6.283F / PHASES;
+    }
+
+    private static int group(float phase) {
+        return Math.floorMod((int) Math.floor(phase / 6.283F * PHASES), PHASES);
+    }
+
+    /** Builds the star groups' vertex buffers (on the render thread) for the current stars and haze height. */
+    private static void buildStarMeshes(float up) {
+        Matrix4f id = new Matrix4f();
+        for (int g = 0; g < PHASES; g++) {
+            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            for (int i = 0; i < starsFor; i++) {
+                int o = i * 7;
+                if (group(stars[o + 6]) != g) continue;
+                float y = stars[o + 1];
+                // under the haze near the horizon they fade out
+                float fade = Mth.clamp((float) Math.asin(y) / Math.max(0.05F, up * 0.8F), 0, 1);
+                float a = stars[o + 4] * fade;
+                if (a <= 0.001F) continue;
+                float[] c = stars[o + 5] > 0.5F ? GOLD : PALE;
+                SkyDraw.glow(b, id, stars[o], y, stars[o + 2], stars[o + 3] * 2.2F, c, a * 0.25F, 6);
+                SkyDraw.glow(b, id, stars[o], y, stars[o + 2], stars[o + 3] * 0.7F, c, a, 5);
+            }
+            MeshData mesh = b.build();
+            if (mesh == null) {
+                if (starMeshes[g] != null) starMeshes[g].close();
+                starMeshes[g] = null;
+                continue;
+            }
+            if (starMeshes[g] == null) starMeshes[g] = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            starMeshes[g].bind();
+            starMeshes[g].upload(mesh);
+        }
+        VertexBuffer.unbind();
+        starMeshFor = starsFor;
+        starMeshUp = up;
     }
 
     private static void build(int n) {
@@ -205,20 +258,40 @@ public final class AbyssSky {
                 }
     }
 
+    /** Each dome corner's cube position and elevation, by (face, i, j): worked out once, not per vertex per frame. */
+    private static final float[] DOME = dome();
+
+    private static float[] dome() {
+        float[] d = new float[6 * (GRID + 1) * (GRID + 1) * 4];
+        for (int face = 0; face < 6; face++)
+            for (int i = 0; i <= GRID; i++)
+                for (int j = 0; j <= GRID; j++) {
+                    float u = i / (float) GRID * 2 - 1, v = j / (float) GRID * 2 - 1;
+                    float x, y, z;
+                    switch (face) {
+                        case 0 -> { x = u; y = 1; z = v; }
+                        case 1 -> { x = u; y = -1; z = -v; }
+                        case 2 -> { x = u; y = v; z = 1; }
+                        case 3 -> { x = -u; y = v; z = -1; }
+                        case 4 -> { x = 1; y = v; z = -u; }
+                        default -> { x = -1; y = v; z = u; }
+                    }
+                    float len = (float) Math.sqrt(x * x + y * y + z * z);
+                    int o = ((face * (GRID + 1) + i) * (GRID + 1) + j) * 4;
+                    d[o] = x;
+                    d[o + 1] = y;
+                    d[o + 2] = z;
+                    d[o + 3] = (float) Math.asin(y / len);
+                }
+        return d;
+    }
+
     private static void vert(BufferBuilder b, Matrix4f pose, int face, int i, int j, float[] s, float fr, float fg, float fb, float horizon, float up,
             float k, boolean tex) {
         float u = i / (float) GRID * 2 - 1, v = j / (float) GRID * 2 - 1;
-        float x, y, z;
-        switch (face) {
-            case 0 -> { x = u; y = 1; z = v; }
-            case 1 -> { x = u; y = -1; z = -v; }
-            case 2 -> { x = u; y = v; z = 1; }
-            case 3 -> { x = -u; y = v; z = -1; }
-            case 4 -> { x = 1; y = v; z = -u; }
-            default -> { x = -1; y = v; z = u; }
-        }
-        float len = (float) Math.sqrt(x * x + y * y + z * z);
-        float elev = (float) Math.asin(y / len);
+        int o = ((face * (GRID + 1) + i) * (GRID + 1) + j) * 4;
+        float x = DOME[o], y = DOME[o + 1], z = DOME[o + 2];
+        float elev = DOME[o + 3];
         // overhead a little darker than the biome's sky; toward the horizon into the fog; under it, the fog
         float zen = Mth.clamp(elev / (float) (Math.PI / 2), 0, 1);
         float r = s[0] * (1 - 0.35F * zen), g = s[1] * (1 - 0.35F * zen), bl = s[2] * (1 - 0.35F * zen);
