@@ -298,16 +298,16 @@ ${film('film_walk','One 1,000-block Overworld trip walked in the Nether, the Ove
 {ch:'travel', title:'Every way to move', html:`
 <h3>Every way to move</h3>
 ${tb(['Method','Cost','Best for'],[
-[I('eye','Stronghold frame'),'Eyes of Ender; fixed places','The first way in, always to a satellite'],
+[I('frame-eye','Stronghold frame'),'Eyes of Ender; fixed places','The first way in, always to a satellite'],
 [I('portal','Rift Gate pair'),'A pearl per trip; carrying and cracking the pair','Base to Eyrie, island to island, cross-dimension once tuned'],
 [I('potion-phase','Dimensional Phase'),'Void Tears; arrive at ×8 or ÷8, or at a star aimed through a First-sight spyglass','Jumping a dimension anywhere, no portal'],
 [I('void-tears','Falling into the void'),'Free, but you land at End ÷ 8, far from home','An emergency exit, or a cheap long hop'],
-['Void Drifter','Taming; ridden like a horse','Crossing the void while grounded; a charged breach throws you about 110 blocks up and 60 ahead, back onto the islands'],
-['Lith','A bell at a Mooring; free','Riding a fixed lane between Wastes islands, on a timetable you set'],
-[I('driftberries','Vaulter'),'Tamed with Driftberries, never under a stare','Island tops, gaps and cliffs: a charged leap of about 20 blocks'],
-[I('coral-dust','Elder Wyrm'),'Coral Dust fed from its back inside a breath cloud; steered with a Breathbloom on a Stick','Hovering up to breath clouds, chorus crowns and Eyrie pillars while the dragon lives; walks outside living land'],
+[I('mob-drifter','Void Drifter'),'Taming; ridden like a horse','Crossing the void while grounded; a charged breach throws you about 110 blocks up and 60 ahead, back onto the islands'],
+[I('mob-lith','Lith'),'A bell at a Mooring; free','Riding a fixed lane between Wastes islands, on a timetable you set'],
+[I('mob-vaulter','Vaulter'),'Tamed with Driftberries, never under a stare','Island tops, gaps and cliffs: a charged leap of about 20 blocks'],
+[I('mob-elder-wyrm','Elder Wyrm'),'Coral Dust fed from its back inside a breath cloud; steered with a Breathbloom on a Stick','Hovering up to breath clouds, chorus crowns and Eyrie pillars while the dragon lives; walks outside living land'],
 [I('lift-pad','Lift Pad'),'Free in a living domain, stored XP elsewhere','Straight up a column of End Rod light, and down again'],
-[I('breath-gel','Puffwisp on a lead'),'Breath Gel to breed one','Floating II for whoever holds the lead: a slow, safe fall'],
+[I('mob-puffwisp','Puffwisp on a lead'),'Breath Gel to breed one','Floating II for whoever holds the lead: a slow, safe fall'],
 [I('potion-ascent','Potion of Ascent'),'Phantom Membrane','Getting above the cloud layer in a domain'],
 [I('portal','Extra Rift Gates'),'Free: a waystone by each arrival room, already lit','Hopping from a satellite straight to a dungeon island, a Keeper’s dungeon or a First well'],
 [I('potion-anchoring','Spatial Anchoring'),'First Liquid, breath, tears, stabilised chorus','Shifting dimension at the true coordinates instead of × 8 or ÷ 8'],
@@ -367,8 +367,8 @@ ${ent('vaulter','The Vaulter','Sphere 2 · Passive, tameable','Built','A fat cho
 ${blk('chorus-saddle','Chorus Saddle','Built','Three Husk Segments over Wyrm Scales or leather. Not needed to ride: on a large Drifter or a tamed Vaulter it adds 15% speed and turns half again as fast. A server can make saddles required. Shears take it off.')}
 ${blk('tether-lead','Tether Lead','Built','A lead with a Wyrm Scale or an Ender Pearl, or a lead with a Severed Tether. It never snaps at 10 blocks: past 12 the creature blinks to a safe spot beside you (a Drifter into the tears, a Grazer into the air) and it snaps only past 64. Built on the vanilla lead, so knots and saving just work.')}
 ${blk('lift-pad','Lift Pad','Built','Crying obsidian with an End Rod set in it. Throws a column of light 24 blocks up, 8 more for each End Rod on its sides, up to 64. Stand in it to rise, crouch to sink. A column that ends under another pad hops you onto it. Free in a living domain; elsewhere crouch-use it to store a level of XP. The Eyrie Spire’s lift is two of these.')}
-${blk('portal','End Rod light columns','Built','Three or more End Rods stacked in a line slow anything falling beside them: a landing light at the foot of a drop.')}
-${blk('portal','More uses for End Rods','Built','In the End, an End Rod set on crying obsidian over obsidian (a purpur pillar between counts) is a Wayfinder stone: when placed, it swings to point at the nearest First well past 96 blocks and says which way and how far (replace the rod to read again). Void Motes within 6 blocks perch on a rod’s tip and never fade while it stands, three to a rod. A wild Puffwisp drifts about a rod below it, keeping its Floating aura over your landing. Four arrows round an End Rod make four Spectral Arrows.')}
+${blk('end-rod','End Rod light columns','Built','Three or more End Rods stacked in a line slow anything falling beside them: a landing light at the foot of a drop.')}
+${blk('end-rod','More uses for End Rods','Built','In the End, an End Rod set on crying obsidian over obsidian (a purpur pillar between counts) is a Wayfinder stone: when placed, it swings to point at the nearest First well past 96 blocks and says which way and how far (replace the rod to read again). Void Motes within 6 blocks perch on a rod’s tip and never fade while it stands, three to a rod. A wild Puffwisp drifts about a rod below it, keeping its Floating aura over your landing. Four arrows round an End Rod make four Spectral Arrows.')}
 `},
 {ch:'travel', title:'Saddled', html:`
 ${shots([['vaulter-saddle','A tamed Vaulter in a Chorus Saddle'],['drifter-saddle','A large Void Drifter in a Chorus Saddle'],['gel-lift-cage','A lit Lift Pad’s column, between a Mote Light and a Breath Gel Block'],['endrods-close','End Rod uses: a Puffwisp roosting over a rod post, three motes on a rod, a Wayfinder stone’s rod pointing west']])}`},
@@ -439,7 +439,7 @@ ${tb(['Object','What it does'],[
 [I('dragon-heart','Dragon Heart'),'One per kill. The resummon key, not consumed. A spare heart projects a ~48-block mini-domain that keeps the ecosystem alive and heals Destabilised creatures, and breathes out clouds that feed the storm deck'],
 [I('dragon-head','Dragon Head'),'Guaranteed. Endermen ignore the wearer'],
 [I('wing','Dragon Wings'),'Two membranes. With an elytra: the Dragonwing Elytra, which Chain Posts ignore, but which burns durability fast in an active domain. A membrane also mends a plain Elytra'],
-[I('smithing','Eyrie Vault'),'In the Eyrie Spire’s floating pod; a Dragon Scale opens it once per player after the kill. Always a Rift Gate pair, a Drifting Ender Eye and a Sealed First Liquid, plus two rolls from Void Enchantments, the End trim template and scales'],
+[I('eyrie-vault','Eyrie Vault'),'In the Eyrie Spire’s floating pod; a Dragon Scale opens it once per player after the kill. Always a Rift Gate pair, a Drifting Ender Eye and a Sealed First Liquid, plus two rolls from Void Enchantments, the End trim template and scales'],
 [I('dragon-scale','4–8 Scales'),'Same scales the living dragon sheds'],
 [I('breath','Breath storm'),'The storm collapses into bottleable fog; older domains collapse harder'],
 [I('portal','Every link lit'),'All Eyrie Rift Gates unlock in sequence as the chains snap. There is no exit portal: the way home is the 3×3 portal in the Spire’s forecourt, always lit'],
@@ -496,7 +496,7 @@ ${shots([['v1-nest-socket','The hollow and its bedrock socket'],['v1-nest-side',
 ${fig('roost','The Roost alive, then after the kill: coral bleaches, Grazers shiver grey, Wyrms fall, breath turns to ash. Resummon and what survived recovers.', btn('kill','Kill the dragon')+btn('resummon','Resummon'), 'tall')}`},
 
 {ch:'dragon', title:'Destabilised and resummoning', html:`
-<h3>Destabilised</h3>
+<h3>${I('fx-destabilised')} Destabilised</h3>
 <p>When a domain clears, every domain creature outside an active domain or a Heart’s zone takes one effect. It looks like a strider out of lava and runs on a timer like a piglin in the Overworld. Timers are in-game time from the kill (config).</p>
 ${tb(['What','Grace','Then'],[
 ['Breath Grazers','5 minutes','Die'],['Wyrms','1 day','Fall, scattering their last scales'],['Ingestors','2 days','Shrink back into Brewers, spilling what they held'],['Domain Coral','2 days','Bleaches outward from the Eyrie'],['Shulkers','7 days','Shed their shells'],['Domain Cities','10 days','Decay: towers truncate, purpur crumbles'],['Chain Posts','Immediate','Inert, crumble'],['Dome and storm','Immediate','Gone']])}
@@ -518,7 +518,7 @@ ${tb(['What','Grace','Then'],[
 {ch:'portals', title:'The Homing Tether', html:`
 ${film('film_tether','Place a pair, lose the Tether, walk back and recall: a new Tether is minted and the old one becomes a Severed Tether.')}`},
 {ch:'portals', title:'The portal block', html:`
-${fig('portal','The Rift Gate. Pick a dye for its frame and step through its degradation: three crack stages, then a Broken Rift Gate that the XP Altar or a Mender repairs.', `<span class="sw" data-act="dye">${['#a77ba7','#d8d2c0','#3d7fd0','#d04f4f','#3fa35a','#e0a030','#2a2a33'].map(c=>`<button type="button" data-dye="${c}" style="--c:${c}" aria-label="Dye ${c}"></button>`).join('')}</span><label class="rg">Moves <input type="range" id="crack" min="0" max="4" value="0" step="1"></label><output id="crackv">New</output>`, 'tall')}`},
+${fig('portal','The Rift Gate. Pick a dye for its frame and step through its degradation: three crack stages, then a Broken Rift Gate that the XP Altar or a Mender repairs.', `<span class="sw" data-act="dye">${[['#a77ba7','purple'],['#d8d2c0','white'],['#3d7fd0','light_blue'],['#d04f4f','red'],['#3fa35a','green'],['#e0a030','orange'],['#2a2a33','black']].map(([c,d])=>`<button type="button" data-dye="${c}" style="--c:${c}" aria-label="Dye ${c}">${I('dye-'+d)}</button>`).join('')}</span><label class="rg">Moves <input type="range" id="crack" min="0" max="4" value="0" step="1"></label><output id="crackv">New</output>`, 'tall')}`},
 
 {ch:'portals', title:'Travel, tuning, repair', html:`
 <h3>Activation and travel</h3>
@@ -815,28 +815,28 @@ ${fig('spheres','The three biospheres side by side: the First at their well; End
 <h3>The food web</h3>
 ${web([
 [I('dragon-head','A living domain'),'keeps open',I('breathbloom','Breathblooms'),1],
-[I('breathbloom','Open bloom'),'fed to',I('breath','Grazers breed'),0],
+[I('breathbloom','Open bloom'),'fed to',I('mob-grazer','Grazers breed'),0],
 [I('breathbloom','Open bloom'),'stores',I('xp-orb','XP, let go near you'),1],
 [I('breath','Grazer orbs'),'pop into',I('breath-gel','Breath Gel'),1],
-[I('breath-gel','Breath Gel'),'grows',I('brewer-cage','A Brewer into an Ingestor'),1],
+[I('breath-gel','Breath Gel'),'grows',I('mob-ingestor','A Brewer into an Ingestor'),1],
 [I('breath','Grazer breath'),'grows',I('coral-fan','Coral and fans'),1],
 [I('bleached-fan','Bleached coral'),'grinds to',I('bone-meal','Bone Meal'),1],
-[I('chorus','Chorus plants'),'drop',I('chorus-litter','Chorus Litter'),1],
+[I('chorus-plant','Chorus plants'),'drop',I('chorus-litter','Chorus Litter'),1],
 [I('chorus-litter','Litter'),'makes',I('chorus-bale','Wood, charcoal, fuel'),1],
-[I('chorus-hive','Hive Crawlers'),'weave',I('stabilised-chorus','Stabilised Chorus, no dragon'),1],
+[I('mob-chorus-crawler','Hive Crawlers'),'weave',I('stabilised-chorus','Stabilised Chorus, no dragon'),1],
 [I('pith-joint','Pith trees'),'grow',I('driftberries','Driftvine and Driftberries'),1],
-[I('driftberries','Driftberries'),'tame',I('husk-segment','Vaulters'),1],
-[I('breath-gel','Breath Gel'),'breeds',I('mote','Puffwisps'),1],
-[I('tendril-pod','Tendril Pods'),'lure and breed',I('void-tears','Drifters, Tear Frogs'),1],
-[I('crawler-sac','Seam Crawler hatchlings'),'eaten by',I('tear-cube','Tear Frogs'),1],
-[I('pearl','Endermites'),'eaten by',I('tear-cube','Tear Frogs, for XP and now and then a pearl'),1],
-[I('void-tears','Small Void Drifter'),'eaten by a frog',I('froglight-violet','Void Froglight'),1],
+[I('driftberries','Driftberries'),'tame',I('mob-vaulter','Vaulters'),1],
+[I('breath-gel','Breath Gel'),'breeds',I('mob-puffwisp','Puffwisps'),1],
+[I('tendril-pod','Tendril Pods'),'lure and breed',I('mob-drifter','Drifters, Tear Frogs'),1],
+[I('mob-seam-crawler','Seam Crawler hatchlings'),'eaten by',I('mob-tear-frog','Tear Frogs'),1],
+[I('mob-endermite','Endermites'),'eaten by',I('mob-tear-frog','Tear Frogs, for XP and now and then a pearl'),1],
+[I('mob-drifter','Small Void Drifter'),'eaten by a frog',I('froglight-violet','Void Froglight'),1],
 [I('froglight-violet','Void Froglight'),'draws',I('mote','Void Motes, which linger'),1],
 [I('chorus','Chorus Fruit'),'fed to a Scutter, it digs up',I('chorus-litter','Popped chorus, buds, a Fragment'),1],
-[I('breath-gel','Fen Ash + Breath Gel'),'rekindles',I('breath','Breath Moss'),1],
+[I('breath-gel','Fen Ash + Breath Gel'),'rekindles',I('breath-moss','Breath Moss'),1],
 [I('tear-cube','Small Tear Cube'),'eaten by a frog',I('froglight-violet','Void Froglight'),1],
 [I('crawler-sac','Crawler Sac'),'hatches',I('string','Seam Crawlers: string'),1],
-[I('mote','Stray XP'),'carried by',I('first-liquid','The Gatherer, to the well'),1],
+[I('xp-orb','Stray XP'),'carried by',I('first-liquid','The Gatherer, to the well'),1],
 [I('amethyst','Drift field'),'grows',I('shelf-bud','Shelf Crystal Buds'),1]])}`},
 {ch:'ecosystem', title:'The new blocks in 3D', html:`
 ${pfig('blocks','The new blocks and flora where they live. Pick one: the chorus wood, Breathblooms waking, coral fans and bone meal, dragon-proof Worn End Stone, the Shelf, the Kelp Forest’s tendrils, and the frog-and-cube pools.')}`},
@@ -875,7 +875,7 @@ ${shots([['v1-chorus-trees','Pith candelabras and stalks under the storm deck'],
 {ch:'ecosystem', title:'Breath Gel and materials', html:`
 <h3>New materials, all from creatures ${st('Built')}</h3>
 ${blk('breath-gel','Breath Gel','Built','What a Grazer’s orb pops into. Grazers give no Dragon’s Breath, and the gel never crafts into it: bottled breath comes only from the dragon and the domain breath clouds. It is the base of the Floating potions, breeds Grazers and Puffwisps, and eight of it grow a Brewer into an Ingestor.')}
-${blk('potion-ascent','Potion of Floating','Built','Awkward Potion + Breath Gel: 45% less gravity a level and no fall damage, 3 minutes (8 with redstone, Floating II with glowstone). It ends Levitation.')}
+${blk('potion-floating','Potion of Floating','Built','Awkward Potion + Breath Gel: 45% less gravity a level and no fall damage, 3 minutes (8 with redstone, Floating II with glowstone). It ends Levitation.')}
 ${blk('gel-block','Breath Gel Block','Built','Nine gel. A soft pink jelly that glows, cancels all fall damage and bounces you back up at about 60% of your landing speed; sneak to land without a bounce.')}
 ${blk('grazer-flank','Grazer Flank','Built','Raw or cooked like mutton, one or two from a Grazer. The End has meat.')}
 ${blk('wyrm-scale','Wyrm Scale','Built','Iridescent; what Wyrms shed and drop (with a few bones) instead of Phantom Membrane. One crafts into Phantom Membrane, four into leather, and it brews Slow Falling.')}
@@ -897,9 +897,9 @@ ${blk('froglight-teal','Void Froglights','Built','Violet, teal and pale grey, fr
 {ch:'ecosystem', title:'End Stone’s stone path', html:`
 <h3>End Cobblestone and the End Furnace ${st('Built')}</h3>
 <p>Mining End Stone gives End Cobblestone, which follows the standard stone path and makes a furnace. So it does.</p>
-${blk('worn-end-stone','End Cobblestone','Built','End Stone drops it without Silk Touch, and it smelts back into End Stone. Stairs, slab and wall; it makes stone tools. Mossy End Cobblestone is cobble with Breath Moss.')}
-${blk('void-slate','The rest of the path','Built','End Stone stairs and slab; Cracked End Stone Bricks (smelt the bricks), Chiseled End Stone Bricks, and Mossy End Stone Bricks with stairs, slab and wall. Vanilla’s End Stone Bricks stay the brick step.')}
-${blk('xp-altar','End Furnace','Built','Eight End Cobblestone in a ring: a furnace in End Stone’s colours, with vanilla’s furnace screen and recipe book. Placed by a player, so it is no exception to the End’s no-screens rule for what generates.')}
+${blk('end-cobblestone','End Cobblestone','Built','End Stone drops it without Silk Touch, and it smelts back into End Stone. Stairs, slab and wall; it makes stone tools. Mossy End Cobblestone is cobble with Breath Moss.')}
+${blk('end-stone-bricks','The rest of the path','Built','End Stone stairs and slab; Cracked End Stone Bricks (smelt the bricks), Chiseled End Stone Bricks, and Mossy End Stone Bricks with stairs, slab and wall. Vanilla’s End Stone Bricks stay the brick step.')}
+${blk('end-furnace','End Furnace','Built','Eight End Cobblestone in a ring: a furnace in End Stone’s colours, with vanilla’s furnace screen and recipe book. Placed by a player, so it is no exception to the End’s no-screens rule for what generates.')}
 <p class="small">JEI, REI and EMI list the End Furnace as a smelting and fuel workstation.</p>`},
 {ch:'ecosystem', title:'Prey the First hunt', html:`
 <h2>Three small prey ${st('Built')}</h2>
@@ -916,9 +916,9 @@ ${blk('xp-altar','End Furnace','Built','Eight End Cobblestone in a ring: a furna
 <p> Gravity stays in bounded fields, never biome-wide.</p>
 ${blk('amethyst','Heart-powered Drift Crystals','Built','A placed Dragon Heart powers the nearest 3 placed Drift Crystals at half-size fields. Crystals go on any face, a redstone signal stills one, and player-built fields work inside domains too: a low-gravity pocket at home for floating builds and easy climbing. A player-placed End Crystal within 4 blocks powers one for free and for good, as a Heart does; it still explodes if hit. Away from both, a placed crystal runs on XP instead, fed like a Lift Pad (crouch-use, empty hand), and goes out when it runs dry. A working placed field also holds Suspended End Stone and grows Shelf buds slowly for XP, and a touching Hoard Crystal tops its store up.')}
 ${blk('shelf-bud','Any orientation, redstone switch','Built','Crystals go on floors, walls and ceilings. A redstone signal switches a field off: lifts, drop shafts, traps.')}
-${blk('potion-ascent','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
-${blk('potion-phase','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers try to throw you off.')}
-${blk('portal','Inverted fields','Built','Gravity flips only in the field under an Upfall crystal, for players and their mounts, never mobs. See Upfall in Getting around.')}
+${blk('en-drifting','Potion of Drifting','Built','Potion of Leaping + Shelf Crystal. Lighter gravity, no fall damage, longer jumps, in any dimension. A Brewer fed Shelf Crystal brews it directly.')}
+${blk('en-weight','Potion of Weight','Built','Drifting + Fermented Spider Eye. Heavier, resists knockback, shortens levitation: it keeps you on the island when shulkers try to throw you off.')}
+${blk('upfall-cluster','Inverted fields','Built','Gravity flips only in the field under an Upfall crystal, for players and their mounts, never mobs. See Upfall in Getting around.')}
 <p class="small">Inside a field arrows, pearls and thrown potions arc flatter, and a ridden mount floats with you.</p>`},
 {ch:'ecosystem', title:'Farms and interactions', html:`
 <h3>Farms at a glance</h3>
@@ -979,7 +979,7 @@ ${ent('lith','The Lith','Sphere 2 · Passive','Built','A living slab of end ston
 {ch:'wastes', title:'Moorings and variants', html:`
 <h3>The Lith: a ferry you can schedule ${st('Built')}</h3>
 ${blk('worn-end-stone','Lith Mooring','Built','A vanilla Lodestone set in a frame of Worn End Stone, so a Lodestone Compass links to it. Use the linked compass on a docked Lith: the end it is docked at stays, the other moves to that Mooring, if the line is clear and both ends stay within 256 blocks of the Lith’s home. Ring a bell within 8 blocks to call it; it finishes any crossing first. Something built across a lane stops it until the way is clear.')}
-${blk('portal','Timetable by redstone','Built','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
+${blk('ct-redstone','Timetable by redstone','Built','While a Mooring has a signal, the Lith waits there: a daylight sensor, clock or button sets the schedule. A comparator reads 15 while it is docked, so stations can light up when it arrives.')}
 ${blk('dragon-scale','Killable','Built','100 health, armoured: only pickaxes deal full damage. It never fights back. Dying over the void it limps on to the nearer end before it crumbles, so it can’t drop riders. A lane grows a new Lith after 5 days.')}
 <h3>Variants, from the biomes at its lane’s ends</h3>
 ${tb(['Variant','Look'],[
@@ -1047,7 +1047,7 @@ ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custo
 {ch:'gear', title:'End gear: Overcharge', html:`
 <h2>XP is the End’s currency for power</h2>
 <p>There is no Dragonscale gear and no End ingot: power past the max is <b>Overcharge</b> at the spent Void Altars. No new material, ore or tier. ${st('Built')}</p>
-<div class="strip">${I('xp-altar','Spent Void Altar')}${I('overcharged','Overcharged tool')}${I('void-enchantment','Void Enchantment')}</div>
+<div class="strip">${I('void-altar-spent','Spent Void Altar')}${I('overcharged','Overcharged tool')}${I('void-enchantment','Void Enchantment')}</div>
 <p>A city’s Void Altar does its one Void Enchantment and goes dark. Now the dark altar has a second job: hold a tool, weapon or armour piece and sneak-use the altar. Any number of levels works: it drains up to 30 (config, up to 50), and the charge scales with what you put in, so 15 levels give half of the full 500 uses (blocks mined, hits landed or taken). While charged:</p>
 <ul>
 <li>it spends uses instead of durability (after Unbreaking);</li>

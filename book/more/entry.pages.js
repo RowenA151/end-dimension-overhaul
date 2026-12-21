@@ -139,7 +139,7 @@ ${tb(['Setting','Default','Setting','Default'],[
 ['healthPerFighter / maxFighters','0.5 / 4','xp','120'],
 ['resetTicks','200 (10 s)','bossBarRange / vertical','24 / 8']])}
 <h3>What it drops</h3>
-<div class="strip">${I('trial-key','A Threshold Key for each fighter')}${I('xp-altar','120 XP')}</div>
+<div class="strip">${I('trial-key','A Threshold Key for each fighter')}${I('xp-orb','120 XP')}</div>
 <p>A Threshold Key for each player who hurt it and stands within 48 blocks, up to four, each one only its own fighter can pick up; with no fighter near, one key for anyone. Then 2 to 6 chains and 4 to 10 end stone. The body stays for its 4-second death animation, sinking into the floor, and its death breaks every Shellward in the hall.</p>
 <p class="small">Combat numbers live in <code>keeper</code> and <code>keeperCombat</code>; keys in <code>keeperHunt</code>.</p>`},
 {title:'Walking away', html:`
@@ -372,7 +372,7 @@ ${film('entry_lith_down','A Lith brought down with a pickaxe while a friend ride
 <li><b>The charged leap.</b> Hold jump to fill the bar, as on a horse. Even a tap leaves the tears, and a full one breaches: it clears about 110 blocks, enough to throw you from the low sea back onto the islands.</li>
 </ul>
 <p>A Drifter is ethereal: only one someone has made their own is kept: fed, leashed, named or let out of a bucket. You hear one rarely: a low, distant call every 20 seconds or so.</p>
-<div class="strip">${I('chorus','Chorus Fruit on a Stick')}${I('tendril-pod','Tendril Pods')}${I('void-tears','Bucket of Void Tears')}</div>`},
+<div class="strip">${I('chorus-stick','Chorus Fruit on a Stick')}${I('tendril-pod','Tendril Pods')}${I('void-tears','Bucket of Void Tears')}</div>`},
 {title:'A Drifter ridden', html:`
 ${film('entry_drifter_ride','A large Drifter on its own model: mounting, steering, sprinting, a burst from a Chorus Fruit on a Stick, then a full charged leap that throws its rider ashore.')}`},
 {title:'The charged leap, worked out', html:`
@@ -392,12 +392,12 @@ ${fig('entry_leap','The Drifter’s leap computed tick by tick from the mod’s 
 {title:'Gravity you carry', html:`
 <h2>Drifting and Weight</h2>
 <p>Two potions change your gravity wherever you are, in any dimension. Drifting is Leaping’s End upgrade; Weight is Drifting corrupted.</p>
-${steps([['awkward','Potion of Leaping','vanilla'],['en-drifting','Potion of Drifting','+ Shelf Crystal'],['en-weight','Potion of Weight','+ Fermented Spider Eye']])}
+${steps([['potion-leaping','Potion of Leaping','vanilla'],['en-drifting','Potion of Drifting','+ Shelf Crystal'],['en-weight','Potion of Weight','+ Fermented Spider Eye']])}
 ${tb(['Effect','Gravity','Jump','Also','Lasts'],[
-[I('en-drifting','Drifting'),'−35%','+20%','No fall damage','3:00 (8:00 with redstone)'],
-['Drifting II','−70%','+40%','No fall damage','1:30 (glowstone)'],
-[I('en-weight','Weight'),'+50%','−15%','+40% knockback resistance; Levitation wears off twice as fast','3:00 (8:00)'],
-['Weight II','+100%','−30%','+80% knockback resistance; Levitation three times as fast','1:30']])}
+[I('fx-drifting','Drifting'),'−35%','+20%','No fall damage','3:00 (8:00 with redstone)'],
+[I('fx-drifting','Drifting II'),'−70%','+40%','No fall damage','1:30 (glowstone)'],
+[I('fx-weight','Weight'),'+50%','−15%','+40% knockback resistance; Levitation wears off twice as fast','3:00 (8:00)'],
+[I('fx-weight','Weight II'),'+100%','−30%','+80% knockback resistance; Levitation three times as fast','1:30']])}
 <p>The numbers opposite come from vanilla’s jump (0.42 blocks a tick up, 0.08 gravity, 2% drag a tick) with each effect’s modifiers applied. A sprint-jump on Drifting II clears nearly five times the height of a normal one and hangs for over two seconds.</p>
 <p>Weight is the defensive one: shulkers that try to float you off an island get half the time, and a Shellless Shulker’s leap or a sweep’s shove moves you less. An End Brewer fed a Shelf Crystal brews Drifting directly.</p>`},
 {title:'One jump, five gravities', html:`
@@ -440,7 +440,7 @@ ${pfilm('entry_phase','Five Phase landings. Pick one: up onto an island, up over
 <h2>An Eye that knows the wells</h2>
 <p>The ${I('drifting-eye','Drifting Ender Eye')} ${st('Built')} is the End’s own Eye. Thrown in the End it drifts toward the nearest First well, never a stronghold, slower than a vanilla Eye, and it never shatters. When its flight ends it comes back to you if you are near; otherwise it settles where it stopped, hanging in the air if only void lies below. It looks out to 12,288 blocks and says when “the First are far”, so the Eyrie Vault’s eye leads out of the domain. Outside the End, or with no well in reach, it hangs still.</p>
 <h3>Making one</h3>
-${tb(['','',''],[[I('shelf-bud','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-bud','Shelf Crystal')],[I('en-fragment','Fragment'),I('eye','Eye of Ender'),I('en-fragment','Fragment')],[I('shelf-bud','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-bud','Shelf Crystal')]])}
+${tb(['','',''],[[I('shelf-crystal','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-crystal','Shelf Crystal')],[I('en-fragment','Fragment'),I('eye','Eye of Ender'),I('en-fragment','Fragment')],[I('shelf-crystal','Shelf Crystal'),I('en-fragment','Fragment'),I('shelf-crystal','Shelf Crystal')]])}
 <p>Four Architectural Fragments round an Eye of Ender, with a Shelf Crystal in each corner. The fragments are easy: an arrival court’s urn holds 2 to 4, so two courts are an Eye. The Shelf Crystals mean a trip to the Crystal Shelf first, which is why the recipe asks for them: on landing alone, the court’s urn would have made the Eye moot.</p>
 <h3>Where else they come from</h3>
 ${tb(['Source','Chance'],[['The Eyrie Vault, after the kill','Always'],['A Domain City vault or the top vault','20%'],['A Shelf Crystal Cluster thrown into a Void Well','Now and then, instead of a Bottled Void Mote']])}

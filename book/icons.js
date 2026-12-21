@@ -632,14 +632,22 @@ const D = {
 };
 const cache = {};
 // Real textures (tex.js, made by scripts/book-textures.py) win over the hand-drawn art when an icon has one.
-const realPix = name => { const e = window.TEX && window.TEX.icons[name]; if(!e) return null;
-  const [pal, s] = e, out = [];
-  for(let i=0;i<256;i++){ let k = s.charCodeAt(i); k = (k === 126 ? 92 : k) - 35; if(pal[k]) out.push([i%16, (i/16)|0, '#'+pal[k]]); }
+// TEX.big holds 32 px isometric block items for the pages; TEX.icons the 16 px art ICONPIX gives the 3D scenes.
+const decode = e => { const [pal, s] = e, w = e[2] || 16, out = [];
+  for(let i=0;i<w*w;i++){ let k = s.charCodeAt(i); k = (k === 126 ? 92 : k) - 35; if(pal[k]) out.push([i%w, (i/w)|0, '#'+pal[k]]); }
   return out; };
-const svgOf = px => `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${px.map(([x,y,c]) => `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`).join('')}</svg>`;
+const realPix = name => { const e = window.TEX && window.TEX.icons[name]; return e ? decode(e) : null; };
+// one rect per run of equal pixels in a row
+const svgOf = (px, w=16) => { const rows = {}; for(const [x,y,c] of px) (rows[y] = rows[y] || [])[x] = c; let r = '';
+  for(const y in rows){ const row = rows[y]; for(let x=0;x<w;){ const c = row[x]; if(!c){ x++; continue; } let e = x; while(e < w && row[e] === c) e++;
+    r += `<rect x="${x}" y="${y}" width="${e-x+.02}" height="1.02" fill="${c}"/>`; x = e; } }
+  return `<svg viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`; };
+const realSvg = name => { const T = window.TEX; if(!T) return null;
+  const b = T.big && T.big[name]; if(b) return svgOf(decode(b), b[2] || 16);
+  const e = T.icons[name]; return e ? svgOf(decode(e)) : null; };
 window.ICON = function(name, label){
   let s = cache[name];
-  if(!s){ const px = realPix(name); if(px) s = cache[name] = svgOf(px); }
+  if(!s){ const r = realSvg(name); if(r) s = cache[name] = r; }
   if(!s){
     const d = D[name]; if(!d) return '';
     const rows = T[d[0]].map(r => (r + '................').slice(0,16).split(''));
@@ -685,6 +693,9 @@ const B = {
  domain:{t:'#cfc993',s:'#a9a370',d:'<rect x="11" y="9" width="2" height="2" fill="#45d9c2"/><rect x="19" y="10" width="2" height="2" fill="#e07fc2"/><rect x="15" y="12" width="2" height="2" fill="#45d9c2"/>'}
 };
 window.BIOME = function(n){
+  // real blocks (tex.js): a slab of End Stone, the biome's ground, with what grows on it
+  const t = window.TEX && window.TEX.biomes && window.TEX.biomes[n];
+  if (t) return `<span class="ic bi">${svgOf(decode(t), t[2] || 16)}</span>`;
   const b = B[n];
   return `<span class="ic bi"><svg viewBox="0 0 32 32" aria-hidden="true"${b.flip?' style="transform:scaleY(-1)"':''}><polygon points="16,8 30,15 16,22 2,15" fill="${b.t}"/><polygon points="2,15 16,22 16,30 2,23" fill="${b.s}"/><polygon points="30,15 16,22 16,30 30,23" fill="${b.s}" opacity=".75"/>${b.d}</svg></span>`;
 };
