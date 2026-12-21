@@ -130,7 +130,7 @@ public class VaulterGameTests {
         });
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 100)
+    @GameTest(template = "empty5", timeoutTicks = 100, batch = "vaulter_leap")
     public static void aTapLeapsOnlyAboutOneJump(GameTestHelper h) {
         floor(h);
         shaft(h, 8);
