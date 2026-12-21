@@ -60,7 +60,11 @@ public final class BiomeSpawns {
         SHELF_SHELLLESS(biome("crystal_shelf"), () -> ModShellless.SHELLLESS.get(), Footing.OPEN, BiomeLifeConfig::shelfShelllessChance,
                 BiomeLifeConfig::shelfShelllessCap, BiomeLifeConfig::shelfShelllessGroup),
         DUSKCAP_CRAWLER(ModPatchBiomes.DUSKCAP_FOREST, () -> ModCaves.SEAM_CRAWLER.get(), Footing.UNDER_CAP, BiomeLifeConfig::duskcapCrawlerChance,
-                BiomeLifeConfig::duskcapCrawlerCap, BiomeLifeConfig::duskcapCrawlerGroup);
+                BiomeLifeConfig::duskcapCrawlerCap, BiomeLifeConfig::duskcapCrawlerGroup),
+        /** A dead Breath Fen spawns a few Peeled (change plan Dec 20); a living one spawns none of them. */
+        DEAD_FEN_PEELED(io.github.rowena151.endoverhaul.registry.ModFen.BREATH_FEN, () -> io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), Footing.OPEN,
+                io.github.rowena151.endoverhaul.config.FenConfig::deadPeeledChance, io.github.rowena151.endoverhaul.config.FenConfig::deadPeeledCap,
+                io.github.rowena151.endoverhaul.config.FenConfig::deadPeeledGroup);
 
         public final ResourceKey<Biome> biome;
         final Supplier<? extends EntityType<? extends Mob>> type;
@@ -122,6 +126,7 @@ public final class BiomeSpawns {
         BlockPos feet = footing(level, k, x, z, nearY);
         if (feet == null) return List.of();
         if (!level.getBiome(feet).is(k.biome)) return List.of();
+        if (k == Kind.DEAD_FEN_PEELED && io.github.rowena151.endoverhaul.fen.FenLife.look(level, feet) != io.github.rowena151.endoverhaul.terrain.BreathFen.Look.DEAD) return List.of();
         if (k == Kind.MARGIN_ABERRANT && BiomeLifeConfig.marginAberrantWellDistance() > 0
                 && BottledVoidMoteItem.nearestWell(level, feet, BiomeLifeConfig.marginAberrantWellDistance()).isPresent()) return List.of();
         int n = Math.min(Math.max(1, room), 1 + level.random.nextInt(Math.max(1, k.group.getAsInt())));

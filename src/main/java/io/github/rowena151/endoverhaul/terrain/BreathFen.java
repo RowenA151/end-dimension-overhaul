@@ -25,7 +25,7 @@ public final class BreathFen {
      */
     public record Settings(double maxDepth, double edgeRamp, double minRadius, double fullRadius, double rimF, double fullF, int basinScale,
             double basinShare, int solidBelow) {
-        public static final Settings DEFAULT = new Settings(5, 0.045, 28, 56, 24, 60, 44, 0.6, 6);
+        public static final Settings DEFAULT = new Settings(8, 0.045, 28, 56, 24, 60, 44, 0.6, 6);
     }
 
     /**
@@ -45,6 +45,19 @@ public final class BreathFen {
         double thick = smooth((f - s.rimF()) / Math.max(1e-6, s.fullF() - s.rimF()));
         double b = 1 - s.basinShare() + s.basinShare() * Math.max(0, Math.min(1, basin));
         return s.maxDepth() * edge * big * thick * Math.min(1, mask) * b;
+    }
+
+    /**
+     * A hollow cut into terraced rings (change plan Dec 20: "hollows become 4-5 terraced rings of pools"): the hollow's
+     * share of {@code maxDepth} picks one of {@code steps} whole steps, each {@code height} blocks, so the floor is flat
+     * rings with a lip between. Rounds a little toward the deeper step, so the deepest ring has room. 0 stays 0; with
+     * no steps the plain rounded depth.
+     */
+    public static int terraced(double hollow, double maxDepth, int steps, int height) {
+        if (!(hollow > 0) || maxDepth <= 0) return 0;
+        if (steps <= 0) return blocks(hollow);
+        int level = (int) Math.floor(Math.min(1, hollow / maxDepth) * steps + 0.35);
+        return Math.max(0, Math.min(steps, level)) * Math.max(1, height);
     }
 
     /** A hollow's depth in whole blocks. */

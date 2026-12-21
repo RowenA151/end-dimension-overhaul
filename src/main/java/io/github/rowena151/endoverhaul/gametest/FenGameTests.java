@@ -145,10 +145,10 @@ public final class FenGameTests {
             for (int k = 1; k <= level.getBlockState(q).getValue(FenSiltBlock.DEPTH); k++)
                 h.assertTrue(level.getFluidState(q.above(k)).getType().isSame(ModFluids.VOID_TEARS.get()), "a refilled pool lacks tears at " + q.above(k));
         }
-        // Silt set down by hand (depth 0) never fills.
+        // Silt set down by hand (depth 0) is never part of a natural pool; it only fills as a home pond (FenReworkGameTests).
         h.setBlock(new BlockPos(0, 3, 0), silt);
         h.assertTrue(FenSiltBlock.settle(level, h.absolutePos(new BlockPos(0, 3, 0)), false).isEmpty(), "plain silt was taken for a pool");
-        h.assertFalse(silt.isRandomlyTicking(), "silt set down by hand random ticks");
+        h.assertTrue(silt.isRandomlyTicking(), "silt set down by hand never random ticks, so it can make no home pond");
         h.succeed();
     }
 
