@@ -505,7 +505,7 @@ public final class EndOverhaulConfig {
         FRAME_SNAP = b.comment("A frame arrival in the End within this many End blocks of an Eyrie or satellite point lands on it.")
                 .defineInRange("frameSnapDistance", 1024, 0, 16_384);
         END_PLATFORM_Y = b.comment("Height of the obsidian platform built when an End arrival finds no ground.")
-                .defineInRange("endPlatformY", 49, -40, 250);
+                .defineInRange("endPlatformY", 49, -56, 250);
         NETHER_SCAN_TOP = b.comment("Arriving in the Nether, scan down from this height for open floor.")
                 .defineInRange("netherScanTop", 120, 8, 250);
         HALF_CHARGE = b.comment("Potion of Ascent: duration multiplier of the half charge (Sugar).")
@@ -942,7 +942,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("nakedEyeBrightness", 0.22, 0.0, 1.0);
         SKY_STAR_MERGE = b.comment("Every Rift Gate is one star. Gates within this many End blocks of each other (Overworld gates at x8) are one star, larger and brighter the more it holds (0: every gate its own star).")
                 .defineInRange("starMergeBlocks", 256.0, 0.0, 100000.0);
-        SKY_CONSTELLATION = b.comment("Stars within this many End blocks of each other are joined by faint lines into one constellation (the shortest tree over them; 0: no lines).")
+        SKY_CONSTELLATION = b.comment("Constellation lines: one faint line per real pair of gates (each satellite to its own Eyrie), drawn when its two stars stand within this many End blocks of each other (0: no lines).")
                 .defineInRange("constellationBlocks", 6000.0, 0.0, 1000000.0);
         SKY_STAR_GROWTH = b.comment("How much larger and brighter a star grows each time the number of gates it holds doubles.").defineInRange("starGrowth", 0.3, 0.0, 2.0);
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
@@ -1031,6 +1031,7 @@ public final class EndOverhaulConfig {
         FS_GRADE = b.comment("Strength of the violet grade through a First-sight spyglass (sky deep violet, End Stone dark olive, chorus and crystal cold teal); 0 turns it off (client).").defineInRange("gradeStrength", 1.0, 0.0, 1.0);
         FS_FOG_TINT = b.comment("With an Iris shader pack drawing the world the grade cannot run: the fog is tinted violet this much instead (client).").defineInRange("fallbackFogTint", 0.6, 0.0, 1.0);
         FS_WASH = b.comment("With an Iris shader pack drawing the world: a violet wash this opaque is laid over the frame (under the HUD) in place of the grade, which the fog tint alone barely shows in the End; 0 turns it off (client).").defineInRange("fallbackWash", 0.35, 0.0, 1.0);
+        TripConfig.define(b); // the First-sight trip (2026-12-21): trip, tripChargeTicks, tripBaseLevels, ...
         b.pop();
         b.comment("The Puffwisp (T20): a drifting gas sac that lowers gravity round it (the Floating effect), more for whoever holds its lead.").push("puffwisp");
         PW_AURA_RADIUS = b.comment("Blocks round a Puffwisp within which living things get Floating.").defineInRange("auraRadius", 4.0, 0.0, 16.0);
@@ -1094,7 +1095,8 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
-        OCM_CITY = b.comment("Chance each brewing room of an End City (where a Brewer's cage stands) also holds a spent Void Altar.").defineInRange("cityAltarChance", 0.35, 0.0, 1.0);
+        OCM_CITY = b.comment("Chance each vault room of an End City also holds a spent Void Altar beside its vault. 0 since the change plan (2026-12-21, Rowen: too many",
+                "altars in cities): each city keeps just its one altar, which serves Overcharge once spent. Raise it for the old room altars (0.35).").defineInRange("cityAltarChance", 0.0, 0.0, 1.0);
         OCM_VILLAGE = b.comment("Chance a First village has a spent Void Altar on its well court.").defineInRange("villageAltarChance", 0.5, 0.0, 1.0);
         OCM_RUIN = b.comment("Chance a Threshold Stronghold has a spent Void Altar in its storeroom.").defineInRange("ruinAltarChance", 1.0, 0.0, 1.0);
         OCM_SPIRE = b.comment("Whether the Eyrie Spire's forecourt holds a spent Void Altar.").define("spireAltar", true);
@@ -1153,8 +1155,8 @@ public final class EndOverhaulConfig {
         SKY_APPARENT = b.comment("True distance is divided by this to give apparent distance (the Lattice's secret scale).").defineInRange("skyApparent", 8.0, 1.0, 64.0);
         SKY_MIN_RADIUS = b.comment("Smallest constellation radius, degrees.").defineInRange("skyMinRadius", 1.2, 0.1, 45.0);
         SKY_MAX_RADIUS = b.comment("Largest constellation radius, degrees.").defineInRange("skyMaxRadius", 18.0, 0.1, 45.0);
-        SKY_MIN_STARS = b.comment("Fewest stars in a constellation.").defineInRange("skyMinStars", 4, 1, 16);
-        SKY_MAX_STARS = b.comment("Most stars in a constellation.").defineInRange("skyMaxStars", 7, 1, 16);
+        SKY_MIN_STARS = b.comment("Fewest stars in a Lattice figure that is not a gate (a gate's figure has 1 + its real links).").defineInRange("skyMinStars", 4, 1, 16);
+        SKY_MAX_STARS = b.comment("Most stars in a Lattice figure that is not a gate (a gate's figure has 1 + its real links).").defineInRange("skyMaxStars", 7, 1, 16);
         SKY_MARKER_HEIGHT = b.comment("Height above the End's origin of what is above.").defineInRange("skyMarkerHeight", 60000.0, 1.0, 10000000.0);
         SKY_MARKER_SIZE = b.comment("Its size: angular radius is atan(skyMarkerSize / distance).").defineInRange("skyMarkerSize", 9000.0, 1.0, 10000000.0);
         SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
@@ -1570,8 +1572,8 @@ public final class EndOverhaulConfig {
         CAVES_EDGE = b.comment("Blocks a cave keeps from where an island stops being big (see minIslandHeight).").defineInRange("edgeMargin", 24, 0, 128);
         CAVES_ROOF = b.comment("Solid island a cave keeps over its highest block: the surface is never holed.").defineInRange("roofThickness", 10, 4, 40);
         CAVES_FLOOR = b.comment("Solid island a cave keeps under its lowest block. Small, so a few cracks reach the island's underside.").defineInRange("floorThickness", 4, 1, 40);
-        CAVES_MIN_Y = b.comment("Lowest Y a cave block may be.").defineInRange("minY", 6, -40, 120);
-        CAVES_MAX_Y = b.comment("Highest Y a cave block may be.").defineInRange("maxY", 50, -40, 200);
+        CAVES_MIN_Y = b.comment("Lowest Y a cave block may be.").defineInRange("minY", 6, -56, 120);
+        CAVES_MAX_Y = b.comment("Highest Y a cave block may be.").defineInRange("maxY", 50, -56, 200);
         CAVES_FISSURE_SCALE = b.comment("Blocks between fissures, roughly (bigger: fewer, longer fissures).").defineInRange("fissureScale", 44.0, 4.0, 512.0);
         CAVES_FISSURE_WIDTH = b.comment("How wide a fissure is (about fissureWidth x fissureScale blocks).").defineInRange("fissureWidth", 0.055, 0.0, 0.5);
         CAVES_FISSURE_STRETCH = b.comment("How much taller than long a fissure runs.").defineInRange("fissureStretch", 3.0, 0.5, 16.0);
@@ -1584,7 +1586,7 @@ public final class EndOverhaulConfig {
                 "top of its column), so the open void under an island's underside is not a cave. Used by cave decor, Seam Crawler spawns and Void Motes.")
                 .defineInRange("roofReach", 12, 1, 64);
         CAVES_DECOR_TRIES = b.comment("Spots per chunk looked at for a cave's tear pool, carving or Crawler Sac.").defineInRange("decorTries", 24, 0, 256);
-        CAVES_DEEP_Y = b.comment("Chambers whose floor is at or below this Y count as deep: they hold void-tear pools and old First carvings.").defineInRange("deepY", 26, -40, 200);
+        CAVES_DEEP_Y = b.comment("Chambers whose floor is at or below this Y count as deep: they hold void-tear pools and old First carvings.").defineInRange("deepY", 26, -56, 200);
         CAVES_POOL_CHANCE = b.comment("Chance a deep chamber floor spot gets a small void-tear pool.").defineInRange("poolChance", 0.25, 0.0, 1.0);
         CAVES_CARVING_CHANCE = b.comment("Chance a deep chamber wall spot gets an old First carving (end stone bricks; lore only, no sculk).").defineInRange("carvingChance", 0.06, 0.0, 1.0);
         CAVES_SAC_CHANCE = b.comment("Chance a cave wall spot gets a Crawler Sac.").defineInRange("sacChance", 0.08, 0.0, 1.0);
@@ -2229,6 +2231,7 @@ public final class EndOverhaulConfig {
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
+        SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         STARTUP_SPEC = b.build();
     }
 
@@ -3872,7 +3875,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.EnumValue<PotionBoost> OCM_POTION;
 
     public static double overchargeParticleChance() { return safeD(OCM_PARTICLES, 0.12); }
-    public static double cityOverchargeAltarChance() { return safeD(OCM_CITY, 0.35); }
+    public static double cityOverchargeAltarChance() { return safeD(OCM_CITY, 0.0); }
     public static double villageOverchargeAltarChance() { return safeD(OCM_VILLAGE, 0.5); }
     public static double ruinOverchargeAltarChance() { return safeD(OCM_RUIN, 1.0); }
     public static boolean spireOverchargeAltar() { return safeB(OCM_SPIRE, true); }

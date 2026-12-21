@@ -62,7 +62,7 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 ## Uses for one-use items (audit 2026-12-17, ticket A)
 
 - Coral Dust on bleached Domain Coral, a bleached fan or wall fan wakes it at once, only where living coral could live (`DomainCoralBlock.fed`: an active domain or a placed Heart's zone); one dust a use. Elsewhere nothing happens and the action bar says why.
-- Shelf Crystal: four round a Breath Gel craft a Drift Crystal; it stands in for amethyst shards in a spyglass, tinted glass (two), a calibrated sculk sensor and the Amethyst Spyglass (`*_from_shelf_crystal`).
+- Shelf Crystal: four round a Breath Gel craft a Drift Crystal; it stands in for amethyst shards in a spyglass, tinted glass (two), and a calibrated sculk sensor (`*_from_shelf_crystal`). The Amethyst Spyglass is smithed: Amethyst Shard + spyglass + Amethyst Block (change plan 2026-12-21).
 - Duskcap Stew (`endoverhaul:duskcap_stew`): Duskcap, Chorus Fruit and a bowl, shapeless; 6 hunger and 7.2 saturation like mushroom stew, `dishes.duskcapStewNightVisionSeconds` (30) of Night Vision; stacks to 1, gives the bowl back; in `c:foods` and `c:foods/soup`.
 - Popped Chorus Fruit is furnace fuel, `chorusWood.poppedChorusBurnTicks` (100, a stick).
 - Tests: `CoralGameTests.coralDustWakesBleachedCoralOnlyWhereItCanLive`, `EndDishesGameTests.duskcapStewFeedsAndGivesNightVision`, `AuditUsesGameTests` (recipes, the fuel, a placed Relay mines and a generated one does not), `FirstGameTests.aTrinketCarrierIsGreetedMoreKindly`, `AnchorGameTests.sealedFirstLiquidChargesAnAnchorFullyOrUnseals`.

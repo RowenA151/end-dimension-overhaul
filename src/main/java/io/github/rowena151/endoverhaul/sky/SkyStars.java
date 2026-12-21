@@ -8,17 +8,26 @@ import java.util.Map;
 /**
  * Rift Gates as stars (docs/06, The sky; 1.0.0): every gate is one star at its own place in End space, and gates
  * standing within {@code mergeBlocks} of each other are one star that is larger and brighter the more gates it holds.
- * Nearby stars are joined into constellations by the shortest tree over them, cut where two stars are further than
- * {@code linkBlocks} apart. All of it is in world space, so it does not depend on where the viewer stands: worked out
+ * Stars are joined into constellations by their real links: one line per pair of gates (each satellite to its own
+ * Eyrie), none longer than {@code linkBlocks}. All of it is in world space, so it does not depend on where the viewer stands: worked out
  * once per graph (the client caches it), and a spyglass that sees further only adds stars, never moves or splits one.
  * Pure Java.
  */
 public final class SkyStars {
     private SkyStars() {}
 
-    /** The stars and, for each, the star it is joined to in its constellation (-1: none, or the root of its figure). */
-    public record Sky(List<SkyGraph.Node> stars, int[] links) {
-        public static final Sky EMPTY = new Sky(List.of(), new int[0]);
+    /**
+     * The stars, the constellation lines between them ({@code lines[k]} = {i, j}, star indices, i &lt; j) and how many
+     * links each star holds ({@link #linkCount}). A line is one real pair: each gate is joined to the other half of its
+     * own pair ({@link SkyGraph.Node#partner}), so a satellite joins its own Eyrie and nothing else (Rowen, 2026-12-21).
+     */
+    public record Sky(List<SkyGraph.Node> stars, int[][] lines, int[] links) {
+        public static final Sky EMPTY = new Sky(List.of(), new int[0][], new int[0]);
+
+        /** How many real links star {@code i} holds: one per gate of it whose pair's other half is another star. */
+        public int linkCount(int i) {
+            return i < 0 || i >= links.length ? 0 : links[i];
+        }
     }
 
     /** {@link #merge} then {@link #constellations}. */
@@ -30,14 +39,17 @@ public final class SkyStars {
     public static Sky of(List<SkyGraph.Node> gates, double mergeBlocks, double linkBlocks, Sky before) {
         java.util.Set<Long> leads = new java.util.HashSet<>();
         if (before != null) for (SkyGraph.Node n : before.stars()) leads.add(n.id());
-        List<SkyGraph.Node> stars = merge(gates, mergeBlocks, leads);
-        return new Sky(stars, constellations(stars, linkBlocks));
+        Merged m = mergeWith(gates, mergeBlocks, leads);
+        return constellations(gates, m, linkBlocks);
     }
 
     /** {@link #merge} with no earlier leads. */
     public static List<SkyGraph.Node> merge(List<SkyGraph.Node> gates, double radius) {
         return merge(gates, radius, java.util.Set.of());
     }
+
+    /** The stars, and for each gate given (in the order given) the index of the star it is part of. */
+    private record Merged(List<SkyGraph.Node> stars, int[] starOf) {}
 
     /**
      * The gates as stars: each gate leads a star unless a lead already chosen stands within {@code radius} (End
@@ -51,11 +63,26 @@ public final class SkyStars {
      * still standing leads again. A grid of {@code radius} cells keeps it close to linear.
      */
     public static List<SkyGraph.Node> merge(List<SkyGraph.Node> gates, double radius, java.util.Set<Long> leadsBefore) {
-        List<SkyGraph.Node> sorted = new ArrayList<>(gates);
-        sorted.sort(java.util.Comparator.<SkyGraph.Node>comparingInt(n -> leadsBefore.contains(n.id()) ? 0 : 1).thenComparing(CANON));
+        return mergeWith(gates, radius, leadsBefore).stars();
+    }
+
+    private static Merged mergeWith(List<SkyGraph.Node> gates, double radius, java.util.Set<Long> leadsBefore) {
+        Integer[] order = new Integer[gates.size()];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Comparator<SkyGraph.Node> first = java.util.Comparator.<SkyGraph.Node>comparingInt(n -> leadsBefore.contains(n.id()) ? 0 : 1).thenComparing(CANON);
+        java.util.Arrays.sort(order, (a, b) -> first.compare(gates.get(a), gates.get(b)));
+        List<SkyGraph.Node> sorted = new ArrayList<>(gates.size());
+        for (int i : order) sorted.add(gates.get(i));
+        int[] starOf = new int[gates.size()];
         if (radius <= 0) {
-            sorted.sort(CANON);
-            return List.copyOf(sorted);
+            Integer[] canon = order.clone();
+            java.util.Arrays.sort(canon, (a, b) -> CANON.compare(gates.get(a), gates.get(b)));
+            List<SkyGraph.Node> out = new ArrayList<>(gates.size());
+            for (int k = 0; k < canon.length; k++) {
+                starOf[canon[k]] = k;
+                out.add(gates.get(canon[k]));
+            }
+            return new Merged(List.copyOf(out), starOf);
         }
         double r2 = radius * radius;
         // First the leads: a gate leads unless a lead already chosen stands within the radius.
@@ -71,6 +98,8 @@ public final class SkyStars {
         }
         // Then every other gate joins the nearest lead (one always stands within the radius), in a fixed order.
         leads.sort(CANON);
+        java.util.Map<SkyGraph.Node, Integer> leadIndex = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < leads.size(); i++) leadIndex.put(leads.get(i), i);
         grid.clear();
         for (int i = 0; i < leads.size(); i++) grid.computeIfAbsent(cell(leads.get(i), radius), c -> new ArrayList<>()).add(i);
         int[] counts = new int[leads.size()];
@@ -82,9 +111,13 @@ public final class SkyStars {
             flickers[i] = leads.get(i).flicker();
         }
         for (int k = 0; k < sorted.size(); k++) {
-            if (isLead[k]) continue;
             SkyGraph.Node n = sorted.get(k);
+            if (isLead[k]) {
+                starOf[order[k]] = leadIndex.get(n);
+                continue;
+            }
             int best = nearest(grid, leads, n, radius, r2);
+            starOf[order[k]] = best;
             counts[best] += n.count();
             if (n.tint().ordinal() > tints[best].ordinal()) tints[best] = n.tint();
             if (n.flicker()) flickers[best] = true;
@@ -92,9 +125,9 @@ public final class SkyStars {
         List<SkyGraph.Node> out = new ArrayList<>(leads.size());
         for (int i = 0; i < leads.size(); i++) {
             SkyGraph.Node l = leads.get(i);
-            out.add(new SkyGraph.Node(l.x(), l.z(), l.kind(), tints[i], flickers[i], l.id(), counts[i]));
+            out.add(new SkyGraph.Node(l.x(), l.z(), l.kind(), tints[i], flickers[i], l.id(), counts[i], l.partner()));
         }
-        return List.copyOf(out);
+        return new Merged(List.copyOf(out), starOf);
     }
 
     /** The fixed order of gates and stars: largest kind first, then smallest id (then place, for equal ids). */
@@ -130,28 +163,33 @@ public final class SkyStars {
     }
 
     /**
-     * The constellations: for each star, the star it is joined to (-1: none). The shortest tree over the stars, with
-     * every join longer than {@code linkBlocks} cut, so each figure is a group of
-     * stars that stand near each other in the world (in practice a cluster's satellites round its Eyrie). Lines of a
-     * shortest tree never cross. Quadratic in the stars (2,000 stars: a few million steps, once per graph).
+     * The constellations: one line per real pair (Rowen, 2026-12-21): each gate is joined to the other half of its own
+     * pair ({@link SkyGraph.Node#partner}), from the star it is part of to the star its partner is part of. Two halves in
+     * one star draw nothing; a pair further apart than {@code linkBlocks} (End blocks; 0: no lines) draws no line but still
+     * counts as a link. Each line once, however many pairs share it. A partner not in the graph (past the cap) still counts.
      */
-    public static int[] constellations(List<SkyGraph.Node> stars, double linkBlocks) {
-        int n = stars.size();
-        int[] out = new int[n];
-        java.util.Arrays.fill(out, -1);
-        if (linkBlocks <= 0) return out;
-        if (n < 2) return out;
-        double[] x = new double[n], y = new double[n], z = new double[n];
-        for (int i = 0; i < n; i++) {
-            x[i] = stars.get(i).x();
-            y[i] = stars.get(i).z();
+    private static Sky constellations(List<SkyGraph.Node> gates, Merged m, double linkBlocks) {
+        List<SkyGraph.Node> stars = m.stars();
+        Map<Long, Integer> starOfId = new HashMap<>(gates.size() * 2);
+        for (int g = 0; g < gates.size(); g++) starOfId.putIfAbsent(gates.get(g).id(), m.starOf()[g]);
+        int[] links = new int[stars.size()];
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        List<int[]> lines = new ArrayList<>();
+        for (int g = 0; g < gates.size(); g++) {
+            SkyGraph.Node n = gates.get(g);
+            if (n.partner() == 0) continue;
+            int i = m.starOf()[g];
+            Integer j = starOfId.get(n.partner());
+            if (j != null && j == i) continue;
+            links[i]++;
+            if (j == null || linkBlocks <= 0) continue;
+            SkyGraph.Node a = stars.get(i), b = stars.get(j);
+            if (Math.hypot(a.x() - b.x(), a.z() - b.z()) > linkBlocks) continue;
+            int lo = Math.min(i, j), hi = Math.max(i, j);
+            if (seen.add((long) lo << 32 | hi)) lines.add(new int[] {lo, hi});
         }
-        int[] link = ConstellationShape.tree(x, y, z);
-        for (int i = 0; i < n; i++) {
-            int j = link[i];
-            if (j >= 0 && Math.hypot(x[i] - x[j], y[i] - y[j]) <= linkBlocks) out[i] = j;
-        }
-        return out;
+        lines.sort(java.util.Comparator.<int[]>comparingInt(l -> l[0]).thenComparingInt(l -> l[1]));
+        return new Sky(stars, lines.toArray(new int[0][]), links);
     }
 
     private static long key(long x, long z) {

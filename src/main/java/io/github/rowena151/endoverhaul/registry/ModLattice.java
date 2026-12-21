@@ -34,7 +34,7 @@ public final class ModLattice {
 
     public static void register(IEventBus bus) {
         ATTACHMENTS.register(bus);
-        bus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> e.registrar("2").optional() // 2: LatticeView carries passing wells and the glimpse (w5 B)
+        bus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> e.registrar("3").optional() // 3: LatticeView carries the aimed figure's link count (2: passing wells and the glimpse, w5 B)
                 .playToClient(io.github.rowena151.endoverhaul.travel.LatticeView.TYPE, io.github.rowena151.endoverhaul.travel.LatticeView.STREAM_CODEC,
                         (v, ctx) -> io.github.rowena151.endoverhaul.travel.LatticeView.receive(v, ctx.player().level().getGameTime())));
         LatticeTravel.register();

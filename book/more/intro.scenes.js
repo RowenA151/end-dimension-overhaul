@@ -778,7 +778,7 @@ SC.intro_phil_b = () => {
       [0,'Nothing the mod adds opens a screen. You use items, creatures and structures.'],
       [3,'An offering goes into a Void Well by throwing it in, never from an inventory screen.'],
       [9,'An Ender Relay takes what you hand it: crouch and use. No chest opens.'],
-      [14,'Every item says what it does in one line of tooltip. Rowen made two exceptions: the Relay panel beside the ender chest at home, and the Wayfarer’s Guide, a book.']],
+      [14,'Every item says what it does in one line of tooltip. There are two exceptions: the Relay panel beside the ender chest at home, and the Wayfarer’s Guide, a book.']],
       cam:t => ({p:kf([[0,6,7,12],[9,10,6,6],[14,6,6,10],[20,6,7,12]],t), t:kf([[0,0,1,0],[9,5,2,-2],[14,2,2,0]],t)})},
     upd(t,T,L){ const d = defs.nogui; d.f.userData.anim(T);
       const pp = kf([[0,3,1,3],[8,3,1,3],[9.5,5,1,-1],[20,5,1,-1]],t); d.pl.position.copy(pp); d.pl.rotation.y = t < 9 ? -2.4 : 3.1; d.pl.userData.walk(T, t > 8 && t < 9.5); d.pl.scale.y = t > 10.5 && t < 12.5 ? .82 : 1;
@@ -1145,7 +1145,7 @@ SC.intro_fs_arrival = () => {
       [0,'You land at eight times your Overworld position, in a ruined hall on the matching satellite island.'],
       [3.5,'The room holds the frame home, the island’s chained Rift Gate, and a broken one: a hint that gates move.'],
       [8,'Just outside stand waystones with lit gates. Each hops you far out into the Wastes, to a shrine or a crypt. The one with blue soul lanterns reaches a Keeper’s hall.'],
-      [13,'Further out on a ledge is the arrival court, built from the cut Lattice Gates’ stones: the old frame flat in the paving, a cairn and urn, and a Wayfinder rod pointing at the nearest First well.'],
+      [13,'Further out on a ledge is the arrival court, built from the First’s old landing stones: the old frame flat in the paving, a cairn and urn, and a Wayfinder rod pointing at the nearest First well.'],
       [18.5,'No hostile mobs spawn here. Breath clouds drift at mid-height and the horizon shimmers like the inside of a dome.'],
       [23,'Stepping stones run toward the Eyrie, one every 64 blocks. It is a long walk. The chained gate is quicker, once you have a key.']],
       cam(t){ return {p:kf([[0,5,15,8],[3.5,4,15,7],[8,10,17,16],[12.5,4,17,16],[13,-4,16,4],[18,-4,15,2],[18.5,-6,16,16],[22.5,-14,22,22],[23,-12,18,12],[28,-8,16,10]],t), t:kf([[0,0,11.5,-1],[3.5,-.5,12,0],[8,2,12,5],[12.5,-4,12,6],[13,-12,11,-10],[18,-12,11,-10],[18.5,0,13,0],[22.5,20,16,-20],[23,60,12,-60],[28,100,16,-100]],t)}; }},
@@ -1179,7 +1179,7 @@ SC.intro_fs_eyrie = () => {
   const bo = [bolt(s), bolt(s)]; const b1 = burst(s,'#b77dff');
   return {scene:s, cam:{fov:52}, labels:[{t:'Eyrie Dragon', p:V3()},{t:'Nest on its hill', p:E.perch.clone().add(V3(0,3,0)), hide:true},{t:'Pillars scattered round it, each with a crystal', p:E.tops[2].clone().add(V3(0,2,0)), hide:true},{t:'The Roost', p:V3(), hide:true},{t:'Chain Post', p:V3(13,5,4), hide:true},{t:'', p:V3(), hide:true},{t:'Above the clouds: free', p:V3(), hide:true},{t:'Breath zone: scoured bare', p:V3(0,3,2), hide:true}],
     film:{dur:30, steps:[
-      [0,'Back at the satellite, one pearl through the island’s Rift Gate crosses to the Eyrie. Since Dec 20 that way needs no key; the Trial Key frees the way back.'],
+      [0,'Back at the satellite, one pearl through the island’s Rift Gate crosses to the Eyrie. Its chains came off with the Threshold Key from a dungeon; a second key frees the way back.'],
       [4.5,'On the Eyrie the dragon lies curled in the hollow of its hill. Left alone, it lets you be. Any attack wakes it.'],
       [9,'Pillars stand scattered round the hill, each with an End Crystal, and lightning walks across them. Its breath has scoured the ground bare round the nest.'],
       [13.5,'Past that the Roost is alive: Grazers feeding in the breath, Wyrms coiling through it, coral glowing.'],
@@ -1440,7 +1440,7 @@ SC.intro_sc_dist = () => {
       [3.5,'A satellite island is 96 blocks across its radius, and the first walk is to its Eyrie: 2,000 to 6,000 blocks.'],
       [11,'The domain reaches past the farthest satellite: up to about 8,000 blocks from the Eyrie. Past that edge, life fades to nothing.'],
       [15,'Just outside, about 1,300 to 2,500 blocks past the edge, a wild dragon may keep its nest, with a domain of 1,200 of its own.'],
-      [19,'Crystal Shelf patches start about 5,600 blocks past the edge, and the Void Kelp Forest about 8,000.'],
+      [19,'Crystal Shelf and Kelp Forest patches can turn up anywhere along the way, in a domain or out in the Wastes.'],
       [23,'Neighbouring Eyries are 32,000 blocks apart, with about 16,000 blocks of Wastes between domains.'],
       [27,'And a Lattice trip through a First well, to a locked star, crosses 200,000 blocks or more in 18 seconds. On foot that is over 12 hours.']],
       cam(){ return {p:V3(0,62,70), t:V3(0,0,0)}; }},
@@ -1455,7 +1455,7 @@ SC.intro_sc_dist = () => {
       else if (t < 11){ const [sx,sz] = home.sats[0]; show(0,'Satellite · 2,000–6,000 out', (sx-home.cx)*8, (sz-home.cz)*8); show(1,'Eyrie',0,0); span = 6000; }
       else if (t < 15){ show(0,`Domain edge · ${fmt(R)}`, R*.7, -R*.7); span = R; }
       else if (t < 19){ show(0,'Wild nest · domain 1,200', wn.x, wn.z); show(1,'Domain edge', -R*.7, R*.7); span = Math.round(wd + 1200); }
-      else if (t < 23){ show(0,'Crystal Shelf from ~5,600 past', -(R + 6800)*.7, -(R + 6800)*.7); show(1,'Void Kelp Forest from ~8,000 past', (R + 10000)*.7, (R + 10000)*.7); span = R + 8000; }
+      else if (t < 23){ show(0,'Crystal Shelf: anywhere', -(R + 6800)*.7, -(R + 6800)*.7); show(1,'Void Kelp Forest: anywhere', (R + 10000)*.7, (R + 10000)*.7); span = R + 8000; }
       else if (t < 27){ const n = cl.find(c => c.i === 1 && c.j === 0); show(0,'Next Eyrie · ~32,000', n.ex, n.ez); show(1,'Wastes',(n.ex)*.5, n.ez*.5 + 3000); span = 32000; }
       else { show(0,'You drink here', 0, 0); show(1,'200,000 blocks on', far.position.x, far.position.z); span = 200000; }
       hud.t = `${fmt(span)} blocks · on foot ${walkTime(span)}`;
@@ -1482,8 +1482,8 @@ SC.intro_sc_conv = () => {
     for (const o of doms){ const r = Math.hypot(ex - o.x, ez - o.z), d = r - o.r; if (!best || d < best[0]) best = [d, o]; life = Math.max(life, lifeOf(r/o.r)); if (o.main) eyrie = Math.min(eyrie, r); }
     const d = best[0]; let band;
     if (eyrie < 128) band = 'End Wastes only, round the Eyrie';
-    else if (d < 0) band = best[1].main ? 'Chorus Grove pockets, End Wastes, Breath Fen; Obsidian Wastes on the rim' : 'a wild dragon’s domain';
-    else { band = 'End Wastes, Obsidian Wastes, Duskcap Forest, Breath Fen, Inverted Shelf'; if (d >= 960) band += ', the Ribbons'; if (d >= 5600) band += ', Crystal Shelf'; if (d >= 8000) band += ', Void Kelp Forest'; }
+    else if (d < 0) band = 'Chorus Grove pockets and any other biome, in their alive look';
+    else band = 'any biome but the Chorus Grove, in its quiet look';
     return {d, band, life, c:best[1]}; };
   const place = () => { mE.position.set(X*8/K, .8, Z*8/K); mO.position.set(X/K, 14.3, Z/K); mN.position.set(X/8/K, 26.1, Z/8/K); setLine(l1, mN.position, mO.position); setLine(l2, mO.position, mE.position);
     const w = where(); L[0].t = `Nether ${fmt(X/8)}, ${fmt(Z/8)}`; L[0].p.copy(mN.position).add(V3(0,.5,0)); L[1].t = `Overworld ${fmt(X)}, ${fmt(Z)}`; L[1].p.copy(mO.position).add(V3(0,.8,0));
@@ -1542,8 +1542,8 @@ SC.intro_sc_tour = () => {
       [22,'About 1,500 blocks out, a wild dragon on its own island, with a small domain of its own.'],
       [26,'A First well stands in its Margin, 112 blocks round: Seeped Sculk, cairns, the First.'],
       [30,'Out in the Wastes the islands thin out and roughen: shears, spires, Decaying City stumps, Lith ferries.'],
-      [34,'About 5,600 blocks past the edge, the Crystal Shelf: crystal spires and low-gravity Drift fields.'],
-      [39,'Past about 8,000, the Void Kelp Forest: tendrils hanging into the void. From the satellite on foot, that is well over an hour.']],
+      [34,'A Crystal Shelf patch: crystal spires and low-gravity Drift fields. It could as well have stood inside the domain.'],
+      [39,'Then a Void Kelp Forest: tendrils hanging into the void. From the satellite on foot, that is well over an hour.']],
       cam(t){ const x = camX(t), h = t < 10 ? 8 : t < 19 ? 22 : 12; return {p:V3(x - 16, h, 26), t:V3(x + 10, 0, 0)}; }},
     update(T){ const t = this.ft, L = this.labels, x = camX(t) + 10;
       sea.offset.set(T*.003, T*.002);
