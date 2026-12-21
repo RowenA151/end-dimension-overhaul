@@ -18,6 +18,11 @@ concurrency:
 permissions:
   contents: read
 
+# Four jobs fetch dependencies at once when the Gradle cache is cold: Maven Central answers some with 429 (Too Many
+# Requests), so each request retries longer than Gradle's default before failing the job.
+env:
+  RETRY: -Dorg.gradle.internal.repository.max.retries=8 -Dorg.gradle.internal.repository.initial.backoff=2000
+
 jobs:
   build:
     name: build
@@ -39,7 +44,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Unit test classes on four threads (a runner has four cores; build.gradle, test task).
       - name: Build and unit tests
-        run: ./gradlew build -PtestThreads=4
+        run: ./gradlew build -PtestThreads=4 $RETRY
       - uses: actions/upload-artifact@v4
         with:
           name: endoverhaul-jar
@@ -67,4 +72,4 @@ jobs:
         with:
           cache-read-only: true
       - name: Game tests (headless server)
-        run: ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3
+        run: ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3 $RETRY

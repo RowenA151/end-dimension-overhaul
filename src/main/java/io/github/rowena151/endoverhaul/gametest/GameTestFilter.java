@@ -5,7 +5,11 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
+import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.gametest.framework.GlobalTestReporter;
+import net.minecraft.gametest.framework.LogTestReporter;
+import net.minecraft.gametest.framework.TestReporter;
 import net.minecraft.gametest.framework.TestFunction;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
@@ -31,6 +35,7 @@ public final class GameTestFilter {
         if (keep == null) return;
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
             if (!(e.getServer() instanceof GameTestServer server)) return;
+            GlobalTestReporter.replaceWith(new TimingReporter());
             try {
                 Field f = GameTestServer.class.getDeclaredField("testFunctions");
                 f.setAccessible(true);
@@ -45,6 +50,29 @@ public final class GameTestFilter {
                 throw new IllegalStateException("Could not filter the game tests", ex);
             }
         });
+    }
+
+    /** The vanilla log reporter, and at the end the slowest tests: what to look at when one shard runs long. */
+    private static final class TimingReporter implements TestReporter {
+        private final LogTestReporter log = new LogTestReporter();
+        private final List<String> times = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @Override
+        public void onTestFailed(GameTestInfo info) {
+            log.onTestFailed(info);
+        }
+
+        @Override
+        public void onTestSuccess(GameTestInfo info) {
+            log.onTestSuccess(info);
+            times.add(String.format(Locale.ROOT, "%6d ms  %s (batch %s)", info.getRunTime(), info.getTestName(), info.getTestFunction().batchName()));
+        }
+
+        @Override
+        public void finish() {
+            log.finish();
+            times.stream().sorted(java.util.Comparator.reverseOrder()).limit(15).forEach(t -> EndOverhaul.LOGGER.info("Slow game test: {}", t));
+        }
     }
 
     /** Null when no filter is set. */
