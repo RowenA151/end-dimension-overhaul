@@ -25,14 +25,14 @@ ${tb(['Idea','What was built','PR','Config'],[
 ['<b>First-sight</b>','A spyglass enchant only the First give; Starsight folded into it','293','firstSight'],
 ['<b>Inverted Shelf</b>','A hanging range under big islands, then living-domain patches','253, 276','invertedShelf'],
 ['<b>Heal-spill XP</b>','A healing End Crystal spills 3 XP round its pillar','276','dragon.healSpillXp']])}
-<p class="small">Still not today: Dragonscale gear and any ore or armour upgrade, ${st('Later')} (see Cut and resolved). Rowen (Dec 15): “Don’t start on ideas only”, so each of these waited for its own build thread and tests.</p>`},
+<p class="small">Still not today: Dragonscale gear and any ore or armour upgrade, ${st('Later')} (see Cut and resolved). “Don’t start on ideas only”, so each of these waited for its own build thread and tests.</p>`},
 
 {title:'The Vaulter in motion', html:`
 ${pfilm('maybe_vaulter','The Vaulter in six short films: the charged leap, a wild one checking its landing, chained leaps, taming with Driftberries, a herd on the Grove tops, and what happens if it falls.')}`},
 
 {title:'The Vaulter: a rider’s notes', html:`
 <h2>Hold, arch, snap ${B}</h2>
-<p>Rowen’s “Maybe F” of Dec 16 became the Vaulter the same day (PR 159), and got its fresh animations that night (PR 182): a fat chorus-husk inchworm, nine segments with seven end-rod nubs down its spine. It inches on the flat and leaps to get anywhere. The core page in Getting around has the outline; these are the numbers.</p>
+<p>A fat chorus-husk inchworm, nine segments with seven end-rod nubs down its spine. It inches on the flat and leaps to get anywhere. The core page in Getting around has the outline; these are the numbers.</p>
 ${tb(['','Value (config vaulter.*)'],[
 ['Charge','Hold jump: 30 ticks to full (chargeTicks); the nubs light one by one, tail to head'],
 ['Full leap','Five normal jumps high, about 6 blocks (leapJumpMultiple 5), at 0.5 blocks a tick forward: about 20 across'],
@@ -51,7 +51,7 @@ ${pfilm('maybe_custodian','The Custodian on its tower floor: watched, the blink 
 
 {title:'Fighting the Custodian', html:`
 <h2>One rule, three ways to use it ${B}</h2>
-<p>Built on Dec 19 (PR 286), masked in aged purpur-grey stone (PR 303), and made fair in company (PR 318). Keep its quarry’s eyes on it and it is slow and armoured. Look away and it is on you, and open.</p>
+<p>Masked in aged purpur-grey stone, and fair in company. Keep its quarry’s eyes on it and it is slow and armoured. Look away and it is on you, and open.</p>
 ${tb(['Its state','What it does','Damage it takes'],[
 ['Watched by its quarry (crosshair on it, 32 blocks, clear line)','Walks at 35% of its pace; its slab hits for 11 at 3 blocks and throws you back, every 30 ticks','30%'],
 ['Unwatched','Violet light leaks from its plates for 8 ticks; look back in time and it stays. Then it blinks, limbs first','None in the blink'],
@@ -70,7 +70,7 @@ ${pfilm('maybe_onlooker','The Onlooker: paying XP in and out, the death cover, t
 
 {title:'The Onlooker’s ledger', html:`
 <h2>One sight between all of them ${B}</h2>
-<p>Built on Dec 19 (PR 288). What one Onlooker has seen, all of them have seen, so whatever one keeps for you any other can give back. The ledger is kept on the player beside their XP bar, so nothing is made or lost between the two.</p>
+<p> What one Onlooker has seen, all of them have seen, so whatever one keeps for you any other can give back. The ledger is kept on the player beside their XP bar, so nothing is made or lost between the two.</p>
 ${tb(['','Value (config onlooker.*)'],[
 ['Start paying in or out','Hold its gaze 60 ticks (3 s) within 32 blocks; sneak to pay in, stand to draw out'],
 ['Rate','A level every 10 ticks, about two a second, both ways'],
@@ -79,17 +79,17 @@ ${tb(['','Value (config onlooker.*)'],[
 ['Warning','A hostile creature within 16 blocks of you takes its gaze'],
 ['Kept nearby','Stays within 32 blocks of where you last paid, for 24,000 ticks; Endermen within 16 blocks of it turn away'],
 ['Stray XP','Orbs within 24 blocks with no player within 8 drift into the eye, up to 1,395 points; a hit spills a quarter and it blinks 16 blocks'],
-['How many','At most 2 near a player, 4 in the deep Wastes, where they drift in twos and threes; 20 health']])}
+['How many','At most 2 near a player, 4 far out in the Wastes, where they drift in twos and threes; 20 health']])}
 <h3>A trip into the Wastes</h3>
 <p class="story">You pay thirty levels into the eye over your outpost and leave your best gear in the Relay. Three islands out, a Seam Crawler drops on you. You lose a few minutes. You do not lose your levels: the eye that watched you fall has already written them down, and the next eye you find pays them back.</p>
-<p class="small">Never inside a living domain, never within 96 blocks of a First well. Killing one steals nothing, because ledgers live in the shared sight.</p>`},
+<p class="small">In domains and out in the Wastes alike, never within 96 blocks of a First well. Killing one steals nothing, because ledgers live in the shared sight.</p>`},
 
 {title:'Pinstone in motion', html:`
 ${pfilm('maybe_pinstone','Pinstone: Endermen held in place, pearls that leave you behind, portals that still work, a redstone switch, the First keeping away, and where the veins run.')}`},
 
 {title:'Building with Pinstone', html:`
 <h2>A rock that stopped moving</h2>
-${blk('pinstone','Pinstone','Built','Built on Dec 18 (PR 284). Dense, matte, dark steel violet, with a fine straight grain and a line of pale pins. Mine it with iron or better and it drops itself, about as slowly as deepslate. Fortune does nothing, because there is nothing to multiply. Nothing teleports within 6 blocks of a placed block (pinstone.radius), in or out; a redstone signal turns a block’s field off.')}
+${blk('pinstone','Pinstone','Built',' Dense, matte, dark steel violet, with a fine straight grain and a line of pale pins. Mine it with iron or better and it drops itself, about as slowly as deepslate. Fortune does nothing, because there is nothing to multiply. Nothing teleports within 6 blocks of a placed block (pinstone.radius), in or out; a redstone signal turns a block’s field off.')}
 <h3>Where it sets</h3>
 ${tb(['Where','Chance per try (4 tries a chunk)'],[['A domain’s centre, its dragon’s own island','0.5'],['Falling off evenly to the domain’s edge','0.08'],['The Wastes outside any domain','0.01'],['The deep Wastes','None']])}
 <p class="small">Veins of 3 to 9 blocks in the cave band. World gen reads the domain layout fixed at world creation, never the live domain, so it stays thread safe under C2ME.</p>
@@ -100,14 +100,14 @@ ${tb(['Where','Chance per try (4 tries a chunk)'],[['A domain’s centre, its dr
 <li><b>A safe edge</b> where Tear Cubes and stray pearls cannot move you, and walls nobody pearls through.</li>
 <li><b>A slower, safer Custodian fight.</b></li>
 </ul>
-<p class="small">Passed over on the way: Lodestone veins (cheap Rift Gates), pearl nodes, an XP stone (the Hoard Crystal later took that job, PR 266) and Twinstone.</p>`},
+<p class="small"></p>`},
 
 {title:'The Elder Wyrm', html:`
 ${film('maybe_elderwyrm','The Elder Wyrm, drawn with the mod’s own model: tamed with Coral Dust in the breath, steered with a Breathbloom on a Stick, rising to the cloud layer, the chorus tops and the pillars, and settling to the ground once it leaves the domain.')}`},
 
 {title:'The Elder Wyrm, and the two skies', html:`
 <h2>Slow, and straight up ${B}</h2>
-<p>Built on Dec 18 (PR 285): a rare, larger, paler Wyrm and the only one that can be ridden. Its body became one smooth serpent (PR 299) with a neck that tapers into its skull (PR 303), and since Dec 20 (PR 318) it turns back at the breath’s edge over the void instead of sinking into it.</p>
+<p>A rare, larger, paler Wyrm and the only one that can be ridden. Its body became one smooth serpent with a neck that tapers into its skull, and It turns back at the breath’s edge over the void instead of sinking into it.</p>
 ${tb(['','Value (config elderWyrm.*)'],[
 ['Where','Old living domains (alive 10 days or more), where life is 0.7 or more; one within 96 blocks of a player at most; drifts 14 to 40 blocks up'],
 ['Taming','Ride it through breath and feed it Coral Dust from its back: 3 dust (tameFeeds); each heals it 6'],
@@ -129,7 +129,7 @@ ${film('maybe_peeled','A Peeled led into a Void Well: the First gather, the well
 
 {title:'The long way home', html:`
 <h2>Every time, not a chance ${B}</h2>
-<p>Built on Dec 18 (PR 284). The earlier option was a young First about one time in four. Rowen’s call was a full First, every time: a rule that always holds is easier to learn than a roll.</p>
+<p> The earlier option was a young First about one time in four. It is a full First, every time: a rule that always holds is easier to learn than a roll.</p>
 ${tb(['','Value (config peeled.*)'],[
 ['Steps in','Led on a lead to within 3 blocks of a well whose First still live (wellRange)'],
 ['The supercharge','6,000 ticks (five minutes), giving up to 6 bottles of First Liquid without emptying'],
@@ -138,7 +138,7 @@ ${tb(['','Value (config peeled.*)'],[
 ['Its role','The one the well needs next, like any new First, but never Elder']])}
 <ul class="pr">
 <li><b>A restored Hollow is always taken in,</b> ceiling or not. A well with no First left takes no Peeled at all.</li>
-<li><b>Where to find one:</b> deep in the Wastes at least 128 blocks from any well, rarely in a living domain, and as a stand-in for 2% of the Overworld’s Endermen (PR 264). Hold its eyes 60 ticks and it looks back, then attacks.</li>
+<li><b>Where to find one:</b> deep in the Wastes at least 128 blocks from any well, rarely in a living domain, and as a stand-in for 2% of the Overworld’s Endermen. Hold its eyes 60 ticks and it looks back, then attacks.</li>
 </ul>
 <h3>The Custodian’s road</h3>
 ${steps([['dragon-heart','Kill the dragon','the domain dies'],['debris','Ten days','its plates fall away'],['eye','A Peeled','walks out of the tower'],['first-liquid','A Void Well','a First steps out']])}
@@ -149,7 +149,7 @@ ${film('maybe_firstsight','First-sight: a First enchants a spyglass for a Trinke
 
 {title:'First-sight, as built', html:`
 <h2>A spyglass only the First give ${B}</h2>
-<p>Settled in docs/20 and built on Dec 19 (PR 293). It is a spyglass enchant, not a potion: hold a spyglass in one hand and give one of the First a First Trinket with the other, and instead of a gift they enchant the spyglass. That is the only way to get it. It also took over Starsight, which is gone as an enchantment of its own.</p>
+<p> It is a spyglass enchant, not a potion: hold a spyglass in one hand and give one of the First a First Trinket with the other, and instead of a gift they enchant the spyglass. That is the only way to get it. It also took over Starsight, which is gone as an enchantment of its own.</p>
 ${tb(['Through the glass','Value (config firstSight.*)'],[
 ['The violet grade','Sky deep violet, End Stone dark olive, chorus and crystal cold teal (gradeStrength 1)'],
 ['Gate lines','Every Rift Gate, End frame and Threshold frame within 160 blocks, in loaded chunks; at most 48 lines, nearest first'],
@@ -158,11 +158,10 @@ ${tb(['Through the glass','Value (config firstSight.*)'],[
 ['Pulses','Run out along each line at 12 blocks a second'],
 ['Sky lights','Named at once; hold 10 ticks on one to read its distance and lock it as your travel target'],
 ['Under an Iris shader pack','The grade cannot run, so the fog is tinted violet instead (0.6)']])}
-<p>A locked star is where a Potion of Dimensional Phase drunk in the Overworld aims you, and where a First well or a Sealed First Liquid carries you through the Lattice. With Spyglass Improvements, a First-sight spyglass worn in a Curios slot zooms with its key and does all of this too.</p>
-<p class="small">Still open from the old design: phased paths and rooms, the Bearer, and the stare checks.</p>`},
+<p>A locked star is where a Potion of Dimensional Phase drunk in the Overworld aims you, and where a First well or a Sealed First Liquid carries you through the Lattice. With Spyglass Improvements, a First-sight spyglass worn in a Curios slot zooms with its key and does all of this too.</p>`},
 
 {title:'Four mounts, four jobs', html:`
-${fig('maybe_mounts','Rowen’s rule: no two mounts that do nearly the same thing. The Void Drifter crosses the void ocean, the Lith runs its lane to a timetable, the Vaulter leaps island tops, and the Elder Wyrm climbs inside a living domain. All four are built.','','tall')}`}
+${fig('maybe_mounts','No two mounts do nearly the same thing. The Void Drifter crosses the void ocean, the Lith runs its lane to a timetable, the Vaulter leaps island tops, and the Elder Wyrm climbs inside a living domain. All four are built.','','tall')}`}
 ]);
 
 // =====================================================================
@@ -191,39 +190,37 @@ ${tb(['','The First','Purpur','Dragon era','The builders'],[
 ['Light','Teal, from below','End rods','Pink crystals, glowing coral','The Eye of Ender’s green, soul lanterns'],
 ['Sound','The First’s forward speech','Shulkers','Wingbeats, chains, breath','The Keeper’s heavy step'],
 ['Built when','Before the dragons','As the dragons came','With the dragons','Long after']])}
-<p>Mixed eras happen, and they always mean something. A Decaying City shows First geometry growing back over its purpur, because the dragon that held it still is gone. A Domain City wears amethyst. A void-tear pool seeping up through a city floor is the Origin’s wells, returning. Since Dec 20 (PR 316) no gate structure uses Crying Obsidian: chained keystones are Void Slate or obsidian, so a gate reads as the era that set it.</p>
+<p>Mixed eras happen, and they always mean something. A Decaying City shows First geometry growing back over its purpur, because the dragon that held it still is gone. A Domain City wears amethyst. A void-tear pool seeping up through a city floor is the Origin’s wells, returning. No gate structure uses Crying Obsidian: chained keystones are Void Slate or obsidian, so a gate reads as the era that set it.</p>
 <p class="small">The film on the next page morphs one set of blocks through all three End architectures.</p>`},
 {title:'Three architectures, one set of blocks', html:`
 ${film('lore_arch','The same 180 blocks as First geometry, as a purpur tower, and as dragon-era growth, morphing from one to the next.')}`},
 
 {title:'The arrival court', html:`
 <h2>The First’s old landing</h2>
-<p>Until Dec 19 the First’s Lattice Gates stood out in the Wastes as dead ruins: since 1.0.0 nothing could open them, so they were scenery that looked like a promise. PR 306 cut them. Their stones were not thrown away. They were moved to where the story wants them: beside every satellite’s arrival room, where a traveller first steps into the End.</p>
+<p>Beside every satellite’s arrival room, where a traveller first steps into the End, stand the stones of the First’s old landing. Their gates are long dead; what is left says the First came this way before you.</p>
 ${tb(['In the court','What it says'],[
 ['A paved court on a ledge of its own, about 30 blocks from the arrival room’s centre','Someone arrived here long before you did'],
 ['A ceremonial arch, a henge or a fallen arch over its avenue','The old gate shapes, kept as architecture'],
 ['The old frame laid flat in the paving','A door that will not open again'],
 ['A Wayfinder stone, its rod already turned','Toward the nearest First well within 12,288 blocks, or toward the Eyrie if there is none; never straight up'],
 ['A cairn with a builders’ urn','Architectural Fragments, which the First take back at a well, and which craft a Drifting Ender Eye with an Eye and four Shelf Crystals']])}
-<p>Nothing in it takes anyone anywhere (config arrivalCourt). The Lattice itself is still there, under the End: since Dec 20 you cross it by stepping into a full First well, or anywhere in the End by drinking a Sealed First Liquid: either takes the guided trip to the star you locked through a First-sight spyglass or, with none locked, down the well road to a far well the way you face.</p>
-<p class="small">The tear pockets, a Dimensional Tear framed in Crying Obsidian, were cut in the same PR.</p>`},
+<p>Nothing in it takes anyone anywhere (config arrivalCourt). The Lattice itself lies under the End: you cross it by stepping into a full First well, or anywhere in the End by drinking a Sealed First Liquid: either takes the guided trip to the star you locked through a First-sight spyglass or, with none locked, down the well road to a far well the way you face.</p>`},
 
 {title:'What vanilla now means, in play', html:`
 ${pfilm('lore_vanilla','Five things vanilla always did, read through this End: reversed speech, carried blocks, Echo Shards, phantoms and cats, and chorus fruit.')}`},
 {title:'Vanilla, reread', html:`
 <h2>Each reading has a mechanic behind it</h2>
 <p>The lore table earlier in this chapter says what vanilla means now. Here is what in the mod makes each reading true.</p>
-${tb(['The reading','What the mod does',''],[
-['The First speak the original of the Endermen’s reversed speech','The First’s voice is built from the Enderman’s own sound',B],
-['Endermen are First who came loose','Three seconds of staring before they take offence, a worn dragon head pacifies them, and they never turn on an Eyrie Dragon',B],
-['Echo Shards are what a fading First leaves','A Hollow left to fade leaves one to a player within 32 blocks; a visiting First fades into one at dawn; offered at a well, a shard sets the First mourning',B],
-['An Echo Shard still carries the First','Held in either hand, it spares you an Aberrant’s shriek of Darkness (PR 319)',B],
-['Phantoms are Wyrm-shadows','They gather near fed Wyrms, never from insomnia, and a tamed cat keeps them off',B],
-['Phantom Membrane is End material','Wyrms shed Wyrm Scales, which craft into Phantom Membrane: renewable, no fight',B],
-['Chorus fruit is dimensional permeability','Stabilised Chorus Fruit, grown where a dragon holds space still, moves you straight ahead',B],
-['The First convert as piglins zombify','Resummon a dragon over settled First and one becomes an Aberrant; the others mourn it, then hunt it',B],
-['End crystals heal the dragon and spill XP','Each heal spills 3 XP round the pillar’s foot, at most every 40 ticks, 6 to 8 blocks out (PR 276)',B],
-['The End Poem belongs to your first passage through an Eyrie link after a kill','Not built yet',st('Planned')]])}`},
+${tb(['The reading','What the mod does'],[
+['The First speak the original of the Endermen’s reversed speech','The First’s voice is built from the Enderman’s own sound'],
+['Endermen are First who came loose','Three seconds of staring before they take offence, a worn dragon head pacifies them, and they never turn on an Eyrie Dragon'],
+['Echo Shards are what a fading First leaves','A Hollow left to fade leaves one to a player within 32 blocks; a visiting First fades into one at dawn; offered at a well, a shard sets the First mourning'],
+['An Echo Shard still carries the First','Held in either hand, it spares you an Aberrant’s shriek of Darkness'],
+['Phantoms are Wyrm-shadows','They gather near fed Wyrms, never from insomnia, and a tamed cat keeps them off'],
+['Phantom Membrane is End material','Wyrms shed Wyrm Scales, which craft into Phantom Membrane: renewable, no fight'],
+['Chorus fruit is dimensional permeability','Stabilised Chorus Fruit, grown where a dragon holds space still, moves you straight ahead'],
+['The First convert as piglins zombify','Resummon a dragon over settled First and one becomes an Aberrant; the others mourn it, then hunt it'],
+['End crystals heal the dragon and spill XP','Each heal spills 3 XP round the pillar’s foot, at most every 40 ticks, 6 to 8 blocks out',B]])}`},
 
 {title:'The ladder and the empty slot', html:`
 ${film('lore_sift','The dimension ladder with its tuning materials, the slot held open at Overworld tier for the Sift, and the Ancient City’s two frames.')}`},
@@ -266,7 +263,7 @@ ${tb(['','New moon','Full moon','Config'],[
 
 {title:'Things that tell the story', html:`
 <h2>The story is in the objects</h2>
-<p>No lore tablets, no voiced lines. The Wayfarer’s Guide to the End (PR 317) says how things work, not what happened. The nearest thing to words are the four survey books on Threshold lecterns (PR 320), “On the Frames”, “The Chained Halves”, “The Wells Beyond” and “What the Builders Left”, signed by a Threshold surveyor: practical notes in the builders’ voice, never a history. Each era speaks through what it left behind.</p>
+<p>No lore tablets, no voiced lines. The Wayfarer’s Guide to the End says how things work, not what happened. The nearest thing to words are the four survey books on Threshold lecterns, “On the Frames”, “The Chained Halves”, “The Wells Beyond” and “What the Builders Left”, signed by a Threshold surveyor: practical notes in the builders’ voice, never a history. Each era speaks through what it left behind.</p>
 ${tb(['Object','What it says'],[
 [I('chart','Cluster Chart'),'Someone mapped this cluster at 32:1, round the main stronghold under the Eyrie. They knew'],
 ['Keeper’s Survey','An End map with a red X on the nearest Keeper’s hall: the builders kept track of their guards'],
@@ -345,10 +342,10 @@ ${tb(['When','What plays','Volume','Pitch'],[
 <p class="small">Config: sound.hornEcho (on) and sound.hornEchoDelay (14 ticks; the second echo comes twice as late).</p>`},
 
 {title:'What the First hear, in motion', html:`
-${pfilm('sound_well','The First’s table (PR 309): goat horns, note blocks and a jukebox near a well, and an Aberrant laid to rest where they can see. The bar over the well is their generosity.')}`},
+${pfilm('sound_well','The First’s table: goat horns, note blocks and a jukebox near a well, and an Aberrant laid to rest where they can see. The bar over the well is their generosity.')}`},
 {title:'What the First hear', html:`
 <h2>Music at a well ${B}</h2>
-<p>Since Dec 19 (PR 309) the First listen. A goat horn, a note block or a jukebox within 24 blocks of a well’s heart is heard (firstTable.musicRange), and they stop and face it for 3 seconds. What they hear sways how generous the well is with offerings.</p>
+<p>The First listen. A goat horn, a note block or a jukebox within 24 blocks of a well’s heart is heard (firstTable.musicRange), and they stop and face it for 3 seconds. What they hear sways how generous the well is with offerings.</p>
 ${tb(['Sound','Sway','How long'],[
 ['Dream Goat Horn','+0.4','2 minutes (hornTicks 2,400); the last horn heard counts'],
 ['Yearn, Sing, Feel','+0.35, +0.3, +0.25','The same'],
@@ -364,7 +361,7 @@ ${tb(['Sound','Sway','How long'],[
 ${pfilm('sound_sig','The sounds that mark big moments, each with its subtitle: a Chain Post’s drag, the Eyrie’s links lighting, Rift Gate travel, offerings at a well, the Well Heart’s pulse, and a Tether’s recall.')}`},
 {title:'Built from vanilla', html:`
 <h2>Every sound starts from one you know</h2>
-<p>Each event is a re-pitched vanilla sound, so it belongs, and one resource pack entry can replace it. Every one has a subtitle. There are 250 sound events in all (89 at PR 144); only the three music tracks and the disc are new audio.</p>
+<p>Each event is a re-pitched vanilla sound, so it belongs, and one resource pack entry can replace it. Every one has a subtitle. There are 250 sound events in all; only the three music tracks and the disc are new audio.</p>
 ${tb(['Event','Subtitle','Built from','Pitch'],[
 ['A Chain Post grounds a flier','Chains drag a flier down','Chain breaking','0.5'],
 ['Eyrie links light after a kill','Rift Gate chains fall away','Chain breaking','0.8'],
@@ -404,18 +401,18 @@ ${tb(['Creature','Its call','Built from','Pitch'],[
 ['Chorus Crawler · Seam Crawler','Chorus Crawler chitters · Seam Crawler clicks','Silverfish · spider','1 · 0.8'],
 ['Scutter · Chorus Moth · Shardmole','Scutter clicks · Chorus Moth flutters · Shardmole snuffles','Silverfish · parrot flight · armadillo','1.6 · 1.7 · 1.1'],
 ['Threshold Keeper · Shellward · Chainbound','Its step · a shulker’s voice · a spider’s','Iron golem step · shulker · spider','0.7 · 0.7 · 0.65']])}
-<p class="small">Each creature also has hurt and death sounds of its own. The Custodian’s voice is the First’s own sound pitched down: what it used to be, locked.</p>`},
+<p class="small">Each creature also has hurt and death sounds of its own. The Custodian’s voice is the First’s own sound pitched down: what it was, locked.</p>`},
 
 {title:'The Lattice, and the music', html:`
 <h2>Nothing at all, on purpose</h2>
-<p>The Lattice is crossed only on the guided trip a First well or a Sealed First Liquid opens (since the Lattice Gates were cut, PR 306). In it every sound is stopped except the travel cues: a beacon hum every 30 ticks that rises in pitch and volume with your speed, and a chime that climbs while you hold crouch, so a traveller learns that crouching takes them back out where they drank. Menus still click. Music is off in both the Lattice and the Dead Lattice.</p>
+<p>The Lattice is crossed only on the guided trip a First well or a Sealed First Liquid opens. In it every sound is stopped except the travel cues: a beacon hum every 30 ticks that rises in pitch and volume with your speed, and a chime that climbs while you hold crouch, so a traveller learns that crouching takes them back out where they drank. Menus still click. Music is off in both the Lattice and the Dead Lattice.</p>
 <p>The Dead Lattice has one sound of its own: as you arrive, a sculk shrieker at half pitch and 15% volume. A single cold tone, barely there.</p>
 <h3>Four tracks, made from code</h3>
 ${tb(['Track','Where','What it is'],[
 ['Domain theme','A living domain, rarely','Low strings over the vanilla End drone'],
 ['Wastes piano','The Wastes, very rarely','Sparse piano notes in a long reverb'],
-['The fight','For players who have attacked the dragon (or a Keeper) since PR 234','6/8 at 132 beats a minute: a low string figure on D, drums and brass-like stabs, about 70 seconds'],
-['Music disc “Lattice”','A jukebox; found in Keeper dungeon and Eyrie vaults (PR 261)','A slow ambient track of cold strings and glass chimes; comparator output 12']])}
+['The fight','For players who have attacked the dragon (or a Keeper)','6/8 at 132 beats a minute: a low string figure on D, drums and brass-like stabs, about 70 seconds'],
+['Music disc “Lattice”','A jukebox; found in Keeper dungeon and Eyrie vaults','A slow ambient track of cold strings and glass chimes; comparator output 12']])}
 <p>All four are first-pass tracks synthesized by a script (scripts/music-synth.py), not recordings. They live as files in the mod’s sounds folder; replace them, or ship a resource pack, and real tracks take their place with no code change.</p>`}
 ]);
 
@@ -433,16 +430,16 @@ ${tb(['Name','Was','Why'],[
 ['Rift Gate','Phase Links','“Rift” fits a door torn between places'],
 ['Anchor and Tether','—','The placed half stays; the carried half is bound to it'],
 ['Severed Tether','—','What an old Tether becomes when its Anchor calls a new one home'],
-['Threshold Stronghold','Rift Outposts, then Threshold Ruins','Pairs with the Threshold Keeper, and they are the threshold of the End; a stronghold since 1.0.0'],
+['Threshold Stronghold','Rift Outposts, then Threshold Ruins','Pairs with the Threshold Keeper, and they are the threshold of the End; a stronghold'],
 ['Cluster Chart','Dragon Roost Map','It charts a cluster'],
-['Lattice Gate','First Hub','“The First” stays for the race. Cut on Dec 19 (PR 306); its stones are the arrival court'],
+['Lattice Gate','First Hub','“The First” stays for the race. Cut on Dec 19; its stones are the arrival court'],
 ['The Dead Lattice','Dead First Space','The same Lattice geometry, gone cold'],
 ['Cold Doorway','—','An Ancient City’s First frame, or a Dead Lattice room’s door: the doors that still open'],
 ['Void Well, Chain Post, Tuning Fork','—','Plain words for plain objects'],
 ['Still Reaches','Balloon Fields','Cut, with the biome']])}
 <p class="small">Kept from vanilla: the stronghold portal, Eyes of Ender. Kept as first named: Void Tears, the Draconic Compass, the potions of Dimensional Phase, Spatial Anchoring and Ascent.</p>`},
 
-{title:'Names since 1.0.0', html:`
+{title:'Names', html:`
 <h2>What the maybes were called when they were built</h2>
 ${tb(['In the game','In the design notes','Why the game name'],[
 ['Vaulter','The Looper (“Maybe F”)','It vaults; the Looper was the body, a chorus inchworm, not the job'],
@@ -450,13 +447,13 @@ ${tb(['In the game','In the design notes','Why the game name'],[
 ['Custodian','—','It still keeps the vault it was set to keep'],
 ['Onlooker','—','It watches, and what it sees all of them have seen'],
 ['Elder Wyrm','—','An old Wyrm of an old domain'],
-['First-sight','First-sight potion, then Starsight','Seeing as the First do; Starsight was folded into it (PR 293)'],
+['First-sight','First-sight potion, then Starsight','Seeing as the First do; Starsight was folded into it'],
 ['Hoard Crystal','—','The dragons’ hoard of XP, set in the rock'],
-['Wayfarer’s Guide to the End','—','The in-game guide book (PR 317), handed to every player on first join'],
-['Keeper’s Survey','—','A builders’ map to a Keeper’s hall (PR 315)'],
-['Arrival court','The Lattice Gates','Where the gates’ stones were laid down (PR 306)'],
-['Young Dragon, old dragons','—','Dragon ages (PR 291): a wild dragon’s age shows in its hide']])}
-<p class="small">The First keep their name in every role: a Wellkeeper is still one of the First. “Village” survives in a few config keys and Jade lines (peeled.villageCap), but since 1.0.0 the First live round a well, not in a village of houses.</p>`},
+['Wayfarer’s Guide to the End','—','The in-game guide book, handed to every player on first join'],
+['Keeper’s Survey','—','A builders’ map to a Keeper’s hall'],
+['Arrival court','The Lattice Gates','Where the gates’ stones were laid down'],
+['Young Dragon, old dragons','—','Dragon ages: a wild dragon’s age shows in its hide']])}
+<p class="small">The First keep their name in every role: a Wellkeeper is still one of the First. “Village” survives in a few config keys and Jade lines (peeled.villageCap), but The First live round a well, not in a village of houses.</p>`},
 
 {title:'The integrations in motion', html:`
 ${pfilm('compat_mods','Optional mods, each in a short film: Aileron, Curios and Accessories, Create, Farmer’s Delight and Jade. Every one is a soft dependency.')}`},
@@ -480,19 +477,19 @@ ${jade('Hoard Crystal',['Mined: 8 to 16 XP (Silk Touch keeps it)'],'hoard-crysta
 ${jade('Shelf Crystal Bud',['Growing slowly: a placed Drift field, paid in its XP'],'shelf-bud')}
 ${jade('Threshold Keeper',['Toughened for 2 players'],'trial-key')}
 </div>
-<p class="small">Each line has its own entry on Jade’s config page, so a server can hide any of them. The old “Not growing: no natural Drift field here” line on Shelf buds was dropped (PR 298), since it showed on nearly every bud. Mock-ups in the book’s style; numbers are examples.</p>`},
+<p class="small">Each line has its own entry on Jade’s config page, so a server can hide any of them. The old “Not growing: no natural Drift field here” line on Shelf buds was dropped, since it showed on nearly every bud. Mock-ups in the book’s style; numbers are examples.</p>`},
 
 {title:'Information pages', html:`
 <h2>JEI, REI, EMI, and the guide</h2>
-<p>All three recipe viewers get an information page for every item, block and creature, so “what is this for?” has an answer. Since Dec 20 (PR 317) the same pages are in the game itself, in the Wayfarer’s Guide to the End. Here are three as the mod writes them:</p>
+<p>All three recipe viewers get an information page for every item, block and creature, so “what is this for?” has an answer. The same pages are in the game itself, in the Wayfarer’s Guide to the End. Here are three as the mod writes them:</p>
 ${info('portal','Rift Gate','A pair of linked portal blocks. Place the Anchor, carry the Tether, and place it where you want the other end; throw an Ender Pearl into either to cross. Each move cracks the gate a little; after six moves it breaks and needs an XP Altar. Placed within a dozen blocks of a First well, the First slowly mend its cracks.')}
 ${info('breathbloom','Breathbloom','Grows in the Breath Moss of Chorus Grove floors, thickest toward the Eyrie. It stands open and glows (light 6) wherever its domain lives, and shuts when the dragon is slain. Its power is set by where it stands: 15 at the centre of the domain falling to 1 at its edge, up to 2 more at a high Breath Tide (full moon), and none outside a domain.')}
 ${info('hoard-crystal','Hoard Crystal','Deep in an island’s core, in the Void Slate, the dragons’ trailed experience set into small veins. Mine one with an iron pickaxe or better and it drops nothing but experience, 8 to 16 points a block and 3 more for each level of Fortune. Silk Touch keeps the block itself.')}
-<p class="small">Shortened where long. Seven creative tabs since PR 317: End Building Blocks, End Natural Blocks, End Functional Blocks, End Tools &amp; Travel, End Food &amp; Materials, End Enchanting &amp; Brewing, and End Creatures.</p>`},
+<p class="small">Shortened where long. Seven creative tabs: End Building Blocks, End Natural Blocks, End Functional Blocks, End Tools &amp; Travel, End Food &amp; Materials, End Enchanting &amp; Brewing, and End Creatures.</p>`},
 
 {title:'The Wayfarer’s Guide', html:`
 <h2>A book in the game, not a screen of numbers</h2>
-<p>Every player is handed a Wayfarer’s Guide to the End the first time they join a world, and more are crafted from a Book and an Ender Pearl (PR 317). Its chapters say how the End works, and each is followed by a page for every item, block and creature it touches: the same pages the recipe viewers show. Type on the contents page to search every page by name; it reopens where you left it.</p>
+<p>Every player is handed a Wayfarer’s Guide to the End the first time they join a world, and more are crafted from a Book and an Ender Pearl. Its chapters say how the End works, and each is followed by a page for every item, block and creature it touches: the same pages the recipe viewers show. Type on the contents page to search every page by name; it reopens where you left it.</p>
 ${tb(['Chapter group','What it covers'],[
 ['Getting Started','What changed, and how to reach the End'],
 ['Travel','Rift Gates, potions, the Lattice and the void'],
@@ -503,7 +500,7 @@ ${tb(['Chapter group','What it covers'],[
 ['The Land','Biomes, plants, crystals and stone'],
 ['Food and Brewing','What to eat out here, and the End Brewer'],
 ['Building','Stone, wood and brick of the End']])}
-<p class="small">It is the one screen a player opens on purpose, and it carries no lore. With the End advancement tab (PR 313), it is how a player finds the mechanics nobody would guess from the blocks alone.</p>`},
+<p class="small">It is the one screen a player opens on purpose, and it carries no lore. With the End advancement tab, it is how a player finds the mechanics nobody would guess from the blocks alone.</p>`},
 
 {title:'Recipes for other mods', html:`
 <h2>Exact numbers</h2>
@@ -528,14 +525,14 @@ ${tb(['Machine','Input','Output','Time'],[
 <p>Every integration is optional. Recipes carry a “mod loaded” condition, Jade, JEI, REI and EMI find the mod through their own plugin hooks, and code that touches another mod only runs when that mod is there.</p>
 ${tb(['Mod','The detail that matters'],[
 ['Spyglass Improvements','Its zoom only scales the field of view, which the sky’s lights follow; a spyglass worn in a Curios slot zooms with its key and does everything a raised one does, First-sight included'],
-['Iris','Under a shader pack First-sight tints the fog violet instead of grading the screen; the storm deck, void shade and dome edge are drawn after the pack (PRs 300, 304)'],
-['C2ME','World gen is thread safe and tested with it loaded (PR 273)'],
-['ETF and EMF','A bundled pack, on only with ETF: variants for every creature texture, with glow layers drawn on GeckoLib mobs (PR 283)'],
+['Iris','Under a shader pack First-sight tints the fog violet instead of grading the screen; the storm deck, void shade and dome edge are drawn after the pack'],
+['C2ME','World gen is thread safe and tested with it loaded'],
+['ETF and EMF','A bundled pack, on only with ETF: variants for every creature texture, with glow layers drawn on GeckoLib mobs'],
 ['Curios, Accessories, Elytra Slot','Charm slots for the compass and spyglass; the back slot for the Dragonwing Elytra, which still burns in domains'],
 ['Aileron','The Dragonwing Elytra is an elytra to it: flight physics, campfire launches, Cloudskipper and Smokestack'],
 ['End Remastered','Not supported: it replaces the same stronghold and Eye loop, so frames take vanilla Eyes only']])}
 <h3>Private or public</h3>
-<p>One switch, presets.serverPreset, picks a set of three values: whether you can recall a Tether someone else holds, who may lift a Dragon Heart off its pedestal, and whether Relays in a living domain share a communal pool. Private is the default; each can still be set by hand (rift.recallFromOtherPlayers, dragon.heartRemoval, relay.communal). A fourth, whether Lattice Gates could be destroyed, went with the gates.</p>`}
+<p>One switch, presets.serverPreset, picks a set of three values: whether you can recall a Tether someone else holds, who may lift a Dragon Heart off its pedestal, and whether Relays in a living domain share a communal pool. Private is the default; each can still be set by hand (rift.recallFromOtherPlayers, dragon.heartRemoval, relay.communal).</p>`}
 ]);
 
 // =====================================================================
@@ -546,14 +543,14 @@ window.BOOK.add('build', [
 <h2>PR 144: the Dec 16 fixes</h2>
 <p class="lede">Rowen’s second playtest asked for eight things. PR 144 (merged in the early hours of Dec 16, UTC; 184 files) built them. This page is history: what PR 144 itself changed, and where a later PR moved it on.</p>
 ${tb(['Asked for','What PR 144 changed'],[
-['Breathbloom range','Power comes from where a bloom stands: 15 at the domain’s centre to 1 at its edge, up to +2 at a high tide, 0 outside. The dragon-proximity wake is gone. Since PR 233 blooms also store XP'],
+['Breathbloom range','Power comes from where a bloom stands: 15 at the domain’s centre to 1 at its edge, up to +2 at a high tide, 0 outside. The dragon-proximity wake is gone. Blooms also store XP'],
 ['Grazer breath','Three orbs of gathered breath on tethers: a hit pops one; it regrows where the Grazer is fed; two gone and it flees; the last is never taken. The orb dropped a Breath Bulb then; Breath Gel since PR 156'],
-['The Drifter’s leap','Fixed and tested; a rider flung ashore from a full leap gets 60 ticks of slow falling. Since PR 227 the breach clears about 110 blocks'],
-['More life in domains','Lushness from 1 at the centre to 0.35 at the edge; Breath Moss and Grove Sprout carpet the floor. Since PR 239 the domain’s life value drives it'],
+['The Drifter’s leap','Fixed and tested; a rider flung ashore from a full leap gets 60 ticks of slow falling. The breach clears about 110 blocks'],
+['More life in domains','Lushness from 1 at the centre to 0.35 at the edge; Breath Moss and Grove Sprout carpet the floor. The domain’s life value drives it'],
 ['The storm clouds','A denser storm deck drawn to the view distance, calmer at new moon'],
-['The void floor','The void-tear sea drawn as a moving portal surface; since PR 227, near-black, so the void reads as void'],
+['The void floor','The void-tear sea drawn as a moving portal surface; Near-black, so the void reads as void'],
 ['Sky and spyglass','Lights never move with a spyglass; every portal light is a constellation of 4 to 7 stars'],
-['First buildings','Shelters on the surface, built from End blocks. Since 1.0.0 (PR 245) the First live round a well, with no houses']])}
+['First buildings','Shelters on the surface, built from End blocks. The First live round a well, with no houses']])}
 <p class="small">Also in it: Chorus nests hang beside the stem, Crystal Shelf islands read as shelf, and new unit tests for Grazer orbs, domain life, shelf shapes and the sky.</p>`},
 {title:'PR 144 in motion', html:`
 ${pfilm('build_fixes','Four of PR 144’s fixes as they shipped: Breathbloom power by place, the Grazer’s three orbs, a lush domain, and the Drifter’s leap.')}`},
@@ -614,7 +611,7 @@ ${tb(['Gate','Command','What it catches'],[
 <li><b>Pure logic stays pure.</b> The lattice and the scale maths use no Minecraft types, so they unit test and will port to a later version cheaply.</li>
 <li><b>World gen is thread safe.</b> C2ME runs it in parallel, so no world-gen code touches the live server level during noise or feature generation. Pinstone places by distance from the cluster centre, fixed at world creation, for exactly this reason, and the Keeper’s Survey finds its dungeon from the seed alone.</li>
 <li><b>Every number is a config value.</b> Lattice and scale settings are read at startup; the rest can change on a running server.</li>
-<li><b>Tooltips, never screens.</b> Every new item gets a one-line tooltip. The Relay panel (Rowen’s call) and the Wayfarer’s Guide book screen (PR 317) are the two exceptions.</li>
+<li><b>Tooltips, never screens.</b> Every new item gets a one-line tooltip. The Relay panel (Rowen’s call) and the Wayfarer’s Guide book screen are the two exceptions.</li>
 <li><b>Admin commands from day one.</b> A 32,000-block dimension cannot be tested by walking, so /endoverhaul can dump the lattice, jump to a cluster, force a domain state, light every link, and locate any structure.</li>
 <li><b>Art and sound in two passes.</b> Re-pitched vanilla first so nothing waits on art, then final models and sounds.</li>
 <li><b>The docs say only what is built.</b> A doc promise that was never built is corrected, not left standing (PR 312 struck four).</li>
@@ -641,8 +638,8 @@ ${tb(['Cut','The reason, in full'],[
 ['Void Lichen, Weathered End Stone, Brittle Chorus, Shelf Glass, Cracked End Stone Bricks','Flair with no use'],
 ['Spatial Anchoring’s extended tier, the Hush, phased Enderman movement','No job the rest of the design needed'],
 ['The deer and tripod Vaulters','The bodies, not the job: the job came back as the Looper, a chorus-husk inchworm, built in PR 159'],
-['The Lattice Gates (PR 306)','They stood in the Wastes as dead ruins nobody could open. Their stones became the arrival court beside each satellite arrival room; the Lattice stays, entered by stepping into a First well (325) or drinking a Sealed First Liquid'],
-['Tear pockets (PR 306)','Framing a Dimensional Tear in Crying Obsidian cost a whole Rift Gate pair for the same cold rooms an Ancient City’s First frame opens for free, and nothing told a player it was there. A framed tear stays a tear']])}
+['The Lattice Gates','They stood in the Wastes as dead ruins nobody could open. Their stones became the arrival court beside each satellite arrival room; the Lattice stays, entered by stepping into a First well (325) or drinking a Sealed First Liquid'],
+['Tear pockets','Framing a Dimensional Tear in Crying Obsidian cost a whole Rift Gate pair for the same cold rooms an Ancient City’s First frame opens for free, and nothing told a player it was there. A framed tear stays a tear']])}
 <p>The test for keeping something: it needs a job nothing else does, and a reason to exist in this End rather than any other. Dragonscale gear is the exception that proves the rule: it has a job, but the Dragonwing Elytra and the Anchored upgrade do enough of it for now. ${st('Later')}</p>`},
 
 {title:'Cut since PR 144', html:`
@@ -664,7 +661,7 @@ ${tb(['The promise','Now'],[
 ['A container made from a cracked shell','Not built']])}`},
 
 {title:'What replaced vanilla', html:`
-${pfilm('open_replaced','Six vanilla things and what stands in their place: the dragon, End gateways, city chests, brewing stands, ender chests and the stronghold ring, now 3 to 7 Threshold Strongholds a cluster.')}`},
+${pfilm('open_replaced','Six vanilla things and what stands in their place: the dragon, End gateways, city chests, brewing stands, ender chests and the stronghold ring, replaced by 3 to 7 Threshold Strongholds a cluster.')}`},
 
 {title:'The timers after a kill', html:`
 ${film('open_timers','The Destabilised timers on a log clock: Grazers, Wyrms, Ingestors and coral, shulkers, and the cities, from the kill to ten days after.')}`},

@@ -113,7 +113,7 @@ ${film('dragon_dome','Fly in from the Wastes, through the dome, under the storm,
 <p>Above the breath layer a living domain carries its own weather: bodies of cloud that gather at the rim and drift in toward the centre at one even pace, spiralling a little as they go. They thin out as they near the Eyrie and are gone at its centre, but there is no clear eye any more: an open hole in the deck read as a black hole from below. ${st('Built')}</p>
 ${tb(['Part','Default'],[
 ['A cell’s trip, rim to centre','72,000 ticks: three in-game days'],
-['Speed','Even all the way in (it used to speed up near the centre)'],
+['Speed','Even all the way in'],
 ['Spiral','Sideways at 0.35 of its inward speed, never faster inside 220 blocks'],
 ['Clear eye','None (radius 0); cells thin to nothing over the last 140 blocks'],
 ['Gathering at the rim','Over 110 blocks'],
@@ -161,7 +161,7 @@ ${pfig('dragon_clouds','One interval a second, a cloud’s minute as four second
 <p>The bolts are shown only to players near the Roost and do nothing: no fire, no damage, no charged creepers, no copper or rod effects. They are weather, not a weapon.</p>
 <h3>What falls in the Roost</h3>
 ${tb(['What','How much'],[
-['XP orbs from the flying dragon','4 XP every 100 ticks (5 s; 2 before Dec 20)'],
+['XP orbs from the flying dragon','4 XP every 100 ticks (5 s)'],
 [I('dragon-scale','Dragon Scale'),'One per perch cycle (every 6,000 to 9,600 ticks), unless 16 lie loose already'],
 [I('breath','Breath clouds'),'4× as often and 4× as many as elsewhere'],
 ['Grazer herds, Wyrms, coral on every surface','Densest here']])}
@@ -288,7 +288,7 @@ ${film('dragon_attack','The wind-up marks where you stood; step aside and the ch
 
 {title:'Perch, rest and waking', html:`
 <h2>A dragon with a daily life</h2>
-<p>Since Dec 19 a dragon nobody has provoked is calm, and a calm dragon does not care who is near. ${st('Built')}</p>
+<p>A dragon nobody has provoked is calm, and a calm dragon does not care who is near. ${st('Built')}</p>
 <h3>Calm</h3>
 <p>It sits curled in the hollow of its nest hill for 3,600 to 7,200 ticks (three to six minutes), the hollow 16 blocks above the ground round it and 56 blocks south of the Eyrie’s centre. Then it gets up and flies a circle over its Roost for 600 to 1,200 ticks (half a minute to a minute) and settles again. Now and then it stirs where it lies, looks round, stretches or roars at the sky. A player walking up to the nest does not wake it, and a calm dragon never charges or strafes.</p>
 <p>Its domain’s weather reaches it too. A Dragon Storm gets it up at once and it circles while the storm lasts; in a Hush it sleeps deeply and does not even stir.</p>

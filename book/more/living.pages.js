@@ -1,5 +1,5 @@
 // Pages for the living area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
-// Chapters: Biomes, Ecology, The living End. Facts from the mod on main as of Dec 20, 2026 (PR 320): config, lang, code.
+// Chapters: Biomes, Ecology, The living End. Facts from the mod on main as of Dec 20, 2026: config, lang, code.
 {
 const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 
@@ -53,13 +53,13 @@ ${tb(['Grove feature','Near the nest','At the edge'],[
 [I('chorus-pith')+' Pith tree','12% of chunks','5%']])}
 <p><b>Life</b> is the live value from every dragon round you. It is full out to 70% of a domain’s radius, halves every 5% after that, and stops past 105%. Haze, ambience, music, breath clouds, growth and spawns follow it, and a kill fades it to nothing over three days.</p>
 ${bars([['70% of the radius',100,'1.0'],['75%',50,'0.5'],['80%',25,'0.25'],['90%',6,'0.06'],['105%',1,'then nothing']])}
-<p class="small">World gen never reads the live value. It uses the life the seeded nests would give alive, so a domain slain before its chunks load still gets its pockets. Since PR 223 End Stone stays the ground: Breath Moss comes in small patches, and every bloom and sprout brings its own block of it.</p>`},
+<p class="small">World gen never reads the live value. It uses the life the seeded nests would give alive, so a domain slain before its chunks load still gets its pockets. End Stone stays the ground: Breath Moss comes in small patches, and every bloom and sprout brings its own block of it.</p>`},
 {title:'The grove from centre to edge', html:`
 ${fig('living_lush','One patch of Grove floor, moved from the nest (0%) to the domain’s edge (100%) and past it. Flora thins with lushness; the bloom’s comparator signal and its line of redstone dust shorten. The top line also shows the life value, which stays full until 70%. The moon slider is the Breath Tide.', sliders(['dist','Distance','0','120','0'],['moon','Moon','0','100','50']), 'tall')}`},
 
 {title:'Chorus Grove', html:`
 <h3>${BI('grove')} Chorus Grove: pockets near every nest</h3>
-<p>The Grove is the dragon’s garden, but no longer the whole domain. It comes in noise-shaped pockets, commonest where the dragon’s life would be full, around wild nests as well as the main Eyrie. Down among the chorus a violet haze closes in to about 128 blocks; climb 24 blocks above the ground and it is gone, so get up high to find your way.</p>
+<p>The Grove is the dragon’s garden. It comes in noise-shaped pockets, commonest where the dragon’s life would be full, around wild nests as well as the main Eyrie. Down among the chorus a violet haze closes in to about 128 blocks; climb 24 blocks above the ground and it is gone, so get up high to find your way.</p>
 <h3>What grows</h3>
 <ul>
 <li>Chorus of three kinds, thickest toward the nest; unstable chorus at the domain’s edge.</li>
@@ -77,7 +77,7 @@ ${fig('living_grove','A Grove pocket near its nest, with the mod’s own creatur
 
 {title:'First Margin', html:`
 <h3>${BI('margin')} First Margin: round every well</h3>
-<p>Since 1.0.0 the Margin is no band at a domain’s edge. It is a ragged ring about 112 blocks round each of the First’s wells, and wells stand only out in the Wastes, clear of every domain, a wild one’s included. The well structure builds at every site (on a small islet where there is no ground), so a Margin always rings a real well and every well has its Margin.</p>
+<p>The Margin is no band at a domain’s edge. It is a ragged ring about 112 blocks round each of the First’s wells, and wells stand only out in the Wastes, clear of every domain, a wild one’s included. The well structure builds at every site (on a small islet where there is no ground), so a Margin always rings a real well and every well has its Margin.</p>
 <h3>Round the well</h3>
 <p>Cairns and a totem, weathered ruin fragments, worn footpaths and a small chorus crop patch the First have worked. Each step a First takes has a 4% chance to leave sculk, and 30% of that turns the End Stone itself to sculk, so the ground greens where they walk. Void Motes gather, up to 8 within 32 blocks of a well.</p>
 <h3>The First and the dragon’s life</h3>
@@ -101,8 +101,8 @@ ${fig('living_margin','A Margin round its well: the First walking and leaving sc
 ${fig('living_wastes','The Wastes: a Lith ferrying between two Moorings with Drifters under its shadow, a Gatherer carrying XP, a Decaying City’s stump, a tear spire and rough small islands.','', 'tall')}`},
 
 {title:'Crystal Shelf', html:`
-<h3>${BI('crystal')} Crystal Shelf: the outer Wastes</h3>
-<p>Patches from 700 Overworld blocks (5,600 End) past the domains, thickening outward and freckling the deep Wastes beyond. Islands read as shelf: their tops crusted with pale Shelf Crystal and teeth of it hanging underneath. A small island (110 land columns or fewer in a chunk) is crusted most, 30% of its top; a chunk that is all land gets 12%. Underside teeth grow on 12% of columns, twice that on small islands.</p>
+<h3>${BI('crystal')} Crystal Shelf: crystal islands</h3>
+<p>Patches anywhere in the End, in a domain or far out; the Shelf looks the same either way, since its crystals hold their own stillness. Islands read as shelf: their tops crusted with pale Shelf Crystal and teeth of it hanging underneath. A small island (110 land columns or fewer in a chunk) is crusted most, 30% of its top; a chunk that is all land gets 12%. Underside teeth grow on 12% of columns, twice that on small islands.</p>
 <p>A Shelf chunk grows up to 3 crystal spires, and one in ten chunks with spires crowns one with a <b>Drift Crystal</b>, whose field reaches 12 blocks: gravity inside is a quarter, and arrows, pearls, eggs, snowballs and thrown potions fall at a quarter too. Each natural field hangs 4 loose clusters of Suspended End Stone, and Shelf Crystal Buds grow on 4% of open spire faces, growing a stage 20% of random ticks inside the field.</p>
 <p>Gravity never covers the biome, only the bounded fields. At home a placed Drift Crystal works too, fed XP, set near a placed Dragon Heart or lit by an End Crystal (see The living End). Shardmoles dig about here, and Puffwisps drift over.</p>
 <p class="small">Ambient: crystals ring. Tear Cubes bounce higher in a field.</p>`},
@@ -110,17 +110,17 @@ ${fig('living_wastes','The Wastes: a Lith ferrying between two Moorings with Dri
 ${fig('living_shelf','A Drift Crystal on its spire with its 12-block field drawn in. Suspended End Stone hangs, buds grow on the spire, Tear Cubes bounce high, a jump floats and an arrow flies flat.','', 'tall')}`},
 
 {title:'Void Kelp Forest', html:`
-<h3>${BI('kelp')} Void Kelp Forest: the deep Wastes</h3>
-<p>From about 1,000 Overworld blocks (8,000 End) past any domain’s edge, with a line that wanders 150 Overworld blocks either way. The islands are as rough as the End gets (roughness 1.0), and only here do craters appear. Void Tendrils hang from every island’s underside, climbable like vines, and 6% of their blocks carry Tendril Pods. Above half the hanging strands the island top is Tendril Mat.</p>
+<h3>${BI('kelp')} Void Kelp Forest: tendrils into the void</h3>
+<p>Wide patches anywhere in the End, and always alive: the tendrils feed on the void, not the dragon, so the forest looks the same in a domain and far out. Out past the domains its islands are as rough as the End gets, and only there do craters appear. Void Tendrils hang from every island’s underside, climbable like vines, and 6% of their blocks carry Tendril Pods. Above half the hanging strands the island top is Tendril Mat.</p>
 <p>The sea changes too. Elsewhere the void-tear surface is drawn as the End portal’s moving star field; here it is clear, so you look down through the tears to the sea floor far below. That is where the Drifters are thickest: 12 around you instead of 6, and 40% of spawns are the large, rideable kind.</p>
 <ul>
 <li>Teal Tear Frogs at the pools, and lone Tear Cubes.</li>
 <li>Tendril Pods: food (2 hunger), a Drifter lure within 10 blocks, and breeding food for Drifters and Tear Frogs.</li>
 <li>Tendril Mat: cuts fall damage by 80%, for jumping down to the tears.</li>
 </ul>
-<p class="small">Ambient: void tears lap. The Inverted Shelf, the End hung upside down under big islands, is built and commonest out here (its own page is earlier in this chapter).</p>`},
+<p class="small">Ambient: void tears lap. The Inverted Shelf, the End hung upside down, can hang under any big island, here too (its own page is earlier in this chapter).</p>`},
 {title:'Void Kelp Forest, alive', html:`
-${fig('living_kelp','The deep Wastes: tendrils hung with glowing pods, someone climbing down one, large Drifters circling in the clear tears, teal Tear Frogs at a pool, Tendril Mat and a crater.','', 'tall')}`},
+${fig('living_kelp','A Kelp Forest: tendrils hung with glowing pods, someone climbing down one, large Drifters circling in the clear tears, teal Tear Frogs at a pool, Tendril Mat and a crater.','', 'tall')}`},
 
 {title:'What each biome sounds like', html:`
 <h2>Reading a biome without a map</h2>
@@ -136,7 +136,7 @@ ${tb(['Biome','You hear','You see'],[
 <p>Open Breathblooms (6), coral fans (4), Tendril Pods (4), Breath Moss (3), and the Void Froglights frogs leave, which Seam Crawlers (they shun light 10 or more) keep away from. A cleared domain has no music at all.</p>`},
 {title:'Who lives where', html:`
 <h2>Who lives where</h2>
-<p>Counts are per player, spawning no nearer than a quarter (or a third) of the range. Prey spawn at a wild share where there is no life.</p>
+<p>Nothing is kept out of a dragon’s domain: every creature here can spawn inside one as well as out in the Wastes, and life only changes how many and which look. Counts are per player, spawning no nearer than a quarter (or a third) of the range. Prey spawn at a wild share where there is no life.</p>
 ${tb(['Creature','Where','Around you'],[
 ['Breath Grazer','Living domains, a placed Heart’s zone; 1.6 times as many in a living Breath Fen','2 in a new domain, +0.5 a day, up to 8 within 48'],
 ['Wyrm','Living domains','1, +0.25 a day, up to 4 within 64'],
@@ -146,12 +146,12 @@ ${tb(['Creature','Where','Around you'],[
 ['Chorus Moth, Vaulter','Chorus Grove, commonest where it is alive','small groups'],
 ['Scutter, Shardmole','End Wastes; Crystal Shelf. Commonest near a living domain','small groups'],
 ['Puffwisp','Rarely, over the Wastes, the Shelf and the Grove’s edges','rare'],
-['Onlooker','High over the Wastes; never in a domain or near a village','common out there'],
-['The First, Motes','Wells in the Wastes; dead domains after 3 days','up to 8 Motes round a well'],
+['Onlooker','High over the islands, domains included; never near a First well','commonest far out'],
+['The First, Motes','Round their wells; dead domains after 3 days','up to 8 Motes round a well'],
 ['Void Drifter','Void-tear seas everywhere','6 within 48; 12 in the Kelp Forest'],
-['Tear Frog, Tear Cube','Pools; cubes in the Wastes, the Kelp Forest and (Dec 20) an alive Breath Fen’s pools','4 frogs within 48, in twos and threes; 3 cubes, alone'],
-['Seam Crawler','End caves, 6+ blocks under the surface; since Dec 20 also under a dark Duskcap (a glowing one keeps them off)','up to 4 within 40, plus what sacs hatch'],
-['Aberrant Enderman, Shellless Shulker, the Peeled (Dec 20)','Aberrants walk into the First Margin (never within 24 of a well); Shellless on the Crystal Shelf (2 at most); the Peeled and the Hollow on the Ribbons, three times as often round a quarry','one roll per player and kind every 5 s, 24 to 48 blocks off; never on Peaceful']])}`}
+['Tear Frog, Tear Cube','Pools; cubes in the Wastes, the Kelp Forest and an alive Breath Fen’s pools','4 frogs within 48, in twos and threes; 3 cubes, alone'],
+['Seam Crawler','End caves, 6+ blocks under the surface; Also under a dark Duskcap (a glowing one keeps them off)','up to 4 within 40, plus what sacs hatch'],
+['Aberrant Enderman, Shellless Shulker, the Peeled','Aberrants walk into the First Margin (never within 24 of a well); Shellless on the Crystal Shelf (2 at most); the Peeled and the Hollow on the Ribbons, three times as often round a quarry','one roll per player and kind every 5 s, 24 to 48 blocks off; never on Peaceful']])}`}
 ]);
 
 // ===================== Ecology =====================
@@ -171,7 +171,7 @@ ${tb(['When','What happens','Sphere'],[
 ['+3 days','Life has faded to nothing; bleaching reaches the edge; the First begin to colonise','1 arrives'],
 ['+7 days','Shulkers shed their shells; a wild domain gets a new dragon if no player is within 256 blocks of its nest','2, 3'],
 ['Resummon','Colonists inside turn Aberrant; sculk veins recede; bleached coral may wake; counts start again','3 returns']])}
-<p>A Dragon Egg set on a placed Heart in a slain domain seeds its life back over 5 days, never dipping below what the kill left. Since PR 276 wild domains come back by themselves; the main domain needs you.</p>
+<p>A Dragon Egg set on a placed Heart in a slain domain seeds its life back over 5 days, never dipping below what the kill left. Wild domains come back by themselves; the main domain needs you.</p>
 <p class="small">“Around each player” because of the ethereal rule, a few pages on. Every grace is a config value in <code>domain.fates</code>, written as mob=ticks:fate; the fade, seeding and return are in <code>life.*</code> and <code>wildDragons.*</code>.</p>`},
 {title:'A domain’s life, as a film', html:`
 ${film('living_life','One domain from its first day to its resummon, eighteen days in a minute. The three columns at the back are how strong each sphere is: teal the Origin, violet the Corruption, pink the Domain.')}`},
@@ -302,7 +302,7 @@ ${film('living_hive','A wild Chorus Nest’s three Crawlers move into a crafted 
 <p>A Breathbloom is open and glowing (light 6) wherever its domain lives. Its comparator signal is its place in the domain: 15 at the centre falling evenly to 1 at the edge, plus up to 2 from the Breath Tide at full moon, never past 15. Outside a domain it is shut. A placed Heart’s zone keeps blooms open but gives them no power.</p>
 <p>A Grazer that drifts within 1.5 blocks of an open bloom eats it, and the bloom stays shut for a day. A bottle of dragon’s breath used on a bloom plants a new bud within 3 blocks. Blooms root only in Breath Moss, so a wild bloom brings its own block of it.</p>
 <h3>They hold XP ${st('Built')}</h3>
-<p>Since PR 233 an open bloom condenses the dragon’s presence into XP: one orb’s worth (2 XP) every 4 minutes since Dec 20 (it was 2), up to 8 held (16 XP). A packed bed shares: all the blooms in a 9 × 17 × 9 box condense no more than 8 blooms’ worth between them, so a wild patch is untouched and a stacked farm is no longer endless. A player within 4 blocks, or a redstone signal at the bloom or its soil, makes it let go of everything as one orb. The orb drops under the soil when that space is open, so a hopper or collector under a bed of blooms is a slow XP farm. A shut bloom keeps what it holds.</p>
+<p>An open bloom condenses the dragon’s presence into XP: one orb’s worth (2 XP) every 4 minutes (it was 2), up to 8 held (16 XP). A packed bed shares: all the blooms in a 9 × 17 × 9 box condense no more than 8 blooms’ worth between them, so a wild patch is untouched and a stacked farm is not endless. A player within 4 blocks, or a redstone signal at the bloom or its soil, makes it let go of everything as one orb. The orb drops under the soil when that space is open, so a hopper or collector under a bed of blooms is a slow XP farm. A shut bloom keeps what it holds.</p>
 <p class="small">Config: <code>breathbloom.*</code> (<code>xpTicks</code> 4800, <code>xpAmount</code> 2, <code>xpCrowdShare</code> 8, <code>xpCrowdRadius</code> 4, <code>xpCrowdHeight</code> 8, <code>xpStoreMax</code> 8, <code>xpReleaseRadius</code> 4, <code>spentTicks</code> 24000).</p>`},
 {title:'Breathblooms at work', html:`
 ${fig('living_bloom','Eight blooms on a line from the Eyrie to the domain’s edge, each with a comparator and its dust. Each label shows the signal and the XP held. Slide the moon for the tide, let a Grazer eat one, place a Heart, walk past to take their XP, or kill the dragon and resummon it.', sliders(['moon','Moon','0','100','50'])+btn('graze','A Grazer feeds')+btn('heart','Place a Heart')+btn('release','Walk past')+btn('kill','Kill the dragon')+btn('resummon','Resummon'), 'tall')}`},

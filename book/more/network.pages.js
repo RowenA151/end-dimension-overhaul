@@ -69,7 +69,7 @@ ${tb(['Moves','The block looks','What it means'],[
 ${film('network_moves','One half carried across three islands. Moves are counted on the HUD; cracks deepen at two, four and six, and mining it after the sixth turns it into a Broken Rift Gate.')}`},
 {title:'The XP Altar', html:`
 <h2>Mending with sculk ${st('Built')}</h2>
-<p>The XP Altar is the cheap way to mend a gate. Since Dec 18 it no longer generates (old worlds keep the altars they had), so you craft one: three Architectural Fragments round a Sculk Catalyst, on three Polished Void Slate. Use a Broken Rift Gate, or any worn half, on the altar. It reaches six blocks around itself, draws sculk from the nearest blocks first, and burns eight of them for one repair. Each spent block turns to plain deepslate, so an old altar is ringed with grey.</p>
+<p>The XP Altar is the cheap way to mend a gate. You craft one: three Architectural Fragments round a Sculk Catalyst, on three Polished Void Slate. Use a Broken Rift Gate, or any worn half, on the altar. It reaches six blocks around itself, draws sculk from the nearest blocks first, and burns eight of them for one repair. Each spent block turns to plain deepslate, so an old altar is ringed with grey.</p>
 <p>It mends worn tools, weapons and armour too: one sculk block for every 32 points of durability, as far as the sculk in reach goes.</p>
 <p>The altar has no screen. If there is not enough sculk inside its reach it says so, for example “The altar needs more sculk nearby (3 of 8)”, and hands the gate back as it was. Sculk outside the six blocks is not counted, however close it looks.</p>
 <h3>Growing sculk where there is none</h3>
@@ -88,7 +88,7 @@ ${pfilm('network_altar','Pick a case: a full repair burning eight sculk, an alta
 <p>The Mender stops, looks at you and makes the offering gesture. Sculk souls rise from it, there is the ring of an anvil, and the half in your hand is whole again with six fresh moves. One bottle of First Liquid is spent and you get the empty glass bottle back. Nothing else is taken and nothing opens.</p>
 <p>If you have no First Liquid on you it tells you so in a line of text: “The Mender needs a bottle of First Liquid”. A Mender that is mourning, after an Echo Shard was offered at the well, is not listening and nothing happens until it is done.</p>
 <h3>Left beside a well ${st('Built')}</h3>
-<p>Since the First’s table was built, a worn half placed within 12 blocks of a well’s heart is mended where it stands: one move of wear off every five minutes, every two and a half with a Mender in the village, for free. The well must be heard (not gone quiet, not emptied by a shriek) and its First about.</p>
+<p>A worn half placed within 12 blocks of a well’s heart is mended where it stands: one move of wear off every five minutes, every two and a half with a Mender in the village, for free. The well must be heard (not gone quiet, not emptied by a shriek) and its First about.</p>
 ${tb(['','XP Altar','Mender','Beside a well'],[
 ['Where','Crafted (old worlds: the Overworld surface)','Most First wells','Within 12 blocks of a heart'],
 ['Costs','Eight sculk in six blocks','One First Liquid','Nothing but time'],
@@ -154,7 +154,7 @@ ${tb(['A star','Looks','When'],[
 ['A loose partner','Flickers','While the other half is carried']])}
 <p>Every gate is exactly one star, a plain glow that differs only in size, brightness and colour. Gates within 256 End blocks of each other share one star, 30% larger and brighter for each doubling of what it holds (it stops growing at 32). The merged star sits on its first gate, so it never moves as more join. An Eyrie, with a link to every satellite of its cluster, is always such a star.</p>
 <p>Stars within 6,000 blocks of each other are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie.</p>
-<p class="small">Tints rank orphan over Overworld over domain, so a merged star takes the strongest. The Sift’s pink is reserved; nothing in the game makes Sift lights yet. ${st('Planned')}</p>`},
+<p class="small">Tints rank orphan over Overworld over domain, so a merged star takes the strongest. The Sift’s pink is kept for the Sift’s own lights.</p>`},
 {title:'A sky filling in', html:`
 ${film('network_skyfill','A season of play in one night: dormant links showing grey from the start, a Threshold Key waking one, the kill lighting the cluster, the Eyrie as one swollen star, a pair tuned home, a carried half flickering, and an orphan turning red.')}`},
 {title:'Reading the sky', html:`
@@ -184,7 +184,7 @@ ${tb(['End blocks away','Elevation','Seen'],[
 ['Further','Below every horizon','Not drawn']])}
 <p>Stars also grow a little with nearness: one overhead is larger and brighter than one at its halfway distance, and one near the horizon is smaller and dimmer.</p>
 <p>All of this is worked out from your own position, so two players in different places see the same network from different angles, like two people in different towns looking at the same stars. The server sends each player the network about once a minute, and at once on every unlock, move or break.</p>
-<p class="small">The Lattice Gates had their own, longer halfway distance and amber lights; they were cut on Dec 19 (PR 306), and so were their lights. Halfway distance, the three ranges, the fade, the merge and line distances are config values.</p>`},
+<p class="small">Halfway distance, the three ranges, the fade, the merge and line distances are config values.</p>`},
 {title:'Elevation by distance', html:`
 ${fig('network_elev','Slide a light from 100 to 1,000,000 End blocks away and watch it sink. Switch glasses to see where each one’s horizon falls and where the light fades out. Left alone, it sweeps by itself.', `<input type="range" data-act="nwdist" min="0" max="1000" value="500" aria-label="Distance"><button type="button" data-act="nwglass" data-k="eye">By eye</button><button type="button" data-act="nwglass" data-k="spy">Spyglass</button><button type="button" data-act="nwglass" data-k="ame">Amethyst Spyglass</button>`, 'tall')}`}
 ]);
@@ -193,14 +193,14 @@ ${fig('network_elev','Slide a light from 100 to 1,000,000 End blocks away and wa
 window.BOOK.add('first', [
 {title:'The guided trip', html:`
 <h2>Carried through the Lattice ${st('Built')}</h2>
-<p>The Lattice Gates were cut on Dec 19 (PR 306). The Lattice itself stays, with two ways in. <b>Step into a full First well</b> (Dec 20, PR 325), as the First do, or drink a <b>Sealed First Liquid</b> anywhere in the End. Either carries you the way the First travel, whatever you look at, and you never steer.</p>
+<p>The Lattice has two ways in. <b>Step into a full First well</b>, as the First do, or drink a <b>Sealed First Liquid</b> anywhere in the End. Either carries you the way the First travel, whatever you look at, and you never steer.</p>
 ${tb(['Where it takes you','When'],[
 ['The star you last aimed at','You held a First-sight spyglass on it in the Overworld within the last ten minutes (the aim is used up)'],
-['The well road: the standing well 768 to 3,072 blocks off closest to the way you face, within 35°; else the nearest well 768+ blocks off; never the well you last sank into (Dec 20, PR 326)','No star is aimed'],
-['The nearest well out to 12,288 blocks (Dec 20)','A Sealed First Liquid with no road'],
+['The well road: the standing well 768 to 3,072 blocks off closest to the way you face, within 35°; else the nearest well 768+ blocks off; never the well you last sank into','No star is aimed'],
+['The nearest well out to 12,288 blocks','A Sealed First Liquid with no road'],
 ['Nowhere, nothing spent','Outside the End, or no star and no well in reach']])}
 <h3>Inside</h3>
-<p>You float in a dark void with a faint field of fixed stars. There is no HUD, no hand, no hotbar, no mobs, no hunger and nobody else. Where you are bound is drawn as one amber constellation of four to seven stars, low on the horizon, glowing softly with its name under it. Since Dec 20 passing wells show too. High above the End’s origin, sixty thousand blocks up, hangs the Eye: a violet almond with a teal iris and a slit pupil. It never follows you or reacts, and about every forty seconds it blinks.</p>
+<p>You float in a dark void with a faint field of fixed stars. There is no HUD, no hand, no hotbar, no mobs, no hunger and nobody else. Where you are bound is drawn as one amber constellation of four to seven stars, low on the horizon, glowing softly with its name under it. Passing wells show too. High above the End’s origin, sixty thousand blocks up, hangs the Eye: a violet almond with a teal iris and a slit pupil. It never follows you or reacts, and about every forty seconds it blinks.</p>
 ${tb(['The trip','Default'],[
 ['Holding','2 seconds still under the constellations, counted once your game has drawn the Lattice'],
 ['Flying','One eased flight: 8 seconds, plus a quarter-second per 1,000 blocks, at most 16'],
@@ -211,7 +211,7 @@ ${tb(['The trip','Default'],[
 ${film('network_flight','From inside: a Sealed First Liquid drunk (stepping into a First well opens the same trip), the 2-second hold, the void, the one amber constellation you are bound for, the Eye blinking far above, the cruise whatever you look at, the arrival, and a second trip left early by crouching for three seconds.')}`},
 {title:'The road, from inside', html:`
 <h2>Passing wells and turning aside ${st('Built')}</h2>
-<p>Since Dec 20 (PR 333) the ride shows the road it takes, through sky drawing, sounds and action-bar lines only.</p>
+<p>The ride shows the road it takes, through sky drawing, sounds and action-bar lines only.</p>
 ${tb(['What you see','Default'],[
 ['Passing wells','Standing wells within 1,200 blocks of where you are, refreshed every 10 ticks, at most 24: small dim teal figures of 2 or 3 stars, a quarter the bound figure’s size, at most 20° up'],
 ['The far end’s signs','Within 384 blocks of it: an End City violet, a Keeper’s hold amber, a quarry deep red, a living domain gold. At most 4 structure starts confirmed, a miss never shown. “First Margin well, by an End City”'],
@@ -220,15 +220,15 @@ ${tb(['What you see','Default'],[
 <p class="small">Config <code>latticeSky</code>: <code>wellRange</code>, <code>maxWells</code>, <code>wellRefreshTicks</code>, <code>glimpseRange</code>, <code>glimpseChecks</code>, <code>divertCone</code>, <code>divertLookTicks</code>, <code>divertGraceTicks</code>, <code>divertRise</code>, <code>divertsPerTrip</code>, <code>divertClear</code>. The parking cell is 3 blocks high so a jump can rise that far. Crouch-to-leave still goes back where the trip began. The film is in Where it stands.</p>`},
 {title:'The well is the way in', html:`
 <h2>The well is the way in ${st('Built')}</h2>
-<p>The First rise out of their wells and sink back into them, and since Dec 20 (PR 325) so can you. Stand in a full well’s liquid, or on its Heart (not the rim), and you sink for 30 ticks, a second and a half: sculk souls rise, the well sounds, you are held slow, and the action bar names the way. Crouch or step out and it stops and starts over, so it never happens by accident. Players only, and only in the End.</p>
-<p>The liquid now looks like a way in: it gives underfoot, so you stand shin-deep in it, it is an animated dark teal with glints, and now and then a mote lifts off it.</p>
+<p>The First rise out of their wells and sink back into them, and So can you. Stand in a full well’s liquid, or on its Heart (not the rim), and you sink for 30 ticks, a second and a half: sculk souls rise, the well sounds, you are held slow, and the action bar names the way. Crouch or step out and it stops and starts over, so it never happens by accident. Players only, and only in the End.</p>
+<p>The liquid looks like a way in: it gives underfoot, so you stand shin-deep in it, it is an animated dark teal with glints, and now and then a mote lifts off it.</p>
 ${tb(['Rule','How it plays'],[
 ['The cost','The liquid goes with you: the well stands dry until it refills over a day. A dry well takes no one and says it must refill. An overflowing (supercharged) well stays full'],
 ['The First','They don’t count it as a draining: they travel the same way, and only a bottle is taking'],
 ['Bounces','No well takes you again within 10 seconds of an entry or of coming out of the Lattice'],
 ['Where to','A star you locked through First-sight (the lock is spent); else the well road'],
 ['Landing','At a well, on its rim 4 blocks out on the side you came from, never in its liquid']])}
-<h3>The well road (PR 326)</h3>
+<h3>The well road</h3>
 <p>Among the standing wells 768 to 3,072 blocks off, the road takes the one closest to the way you face, within 35° either side. With none in that fan it takes the nearest well past 768 blocks in any direction, and with none of those the nearest well at all. It never takes the well you last sank into unless that is the only one, so a return trip never leads straight back. The target is picked on the first tick of the sinking and held: step out and turn to pick again. The action bar says it plainly, “The well pulls you east, about 1,240 blocks”, and each puff of souls leans that way. An unaimed Sealed First Liquid follows the same road from where you drink it and says where it is going in one chat line.</p>
 <p class="small">A well can’t be used twice in a day, so a string of wells is a one-way road each day: that is how “it cannot sustain them” plays out. Advancement: Into the Well.</p>`},
 {title:'The Wayfinder', html:`
@@ -242,7 +242,7 @@ ${tb(['Rule','How it plays'],[
 <li>It never walks or phases into a living domain; a domain in the way ends the walk.</li></ul>
 <h3>Arriving, or giving up</h3>
 <p>At the well a chime sounds and you see “The Wayfinder has brought you to another well”. Then it phases home. If you leave it more than 96 blocks behind, or the walk runs past two in-game days, it gives up and goes home too.</p>
-<p>The other ways to find a well: every arrival court’s Wayfinder stone, a <b>Drifting Ender Eye</b> (thrown, it drifts toward the nearest well and comes back to you), and the well road itself (since Dec 20 the eye looks out to 12,288 blocks and says when the First are far): step into a well, or drink a Sealed First Liquid with no star aimed, and it says which way and how far it is taking you.</p>`},
+<p>The other ways to find a well: every arrival court’s Wayfinder stone, a <b>Drifting Ender Eye</b> (thrown, it drifts toward the nearest well and comes back to you), and the well road itself (The eye looks out to 12,288 blocks and says when the First are far): step into a well, or drink a Sealed First Liquid with no star aimed, and it says which way and how far it is taking you.</p>`},
 {title:'Walking with a Wayfinder', html:`
 ${film('network_wayfinder','A mote handed over, the walk, a hop across the void, a wait while the player builds a bridge, a second hop, the chime at the next well, and the Wayfinder phasing home.')}`},
 {title:'Every offering', html:`
@@ -262,11 +262,11 @@ ${tb(['Offering','Usually','Rarer'],[
 ${pfilm('network_offer','Pick an offering and throw it in. Gifts rise out of the well; an Echo Shard brings mourning, coral a welcome or a recoil, and dirt simply floats back.')}`},
 {title:'The End’s own offerings', html:`
 <h2>What the End gives back ${st('Built')}</h2>
-<p>Since the First’s table was built, the End’s own things are worth bringing to a well too.</p>
+<p>The End’s own things are worth bringing to a well too.</p>
 ${tb(['Offering','Usually','Rarer'],[
 [I('dragon-scale','Dragon Scale'),'An Architectural Fragment (4 a day)','A First Trinket (10%)'],
-[I('hoard-crystal','Hoard Crystal'),'Three First Liquid; the catalyst blooms (3 a day per well since Dec 20; the rest float back)','Sealed First Liquid (25%)'],
-[I('nw-shelf-crystal','Shelf Crystal Cluster'),'A Bottled Void Mote (6 a day per well since Dec 20)','A Drifting Ender Eye (15%)'],
+[I('hoard-crystal','Hoard Crystal'),'Three First Liquid; the catalyst blooms (3 a day per well; the rest float back)','Sealed First Liquid (25%)'],
+[I('nw-shelf-crystal','Shelf Crystal Cluster'),'A Bottled Void Mote (6 a day per well)','A Drifting Ender Eye (15%)'],
 [I('nw-end-crystal','End Crystal'),'First Liquid','Sealed First Liquid (20%)'],
 [I('eye','Eye of Ender'),'Nothing','A Drifting Ender Eye (15%)'],
 [I('nw-fragment','Architectural Fragment'),'Nothing; warmer for 2 minutes (16 a day)','A First Trinket (3%)'],
@@ -321,7 +321,7 @@ ${pfilm('network_table','Pick one: goat horns and the generosity meter, note blo
 <p class="small">Credit radius, sway, duration and shard chance, and the mend interval and radius, are config values (32, 0.4, a day, 0.5; 6,000 ticks, 12).</p>`},
 {title:'A Peeled comes home', html:`
 <h2>One more of the First ${st('Built')}</h2>
-<p>The Peeled are Endermen unwinding back toward what they used to be: rare, far out in the Wastes (at least 128 blocks from any well), now and then in a domain or the Overworld. Hold a Peeled’s eyes for three seconds and it looks back, frozen, then attacks. Put it on a lead instead and walk it home.</p>
+<p>The Peeled are Endermen unwinding back toward what they were: rare, in the Wastes and inside domains alike (never within 128 blocks of a well), and now and then in the Overworld. Hold a Peeled’s eyes for three seconds and it looks back, frozen, then attacks. Put it on a lead instead and walk it home.</p>
 <p>Lead it within three blocks of a village’s Void Well and it steps in. The First gather and turn to watch. Two things follow:</p>
 <ul><li><b>The well supercharges.</b> For five minutes it gives six bottles of First Liquid without emptying. That is what you get.</li>
 <li><b>A First steps out.</b> Two seconds later a full-grown First rises out of the well with the First’s arrival, the well’s portal sound and its light. That is what the End gets.</li></ul>
@@ -421,7 +421,7 @@ window.BOOK.add('void', [
 <p>Tune a Rift Gate pair with an Echo Shard and a pearl at either half, in the End, takes you into a private room of the pair’s own, built the first time anyone goes in. It has a door in each end wall, each leading back out to its own half, so the room also joins the two. It keeps what you leave in it.</p>
 <h3>Shifting out</h3>
 <p>A pocket counts as End-tier but has no place of its own in the End, so a Potion of Dimensional Phase drunk inside measures from where you came in. Up fizzles. Sneaking, you shift down as if from the End above that spot: in by a half at End 48,000, −16,000, out at Overworld 6,000, −2,000; in by a city’s frame, out near the city.</p>
-<p class="small">Framing a Dimensional Tear in Crying Obsidian no longer opens a pocket: tear pockets were cut with the Lattice Gates (PR 306), since a city’s frame opens the same rooms for free.</p>`},
+<p class="small">A city’s frame opens the Dead Lattice rooms.</p>`},
 {title:'Inside the Dead Lattice', html:`
 ${pfilm('network_dead','Pick one: an Ancient City’s small frame and its room, mural and Cracked Vault; an Echo-tuned pair’s private room joining its two halves; and a Potion of Dimensional Phase drunk inside a pocket.')}`},
 {title:'The void-tear ocean', html:`
@@ -470,7 +470,7 @@ ${tb(['Chain','Steps'],[
 ['Drifting and Weight','Leaping + Shelf Crystal → Drifting 3:00; + Redstone → 8:00; + Glowstone → Drifting II 1:30; + Fermented Spider Eye → Weight'],
 ['Forms','+ Gunpowder → splash; + Dragon’s Breath → lingering; lingering round eight arrows → tipped arrows']])}
 <p>The Anchoring chain is the End’s history in four steps with no text: a domain (the chorus that only grows there), the void, a dragon and the First.</p>
-<p>Phase has no charges any more (Dec 18). Old half, double and triple Phase potions load as plain Phase. You aim it at a star through a First-sight spyglass instead. Charges stay for Ascent, where they stretch only how long it lasts, never how high it lifts.</p>
+<p>Phase has no charges any more. Old half, double and triple Phase potions load as plain Phase. You aim it at a star through a First-sight spyglass instead. Charges stay for Ascent, where they stretch only how long it lasts, never how high it lifts.</p>
 <p>A Wyrm Scale on Awkward makes Slow Falling too, so Ascent is renewable without phantoms.</p>`},
 {title:'Brewing', html:`
 ${pfilm('network_brew','Pick a chain and watch the stand work through it: Dimensional Phase, Ascent’s charges, Spatial Anchoring, Ascent, Drifting and Weight, and the splash, lingering and arrow forms.')}`},
