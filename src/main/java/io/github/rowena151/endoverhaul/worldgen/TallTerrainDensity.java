@@ -723,6 +723,19 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
             for (int z = z0 + edge; z <= z0 + cell - edge; z += step)
                 if (ClusterIslandsDensity.height(l, x, z) >= land) n++;
         if (n == 0) return null;
+        // a Waymark Arch tries a few spots in its cell (the Wastes' islands are small, so one spot's feet often miss);
+        // every other feature keeps its single seeded try
+        int tries = floater || !waymark ? 1 : Math.max(1, TerrainShapeConfig.waymarkTries());
+        for (int t = 0; t < tries; t++) {
+            Object f = attempt(l, ts, fs, t == 0 ? h : mix(h + 0x632BE59BD9B4E019L * t), floater, waymark, land, footLand, x0, z0, cell, edge, step, n);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    /** One seeded try at a cell's feature ({@link #findFeature}); {@code n} the cell's spots with {@code land} under them. */
+    private static Object attempt(ClusterLattice l, TallTerrain.Settings ts, TallTerrain.Features fs, long h, boolean floater, boolean waymark,
+            double land, double footLand, int x0, int z0, int cell, int edge, int step, int n) {
         int pick = (int) (unit(mix(h + 1)) * n), atX = 0, atZ = 0;
         search:
         for (int x = x0 + edge; x <= x0 + cell - edge; x += step)

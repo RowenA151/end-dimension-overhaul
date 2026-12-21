@@ -36,6 +36,7 @@ class WaymarkArchTest {
                 }
         }
         System.out.println("waymark arches " + waymarks + " (" + pointing + " pointing), other arches " + other);
-        assertTrue(waymarks >= 20 && pointing >= waymarks / 3, waymarks + " waymarks, " + pointing + " pointing to a well");
+        // about one per 800-1,300 blocks of End Wastes (Rowen: "about one per 800"): ~120 a seed in this 19,200-block square
+        assertTrue(waymarks >= 160 && pointing >= waymarks / 3, waymarks + " waymarks, " + pointing + " pointing to a well");
     }
 }
