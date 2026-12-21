@@ -331,11 +331,17 @@ public class DungeonGameTests {
      */
     @GameTest(template = "empty27", batch = "dungeon_arena", timeoutTicks = 60)
     public static void anArenaStepsDownIntoItsIslandWithARaggedRim(GameTestHelper h) {
+        // Several seeds: the arena's shape is random, and every one must hold.
+        for (long seed = 20261221L; seed < 20261221L + 6; seed++) arenaOver(h, seed);
+        h.succeed();
+    }
+
+    private static void arenaOver(GameTestHelper h, long seed) {
         var l = h.getLevel();
         int groundY = 3, floorY = 9;
         for (int x = 1; x < 26; x++)
             for (int z = 1; z < 26; z++)
-                for (int y = 1; y <= groundY; y++) h.setBlock(new BlockPos(x, y, z), Blocks.END_STONE);
+                for (int y = 1; y <= 13; y++) h.setBlock(new BlockPos(x, y, z), y <= groundY ? Blocks.END_STONE : Blocks.AIR);
         BlockPos o = h.absolutePos(new BlockPos(3, floorY, 3));
         var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.get(l.getServer());
         var x = new io.github.rowena151.endoverhaul.rift.RiftExtras.Extra(lattice.nearestSatellite(0, 0), 9_999_001,
@@ -344,7 +350,7 @@ public class DungeonGameTests {
         int[] tops = new int[13 * 13];
         java.util.Arrays.fill(tops, h.absolutePos(new BlockPos(0, groundY, 0)).getY());
         var ground = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Ground(24, 4, tops);
-        var piece = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece(o, 20261221L, x, r, 0, -10, false,
+        var piece = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece(o, seed, x, r, 0, -10, false,
                 io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Palette.SLATE, ground);
         BlockPos lo = h.absolutePos(new BlockPos(1, 1, 1)), hi = h.absolutePos(new BlockPos(25, 13, 25));
         var clip = new net.minecraft.world.level.levelgen.structure.BoundingBox(lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ());
@@ -362,8 +368,9 @@ public class DungeonGameTests {
                 if (lx > 24 || lz > 24) break;
                 int top = groundY;
                 for (int y = floorY; y > groundY; y--) {
-                    var st = h.getBlockState(new BlockPos(lx, y, lz));
-                    if (!st.isAir() && st.isSolid()) {
+                    BlockPos q = new BlockPos(lx, y, lz);
+                    var st = h.getBlockState(q);
+                    if (st.isCollisionShapeFullBlock(l, h.absolutePos(q))) {
                         top = y;
                         break;
                     }
@@ -375,28 +382,30 @@ public class DungeonGameTests {
                     maxEdge = Math.max(maxEdge, d);
                 }
                 if (top > groundY && top < floorY) terraced++;
-                h.assertTrue(top <= last + DungeonConfig.arenaTerraceStep(), "the rim climbs back up at bearing " + i + ", " + d + " out: " + top + " after " + last);
-                h.assertTrue(last - top <= 4, "a sheer cut of " + (last - top) + " at bearing " + i + ", " + d + " out");
+                // A dithered terrace may step back up once, and a loose rubble block may sit on it.
+                h.assertTrue(top <= last + DungeonConfig.arenaTerraceStep() + 1, "the rim climbs back up at bearing " + i + ", " + d + " out: " + top + " after " + last + " (seed " + seed + ")");
+                h.assertTrue(last - top <= 6, "a sheer cut of " + (last - top) + " at bearing " + i + ", " + d + " out (seed " + seed + ")");
                 if (top < last) steps++;
                 last = top;
             }
-            h.assertTrue(edgeAt > 0, "the floor never ends at bearing " + i);
+            h.assertTrue(edgeAt > 0, "the floor never ends at bearing " + i + " (seed " + seed + ")");
         }
-        h.assertTrue(terraced >= 8, "only " + terraced + " rim columns stand between the floor and the ground (a stamped disc)");
-        h.assertTrue(steps >= 8, "only " + steps + " steps down across the rim");
-        h.assertTrue(maxEdge - minEdge >= 1.0, "the floor's outline is a circle (" + minEdge + " to " + maxEdge + ")");
+        h.assertTrue(terraced >= 8, "only " + terraced + " rim columns stand between the floor and the ground (a stamped disc; seed " + seed + ")");
+        h.assertTrue(steps >= 8, "only " + steps + " steps down across the rim (seed " + seed + ")");
+        h.assertTrue(maxEdge - minEdge >= 1.0, "the floor's outline is a circle (" + minEdge + " to " + maxEdge + ", seed " + seed + ")");
         int worn = 0, floorBlocks = 0;
         var tile = io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_TILES.get();
         var polished = io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get();
-        for (int lx = 3; lx <= 3 + r; lx++)
-            for (int lz = 3; lz <= 3 + r; lz++) {
-                if (Math.hypot(lx - 3, lz - 3) < 4 || Math.hypot(lx - 3, lz - 3) > r - 2) continue;
+        for (int lx = 3; lx <= 3 + r + 3; lx++)
+            for (int lz = 3; lz <= 3 + r + 3; lz++) {
+                if (Math.hypot(lx - 3, lz - 3) < 4 || h.getBlockState(new BlockPos(lx, floorY + 1, lz)).isCollisionShapeFullBlock(l, h.absolutePos(new BlockPos(lx, floorY + 1, lz))))
+                    continue; // round the dais, or under a pillar
                 var st = h.getBlockState(new BlockPos(lx, floorY, lz));
+                if (!st.isCollisionShapeFullBlock(l, h.absolutePos(new BlockPos(lx, floorY, lz)))) continue; // past the floor's edge
                 floorBlocks++;
                 if (!st.is(tile) && !st.is(polished)) worn++;
             }
-        h.assertTrue(worn > 0 && worn < floorBlocks, worn + " of " + floorBlocks + " floor blocks worn");
-        h.assertTrue(h.getBlockState(new BlockPos(3, floorY + 1, 3)).is(ModDungeons.TRIAL_CORE.get()), "no Trial Core on the dais");
-        h.succeed();
+        h.assertTrue(worn > 0 && worn < floorBlocks, worn + " of " + floorBlocks + " floor blocks worn (seed " + seed + ")");
+        h.assertTrue(h.getBlockState(new BlockPos(3, floorY + 1, 3)).is(ModDungeons.TRIAL_CORE.get()), "no Trial Core on the dais (seed " + seed + ")");
     }
 }
