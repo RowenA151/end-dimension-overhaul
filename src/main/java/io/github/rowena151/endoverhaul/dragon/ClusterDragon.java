@@ -38,6 +38,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private static final class Clips {
         final String model;
         final RawAnimation soar, fly, hover, flyLoose, flyLazy, heal, charge, rest, wake, land, breath, roar, death, bankLeft, bankRight, resummon;
+        /** The fight's attacks (DragonAttacks): a roar or a breath in the air, then hovering; the dive's charge loop. */
+        final RawAnimation roarAir, breathAir, dive;
         /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
         final RawAnimation[] strafes = new RawAnimation[3], takeoffs = new RawAnimation[3];
         /** Sitting up on its perch: its idle and the variations it takes turns with (T13a). */
@@ -59,6 +61,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             breath = RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle"));
             roar = RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle"));
             death = RawAnimation.begin().thenPlayAndHold(name("death"));
+            roarAir = RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("hover"));
+            breathAir = RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("hover"));
+            dive = loop("charge");
             bankLeft = loop("bank_left");
             bankRight = loop("bank_right");
             resummon = RawAnimation.begin().thenPlay(name("resummon")).thenLoop(name("fly"));
@@ -97,6 +102,30 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private static final net.minecraft.network.syncher.EntityDataAccessor<Long> REBORN_AT =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.LONG);
     private static final int REBORN_TICKS = 80;
+    /** The pose an attack under way wants (DragonAttacks.POSE_*; synced). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> ATTACK_POSE =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Server: its fight's attacks (change plan 2026-12-20: three phases, fourteen attacks). */
+    private final DragonAttacks attacks = new DragonAttacks(this);
+
+    public DragonAttacks attacks() {
+        return attacks;
+    }
+
+    void setAttackPose(int pose) {
+        if (entityData.get(ATTACK_POSE) != pose) entityData.set(ATTACK_POSE, pose);
+    }
+
+    /**
+     * The phase of its fight: Tower Watch while a crystal on its towers stands, Unbound at or under
+     * {@code dragonAttacks.phase3Health}, the Hunt between. A wild dragon (no towers) is always hunting.
+     */
+    public DragonFightPlan.Phase fightPhase() {
+        if (isWild()) return DragonFightPlan.Phase.HUNT;
+        return DragonFightPlan.phase(crystalsAlive(), getHealth() / Math.max(1.0F, getMaxHealth()),
+                io.github.rowena151.endoverhaul.config.DragonAttackConfig.PHASE3.get());
+    }
+
     /** Hanging in the air before a charge (synced; the client plays charge_windup, then the charge). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> WINDUP =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
@@ -132,6 +161,13 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (tour != null) return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(c.name(tour));
         if (rebornTicks() < REBORN_TICKS) return c.resummon;
         if (entityData.get(WINDUP)) return c.charge;
+        switch (entityData.get(ATTACK_POSE)) {
+            case DragonAttacks.POSE_HOVER -> { return c.hover; }
+            case DragonAttacks.POSE_ROAR -> { return c.roarAir; }
+            case DragonAttacks.POSE_BREATH -> { return c.breathAir; }
+            case DragonAttacks.POSE_DIVE -> { return c.dive; }
+            default -> {}
+        }
         var phase = getPhaseManager().getCurrentPhase().getPhase();
         int pose = bankPose();
         if (pose != 0) return pose < 0 ? c.bankLeft : c.bankRight;
@@ -196,6 +232,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(TUCKED, false);
         builder.define(STAGGERED, false);
         builder.define(BOUND, false);
+        builder.define(ATTACK_POSE, 0);
     }
 
     @Override
@@ -409,6 +446,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         endPatrol();
         strafe(attacker);
         if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.75F);
+    }
+
+    /** Its attacks' Breath Strafe: vanilla's strafe and fireball at {@code p}, with the strafe telegraph. */
+    void strafeAt(net.minecraft.world.entity.player.Player p) {
+        strafe(p);
     }
 
     private void strafe(net.minecraft.world.entity.player.Player p) {
@@ -674,6 +716,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      * flies awake (vanilla lands only by chance, which with standing crystals can take a long time).
      */
     public void flightTick() {
+        if (level() instanceof ServerLevel attackLevel) attacks.tick(attackLevel);
         var phases = getPhaseManager();
         var phase = phases.getCurrentPhase().getPhase();
         int windup = EndOverhaulConfig.dragonChargeWindup();
@@ -685,6 +728,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 // rears up off the perch as it winds up: hover straight above where it is (no sideways steering)
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
                     hover.endoverhaul$setTargetLocation(new net.minecraft.world.phys.Vec3(getX(), windupFloor + WINDUP_RISE, getZ()));
+                // the Lane Charge's lane on the ground for the wind-up's last laneCharge.laneTicks
+                if (windupLeft <= io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i() && windupLeft % 3 == 0
+                        && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget);
                 if (windupLeft % 7 == 0 && level() instanceof ServerLevel server)
                     server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 12, 0.6, 0.4, 0.6, 0.01);
                 if (--windupLeft == 0) {
@@ -723,6 +769,10 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         windupLeft = 0;
         windupTarget = null;
         entityData.set(WINDUP, false);
+    }
+
+    void face(net.minecraft.world.phys.Vec3 at) {
+        faceToward(at);
     }
 
     /** Turns toward a point a little each tick (vanilla's heading: 180 - atan2(dx, dz)). */
@@ -797,6 +847,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
         // dazed after flying into a wall: every blow lands harder (dragonCollision.staggerDamageMultiplier)
         if (isStaggered()) amount *= (float) io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerDamageMultiplier();
+        // chained down by an anchor: its glowing head takes dragonAttacks.anchorThrash.headMultiplier
+        if (isBound() && part == head) amount *= (float) io.github.rowena151.endoverhaul.config.DragonAttackConfig.TH_HEAD.get();
         // a machine's fake player is treated as no player: its blow is blamed on the nearest real one and, with no one
         // near, does nothing (unless hurtWithNoOneNear), so a machine far from anyone cannot wear a dragon down
         net.minecraft.world.entity.player.Player by = source.getEntity() instanceof net.minecraft.world.entity.player.Player pl
@@ -1528,6 +1580,13 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Every move it makes goes through its hull first: it cannot pass through blocks (dragonCollision.enabled). */
     @Override
     public void move(net.minecraft.world.entity.MoverType type, Vec3 delta) {
+        if (!level().isClientSide) {
+            Vec3 driven = attacks.drive(); // a scripted attack flies it itself
+            if (driven != null) {
+                delta = driven;
+                setDeltaMovement(driven);
+            }
+        }
         if (DragonCollision.active(this)) delta = DragonCollision.collide(this, delta);
         else if (!level().isClientSide) hullYaw = getYRot(); // a ghost for now (perch, switch off): its hull follows its heading
         super.move(type, delta);
@@ -1544,8 +1603,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     /** Whether it is ramming (a charge; later a dive): its probes do not steer it off walls, and a hard hit staggers it. */
     public boolean isRamming() {
-        return staggerLeft == 0
-                && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER;
+        return staggerLeft == 0 && (attacks.diving()
+                || getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER);
     }
 
     /** Whether it is dazed after ramming a wall (both sides). */
@@ -1559,8 +1618,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      */
     public void stagger(Vec3 heading) {
         if (level().isClientSide || staggerLeft > 0) return;
-        int ticks = io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerTicks();
+        // a Starfall Dive into a tower dazes it longer (dragonAttacks.starfallDive.staggerTicks)
+        int ticks = attacks.diving() ? io.github.rowena151.endoverhaul.config.DragonAttackConfig.DIVE_STAGGER.i()
+                : io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerTicks();
         if (ticks <= 0) return;
+        attacks.abort();
         staggerLeft = ticks;
         entityData.set(STAGGERED, true);
         var phases = getPhaseManager();
@@ -1629,7 +1691,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> BOUND =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     /** Server: ticks left chained, where it is held, and the game time any anchor may chain it again. */
-    private int bindLeft;
+    private int bindLeft, bindTicks;
     @org.jetbrains.annotations.Nullable private Vec3 boundAt;
     private long bindAgainAt;
 
@@ -1639,7 +1701,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      */
     public boolean canBeAnchored() {
         return !level().isClientSide && isAlive() && !isDeadOrDying() && dragonDeathTime == 0 && bindLeft == 0
-                && level().getGameTime() >= bindAgainAt && crystalsAlive() == 0;
+                && level().getGameTime() >= bindAgainAt && crystalsAlive() == 0 && fightPhase() == DragonFightPlan.Phase.UNBOUND;
     }
 
     public boolean isBound() {
@@ -1659,6 +1721,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (level().isClientSide || ticks <= 0) return;
         if (staggerLeft > 0) endStagger();
         endWindup();
+        attacks.abort();
+        bindTicks = ticks;
         Vec3 a = Vec3.atCenterOf(anchor);
         Vec3 out = new Vec3(getX() - a.x, 0, getZ() - a.z);
         double reach = 8.0 * renderScale();
@@ -1687,6 +1751,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return;
         }
         holdBound();
+        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft); // Anchor + Thrash
         if (bindLeft % 4 == 0 && level() instanceof ServerLevel server)
             server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.4F), head.getX(), head.getY(0.5), head.getZ(), 4, 0.5, 0.3, 0.5, 0.0);
         if (--bindLeft == 0) {

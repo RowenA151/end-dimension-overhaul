@@ -142,6 +142,10 @@ public final class ChainGameTests {
         c.discard();
         h.runAfterDelay(21, () -> {
             h.assertTrue(d.crystalsAlive() == 0, "a crystal still counted");
+            // the anchors are phase 3's tool (dragonAttacks.phase3Health): not while it is still hale
+            h.assertFalse(ChainAnchorBlock.use(level, anchor, p), "an anchor chained the dragon before phase 3");
+            d.setHealth(d.getMaxHealth() * 0.3F);
+            h.assertTrue(d.fightPhase() == io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Phase.UNBOUND, "a dragon at 30% is not in phase 3");
             h.assertTrue(ChainAnchorBlock.use(level, anchor, p), "the anchor did not fire at the dragon");
             h.assertFalse(level.getBlockState(anchor).getValue(ChainAnchorBlock.CHARGED), "a fired anchor is still charged");
             h.assertFalse(ChainAnchorBlock.use(level, anchor, p), "a spent anchor fired again");

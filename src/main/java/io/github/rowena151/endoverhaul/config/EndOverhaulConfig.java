@@ -2232,6 +2232,7 @@ public final class EndOverhaulConfig {
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
         ChainConfig.define(b); // change plan Dec 21 (dragon track): chains
+        DragonAttackConfig.define(b); // change plan Dec 21 (dragon track): dragonAttacks
         STARTUP_SPEC = b.build();
     }
 
