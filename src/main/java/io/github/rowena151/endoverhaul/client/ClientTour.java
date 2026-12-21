@@ -1176,7 +1176,7 @@ public final class ClientTour {
         int domR = c.domainRadius() * e;
         STOPS.add(new Stop("look-void-floor", List.of("gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true",
                 end + "tp @s " + (ex + domR + 140.5) + " 36 " + (ez + 0.5) + " -90 35"), 260));
-        // 2026-12-17: the sea now lies low (Y -40) and shaded near-black: from an island it should read as vanilla's void.
+        // 2026-12-17: the sea now lies low (VoidTearsBlock.SEA_LEVEL, -56 since the End went down to -64) and shaded near-black: from an island it should read as vanilla's void.
         STOPS.add(new Stop("void-as-void", List.of("gamemode spectator @s", "time set noon", "effect clear @s minecraft:night_vision",
                 end + "tp @s " + (ex + domR + 60.5) + " 95 " + (ez + 0.5) + " -90 40"), 260));
         STOPS.add(new Stop("void-as-void-low", List.of(end + "tp @s " + (ex + domR + 140.5) + " 20 " + (ez + 0.5) + " -90 20"), 200));

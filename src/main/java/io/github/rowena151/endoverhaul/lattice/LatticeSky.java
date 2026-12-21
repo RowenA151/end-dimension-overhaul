@@ -62,6 +62,15 @@ public final class LatticeSky {
 
     /** The constellations of {@code gates} seen from virtual (x, z). */
     public static List<Constellation> constellations(double x, double z, List<int[]> gates, int entryX, int entryZ, int aimedX, int aimedZ, boolean hasAim, Params p) {
+        return constellations(x, z, gates, entryX, entryZ, aimedX, aimedZ, hasAim, p, -1);
+    }
+
+    /**
+     * As above, the aimed figure drawn with its true link count: {@code aimedLinks} links make 1 + links stars (Rowen,
+     * 2026-12-21; -1: not a gate, its seeded {@code minStars..maxStars}).
+     */
+    public static List<Constellation> constellations(double x, double z, List<int[]> gates, int entryX, int entryZ, int aimedX, int aimedZ, boolean hasAim, Params p,
+            int aimedLinks) {
         List<Constellation> out = new ArrayList<>(gates.size());
         for (int[] g : gates) {
             double dx = g[0] + 0.5 - x, dz = g[1] + 0.5 - z, d = Math.hypot(dx, dz);
@@ -69,16 +78,26 @@ public final class LatticeSky {
             long seed = mix(g[0], g[1]);
             double elev = Math.toRadians((unit(seed, 1) * 2 - 1) * p.band());
             double r = Math.toRadians(radiusDegrees(d, p));
-            int lo = Math.max(1, p.minStars()), n = lo + (int) (unit(seed, 2) * (Math.max(lo, p.maxStars()) - lo + 1));
+            boolean aimed = hasAim && g[0] == aimedX && g[1] == aimedZ;
+            int lo = Math.max(1, p.minStars()), n = aimed && aimedLinks >= 0 ? starsFor(aimedLinks)
+                    : lo + (int) (unit(seed, 2) * (Math.max(lo, p.maxStars()) - lo + 1));
             List<Star> stars = new ArrayList<>(n);
             for (int k = 0; k < n; k++) {
-                double a = unit(seed, 10 + k) * Math.PI * 2, rr = Math.sqrt(unit(seed, 30 + k)) * r;
+                // The first star is the thing itself, at the figure's heart; the rest its links round it.
+                double a = unit(seed, 10 + k) * Math.PI * 2, rr = k == 0 && aimed && aimedLinks >= 0 ? 0 : Math.sqrt(unit(seed, 30 + k)) * r;
                 stars.add(new Star(dir(az + Math.cos(a) * rr / Math.max(0.2, Math.cos(elev)), elev + Math.sin(a) * rr), 0.55F + 0.45F * (float) unit(seed, 50 + k)));
             }
-            out.add(new Constellation(g[0], g[1], dir(az, elev), Math.toDegrees(r), stars, g[0] == entryX && g[1] == entryZ,
-                    hasAim && g[0] == aimedX && g[1] == aimedZ));
+            out.add(new Constellation(g[0], g[1], dir(az, elev), Math.toDegrees(r), stars, g[0] == entryX && g[1] == entryZ, aimed));
         }
         return out;
+    }
+
+    /** Most stars one figure draws (a merged Eyrie of many links is capped here). */
+    public static final int MAX_FIGURE_STARS = 16;
+
+    /** Stars in the figure of a gate with {@code links} real links: itself and one per link. */
+    public static int starsFor(int links) {
+        return Math.max(1, Math.min(MAX_FIGURE_STARS, 1 + links));
     }
 
     /**

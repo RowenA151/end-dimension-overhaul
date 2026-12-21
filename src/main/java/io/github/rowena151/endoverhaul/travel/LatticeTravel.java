@@ -87,12 +87,20 @@ public final class LatticeTravel {
      * Crouching a while lets them out where they drank. False if there is no Lattice.
      */
     public static boolean enterGuided(ServerPlayer p, int tx, int tz) {
+        if (p.level().dimension() != Level.END) return false;
+        return enterGuided(p, p.getBlockX(), p.getBlockZ(), tx, tz);
+    }
+
+    /**
+     * As {@link #enterGuided(ServerPlayer, int, int)}, from any dimension (a First-sight trip from the Overworld), the trip
+     * starting at End (ex, ez): where the traveller stands in End space.
+     */
+    public static boolean enterGuided(ServerPlayer p, int ex, int ez, int tx, int tz) {
         ServerLevel lattice = p.server.getLevel(ModLattice.LATTICE);
-        if (lattice == null || p.level().dimension() != Level.END) return false;
+        if (lattice == null || p.level() == lattice) return false;
         int slot = freeSlot(lattice, p);
         Vec3 park = parking(slot);
         buildCell(lattice, park);
-        int ex = p.getBlockX(), ez = p.getBlockZ();
         LatticeNav.State start = new LatticeNav.State(ex + 0.5, ez + 0.5, 0, 0, 0, false, ex, ez);
         p.changeDimension(new DimensionTransition(lattice, park, Vec3.ZERO, p.getYRot(), 0, entity -> {
             if (entity instanceof ServerPlayer sp) {
@@ -165,7 +173,11 @@ public final class LatticeTravel {
         BlockPos land = besideWell(end, PositionalTravel.endLanding(end, x, z), fx, fz);
         p.setData(ModLattice.TRIP, LatticeTrip.NONE);
         io.github.rowena151.endoverhaul.first.WellSink.rest(p); // not straight back into the well they came up beside
+        // A First-sight trip crouched out of goes back where it began (the Overworld too); friends land in a ring.
+        if (home && io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.home(p)) return;
+        land = io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.landing(p, end, land);
         p.changeDimension(new DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO, p.getYRot(), 0, entity -> entity.setPortalCooldown()));
+        io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.arrived(p);
     }
 
     /**
@@ -246,7 +258,9 @@ public final class LatticeTravel {
         int[] wells = LatticeRoad.passing(p, trip, s.x(), s.z());
         LatticeRoad.Glimpse g = LatticeRoad.glimpse(p, aimed.x(), aimed.z());
         LatticeView v = new LatticeView(s.x(), s.z(), s.entryX(), s.entryZ(), true, aimed.x(), aimed.z(), gates, EndOverhaulConfig.latticeSky(),
-                wells, g.signs(), g.place(), g.toWell(), LatticeRoad.canDivert(trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook());
+                wells, g.signs(), g.place(), g.toWell(), LatticeRoad.canDivert(trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook(),
+                // A gate's figure shows its true links (1 + links stars); a well or a bare place keeps its seeded figure.
+                g.toWell() ? -1 : io.github.rowena151.endoverhaul.sky.SkySync.linksAt(aimed.x() + 0.5, aimed.z() + 0.5));
         LatticeView last = SENT.get(p);
         // Resent now and then even when still, so a client that came back from a reconnect or a dimension hop gets its sky.
         if (v.same(last) && p.tickCount % 40 != 0) return;
