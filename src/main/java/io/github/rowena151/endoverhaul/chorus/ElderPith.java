@@ -52,6 +52,10 @@ public final class ElderPith {
         Double d = DEPTH.get(k);
         if (d == null) {
             d = EndBiomes.groveDepth(l, cx * 16 + 8.0, cz * 16 + 8.0);
+            // Only land holds the Elder (biomes follow noise, so a pocket may lie mostly over the sea, Dec 21): a chunk
+            // over the void counts as no pocket, and the deepest land chunk of the pocket holds it.
+            if (d > 0 && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, cx * 16 + 8, cz * 16 + 8) < io.github.rowena151.endoverhaul.config.GroveConfig.elderMinIsland())
+                d = 0.0;
             DEPTH.put(k, d);
         }
         return d;
@@ -84,6 +88,8 @@ public final class ElderPith {
         int[] s = site(l, cx, cz);
         if (s == null || EyrieGen.inSpire(level.getSeed(), s[0], s[1], 10) || !EyrieGen.clearForChorus(level.getSeed(), s[0], s[1], 10)) return false;
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, s[0], s[1]);
+        // down through what grows on the ground (chorus, litter, sprouts: the trunk takes their place) to the ground itself
+        while (y > level.getMinBuildHeight() + 2 && ChorusTreeFeature.open(level.getBlockState(new BlockPos(s[0], y - 1, s[1])))) y--;
         BlockPos base = new BlockPos(s[0], y, s[1]);
         if (y <= level.getMinBuildHeight() + 1 || !level.getBlockState(base.below()).is(Blocks.END_STONE) && !level.getBlockState(base.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND))
             return false;

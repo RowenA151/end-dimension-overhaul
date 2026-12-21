@@ -15,7 +15,7 @@ public final class GroveConfig {
     private static ModConfigSpec.IntValue CANOPY_CELL, CANOPY_MIN_H, CANOPY_MAX_H, ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H, ELDER_ARMS, ELDER_ARM_MIN, ELDER_ARM_MAX,
             ELDER_RISE_MIN, ELDER_RISE_MAX, ELDER_SPREAD, ELDER_CLEAR, WITHER_INTERVAL, WITHER_TRIES, WITHER_RADIUS, WITHER_MAX, CLUTCH_SPACING, CLUTCH_EGGS_MIN,
             CLUTCH_EGGS_MAX, CLUTCH_RADIUS, CLUTCH_RECHECK;
-    private static ModConfigSpec.DoubleValue CANOPY_DEPTH, CANOPY_GAP, CANOPY_STALK, ELDER_DEPTH, ELDER_PREFERENCE, WITHER_LIFE, CLUTCH_CHANCE, CLUTCH_INNER,
+    private static ModConfigSpec.DoubleValue CANOPY_DEPTH, CANOPY_GAP, CANOPY_STALK, ELDER_DEPTH, ELDER_ISLAND, ELDER_PREFERENCE, WITHER_LIFE, CLUTCH_CHANCE, CLUTCH_INNER,
             CLUTCH_OUTER, CLUTCH_LIFE;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -36,6 +36,8 @@ public final class GroveConfig {
         ELDER_SPACING = b.comment("An Elder stands in a chunk whose pocket depth is the deepest of every chunk this many chunks round it (one per pocket).")
                 .defineInRange("elderSpacingChunks", 4, 1, 16);
         ELDER_DEPTH = b.comment("Least pocket depth (blocks) for an Elder: pockets shallower than this get none.").defineInRange("elderMinDepth", 20.0, 0.0, 2048.0);
+        ELDER_ISLAND = b.comment("Least island height (the island maths, blocks) under a chunk's middle for it to hold its pocket's Elder: a pocket over",
+                "the sea grows its Elder on the pocket's deepest land, not over the void.").defineInRange("elderMinIsland", 8.0, -100.0, 256.0);
         ELDER_MIN_H = b.comment("Shortest Elder Pith, ground to its centre leader's top, blocks.").defineInRange("elderHeightMin", 26, 16, 60);
         ELDER_MAX_H = b.comment("Tallest Elder Pith, blocks.").defineInRange("elderHeightMax", 30, 16, 60);
         ELDER_ARMS = b.comment("Arms an Elder splits into at the top of its 3x3 trunk (each turns up into a crown).").defineInRange("elderArms", 4, 0, 4);
@@ -93,6 +95,7 @@ public final class GroveConfig {
     public static boolean elder() { return get(ELDER, true); }
     public static int elderSpacing() { return get(ELDER_SPACING, 4); }
     public static double elderMinDepth() { return get(ELDER_DEPTH, 20.0); }
+    public static double elderMinIsland() { return get(ELDER_ISLAND, 8.0); }
     public static int elderHeightMin() { return Math.min(get(ELDER_MIN_H, 26), get(ELDER_MAX_H, 30)); }
     public static int elderHeightMax() { return Math.max(get(ELDER_MIN_H, 26), get(ELDER_MAX_H, 30)); }
     public static int elderArms() { return get(ELDER_ARMS, 4); }

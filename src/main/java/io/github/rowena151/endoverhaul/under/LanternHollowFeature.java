@@ -195,7 +195,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         int lo = UnderConfig.roostsMin(), n = lo + r.nextInt(UnderConfig.roostsMax() - lo + 1), gap = UnderConfig.roostSpacing();
         java.util.List<int[]> out = new java.util.ArrayList<>();
         for (int i = 0; i < n * 12 && out.size() < n; i++) {
-            double t = r.nextDouble() * Math.PI * 2, d = 0.15 + r.nextDouble() * 0.7;
+            // within 0.6 of the radius: toward the rim the island under the dome thins and the density keeps the
+            // chamber solid there (CaveBiomeDensity), so a roost planned out there never hung (Dec 21: 5 of 6, seed 1)
+            double t = r.nextDouble() * Math.PI * 2, d = 0.15 + r.nextDouble() * 0.45;
             int x = s.x() + (int) Math.round(Math.cos(t) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(t) * s.rz() * d);
             int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
             if (roof - s.floor() < 7 || !CaveSites.inChamber(s, x, roof - 1, z, 0)) continue;

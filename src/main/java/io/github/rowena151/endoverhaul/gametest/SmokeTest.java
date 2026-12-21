@@ -616,7 +616,11 @@ public final class SmokeTest {
             // both doors open onto ground: the lower strip under the bottom landing, the upper strip by the top one
             require(end.getBlockState(o.offset(lo[0] * 2, 1, lo[1] * 2)).isAir() && end.getBlockState(o.offset(lo[0] * 4, -2, lo[1] * 4)).isSolid(),
                     "the bottom door does not open onto the lower strip");
-            if (!(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid())) {
+            // the upper strip's walk may lie up to waypost.maxStep under the sill (WaypostSites takes a strip that near): a step down, not a fall
+            boolean upperGround = false;
+            for (int y = sill - 2; y >= sill - 2 - io.github.rowena151.endoverhaul.config.WaypostConfig.maxStep() && !upperGround; y--)
+                upperGround = end.getBlockState(o.offset(up[0] * 4, y, up[1] * 4)).isSolid();
+            if (!(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && upperGround)) {
                 StringBuilder col = new StringBuilder();
                 for (int y = sill + 3; y >= sill - 10; y--) {
                     var b = end.getBlockState(o.offset(up[0] * 4, y, up[1] * 4));
@@ -2814,7 +2818,13 @@ public final class SmokeTest {
                                 .append(" wg ").append(g).append(" biome ").append(end.getBiome(new BlockPos(site[0], top, site[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?"))
                                 .append(io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(end.getSeed(), site[0], site[1], 10) ? " inSpire" : "")
                                 .append(io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(end.getSeed(), site[0], site[1], 10) ? "" : " breath")
-                                .append(" zone ").append(io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site[0], site[1])).append(']');
+                                .append(" zone ").append(io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site[0], site[1]));
+                        if (top > 0)
+                            for (int y = top + 3; y >= top - 4; y--) {
+                                var b = end.getBlockState(new BlockPos(site[0], y, site[1]));
+                                elderWhy.append(' ').append(y).append('=').append(b.isAir() ? "air" : b.getBlock().builtInRegistryHolder().key().location().getPath());
+                            }
+                        elderWhy.append(']');
                     }
                     for (int y = top; y > top - 12; y--) {
                         BlockPos at = new BlockPos(site[0], y, site[1]);
@@ -3703,13 +3713,23 @@ public final class SmokeTest {
             var pos = new net.minecraft.world.level.ChunkPos(p);
             source.addRegionTicket(KEEP, pos, 0, pos);
         }
+        // and every chunk an entity stands in, whichever check loaded it: a check that brought the spawn dragon or the
+        // breath clouds in leaves them for the checks after it (Dec 21: released with a small check's chunks, the dragon
+        // was gone and the kill checks after it failed)
+        it.unimi.dsi.fastutil.longs.LongSet withEntities = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (var en : level.getAllEntities()) if (en != null && !en.isRemoved()) withEntities.add(en.chunkPosition().toLong());
+        for (long p : withEntities)
+            if (!before.contains(p)) {
+                var pos = new net.minecraft.world.level.ChunkPos(p);
+                source.addRegionTicket(KEEP, pos, 0, pos);
+            }
         var map = (io.github.rowena151.endoverhaul.mixin.ChunkMapHoldersInvoker) source.chunkMap;
         long t0 = System.nanoTime(), deadline = t0 + 120_000_000_000L;
         // A getChunk ticket lives one ticket tick, so it takes two purges to lapse; the third pass runs the queued saves.
         int passes = 0;
         do {
             source.tick(() -> true, false);
-            while (source.pollTask()) {}
+            while (System.nanoTime() < deadline && source.pollTask()) {}
             passes++;
         } while ((passes < 3 || !map.endoverhaul$pendingUnloads().isEmpty() || !map.endoverhaul$unloadQueue().isEmpty()) && System.nanoTime() < deadline);
         source.chunkMap.flushWorker();

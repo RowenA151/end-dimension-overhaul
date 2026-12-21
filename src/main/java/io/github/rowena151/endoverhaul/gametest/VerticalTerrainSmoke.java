@@ -116,7 +116,17 @@ public final class VerticalTerrainSmoke {
                 if (f < 70) continue;
                 double m = TallTerrainDensity.maskAt(l, ts, x, z);
                 tt.column(x, z, f, rad[0], m, col);
-                if (col.rise >= minRise && !col.tiered) return new int[] {x, z, (int) Math.floor(col.top1)};
+                if (col.rise < minRise || col.tiered) continue;
+                // a broad top, not a peak: the noise's 8-block cells smooth a peaked lift several blocks under its maths
+                // (Dec 21: tops 4-5 under the prediction on two seeds), so the spot's neighbours must agree with it
+                double c = col.top1;
+                boolean flat = true;
+                for (int[] d : new int[][] {{4, 0}, {-4, 0}, {0, 4}, {0, -4}}) {
+                    double fn = ClusterIslandsDensity.height(l, x + d[0], z + d[1], rad);
+                    tt.column(x + d[0], z + d[1], fn, rad[0], TallTerrainDensity.maskAt(l, ts, x + d[0], z + d[1]), col);
+                    flat &= !col.tiered && Math.abs(col.top1 - c) <= 2;
+                }
+                if (flat) return new int[] {x, z, (int) Math.floor(c)};
             }
         }
         return null;
@@ -154,8 +164,8 @@ public final class VerticalTerrainSmoke {
                 centre, any);
         // features (a tree, a crater) may sit on or pock the top; the lift itself must be there
         if (top < at[2] - 4 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": median top " + top + " (this column " + centre
-                + "), expected about " + at[2]);
-        if (top < TallTerrain.vanillaTop(80) + 10) throw new AssertionError("island at " + at[0] + "," + at[1] + " not lifted: top " + top);
+                + "), expected about " + at[2] + "; tops round it " + java.util.Arrays.toString(java.util.Arrays.copyOf(tops, n)));
+        if (top < TallTerrain.vanillaTop(80) + 10) throw new AssertionError("island at " + at[0] + "," + at[1] + " not lifted: top " + top + " (predicted " + at[2] + ")");
     }
 
     /** Whether a block is island ground (End Stone, Void Slate, the Grove's soils, Breath Moss, scorched stone). */
