@@ -59,7 +59,10 @@ public final class DeepBreachSmoke {
         for (int y = s.floor(); y < 80; y++) {
             double[] a = CaveSites.axis(s, y);
             var st = end.getBlockState(m.set(Math.floor(a[0]), y, Math.floor(a[1])));
-            if (!st.isAir() && !st.is(ModUnder.BREATHING_SLATE.get()) && !st.is(net.minecraft.tags.BlockTags.REPLACEABLE)) {
+            // open is what a player falls through: air, plants and vines hanging into the shaft (Driftvine from an
+            // overhang: biomes follow noise, so an Inverted Shelf's growth can line a breach), the breach's own slate
+            if (!st.isAir() && !st.is(ModUnder.BREATHING_SLATE.get()) && !st.is(net.minecraft.tags.BlockTags.REPLACEABLE)
+                    && !(st.getCollisionShape(end, m).isEmpty() && st.getFluidState().isEmpty() && !st.is(net.minecraft.world.level.block.Blocks.COBWEB))) {
                 shut++;
                 if (first == null) first = m.toShortString() + " " + st;
             }

@@ -45,7 +45,7 @@ public class RiftOutpostStructure extends Structure {
                     continue;
                 }
                 int y = ctx.chunkGenerator().getFirstOccupiedHeight(x.farX(), x.farZ(), Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-                boolean ground = y > ctx.heightAccessor().getMinBuildHeight() + 10;
+                boolean ground = y > groundFloor(ctx);
                 if (x.kind() == RiftExtras.Kind.CRYPT && ground) {
                     int[] crypt = cryptSite(ctx, x.farX(), x.farZ());
                     if (crypt != null) {
@@ -56,6 +56,15 @@ public class RiftOutpostStructure extends Structure {
                 b.addPiece(new RiftWaystonePiece(new BlockPos(x.farX(), ground ? y - 1 : io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraHangY(), x.farZ()), seed, x, true, !ground));
             }
         }));
+    }
+
+    /**
+     * The highest y that is not ground for a far half: the void's floor, and the deep layer's slabs under it (deep_shelf,
+     * up to its biomeTop): a far half over the void hangs at {@code riftExtras.hangY}, it is not set 90 blocks down on a
+     * slab (Dec 21: gates and dungeon islands stood at y -22, their stone reaching down through the tears' surface).
+     */
+    static int groundFloor(GenerationContext ctx) {
+        return Math.max(ctx.heightAccessor().getMinBuildHeight() + 10, io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop());
     }
 
     /**
@@ -76,7 +85,7 @@ public class RiftOutpostStructure extends Structure {
                 sz += (int) Math.round(Math.sin(a) * r);
             }
             int y = ctx.chunkGenerator().getFirstOccupiedHeight(sx, sz, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-            if (y > min + 10) {
+            if (y > groundFloor(ctx)) {
                 grounds++;
                 top = Math.max(top, y);
             }

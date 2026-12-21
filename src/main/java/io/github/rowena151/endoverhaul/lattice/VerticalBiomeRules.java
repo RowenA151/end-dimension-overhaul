@@ -48,18 +48,35 @@ public final class VerticalBiomeRules {
      * which of two overlapping rules wins (cave biomes, then the Inverted Shelf, then the deep layer under everything).
      */
     public String pickInOrder(ClusterLattice lattice, EndZones.Zone host, int x, int y, int z, List<String> order) {
-        List<VerticalBiomeRule> now = rules;
-        for (String id : order) {
-            VerticalBiomeRule r = null;
-            for (VerticalBiomeRule q : now)
-                if (q.id().equals(id)) {
-                    r = q;
-                    break;
-                }
+        for (VerticalBiomeRule r : inOrder(order)) {
             if (r == null || y < r.minY() || y > r.maxY() || !r.hosts().contains(host)) continue;
-            if (r.test(lattice, x, y, z)) return id;
+            if (r.test(lattice, x, y, z)) return r.id();
         }
         return null;
+    }
+
+    /** {@code order}'s rules resolved by id against one snapshot of {@link #rules} (null where none is registered). */
+    private record Resolved(List<VerticalBiomeRule> rules, List<String> order, VerticalBiomeRule[] inOrder) {}
+
+    private volatile Resolved resolved;
+
+    /**
+     * The rules {@code order} names, in its order (perf pass 2026-12-21: resolved once per rule list and order, not by
+     * string compares for every quart).
+     */
+    private VerticalBiomeRule[] inOrder(List<String> order) {
+        List<VerticalBiomeRule> now = rules;
+        Resolved r = resolved;
+        if (r != null && r.rules == now && r.order == order) return r.inOrder;
+        VerticalBiomeRule[] out = new VerticalBiomeRule[order.size()];
+        for (int i = 0; i < out.length; i++)
+            for (VerticalBiomeRule q : now)
+                if (q.id().equals(order.get(i))) {
+                    out[i] = q;
+                    break;
+                }
+        resolved = new Resolved(now, order, out);
+        return out;
     }
 
     /**

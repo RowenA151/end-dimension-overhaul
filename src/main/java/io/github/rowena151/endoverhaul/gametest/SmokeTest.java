@@ -127,6 +127,8 @@ public final class SmokeTest {
                             }
                             if (y > highestFloor) floorAt = wx + "," + y + "," + wz + " " + ch.getBlockState(new BlockPos(wx, y, wz));
                             highestFloor = Math.max(highestFloor, y);
+                        } else if (!below.isAir() && at.isAir() && spireBlock(below)) {
+                            flanks++; // a tear spire's tip just at the surface: the spire, not the sea floor (only spires build with these)
                         } else if (!below.isAir() && at.isAir() && open(end, new BlockPos(wx, sl, wz))) {
                             // solid ground at the surface with open air all round over it: a shoal (a leaning tear spire
                             // steps sideways as it rises, so it has stone beside it)
@@ -411,8 +413,33 @@ public final class SmokeTest {
             var camp = net.minecraft.world.phys.AABB.of(campBox).inflate(4, 10, 4);
             var pillagers = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp);
             int want = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdPillagers());
-            require(pillagers.size() >= want, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz
-                    + " (camp " + campBox + (campPiece.get().moved() ? ", moved" : "") + ")");
+            // A stronghold out at sea with no dry, level ground within stronghold.campSearch: no post to stand on, so no
+            // camp pillagers (none left in the water); the inside ones still guard it (Dec 21, seed 4: a sea stronghold).
+            if (campPiece.get().atSea() && !campPiece.get().moved()) {
+                // the piece's survey is the noise's: the world itself must be water there too
+                int wet = 0, columns = 0;
+                var dryTops = new java.util.TreeMap<String, Integer>();
+                for (int wx = campBox.minX(); wx <= campBox.maxX(); wx += 3)
+                    for (int wz = campBox.minZ(); wz <= campBox.maxZ(); wz += 3) {
+                        columns++;
+                        int floorY = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, wx, wz);
+                        if (!ow.getFluidState(new BlockPos(wx, floorY, wz)).isEmpty()
+                                || ow.getBlockState(new BlockPos(wx, floorY - 1, wz)).is(net.minecraft.tags.BlockTags.ICE)) wet++; // a frozen sea is sea (seed 4)
+                        else dryTops.merge(ow.getBlockState(new BlockPos(wx, floorY - 1, wz)).getBlock().builtInRegistryHolder().key().location().getPath() + "@" + (floorY - 1), 1, Integer::sum);
+                    }
+                require(wet * 10 >= columns * 9, "the camp's survey says sea, but only " + wet + " of " + columns + " columns are under water (dry tops " + dryTops + "): " + campPiece.get().describe());
+                require(pillagers.isEmpty(), pillagers.size() + " pillagers at a camp with no dry ground: " + campPiece.get().describe());
+                require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.minmax(new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4)).inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
+                EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {} is at sea, no dry ground in reach: {}", ox, oy, oz, campPiece.get().describe());
+                return;
+            }
+            if (pillagers.size() < want) {
+                StringBuilder near = new StringBuilder();
+                for (var q : ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp.inflate(96, 64, 96)))
+                    near.append(' ').append(q.blockPosition().toShortString()).append(q.isPersistenceRequired() ? "" : "(free)");
+                require(false, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz + " (camp " + campBox
+                        + (campPiece.get().moved() ? ", moved" : "") + "; " + campPiece.get().describe() + "; pillagers within 96:" + near + ")");
+            }
             require(pillagers.stream().noneMatch(p -> p.isInWater()), "a camp pillager stands in water");
             require(pillagers.stream().allMatch(p -> p.isPersistenceRequired()), "a camp pillager would despawn");
             require(pillagers.stream().allMatch(p -> p.getPersistentData().getIntArray(io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.HOME_KEY).length == 4
@@ -614,8 +641,23 @@ public final class SmokeTest {
             // both doors open onto ground: the lower strip under the bottom landing, the upper strip by the top one
             require(end.getBlockState(o.offset(lo[0] * 2, 1, lo[1] * 2)).isAir() && end.getBlockState(o.offset(lo[0] * 4, -2, lo[1] * 4)).isSolid(),
                     "the bottom door does not open onto the lower strip");
-            require(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid(),
-                    "the upper door does not open onto the upper strip");
+            // the upper strip's walk may lie up to waypost.maxStep under the sill (WaypostSites takes a strip that near): a step down, not a fall
+            boolean upperGround = false;
+            for (int y = sill - 2; y >= sill - 2 - io.github.rowena151.endoverhaul.config.WaypostConfig.maxStep() && !upperGround; y--)
+                upperGround = end.getBlockState(o.offset(up[0] * 4, y, up[1] * 4)).isSolid();
+            if (!(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && upperGround)) {
+                StringBuilder col = new StringBuilder();
+                for (int y = sill + 3; y >= sill - 10; y--) {
+                    var b = end.getBlockState(o.offset(up[0] * 4, y, up[1] * 4));
+                    col.append(' ').append(o.getY() + y).append('=').append(b.isAir() ? "air" : b.getBlock().builtInRegistryHolder().key().location().getPath());
+                }
+                var r2 = new io.github.rowena151.endoverhaul.terrain.Ribbons.Column();
+                io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.ribbonColumn(l2, o.getX() + up[0] * 4, o.getZ() + up[1] * 4, r2);
+                col.append("; ribbon layers ").append(r2.layers);
+                for (int k = 0; k < r2.layers; k++) col.append(String.format(" [%.1f..%.1f]", r2.bottom[k], r2.top[k]));
+                require(false, "the upper door does not open onto the upper strip: door " + end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)) + " at y " + (o.getY() + sill + 1)
+                        + ", upper walk " + site.upper() + ", column 4 out (dir " + up[0] + "," + up[1] + "):" + col);
+            }
             // under the tower's footing (y - 1): the strip's rock or the piece's foundation, not the void
             int hanging = 0;
             for (int x = -2; x <= 2; x++)
@@ -1161,6 +1203,11 @@ public final class SmokeTest {
             io.github.rowena151.endoverhaul.weather.DomainWeather.force(end, spawn.cell(), io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, 400);
             require(io.github.rowena151.endoverhaul.weather.DomainWeather.kindAt(end, perch[0] + 0.5, perch[1] + 0.5)
                     == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM, "no storm at the perch after forcing one");
+            // A strike picks a pillar or the perch at random and skips a column that is not loaded: load them all, as round a
+            // player at the Roost (earlier checks' chunks may have been let go: a random pick failed on two seeds, Dec 21).
+            end.getChunk(perch[0] >> 4, perch[1] >> 4);
+            for (var pl : io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(end.getSeed(), spawn))
+                end.getChunk((perch[0] + pl.dx()) >> 4, (perch[1] + pl.dz()) >> 4);
             BlockPos hit = io.github.rowena151.endoverhaul.weather.DomainWeather.stormStrike(end, spawn, java.util.List.of());
             require(hit != null, "the storm found nowhere to strike");
             require(Math.hypot(hit.getX() - perch[0], hit.getZ() - perch[1]) <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 8,
@@ -1218,12 +1265,27 @@ public final class SmokeTest {
         add.accept(new Check("breath clouds settle on the Eyrie's land, up to the cap", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
             BlockPos near = new BlockPos(cx, top(end, cx, cz), cz);
-            int made = 0;
-            for (int i = 0; i < 40; i++) if (io.github.rowena151.endoverhaul.domain.Breath.settle(end, near) != null) made++;
-            require(made > 0, "no breath cloud settled near " + near);
-            int max = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMaxNearby();
-            require(made <= max, made + " clouds settled, over the cap " + max);
-            for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
+            // As round a player: the chunks the cap counts over are forced (entity ticking), so a cloud settled in one is
+            // in sight of the count. A chunk merely loaded inside this one tick keeps its entities hidden until its status
+            // change runs, and clouds there went uncounted (Dec 21: 5 and 6 over a cap of 4 on three seeds).
+            int r = 3;
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) end.setChunkForced((cx >> 4) + dx, (cz >> 4) + dz, true);
+            try {
+                for (int pass = 0; pass < 4; pass++) {
+                    end.getChunkSource().tick(() -> true, false);
+                    while (end.getChunkSource().pollTask()) {}
+                }
+                int made = 0;
+                for (int i = 0; i < 40; i++) if (io.github.rowena151.endoverhaul.domain.Breath.settle(end, near) != null) made++;
+                require(made > 0, "no breath cloud settled near " + near);
+                int max = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMaxNearby();
+                require(made <= max, made + " clouds settled, over the cap " + max);
+                for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
+            } finally {
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++) end.setChunkForced((cx >> 4) + dx, (cz >> 4) + dz, false);
+            }
         }));
         add.accept(new Check("the Eyrie Spire stands between the portal and the perch, off the hill and out of the pillar ring, its lift spanning the break", () -> {
             BlockPos v = eyrieVault(end, spawn, e);
@@ -1270,6 +1332,12 @@ public final class SmokeTest {
         add.accept(new Check("killing a cluster's dragon slays only its domain and lights every Eyrie link", () -> {
             var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
             require(a != null, "spawn dragon missing");
+            // the halves loaded at the kill must drop their chains by it, with no chunk load to help
+            var loadedAtKill = new java.util.HashSet<Satellite>();
+            for (Satellite s : spawn.satellites()) {
+                int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
+                if (end.getChunkSource().getChunkNow(xz[0] >> 4, xz[1] >> 4) != null) loadedAtKill.add(s);
+            }
             a.kill();
             io.github.rowena151.endoverhaul.dragon.ClusterFights.flushSnaps(end);
             var domains = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
@@ -1284,6 +1352,9 @@ public final class SmokeTest {
                 require(net.pair(id).map(p -> !p.chained()).orElse(false), "link of satellite " + s + " still chained");
                 int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
                 BlockPos half = riftHalf(end, xz[0], xz[1], id);
+                // a half whose chunk was away at the kill (only those) drops its chains on the tick after its chunk loads (a queued
+                // server task, which never runs inside this one tick): run that task's work here
+                if (half != null && !loadedAtKill.contains(s)) io.github.rowena151.endoverhaul.dragon.ClusterFights.syncLoadedGates(end, end.getChunkAt(half));
                 require(half != null && !end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED),
                         "Eyrie half of satellite " + s + " still shows chains");
             }
@@ -1380,6 +1451,7 @@ public final class SmokeTest {
             double cloud = io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end);
             var under = new net.minecraft.world.phys.Vec3(post[0].getX() + 20.5, cloud - 10, post[0].getZ() + 0.5);
             require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, under).isEmpty(), "a slain domain's post still holds at " + under);
+            end.getChunk(post[0]); // found by an earlier check, whose chunks may since have been let go
             int crumbled = io.github.rowena151.endoverhaul.domain.Destabilisation.crumblePosts(end, net.minecraft.world.phys.Vec3.atCenterOf(post[0]));
             require(crumbled > 0 && !end.getBlockState(post[0]).is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST.get()),
                     "the slain domain's post at " + post[0] + " did not crumble");
@@ -1603,6 +1675,8 @@ public final class SmokeTest {
                 require(links.pair(id).map(p -> p.chained() == want).orElse(false), "link of satellite " + s + (want ? " not re-chained" : " re-chained though travelled both ways"));
                 int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
                 BlockPos half = riftHalf(end, xz[0], xz[1], id);
+                // as at the kill: a half loaded after the resummon takes its chains on the next tick's queued task
+                if (half != null) io.github.rowena151.endoverhaul.dragon.ClusterFights.syncLoadedGates(end, end.getChunkAt(half));
                 require(half != null && end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED) == want,
                         "Eyrie half of satellite " + s + " shows the wrong chains");
                 if (want) require(end.getBlockState(half.above()).is(net.minecraft.world.level.block.Blocks.CHAIN), "no chains hung again over " + half);
@@ -2513,7 +2587,27 @@ public final class SmokeTest {
             for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }));
         add.accept(new Check("an Anchored item dropped in the End never despawns, rises through void tears, and comes back from the void", () -> {
-            int x = 8000, z = 8000; // out over the void-tear sea, far from any island
+            // out over the void-tear sea, far from any island: the first open sea column out from (8000, 8000) (the deep
+            // layer's slabs and the islands may stand at that very spot on some seeds)
+            int x = 8000, z = 8000;
+            var seaTears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_TYPE.get();
+            find:
+            for (int ring = 0; ring <= 40; ring++)
+                for (int i = -ring; i <= ring; i++)
+                    for (int j = -ring; j <= ring; j++) {
+                        if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                        int qx = 8000 + i * 32, qz = 8000 + j * 32;
+                        end.getChunk(qx >> 4, qz >> 4);
+                        boolean open = true;
+                        for (int y = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 3; y <= io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 1 && open; y++)
+                            open = end.getFluidState(new BlockPos(qx, y, qz)).getFluidType() == seaTears;
+                        for (int y = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y < 120 && open; y += 4) open = end.getBlockState(new BlockPos(qx, y, qz)).isAir();
+                        if (open) {
+                            x = qx;
+                            z = qz;
+                            break find;
+                        }
+                    }
             end.getChunk(x >> 4, z >> 4);
             var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
             stack.set(io.github.rowena151.endoverhaul.registry.ModAnchored.ANCHORED.get(), net.minecraft.util.Unit.INSTANCE);
@@ -2783,6 +2877,7 @@ public final class SmokeTest {
             int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
             BlockPos elder = null;
             int sites = 0;
+            StringBuilder elderWhy = new StringBuilder();
             search:
             for (int ring = 0; ring <= 96; ring++)
                 for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
@@ -2792,6 +2887,22 @@ public final class SmokeTest {
                     if (sites++ >= 8) break search;
                     var ch = end.getChunk(site[0] >> 4, site[1] >> 4);
                     int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site[0] & 15, site[1] & 15);
+                    // why a site grew none (in the failure message): ElderPith.place's own conditions, read back
+                    if (elderWhy.length() < 1500) {
+                        int g = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, site[0] & 15, site[1] & 15);
+                        elderWhy.append(" [").append(site[0]).append(',').append(site[1]).append(" top ").append(top).append(' ')
+                                .append(end.getBlockState(new BlockPos(site[0], top, site[1])).getBlock().builtInRegistryHolder().key().location().getPath())
+                                .append(" wg ").append(g).append(" biome ").append(end.getBiome(new BlockPos(site[0], top, site[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?"))
+                                .append(io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(end.getSeed(), site[0], site[1], 10) ? " inSpire" : "")
+                                .append(io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(end.getSeed(), site[0], site[1], 10) ? "" : " breath")
+                                .append(" zone ").append(io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site[0], site[1]));
+                        if (top > 0)
+                            for (int y = top + 3; y >= top - 4; y--) {
+                                var b = end.getBlockState(new BlockPos(site[0], y, site[1]));
+                                elderWhy.append(' ').append(y).append('=').append(b.isAir() ? "air" : b.getBlock().builtInRegistryHolder().key().location().getPath());
+                            }
+                        elderWhy.append(']');
+                    }
                     for (int y = top; y > top - 12; y--) {
                         BlockPos at = new BlockPos(site[0], y, site[1]);
                         if (io.github.rowena151.endoverhaul.entity.WyrmNests.isCrown(end, at) && io.github.rowena151.endoverhaul.entity.WyrmNests.isElderCrown(end, at)) {
@@ -2800,7 +2911,7 @@ public final class SmokeTest {
                         }
                     }
                 }
-            require(elder != null, "no Elder Pith grew at any of the first " + sites + " Elder sites round the Eyrie");
+            require(elder != null, "no Elder Pith grew at any of the first " + sites + " Elder sites round the Eyrie:" + elderWhy);
             EndOverhaul.LOGGER.info("SMOKE Elder Pith crown at {} ({} sites looked at)", elder, sites);
             var cs = io.github.rowena151.endoverhaul.config.GroveConfig.clutchSites();
             int looked = 0;
@@ -3334,6 +3445,7 @@ public final class SmokeTest {
             var rnd = new java.util.Random(23);
             int islandChunks = 0, withShelf = 0, crust = 0, looked = 0;
             String bare = "";
+            var otherBiomes = new java.util.TreeMap<String, Integer>();
             for (int i = 0; i < 60000 && looked < 14; i++) {
                 int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
                 boolean inner = true; // the whole 3x3 chunks looked at lie in the Shelf zone
@@ -3355,6 +3467,12 @@ public final class SmokeTest {
                                 if (top < 8) continue; // open sea
                                 var topState = ch.getBlockState(new BlockPos(wx, top, wz));
                                 if (!topState.is(net.minecraft.world.level.block.Blocks.END_STONE) && !topState.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) continue;
+                                // The biome is 3D (sky and deep biomes by height, cave biomes): the rule is the biome at the island's top.
+                                var biome = end.getBiome(new BlockPos(wx, top, wz));
+                                if (!biome.is(io.github.rowena151.endoverhaul.shelf.DriftFields.SHELF_BIOME)) {
+                                    otherBiomes.merge(biome.unwrapKey().map(k -> k.location().getPath()).orElse("?"), 1, Integer::sum);
+                                    continue;
+                                }
                                 land++;
                                 for (int y = top; y > top - 40 && y > 4; y--) {
                                     var st = ch.getBlockState(new BlockPos(wx, y, wz));
@@ -3368,9 +3486,10 @@ public final class SmokeTest {
                     }
             }
             require(islandChunks >= 6, "only " + islandChunks + " Shelf island chunks found in " + looked + " places");
-            require(withShelf * 10 >= islandChunks * 9, "only " + withShelf + " of " + islandChunks + " Shelf island chunks hold Shelf Crystal; bare: " + bare);
+            require(withShelf * 10 >= islandChunks * 9, "only " + withShelf + " of " + islandChunks + " Shelf island chunks hold Shelf Crystal; bare: " + bare + "; other biomes on Shelf-zone tops " + otherBiomes);
             require(crust > 0, "no island top is crusted with Shelf Crystal");
-            EndOverhaul.LOGGER.info("SMOKE Shelf islands: {} of {} island chunks hold crystal ({} crusted tops) over {} places", withShelf, islandChunks, crust, looked);
+            EndOverhaul.LOGGER.info("SMOKE Shelf islands: {} of {} island chunks hold crystal ({} crusted tops) over {} places; land tops in the Shelf zone but another biome: {}",
+                    withShelf, islandChunks, crust, looked, otherBiomes);
         }));
         add.accept(new Check("Shulkers lose their aim outside a living domain: some bullets lose their lock in the Wastes, none in a domain or when named", () -> {
             var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
@@ -3609,10 +3728,18 @@ public final class SmokeTest {
         }));
         int pass = 0;
         String only = System.getProperty("endoverhaul.smokeOnly", "");
+        // the world-gen benchmark (perf pass) runs only when asked for: -PsmokeOnly=benchmark
+        if (only.contains("benchmark")) add.accept(new Check("world-gen benchmark (logged only)", () -> WorldgenBenchmark.run(end, l)));
         if (!only.isEmpty()) checks.removeIf(c -> !c.name().contains(only));
+        if (checks.isEmpty()) {
+            failed = true;
+            EndOverhaul.LOGGER.error("SMOKE FAIL: no check's name holds \"{}\"", only);
+        }
         for (Check c : checks) {
             it.unimi.dsi.fastutil.longs.LongSet before = fullChunks(end);
             int heldBefore = end.getChunkSource().chunkMap.size();
+            long started = System.nanoTime();
+            Thread watch = watch(c.name());
             try {
                 c.body().run();
                 pass++;
@@ -3621,15 +3748,24 @@ public final class SmokeTest {
                 failed = true;
                 EndOverhaul.LOGGER.error("SMOKE FAIL: {}: {}", c.name(), t.getMessage());
             }
+            long ms = (System.nanoTime() - started) / 1_000_000;
+            if (ms > 15_000) EndOverhaul.LOGGER.info("SMOKE slow check ({} s, {} chunks loaded): {}", ms / 1000, end.getChunkSource().chunkMap.size() - heldBefore, c.name());
             releaseScan(end, before, heldBefore, c.name());
+            watch.interrupt();
         }
         EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
+        EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(true), end.getChunkSource().chunkMap.size());
+        logHistogram(25);
         server.halt(false);
     }
 
-    /** Chunks (of any status) one check may load and keep: a check that loads more scanned terrain, and lets them go after. */
-    private static final int SCAN_CHUNKS = 4000;
+    /**
+     * Chunks (of any status) one check may load and keep: a check that loads more scanned terrain, and lets them go
+     * after. Low, so the full chunks of a small check do not pile up as kept (every release keeps every full chunk
+     * loaded before it, Dec 21: 46,000 chunks held by the end, and the heap ran out).
+     */
+    private static final int SCAN_CHUNKS = 256;
     private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> KEEP =
             net.minecraft.server.level.TicketType.create("endoverhaul_smoke_keep", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
 
@@ -3648,6 +3784,11 @@ public final class SmokeTest {
      * {@link #SCAN_CHUNKS} chunks, the chunks it loaded are saved and let go, as an idle tick would, without ticking any
      * chunk, entity or block. Every full chunk loaded before it is kept (with its entities: the spawn dragon, the
      * breath clouds, the posts later checks look at), held by a ticket of its own.
+     * <p>
+     * A chunk out of the holder map is not yet gone: it waits in the unload queue until its save runs, and its save
+     * waits on tasks of the main thread, which never runs them inside the tick (Dec 21: the chunks the checks let go
+     * stayed in the heap, 105,000 chunks for 46,000 held). So the release ticks and runs the main thread's tasks until
+     * the unload queues are empty, then waits for the region files to be written.
      */
     private static void releaseScan(ServerLevel level, it.unimi.dsi.fastutil.longs.LongSet before, int heldBefore, String check) {
         int held = level.getChunkSource().chunkMap.size();
@@ -3657,9 +3798,76 @@ public final class SmokeTest {
             var pos = new net.minecraft.world.level.ChunkPos(p);
             source.addRegionTicket(KEEP, pos, 0, pos);
         }
+        // and every chunk an entity stands in, whichever check loaded it: a check that brought the spawn dragon or the
+        // breath clouds in leaves them for the checks after it (Dec 21: released with a small check's chunks, the dragon
+        // was gone and the kill checks after it failed)
+        it.unimi.dsi.fastutil.longs.LongSet withEntities = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (var en : level.getAllEntities()) if (en != null && !en.isRemoved()) withEntities.add(en.chunkPosition().toLong());
+        for (long p : withEntities)
+            if (!before.contains(p)) {
+                var pos = new net.minecraft.world.level.ChunkPos(p);
+                source.addRegionTicket(KEEP, pos, 0, pos);
+            }
+        var map = (io.github.rowena151.endoverhaul.mixin.ChunkMapHoldersInvoker) source.chunkMap;
+        long t0 = System.nanoTime(), deadline = t0 + 120_000_000_000L;
         // A getChunk ticket lives one ticket tick, so it takes two purges to lapse; the third pass runs the queued saves.
-        for (int i = 0; i < 3; i++) source.tick(() -> true, false);
-        EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held)", held - source.chunkMap.size(), check, source.chunkMap.size());
+        int passes = 0;
+        do {
+            source.tick(() -> true, false);
+            while (System.nanoTime() < deadline && source.pollTask()) {}
+            passes++;
+        } while ((passes < 3 || !map.endoverhaul$pendingUnloads().isEmpty() || !map.endoverhaul$unloadQueue().isEmpty()) && System.nanoTime() < deadline);
+        source.chunkMap.flushWorker();
+        EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held, {} still unloading after {} passes, {} ms; heap {})", held - source.chunkMap.size(), check,
+                source.chunkMap.size(), map.endoverhaul$pendingUnloads().size(), passes, (System.nanoTime() - t0) / 1_000_000, heapUsed(false));
+    }
+
+    /** Minutes one check (and the release after it) may take: the slowest takes about five. */
+    private static final int STUCK_MINUTES = 12;
+
+    /** Watches one check from its own thread: past {@link #STUCK_MINUTES} it logs what every thread is doing and stops the run as failed. */
+    private static Thread watch(String check) {
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(STUCK_MINUTES * 60_000L);
+            } catch (InterruptedException done) {
+                return;
+            }
+            EndOverhaul.LOGGER.error("SMOKE FAIL: stuck for {} minutes in \"{}\"; heap {}", STUCK_MINUTES, check, heapUsed(false));
+            for (var e : Thread.getAllStackTraces().entrySet()) {
+                StringBuilder b = new StringBuilder();
+                for (var f : e.getValue()) b.append("\n    at ").append(f);
+                EndOverhaul.LOGGER.error("SMOKE STUCK {} ({}){}", e.getKey().getName(), e.getKey().getState(), b);
+            }
+            try {
+                Thread.sleep(3000); // let the log out
+            } catch (InterruptedException ignored) {
+            }
+            Runtime.getRuntime().halt(1);
+        }, "smoke-watch");
+        t.setDaemon(true);
+        t.start();
+        return t;
+    }
+
+    /** Heap in use (after a full collection with {@code gc}), "used of max" in MB (diagnostics for the smoke server's heap). */
+    private static String heapUsed(boolean gc) {
+        if (gc) System.gc();
+        Runtime rt = Runtime.getRuntime();
+        return ((rt.totalMemory() - rt.freeMemory()) >> 20) + " of " + (rt.maxMemory() >> 20) + " MB";
+    }
+
+    /** The top {@code lines} classes by live heap (what fills the heap when the smoke server runs short). */
+    private static void logHistogram(int lines) {
+        try {
+            Object out = java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(
+                    new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
+                    new Object[] {new String[0]}, new String[] {String[].class.getName()});
+            String[] rows = String.valueOf(out).split("\n");
+            for (int i = 0; i < Math.min(rows.length, lines + 3); i++) EndOverhaul.LOGGER.info("SMOKE heap histogram {}", rows[i]);
+        } catch (Exception e) {
+            EndOverhaul.LOGGER.info("SMOKE heap histogram unavailable: {}", e.toString());
+        }
     }
 
     /** Y of the Threshold Frame just west of Overworld lattice point (x, z), or -1. */

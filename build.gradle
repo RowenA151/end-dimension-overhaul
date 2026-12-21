@@ -98,6 +98,11 @@ neoForge {
             // -PsmokeOnly=text runs only the checks whose name holds the text (quick reruns of one check).
             systemProperty 'endoverhaul.smokeOnly', (project.findProperty('smokeOnly') ?: '').toString()
             systemProperty 'java.awt.headless', 'true'
+            // A fixed heap (-PsmokeHeap=N), not the JVM's quarter of the machine: the checks keep a few thousand End
+            // chunks of a 512-high world loaded, and the stop saves them all at once.
+            jvmArgument "-Xmx${project.findProperty('smokeHeap') ?: '5g'}"
+            // -PsmokeJvmArgs='-XX:StartFlightRecording=filename=bench.jfr' profiles a run (the perf benchmark: -PsmokeOnly=benchmark).
+            if (project.findProperty('smokeJvmArgs')) jvmArguments.addAll(project.findProperty('smokeJvmArgs').toString().split(' '))
             gameDirectory = project.file('run-smoke')
         }
 
@@ -108,6 +113,8 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'tour', '--width', '1280', '--height', '720'
             // The tour box is shared: a capped heap (-PtourHeap=3g for a heavy shader pack under -PwithIris).
             jvmArgument "-Xmx${project.findProperty('tourHeap') ?: '2200m'}"
+            // -PtourJvmArgs='-XX:StartFlightRecording=filename=tour.jfr' profiles a tour (the perf stops: ENDOVERHAUL_TOUR_ONLY=perf).
+            if (project.findProperty('tourJvmArgs')) jvmArguments.addAll(project.findProperty('tourJvmArgs').toString().split(' '))
             gameDirectory = project.file('run-tour')
         }
 

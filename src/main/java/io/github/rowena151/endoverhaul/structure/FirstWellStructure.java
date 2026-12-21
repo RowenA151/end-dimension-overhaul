@@ -36,7 +36,10 @@ public class FirstWellStructure extends Structure {
         var site = EndLattice.wells(ctx.seed()).siteInChunk(ctx.chunkPos().x, ctx.chunkPos().z);
         if (site.isEmpty()) return Optional.empty();
         int x = site.get().x(), z = site.get().z();
-        int floor = Math.max(ctx.heightAccessor().getMinBuildHeight() + 2, ctx.chunkGenerator().getSeaLevel() + 1);
+        // The deep layer's slabs (deep_shelf, up to its biomeTop) are not ground: over the void a well stands on its
+        // islet, not 90 blocks down on a slab (Dec 21: such wells were refused by their biome and never built).
+        int floor = Math.max(Math.max(ctx.heightAccessor().getMinBuildHeight() + 2, ctx.chunkGenerator().getSeaLevel() + 1),
+                io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop() + 1);
         int y = ground(ctx, x, z);
         // The ground holds a well where it is dry and near level under the well and its court; else an islet carries it.
         boolean islet = y <= floor;

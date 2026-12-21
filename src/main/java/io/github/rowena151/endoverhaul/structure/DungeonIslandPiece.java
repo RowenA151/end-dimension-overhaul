@@ -76,7 +76,7 @@ public class DungeonIslandPiece extends BuildPiece {
             return new Ground(0, 1, new int[] {y});
         }
 
-        /** Samples the base terrain round (cx, cz); a column whose top is within 10 of the bottom of the world is void. */
+        /** Samples the base terrain round (cx, cz); a column whose top is within 10 of the bottom of the world, or a deep-layer slab, is void. */
         public static Ground sample(net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.world.level.LevelHeightAccessor h,
                 net.minecraft.world.level.levelgen.RandomState rs, int cx, int cz, int extent, int step) {
             int n = extent * 2 / step + 1;
@@ -84,7 +84,8 @@ public class DungeonIslandPiece extends BuildPiece {
             for (int i = 0; i < n; i++)
                 for (int j = 0; j < n; j++) {
                     int y = gen.getBaseHeight(cx - extent + i * step, cz - extent + j * step, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, h, rs);
-                    tops[i * n + j] = y > h.getMinBuildHeight() + 10 ? y - 1 : NONE;
+                    // the deep layer's slabs are void here too (RiftOutpostStructure.groundFloor)
+                    tops[i * n + j] = y > Math.max(h.getMinBuildHeight() + 10, io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop()) ? y - 1 : NONE;
                 }
             return new Ground(extent, step, tops);
         }

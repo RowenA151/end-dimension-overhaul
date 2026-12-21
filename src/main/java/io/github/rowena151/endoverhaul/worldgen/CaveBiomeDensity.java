@@ -15,9 +15,9 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
  * The small cave biomes cut into the End's noise ({@code endoverhaul:cave_biomes}; the router takes the min of it and
- * the islands): each {@link CaveSites} chamber and its shaft to the surface. A chamber column is cut only where the
- * uncarved island ({@code island}) stays solid {@code caveBiomes.floorThickness} under the floor and
- * {@code roofThickness} over the roof, so a chamber never opens to the void below or holes the top; the shaft is
+ * the islands): each {@link CaveSites} chamber and its shaft to the surface. A chamber block is cut only where the
+ * uncarved island ({@code island}) is solid {@code caveBiomes.floorThickness} under it (so the floor rises where the
+ * island's underside does) and {@code roofThickness} over the roof, so a chamber never opens to the void below or holes the top; the shaft is
  * the one way in.
  *
  * <p>Thread safe: the sites are pure and cached per lattice; the island is read through the caves' per-thread column
@@ -32,9 +32,28 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
     /** The cave biome sites of a lattice (the active world's, as world gen and the biome source see them). */
     public static CaveSites sites(ClusterLattice l) {
-        if (SITES.size() > 8) SITES.clear();
-        return SITES.computeIfAbsent(l, CaveBiomeDensity::make);
+        return of(l).sites;
     }
+
+    /** The Deep Breach's kind index in {@link #sites}{@code (l)}, or -1 (looked up once, not by name per block). */
+    public static int breachIndex(ClusterLattice l) {
+        return of(l).breach;
+    }
+
+    /** {@code l}'s own entry, never re-read from {@link #last}: another thread may have asked for another lattice since. */
+    private static Last of(ClusterLattice l) {
+        Last c = last;
+        if (c != null && c.lattice == l) return c;
+        if (SITES.size() > 8) SITES.clear();
+        CaveSites s = SITES.computeIfAbsent(l, CaveBiomeDensity::make);
+        last = c = new Last(l, s, kindIndex(s, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH));
+        return c;
+    }
+
+    /** The last lattice asked for and its sites (perf pass: one volatile read per block instead of a map look-up). */
+    private record Last(ClusterLattice lattice, CaveSites sites, int breach) {}
+
+    private static volatile Last last;
 
     /** Index of a kind by its biome id in {@link #sites}, or -1. */
     public static int kindIndex(CaveSites s, String id) {
@@ -61,8 +80,29 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
                 double a = k * Math.PI / 2;
                 if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < need) return 0;
             }
+            // A dome is cut only where the island's rock reaches caveFloorThickness under its floor (compute, below): an
+            // island whose underside rises over that across the dome left most of it solid (Dec 21, seed -42: a Lantern
+            // Hollow hung 2 of its 9 roosts). Its middle and half way out must reach under the highest floor the kind draws.
+            if (kind.breach() == null)
+                for (int k = 0; k < 5; k++) {
+                    double a = k * Math.PI / 2, rr = k == 4 ? 0 : r * 0.5;
+                    double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(
+                            ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * rr), (int) (z + Math.sin(a) * rr)));
+                    if (Double.isNaN(bottom) || bottom > kind.floorMax() - UnderConfig.caveFloorThickness() - 1) return 0;
+                }
             return c;
         }, UnderConfig.caveSiteTries());
+    }
+
+    /**
+     * The lowest open y of a domed site's chamber in column (x, z): its planned floor or, where the floor rises with the
+     * island's underside ({@link #compute}), the first air over it; MIN_VALUE where the column is uncut. For features:
+     * reads only that column.
+     */
+    public static int openFloor(net.minecraft.world.level.WorldGenLevel level, CaveSites.Site s, int x, int z, net.minecraft.core.BlockPos.MutableBlockPos m) {
+        int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
+        for (int y = s.floor(); y <= roof; y++) if (level.getBlockState(m.set(x, y, z)).isAir()) return y;
+        return Integer.MIN_VALUE;
     }
 
     @Override
@@ -72,8 +112,11 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
         if (y < -42) return 1; // no floor lies this low (floorYMin's range), nor a breach's drop
         CaveSites sites = sites(l);
-        for (int k = 0; k < sites.kinds().size(); k++) {
-            CaveSites.Site s = sites.near(k, x, z);
+        int n = sites.kinds().size();
+        CaveSites.Site[] near = Columns.near(COLUMNS.get(), sites, x, z);
+        if (near == null) return 1;
+        for (int k = 0; k < n; k++) {
+            CaveSites.Site s = near[k];
             if (s == null) continue;
             if (CaveSites.inShaft(s, x, y, z, 0)) return -1;
             if (s.kind().breach() != null) { // a Deep Breach: the Throat opens below, its forced keel holds it (BreachRockDensity)
@@ -82,7 +125,10 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
             }
             if (CaveSites.inChamber(s, x, y, z, 0)) {
                 double roof = CaveSites.roofAt(s, x, z);
-                if (EndCaveDensity.islandAt(island, x, s.floor() - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
+                // caveFloorThickness of rock under the air at y (y - thickness .. y - 1), not under the planned floor: where the island's underside
+                // rises over the plan the floor rises with it (an uneven floor), instead of the whole column staying
+                // solid (Dec 21, seed -42: a Lantern Hollow left mostly uncut, its garden 20 litter blocks).
+                if (EndCaveDensity.islandAt(island, x, y - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
                 if (EndCaveDensity.islandAt(island, x, (int) Math.ceil(roof) + UnderConfig.caveRoofThickness(), z) <= 0
                         && !CaveSites.inShaft(s, x, (int) Math.ceil(roof) + 1, z, 1)) return 1;
                 return -1;
@@ -90,6 +136,47 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         }
         return 1;
     }
+
+    /**
+     * A worker thread's last chunk of columns: the site of each kind whose cell holds the column (perf pass 2026-12-21:
+     * looked up once a column, not once a block and kind). Shared with {@link BreachRockDensity}.
+     */
+    static final class Columns {
+        CaveSites sites;
+        int cx = Integer.MIN_VALUE, cz = Integer.MIN_VALUE, n;
+        final boolean[] valid = new boolean[256];
+        CaveSites.Site[][] near = new CaveSites.Site[256][];
+
+        /** The sites of every kind near column (x, z), indexed by kind, or null when there are none. */
+        static CaveSites.Site[] near(Columns c, CaveSites sites, int x, int z) {
+            int cx = x >> 4, cz = z >> 4;
+            if (c.sites != sites || c.cx != cx || c.cz != cz) {
+                if (c.sites != sites || c.n != sites.kinds().size()) {
+                    c.n = sites.kinds().size();
+                    c.near = new CaveSites.Site[256][];
+                }
+                c.sites = sites;
+                c.cx = cx;
+                c.cz = cz;
+                java.util.Arrays.fill(c.valid, false);
+            }
+            int i = ((x & 15) << 4) | (z & 15);
+            if (!c.valid[i]) {
+                CaveSites.Site[] a = null;
+                for (int k = 0; k < c.n; k++) {
+                    CaveSites.Site s = sites.near(k, x, z);
+                    if (s == null) continue;
+                    if (a == null) a = new CaveSites.Site[c.n];
+                    a[k] = s;
+                }
+                c.near[i] = a;
+                c.valid[i] = true;
+            }
+            return c.near[i];
+        }
+    }
+
+    static final ThreadLocal<Columns> COLUMNS = ThreadLocal.withInitial(Columns::new);
 
     @Override
     public void fillArray(double[] array, ContextProvider provider) {

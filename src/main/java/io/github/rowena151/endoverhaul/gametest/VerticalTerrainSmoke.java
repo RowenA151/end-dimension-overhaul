@@ -42,6 +42,8 @@ public final class VerticalTerrainSmoke {
                             // as world gen makes it: thinned round structures (wells, outposts, ...) and in the Ribbon biome (not a well's Margin)
                             TallTerrainDensity.ribbonColumn(l, px, pz, col);
                             if (col.layers == 1 && col.inside[0] >= 4 && col.top[0] - col.bottom[0] >= 6 && ClusterIslandsDensity.height(l, px, pz) < -20
+                                    // the biome source asks the zone at the quart's centre, not the block: a spot by a zone's edge can be another biome
+                                    && io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, (px & ~3) + 2, (pz & ~3) + 2) == EndZones.Zone.RIBBON
                                     && io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, px, pz) == EndZones.Zone.RIBBON)
                                 return new int[] {px, pz, (int) Math.floor(col.top[0] - 1)};
                         }
@@ -62,7 +64,9 @@ public final class VerticalTerrainSmoke {
                 top = y;
                 break;
             }
-        String biome = end.getBiome(p).unwrapKey().map(k -> k.location().toString()).orElse("?");
+        // the quart's own stored biome: Level.getBiome jitters to a neighbouring quart (the zoomer's fuzz), so by a zone's edge
+        // it can read the next biome over (Dec 21, seed 123456789: chorus_grove beside a Ribbon quart)
+        String biome = end.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).unwrapKey().map(k -> k.location().toString()).orElse("?");
         EndOverhaul.LOGGER.info("SMOKE Ribbon at {} {}: predicted crown {}, top block {} ({}), biome {}", at[0], at[1], at[2], top,
                 top > -999 ? chunk.getBlockState(p.atY(top)) : "-", biome);
         // A Rough Wastes shear (RoughWastesFeature) may lift a ribbon's column after the noise: by as much as the shears
@@ -114,7 +118,20 @@ public final class VerticalTerrainSmoke {
                 if (f < 70) continue;
                 double m = TallTerrainDensity.maskAt(l, ts, x, z);
                 tt.column(x, z, f, rad[0], m, col);
-                if (col.rise >= minRise && !col.tiered) return new int[] {x, z, (int) Math.floor(col.top1)};
+                if (col.rise < minRise || col.tiered) continue;
+                // a broad top, not a peak: the noise's 8-block cells smooth a peaked lift several blocks under its maths
+                // (Dec 21: tops 4-5 under the prediction on two seeds), so the spot's neighbours must agree with it
+                double c = col.top1;
+                // the check calls a top lifted once it clears the vanilla top of an 80-tall island by 10 and allows the
+                // cells' smoothing 4 under the maths, so a spot must be predicted past both (Dec 21, seed 1: predicted 75, stood 71)
+                if (c < TallTerrain.vanillaTop(80) + 14) continue;
+                boolean flat = true;
+                for (int[] d : new int[][] {{4, 0}, {-4, 0}, {0, 4}, {0, -4}}) {
+                    double fn = ClusterIslandsDensity.height(l, x + d[0], z + d[1], rad);
+                    tt.column(x + d[0], z + d[1], fn, rad[0], TallTerrainDensity.maskAt(l, ts, x + d[0], z + d[1]), col);
+                    flat &= !col.tiered && Math.abs(col.top1 - c) <= 2;
+                }
+                if (flat) return new int[] {x, z, (int) Math.floor(c)};
             }
         }
         return null;
@@ -123,23 +140,37 @@ public final class VerticalTerrainSmoke {
     static void liftedIslandsStand(ServerLevel end, ClusterLattice l) {
         int[] at = liftedSpot(l);
         if (at == null) throw new AssertionError("no lifted island found round the spawn cluster");
-        ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
-        int top = -999, any = -999;
-        for (int y = 127; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--) {
-            var st = chunk.getBlockState(new BlockPos(at[0], y, at[1]));
-            if (any == -999 && !st.isAir()) any = y;
-            // the ground, not what grows or stands on it (a Grove's chorus tree can tower over the lift; which tree
-            // stands where shifts whenever a biome gains a feature, so the check reads the rock)
-            if (ground(st)) {
-                top = y;
-                break;
+        // The lift is read as the median ground top over the 9x9 columns round the spot: what stands on or pocks
+        // the top in one column (a rough spire, a tear pool, a seam mouth: since biomes follow noise any of them can
+        // sit on a lifted island) moves a single column, not the island.
+        int[] tops = new int[81];
+        int n = 0, centre = -999, any = -999;
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++) {
+                int x = at[0] + dx, z = at[1] + dz;
+                ChunkAccess chunk = end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+                int top = -999;
+                for (int y = 127; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--) {
+                    var st = chunk.getBlockState(new BlockPos(x, y, z));
+                    if (dx == 0 && dz == 0 && any == -999 && !st.isAir()) any = y;
+                    // the ground, not what grows or stands on it (a Grove's chorus tree can tower over the lift; which tree
+                    // stands where shifts whenever a biome gains a feature, so the check reads the rock)
+                    if (ground(st)) {
+                        top = y;
+                        break;
+                    }
+                }
+                if (dx == 0 && dz == 0) centre = top;
+                tops[n++] = top;
             }
-        }
-        // under the island: rock hangs below the vanilla bottom somewhere round here
-        EndOverhaul.LOGGER.info("SMOKE lifted island at {} {}: predicted top {}, ground top {} (highest block {})", at[0], at[1], at[2], top, any);
+        java.util.Arrays.sort(tops, 0, n);
+        int top = tops[n / 2];
+        EndOverhaul.LOGGER.info("SMOKE lifted island at {} {}: predicted top {}, median ground top {} round it (this column {}, highest block {})", at[0], at[1], at[2], top,
+                centre, any);
         // features (a tree, a crater) may sit on or pock the top; the lift itself must be there
-        if (top < at[2] - 4 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": top " + top + ", expected about " + at[2]);
-        if (top < TallTerrain.vanillaTop(80) + 10) throw new AssertionError("island at " + at[0] + "," + at[1] + " not lifted: top " + top);
+        if (top < at[2] - 4 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": median top " + top + " (this column " + centre
+                + "), expected about " + at[2] + "; tops round it " + java.util.Arrays.toString(java.util.Arrays.copyOf(tops, n)));
+        if (top < TallTerrain.vanillaTop(80) + 10) throw new AssertionError("island at " + at[0] + "," + at[1] + " not lifted: top " + top + " (predicted " + at[2] + ")");
     }
 
     /** Whether a block is island ground (End Stone, Void Slate, the Grove's soils, Breath Moss, scorched stone). */

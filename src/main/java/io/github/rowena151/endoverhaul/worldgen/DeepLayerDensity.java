@@ -30,9 +30,18 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
 
     /** The deep layer of a lattice (the active world's, as world gen sees it). */
     public static DeepLayer layer(ClusterLattice l) {
+        Last c = last;
+        if (c != null && c.lattice == l) return c.layer;
         if (LAYERS.size() > 8) LAYERS.clear();
-        return LAYERS.computeIfAbsent(l, DeepLayerDensity::make);
+        DeepLayer d = LAYERS.computeIfAbsent(l, DeepLayerDensity::make);
+        last = new Last(l, d);
+        return d;
     }
+
+    /** The last lattice asked for and its layer (perf pass: one volatile read per block instead of a map look-up). */
+    private record Last(ClusterLattice lattice, DeepLayer layer) {}
+
+    private static volatile Last last;
 
     private static DeepLayer make(ClusterLattice l) {
         return new DeepLayer(l.seed(), UnderConfig.deepLayer(), UnderConfig.deepForms(), new DeepLayer.Probe() {
@@ -55,7 +64,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
             public boolean keepOut(int x, int z, double r) {
                 // a Deep Breach's Throat and landing slab (and what stands on it) keep the deep layer's rock away
                 io.github.rowena151.endoverhaul.terrain.CaveSites sites = CaveBiomeDensity.sites(l);
-                int k = CaveBiomeDensity.kindIndex(sites, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH);
+                int k = CaveBiomeDensity.breachIndex(l);
                 if (k < 0) return false;
                 int cell = sites.kinds().get(k).cell();
                 int cx = Math.floorDiv(x, cell), cz = Math.floorDiv(z, cell);
@@ -88,6 +97,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
 
     /** Clears the per-lattice layers (a new world's settings). */
     public static void clear() {
+        last = null;
         LAYERS.clear();
     }
 

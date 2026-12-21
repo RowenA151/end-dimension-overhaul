@@ -115,7 +115,9 @@ public class ObsidianQuarryStructure extends Structure {
      * {@code quarry.maxStep}, or the island isn't thick enough under the deepest cut a pit may have.
      */
     private static Integer site(GenerationContext ctx, int x, int z) {
-        int floor = Math.max(ctx.heightAccessor().getMinBuildHeight() + 2, ctx.chunkGenerator().getSeaLevel() + 1);
+        // the deep layer's slabs are not ground (see FirstWellStructure)
+        int floor = Math.max(Math.max(ctx.heightAccessor().getMinBuildHeight() + 2, ctx.chunkGenerator().getSeaLevel() + 1),
+                io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop() + 1);
         int y = FirstWellStructure.ground(ctx, x, z);
         if (y <= floor) return null;
         int r = QuarryConfig.radius(), h = (int) Math.round(r * 0.7), q = r / 2, step = QuarryConfig.maxStep();

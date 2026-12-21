@@ -37,6 +37,19 @@ public final class EndCaveDensity {
 
     /** The caves' noises for a seed: fissure, fissure gate, chamber, roughness (and the fissure warp). */
     private static SimplexNoise[] noise(long seed) {
+        LastNoise last = lastNoise;
+        if (last != null && last.seed == seed) return last.noise;
+        SimplexNoise[] n = makeNoise(seed);
+        lastNoise = new LastNoise(seed, n);
+        return n;
+    }
+
+    /** The last seed's noises (perf pass 2026-12-21: one volatile read per block instead of a boxed map look-up). */
+    private record LastNoise(long seed, SimplexNoise[] noise) {}
+
+    private static volatile LastNoise lastNoise;
+
+    private static SimplexNoise[] makeNoise(long seed) {
         return NOISE.computeIfAbsent(seed, s -> new SimplexNoise[] {
                 new SimplexNoise(new LegacyRandomSource(s ^ 0x5CA1AB1E0C4FE5EDL)),
                 new SimplexNoise(new LegacyRandomSource(s ^ 0x1D0C4A7E5EA3C0DEL)),

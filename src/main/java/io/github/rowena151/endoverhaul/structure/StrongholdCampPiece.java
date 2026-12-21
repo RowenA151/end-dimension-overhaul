@@ -68,6 +68,8 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
 
     /** Index in {@link #SAMPLES} of the first pillager post (they follow {@link #POSTS}' order); the camp's middle (home) is the last sample. */
     private static final int FIRST_POST = 25, HOME = SAMPLES.length - 1;
+    /** Index in {@link #SAMPLES} of the campfire: no pillager stands in it. */
+    private static final int FIRE = 4;
 
     private final int ground;
     /** Absolute ground y at each of {@link #SAMPLES}, MIN_VALUE under water. */
@@ -97,6 +99,20 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         }
         this.grounds = g;
         this.moved = tag.getBoolean("moved");
+    }
+
+    /** The camp's origin, reference ground and the ground at each pillager post (smoke-test diagnostics). */
+    public String describe() {
+        StringBuilder b = new StringBuilder("origin ").append(origin.toShortString()).append(", ground ").append(ground).append(", posts");
+        for (int k = FIRST_POST; k < FIRST_POST + POSTS.length; k++) b.append(' ').append(grounds[k] == Integer.MIN_VALUE ? "wet" : String.valueOf(grounds[k]));
+        b.append(", home ").append(grounds[HOME] == Integer.MIN_VALUE ? "wet" : String.valueOf(grounds[HOME]));
+        return b.toString();
+    }
+
+    /** Whether no pillager post and not the camp's middle is dry: a camp at sea, with no dry ground in reach to move to. */
+    public boolean atSea() {
+        for (int k = FIRST_POST; k < SAMPLES.length; k++) if (grounds[k] != Integer.MIN_VALUE) return false;
+        return true;
     }
 
     /** Whether this camp was moved off the stair to dry ground. */
@@ -336,13 +352,35 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         if (h.length == 4) m.restrictTo(new BlockPos(h[0], h[1], h[2]), h[3]);
     }
 
+    /** Pillager {@code i}'s column (x, z, ground relative to the origin), or null where the camp has no dry column left. */
+    private int[] postColumn(int i, java.util.Set<Integer> taken) {
+        int g = groundAt(POSTS[i][0], POSTS[i][1]);
+        if (g != Integer.MIN_VALUE) return new int[] {POSTS[i][0], POSTS[i][1], g};
+        for (int j = 0; j < SAMPLES.length; j++) {
+            int k = (FIRST_POST + j) % SAMPLES.length; // spare posts and the camp's middle first, then where its things stand
+            if (k == FIRE || taken.contains(k)) continue;
+            int raw = grounds[k];
+            if (raw == Integer.MIN_VALUE || raw >= getBoundingBox().maxY() - 4) continue; // wet, or over the camp's box
+            taken.add(k);
+            return new int[] {SAMPLES[k][0], SAMPLES[k][1], raw - origin.getY()};
+        }
+        return null;
+    }
+
     private void pillagers() {
         int n = Math.min(POSTS.length, EndOverhaulConfig.strongholdPillagers());
+        java.util.Set<Integer> taken = new java.util.HashSet<>();
+        // the posts their own pillagers can stand at are not given to another
+        for (int i = 0; i < n; i++) if (groundAt(POSTS[i][0], POSTS[i][1]) != Integer.MIN_VALUE) taken.add(FIRST_POST + i);
         for (int i = 0; i < n; i++) {
-            int x = POSTS[i][0], z = POSTS[i][1];
+            // Its post; where that is wet or off the camp's level (a camp the search found no level spot for: Dec 21,
+            // seed 4's stronghold camped no one), the first dry column of the camp not taken. Picked the same way in
+            // every chunk, so each pillager is spawned once, by the chunk its column is in.
+            int[] col = postColumn(i, taken);
+            if (col == null) continue;
+            int x = col[0], z = col[1], g = col[2];
             if (!nearClip(x, z, 0)) continue; // spawned from its own chunk only
-            int g = groundAt(x, z);
-            if (g == Integer.MIN_VALUE || !inClip(x, g, z)) continue;
+            if (!inClip(x, g, z)) continue;
             Pillager p = EntityType.PILLAGER.create(level().getLevel());
             if (p == null) continue;
             BlockPos at = at(x, g, z);

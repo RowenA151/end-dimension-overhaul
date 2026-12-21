@@ -2,7 +2,6 @@ package io.github.rowena151.endoverhaul.terrain;
 
 import java.util.List;
 import java.util.SplittableRandom;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Where the small cave biomes stand (plan "Small cave biomes", Dec 21), as pure shape maths: each kind (Weeping Grotto,
@@ -11,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * with a flat floor and a wobbly wall, and a shaft from its roof up through the island top (the way in; it may flare
  * into a wide ragged mouth and carry ledges to climb). Kinds earlier in the list win where two would overlap.
  *
- * <p>Pure and thread safe: no Minecraft types, no level; per-cell results cached in concurrent maps.
+ * <p>Pure and thread safe: no Minecraft types, no level; per-cell results cached in {@link CellCache}s.
  */
 public final class CaveSites {
     /**
@@ -36,6 +35,16 @@ public final class CaveSites {
 
         public int maxY() {
             return 200;
+        }
+
+        /** The lowest y a breach of this kind's forced keel or landing slab may hold rock at ({@link #inKeel}, {@link #inSlab}). */
+        public int breachMinY() {
+            return breach == null ? Integer.MAX_VALUE : Math.min(floorMin, breach.slabTopMin() - (int) Math.ceil(breach.slabThick()) - 1);
+        }
+
+        /** The highest y a breach of this kind's forced keel or landing slab may hold rock at. */
+        public int breachMaxY() {
+            return breach == null ? Integer.MIN_VALUE : Math.max(Math.max(floorMin, floorMax) + Math.max(hMin, hMax) + breach.keelUp(), Math.max(breach.slabTopMin(), breach.slabTopMax()));
         }
 
         /** Blocks from a site's centre its shapes may reach sideways (the cell keeps this clear of its edge). */
@@ -78,7 +87,7 @@ public final class CaveSites {
     private final List<Kind> kinds;
     private final Probe probe;
     private final int tries;
-    private final ConcurrentHashMap<Long, Site>[] cache;
+    private final CellCache<Site>[] cache;
 
     /** As {@link #CaveSites(long, List, Probe, int)} with one spot tried per cell. */
     public CaveSites(long seed, List<Kind> kinds, Probe probe) {
@@ -92,8 +101,11 @@ public final class CaveSites {
         this.tries = Math.max(1, tries);
         this.kinds = List.copyOf(kinds);
         this.probe = probe;
-        this.cache = new ConcurrentHashMap[this.kinds.size()];
-        for (int i = 0; i < cache.length; i++) cache[i] = new ConcurrentHashMap<>();
+        this.cache = new CellCache[this.kinds.size()];
+        for (int i = 0; i < cache.length; i++) {
+            int k = i;
+            cache[i] = new CellCache<>(32768, (cx, cz) -> make(k, cx, cz));
+        }
     }
 
     public List<Kind> kinds() {
@@ -112,9 +124,7 @@ public final class CaveSites {
 
     /** The site of kind index {@code k} in grid cell (cx, cz), or null. */
     public Site site(int k, int cx, int cz) {
-        var m = cache[k];
-        if (m.size() > 32768) m.clear();
-        Site s = m.computeIfAbsent(key(cx, cz), q -> make(k, cx, cz));
+        Site s = cache[k].get(cx, cz);
         return s == NONE ? null : s;
     }
 

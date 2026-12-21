@@ -33,6 +33,19 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     private ClusterIslandsDensity() {}
 
     private static SimplexNoise noise(long seed) {
+        LastNoise last = lastNoise;
+        if (last != null && last.seed == seed) return last.noise;
+        SimplexNoise n = makeNoise(seed);
+        lastNoise = new LastNoise(seed, n);
+        return n;
+    }
+
+    /** The last seed's noise (perf pass 2026-12-21: one volatile read per column instead of a boxed map look-up). */
+    private record LastNoise(long seed, SimplexNoise noise) {}
+
+    private static volatile LastNoise lastNoise;
+
+    private static SimplexNoise makeNoise(long seed) {
         return NOISE.computeIfAbsent(seed, s -> {
             RandomSource r = new LegacyRandomSource(s ^ 0x3E5A1C0D9B7F2468L);
             return new SimplexNoise(r);

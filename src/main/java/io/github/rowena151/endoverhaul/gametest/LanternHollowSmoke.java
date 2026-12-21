@@ -72,9 +72,31 @@ public final class LanternHollowSmoke {
                 }
             }
         require(open > 100, "the hollow at " + mid + " is not hollow (" + open + " open columns)");
-        int planned = LanternHollowFeature.roostSpots(s).size();
-        require(roosts >= io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin(),
-                "only " + roosts + " Moth Roosts (" + planned + " planned) in the hollow at " + mid + ", fewer than roostsMin " + io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin());
+        // The roosts by their planned spots: each hangs from the first ceiling over open air, which can be a little over
+        // the dome's maths (up to top + 3) and outside the chamber's footprint at the floor, so the scan above may miss one.
+        var spots = LanternHollowFeature.roostSpots(l, s);
+        int found = 0;
+        String missing = null;
+        for (int[] spot : spots) {
+            boolean hit = false;
+            // at the spot or, where the dome is uncut over it, one of its candidates toward the middle (roostCandidates)
+            for (int[] c : LanternHollowFeature.roostCandidates(s, spot))
+                for (int y = s.floor(); y <= s.top() + 8 && !hit; y++) hit = end.getBlockState(m.set(c[0], y, c[1])).is(ModUnder.MOTH_ROOST.get());
+            if (hit) found++;
+            else if (missing == null) {
+                StringBuilder col = new StringBuilder();
+                for (int y = s.top() + 8; y >= s.floor(); y--) {
+                    var b = end.getBlockState(m.set(spot[0], y, spot[1]));
+                    col.append(y).append('=').append(b.isAir() ? "air" : b.getBlock().builtInRegistryHolder().key().location().getPath()).append(' ');
+                }
+                missing = spot[0] + "," + spot[1] + " (roof " + (int) Math.floor(CaveSites.roofAt(s, spot[0], spot[1])) + ", floor " + s.floor() + "): " + col
+                        + densities(end, l, s, spot[0], spot[1]);
+            }
+        }
+        roosts = Math.max(roosts, found);
+        require(roosts >= Math.min(spots.size(), io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin()) && spots.size() >= io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin(),
+                "only " + found + " Moth Roosts at their " + spots.size() + " planned spots in the hollow at " + mid + " (roostsMin "
+                        + io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin() + "); first missing " + missing);
         // the garden spreads over the floor: at least a third of gardenFloorShare's disc is litter
         double share = io.github.rowena151.endoverhaul.config.UnderConfig.gardenFloorShare() * Math.min(s.rx(), s.rz());
         require(garden >= Math.PI * share * share / 3, "the chorus garden in the hollow at " + mid + " is sparse: " + garden + " litter blocks");
@@ -83,5 +105,27 @@ public final class LanternHollowSmoke {
         require(end.getBlockState(flue).isAir() || end.getBlockState(flue).is(net.minecraft.world.level.block.Blocks.VINE), "the flue at " + flue + " is shut: " + end.getBlockState(flue));
         EndOverhaul.LOGGER.info("SMOKE lantern hollow at {} (r {}, floor {}, top {}): {} open columns, {} roosts ({} with moths), {} garden litter, {} dressed",
                 mid, (int) s.rx(), s.floor(), s.top(), open, roosts, lit, garden, LanternHollowFeature.DRESSED.size());
+    }
+
+    /** The cave and island densities at a column of a hollow (diagnostics for a missing roost). */
+    private static String densities(net.minecraft.server.level.ServerLevel end, io.github.rowena151.endoverhaul.lattice.ClusterLattice l, CaveSites.Site s, int x, int z) {
+        io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity[] cave = {null};
+        end.getChunkSource().randomState().router().finalDensity().mapAll(f -> {
+            if (f instanceof io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity c && cave[0] == null) cave[0] = c;
+            return f;
+        });
+        double h = io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z);
+        StringBuilder b = new StringBuilder("; height ").append(String.format("%.1f", h)).append(", vanilla bottom ")
+                .append(String.format("%.1f", io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(h))).append(", vanilla top ")
+                .append(String.format("%.1f", io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaTop(h)));
+        if (cave[0] == null) return b.append(", no cave density in the router").toString();
+        int roof = (int) Math.ceil(CaveSites.roofAt(s, x, z));
+        int[] ys = {s.floor() - io.github.rowena151.endoverhaul.config.UnderConfig.caveFloorThickness(), s.floor() + 5, roof, roof + io.github.rowena151.endoverhaul.config.UnderConfig.caveRoofThickness()};
+        for (int y : ys) {
+            var ctx = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, y, z);
+            b.append(String.format(", y%d cave %.2f island %.2f final %.2f", y, cave[0].compute(ctx), cave[0].island().compute(ctx),
+                    end.getChunkSource().randomState().router().finalDensity().compute(ctx)));
+        }
+        return b.toString();
     }
 }
