@@ -50,6 +50,21 @@ class VerticalBiomeRulesTest {
         assertNull(r.pickInOrder(L, EndZones.Zone.WASTES, 0, -10, 0, java.util.List.of("cave")), "unlisted rules never claim");
     }
 
+    @Test
+    void pickInOrderSeesLaterRulesAndOtherOrders() {
+        var r = new VerticalBiomeRules();
+        var all = EnumSet.allOf(EndZones.Zone.class);
+        var ab = java.util.List.of("a", "b");
+        var ba = java.util.List.of("b", "a");
+        r.register(VerticalBiomeRule.of("b", all, 0, 100, (l, x, y, z) -> true));
+        assertEquals("b", r.pickInOrder(L, EndZones.Zone.WASTES, 0, 0, 0, ab));
+        r.register(VerticalBiomeRule.of("a", all, 0, 100, (l, x, y, z) -> true));
+        assertEquals("a", r.pickInOrder(L, EndZones.Zone.WASTES, 0, 0, 0, ab), "a rule registered after the first look-up counts");
+        assertEquals("b", r.pickInOrder(L, EndZones.Zone.WASTES, 0, 0, 0, ba), "another order is not answered from the last one");
+        r.unregister("a");
+        assertEquals("b", r.pickInOrder(L, EndZones.Zone.WASTES, 0, 0, 0, ab), "an unregistered rule no longer claims");
+    }
+
     private static final Set<String> ALL_IDS = Set.of("cave", "shelf", "deep");
 
     @Test

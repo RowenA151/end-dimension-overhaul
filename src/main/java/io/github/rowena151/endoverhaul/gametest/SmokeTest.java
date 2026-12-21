@@ -3728,6 +3728,8 @@ public final class SmokeTest {
         }));
         int pass = 0;
         String only = System.getProperty("endoverhaul.smokeOnly", "");
+        // the world-gen benchmark (perf pass) runs only when asked for: -PsmokeOnly=benchmark
+        if (only.contains("benchmark")) add.accept(new Check("world-gen benchmark (logged only)", () -> WorldgenBenchmark.run(end, l)));
         if (!only.isEmpty()) checks.removeIf(c -> !c.name().contains(only));
         if (checks.isEmpty()) {
             failed = true;

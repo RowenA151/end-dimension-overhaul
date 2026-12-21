@@ -1,0 +1,160 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ChunkResult;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+
+/**
+ * The world-gen benchmark (perf pass, 2026-12-21): run with {@code ./gradlew runSmokeTest -PsmokeOnly=benchmark}.
+ * Generates a fixed set of fresh chunks in six areas (a domain, the Wastes, an Inverted Shelf patch, the deep layer,
+ * a Ribbon region, lifted islands) one status at a time on the server thread, logging ms a chunk per status, then
+ * generates another fixed block of chunks per area all at once (the worker pool in parallel, as C2ME would) for
+ * throughput. It logs a hash of every block and biome of the inner chunks after CARVERS (the noise, surface and
+ * carvers: fully deterministic) and after FULL (features too), so an optimisation can prove it leaves the world
+ * unchanged: compare the {@code BENCH hash} lines of two runs on the same seed. Logged only, never failed.
+ */
+final class WorldgenBenchmark {
+    private WorldgenBenchmark() {}
+
+    /** Inner chunks per area for the staged run: N x N, generated with a ring of one around them. */
+    private static final int N = 6;
+    /** Chunks per area for the parallel run: P x P at once. */
+    private static final int P = 8;
+
+    private static final ChunkStatus[] STAGES = {ChunkStatus.STRUCTURE_STARTS, ChunkStatus.BIOMES, ChunkStatus.NOISE,
+            ChunkStatus.SURFACE, ChunkStatus.CARVERS, ChunkStatus.FEATURES, ChunkStatus.LIGHT, ChunkStatus.FULL};
+
+    static void run(ServerLevel end, ClusterLattice l) {
+        int e = l.settings().endScale();
+        Cluster c0 = l.cluster(0, 0), c1 = l.cluster(1, 0);
+        List<String> names = new ArrayList<>();
+        List<int[]> spots = new ArrayList<>();
+        names.add("domain");
+        spots.add(new int[] {c0.centerX() * e + 2600, c0.centerZ() * e - 1500});
+        names.add("wastes");
+        spots.add(new int[] {(c0.centerX() + c1.centerX()) * e / 2 + 300, (c0.centerZ() + c1.centerZ()) * e / 2 - 300});
+        int[] shelf = InvertedShelfSmoke.spot(l);
+        if (shelf != null) {
+            names.add("shelf");
+            spots.add(new int[] {shelf[0] + 200, shelf[1] + 200});
+        }
+        int[] deep = deepSpot(l);
+        if (deep != null) {
+            names.add("deep");
+            spots.add(deep);
+        }
+        int[] rib = VerticalTerrainSmoke.ribbonSpot(l);
+        if (rib != null) {
+            names.add("ribbons");
+            spots.add(new int[] {rib[0] - 500, rib[1] + 300});
+        }
+        int[] lift = VerticalTerrainSmoke.liftedSpot(l);
+        if (lift != null) {
+            names.add("lifted");
+            spots.add(new int[] {lift[0] - 300, lift[1] - 300});
+        }
+        double[] totals = new double[STAGES.length];
+        double parTotal = 0;
+        for (int a = 0; a < spots.size(); a++) {
+            int cx0 = spots.get(a)[0] >> 4, cz0 = spots.get(a)[1] >> 4;
+            double[] ms = new double[STAGES.length];
+            long preHash = 0;
+            for (int s = 0; s < STAGES.length; s++) {
+                ChunkStatus st = STAGES[s];
+                // the ring of one round the inner block only up to CARVERS (a chunk's features need its neighbours there)
+                int ring = s <= 4 ? 1 : 0, count = 0;
+                long t0 = System.nanoTime();
+                for (int i = -ring; i < N + ring; i++)
+                    for (int j = -ring; j < N + ring; j++) {
+                        end.getChunk(cx0 + i, cz0 + j, st, true);
+                        count++;
+                    }
+                ms[s] = (System.nanoTime() - t0) / 1e6 / count;
+                totals[s] += ms[s];
+                if (st == ChunkStatus.CARVERS) preHash = hash(end, cx0, cz0);
+            }
+            long fullHash = hash(end, cx0, cz0);
+            // parallel: a fresh P x P block well clear of the staged one, all requested at once
+            int px = cx0 + 40, pz = cz0 + 40;
+            double par = parallel(end, px, pz);
+            parTotal += par;
+            StringBuilder sb = new StringBuilder();
+            for (int s = 0; s < STAGES.length; s++) sb.append(STAGES[s].getName()).append('=').append(String.format("%.2f", ms[s])).append(' ');
+            EndOverhaul.LOGGER.info("BENCH area [{}] at {},{}: staged ms/chunk {}| sum {} | parallel {} ms/chunk ({} chunks/s)",
+                    names.get(a), spots.get(a)[0], spots.get(a)[1], sb, String.format("%.2f", java.util.Arrays.stream(ms).sum()),
+                    String.format("%.2f", par), String.format("%.1f", 1000 / par));
+            EndOverhaul.LOGGER.info("BENCH hash [{}] carvers={} full={}", names.get(a), Long.toHexString(preHash), Long.toHexString(fullHash));
+        }
+        StringBuilder sb = new StringBuilder();
+        double sum = 0;
+        for (int s = 0; s < STAGES.length; s++) {
+            sb.append(STAGES[s].getName()).append('=').append(String.format("%.2f", totals[s] / spots.size())).append(' ');
+            sum += totals[s] / spots.size();
+        }
+        EndOverhaul.LOGGER.info("BENCH mean over {} areas: staged ms/chunk {}| sum {} | parallel {} ms/chunk", spots.size(), sb,
+                String.format("%.2f", sum), String.format("%.2f", parTotal / spots.size()));
+    }
+
+    /** A deep slab near the spawn Eyrie, or null. */
+    private static int[] deepSpot(ClusterLattice l) {
+        DeepLayer layer = DeepLayerDensity.layer(l);
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale(), cell = layer.settings().cell();
+        int ox = Math.floorDiv(c0.centerX() * e, cell) + 6, oz = Math.floorDiv(c0.centerZ() * e, cell) + 6;
+        for (int r = 0; r < 30; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    DeepLayer.Slab sl = layer.slab(ox + dx, oz + dz);
+                    if (sl != null && !sl.spout()) return new int[] {(int) sl.x() - 40, (int) sl.z() - 40};
+                }
+        return null;
+    }
+
+    /** Wall-clock ms a chunk for P x P fresh chunks requested to FULL all at once. */
+    private static double parallel(ServerLevel end, int cx0, int cz0) {
+        ServerChunkCache cs = end.getChunkSource();
+        List<CompletableFuture<ChunkResult<ChunkAccess>>> fs = new ArrayList<>();
+        long t0 = System.nanoTime();
+        for (int i = 0; i < P; i++)
+            for (int j = 0; j < P; j++) fs.add(cs.getChunkFuture(cx0 + i, cz0 + j, ChunkStatus.FULL, true));
+        CompletableFuture<Void> all = CompletableFuture.allOf(fs.toArray(new CompletableFuture[0]));
+        while (!all.isDone()) if (!cs.pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(200_000);
+        return (System.nanoTime() - t0) / 1e6 / (P * P);
+    }
+
+    /** FNV-style hash of every block state and biome of the inner N x N chunks. */
+    private static long hash(ServerLevel end, int cx0, int cz0) {
+        long h = 0xcbf29ce484222325L;
+        for (int i = 0; i < N; i++)
+            for (int j = 0; j < N; j++) {
+                ChunkAccess ch = end.getChunk(cx0 + i, cz0 + j, ChunkStatus.EMPTY, true);
+                for (LevelChunkSection sec : ch.getSections()) {
+                    for (int y = 0; y < 16; y++)
+                        for (int z = 0; z < 16; z++)
+                            for (int x = 0; x < 16; x++) h = (h ^ Block.getId(sec.getBlockState(x, y, z))) * 0x100000001b3L;
+                    for (int y = 0; y < 4; y++)
+                        for (int z = 0; z < 4; z++)
+                            for (int x = 0; x < 4; x++) {
+                                Holder<Biome> b = sec.getNoiseBiome(x, y, z);
+                                h = (h ^ b.unwrapKey().map(k -> k.location().toString().hashCode()).orElse(0)) * 0x100000001b3L;
+                            }
+                }
+            }
+        return h;
+    }
+}
