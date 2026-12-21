@@ -245,7 +245,7 @@ public final class ClientTour {
                 STOPS.add(new Stop("dungeon" + n + "-above", List.of("gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true",
                         end + "tp @s " + (cx - 16.5) + " " + (y + 22) + " " + (cz - 16.5) + face), 260));
                 STOPS.add(new Stop("dungeon" + n + "-side", List.of(end + "tp @s " + (cx + 30.5) + " " + (y + 6) + " " + (cz + 8.5) + face), 160));
-                STOPS.add(new Stop("dungeon" + n + "-floor", List.of(end + "tp @s " + (cx + 0.5 - dx / len * 9) + " " + (y + 2.6) + " " + (cz + 0.5 - dz / len * 9)
+                STOPS.add(new Stop("dungeon" + n + "-floor", List.of(end + "tp @s " + (cx + 0.5 - dx / len * 14) + " " + (y + 1.5) + " " + (cz + 0.5 - dz / len * 14)
                         + " facing " + (cx + 0.5) + " " + (y + 1) + " " + (cz + 0.5)), 120));
             }
     }

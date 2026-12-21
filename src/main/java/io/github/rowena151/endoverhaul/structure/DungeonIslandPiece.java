@@ -211,7 +211,19 @@ public class DungeonIslandPiece extends BuildPiece {
                 loose = u < 0.75 ? b(ModGround.COBBLED_VOID_SLATE.get()) : b(ModEndStone.END_COBBLESTONE.get());
             }
         }
-        return u < 0.55 ? slabBottom : loose;
+        return u < 0.8 ? slabBottom : loose;
+    }
+
+    /** Smooth value noise in [0, 1) over piece-local (x, z), features about {@code scale} blocks across: wear and fades in patches, not speckles. */
+    private double patches(int x, int z, double scale, int salt) {
+        double fx = x / scale, fz = z / scale;
+        int ix = (int) Math.floor(fx), iz = (int) Math.floor(fz);
+        double u = fx - ix, v = fz - iz;
+        u = u * u * (3 - 2 * u);
+        v = v * v * (3 - 2 * v);
+        double a = rand(salt + ix * 92821 + iz * 68917), b = rand(salt + (ix + 1) * 92821 + iz * 68917);
+        double c = rand(salt + ix * 92821 + (iz + 1) * 68917), d = rand(salt + (ix + 1) * 92821 + (iz + 1) * 68917);
+        return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
     }
 
     /** The outline's wobble at bearing {@code t}, in [-1, 1]: the arena is no stamped circle. */
@@ -253,10 +265,13 @@ public class DungeonIslandPiece extends BuildPiece {
                     boolean rim = d > edge - 1.5;
                     boolean ring = Math.abs(d - 7) < 0.5 || Math.abs(d - 3) < 0.5;
                     BlockState top = rim || ring ? accent : floor;
-                    // Worn more toward the rim, never round the dais: cracked, cobbled, or the island's own stone showing through.
+                    // Worn in patches, more toward the rim, never round the dais: cracked or cobbled, the island's own stone
+                    // showing through only near the rim.
                     double wearHere = wear * (0.25 + 0.75 * (d / edge) * (d / edge));
-                    if (d > 3.5 && rand(900 + salt) < wearHere) top = w[(int) (rand(901 + salt) * w.length)];
-                    else if (rim && rand(902 + salt) < 0.3) top = w[0];
+                    if (d > 3.5 && patches(x, z, 3.5, 900) < wearHere * 1.4) {
+                        double kind = patches(x, z, 5.0, 901);
+                        top = kind < 0.45 ? w[0] : kind < 0.8 || d < edge * 0.75 ? w[1] : w[2];
+                    } else if (rim && rand(902 + salt) < 0.3) top = w[0];
                     set(x, 0, z, top);
                     for (int y = 1; y <= 9; y++) set(x, y, z, air);
                     continue;
@@ -285,11 +300,8 @@ public class DungeonIslandPiece extends BuildPiece {
                     }
                 }
                 // Its surface: the arena's worn stone near the floor, fading to the island's own ground.
-                BlockState face;
-                double fu = rand(1204 + salt);
-                if (tt < 0.35) face = fu < 0.5 ? w[0] : fu < 0.8 ? w[1] : accent;
-                else if (tt < 0.7) face = fu < 0.4 ? w[1] : fu < 0.7 ? cobble : stone;
-                else face = fu < 0.15 ? cobble : stone;
+                double blend = tt + (patches(x, z, 3.0, 1204) - 0.5) * 0.6;
+                BlockState face = blend < 0.3 ? w[0] : blend < 0.55 ? w[1] : blend < 0.7 ? cobble : stone;
                 set(x, top, z, face);
                 if (rand(1500 + salt) < rubbleChance * (1 - tt * 0.5)) set(x, top + 1, z, rubble(rand(1501 + salt)));
             }
