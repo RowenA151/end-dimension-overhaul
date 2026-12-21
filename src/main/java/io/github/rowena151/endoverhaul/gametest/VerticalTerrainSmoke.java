@@ -64,7 +64,9 @@ public final class VerticalTerrainSmoke {
                 top = y;
                 break;
             }
-        String biome = end.getBiome(p).unwrapKey().map(k -> k.location().toString()).orElse("?");
+        // the quart's own stored biome: Level.getBiome jitters to a neighbouring quart (the zoomer's fuzz), so by a zone's edge
+        // it can read the next biome over (Dec 21, seed 123456789: chorus_grove beside a Ribbon quart)
+        String biome = end.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).unwrapKey().map(k -> k.location().toString()).orElse("?");
         EndOverhaul.LOGGER.info("SMOKE Ribbon at {} {}: predicted crown {}, top block {} ({}), biome {}", at[0], at[1], at[2], top,
                 top > -999 ? chunk.getBlockState(p.atY(top)) : "-", biome);
         // A Rough Wastes shear (RoughWastesFeature) may lift a ribbon's column after the noise: by as much as the shears

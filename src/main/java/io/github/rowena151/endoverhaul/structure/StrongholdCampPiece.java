@@ -99,6 +99,14 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         this.moved = tag.getBoolean("moved");
     }
 
+    /** The camp's origin, reference ground and the ground at each pillager post (smoke-test diagnostics). */
+    public String describe() {
+        StringBuilder b = new StringBuilder("origin ").append(origin.toShortString()).append(", ground ").append(ground).append(", posts");
+        for (int k = FIRST_POST; k < FIRST_POST + POSTS.length; k++) b.append(' ').append(grounds[k] == Integer.MIN_VALUE ? "wet" : String.valueOf(grounds[k]));
+        b.append(", home ").append(grounds[HOME] == Integer.MIN_VALUE ? "wet" : String.valueOf(grounds[HOME]));
+        return b.toString();
+    }
+
     /** Whether this camp was moved off the stair to dry ground. */
     public boolean moved() {
         return moved;

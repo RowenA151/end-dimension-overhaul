@@ -630,17 +630,20 @@ public final class ClusterFights {
      */
     private static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
         // The event can come from a chunk worker thread: look at the chunk on the server thread.
-        level.getServer().execute(() -> {
-            RiftNetwork net = RiftRegistry.network(level.getServer());
-            List<BlockPos> stale = new ArrayList<>();
-            for (var be : chunk.getBlockEntities().values()) {
-                if (!(be instanceof RiftGateBlockEntity gate) || gate.lattice() == null || gate.pair() == null
-                        || !be.getBlockState().is(ModRift.RIFT_GATE.get())) continue;
-                // A pair never touched yet is chained, as generated; only a recorded pair can disagree with its block.
-                if (net.pair(gate.pair()).map(p -> !RiftGates.showsChains(be.getBlockState(), p, gate.side())).orElse(false)) stale.add(be.getBlockPos());
-            }
-            for (BlockPos pos : stale) if (level.isLoaded(pos)) RiftGates.resolve(level, pos);
-        });
+        level.getServer().execute(() -> syncLoadedGates(level, chunk));
+    }
+
+    /** Drops or shows chains on every lattice half in a loaded chunk whose block disagrees with its pair (what a chunk load queues). */
+    public static void syncLoadedGates(ServerLevel level, LevelChunk chunk) {
+        RiftNetwork net = RiftRegistry.network(level.getServer());
+        List<BlockPos> stale = new ArrayList<>();
+        for (var be : chunk.getBlockEntities().values()) {
+            if (!(be instanceof RiftGateBlockEntity gate) || gate.lattice() == null || gate.pair() == null
+                    || !be.getBlockState().is(ModRift.RIFT_GATE.get())) continue;
+            // A pair never touched yet is chained, as generated; only a recorded pair can disagree with its block.
+            if (net.pair(gate.pair()).map(p -> !RiftGates.showsChains(be.getBlockState(), p, gate.side())).orElse(false)) stale.add(be.getBlockPos());
+        }
+        for (BlockPos pos : stale) if (level.isLoaded(pos)) RiftGates.resolve(level, pos);
     }
 
     /** Runs every queued chain snap now (tests and admin commands). */

@@ -413,8 +413,13 @@ public final class SmokeTest {
             var camp = net.minecraft.world.phys.AABB.of(campBox).inflate(4, 10, 4);
             var pillagers = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp);
             int want = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdPillagers());
-            require(pillagers.size() >= want, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz
-                    + " (camp " + campBox + (campPiece.get().moved() ? ", moved" : "") + ")");
+            if (pillagers.size() < want) {
+                StringBuilder near = new StringBuilder();
+                for (var q : ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp.inflate(96, 64, 96)))
+                    near.append(' ').append(q.blockPosition().toShortString()).append(q.isPersistenceRequired() ? "" : "(free)");
+                require(false, pillagers.size() + " pillagers camped at the stronghold near " + ox + "," + oz + " (camp " + campBox
+                        + (campPiece.get().moved() ? ", moved" : "") + "; " + campPiece.get().describe() + "; pillagers within 96:" + near + ")");
+            }
             require(pillagers.stream().noneMatch(p -> p.isInWater()), "a camp pillager stands in water");
             require(pillagers.stream().allMatch(p -> p.isPersistenceRequired()), "a camp pillager would despawn");
             require(pillagers.stream().allMatch(p -> p.getPersistentData().getIntArray(io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.HOME_KEY).length == 4
@@ -1306,6 +1311,9 @@ public final class SmokeTest {
                 require(net.pair(id).map(p -> !p.chained()).orElse(false), "link of satellite " + s + " still chained");
                 int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
                 BlockPos half = riftHalf(end, xz[0], xz[1], id);
+                // a half whose chunk was away at the kill drops its chains on the tick after its chunk loads (a queued
+                // server task, which never runs inside this one tick): run that task's work here
+                if (half != null) io.github.rowena151.endoverhaul.dragon.ClusterFights.syncLoadedGates(end, end.getChunkAt(half));
                 require(half != null && !end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED),
                         "Eyrie half of satellite " + s + " still shows chains");
             }
