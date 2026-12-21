@@ -198,17 +198,17 @@ ${tb(['Sockets','Already filled','You add'],[['2','0','2'],['3','1','2'],['4','2
 <p>Frames work like Nether portals: the Overworld frame takes you to eight times its position, and the return frame brings you back. A Threshold frame always lands in its own satellite’s arrival room. You arrive standing on one of the frame’s blocks facing away from the opening, never in the hole or a wall. Coming home, you come out beside the stronghold’s frame, deep underground, if a lit frame is within 24 blocks of the mapped point. Items and mobs dropping through come out on the surface.</p>`},
 
 {title:'The arrival room', html:`
-${film('entry_arrival','Arriving on a satellite island: the roofless arrival room, the return frame, a broken frame, the Rift Gate half, the waystone outside, the Threshold Key, and a pearl through to the Eyrie. Since Dec 20 the half needs no key to cross out: its chain is on the Eyrie’s side.')}`},
+${film('entry_arrival','Arriving on a satellite island: the roofless arrival room, the return frame, a broken frame, the Rift Gate half, the waystone outside, the Threshold Key, and a pearl through to the Eyrie. Since the abyss round the half is sealed until a key from the dungeons opens it.')}`},
 {title:'A quiet room on an island', html:`
 <h2>The arrival room</h2>
 <p>Every satellite island has one, at its centre: an open, ruined hall of end stone bricks with no roof, so you arrive inside it. ${st('Built')} Since Dec 16 it is no longer a square. Its plan is drawn from the seed: an apse with a reliquary and a pale lamp, or a shallow window bay with a bench; a side chapel off one or both walls (a tomb, a lamp niche, or broken floor with dead chorus); notched or chamfered corners; and a porch before the arched door, a portico, a walled narthex or a portico half fallen.</p>
 ${tb(['In the room','What it is for'],[
 ['The return frame','Already lit, four Eyes in alternate sockets. Back home, beside the stronghold’s frame'],
 ['A broken frame','Two frame blocks, one a socket, and a slab: a hint that frames are only objects'],
-['The island’s Rift Gate half','Pre-paired with a half on the Eyrie. Since Dec 20 (PR 324) it is lit, with no chain column over it: one pearl takes you out to the Eyrie, no key needed'],
+['The island’s Rift Gate half','Pre-paired with a half on the Eyrie. Sealed with chains until a Threshold Key opens it (the first dungeon clear pays one); once lit it stays lit, and one pearl takes you to the Eyrie'],
 ['Nothing hostile','No hostile mob spawns in the room']])}
 <p>Outside, 15 blocks out, stands a lit <b>waystone</b>: an extra Rift Gate on a void slate dais, an arrow of slabs pointing where it leads. It hops you to a far shrine, a crypt, a Keeper’s dungeon or, since Dec 20, the rim of a First well past the domain’s edge (the Well waystone: a sculk ring and a First cairn with an End Rod pointing out). Farther out, about 30 blocks, is the <b>arrival court</b> (next pages).</p>
-<p>The link is chained only on the dragon’s side: the Eyrie half lets you in, not out. A Threshold Key used on either half frees the way back early, and the dragon’s death frees every link. Until then neither half can be mined, and no mob walks through either way. You are never stranded: the Eyrie’s own 3×3 portal is always lit and goes home to the main stronghold. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
+<p>On the dragon’s side the link is chained too: the Eyrie half lets you in, not out. A Threshold Key used on either half frees the way back early, and the dragon’s death frees every link. Until then neither half can be mined, and no mob walks through either way. You are never stranded: the Eyrie’s own 3×3 portal is always lit and goes home to the main stronghold. One pearl per traveller, and a leashed mob within 10 blocks comes along.</p>
 <div class="strip">${I('trial-key','Threshold Key')}${I('portal','Rift Gate half')}${I('pearl','One pearl a trip')}</div>`},
 {title:'The arrival court', html:`
 ${film('entry_court','Out from the arrival room to its court: the ledge, the rings of paving, the old frame lying flat where it fell, the First’s standing stones, and the Wayfinder stone whose rod already points to the nearest well, with its urn.')}`},
@@ -452,7 +452,7 @@ ${film('entry_drifting_eye','From the arrival court’s urn to a First well: fra
 <p>An End 32,000 blocks across can’t be tested by walking, so admins (permission level 2) get <code>/endoverhaul locate</code> (Dec 16).</p>
 ${tb(['Command','What it does'],[
 ['<code>/endoverhaul locate overworld</code>','Lists the nearest of every mod structure that can generate in the Overworld, nearest first, each with a click-to-teleport button'],
-['<code>/endoverhaul locate end</code>','The same for the End: Keeper’s dungeons, First wells, shrines, crypts, cities and the rest'],
+['<code>/endoverhaul locate end</code>','The same for the End: Keeper’s dungeons, First wells, dungeon islands, cities and the rest'],
 ['<code>/endoverhaul locate end &lt;structure&gt; [count]</code>','Only that structure, the nearest few, searched as far as vanilla’s /locate'],
 ['<code>/endoverhaul locate goto &lt;dimension&gt; &lt;x&gt; &lt;z&gt; [structure]</code>','What the button runs: lands you on solid ground at or next to the structure, never in the End’s void']])}
 <ul class="pr">

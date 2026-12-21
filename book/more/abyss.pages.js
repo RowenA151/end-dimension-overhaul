@@ -21,7 +21,7 @@ D('tearspout','bottle',{L:'#3fe6d2',D:'#1f7a80',l:'#c8fff6'});
 
 const sheet = (f, c) => `<figure class="sheet"><a href="shots/${f}.jpg" target="_blank" rel="noopener"><img src="shots/${f}.jpg" alt="${c.replace(/<[^>]+>/g,'')}" loading="lazy"></a><figcaption>${c} <span class="small">Design sheet; open it full size.</span></figcaption></figure>`;
 const B = st('Built');
-const sw = (hex, name) => `<span class="sw" style="background:${hex}"></span><code>${hex}</code> ${name}`;
+const sw = (hex, name) => `<span class="swatch" style="background:${hex}"></span><code>${hex}</code> ${name}`;
 
 const P = [
 // ===================== Overview =====================
@@ -271,7 +271,7 @@ ${sheet('plan-swingline-2','Hand over hand across a gap, and a catch over the vo
 {title:'The Amethyst Spyglass', html:`
 <h2>Made at the smithing table ${B}</h2>
 <p>Rowen: no new items, keep it simple. The Amethyst Spyglass is smithed: <b>Amethyst Shard</b> (template) + <b>Spyglass</b> + <b>Amethyst Block</b>. A First-sight enchantment and a custom name carry over. The old crafting recipes are gone. (An empty template slot was tried; 1.21.1 hides such recipes from the book and viewers, so the shard stays.)</p>
-<p>The Anchored Upgrade now shows in JEI, EMI and REI too, as worked examples on elytra, netherite tools, a trident, a bow and a shield.</p>
+<p>The Anchored Upgrade now shows in JEI, EMI and REI too, as worked examples on elytra, netherite tools, a diamond chestplate, a trident, a bow and a shield.</p>
 ${sheet('plan-amethyst-spyglass','The smithing recipe and the glass.')}`},
 
 // ===================== Gravity =====================
@@ -279,7 +279,7 @@ ${sheet('plan-amethyst-spyglass','The smithing recipe and the glass.')}`},
 <h2>Crystals that turn gravity over ${B}</h2>
 <p class="lede">The Inverted Shelf used to only look upside down. Now gravity really flips, and it comes from a crystal, not from the biome. Upfall crystals are pearl white with a lilac-pink core (<code>#F4F0FF</code> / <code>#9C7BFF</code>): white means gravity turns, cyan means the Crystal Shelf, everywhere.</p>
 ${blk('upfall-cluster','Upfall Cluster','Built','Hung from a ceiling, it holds a flip field under it (5 × 10; 12 × 24 at the tip of a prism). Step in and gravity eases over, the camera rolls 180° over 6 ticks, and you walk the ceiling. Players, the mounts they ride and riders flip; mobs never do, and Void Drifters never do. Breaking one gives everything in its field 8 s of Slow Falling; leaving a field gives 2 s. Mined: 2-4 Upfall Shards. In a working field it ripens and you pick 1-2 shards by hand. With Silk Touch it goes home with you as a 3 × 6 field.')}
-${blk('upfall-crystal','Upfall Crystal','Built','The chandelier prisms, 10 to 24 long. Mined for shards.')}
+${blk('upfall-shard','Upfall Crystal','Built','The chandelier prisms, 10 to 24 long. Mined for shards.')}
 <p>Falling “up” counts, but a flipped fall never does more than 6 blocks’ worth. At least 2 Driftvine hang within 4 blocks of every grown cluster, long enough to grab past its field, so breaking a crystal is never instant death.</p>`},
 {title:'The gravity set', html:`
 ${blk('gravity-crystal','Gravity Crystal','Built','Upfall Shard + Drift Crystal + Ender Pearl. Use it under a ceiling within 24 blocks to flip yourself: 1 level, then 1 XP every 2 s. Use it again, run out of XP or leave the End and you drop back with 3 s of Slow Falling. End only.')}
