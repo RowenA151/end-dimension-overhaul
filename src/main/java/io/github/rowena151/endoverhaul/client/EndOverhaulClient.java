@@ -176,6 +176,7 @@ public final class EndOverhaulClient {
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
+        UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
         // and the dome wall must draw over them.
         PackPass.register();

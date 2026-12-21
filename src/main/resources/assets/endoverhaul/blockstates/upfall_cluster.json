@@ -1,0 +1,108 @@
+{
+  "variants": {
+    "facing=down,natural=false,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 180
+    },
+    "facing=down,natural=false,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 180
+    },
+    "facing=down,natural=true,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 180
+    },
+    "facing=down,natural=true,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 180
+    },
+    "facing=up,natural=false,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster"
+    },
+    "facing=up,natural=false,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe"
+    },
+    "facing=up,natural=true,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster"
+    },
+    "facing=up,natural=true,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe"
+    },
+    "facing=north,natural=false,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90
+    },
+    "facing=north,natural=false,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90
+    },
+    "facing=north,natural=true,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90
+    },
+    "facing=north,natural=true,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90
+    },
+    "facing=south,natural=false,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,natural=false,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,natural=true,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,natural=true,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,natural=false,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,natural=false,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,natural=true,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,natural=true,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,natural=false,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,natural=false,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,natural=true,ripe=false": {
+      "model": "endoverhaul:block/upfall_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,natural=true,ripe=true": {
+      "model": "endoverhaul:block/upfall_cluster_ripe",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

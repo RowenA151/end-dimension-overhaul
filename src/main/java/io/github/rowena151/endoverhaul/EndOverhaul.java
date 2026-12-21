@@ -91,6 +91,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLift.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModGravity.register(modBus); // change plan 2026-12-20 (E2): the gravity set
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
