@@ -97,6 +97,11 @@ public class QuarryGameTests {
                 if (level.getBlockState(q).is(Blocks.CHAIN)) chains++;
             h.assertTrue(pillars >= 3, "the lift post at " + post + " stands " + pillars + " pillars high");
             h.assertTrue(chains >= 3, "only " + chains + " chains in the quarry");
+            // Dec 21: a seeded share of quarries keep a dormant Lift Pad under the chains
+            int pads = 0;
+            for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
+                if (level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD.get())) pads++;
+            h.assertTrue(pads == (piece.hasLiftPad() ? 1 : 0), pads + " Lift Pads in a quarry that should have " + (piece.hasLiftPad() ? 1 : 0));
             BlockPos v = piece.vaultPos();
             h.assertTrue(level.getBlockState(v).is(ModEnchanting.CRACKED_VAULT.get()), "no Cracked Vault at " + v + ": " + level.getBlockState(v));
             h.assertTrue(level.getBlockEntity(v) instanceof CrackedVaultBlockEntity c && c.loot().equals(QuarryConfig.vaultLoot()), "the vault does not roll vault/obsidian_quarry");

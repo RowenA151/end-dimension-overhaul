@@ -69,6 +69,10 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
             int i = feet.get(r.nextInt(feet.size()));
             if (r.nextDouble() < EndZones.patchFade(depth[i], ramp)) changed |= shard(level, r, land, i, crying);
         }
+        // The Shard Crown (Dec 21): one seeded chunk per crownSpacing square, deep in a patch, off any quarry. Rolled from
+        // the seed, not the feature's random, so a crown never hangs on what else this chunk drew.
+        if (ShardCrown.chosen(seed, cx, cz, EndOverhaulConfig.obsidianCrownSpacing(), EndOverhaulConfig.obsidianCrownChance()))
+            changed |= crown(level, land, l, seed, depth, crying);
         if (r.nextDouble() < EndOverhaulConfig.obsidianSpikeChance()) {
             java.util.List<Integer> mid = land.inner(5);
             if (!mid.isEmpty()) {
@@ -191,6 +195,85 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
                     if (k > h - 3 && r.nextInt(3) == 0) continue; // the broken top
                     placed |= put(level, new BlockPos(x + dx, y + k, z + dz), pick(r, crying));
                 }
+        }
+        return placed;
+    }
+
+    /**
+     * A Shard Crown on this chunk's deepest level ground: a mound, a near-upright tallest blade topped with a grown Drift
+     * Crystal (a natural low-gravity field, so the blade's tip buds regrow; a Shelf Crystal Cluster instead inside a
+     * domain, where grown fields never work), and leaning blades round it, each tipped with a Small Shelf Crystal Bud.
+     */
+    private static boolean crown(WorldGenLevel level, PatchLand land, ClusterLattice l, long seed, double[] depth, double crying) {
+        double need = EndOverhaulConfig.obsidianEdgeRamp() / 2;
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int i : land.inner(5)) {
+            if (depth[i] < need) continue;
+            double d = Math.hypot((i & 15) - 7.5, (i >> 4) - 7.5);
+            if (d < bestD) {
+                bestD = d;
+                best = i;
+            }
+        }
+        if (best < 0) return false;
+        int x = land.x0 + (best & 15), z = land.z0 + (best >> 4), y = land.tops[best];
+        // level enough: the mound's ring of ground stays within 3 blocks of the middle
+        for (int i = 0; i < 256; i++) {
+            if (land.tops[i] == Integer.MIN_VALUE) continue;
+            double d = Math.hypot(land.x0 + (i & 15) - x, land.z0 + (i >> 4) - z);
+            if (d <= ShardCrown.MOUND_RADIUS && Math.abs(land.tops[i] - y) > 3) return false;
+        }
+        if (io.github.rowena151.endoverhaul.structure.ObsidianQuarryStructure.mayStandNear(l, x, z, 8)) return false;
+        java.util.List<ShardCrown.Blade> blades = ShardCrown.blades(seed, x, z, EndOverhaulConfig.obsidianCrownMinHeight(),
+                EndOverhaulConfig.obsidianCrownMaxHeight(), EndOverhaulConfig.obsidianCrownBladesMin(), EndOverhaulConfig.obsidianCrownBladesMax(),
+                EndOverhaulConfig.obsidianCrownLean());
+        if (ShardCrown.reach(blades) > 15) return false; // stays inside the area a feature may write
+        RandomSource r = RandomSource.create(seed ^ BlockPos.asLong(x, y, z));
+        boolean placed = false;
+        double mr = ShardCrown.MOUND_RADIUS;
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++) {
+                double d = Math.sqrt(dx * dx + dz * dz) + r.nextDouble() * 0.6;
+                if (d > mr) continue;
+                int h = (int) Math.round(2 * (1 - d / (mr + 0.5)));
+                for (int k = -1; k <= h; k++) placed |= put(level, new BlockPos(x + dx, y + k, z + dz), pick(r, crying));
+            }
+        double e = l.settings().endScale();
+        boolean field = EndZones.pastAnyEdge(l, (x + 0.5) / e, (z + 0.5) / e) > 0; // grown fields work only past every domain
+        for (int n = 0; n < blades.size(); n++) {
+            ShardCrown.Blade b = blades.get(n);
+            int lastX = Integer.MIN_VALUE, lastZ = 0, topX = x, topZ = z;
+            for (int k = -2; k <= b.height(); k++) {
+                double bx = x + 0.5 + b.x(Math.max(k, 0)), bz = z + 0.5 + b.z(Math.max(k, 0)), w = b.halfWidth(Math.max(k, 0));
+                int px = net.minecraft.util.Mth.floor(bx), pz = net.minecraft.util.Mth.floor(bz);
+                // where the lean steps over, fill under the new column so the blade stays joined face to face
+                if (lastX != Integer.MIN_VALUE && (px != lastX || pz != lastZ)) {
+                    placed |= put(level, new BlockPos(px, y + k, pz), pick(r, crying));
+                    placed |= put(level, new BlockPos(px, y + k, lastZ), pick(r, crying));
+                }
+                lastX = px;
+                lastZ = pz;
+                int reach = (int) Math.ceil(w) + 1;
+                for (int dx = -reach; dx <= reach; dx++)
+                    for (int dz = -reach; dz <= reach; dz++) {
+                        double cx = px + dx + 0.5 - bx, cz = pz + dz + 0.5 - bz;
+                        if ((dx != 0 || dz != 0) && cx * cx + cz * cz > w * w) continue;
+                        placed |= put(level, new BlockPos(px + dx, y + 1 + k, pz + dz), pick(r, crying));
+                    }
+                topX = px;
+                topZ = pz;
+            }
+            BlockPos tip = new BlockPos(topX, y + 2 + b.height(), topZ);
+            if (!level.getBlockState(tip).isAir()) continue;
+            BlockState cap;
+            if (n == 0) cap = field
+                    ? io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get().defaultBlockState()
+                            .setValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.NATURAL, true)
+                    : io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_CLUSTER.get().defaultBlockState();
+            else cap = io.github.rowena151.endoverhaul.registry.ModShelf.SMALL_SHELF_CRYSTAL_BUD.get().defaultBlockState();
+            level.setBlock(tip, cap, Block.UPDATE_CLIENTS);
+            placed = true;
         }
         return placed;
     }

@@ -312,7 +312,7 @@ public final class EndOverhaulConfig {
             SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
-            MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE;
+            MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE, MOLE_OBSIDIAN;
     private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
             VE_STEP_DURABILITY;
     // First-sight (docs/20): the spyglass enchant the First give.
@@ -1088,6 +1088,7 @@ public final class EndOverhaulConfig {
         MOLE_WILD = b.comment("Shardmole: share of its spawn chance where there is no life.").defineInRange("shardmoleWildShare", 0.4, 0.0, 1.0);
         MOLE_CAP = b.comment("Shardmole: most within spawnRange of a player before no more spawn.").defineInRange("shardmoleSpawnCap", 3, 0, 64);
         MOLE_GROUP = b.comment("Shardmole: largest group that spawns together.").defineInRange("shardmoleGroup", 2, 1, 16);
+        MOLE_OBSIDIAN = b.comment("Shardmole: share of its spawn chance on the Obsidian Wastes, round the Shard Crowns (the Crystal Shelf is its home).").defineInRange("shardmoleObsidianShare", 0.5, 0.0, 1.0);
         MOLE_RANGE = b.comment("Shardmole: blocks within which a player who is not sneaking, or a First, makes it dig in.").defineInRange("shardmoleBurrowRange", 7, 0, 32);
         MOLE_EMERGE = b.comment("Shardmole: ticks with nothing near before it climbs back out.").defineInRange("shardmoleEmergeTicks", 120, 1, 12000);
         MOLE_DAMAGE = b.comment("Shardmole: share of damage it takes while dug in.").defineInRange("shardmoleBurrowedDamage", 0.25, 0.0, 1.0);
@@ -2185,6 +2186,13 @@ public final class EndOverhaulConfig {
         OBS_RIDGE = b.comment("Chance a chunk of the biome carries an obsidian ridge (a low jagged wall).").defineInRange("ridgeChance", 0.12, 0.0, 1.0);
         OBS_SHARDS = b.comment("Most leaning obsidian shards per chunk of the biome.").defineInRange("shards", 1, 0, 8);
         OBS_SPIKE = b.comment("Chance a chunk of the biome carries a small obsidian spike (a broken pillar's stump).").defineInRange("spikeChance", 0.06, 0.0, 1.0);
+        OBS_CROWN_SPACING = b.comment("Shard Crowns (Dec 21): at most one per square of this many blocks; one chunk of each square, seeded, may hold it.").defineInRange("crownSpacing", 96, 32, 1024);
+        OBS_CROWN = b.comment("Chance a square's chosen chunk raises a Shard Crown (deep enough in a patch: half of edgeRamp in, on level ground).").defineInRange("crownChance", 0.6, 0.0, 1.0);
+        OBS_CROWN_MAX = b.comment("Height of a Shard Crown's tallest blade (capped so the dragons' pillars stay the tallest dark spikes).").defineInRange("crownMaxHeight", 18, 6, 24);
+        OBS_CROWN_MIN = b.comment("Least height of a Shard Crown's tallest blade.").defineInRange("crownMinHeight", 15, 6, 24);
+        OBS_CROWN_BLADES_MIN = b.comment("Fewest blades round the tallest in a Shard Crown.").defineInRange("crownBladesMin", 3, 0, 8);
+        OBS_CROWN_BLADES_MAX = b.comment("Most blades round the tallest in a Shard Crown.").defineInRange("crownBladesMax", 5, 0, 8);
+        OBS_CROWN_LEAN = b.comment("Most blocks a Shard Crown's outer blade leans out per block up (the tallest leans a quarter of this).").defineInRange("crownLean", 0.5, 0.0, 0.7);
         OBS_CRYING = b.comment("Share of obsidian placed as crying obsidian where no dragon gives life (world gen reads the seeded life).").defineInRange("cryingQuiet", 0.08, 0.0, 1.0);
         OBS_CRYING_ALIVE = b.comment("Share of obsidian placed as crying obsidian where a dragon's life is full.").defineInRange("cryingAlive", 0.3, 0.0, 1.0);
         OBS_EDGE_RAMP = b.comment("How far in from a patch's edge its ground cover and formations ramp up to full, patch-rank units (0.08 is about 24 blocks; 0: a hard edge).").defineInRange("edgeRamp", 0.08, 0.0, 1.0);
@@ -2233,6 +2241,8 @@ public final class EndOverhaulConfig {
         STARTUP_SPEC = b.build();
     }
 
+    private static final ModConfigSpec.IntValue OBS_CROWN_SPACING, OBS_CROWN_MAX, OBS_CROWN_MIN, OBS_CROWN_BLADES_MIN, OBS_CROWN_BLADES_MAX;
+    private static final ModConfigSpec.DoubleValue OBS_CROWN, OBS_CROWN_LEAN;
     private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_GLOW_EVERY, MUSH_GLOW_CHUNKS, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
     private static final ModConfigSpec.DoubleValue OBS_EDGE_RAMP, OBS_EDGE_SPILL, OBS_SPILL_SHARE, MUSH_EDGE_RAMP, MUSH_EDGE_SPILL, MUSH_SPILL_SHARE;
     private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
@@ -2260,6 +2270,13 @@ public final class EndOverhaulConfig {
     public static double obsidianRidgeChance() { return safeD(OBS_RIDGE, 0.12); }
     public static int obsidianShards() { return safe(OBS_SHARDS, 1); }
     public static double obsidianSpikeChance() { return safeD(OBS_SPIKE, 0.06); }
+    public static int obsidianCrownSpacing() { return safe(OBS_CROWN_SPACING, 96); }
+    public static double obsidianCrownChance() { return safeD(OBS_CROWN, 0.6); }
+    public static int obsidianCrownMaxHeight() { return safe(OBS_CROWN_MAX, 18); }
+    public static int obsidianCrownMinHeight() { return Math.min(obsidianCrownMaxHeight(), safe(OBS_CROWN_MIN, 15)); }
+    public static int obsidianCrownBladesMin() { return Math.min(safe(OBS_CROWN_BLADES_MIN, 3), safe(OBS_CROWN_BLADES_MAX, 5)); }
+    public static int obsidianCrownBladesMax() { return safe(OBS_CROWN_BLADES_MAX, 5); }
+    public static double obsidianCrownLean() { return safeD(OBS_CROWN_LEAN, 0.5); }
     public static double obsidianCryingQuiet() { return safeD(OBS_CRYING, 0.08); }
     public static double obsidianCryingAlive() { return safeD(OBS_CRYING_ALIVE, 0.3); }
     public static double obsidianWeepBoost() { return safeD(OBS_WEEP, 4.0); }
@@ -2606,6 +2623,7 @@ public final class EndOverhaulConfig {
     public static double shardmoleWildShare() { return safeD(MOLE_WILD, 0.4); }
     public static int shardmoleSpawnCap() { return safe(MOLE_CAP, 3); }
     public static int shardmoleGroup() { return safe(MOLE_GROUP, 2); }
+    public static double shardmoleObsidianShare() { return safeD(MOLE_OBSIDIAN, 0.5); }
     public static int shardmoleBurrowRange() { return safe(MOLE_RANGE, 7); }
     public static int shardmoleEmergeTicks() { return safe(MOLE_EMERGE, 120); }
     public static double shardmoleBurrowedDamage() { return safeD(MOLE_DAMAGE, 0.25); }
