@@ -43,7 +43,7 @@ public final class ModPatchBiomes {
     /** The Spore Puff (change plan Dec 20): a pod on Duskcap mycelium that bursts to lift you, then lets you down slowly. */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock> SPORE_PUFF = BLOCKS.register("spore_puff",
             () -> new io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
-                    .strength(0.0F).sound(SoundType.FUNGUS).noCollission().noOcclusion().lightLevel(s -> 3)
+                    .strength(0.5F).sound(SoundType.FUNGUS) /* not instant: a hit bursts it (attack) rather than breaking it */.noCollission().noOcclusion().lightLevel(s -> 3)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     public static final DeferredItem<TooltipBlockItem> SPORE_PUFF_ITEM = ITEMS.register("spore_puff", () -> new TooltipBlockItem(SPORE_PUFF.get(), new Item.Properties()));
 
