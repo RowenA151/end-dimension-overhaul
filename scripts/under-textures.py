@@ -98,3 +98,44 @@ def roost():
     img.save(OUT + "moth_roost_end.png")
 
 roost()
+
+def chime_crawler():
+    """The Chime Crawler: the Seam Crawler's skin re-tinted lilac and calcite, its glow slits pale."""
+    ent = "src/main/resources/assets/endoverhaul/textures/entity/"
+    src = Image.open(ent + "seam_crawler.png").convert("RGBA")
+    out = Image.new("RGBA", src.size)
+    for y in range(src.size[1]):
+        for x in range(src.size[0]):
+            r, g, b, a = src.getpixel((x, y))
+            v = (r + g + b) / 765
+            c = lerp((96, 70, 140), (226, 214, 240), v)
+            out.putpixel((x, y), c + (a,))
+    out.save(ent + "chime_crawler.png")
+    glow = Image.open(ent + "seam_crawler_glowmask.png").convert("RGBA")
+    g2 = Image.new("RGBA", glow.size)
+    for y in range(glow.size[1]):
+        for x in range(glow.size[0]):
+            r, g, b, a = glow.getpixel((x, y))
+            g2.putpixel((x, y), (200, 255, 246, a) if a else (0, 0, 0, 0))
+    g2.save(ent + "chime_crawler_glowmask.png")
+
+def chime_nest():
+    rnd = random.Random("chime_nest")
+    for name, egg in (("chime_nest", False), ("chime_nest_egg", True)):
+        img = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                c = lerp((226, 222, 214), (200, 196, 190), rnd.random())
+                if (x * 3 + y * 5) % 7 == 0:
+                    c = (244, 242, 236)
+                img.putpixel((x, y), c + (255,))
+        eggs = [(4, 5), (10, 4), (7, 10)] + ([(11, 11)] if egg else [])
+        for ex, ey in eggs:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    if abs(dx) + abs(dy) < 2:
+                        img.putpixel((ex + dx, ey + dy), (184, 150, 220, 255) if (dx, dy) != (0, 0) else (214, 190, 240, 255))
+        img.save(OUT + name + ".png")
+
+chime_crawler()
+chime_nest()

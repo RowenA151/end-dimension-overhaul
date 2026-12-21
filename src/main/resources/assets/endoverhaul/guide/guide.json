@@ -500,6 +500,17 @@
         },
         {
           "page": "moth_roost"
+        },
+        {
+          "page": "crystal_hollow",
+          "icon": "minecraft:amethyst_cluster",
+          "title": "guide.endoverhaul.title.crystal_hollow"
+        },
+        {
+          "page": "chime_nest"
+        },
+        {
+          "page": "chime_crawler_spawn_egg"
         }
       ]
     },

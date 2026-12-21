@@ -25,7 +25,7 @@ public final class FirstConfig {
             "endoverhaul:chorus_litter*16=2", "endoverhaul:brewer_residue*4=2", "endoverhaul:cooked_drifter_fillet*4=2", "endoverhaul:cooked_grazer_flank*4=2",
             "endoverhaul:breath_gel*8=2", "endoverhaul:cracked_shulker_shell*3=2", "endoverhaul:tendril_pods*8=1", "endoverhaul:moth_dust*8=1",
             "endoverhaul:shelf_crystal*4=2", "minecraft:phantom_membrane*2=1", "minecraft:ender_pearl*4=2",
-            "endoverhaul:abyss_moss*8=1", "endoverhaul:hoard_crystal*2=3", "endoverhaul:void_tears_bottle*4=2");
+            "endoverhaul:abyss_moss*8=1", "endoverhaul:hoard_crystal*2=3", "endoverhaul:void_tears_bottle*4=2", "minecraft:amethyst_shard*8=1", "minecraft:string*12=1");
     private static final List<String> DEFAULT_HORNS = List.of("minecraft:ponder_goat_horn=0.2", "minecraft:sing_goat_horn=0.3",
             "minecraft:seek_goat_horn=0.1", "minecraft:feel_goat_horn=0.25", "minecraft:admire_goat_horn=-0.15", "minecraft:call_goat_horn=-0.3",
             "minecraft:yearn_goat_horn=0.35", "minecraft:dream_goat_horn=0.4");

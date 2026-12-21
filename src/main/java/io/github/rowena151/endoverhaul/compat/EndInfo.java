@@ -185,6 +185,8 @@ public final class EndInfo {
             "abyss_moss",
             "weeping_stone",
             "moth_roost",
+            "chime_nest",
+            "chime_crawler_spawn_egg",
             "wyrm_egg",
             "unstable_chorus_plant",
             "unstable_chorus_flower",

@@ -49,11 +49,13 @@ public final class UnderBiomes {
 
     public static final String WEEPING_GROTTO = "endoverhaul:weeping_grotto";
     public static final String LANTERN_HOLLOW = "endoverhaul:lantern_hollow";
+    public static final String CRYSTAL_HOLLOW = "endoverhaul:crystal_hollow";
 
     /** Registers the rules (mod construction). */
     public static void register() {
         VerticalBiomeRules.GLOBAL.register(cave(WEEPING_GROTTO, -40));
         VerticalBiomeRules.GLOBAL.register(cave(LANTERN_HOLLOW, -40));
+        VerticalBiomeRules.GLOBAL.register(cave(CRYSTAL_HOLLOW, -40));
         VerticalBiomeRules.GLOBAL.register(DEEP);
     }
 }

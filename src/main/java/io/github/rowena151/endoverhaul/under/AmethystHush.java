@@ -1,0 +1,86 @@
+package io.github.rowena151.endoverhaul.under;
+
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+/**
+ * The hush (plan Dec 21, Crystal Hollow; Rowen: from the amethyst itself, not the Tuning Fork): right-click an Amethyst
+ * Block or cluster, with anything in hand, to ring it. Every Chime Crawler within {@code hushRange} freezes for
+ * {@code hushTicks}, and that block goes dull and silent for {@code dullTicks}, so you keep moving to fresh crystal. An
+ * Amethyst Block in a column at least {@code choirTrunkMin} tall (the Choir Tree's trunk) rings out to
+ * {@code choirHushRange}, but only once per {@code choirHushCooldown} for the whole trunk.
+ */
+public final class AmethystHush {
+    private AmethystHush() {}
+
+    private static final Map<Level, Map<Long, Long>> DULL = new WeakHashMap<>();
+
+    private static Map<Long, Long> dull(Level level) {
+        synchronized (DULL) {
+            return DULL.computeIfAbsent(level, k -> new ConcurrentHashMap<>());
+        }
+    }
+
+    public static boolean rings(BlockState s) {
+        return s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.AMETHYST_CLUSTER);
+    }
+
+    public static void onUse(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (rings(level.getBlockState(e.getPos()))) ring(level, e.getPos());
+    }
+
+    /** Rings the amethyst at {@code pos}: returns the crawlers hushed, or -1 when the block (or trunk) is still dull. Public for tests. */
+    public static int ring(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!rings(s)) return -1;
+        Map<Long, Long> m = dull(level);
+        if (m.size() > 4096) m.entrySet().removeIf(en -> en.getValue() < level.getGameTime());
+        BlockPos key = pos;
+        int range = UnderConfig.hushRange(), dullFor = UnderConfig.dullTicks();
+        if (s.is(Blocks.AMETHYST_BLOCK)) {
+            BlockPos lo = pos, hi = pos;
+            while (level.getBlockState(lo.below()).is(Blocks.AMETHYST_BLOCK)) lo = lo.below();
+            while (level.getBlockState(hi.above()).is(Blocks.AMETHYST_BLOCK)) hi = hi.above();
+            if (hi.getY() - lo.getY() + 1 >= UnderConfig.choirTrunkMin()) {
+                key = lo;
+                range = UnderConfig.choirHushRange();
+                dullFor = UnderConfig.choirHushCooldown();
+            }
+        }
+        long now = level.getGameTime();
+        Long until = m.get(key.asLong());
+        if (until != null && until > now) {
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.4F, 0.5F);
+            return -1;
+        }
+        m.put(key.asLong(), now + dullFor);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.sendParticles(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 3, 0.4, 0.2, 0.4, 0.5);
+        int n = 0;
+        double r2 = (double) range * range + 1;
+        for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(range), c -> c.isAlive() && c.distanceToSqr(pos.getCenter()) <= r2)) {
+            c.hush(UnderConfig.hushTicks());
+            n++;
+        }
+        return n;
+    }
+
+    /** Whether the block (or its trunk) at {@code pos} is dull now. */
+    public static boolean isDull(ServerLevel level, BlockPos pos) {
+        Long until = dull(level).get(pos.asLong());
+        return until != null && until > level.getGameTime();
+    }
+}

@@ -88,6 +88,7 @@ public final class UnderConfig {
         b.pop();
         grotto(b);
         lantern(b);
+        crystal(b);
     }
 
     // ---- small cave biomes ----
@@ -286,6 +287,104 @@ public final class UnderConfig {
     public static double lanternQuietShare() { return get(L_QUIET_SHARE, 0.33); }
     public static int lanternQuietCrawlers() { return get(L_CRAWLERS_QUIET, 2); }
 
+    // ---- Crystal Hollow ----
+    public static final CaveSites.Kind CRYSTAL = new CaveSites.Kind("endoverhaul:crystal_hollow", 0x6C1F0B93AE5D2741L, 256, 14, 20, 0.7, 12, 18, 20, 26,
+            1.5, 0, 1.5, 0);
+    static final Map<EndZones.Zone, Double> CRYSTAL_CHANCE = Map.of(EndZones.Zone.WASTES, 0.3, EndZones.Zone.OBSIDIAN, 0.3);
+    private static ModConfigSpec.IntValue C_TREES_MIN, C_TREES_MAX, C_TREE_H_MIN, C_TREE_H_MAX, C_NESTS_MIN, C_NESTS_MAX, C_BRANCHES, C_BRANCH_MIN, C_BRANCH_MAX,
+            C_LIP_MIN, C_LIP_MAX, C_VENT_WEBS_MIN, C_VENT_WEBS_MAX, C_HUSH_RANGE, C_HUSH_TICKS, C_DULL_TICKS, C_CHOIR_RANGE, C_CHOIR_COOLDOWN, C_CHOIR_MIN,
+            C_CHIME_RANGE, C_TEND_INTERVAL, C_NEST_CAP, C_NEST_RANGE, C_BREED_COUNT, C_BREED_COOLDOWN, C_EGG_HATCH, C_NEST_STRING_MIN, C_NEST_STRING_MAX,
+            C_NEST_SHARD_MAX, C_XP;
+    private static ModConfigSpec.DoubleValue C_ALIVE, C_CALCITE, C_POOL, C_QUIET_WEBS, C_HEALTH, C_DAMAGE, C_ARMOR, C_SPEED, C_NEST_HATCH, C_QUIET_HATCH;
+
+    private static void crystal(ModConfigSpec.Builder b) {
+        b.comment("Crystal Hollow (plan Dec 21): an amethyst crawler forest under big End Wastes and Obsidian Wastes islands: the Choir Tree, small",
+                "crystal trees, Chime Nests in calcite pods and the Chime Crawlers that tend the amethyst. Crystals ignore dragon life.").push("crystalHollow");
+        kind(b, CRYSTAL, CRYSTAL_CHANCE, "hollow");
+        C_TREES_MIN = b.comment("Fewest small crystal trees (1x1 Amethyst Block trunks).").defineInRange("treesMin", 6, 0, 32);
+        C_TREES_MAX = b.comment("Most small crystal trees.").defineInRange("treesMax", 10, 0, 32);
+        C_TREE_H_MIN = b.comment("Least small tree height.").defineInRange("treeHeightMin", 4, 1, 16);
+        C_TREE_H_MAX = b.comment("Greatest small tree height.").defineInRange("treeHeightMax", 9, 1, 16);
+        C_BRANCHES = b.comment("Branches of the Choir Tree's crown along the roof.").defineInRange("choirBranches", 8, 0, 16);
+        C_BRANCH_MIN = b.comment("Shortest Choir Tree branch.").defineInRange("choirBranchMin", 5, 1, 16);
+        C_BRANCH_MAX = b.comment("Longest Choir Tree branch.").defineInRange("choirBranchMax", 7, 1, 16);
+        C_ALIVE = b.comment("The world-gen life potential at or above which a hollow is dressed alive (frogs at the pool; quiet: cobwebs by the Choir Tree).").defineInRange("alivePotential", 0.25, 0.0, 1.0);
+        C_CALCITE = b.comment("Share of the floor that is Calcite (the rest stays End Stone).").defineInRange("calciteCover", 0.3, 0.0, 1.0);
+        C_NESTS_MIN = b.comment("Fewest nest pods (Calcite and amethyst shells, 2 Chime Nests and cobwebs inside).").defineInRange("nestsMin", 2, 0, 8);
+        C_NESTS_MAX = b.comment("Most nest pods.").defineInRange("nestsMax", 4, 0, 8);
+        C_POOL = b.comment("Chance of one small tear pool on the floor (Tear Frogs come to it when the hollow is alive).").defineInRange("poolChance", 0.5, 0.0, 1.0);
+        C_LIP_MIN = b.comment("Fewest amethyst clusters on the Chime Vent's lip.").defineInRange("ventClustersMin", 6, 0, 32);
+        C_LIP_MAX = b.comment("Most amethyst clusters on the lip.").defineInRange("ventClustersMax", 10, 0, 32);
+        C_VENT_WEBS_MIN = b.comment("Fewest cobwebs at the foot of the vent, to catch the drop.").defineInRange("ventCobwebsMin", 2, 0, 9);
+        C_VENT_WEBS_MAX = b.comment("Most cobwebs at the vent's foot.").defineInRange("ventCobwebsMax", 3, 0, 9);
+        C_QUIET_WEBS = b.comment("Where the dragons round it are gone: chance per open block within 3 of a trunk of a cobweb (world gen).").defineInRange("quietCobwebs", 0.02, 0.0, 1.0);
+        C_HUSH_RANGE = b.comment("Ringing an Amethyst Block or cluster (right-click) freezes every Chime Crawler within this many blocks.").defineInRange("hushRange", 8, 0, 32);
+        C_HUSH_TICKS = b.comment("Ticks a ring freezes them.").defineInRange("hushTicks", 60, 0, 1200);
+        C_DULL_TICKS = b.comment("Ticks a rung block stays dull and silent.").defineInRange("dullTicks", 200, 0, 12000);
+        C_CHOIR_RANGE = b.comment("The Choir Tree's trunk rings this far.").defineInRange("choirHushRange", 16, 0, 64);
+        C_CHOIR_COOLDOWN = b.comment("Ticks before the Choir Tree's trunk rings again.").defineInRange("choirHushCooldown", 1200, 0, 72000);
+        C_CHOIR_MIN = b.comment("An Amethyst Block column at least this tall rings as the Choir Tree's trunk.").defineInRange("choirTrunkMin", 8, 2, 64);
+        C_CHIME_RANGE = b.comment("A hurt Chime Crawler wakes every Chime Crawler within this many blocks against its attacker.").defineInRange("chimeRange", 12, 0, 48);
+        C_TEND_INTERVAL = b.comment("Ticks between a crawler growing a bud on the same Amethyst Block it stands on or climbs.").defineInRange("tendInterval", 1200, 20, 72000);
+        C_NEST_CAP = b.comment("Chime Crawlers a nest keeps (those within nestRange count).").defineInRange("nestCap", 4, 0, 16);
+        C_NEST_RANGE = b.comment("Blocks round a nest its crawlers count.").defineInRange("nestRange", 24, 1, 64);
+        C_BREED_COUNT = b.comment("Amethyst Shards fed to a nest to breed it.").defineInRange("breedCount", 2, 1, 64);
+        C_BREED_COOLDOWN = b.comment("Ticks from feeding to the egg.").defineInRange("breedCooldown", 6000, 1, 1000000);
+        C_EGG_HATCH = b.comment("Ticks from the egg to a hatchling (only onto a face darker than the crawlers' light limit, under the cap).").defineInRange("eggHatchTicks", 2400, 1, 1000000);
+        C_NEST_HATCH = b.comment("Chance per random tick a nest hatches a crawler on its own (a player near, a dark face, under the caps).").defineInRange("nestHatchChance", 0.02, 0.0, 1.0);
+        C_QUIET_HATCH = b.comment("The nest hatch chance where the dragons round it are gone, as a multiple.").defineInRange("quietHatchMultiplier", 1.5, 0.0, 10.0);
+        C_NEST_STRING_MIN = b.comment("String from a nest broken without Silk Touch: fewest.").defineInRange("nestStringMin", 1, 0, 16);
+        C_NEST_STRING_MAX = b.comment("Most string from a broken nest.").defineInRange("nestStringMax", 3, 0, 16);
+        C_NEST_SHARD_MAX = b.comment("Most Amethyst Shards from a broken nest (0 or more).").defineInRange("nestShardMax", 2, 0, 16);
+        C_HEALTH = b.comment("Chime Crawler health (Seam Crawler 16).").defineInRange("crawlerHealth", 20.0, 1.0, 200.0);
+        C_DAMAGE = b.comment("Chime Crawler bite.").defineInRange("crawlerDamage", 3.0, 0.0, 50.0);
+        C_ARMOR = b.comment("Chime Crawler armour (amethyst plating).").defineInRange("crawlerArmor", 4.0, 0.0, 30.0);
+        C_SPEED = b.comment("Chime Crawler speed.").defineInRange("crawlerSpeed", 0.28, 0.05, 1.0);
+        C_XP = b.comment("Chime Crawler XP.").defineInRange("crawlerXp", 5, 0, 100);
+        b.pop();
+    }
+
+    public static int crystalTreesMin() { return get(C_TREES_MIN, 6); }
+    public static int crystalTreesMax() { return Math.max(crystalTreesMin(), get(C_TREES_MAX, 10)); }
+    public static int crystalTreeHeightMin() { return get(C_TREE_H_MIN, 4); }
+    public static int crystalTreeHeightMax() { return Math.max(crystalTreeHeightMin(), get(C_TREE_H_MAX, 9)); }
+    public static int choirBranches() { return get(C_BRANCHES, 8); }
+    public static int choirBranchMin() { return get(C_BRANCH_MIN, 5); }
+    public static int choirBranchMax() { return Math.max(choirBranchMin(), get(C_BRANCH_MAX, 7)); }
+    public static double crystalAlivePotential() { return get(C_ALIVE, 0.25); }
+    public static double calciteCover() { return get(C_CALCITE, 0.3); }
+    public static int crystalNestsMin() { return get(C_NESTS_MIN, 2); }
+    public static int crystalNestsMax() { return Math.max(crystalNestsMin(), get(C_NESTS_MAX, 4)); }
+    public static double crystalPoolChance() { return get(C_POOL, 0.5); }
+    public static int ventClustersMin() { return get(C_LIP_MIN, 6); }
+    public static int ventClustersMax() { return Math.max(ventClustersMin(), get(C_LIP_MAX, 10)); }
+    public static int ventCobwebsMin() { return get(C_VENT_WEBS_MIN, 2); }
+    public static int ventCobwebsMax() { return Math.max(ventCobwebsMin(), get(C_VENT_WEBS_MAX, 3)); }
+    public static double crystalQuietCobwebs() { return get(C_QUIET_WEBS, 0.02); }
+    public static int hushRange() { return get(C_HUSH_RANGE, 8); }
+    public static int hushTicks() { return get(C_HUSH_TICKS, 60); }
+    public static int dullTicks() { return get(C_DULL_TICKS, 200); }
+    public static int choirHushRange() { return get(C_CHOIR_RANGE, 16); }
+    public static int choirHushCooldown() { return get(C_CHOIR_COOLDOWN, 1200); }
+    public static int choirTrunkMin() { return get(C_CHOIR_MIN, 8); }
+    public static int chimeRange() { return get(C_CHIME_RANGE, 12); }
+    public static int tendInterval() { return get(C_TEND_INTERVAL, 1200); }
+    public static int nestCap() { return get(C_NEST_CAP, 4); }
+    public static int nestRange() { return get(C_NEST_RANGE, 24); }
+    public static int breedCount() { return get(C_BREED_COUNT, 2); }
+    public static int breedCooldown() { return get(C_BREED_COOLDOWN, 6000); }
+    public static int eggHatchTicks() { return get(C_EGG_HATCH, 2400); }
+    public static double nestHatchChance() { return get(C_NEST_HATCH, 0.02); }
+    public static double quietHatchMultiplier() { return get(C_QUIET_HATCH, 1.5); }
+    public static int nestStringMin() { return get(C_NEST_STRING_MIN, 1); }
+    public static int nestStringMax() { return Math.max(nestStringMin(), get(C_NEST_STRING_MAX, 3)); }
+    public static int nestShardMax() { return get(C_NEST_SHARD_MAX, 2); }
+    public static double chimeHealth() { return get(C_HEALTH, 20.0); }
+    public static double chimeDamage() { return get(C_DAMAGE, 3.0); }
+    public static double chimeArmor() { return get(C_ARMOR, 4.0); }
+    public static double chimeSpeed() { return get(C_SPEED, 0.28); }
+    public static int chimeXp() { return get(C_XP, 5); }
+
     private static <T> T get(ModConfigSpec.ConfigValue<T> v, T fallback) {
         try {
             return v == null ? fallback : v.get();
@@ -346,5 +445,7 @@ public final class UnderConfig {
         DEFAULT_CHANCES.put(GROTTO.id(), GROTTO_CHANCE);
         DEFAULT_KINDS.add(LANTERN);
         DEFAULT_CHANCES.put(LANTERN.id(), LANTERN_CHANCE);
+        DEFAULT_KINDS.add(CRYSTAL);
+        DEFAULT_CHANCES.put(CRYSTAL.id(), CRYSTAL_CHANCE);
     }
 }

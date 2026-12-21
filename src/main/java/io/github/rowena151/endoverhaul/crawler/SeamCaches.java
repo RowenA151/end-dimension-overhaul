@@ -154,6 +154,8 @@ public final class SeamCaches {
             if (p.distSqr(pos) > (double) range * range || !level.getBlockState(p).is(ModCaves.CRAWLER_SAC.get())) continue;
             if (CrawlerSacBlock.hatch(level, p.immutable()) != null) n++;
         }
+        // a Crystal Hollow's Choir Tree cache rings the tree: its Chime Nests hatch too (plan Dec 21)
+        n += io.github.rowena151.endoverhaul.under.ChimeNestBlock.alarm(level, pos, io.github.rowena151.endoverhaul.config.UnderConfig.choirHushRange());
         return n;
     }
 }

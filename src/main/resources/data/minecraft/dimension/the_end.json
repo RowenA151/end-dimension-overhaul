@@ -25,6 +25,10 @@
           "biome": "endoverhaul:lantern_hollow"
         },
         {
+          "rule": "endoverhaul:crystal_hollow",
+          "biome": "endoverhaul:crystal_hollow"
+        },
+        {
           "rule": "endoverhaul:deep_shelf",
           "biome": "endoverhaul:deep_shelf"
         }

@@ -97,6 +97,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), ChorusCrawlerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), SeamCrawlerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), SeamCrawlerRenderer::chainbound);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), SeamCrawlerRenderer::chime);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), ShellwardRenderer::new);
     }
 

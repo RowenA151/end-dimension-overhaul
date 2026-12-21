@@ -27,6 +27,7 @@ public final class ModUnder {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
     public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
+    public static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, EndOverhaul.MODID);
     public static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.DensityFunction>> DENSITY_TYPES =
             DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, EndOverhaul.MODID);
 
@@ -51,6 +52,23 @@ public final class ModUnder {
     public static final DeferredItem<BlockItem> MOTH_ROOST_ITEM = ITEMS.register("moth_roost", () -> new TooltipBlockItem(MOTH_ROOST.get(), new Item.Properties()));
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.LanternHollowFeature> LANTERN_HOLLOW = FEATURES.register("lantern_hollow",
             io.github.rowena151.endoverhaul.under.LanternHollowFeature::new);
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<io.github.rowena151.endoverhaul.under.ChimeCrawler>> CHIME_CRAWLER =
+            ENTITIES.register("chime_crawler", () -> net.minecraft.world.entity.EntityType.Builder.of(io.github.rowena151.endoverhaul.under.ChimeCrawler::new,
+                    net.minecraft.world.entity.MobCategory.MONSTER).sized(1.3F, 0.6F).eyeHeight(0.4F).clientTrackingRange(8).build("chime_crawler"));
+    public static final DeferredItem<net.neoforged.neoforge.common.DeferredSpawnEggItem> CHIME_CRAWLER_SPAWN_EGG = ITEMS.register("chime_crawler_spawn_egg",
+            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(CHIME_CRAWLER, 0xD8D0E8, 0x8E6BC8, new Item.Properties()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> lines,
+                        net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.chime_crawler_spawn_egg").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.under.ChimeNestBlock> CHIME_NEST = BLOCKS.register("chime_nest",
+            () -> new io.github.rowena151.endoverhaul.under.ChimeNestBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.8F)
+                    .sound(net.minecraft.world.level.block.SoundType.FROGSPAWN).randomTicks()));
+    public static final DeferredItem<BlockItem> CHIME_NEST_ITEM = ITEMS.register("chime_nest", () -> new TooltipBlockItem(CHIME_NEST.get(), new Item.Properties()));
+    public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.CrystalHollowFeature> CRYSTAL_HOLLOW = FEATURES.register("crystal_hollow",
+            io.github.rowena151.endoverhaul.under.CrystalHollowFeature::new);
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.WeepingGrottoFeature> WEEPING_GROTTO = FEATURES.register("weeping_grotto",
             io.github.rowena151.endoverhaul.under.WeepingGrottoFeature::new);
 
@@ -65,7 +83,11 @@ public final class ModUnder {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);
+        ENTITIES.register(bus);
         DENSITY_TYPES.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
+                e.put(CHIME_CRAWLER.get(), io.github.rowena151.endoverhaul.under.ChimeCrawler.createAttributes().build()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onUse);
         UnderBiomes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.SpoutBottles::onUse);
     }
