@@ -52,7 +52,7 @@ final class FenTour {
     }
 
     /** The fen spot's lowest floor near it (the heart of a hollow), or a pool if one is near: x, floor y, z. */
-    private static int[] focus(ServerLevel end, int[] at) {
+    static int[] focus(ServerLevel end, int[] at) {
         for (int i = -3; i <= 3; i++)
             for (int j = -3; j <= 3; j++) end.getChunk((at[0] >> 4) + i, (at[1] >> 4) + j, ChunkStatus.FULL, true);
         int[] best = null;
@@ -80,7 +80,7 @@ final class FenTour {
     }
 
     /** The highest solid or fluid block of a column, scanned down (the heightmaps of chunks generated on the client's call may lag). */
-    private static int topAt(ServerLevel end, int x, int z) {
+    static int topAt(ServerLevel end, int x, int z) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
         for (int y = 127; y > end.getMinBuildHeight(); y--) {
             var st = end.getBlockState(p.setY(y));

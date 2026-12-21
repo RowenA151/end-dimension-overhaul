@@ -1,0 +1,354 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.chorus.ChorusType;
+import io.github.rowena151.endoverhaul.config.LifeCatchupConfig;
+import io.github.rowena151.endoverhaul.domain.Destabilisation;
+import io.github.rowena151.endoverhaul.domain.HeartRegistry;
+import io.github.rowena151.endoverhaul.fen.FenLife;
+import io.github.rowena151.endoverhaul.life.ChunkLife;
+import io.github.rowena151.endoverhaul.life.LifeCatchup;
+import io.github.rowena151.endoverhaul.life.LifeEnv;
+import io.github.rowena151.endoverhaul.life.LifeEpoch;
+import io.github.rowena151.endoverhaul.life.LifeLook;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.registry.ModFen;
+import io.github.rowena151.endoverhaul.registry.ModLife;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChorusPlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Life catch-up (Dec 21): loaded land follows the life when it changes, a few scattered columns at a time, within its
+ * budget, and remembers what it shows. The superflat Overworld has no dragons' life, so each test hands in a patch env
+ * whose life it sets (or, for the Heart, the real life rules: a placed Heart's zone). Each test has its own batch, so
+ * two patches never share a chunk at once.
+ */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class LifeCatchupGameTests {
+    private LifeCatchupGameTests() {}
+
+    private static final int R = 10;
+
+    /** A test patch: life set by the test (or real, for a Heart), a fen, a Grove too if asked; fast paces. */
+    static final class Patch implements LifeEnv {
+        final int x0, z0, x1, z1;
+        volatile double life, gen;
+        final boolean real, grove;
+        double newMinutes = 0, dieMinutes = 0.05, reviveMinutes = 0.05;
+
+        Patch(BlockPos centre, int r, double life, double gen, boolean real, boolean grove) {
+            x0 = centre.getX() - r;
+            z0 = centre.getZ() - r;
+            x1 = centre.getX() + r;
+            z1 = centre.getZ() + r;
+            this.life = life;
+            this.gen = gen;
+            this.real = real;
+            this.grove = grove;
+        }
+
+        List<ChunkPos> chunks() {
+            List<ChunkPos> out = new ArrayList<>();
+            for (int cx = x0 >> 4; cx <= x1 >> 4; cx++)
+                for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) out.add(new ChunkPos(cx, cz));
+            return out;
+        }
+
+        @Override
+        public boolean covers(int x, int z) {
+            return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+        }
+
+        @Override
+        public boolean inFen(BlockPos pos) {
+            return true;
+        }
+
+        @Override
+        public boolean inGrove(BlockPos pos) {
+            return grove;
+        }
+
+        @Override
+        public int look(ServerLevel level, BlockPos pos, LifeLook.Thresholds t) {
+            if (real) return LifeLook.look(FenLife.life(level, pos), Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos)), 0, t);
+            return LifeLook.look(life, life >= 0.5, life, t);
+        }
+
+        @Override
+        public double life(ServerLevel level, BlockPos pos) {
+            return real ? FenLife.life(level, pos) : life;
+        }
+
+        @Override
+        public int genLook(ServerLevel level, int x, int z, LifeLook.Thresholds t) {
+            return LifeLook.genLook(gen, gen >= 0.5, t);
+        }
+
+        @Override
+        public long key(ServerLevel level, ChunkPos pos) {
+            return LifeEnv.mix(LifeEpoch.get(), Double.doubleToLongBits(life));
+        }
+
+        @Override
+        public boolean end() {
+            return false;
+        }
+
+        @Override
+        public double minutes(boolean fresh, boolean dying) {
+            return fresh ? newMinutes : dying ? dieMinutes : reviveMinutes;
+        }
+    }
+
+    /** End Stone under a cleared 2r+1 square with {@code top} on it (1..layers high), centred in the plot. */
+    private static BlockPos lay(GameTestHelper h, int r, BlockState top, int layers) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(13, 1, 13));
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, -1, -r), base.offset(r, -1, r))) level.setBlock(q, Blocks.END_STONE.defaultBlockState(), 2);
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, 0, -r), base.offset(r, layers + 2, r))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+        for (int y = 0; y < layers; y++)
+            for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, y, -r), base.offset(r, y, r))) level.setBlock(q, top, 2);
+        return base;
+    }
+
+    /** How many of the patch's top blocks (layer 0) are still {@code b}. */
+    private static int count(GameTestHelper h, BlockPos base, int r, Block b) {
+        int n = 0;
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, 0, -r), base.offset(r, 0, r))) if (h.getLevel().getBlockState(q).is(b)) n++;
+        return n;
+    }
+
+    private static boolean settled(ServerLevel level, Patch p) {
+        for (ChunkPos c : p.chunks()) {
+            if (LifeCatchup.catchingUp(level, c) || LifeCatchup.checkPending(level, c)) return false;
+            LevelChunk chunk = level.getChunkSource().getChunkNow(c.x, c.z);
+            if (chunk == null || chunk.getExistingDataOrNull(ModLife.CHUNK_LIFE.get()) == null) return false;
+        }
+        return true;
+    }
+
+    private static void done(GameTestHelper h, Patch p, BlockPos base, int r, int layers) {
+        LifeCatchup.unwatch(h.getLevel(), p);
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, 0, -r), base.offset(r, layers + 2, r))) h.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+    }
+
+    /** A dragon dies over an alive fen: the loaded moss greys over the pace, scattered (part grey, part green half way), then all of it. */
+    @GameTest(template = "empty27", timeoutTicks = 400, batch = "lifeCatchupDying")
+    public static void aSlainDragonsPatchGoesQuietOverTime(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, R, ModBloom.BREATH_MOSS.get().defaultBlockState(), 1);
+        Patch p = new Patch(base, R, 1, 1, false, false);
+        p.dieMinutes = 100 / 1200.0; // 100 ticks for a whole chunk
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        int total = (2 * R + 1) * (2 * R + 1);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(settled(level, p), "the alive patch's chunks did not settle");
+            h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == total, "alive moss changed while its dragon lived");
+            p.life = 0; // the dragon is slain (its domain's state is in every chunk's life key)
+        });
+        int[] half = {-1};
+        h.runAfterDelay(20 + 55, () -> half[0] = count(h, base, R, ModBloom.BREATH_MOSS.get()));
+        h.succeedWhen(() -> {
+            h.assertTrue(half[0] >= 0, "not half way yet");
+            h.assertTrue(half[0] > total / 20 && half[0] < total - total / 20,
+                    "half way through the pace " + half[0] + " of " + total + " moss blocks were still green: not a gradual change");
+            h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == 0, "green moss is left");
+            h.assertTrue(settled(level, p), "still catching up");
+            for (ChunkPos c : p.chunks()) {
+                ChunkLife d = level.getChunkAt(c.getWorldPosition()).getExistingDataOrNull(ModLife.CHUNK_LIFE.get());
+                h.assertTrue(LifeLook.moss(LifeLook.at(d.shown(), 4)) == LifeLook.DEAD, "a chunk does not record that it shows a dead fen");
+            }
+            done(h, p, base, R, 1);
+        });
+    }
+
+    /** Life comes back half way through a dying: the columns already grey come back too (Ashen Moss greens), none stays grey. */
+    @GameTest(template = "empty27", timeoutTicks = 500, batch = "lifeCatchupTurnBack")
+    public static void lifeComingBackHalfWayTurnsTheWholePatchBack(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, R, ModBloom.BREATH_MOSS.get().defaultBlockState(), 1);
+        Patch p = new Patch(base, R, 1, 1, false, false);
+        p.dieMinutes = 100 / 1200.0;
+        p.reviveMinutes = 100 / 1200.0;
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        int total = (2 * R + 1) * (2 * R + 1);
+        h.runAfterDelay(20, () -> p.life = 0);
+        int[] grey = {-1};
+        h.runAfterDelay(20 + 60, () -> {
+            grey[0] = total - count(h, base, R, ModBloom.BREATH_MOSS.get());
+            p.life = 1;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(grey[0] > 0, "nothing greyed before the life came back");
+            h.assertTrue(count(h, base, R, ModFen.ASHEN_MOSS.get()) == 0, "grey moss is left after the life came back");
+            h.assertTrue(settled(level, p), "still catching up");
+            done(h, p, base, R, 1);
+        });
+    }
+
+    /** A Dragon Heart set down by a quiet patch (real life rules: its zone gives life) brings the grey moss back. */
+    @GameTest(template = "empty27", timeoutTicks = 400, batch = "lifeCatchupHeart")
+    public static void aHeartRevivesAQuietPatch(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, R, ModFen.ASHEN_MOSS.get().defaultBlockState(), 1);
+        Patch p = new Patch(base, R, 0, 0, true, false);
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        String dim = level.dimension().location().toString();
+        BlockPos heart = base.above(3);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(settled(level, p), "the quiet patch's chunks did not settle");
+            h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == 0, "grey moss greened with no life");
+            HeartRegistry.get(level.getServer()).add(dim, heart); // bumps the life-spot epoch
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(count(h, base, R, ModFen.ASHEN_MOSS.get()) == 0, "grey moss is left by the Heart");
+            h.assertTrue(settled(level, p), "still catching up");
+            HeartRegistry.get(level.getServer()).remove(dim, heart);
+            done(h, p, base, R, 1);
+        });
+    }
+
+    /** A big patch converted at once: no tick changes more blocks than blocksPerTick, and the time stays near budgetMicros. */
+    @GameTest(template = "empty27", timeoutTicks = 600, batch = "lifeCatchupBudget")
+    public static void catchUpKeepsItsBudget(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        int layers = 6;
+        BlockPos base = lay(h, 13, ModBloom.BREATH_MOSS.get().defaultBlockState(), layers);
+        Patch p = new Patch(base, 13, 1, 1, false, false);
+        p.dieMinutes = 0; // all due at once: only the budget holds it back
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        int cap = LifeCatchupConfig.blocksPerTick();
+        long budget = LifeCatchupConfig.budgetMicros() * 1000L;
+        int[] ticks = {0};
+        long[] worst = {0};
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(settled(level, p), "the patch did not settle");
+            LifeCatchup.resetStats(level);
+            p.life = 0;
+        });
+        h.onEachTick(() -> {
+            long[] s = LifeCatchup.stats(level);
+            if (s[5] > 0) {
+                ticks[0]++;
+                worst[0] = Math.max(worst[0], s[3]);
+            }
+            // A block's own change may spill one past the cap (grey moss and the ash it gathers).
+            h.assertTrue(s[5] <= cap + 1, "a tick changed " + s[5] + " blocks, over blocksPerTick " + cap);
+        });
+        int total = 27 * 27 * layers;
+        h.succeedWhen(() -> {
+            int left = 0;
+            for (int y = 0; y < layers; y++)
+                for (BlockPos q : BlockPos.betweenClosed(base.offset(-13, y, -13), base.offset(13, y, 13))) if (level.getBlockState(q).is(ModBloom.BREATH_MOSS.get())) left++;
+            h.assertTrue(left == 0, left + " of " + total + " moss blocks still green");
+            long[] s = LifeCatchup.stats(level);
+            h.assertTrue(s[6] <= cap + 1, "worst tick changed " + s[6] + " blocks");
+            h.assertTrue(ticks[0] >= total / cap, "converted " + total + " blocks in " + ticks[0] + " ticks: the budget did not spread them");
+            // One column past the deadline at most (a column is read whole); generous for a shared CI machine.
+            h.assertTrue(worst[0] <= budget + 5_000_000L, "worst tick took " + worst[0] / 1000 + " us against a budget of " + budget / 1000 + " us");
+            EndOverhaul.LOGGER.info("Life catch-up budget: {} blocks in {} ticks, worst tick {} us (budget {} us), cap {} blocks", total, ticks[0],
+                    worst[0] / 1000, budget / 1000, cap);
+            done(h, p, base, 13, layers);
+        });
+    }
+
+    /** A chunk keeps the life it shows (and a catch-up's progress) through a save and a load. */
+    @GameTest(template = "empty5", batch = "lifeCatchupSave")
+    public static void aChunkKeepsItsAppliedLifeThroughASave(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        LevelChunk chunk = level.getChunkAt(h.absolutePos(BlockPos.ZERO));
+        ChunkLife before = chunk.getExistingDataOrNull(ModLife.CHUNK_LIFE.get());
+        ChunkLife mine = new ChunkLife(0x2A2A2AL, 77L, 0x151515L, 133, 4242L, 0.37F);
+        chunk.setData(ModLife.CHUNK_LIFE.get(), mine);
+        h.assertTrue(chunk.isUnsaved(), "setting the life did not mark the chunk for saving");
+        CompoundTag tag = chunk.writeAttachmentsToNBT(level.registryAccess());
+        h.assertTrue(tag != null && tag.contains(EndOverhaul.MODID + ":chunk_life"), "the chunk's life is not written with it");
+        chunk.removeData(ModLife.CHUNK_LIFE.get());
+        chunk.readAttachmentsFromNBT(level.registryAccess(), tag);
+        ChunkLife after = chunk.getExistingDataOrNull(ModLife.CHUNK_LIFE.get());
+        h.assertTrue(mine.equals(after), "read back " + after + ", wrote " + mine);
+        h.assertTrue(after.catchingUp() && after.progress() == 133, "the catch-up's progress was lost");
+        if (before == null) chunk.removeData(ModLife.CHUNK_LIFE.get());
+        else chunk.setData(ModLife.CHUNK_LIFE.get(), before);
+        h.succeed();
+    }
+
+    /** A new chunk (no stored life) generated alive where the dragon is dead takes the life of the moment at once. */
+    @GameTest(template = "empty27", timeoutTicks = 100, batch = "lifeCatchupNew")
+    public static void aNewChunkIsBornAtTheLifeOfTheMoment(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, R, ModBloom.BREATH_MOSS.get().defaultBlockState(), 1);
+        Patch p = new Patch(base, R, 0, 1, false, false); // gen laid it alive; the life now is none
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        h.succeedWhen(() -> {
+            h.assertTrue(settled(level, p), "the new chunks did not settle");
+            h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == 0, "a new chunk kept the alive look world gen laid");
+            done(h, p, base, R, 1);
+        });
+    }
+
+    /** A new chunk whose gen look is the live look needs no catch-up: checked once, no job, nothing changed. */
+    @GameTest(template = "empty27", timeoutTicks = 100, batch = "lifeCatchupNewAlive")
+    public static void aNewChunkAtItsGeneratedLifeNeedsNoCatchUp(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, R, ModBloom.BREATH_MOSS.get().defaultBlockState(), 1);
+        Patch p = new Patch(base, R, 1, 1, false, false);
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        h.onEachTick(() -> {
+            for (ChunkPos c : p.chunks()) h.assertFalse(LifeCatchup.catchingUp(level, c), "a chunk born at the life of the moment started a catch-up");
+        });
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(settled(level, p), "the new chunks were not checked");
+            h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == (2 * R + 1) * (2 * R + 1), "alive moss changed");
+            done(h, p, base, R, 1);
+            h.succeed();
+        });
+    }
+
+    /** A Grove's chorus withers (whole plant, litter) where life dies, and turns plain again where it comes back. */
+    @GameTest(template = "empty27", timeoutTicks = 300, batch = "lifeCatchupGrove")
+    public static void aGroveWithersAndRecovers(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, 4, Blocks.AIR.defaultBlockState(), 1);
+        BlockState stem = Blocks.CHORUS_PLANT.defaultBlockState().setValue(ChorusPlantBlock.DOWN, true).setValue(ChorusPlantBlock.UP, true);
+        for (int i = 0; i < 3; i++) level.setBlock(base.above(i), stem, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(base.above(3), Blocks.CHORUS_FLOWER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        BlockPos litter = base.offset(2, 0, 2);
+        level.setBlock(litter, ChorusType.PLAIN.litter().defaultBlockState(), Block.UPDATE_CLIENTS);
+        Patch p = new Patch(base, 4, 1, 1, false, true);
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        h.runAfterDelay(10, () -> p.life = 0);
+        boolean[] withered = {false};
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(level.getBlockState(base).is(ChorusType.UNSTABLE.plant()) && level.getBlockState(base.above(3)).is(ChorusType.UNSTABLE.flower()),
+                    "the plant did not wither whole");
+            h.assertTrue(level.getBlockState(litter).is(ChorusType.UNSTABLE.litter()), "the litter did not wither");
+            withered[0] = true;
+            p.life = 1;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(withered[0], "not withered yet");
+            h.assertTrue(level.getBlockState(base.above(1)).is(Blocks.CHORUS_PLANT) && level.getBlockState(base.above(3)).is(Blocks.CHORUS_FLOWER),
+                    "the plant did not recover");
+            h.assertTrue(level.getBlockState(litter).is(ChorusType.PLAIN.litter()), "the litter did not recover");
+            h.assertTrue(level.getBlockState(base.above(1)).getValue(ChorusPlantBlock.UP), "the stem lost its joins");
+            done(h, p, base, 4, 4);
+        });
+    }
+}

@@ -36,6 +36,11 @@ public class DomainCoralFanBlock extends TooltipBlock {
         return living;
     }
 
+    /** The same fan in the other state (living to bleached and back). */
+    public Block counterpart() {
+        return counterpart.get();
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;

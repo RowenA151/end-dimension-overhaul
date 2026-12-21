@@ -128,6 +128,7 @@ public final class HeartHollows {
     /** A Dragon Heart was placed or removed at {@code pos} (from {@link io.github.rowena151.endoverhaul.block.DragonHeartBlock}). */
     public static void onHeart(ServerLevel level, BlockPos pos, boolean placed) {
         cradleCache.clear();
+        io.github.rowena151.endoverhaul.life.LifeEpoch.bump();
         if (level.dimension() != Level.END) return;
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return;
@@ -153,6 +154,7 @@ public final class HeartHollows {
     /** A vein was woken: cradles are checked again. */
     public static void onVeinWoken() {
         cradleCache.clear();
+        io.github.rowena151.endoverhaul.life.LifeEpoch.bump();
     }
 
     private static final Map<Long, long[]> cradleCache = new java.util.concurrent.ConcurrentHashMap<>(); // pos -> {checkedAt, cradled}

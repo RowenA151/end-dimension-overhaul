@@ -2283,6 +2283,7 @@ public final class EndOverhaulConfig {
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         SpawnConfig.define(b); // admin command: spawnCommand
         LocateConfig.define(b); // admin command: locateCommand
+        LifeCatchupConfig.define(b); // Dec 21 (life catch-up): lifeCatchup
         STARTUP_SPEC = b.build();
     }
 

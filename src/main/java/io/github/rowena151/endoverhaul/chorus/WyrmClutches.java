@@ -178,6 +178,7 @@ public final class WyrmClutches {
     /** A brood egg near {@code pos} was taken: the clutches round it count again when next asked. */
     public static void forget(ServerLevel level, BlockPos pos) {
         if (level.dimension() != Level.END) return;
+        io.github.rowena151.endoverhaul.life.LifeEpoch.bump(); // a clutch may have lost its last egg: the land round it catches up
         for (ClutchSites.Site s : ClutchSites.near(EndLattice.get(level.getServer()), pos.getX(), pos.getZ(), 24, GroveConfig.clutchSites())) COUNTS.remove(key(s));
     }
 

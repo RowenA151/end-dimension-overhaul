@@ -109,7 +109,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The shaft's and the Throat's walls: Void Slate strata, solid slate low down, moss on the Throat's faces. */
     private static boolean walls(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
-        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), moss = ModUnder.ABYSS_MOSS.get().defaultBlockState();
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), moss = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.ABYSS_MOSS.get().defaultBlockState(), potential(s));
         int strata = UnderConfig.breachStrataBelowY(), solid = UnderConfig.breachSolidBelowY(), mossBelow = UnderConfig.breachMossBelowY();
         double throatMoss = UnderConfig.breachThroatMoss();
         boolean any = false;
@@ -170,9 +170,15 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
             if (!in(x, z, x0, z0)) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
             if (y < s.kind().breach().mouthFromY() - 4 || CaveSites.inShaft(s, x, y, z, 0) || !level.getBlockState(m.set(x, y, z)).isSolidRender(level, m)) continue;
-            level.setBlock(m, natural(), Block.UPDATE_CLIENTS);
+            level.setBlock(m, io.github.rowena151.endoverhaul.life.LifeRules.deepLook(natural(), potential(s)), Block.UPDATE_CLIENTS);
         }
         return any;
+    }
+
+    /** The seeded life over a breach, for the quiet look its moss and vents are born with (life catch-up's rule). */
+    private static double potential(CaveSites.Site s) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        return l == null ? 1 : EndBiomes.potential(l, s.x(), s.z());
     }
 
     private static BlockState natural() {
@@ -211,7 +217,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
             SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x1ED6EL ^ y));
             BlockPos vent = ventSpot(s, y);
             if (in(vent.getX(), vent.getZ(), x0, z0) && !level.getBlockState(vent).isAir() && level.getBlockState(vent.above()).isAir()) {
-                level.setBlock(vent, natural(), Block.UPDATE_CLIENTS);
+                level.setBlock(vent, io.github.rowena151.endoverhaul.life.LifeRules.deepLook(natural(), potential(s)), Block.UPDATE_CLIENTS);
                 any = true;
             }
             for (int v = 0; v < vines; v++) {
@@ -257,7 +263,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         int lo = UnderConfig.breachFangsMin(), n = lo + r.nextInt(UnderConfig.breachFangsMax() - lo + 1);
         int llo = UnderConfig.breachFangLengthMin(), lhi = UnderConfig.breachFangLengthMax();
         double[] a = CaveSites.axis(s, s.floor());
-        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), moss = ModUnder.ABYSS_MOSS.get().defaultBlockState();
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), moss = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.ABYSS_MOSS.get().defaultBlockState(), potential(s));
         boolean any = false;
         for (int i = 0; i < n; i++) {
             double t = (i + 0.2 + r.nextDouble() * 0.6) / Math.max(1, n) * Math.PI * 2;
@@ -282,7 +288,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         double[] c = CaveSites.slabCentre(s);
         double R = CaveSites.slabRadius(s) * 1.25;
         if (x0 + 16 < c[0] - R || x0 > c[0] + R || z0 + 16 < c[1] - R || z0 > c[1] + R) return false;
-        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), moss = ModUnder.ABYSS_MOSS.get().defaultBlockState(),
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), moss = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.ABYSS_MOSS.get().defaultBlockState(), potential(s)),
                 tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
         int pr = UnderConfig.breachPoolRadius(), depth = UnderConfig.breachPoolDepth();
         double lip = s.rx();
