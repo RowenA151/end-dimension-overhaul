@@ -181,6 +181,8 @@ public final class WellAskOffer {
         tally.take(now, FirstConfig.askPerPlayerPerDay());
         save(player, tally);
         heart.askAnswer(player.getUUID(), now);
+        // The First build their totem up for the answers; at full height the reward rolls once more (Dec 21).
+        if (io.github.rowena151.endoverhaul.config.MarginConfig.totemGrowsOnAnswer()) Cairns.get(sl).answered(sl, heart.getBlockPos(), f);
         for (ItemStack gift : reward(sl, heart, player)) if (!player.getInventory().add(gift)) player.drop(gift, false);
         ModAdvancements.moment(player, Moment.WELL_ASK_ANSWERED);
         player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask.answered"), true);
@@ -193,7 +195,7 @@ public final class WellAskOffer {
         sl.playSound(null, heart.getBlockPos(), io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
-    /** What an answered ask brings: {@code firstAsks.rewardLoot} rolled once, or {@code oldRewardRolls} times at an old well. */
+    /** What an answered ask brings: {@code firstAsks.rewardLoot} rolled once, or {@code oldRewardRolls} times at an old well, and {@code margin.totemBonusRolls} more where the totem stands full. */
     public static List<ItemStack> reward(ServerLevel sl, WellHeartBlockEntity heart, Player player) {
         List<ItemStack> out = new ArrayList<>();
         var key = FirstConfig.askRewardLoot();
@@ -202,6 +204,7 @@ public final class WellAskOffer {
         LootParams params = new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(heart.getBlockPos()))
                 .withParameter(LootContextParams.THIS_ENTITY, player).withLuck(player.getLuck()).create(LootContextParamSets.GIFT);
         int rolls = WellAsks.rewardRolls(heart.age(sl), FirstConfig.askAges());
+        if (Cairns.get(sl).totemGrown(heart.getBlockPos())) rolls += io.github.rowena151.endoverhaul.config.MarginConfig.totemBonusRolls();
         for (int i = 0; i < rolls; i++) out.addAll(table.getRandomItems(params));
         return out;
     }

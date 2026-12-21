@@ -1,0 +1,70 @@
+package io.github.rowena151.endoverhaul.shelf;
+
+import io.github.rowena151.endoverhaul.config.CathedralConfig;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Where the Crystal Cathedrals stand (Dec 21): at most one per {@code cathedral.cell} square (about a Shelf patch), on the
+ * thickest Crystal Shelf island in it, in a seeded {@code cathedral.chance} of squares, so some patches have none. Seed
+ * and lattice maths only (thread safe, cached per square), so every chunk and thread agrees.
+ */
+public final class CathedralSites {
+    private CathedralSites() {}
+
+    private static final long SALT = 0x6A09E667BB67AE85L;
+    /** Grid the search walks inside a square, and the margin it keeps from the square's edge. */
+    static final int STEP = 16, MARGIN = 24;
+
+    private record Key(long seed, int ci, int cj, int cell) {}
+
+    private static final ConcurrentHashMap<Key, Optional<int[]>> CACHE = new ConcurrentHashMap<>();
+
+    private static long mix(long h) {
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        return h ^ h >>> 33;
+    }
+
+    /** The Cathedral of square (ci, cj), as its middle column {x, z}, if it has one. */
+    public static Optional<int[]> site(ClusterLattice l, int ci, int cj) {
+        int cell = CathedralConfig.cell();
+        if (CACHE.size() > 16384) CACHE.clear();
+        return CACHE.computeIfAbsent(new Key(l.seed(), ci, cj, cell), k -> find(l, ci, cj, cell));
+    }
+
+    /** The Cathedral whose middle lies in End chunk (cx, cz), if any. */
+    public static Optional<int[]> inChunk(ClusterLattice l, int cx, int cz) {
+        int cell = CathedralConfig.cell();
+        int x = (cx << 4) + 8, z = (cz << 4) + 8;
+        Optional<int[]> s = site(l, Math.floorDiv(x, cell), Math.floorDiv(z, cell));
+        return s.filter(p -> p[0] >> 4 == cx && p[1] >> 4 == cz);
+    }
+
+    private static Optional<int[]> find(ClusterLattice l, int ci, int cj, int cell) {
+        long h = mix(l.seed() ^ SALT ^ ci * 0x9E3779B97F4A7C15L ^ cj * 0xC2B2AE3D27D4EB4FL);
+        if ((h >>> 11) * 0x1.0p-53 >= CathedralConfig.chance()) return Optional.empty();
+        double need = CathedralConfig.minLand(), best = need;
+        int bx = 0, bz = 0;
+        boolean found = false;
+        int x0 = ci * cell, z0 = cj * cell;
+        for (int x = x0 + MARGIN; x <= x0 + cell - MARGIN; x += STEP)
+            for (int z = z0 + MARGIN; z <= z0 + cell - MARGIN; z += STEP) {
+                double hgt = ClusterIslandsDensity.height(l, x, z);
+                if (hgt < best) continue;
+                if (EndBiomes.zone(l, x, z) != EndZones.Zone.SHELF) continue;
+                best = hgt;
+                // the middle sits 6-9 blocks into its chunk, so everything it builds stays in the chunks next door
+                bx = (x & ~15) + 7;
+                bz = (z & ~15) + 7;
+                found = true;
+            }
+        return found ? Optional.of(new int[] {bx, bz}) : Optional.empty();
+    }
+}

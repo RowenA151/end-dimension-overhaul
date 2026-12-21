@@ -1,0 +1,99 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.domain.HeartRegistry;
+import io.github.rowena151.endoverhaul.fen.FenSiltBlock;
+import io.github.rowena151.endoverhaul.fen.Rookery;
+import io.github.rowena151.endoverhaul.fen.VoidTearsLift;
+import io.github.rowena151.endoverhaul.registry.ModFen;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Breath Fen rework (change plan Dec 20): the Rookery Stack and its tear-fall lift, sealed tears, the home tear pond. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class FenReworkGameTests {
+    private FenReworkGameTests() {}
+
+    private static BlockPos floor(GameTestHelper h, int r, int up) {
+        var level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(13, 3, 13));
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, -3, -r), base.offset(r, -1, r))) level.setBlock(q, Blocks.END_STONE.defaultBlockState(), 2);
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-r - 2, 0, -r - 2), base.offset(r + 2, up, r + 2)))
+            if (!level.getBlockState(q).isAir()) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+        return base;
+    }
+
+    private static void clear(GameTestHelper h, BlockPos base, int r, int up) {
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-r - 2, -3, -r - 2), base.offset(r + 2, up, r + 2)))
+            if (!h.getLevel().getBlockState(q).isAir()) h.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aRookeryStackHasLedgesATopPoolAndASealedTearFallThatLifts(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = floor(h, 8, 30);
+        h.assertTrue(Rookery.build(level, base, level.random, Direction.EAST, true), "the Stack was not built");
+        int height = 0;
+        while (height < 40 && !level.getBlockState(base.above(height)).isAir()) height++;
+        h.assertTrue(height >= 18, "the Stack is " + height + " tall");
+        h.assertTrue(level.getBlockState(base.above(height - 2)).is(ModFen.FEN_SILT.get()), "no silt pool on top");
+        int moss = 0;
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-6, 1, -6), base.offset(6, height, 6)))
+            if (level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get())) moss++;
+        h.assertTrue(moss >= 6, "the Stack has " + moss + " ledge moss");
+        BlockPos fall = base.offset(3, 8, 0);
+        h.assertTrue(level.getFluidState(fall).getType().isSame(ModFluids.VOID_TEARS.get()), "no tear-fall on the east side");
+        h.assertTrue(VoidTearsLift.sealed(level, fall), "the tear-fall is not sealed");
+        h.assertTrue(VoidTearsLift.column(level, fall) >= 18, "the tear-fall is only " + VoidTearsLift.column(level, fall) + " tall");
+        var pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, h.relativePos(fall));
+        h.assertTrue(VoidTearsLift.lift(level, fall, pig) && pig.getDeltaMovement().y > 0, "the tear-fall does not lift");
+        pig.discard();
+        // A dead fen dries the foot pool: the column above it must stay sealed, or touching it would carry you home.
+        io.github.rowena151.endoverhaul.fen.FenSiltBlock.settle(level, base.offset(4, -2, 0), true);
+        h.assertTrue(level.getBlockState(base.offset(4, -1, 0)).isAir(), "the foot pool did not dry");
+        h.assertTrue(VoidTearsLift.sealed(level, base.offset(3, 0, 0)), "the tear-fall over a dried foot pool is not sealed");
+        clear(h, base, 8, 30);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void tearsOverTheVoidAreNotSealed(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = h.absolutePos(new BlockPos(5, 10, 5));
+        level.setBlock(at, ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+        h.assertFalse(VoidTearsLift.sealed(level, at) && level.getBlockState(at.below()).isAir(), "tears over air count as sealed");
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aHomeTearPondFillsOnlyInAHeartsZone(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = floor(h, 4, 4);
+        BlockPos[] silt = {base.below(), base.below().east(), base.below().south(), base.below().east().south()};
+        for (BlockPos s : silt) level.setBlock(s, ModFen.FEN_SILT.get().defaultBlockState(), 2);
+        level.setBlock(silt[0].above(), ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+        // No life: it never fills.
+        for (int i = 0; i < 100; i++) h.assertFalse(FenSiltBlock.homePond(level, silt[3], level.random), "a home pond filled with no life");
+        BlockPos heart = h.absolutePos(new BlockPos(12, 1, 12));
+        String dim = level.dimension().location().toString();
+        HeartRegistry.get(level.getServer()).add(dim, heart);
+        try {
+            boolean filled = false;
+            for (int i = 0; i < 400 && !filled; i++) filled = FenSiltBlock.homePond(level, silt[3], level.random);
+            h.assertTrue(filled, "a home pond in a Heart's zone never filled");
+            h.assertTrue(level.getFluidState(silt[3].above()).getType().isSame(ModFluids.VOID_TEARS.get()), "no tears over the filled silt");
+        } finally {
+            HeartRegistry.get(level.getServer()).remove(dim, heart);
+        }
+        clear(h, base, 4, 4);
+        h.succeed();
+    }
+}

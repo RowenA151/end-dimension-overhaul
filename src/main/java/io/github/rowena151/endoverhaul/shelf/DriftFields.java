@@ -85,7 +85,9 @@ public final class DriftFields {
         double s = l.settings().endScale(), slack = (EndOverhaulConfig.shelfRadius() + 32) / s;
         double past = EndZones.pastAnyEdge(l, (pos.getX() + 0.5) / s, (pos.getZ() + 0.5) / s);
         // Shelf patches start (with the deep Wastes' wandering edge) past crystalShelf and scatter through the deep Wastes.
-        return past > Math.min(EndOverhaulConfig.shelfStart(), EndOverhaulConfig.biomeDeep()) - EndOverhaulConfig.biomeRules().deepWobble() - slack;
+        if (past > Math.min(EndOverhaulConfig.shelfStart(), EndOverhaulConfig.biomeDeep()) - EndOverhaulConfig.biomeRules().deepWobble() - slack) return true;
+        // A Shard Crown's grown crystal (Dec 21) stands deep in an Obsidian Wastes patch, so its field lies inside one.
+        return past > 0 && io.github.rowena151.endoverhaul.worldgen.EndBiomes.patchDepth(l, pos.getX() + 0.5, pos.getZ() + 0.5, EndZones.Zone.OBSIDIAN) > -0.02;
     }
 
     /** The nearest working Drift Crystal whose field holds {@code pos}, if any. */

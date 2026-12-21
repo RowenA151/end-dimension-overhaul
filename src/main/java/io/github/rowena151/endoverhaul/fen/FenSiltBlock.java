@@ -46,11 +46,15 @@ public class FenSiltBlock extends TooltipBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return state.getValue(DEPTH) > 0;
+        return state.getValue(DEPTH) > 0 || !state.getValue(DRY);
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(DEPTH) == 0) {
+            homePond(level, pos, random);
+            return;
+        }
         if (random.nextDouble() >= FenConfig.poolChangeChance()) return; // the dice before the life lookup
         BreathFen.Look look = FenLife.look(level, pos);
         boolean dry = state.getValue(DRY);
@@ -97,6 +101,42 @@ public class FenSiltBlock extends TooltipBlock {
             if (st.getValue(DRY) != dry) level.setBlock(q, st.setValue(DRY, dry), Block.UPDATE_CLIENTS);
         }
         return pool;
+    }
+
+    /**
+     * The home tear pond (change plan Dec 20: "the Fen Silt home tear pond works only in a living domain or a Heart's
+     * zone"): silt set down by hand, {@code homePondMin} or more joined (sideways, one level) with tears already over some
+     * of it, fills the tears over this block now and then ({@code homePondRefillChance}) where the fen's life is alive.
+     * True if it filled. Public for tests.
+     */
+    public static boolean homePond(ServerLevel level, BlockPos pos, RandomSource random) {
+        if (random.nextDouble() >= FenConfig.homePondRefillChance()) return false;
+        BlockPos up = pos.above();
+        if (!level.getBlockState(up).isAir()) return false;
+        if (FenLife.look(level, pos) != BreathFen.Look.ALIVE) return false;
+        Block silt = ModFen.FEN_SILT.get();
+        Set<BlockPos> pond = new HashSet<>();
+        ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        pond.add(pos);
+        open.add(pos);
+        boolean wet = false;
+        int need = FenConfig.homePondMin();
+        while (!open.isEmpty() && pond.size() < 64) {
+            BlockPos p = open.poll();
+            wet |= level.getBlockState(p.above()).getFluidState().getType().isSame(ModFluids.VOID_TEARS.get());
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos q = p.offset(dx, 0, dz);
+                    if (pond.contains(q) || !level.isLoaded(q)) continue;
+                    BlockState st = level.getBlockState(q);
+                    if (!st.is(silt) || st.getValue(DEPTH) != 0) continue;
+                    pond.add(q);
+                    open.add(q);
+                }
+        }
+        if (pond.size() < need || !wet) return false;
+        level.setBlockAndUpdate(up, ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
+        return true;
     }
 
     private static boolean natural(BlockState s, Block silt) {

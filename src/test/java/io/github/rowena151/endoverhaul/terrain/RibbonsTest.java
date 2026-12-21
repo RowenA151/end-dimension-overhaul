@@ -295,9 +295,9 @@ class RibbonsTest {
         assertEquals(first[(33 * n + 17) * 3], c.layers);
     }
 
-    /** Rock columns over a patch of strips: the 2026-12-19 strips are about half again as wide as before. */
+    /** Rock columns over a patch of strips: the Dec 21 strips (filled out, 7-34 wide) are about 1.8 times the Dec 18 ones (3-20). */
     @Test
-    void stripsAreAboutHalfAgainAsWide() throws Exception {
+    void stripsAreFilledOut() throws Exception {
         Ribbons.Settings old = with(with(with(with(S, "widthMin", 3.0), "widthMax", 20.0), "crumble", 0.0), "chunkChance", 0.0);
         old = with(with(old, "notchDepth", 0.0), "overhangReach", 0.0);
         double ratios = 0;
@@ -323,7 +323,7 @@ class RibbonsTest {
             }
         }
         double ratio = ratios / seeds;
-        assertTrue(seeds >= 2 && ratio > 1.3 && ratio < 1.75, "the strips are " + ratio + " times as wide as before (" + seeds + " seeds)");
+        assertTrue(seeds >= 2 && ratio > 1.6 && ratio < 2.1, "the strips are " + ratio + " times as wide as before (" + seeds + " seeds)");
     }
 
     /**

@@ -60,7 +60,8 @@ public final class ModWyrms {
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).strength(0.5F).sound(net.minecraft.world.level.block.SoundType.METAL)
                     .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> WYRM_EGG_ITEM = ITEMS.register("wyrm_egg",
-            () -> new net.minecraft.world.item.BlockItem(WYRM_EGG.get(), new Item.Properties().stacksTo(1)) {
+            () -> new net.minecraft.world.item.BlockItem(WYRM_EGG.get(), new Item.Properties().stacksTo(1)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(10).saturationModifier(1.0F).build())) { // a good food (change plan Dec 20): eaten in the air, set down on a block
                 @Override
                 public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
                     lines.add(Component.translatable("tooltip.endoverhaul.wyrm_egg").withStyle(ChatFormatting.GRAY));

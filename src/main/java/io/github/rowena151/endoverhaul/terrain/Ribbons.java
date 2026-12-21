@@ -90,7 +90,9 @@ public final class Ribbons {
             int overhangScale, double overhangReach, double overhangThickness, int chunkCell, double chunkChance, double chunkMinRadius,
             double chunkMaxRadius, double chunkGapMin, double chunkGapMax, double chunkDrop, double chunkFlatness, double chunkStrength, double keelEdgeSlope, double minHalfWidth,
             int chunkLobes, double chunkJag, double chunkTilt, double chunkDepth, double chunkTaper, double chunkRough, double chunkTopShape) {
-        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 4.5, 30, 260, 66, 14, 520, 4, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.1, 2.0,
+        // Dec 21 (Rowen): more random, filled-out strips, wider irregular masses rather than a line of blocks: 7-34 wide
+        // (was 4.5-30), about 1.8x the rock of the Dec 18 strips
+        public static final Settings DEFAULT = new Settings(true, 120, 120, 820, 1400, 0.35, 420, 7, 34, 260, 66, 14, 520, 4, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.1, 2.0,
                 2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 11, 0.5, 2.5, 4.5, 1.5, 5, 5, 0.5, 0.9, 1.2, 1.5, 3, 0.35, 0.5, 1.1, 1.5, 1.6, 0.7);
         public static final Settings NONE = new Settings(false, 120, 120, 820, 1400, 0, 420, 4.5, 30, 260, 66, 14, 520, 4, 10, 0.5, 28, 6, 122, 0.06, 0.08, 8, 0.1, 2.0,
                 2.2, 10, 5, 2.4, 8, 0.25, 0.25, 14, 2.5, 2.0, 11, 0.5, 2.5, 4.5, 1.5, 5, 5, 0.5, 0.9, 1.2, 1.5, 3, 0.35, 0.5, 1.1, 1.5, 1.6, 0.7);
@@ -147,6 +149,12 @@ public final class Ribbons {
         public final double[] body = new double[MAX_INTERVALS], bodyHalf = new double[MAX_INTERVALS], midTop = new double[MAX_INTERVALS],
                 midBottom = new double[MAX_INTERVALS];
         public int layers;
+        /**
+         * For a loose chunk: its lump's middle column and height, and how far its rock reaches from there (Dec 21, the
+         * Fragment cores of the big lumps). Unset for a strip.
+         */
+        public final int[] lumpX = new int[MAX_INTERVALS], lumpZ = new int[MAX_INTERVALS];
+        public final double[] lumpY = new double[MAX_INTERVALS], lumpExtent = new double[MAX_INTERVALS];
         /** Least distance to a strip's smooth edge minus its width (negative inside a strip): what the biome reads. */
         public double nearest = Double.POSITIVE_INFINITY;
         final Probe here = new Probe(), cell = new Probe();
@@ -544,7 +552,14 @@ public final class Ribbons {
                 // layer 0's rubble leaves the last slot free, so a crowded column never loses layer 1's strip to it
                 int room = MAX_INTERVALS - (i == 0 ? 1 : 0);
                 for (int k = 0; k < lump.n && out.layers < room; k++)
-                    if (Rubble.span(lump, k, x, z, span)) out.add(span[0], span[1], span[2], true);
+                    if (Rubble.span(lump, k, x, z, span)) {
+                        int at = out.add(span[0], span[1], span[2], true);
+                        if (at < 0) continue;
+                        out.lumpX[at] = lump.mx;
+                        out.lumpZ[at] = lump.mz;
+                        out.lumpY[at] = lump.my;
+                        out.lumpExtent[at] = lump.extent;
+                    }
             }
     }
 

@@ -157,10 +157,12 @@ public final class Domains {
 
     /**
      * The life value at End block (x, z), 0..1: the sum over every living (or lately slain) dragon's domain, capped at 1
-     * (plan of record, 2026-12-17). 0 outside the End.
+     * (plan of record, 2026-12-17), or a life source's ({@link LifeSpots}: a Wyrm Clutch) where that is more. 0 outside the End.
      */
     public static double life(ServerLevel level, double x, double z) {
-        return DomainLife.life(x, z, sources(level, x, z), EndOverhaulConfig.lifeShape());
+        if (level.dimension() != Level.END) return 0;
+        double life = DomainLife.life(x, z, sources(level, x, z), EndOverhaulConfig.lifeShape());
+        return life >= 1 ? life : Math.max(life, LifeSpots.life(level, x, z)); // Wyrm Clutches and other life sources
     }
 
     /** Height of the breath cloud layer now, following the moon. */

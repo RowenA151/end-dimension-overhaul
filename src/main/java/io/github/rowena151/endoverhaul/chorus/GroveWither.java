@@ -1,0 +1,100 @@
+package io.github.rowena151.endoverhaul.chorus;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.GroveConfig;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * A slain dragon's Grove visibly turns to dead chorus (change plan Dec 20, Chorus Grove): while players are about, a few
+ * columns round each one in the End are tried every {@code chorusGrove.witherInterval} ticks; in a Chorus Grove whose live
+ * life is under {@code witherLife}, the first plain or stabilised chorus plant found there turns Unstable, the whole plant
+ * at once (up to {@code witherMaxBlocks}), with its litter. A Wyrm Clutch's life ({@link WyrmClutches}) keeps its patch
+ * green. One way only: life coming back does not undo it. Server thread only; reads only loaded chunks.
+ */
+public final class GroveWither {
+    private GroveWither() {}
+
+    public static final ResourceKey<Biome> GROVE = ResourceKey.create(Registries.BIOME, EndOverhaul.id("chorus_grove"));
+
+    public static void onLevelTick(LevelTickEvent.Post e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END || !GroveConfig.wither()) return;
+        if (level.getGameTime() % GroveConfig.witherInterval() != 0) return;
+        RandomSource r = level.random;
+        int radius = GroveConfig.witherRadius();
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            for (int i = 0; i < GroveConfig.witherTries(); i++) {
+                int x = p.getBlockX() + r.nextInt(2 * radius + 1) - radius, z = p.getBlockZ() + r.nextInt(2 * radius + 1) - radius;
+                tryColumn(level, x, z);
+            }
+        }
+    }
+
+    /** Withers the first chorus found down column (x, z) if it is dead Grove; the number of blocks turned. Public for tests. */
+    public static int tryColumn(ServerLevel level, int x, int z) {
+        if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) return 0;
+        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        if (top <= level.getMinBuildHeight()) return 0;
+        if (!level.getNoiseBiome(x >> 2, top >> 2, z >> 2).is(GROVE)) return 0;
+        if (Domains.life(level, x + 0.5, z + 0.5) >= GroveConfig.witherLife()) return 0;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, top, z);
+        for (int i = 0; i < 40 && p.getY() > level.getMinBuildHeight(); i++, p.move(Direction.DOWN)) {
+            BlockState s = level.getBlockState(p);
+            ChorusType t = ChorusType.of(s);
+            if (t != null) return t == ChorusType.UNSTABLE ? 0 : wither(level, p.immutable());
+            if (ChorusType.isLitter(s) && !s.is(ChorusType.UNSTABLE.litter())) {
+                level.setBlock(p, ChorusType.UNSTABLE.litter().defaultBlockState(), Block.UPDATE_CLIENTS);
+                return 1;
+            }
+            if (s.getBlock() instanceof GroveSproutBlock && !s.is(ChorusType.UNSTABLE.sprout())) {
+                level.setBlock(p, ChorusType.UNSTABLE.sprout().defaultBlockState(), Block.UPDATE_CLIENTS);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    /** Turns the whole joined plant at {@code start} (plain or stabilised stems and flowers) Unstable; the number turned. */
+    public static int wither(ServerLevel level, BlockPos start) {
+        int max = GroveConfig.witherMaxBlocks();
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<BlockPos> todo = new ArrayDeque<>();
+        todo.add(start);
+        seen.add(start);
+        int n = 0;
+        while (!todo.isEmpty() && n < max) {
+            BlockPos at = todo.poll();
+            BlockState s = level.getBlockState(at);
+            ChorusType t = ChorusType.of(s);
+            if (t == null || t == ChorusType.UNSTABLE) continue;
+            Block to = s.is(t.flower()) ? ChorusType.UNSTABLE.flower() : ChorusType.UNSTABLE.plant();
+            // Keep the shape (stem joins, flower age); no shape updates, since the whole plant turns together.
+            level.setBlock(at, to.withPropertiesOf(s), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            n++;
+            for (Direction d : Direction.values()) {
+                BlockPos o = at.relative(d);
+                if (seen.add(o) && level.isLoaded(o) && ChorusType.of(level.getBlockState(o)) != null) todo.add(o);
+            }
+        }
+        if (n > 0) level.playSound(null, start, SoundEvents.CHORUS_FLOWER_DEATH, SoundSource.BLOCKS, 0.6F, 0.7F);
+        return n;
+    }
+}

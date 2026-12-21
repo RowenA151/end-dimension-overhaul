@@ -52,7 +52,9 @@ public final class PreySpawner {
         CHORUS_MOTH(() -> ModPrey.CHORUS_MOTH.get(), biome("chorus_grove"), true, EndOverhaulConfig::mothSpawnInterval, EndOverhaulConfig::mothSpawnChance,
                 EndOverhaulConfig::mothWildShare, EndOverhaulConfig::mothSpawnCap, EndOverhaulConfig::mothGroup),
         SHARDMOLE(() -> ModPrey.SHARDMOLE.get(), biome("crystal_shelf"), false, EndOverhaulConfig::shardmoleSpawnInterval,
-                EndOverhaulConfig::shardmoleSpawnChance, EndOverhaulConfig::shardmoleWildShare, EndOverhaulConfig::shardmoleSpawnCap, EndOverhaulConfig::shardmoleGroup);
+                EndOverhaulConfig::shardmoleSpawnChance, EndOverhaulConfig::shardmoleWildShare, EndOverhaulConfig::shardmoleSpawnCap, EndOverhaulConfig::shardmoleGroup,
+                // Dec 21: the Obsidian Wastes' Shard Crowns hold Shelf crystal too, so Shardmoles turn up there, at a share of the Shelf's rate
+                biome("obsidian_wastes"));
 
         final Supplier<? extends EntityType<? extends Mob>> type;
         /** Its main biome. */
@@ -78,6 +80,15 @@ public final class PreySpawner {
             this.wild = wild;
             this.cap = cap;
             this.group = group;
+        }
+
+        /**
+         * Its spawn chance's share in this biome: 1 in its main biome; a Shardmole on the Obsidian Wastes rolls at
+         * {@code shardmoleObsidianShare} of its Shelf rate.
+         */
+        double biomeShare(net.minecraft.core.Holder<Biome> b) {
+            if (this == SHARDMOLE && !b.is(biome)) return EndOverhaulConfig.shardmoleObsidianShare();
+            return 1;
         }
 
         /** Whether it spawns in this biome. */
@@ -131,8 +142,9 @@ public final class PreySpawner {
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return out;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return out; // the void or the tear sea: no land
-        if (!k.livesIn(level.getBiome(new BlockPos(x, ground, z)))) return out;
-        if (roll && r.nextDouble() >= k.chance.getAsDouble() * PreyLife.share(life(level, x, z), k.wild.getAsDouble())) return out;
+        var here = level.getBiome(new BlockPos(x, ground, z));
+        if (!k.livesIn(here)) return out;
+        if (roll && r.nextDouble() >= k.chance.getAsDouble() * k.biomeShare(here) * PreyLife.share(life(level, x, z), k.wild.getAsDouble())) return out;
         int n = 1 + r.nextInt(Math.max(1, Math.min(k.group.getAsInt(), cap - near)));
         for (int i = 0; i < n; i++) {
             int mx = x + r.nextInt(5) - 2, mz = z + r.nextInt(5) - 2;

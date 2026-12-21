@@ -85,7 +85,10 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState(), ashen = ModFen.ASHEN_MOSS.get().defaultBlockState(),
                 ash = ModFen.FEN_ASH.get().defaultBlockState(), carpet = ModGround.BREATH_MOSS_CARPET.get().defaultBlockState(),
                 air = Blocks.AIR.defaultBlockState();
-        int[] hollow = new int[256];
+        int[] hollow = new int[256], floors = new int[256];
+        java.util.Arrays.fill(floors, Integer.MIN_VALUE);
+        double[] strengths = new double[256];
+        boolean[] alives = new boolean[256];
         List<BlockPos> blooms = new ArrayList<>();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         double mossShare = FenConfig.mossShare();
@@ -102,7 +105,8 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 double m = (mask[0] * (1 - mz) + mask[1] * mz) * (1 - mx) + (mask[2] * (1 - mz) + mask[3] * mz) * mx;
                 if (m <= 0 || !EyrieGen.clear(seed, x, z)) continue;
                 double basin = GroundMath.noise(seed ^ BASIN_SALT, x, z, s.basinScale()) * 0.5 + 0.5;
-                int h = BreathFen.blocks(BreathFen.hollow(s, d, lerp2(f, i, j, tx, tz), lerp2(rad, i, j, tx, tz), m, basin));
+                int h = BreathFen.terraced(BreathFen.hollow(s, d, lerp2(f, i, j, tx, tz), lerp2(rad, i, j, tx, tz), m, basin), s.maxDepth(),
+                        FenConfig.terraceSteps(), FenConfig.terraceHeight());
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
                 if (top <= level.getMinBuildHeight() + 2) continue;
                 if (!level.getBlockState(p.set(x, top, z)).is(Blocks.END_STONE)) continue; // only bare End Stone tops (no structures, no ribbons of other stone)
@@ -119,13 +123,24 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 for (int y = top; y > top - h; y--) level.setBlock(p.set(x, y, z), air, 2);
                 if (h > 0) STATS.incrementAndGet(HOLLOW_COLUMNS);
                 hollow[dx * 16 + dz] = h;
-                int floor = top - h;
+                floors[dx * 16 + dz] = top - h;
+                strengths[dx * 16 + dz] = BreathFen.strength(s, d, m);
+                alives[dx * 16 + dz] = lerp2(pot, i, j, tx, tz) >= aliveGen;
+            }
+        // The floors, once every column is cut: a terrace's lip (a column beside a deeper one) is always moss, the rest in ragged patches.
+        for (int dx = 0; dx < 16; dx++)
+            for (int dz = 0; dz < 16; dz++) {
+                int k = dx * 16 + dz, floor = floors[k];
+                if (floor == Integer.MIN_VALUE) continue;
+                int x = x0 + dx, z = z0 + dz;
                 if (!level.getBlockState(p.set(x, floor, z)).is(Blocks.END_STONE)) continue;
-                double strength = BreathFen.strength(s, d, m);
+                double strength = strengths[k];
+                boolean lip = hollow[k] > 0 && (dx > 0 && hollow[k - 16] > hollow[k] || dx < 15 && hollow[k + 16] > hollow[k]
+                        || dz > 0 && hollow[k - 1] > hollow[k] || dz < 15 && hollow[k + 1] > hollow[k]);
                 double n = 0.75 * (GroundMath.noise(seed ^ MOSS_SALT, x, z, mossScale) * 0.5 + 0.5) + 0.25 * GroundMath.unit(seed ^ DITHER_SALT, x, floor, z);
-                if (!BreathFen.moss(strength, mossShare, n)) continue;
+                if (!lip && !BreathFen.moss(strength, mossShare, n)) continue;
                 BlockPos at = new BlockPos(x, floor, z);
-                if (lerp2(pot, i, j, tx, tz) >= aliveGen) {
+                if (alives[k]) {
                     level.setBlock(at, moss, 2);
                     STATS.incrementAndGet(MOSS_ALIVE);
                     double roll = GroundMath.unit(seed ^ CARPET_SALT, x, floor, z);
@@ -139,7 +154,13 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         prime(level, cx, cz);
-        pool(level, seed, cx, cz, hollow, EndBiomes.potential(l, x0 + 8.5, z0 + 8.5) >= aliveGen);
+        boolean aliveHere = EndBiomes.potential(l, x0 + 8.5, z0 + 8.5) >= aliveGen;
+        // The fen's Rookery Stack, if this chunk holds it (change plan Dec 20), before its pools.
+        if (Rookery.holds(l, cx, cz)) {
+            boolean built = Rookery.build(level, seed, cx, cz, hollow, aliveHere);
+            if (built) prime(level, cx, cz);
+        }
+        pool(level, seed, cx, cz, hollow, aliveHere);
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         for (BlockPos b : blooms)
             if (level.getBlockState(b).isAir() && level.getBlockState(b.below()).is(ModBloom.BREATH_MOSS.get()) && bud.canSurvive(level, b)) level.setBlock(b, bud, 2);
@@ -158,9 +179,13 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         int deep = -1;
         for (int dx = 4; dx < 12; dx++)
             for (int dz = 4; dz < 12; dz++) if (deep < 0 || hollow[dx * 16 + dz] > hollow[deep]) deep = dx * 16 + dz;
-        for (int t = 0; t < FenConfig.poolTries(); t++) {
+        // Up to terracePools pools, each on a terrace no other pool here took (a ring of pools down the hollow).
+        java.util.Set<Integer> taken = new java.util.HashSet<>();
+        int made = 0;
+        for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made < FenConfig.terracePools(); t++) {
             int dx = t == 0 ? deep / 16 : 4 + r.nextInt(8), dz = t == 0 ? deep % 16 : 4 + r.nextInt(8);
-            if (hollow[dx * 16 + dz] < Math.max(1, minHollow)) continue;
+            if (hollow[dx * 16 + dz] < Math.max(1, minHollow) || taken.contains(hollow[dx * 16 + dz])) continue;
+            if (Rookery.near(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(seed), cx, cz, (cx << 4) + dx, (cz << 4) + dz)) continue; // not under the Stack
             int radius = t % 2 == 0 ? 2 : 2 + r.nextInt(2);
             BlockPos centre = new BlockPos((cx << 4) + dx, 0, (cz << 4) + dz);
             if (!level(level, centre, radius + 1, FenConfig.poolLevel())) continue;
@@ -168,7 +193,8 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             if (!TearPoolFeature.pool(level, centre, radius, depth, Heightmap.Types.WORLD_SURFACE_WG)) continue;
             lineWithSilt(level, centre, radius, alive);
             STATS.incrementAndGet(alive ? POOLS_ALIVE : POOLS_DEAD);
-            return;
+            taken.add(hollow[dx * 16 + dz]);
+            made++;
         }
     }
 

@@ -53,7 +53,7 @@ public final class EndZones {
      * @param clearRamp   End blocks past the Eyrie's clearing and a First Margin's farthest edge over which the cover fades in
      */
     public record Fen(int scale, double cover, double coverDomain, double domainBand, double clearRamp) {
-        public static final Fen DEFAULT = new Fen(240, 0.05, 0.07, 0.5, 96);
+        public static final Fen DEFAULT = new Fen(240, 0.1, 0.1, 0.5, 96);
         public static final Fen NONE = new Fen(240, 0, 0, 0.5, 96);
 
         public boolean on() {
@@ -72,7 +72,7 @@ public final class EndZones {
      * @param mushroomCover share of the Wastes in Mushroom patches (rare; Mushroom wins where both would be)
      */
     public record Patches(int obsidianScale, double obsidianCover, double obsidianInner, int mushroomScale, double mushroomCover) {
-        public static final Patches DEFAULT = new Patches(192, 0.14, 0.65, 448, 0.045);
+        public static final Patches DEFAULT = new Patches(192, 0.14, 0.65, 448, 0.07);
         public static final Patches NONE = new Patches(192, 0, 0.65, 448, 0);
     }
 
@@ -126,7 +126,9 @@ public final class EndZones {
      */
     public record Rules(double eyrieClear, int groveScale, double groveCover, double marginRadius, double marginWobble, double shelfStart,
             double deep, double deepWobble, int shelfScale, double shelfCover, double shelfDeepCover, DomainLife.Shape shape) {
-        public static final Rules DEFAULT = new Rules(128, 224, 0.45, 112, 0.3, 700, 1000, 150, 320, 0.6, 0.2, DomainLife.Shape.DEFAULT);
+        // Dec 21 (biome balance): the Wastes trio (End Wastes, Obsidian Wastes, Ribbons) comes to 40-50% of the End, so the
+        // Grove fills more of a domain and the Shelf starts nearer (EndZonesTest#wastesTrioIsFortyToFiftyPercent)
+        public static final Rules DEFAULT = new Rules(128, 224, 0.6, 112, 0.3, 350, 1000, 150, 320, 0.7, 0.2, DomainLife.Shape.DEFAULT);
     }
 
     /** Where the First live. */

@@ -77,9 +77,11 @@ public final class FirstWellGameTests {
                         "starter cairn at " + base + " level " + i + " is " + level.getBlockState(base.above(i)) + " (below " + level.getBlockState(base.below())
                                 + ", below2 " + level.getBlockState(base.below(2)) + ", hm " + level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, base.getX(), base.getZ()) + ", starters " + starters + ")");
         }
-        // No houses: nothing stands more than four blocks over the well's rim anywhere on the site.
+        // No houses: nothing stands more than four blocks over the well's rim anywhere on the site, but the Waymast (Dec 21).
+        int[] mast = piece.layout().mast();
         for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 6, 0)), h.absolutePos(new BlockPos(26, 13, 26))))
-            if (!level.getBlockState(p).isAir()) h.fail("something built tall at " + p + ": " + level.getBlockState(p));
+            if (!level.getBlockState(p).isAir() && (mast == null || Math.abs(p.getX() - heart.getX() - mast[0]) > 1 || Math.abs(p.getZ() - heart.getZ() - mast[1]) > 1))
+                h.fail("something built tall at " + p + ": " + level.getBlockState(p));
         // Lived-in ground (2026-12-18): worn footpaths out past the apron, a worked chorus patch and the small markers.
         int stubs = 0, markers = 0;
         for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(26, 5, 26)))) {

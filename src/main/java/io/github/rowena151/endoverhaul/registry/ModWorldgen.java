@@ -51,14 +51,26 @@ public final class ModWorldgen {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature> VOID_TENDRILS =
             FEATURES.register("void_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    /** The Void Kelp Forest's Bell (Dec 21): a hollow ring of long tendrils under the biggest island of a square. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.KelpBellFeature> KELP_BELL =
+            FEATURES.register("kelp_bell", io.github.rowena151.endoverhaul.worldgen.KelpBellFeature::new);
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearSpireFeature> TEAR_SPIRE =
             FEATURES.register("tear_spire", () -> new io.github.rowena151.endoverhaul.worldgen.TearSpireFeature(io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.Config.CODEC));
+    /** Fragment cores in the Ribbons' big loose lumps (Dec 21). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RibbonCoreFeature> RIBBON_CORES =
+            FEATURES.register("ribbon_cores", io.github.rowena151.endoverhaul.worldgen.RibbonCoreFeature::new);
     /** Rough terrain outside the domains: shears, steps, spires and tear-pool craters (once per chunk, before anything else). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature> ROUGH_WASTES =
             FEATURES.register("rough_wastes", () -> new io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    /** The End Wastes' Waymark Arch keystones and worn crests (Dec 21). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature> WASTES_WAYMARKS =
+            FEATURES.register("wastes_waymarks", io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature::new);
     /** Small standalone void-tear pools on island tops outside the deep Wastes (T11): where Grove and Wastes Tear Frogs spawn. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearPoolFeature> TEAR_POOL =
             FEATURES.register("tear_pool", io.github.rowena151.endoverhaul.worldgen.TearPoolFeature::new);
+    /** The First's End Rod waymarks on every few causeway stones (Dec 21). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.CausewayWaymarkFeature> CAUSEWAY_WAYMARKS =
+            FEATURES.register("causeway_waymarks", io.github.rowena151.endoverhaul.worldgen.CausewayWaymarkFeature::new);
     /** The breath zone's scoured ground round every perch (T13): last in decoration, in every End biome. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.BreathScourFeature> BREATH_SCOUR =
             FEATURES.register("breath_scour", io.github.rowena151.endoverhaul.worldgen.BreathScourFeature::new);

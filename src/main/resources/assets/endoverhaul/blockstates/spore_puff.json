@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "charged=false": {
+      "model": "endoverhaul:block/spore_puff_spent"
+    },
+    "charged=true": {
+      "model": "endoverhaul:block/spore_puff"
+    }
+  }
+}
