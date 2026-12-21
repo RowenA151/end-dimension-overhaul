@@ -56,7 +56,7 @@ ${film('dragon_tide','Eight days in 24 seconds. The moon wanes and waxes, the br
 ${steps([
 ['chain-post','In reach','Within 48 blocks of a post across the ground, under the breath layer, in an active domain'],
 ['wing','A short burst','You may fall-fly there for 40 ticks (2 s) first'],
-['dragon-head','Chains','The chains lash out, the dragon roars, your elytra fold'],
+['dragon-head','Chains','The post shoots a drawn chain (1.2 blocks a tick, turning at most 3° a tick, one in flight per player; a sharp turn or cover slips it). If it catches you, the dragon roars and your elytra stay folded for 5 s'],
 ['potion-anchoring','The drag','Pulled down at 1.2 blocks a tick, for at most 100 ticks'],
 ['bone-meal','Safe','No fall damage until you next stand on something']])}
 <h3>The rules around it</h3>
@@ -327,7 +327,7 @@ ${tb(['You see or hear','It means','Do'],[
 
 {title:'A fair fight', html:`
 <h2>No sleeping kills, and bigger fights for bigger groups</h2>
-<p>Two rules keep a dragon fight honest. They cover the Eyrie Dragon and the wild dragons alike, and add no new phases and no new boss bars. ${st('Built')}</p>
+<p>Two rules keep a dragon fight honest. They cover the Eyrie Dragon and the wild dragons alike, and add no new boss bars. ${st('Built')}</p>
 <h3>Any damage provokes it</h3>
 <p>Vanilla’s dragon only reacts to a player’s own blow, which let a resting dragon be bombed to death with beds. Here any attack wakes and provokes it: beds and respawn anchors going off, dispenser TNT and arrows, lava, a tamed pet. Whatever it was is blamed on the nearest player within 32 blocks (not a spectator, not in creative), who joins the fight as if they had struck it.</p>
 <ul class="pr">

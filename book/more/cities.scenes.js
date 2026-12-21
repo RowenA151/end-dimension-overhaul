@@ -588,7 +588,7 @@ SC.struct_ruin = () => {
   return filmOf(s, [...L, H], 38, [
     [0,'An Eye of Ender leads to the nearest satellite of a stronghold cluster: a small Threshold Stronghold, and pillagers have found it first. Four camp round the stair with a captain and his banner.'],
     [4,'The stair runs down from the surface to a corridor. Off its west side is the guardroom, and four more pillagers stray through the rooms.'],
-    [10,'The library: shelves, and lecterns each carrying one of the builders’ four survey books. A cistern lies to one side, a map room to the other.'],
+    [10,'The library: shelves, and lecterns each carrying one of the builders’ five survey books. A cistern lies to one side, a map room to the other.'],
     [19,'The storeroom. Its chest always holds the Cluster Chart and a Keeper’s Survey, a map with a red X on the nearest Keeper’s dungeon out in the End.'],
     [26,'The portal room: the 2×2 frame between lava pools, the mural of the frame and its Eye above it, and a silverfish spawner, as old strongholds have.'],
     [31,'Two to four Eyes light it. Step in: you land at 8× this position, in the arrival room on the matching satellite island.'],
@@ -651,7 +651,7 @@ SC.struct_eyrie = () => {
   return filmOf(s, [...L, H], 46, [
     [0,'Every cluster’s centre island, the Eyrie. The dragon’s nest is a rough natural hill, 16 blocks high, with terraces, shoulders and slate tors.'],
     [6,'On top, a hollow three deep with a scorched floor and one block of bedrock, flush: the dragon lies there. Round the hill a breath zone where nothing grows.'],
-    [12,'Ten obsidian pillars with End Crystals, scattered from 38 to 190 blocks out, nearer likelier, none on the side toward the Spire. The two shortest are caged.'],
+    [12,'Ten obsidian pillars with End Crystals, scattered from 38 to 190 blocks out, nearer likelier, none on the side toward the Spire. Each is a crystal tower: a guarded Watchtower, open rune pillars and caged ladder spires.'],
     [17,'Toward the island’s centre stands the Eyrie Spire: a slate root, a gap, and the upper tower floating on its keel round a column of Lift Pads. Its forecourt holds the 3×3 portal, always lit: the way in from the satellites and the way home.'],
     [24,'The kill. The rewards land by the perch: the Heart, the head, two Wing Membranes, a pile of Dragon Scales, and the XP. No exit portal opens.'],
     [30,'The Roost’s air collapses into a breath storm: bottle the clouds.'],

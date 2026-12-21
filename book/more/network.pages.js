@@ -153,14 +153,14 @@ ${tb(['A star','Looks','When'],[
 ['An orphan','Tinted red','Its partner was placed once and is lost'],
 ['A loose partner','Flickers','While the other half is carried']])}
 <p>Every gate is exactly one star, a plain glow that differs only in size, brightness and colour. Gates within 256 End blocks of each other share one star, 30% larger and brighter for each doubling of what it holds (it stops growing at 32). The merged star sits on its first gate, so it never moves as more join. An Eyrie, with a link to every satellite of its cluster, is always such a star.</p>
-<p>Stars within 6,000 blocks of each other are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie.</p>
+<p>Each real pair is joined by one faint line, up to 6,000 blocks long, so each satellite’s star joins its own Eyrie’s and nothing else.</p>
 <p class="small">Tints rank orphan over Overworld over domain, so a merged star takes the strongest. The Sift’s pink is kept for the Sift’s own lights.</p>`},
 {title:'A sky filling in', html:`
 ${film('network_skyfill','A season of play in one night: dormant links showing grey from the start, a Threshold Key waking one, the kill lighting the cluster, the Eyrie as one swollen star, a pair tuned home, a carried half flickering, and an orphan turning red.')}`},
 {title:'Reading the sky', html:`
 <h2>Eye, spyglass, First-sight ${st('Built')}</h2>
 <p>By eye the lights are faint, at about a fifth of their full brightness, and reach about one cluster out: 32,000 End blocks from where you stand (your position × 8). A spyglass shows them clearly and further, out to 40,000, and the <b>Amethyst Spyglass</b> further still, 56,000. Every light fades over the last 30% of the range, so the horizon thins out instead of ending on a ring. Lights never move or swell when you zoom.</p>
-<p>No plain glass names anything. Only a spyglass carrying <b>First-sight</b>, the Void enchantment the First give for a First Trinket, names the lights in view. Hold it within a degree and a half of one for a second (half a second with an Amethyst Spyglass) and you get its name and distance, and it is <b>aimed at</b> as your travel target for ten minutes.</p>
+<p>No plain glass names anything. Only a spyglass carrying <b>First-sight</b>, the Void enchantment the First give for a First Trinket, names the lights in view. Hold it within a degree and a half of one for half a second and you get its name and distance, and it is <b>aimed at</b> as your travel target for ten minutes.</p>
 ${tb(['','By eye','Spyglass','First-sight','Amethyst + First-sight'],[
 ['Reach','32,000','40,000','40,000','56,000'],
 ['Brightness','Faint','Clear','Clear','Clear'],
@@ -200,7 +200,7 @@ ${tb(['Where it takes you','When'],[
 ['The nearest well out to 12,288 blocks','A Sealed First Liquid with no road'],
 ['Nowhere, nothing spent','Outside the End, or no star and no well in reach']])}
 <h3>Inside</h3>
-<p>You float in a dark void with a faint field of fixed stars. There is no HUD, no hand, no hotbar, no mobs, no hunger and nobody else. Where you are bound is drawn as one amber constellation of four to seven stars, low on the horizon, glowing softly with its name under it. Passing wells show too. High above the End’s origin, sixty thousand blocks up, hangs the Eye: a violet almond with a teal iris and a slit pupil. It never follows you or reacts, and about every forty seconds it blinks.</p>
+<p>You float in a dark void with a faint field of fixed stars. There is no HUD, no hand, no hotbar, no mobs, no hunger and nobody else. Where you are bound is drawn as one amber constellation (a gate: one star plus one per real link; a well: four to seven stars), low on the horizon, glowing softly with its name under it. Passing wells show too. High above the End’s origin, sixty thousand blocks up, hangs the Eye: a violet almond with a teal iris and a slit pupil. It never follows you or reacts, and about every forty seconds it blinks.</p>
 ${tb(['The trip','Default'],[
 ['Holding','2 seconds still under the constellations, counted once your game has drawn the Lattice'],
 ['Flying','One eased flight: 8 seconds, plus a quarter-second per 1,000 blocks, at most 16'],

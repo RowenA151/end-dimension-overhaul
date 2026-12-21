@@ -259,7 +259,7 @@ SC.intro_fixes = () => {
       this.wash = new TH.Mesh(new TH.SphereGeometry(120, 24, 16), new TH.MeshBasicMaterial({color:'#5a2aa0', transparent:true, opacity:0, side:TH.BackSide, depthWrite:false})); g.add(this.wash);
     }, film:{dur:24, steps:[
       [0,'Since PR 238 every Rift Gate is one star in the Overworld night sky. Gates within 256 blocks of each other merge into one star, larger and brighter the more it holds.'],
-      [5,'Stars within 6,000 blocks are joined by faint lines into a constellation. By eye it is all faint: about a fifth as bright as through a glass.'],
+      [5,'Each satellite’s star is joined by a faint line to its own Eyrie’s. By eye it is all faint: about a fifth as bright as through a glass.'],
       [9,'Raise a plain spyglass and nothing moves. The stars brighten, but none is named.'],
       [14,'The Amethyst Spyglass reaches further, out to 56,000 blocks, and only adds stars near the horizon.'],
       [18.5,'Through a First-sight spyglass (PR 293) the view goes violet, and the star you hold on is named and locked as your travel target for ten minutes.']],
@@ -1290,7 +1290,7 @@ SC.intro_fs_home = () => {
       [0,'Back home in the Overworld, night falls.'],
       [4,'Every Rift Gate is a star, lit or not. Gates within 256 blocks of each other merge, so the Eyrie end of all its links shows as one bright purple star.'],
       [9,'Direction in the sky is compass direction in the End, and the higher a star sits, the nearer it is.'],
-      [13,'Stars within 6,000 blocks are joined by faint lines: the Eyrie with its satellites round it. A link still in chains shows dim and steady; the ones you lit are brighter.'],
+      [13,'Each satellite’s star is joined by a faint line to its own Eyrie’s: the Eyrie with its satellites round it. A link still in chains shows dim and steady; the ones you lit are brighter.'],
       [18,'Another cluster sits lower and fainter, further off. By eye it is all faint.'],
       [22,'Through a First-sight spyglass the view goes violet and the stars take names. Everyone on the server sees the same sky.']],
       cam(t){ return {p:kf([[0,0,6,26],[4,0,4,22],[9,0,2,14],[28,0,2,12]],t), t:kf([[0,0,3,0],[4,0,40,-60],[9,0,120,-170],[13,0,150,-175],[18,60,110,-190],[22,0,140,-200],[28,10,140,-200]],t)}; }},

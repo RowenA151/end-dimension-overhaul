@@ -145,7 +145,7 @@ ${tip('Ingestor',[['e','Cultivating: Phantom Membrane (5/8)'],['o','Right-click 
 {title:'A Lith’s lane', html:`
 <h3>The lane is the creature ${st('Built')}</h3>
 <p>A Lith is a view of its lane. The lane keeps a clock, and wherever you are, the Lith is put where the clock says it should be, within 112 blocks of a player. It is never saved in a chunk, so it can’t be lost, duplicated or stranded.</p>
-${tb(['Lane rule','Value'],[['New lanes looked for','5% a second per player'],['Most lanes','3 in each 512-block region'],['Gap between shores','24 to 160 blocks'],['Climb between ends','24 blocks at most'],['Home range','Both ends within 256 blocks of the lane’s middle'],['Speed','2 blocks a second'],['Wait at each end','400 ticks']])}
+${tb(['Lane rule','Value'],[['New lanes looked for','8% a second per player'],['Most lanes','4 in each 512-block region (12 in Lith-rich ones)'],['Gap between shores','24 to 160 blocks'],['Climb between ends','24 blocks at most'],['Home range','Both ends within 256 blocks of the lane’s middle'],['Speed','2 blocks a second'],['Wait at each end','400 ticks']])}
 <p>Two players can ride, like a boat. Void Drifters swimming in the tears below follow its shadow along the lane, so a Lith crossing is also where you go to catch a Drifter. A Shellless Shulker within 16 blocks that sees a free pit on its back makes for it and lodges there: one per pit, 2 pits a Lith. Lodged, it takes 40% of damage, a hit of 4 knocks it out, and its bite reaches a block further. Knocked out or put ashore, it waits 200 ticks before trying again.</p>
 <p>Something built across a lane stops the Lith in front of it until the way is clear.</p>
 ${hear(['Lith grinds along','Lith docks','Lith casts off'])}`},
@@ -205,7 +205,7 @@ BOOK.add('caves', [
 {title:'How a cave is cut', html:`
 <h3>Noise in the island’s own density ${st('Built')}</h3>
 <p>Caves are carved by the noise router while the island is shaped, so they are thread safe and can tell how thick the island is. That is why they only appear inside big islands: a cave needs room for its roof and floor.</p>
-${tb(['Rule','Value'],[['Big enough','Height value 0 at the shore to 80 on a plateau; caves need enough of it'],['Kept from the edge of “big”','24 blocks'],['Solid roof over a cave','10 blocks; the surface is never holed'],['Solid floor under a cave','4 blocks, so a few cracks reach the underside'],['Height','Between Y 6 and Y 50'],['Fissures','About 44 blocks apart, 0.055 of that wide, 3 times taller than long, in half of a big island'],['Chambers','About 22 blocks, threshold 0.62'],['Wall roughness','0.45']])}
+${tb(['Rule','Value'],[['Big enough','Height value 0 at the shore to 80 on a plateau; caves need enough of it'],['Kept from the edge of “big”','24 blocks'],['Solid roof over a cave','10 blocks; holed only at a seam mouth'],['Solid floor under a cave','4 blocks, so a few cracks reach the underside'],['Height','Between Y 6 and Y 50'],['Fissures','About 44 blocks apart, 0.055 of that wide, 3 times taller than long, in half of a big island'],['Chambers','About 22 blocks, threshold 0.62'],['Wall roughness','0.45']])}
 <p>After the shape comes the decoration. In each chunk 24 spots are tried. A chamber floor at or below Y 26 counts as deep: a floor spot there gets a small void-tear pool 25% of the time, and a wall spot an old First carving 6% of the time. Any cave wall spot gets a Crawler Sac 8% of the time.</p>
 <p class="small">Changing these only affects chunks not yet generated.</p>`},
 {title:'A cave, layer by layer', html:`
@@ -215,7 +215,7 @@ ${film('wastes_cavefly','In by a crack in the island’s side, down a fissure, p
 {title:'What you find, and where', html:`
 <h3>A checklist for a cave ${st('Built')}</h3>
 ${tb(['Thing','Where','Why it matters'],[
-['Side and underside cracks','Island flanks and bottom','The only ways in; the top keeps its vanilla look'],
+['Side and underside cracks','Island flanks and bottom','Ways in; the top is holed only at seam mouths'],
 ['Fissures','Through half of a big island','Tall and narrow: Seam Crawlers wait at the top'],
 ['Chambers','Round, about 22 blocks','Room to build a light'],
 [I('amethyst','Amethyst geodes'),'In the walls, shelled in end stone','Amethyst for spyglasses and shelf work'],
@@ -243,7 +243,7 @@ ${fig('wastes_light','A torch at the left of a cave passage. Its light falls by 
 <h3>The End’s own string</h3>
 <p>Seam Crawlers drop 0 to 2 String. Because a sac hatches only with a player near and the room dark, a sac room is a string farm you run by standing in it.</p>
 <ul>
-<li><b>Find sacs</b> on any cave wall. Silk Touch moves one; breaking it otherwise gives nothing.</li>
+<li><b>Find sacs</b> on any cave wall. Silk Touch moves one; broken otherwise it drops 1 to 3 String.</li>
 <li><b>Keep the room dark</b> but stand within 16 blocks. Light yourself instead of the room, or stand behind glass.</li>
 <li><b>Mind the cap:</b> a sac waits while 3 crawlers are within 8 blocks, so clear them as they come.</li>
 <li><b>Hatchlings</b> are 0.45 the size with 8 health. A frog’s bite does 10, so Tear Frogs and vanilla frogs eat them until they grow up, 12,000 ticks later.</li>

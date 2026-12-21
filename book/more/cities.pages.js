@@ -214,7 +214,7 @@ ${pct([['XP bottles ×1–3',33.1],['Architectural Fragment',28],['Glowstone ×2
 <p class="small">Diamond gear and basic materials are gone from End loot. The loot is enhancement: Void Enchantments, templates, End enchantment books, energy-dense materials, sealed First things.</p>`},
 {title:'Loot, table by table', html:`
 <h3>A crypt’s reliquary (1 or 2 rolls, then one sure roll)</h3>
-<p>The far end of a satellite’s extra Rift Gate is sometimes a crypt cut into an island. Its east room is a reliquary: a dais under a mural, and a Cracked Vault between two urns. It opens by hand once per player. ${st('Built')}</p>
+<p>On a server that turns the dungeon islands off (<code>riftExtras.dungeons</code>), the far end of a satellite’s extra Rift Gate is sometimes a crypt cut into an island. Its east room is a reliquary: a dais under a mural, and a Cracked Vault between two urns. It opens by hand once per player. ${st('Built')}</p>
 ${pct([['XP bottles ×3–6',34.4],['Void Enchantment',26.4],['Architectural Fragments ×2–4',26.4],['Shulker Shell ×1–2',26.4],['Sealed First Liquid',18],['Anchored Upgrade template',9.2]])}
 <p>Then one of Ender Pearls ×2–4 (43%), First Liquid ×1–2 (29%) or Popped Chorus Fruit ×3–6 (29%). On their own, a Drifting Ender Eye 10% of the time and an enchanted book 5%.</p>
 <p class="small">The urns hold a little each: pearls, chorus, popped chorus, XP bottles, crying obsidian, amethyst or now and then a shulker shell. The crypt’s west gallery has two shulkers clinging in it and its south ossuary three endermites.</p>`},
@@ -288,7 +288,7 @@ ${tb(['Part','Where, front to back','What is in it'],[
 <h3>Who is there</h3>
 <p>Four pillagers camp round the stair within 20 blocks, one of them a captain with the banner, and four more stray through the rooms. The portal room has a silverfish spawner, as old strongholds do. One stronghold in four is the deep kind the pillagers never found: sealed 56 blocks underground, unlit and decayed, with no camp and nobody in it.</p>
 <h3>What it holds</h3>
-<p>The storeroom chest always has the <b>Cluster Chart</b> and a <b>Keeper’s Survey</b>, plus three to six rolls of supplies. The barrels hold supplies and the guardroom’s kit, and every lectern carries one of the builders’ four survey books. The Survey itself is a map of the End with a red X on the nearest Keeper’s dungeon.</p>
+<p>The storeroom chest always has the <b>Cluster Chart</b> and a <b>Keeper’s Survey</b>, plus three to six rolls of supplies. The barrels hold supplies and the guardroom’s kit, and every lectern carries one of the builders’ five survey books. The Survey itself is a map of the End with a red X on the nearest Keeper’s dungeon.</p>
 <p class="small">Two to four Eyes light the frame. Step in and you land at 8× this position, in the arrival room on the matching satellite island in the End. Getting into the End has the full walk-through.</p>`},
 {title:'The Threshold Stronghold', html:`
 ${film('struct_ruin','A Threshold Stronghold cut open from the side: the camp at the stair, the corridor and guardroom, the library and its lecterns, the storeroom chest, and the frame room at the back.')}`},
@@ -309,7 +309,7 @@ ${tb(['Part','What is in it'],[
 <p class="lede">Every cluster’s centre island is an Eyrie. It is where the dragon lives, and It has a nest and a tower rather than a dais and a bowl. ${st('Built')}</p>
 <ul>
 <li><b>The nest.</b> A rough, natural hill 16 blocks high, 56 blocks south of the centre, with terraces, shoulders and rock tors. On top is a hollow three deep with a scorched floor, Scale Piles and one block of bedrock, flush: the dragon lies there, and a Heart set on it resummons.</li>
-<li><b>The pillars.</b> Ten obsidian pillars with End Crystals, scattered from 38 to 190 blocks out, nearer likelier, with the side toward the Spire left open. The two shortest are caged.</li>
+<li><b>The pillars.</b> Ten obsidian pillars with End Crystals, scattered from 38 to 190 blocks out, nearer likelier, with the side toward the Spire left open. Each is a crystal tower: the tallest a guarded Watchtower, about 30% of the rest open Ruined Rune Pillars, the others Caged Ladder Spires.</li>
 <li><b>The breath zone.</b> Round the nest, 48 to 96 blocks across its lobes, nothing grows and nothing spawns. Past it lies the Enhanced Grove.</li>
 <li><b>The Spire.</b> 18 blocks from the centre toward the nest: a slate root, a gap, and the upper tower floating on its keel round a column of Lift Pads. Its forecourt holds the Eyrie portal, a 3×3 that is always lit.</li>
 <li><b>The Eyrie Vault.</b> In the Spire’s floating pod. Sealed while the dragon lives: “The dragon sits on its hoard”.</li>
@@ -347,7 +347,7 @@ ${tb(['Structure','Where','What you go there for'],[
 ['Arrival room','The middle of each satellite island','The way home, a Rift Gate half open out to the Eyrie, waystones'],
 ['Arrival court','Beside each arrival room','A Wayfinder stone, a builders’ urn of fragments'],
 ['Keeper’s dungeon','The Wastes, past every domain','The Keeper, its vault, Threshold Keys, the next Survey'],
-['Shrines and crypts','Far ends of a satellite’s extra gates','A spent altar now and then; a crypt’s reliquary vault'],
+['Dungeon islands','Far ends of a satellite’s extra gates','A Trial Core, a Trial Vault, Threshold Keys'],
 ['Eyrie','The centre island of each cluster','The dragon, the Spire and its portal, the Eyrie Vault'],
 ['Domain End City','A living domain’s outer edge','Guarded Vaults, the Custodian’s top vault, the Void Altar, a caged Brewer'],
 ['Decaying End City','Past the edge, and the Wastes','Cracked Vaults, rubble, feral Brewers, Shellless shulkers'],
