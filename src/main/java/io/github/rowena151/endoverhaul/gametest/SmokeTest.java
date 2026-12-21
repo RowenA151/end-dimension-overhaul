@@ -3613,6 +3613,7 @@ public final class SmokeTest {
         for (Check c : checks) {
             it.unimi.dsi.fastutil.longs.LongSet before = fullChunks(end);
             int heldBefore = end.getChunkSource().chunkMap.size();
+            long started = System.nanoTime();
             try {
                 c.body().run();
                 pass++;
@@ -3621,10 +3622,14 @@ public final class SmokeTest {
                 failed = true;
                 EndOverhaul.LOGGER.error("SMOKE FAIL: {}: {}", c.name(), t.getMessage());
             }
+            long ms = (System.nanoTime() - started) / 1_000_000;
+            if (ms > 15_000) EndOverhaul.LOGGER.info("SMOKE slow check ({} s, {} chunks loaded): {}", ms / 1000, end.getChunkSource().chunkMap.size() - heldBefore, c.name());
             releaseScan(end, before, heldBefore, c.name());
         }
         EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
+        EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(), end.getChunkSource().chunkMap.size());
+        logHistogram(25);
         server.halt(false);
     }
 
@@ -3659,7 +3664,27 @@ public final class SmokeTest {
         }
         // A getChunk ticket lives one ticket tick, so it takes two purges to lapse; the third pass runs the queued saves.
         for (int i = 0; i < 3; i++) source.tick(() -> true, false);
-        EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held)", held - source.chunkMap.size(), check, source.chunkMap.size());
+        EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held, heap {})", held - source.chunkMap.size(), check, source.chunkMap.size(), heapUsed());
+    }
+
+    /** Heap in use after a full collection, "used of max" in MB (diagnostics for the smoke server's heap). */
+    private static String heapUsed() {
+        System.gc();
+        Runtime rt = Runtime.getRuntime();
+        return ((rt.totalMemory() - rt.freeMemory()) >> 20) + " of " + (rt.maxMemory() >> 20) + " MB";
+    }
+
+    /** The top {@code lines} classes by live heap (what fills the heap when the smoke server runs short). */
+    private static void logHistogram(int lines) {
+        try {
+            Object out = java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(
+                    new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
+                    new Object[] {new String[0]}, new String[] {String[].class.getName()});
+            String[] rows = String.valueOf(out).split("\n");
+            for (int i = 0; i < Math.min(rows.length, lines + 3); i++) EndOverhaul.LOGGER.info("SMOKE heap histogram {}", rows[i]);
+        } catch (Exception e) {
+            EndOverhaul.LOGGER.info("SMOKE heap histogram unavailable: {}", e.toString());
+        }
     }
 
     /** Y of the Threshold Frame just west of Overworld lattice point (x, z), or -1. */

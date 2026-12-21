@@ -17,6 +17,8 @@ jobs:
   smoke:
     name: smoke (${{ matrix.seeds }})
     runs-on: ubuntu-latest
+    # Two seeds take a few minutes each; a shard past this is stuck (it ran out of heap and thrashed for an hour).
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       # Paired so each shard takes about three minutes.
