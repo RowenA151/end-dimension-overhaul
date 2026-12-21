@@ -71,5 +71,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
+      # A mod-loading error ends the game-test server with exit code 0 (NeoForge 21.1) without running a test, so
+      # the job also needs the server's own all-passed line.
       - name: Game tests (headless server)
-        run: ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3 $RETRY
+        run: |
+          set -o pipefail
+          ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3 $RETRY 2>&1 | tee gametest.log
+          grep -E "All [0-9]+ required tests passed" gametest.log || { echo "::error::the game-test server ran no tests"; exit 1; }

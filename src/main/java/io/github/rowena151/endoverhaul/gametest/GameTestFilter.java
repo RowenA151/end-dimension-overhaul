@@ -30,11 +30,18 @@ public final class GameTestFilter {
     private GameTestFilter() {}
 
     public static void registerIfEnabled() {
-        Predicate<TestFunction> keep = predicate(System.getProperty("endoverhaul.gameTestShard", ""),
-                System.getProperty("endoverhaul.gameTestOnly", ""));
-        if (keep == null) return;
+        String shard = System.getProperty("endoverhaul.gameTestShard", ""), only = System.getProperty("endoverhaul.gameTestOnly", "");
+        if (shard.isBlank() && only.isBlank()) return;
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
             if (!(e.getServer() instanceof GameTestServer server)) return;
+            // Parsed here, not at mod construction: a mod-loading error ends the game-test server with exit code 0
+            // (NeoForge 21.1), so a typo in -PgameTestShard would pass the check; a throw here crashes it with 1.
+            Predicate<TestFunction> keep;
+            try {
+                keep = predicate(shard, only);
+            } catch (RuntimeException ex) {
+                throw new IllegalStateException("Bad game-test filter: -PgameTestShard=" + shard + " -PgameTestOnly=" + only, ex);
+            }
             GlobalTestReporter.replaceWith(new TimingReporter());
             try {
                 Field f = GameTestServer.class.getDeclaredField("testFunctions");
@@ -80,7 +87,8 @@ public final class GameTestFilter {
         Predicate<TestFunction> keep = null;
         if (!shard.isBlank()) {
             String[] parts = shard.trim().split("/");
-            int i = Integer.parseInt(parts[0]), n = Integer.parseInt(parts[1]);
+            if (parts.length != 2) throw new IllegalArgumentException("gameTestShard must be i/n: " + shard);
+            int i = Integer.parseInt(parts[0].trim()), n = Integer.parseInt(parts[1].trim());
             if (n < 1 || i < 1 || i > n) throw new IllegalArgumentException("gameTestShard must be i/n with 1 <= i <= n: " + shard);
             keep = t -> inShard(t.testName(), i, n);
         }
