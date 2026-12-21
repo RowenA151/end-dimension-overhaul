@@ -145,7 +145,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_FLING, DRIFTER_SHADOW, DRIFTER_RIDDEN;
-    private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW;
+    private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW, LITH_RICH_SHARE;
+    private static final ModConfigSpec.IntValue LITH_RICH_CAP, LITH_RICH_GAP;
     private static final ModConfigSpec.IntValue POND_INTERVAL, POND_RANGE, POND_TRIES, POND_FROG_CAP, POND_FROG_GROUP_MIN, POND_FROG_GROUP_MAX, POND_CUBE_CAP,
             POND_MERGE_CAP, POND_MERGE_COOLDOWN, POND_SPLIT_COOLDOWN, POND_BREED_RANGE, POND_RIM_REACH;
     private static final ModConfigSpec.DoubleValue POND_FROG_CHANCE, POND_CUBE_CHANCE, POND_BOTTLE_CHANCE, POND_FIELD_BOUNCE;
@@ -1318,9 +1319,9 @@ public final class EndOverhaulConfig {
         BIOME_EYRIE_CLEAR = b.comment("Round every Eyrie (a cluster's centre) the biome stays End Wastes, the vanilla look: radius in End blocks.").defineInRange("eyrieWastesRadius", 128, 0, 4096);
         GROVE_SCALE = b.comment("Rough size of a Chorus Grove pocket, End blocks (the pocket noise's grid).").defineInRange("grovePocketScale", 224, 16, 4096);
         GROVE_COVER = b.comment("Share of the land in Chorus Grove pockets where a dragon's life would be full; it falls with the life shape toward a domain's edge. Below 1, so never a whole domain.")
-                .defineInRange("groveCover", 0.45, 0.0, 0.95);
+                .defineInRange("groveCover", 0.6, 0.0, 0.95);
         SHELF_SCALE = b.comment("Rough size of a Crystal Shelf patch, End blocks.").defineInRange("shelfPatchScale", 320, 16, 4096);
-        SHELF_COVER = b.comment("Share of the land in Crystal Shelf patches where the deep Wastes begin (a quarter of it at crystalShelf, ramping up).").defineInRange("shelfCover", 0.6, 0.0, 1.0);
+        SHELF_COVER = b.comment("Share of the land in Crystal Shelf patches where the deep Wastes begin (a quarter of it at crystalShelf, ramping up).").defineInRange("shelfCover", 0.7, 0.0, 1.0);
         SHELF_DEEP_COVER = b.comment("Share of the deep Wastes (Void Kelp Forest) in Crystal Shelf patches.").defineInRange("shelfDeepCover", 0.2, 0.0, 1.0);
         QUIET_GROVE_SPAWNS = b.comment("Share of the Chorus Grove's own creatures (Vaulters, wild Brewers) that still spawn where its dragon is slain (life 0); full life spawns them all.").defineInRange("quietGroveSpawnShare", 0.3, 0.0, 1.0);
         BIOME_DEEP_WOBBLE = b.comment("Overworld blocks the deep Wastes' edge wanders either way of deepWastes.").defineInRange("deepWastesWobble", 150, 0, 10000);
@@ -1331,7 +1332,7 @@ public final class EndOverhaulConfig {
         GROVE_EASE = b.comment("Seconds the Chorus Grove haze takes to settle as you climb, drop or fly off an island's edge (eased every frame).").defineInRange("groveHazeEaseSeconds", 2.5, 0.0, 30.0);
         GROVE_SPREAD = b.comment("The haze looks for ground this many blocks round you as well as under you, so it thins gradually as you leave an island's edge.").defineInRange("groveHazeSpread", 8.0, 0.0, 64.0);
         SHELF_START = b.comment("Overworld blocks past the nearest domain's edge where Crystal Shelf patches begin; they thicken toward deepWastes and scatter through the deep Wastes.")
-                .defineInRange("crystalShelf", 700, 1, 100000);
+                .defineInRange("crystalShelf", 350, 1, 100000);
         b.pop();
         b.comment("Crystal Shelf (docs/11): crystal spires and low-gravity pockets, bounded fields around Drift Crystals, never in a domain").push("shelf");
         SHELF_RADIUS = b.comment("Radius of a Drift Crystal's low-gravity field, blocks.").defineInRange("fieldRadius", 12, 1, 48);
@@ -1520,9 +1521,13 @@ public final class EndOverhaulConfig {
         KELP_MAT_FALL = b.comment("Share of fall damage still taken landing on Tendril Mat (0.2: cut by 80%, like a hay bale).").defineInRange("matFallDamage", 0.2, 0.0, 1.0);
         b.pop();
         b.comment("The Lith (bestiary sphere 2): living islands that ferry riders along lanes between Wastes islands").push("lith");
-        LITH_FIND = b.comment("Chance each second, per player in the End, of looking for a new lane nearby (0 turns new lanes off).").defineInRange("findChance", 0.05, 0.0, 1.0);
+        LITH_FIND = b.comment("Chance each second, per player in the End, of looking for a new lane nearby (0 turns new lanes off).").defineInRange("findChance", 0.08, 0.0, 1.0);
         LITH_REGION = b.comment("Size in blocks of the square regions that lanes are counted in.").defineInRange("regionSize", 512, 64, 8192);
-        LITH_PER_REGION = b.comment("Most lanes per region.").defineInRange("perRegion", 3, 0, 64);
+        LITH_PER_REGION = b.comment("Most lanes per region.").defineInRange("perRegion", 4, 0, 64);
+        LITH_RICH_SHARE = b.comment("Share of regions that are Lith-rich (seeded): many more lanes over narrower gaps, ferrying you across a field of small islands.")
+                .defineInRange("richShare", 0.25, 0.0, 1.0);
+        LITH_RICH_CAP = b.comment("Most lanes in a Lith-rich region.").defineInRange("richPerRegion", 12, 0, 64);
+        LITH_RICH_GAP = b.comment("Narrowest gap between two shores that gets a lane in a Lith-rich region.").defineInRange("richMinGap", 12, 8, 256);
         LITH_MIN_GAP = b.comment("Narrowest gap between two shores that gets a lane.").defineInRange("minGap", 24, 8, 256);
         LITH_MAX_GAP = b.comment("Widest gap between two shores that gets a lane.").defineInRange("maxGap", 160, 16, 512);
         LITH_CLIMB = b.comment("Most difference in height between a lane's two ends.").defineInRange("maxClimb", 24, 0, 128);
@@ -2200,7 +2205,7 @@ public final class EndOverhaulConfig {
                 "light motes. Alive (living dragons near) the caps glow and spores drift; quiet, they are dim and still. Placement changes seam existing worlds.")
                 .push("mushroom");
         MUSH_SCALE = b.comment("Rough size of a Mushroom patch, End blocks.").defineInRange("patchScale", 448, 16, 4096);
-        MUSH_COVER = b.comment("Share of the End Wastes in Mushroom patches (rare). Mushroom wins where an Obsidian patch would also be.").defineInRange("cover", 0.045, 0.0, 1.0);
+        MUSH_COVER = b.comment("Share of the End Wastes in Mushroom patches (rare). Mushroom wins where an Obsidian patch would also be.").defineInRange("cover", 0.07, 0.0, 1.0);
         MUSH_GROUND = b.comment("Share of a Mushroom patch's island tops turned to mycelium ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.2, 0.0, 1.0);
         MUSH_EDGE_RAMP = b.comment("How far in from a patch's edge its mycelium, stalks and giants ramp up to full, patch-rank units (0.025 is about 30 blocks at patchScale 448; 0: a hard edge).").defineInRange("edgeRamp", 0.025, 0.0, 1.0);
         MUSH_EDGE_SPILL = b.comment("How far out past a patch's edge a little mycelium spills onto the End Wastes next door as scattered specks, patch-rank units (0.015 is about 19 blocks at patchScale 448).").defineInRange("edgeSpill", 0.015, 0.0, 1.0);
@@ -2251,7 +2256,7 @@ public final class EndOverhaulConfig {
         var p = biomePatchesCache;
         if (p != null) return p;
         p = new io.github.rowena151.endoverhaul.lattice.EndZones.Patches(safe(OBS_SCALE, 192), safeD(OBS_COVER, 0.14), safeD(OBS_INNER, 0.65),
-                safe(MUSH_SCALE, 448), safeD(MUSH_COVER, 0.045));
+                safe(MUSH_SCALE, 448), safeD(MUSH_COVER, 0.07));
         if (STARTUP_SPEC.isLoaded()) biomePatchesCache = p;
         return p;
     }
@@ -3065,11 +3070,11 @@ public final class EndOverhaulConfig {
     private static volatile io.github.rowena151.endoverhaul.lattice.EndZones.Rules biomeRulesCache;
 
     private static io.github.rowena151.endoverhaul.lattice.EndZones.Rules readBiomeRules() {
-        return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, 0.45),
+        return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, 0.6),
                 biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), shelfStart(), biomeDeep(), safe(BIOME_DEEP_WOBBLE, 150), safe(SHELF_SCALE, 320),
-                safeD(SHELF_COVER, 0.6), safeD(SHELF_DEEP_COVER, 0.2), lifeShape());
+                safeD(SHELF_COVER, 0.7), safeD(SHELF_DEEP_COVER, 0.2), lifeShape());
     }
-    public static int shelfStart() { return safe(SHELF_START, 700); }
+    public static int shelfStart() { return safe(SHELF_START, 350); }
     public static int shelfRadius() { return safe(SHELF_RADIUS, 12); }
     public static double shelfGravity() { return safeD(SHELF_GRAVITY, 0.25); }
     public static int heartCrystals() { return safe(SHELF_HEART_CRYSTALS, 3); }
@@ -3348,9 +3353,12 @@ public final class EndOverhaulConfig {
             return fallback;
         }
     }
-    public static double lithFindChance() { return safeD(LITH_FIND, 0.05); }
+    public static double lithFindChance() { return safeD(LITH_FIND, 0.08); }
     public static int lithRegion() { return safe(LITH_REGION, 512); }
-    public static int lithPerRegion() { return safe(LITH_PER_REGION, 3); }
+    public static int lithPerRegion() { return safe(LITH_PER_REGION, 4); }
+    public static double lithRichShare() { return safeD(LITH_RICH_SHARE, 0.25); }
+    public static int lithRichPerRegion() { return safe(LITH_RICH_CAP, 12); }
+    public static int lithRichMinGap() { return safe(LITH_RICH_GAP, 12); }
     public static int lithMinGap() { return safe(LITH_MIN_GAP, 24); }
     public static int lithMaxGap() { return Math.max(lithMinGap(), safe(LITH_MAX_GAP, 160)); }
     public static int lithMaxClimb() { return safe(LITH_CLIMB, 24); }

@@ -41,7 +41,7 @@ class BreathFenZonesTest {
             }
             int fen = n[EndZones.Zone.FEN.ordinal()];
             assertTrue(fen > 0 && fen < 20000 * 0.1, "seed " + seed + ": the Fen is not patches: " + java.util.Arrays.toString(n));
-            assertTrue(fen < n[EndZones.Zone.WASTES.ordinal()] / 5, "seed " + seed + ": End Wastes must stay dominant " + java.util.Arrays.toString(n));
+            assertTrue(fen < n[EndZones.Zone.WASTES.ordinal()] / 4, "seed " + seed + ": End Wastes must stay dominant " + java.util.Arrays.toString(n));
             assertTrue(fenOut > fenIn, "seed " + seed + ": most fens should lie out past every domain (dead): " + fenIn + " in, " + fenOut + " out");
         }
     }

@@ -408,8 +408,9 @@ class EndZonesTest {
 
     /**
      * w4 audit B2: the Duskcap Forest reads as a place (mean straight run across a patch 110 blocks or more) and stays
-     * rare (1% to 4% of the map: 2.4% to 3.3% over eight seeds at the defaults, so 3% was a coin toss per seed), the
-     * Breath Fen's runs are well past its old 58 blocks (81 to 90 at the defaults), and End Wastes stay above 40%.
+     * rare (1% to 5% of the map; about 3% to 4.5% since the Dec 21 biome balance raised its cover to 0.07), the
+     * Breath Fen's runs are well past its old 58 blocks (81 to 90 at the defaults), and End Wastes stay above 30% (Dec 21:
+     * the Wastes trio is 40-50%, WastesShareTest).
      */
     @Test
     void duskcapAndFenAreBigEnoughToReadAsPlaces() {
@@ -423,8 +424,8 @@ class EndZonesTest {
                     total++;
                 }
             double mush = n[EndZones.Zone.MUSHROOM.ordinal()] / (double) total, wastes = n[EndZones.Zone.WASTES.ordinal()] / (double) total;
-            assertTrue(mush > 0.01 && mush < 0.04, "seed " + seed + ": Duskcap covers " + mush);
-            assertTrue(wastes > 0.4, "seed " + seed + ": End Wastes cover " + wastes);
+            assertTrue(mush > 0.01 && mush < 0.05, "seed " + seed + ": Duskcap covers " + mush);
+            assertTrue(wastes > 0.3, "seed " + seed + ": End Wastes cover " + wastes);
             double[] runs = runs(l);
             System.out.println("census seed " + seed + ": Duskcap " + mush + " of the map, End Wastes " + wastes + ", runs Duskcap " + runs[0] + " Fen " + runs[1]);
             assertTrue(runs[0] >= 110, "seed " + seed + ": Duskcap runs average " + runs[0]);
