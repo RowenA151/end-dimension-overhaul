@@ -51,11 +51,11 @@ public final class ModWorldgen {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature> VOID_TENDRILS =
             FEATURES.register("void_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearSpireFeature> TEAR_SPIRE =
+            FEATURES.register("tear_spire", () -> new io.github.rowena151.endoverhaul.worldgen.TearSpireFeature(io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.Config.CODEC));
     /** The First's End Rod waymarks on every few causeway stones (Dec 21). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.CausewayWaymarkFeature> CAUSEWAY_WAYMARKS =
             FEATURES.register("causeway_waymarks", io.github.rowena151.endoverhaul.worldgen.CausewayWaymarkFeature::new);
-    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearSpireFeature> TEAR_SPIRE =
-            FEATURES.register("tear_spire", () -> new io.github.rowena151.endoverhaul.worldgen.TearSpireFeature(io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.Config.CODEC));
     /** Rough terrain outside the domains: shears, steps, spires and tear-pool craters (once per chunk, before anything else). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature> ROUGH_WASTES =
             FEATURES.register("rough_wastes", () -> new io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
