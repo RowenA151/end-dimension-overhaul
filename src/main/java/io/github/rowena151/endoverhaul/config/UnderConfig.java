@@ -18,12 +18,13 @@ public final class UnderConfig {
     private UnderConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, VEIL;
-    private static ModConfigSpec.IntValue F_LOBES_MIN, F_LOBES_MAX, F_STACK_CELL, F_NEEDLES_MAX, F_NEEDLE_MIN, F_NEEDLE_MAX, F_VINE_MIN, F_VINE_MAX;
+    private static ModConfigSpec.IntValue F_LOBES_MIN, F_LOBES_MAX, F_STACK_CELL, F_NEEDLES_MAX, F_NEEDLE_MIN, F_NEEDLE_MAX, F_VINE_MIN, F_VINE_MAX, D_TIDE_HEIGHT, D_MOSS_LIGHT, FOG_HIGH, FOG_SEA,
+            D_MOSS_LIGHT_QUIET;
     private static ModConfigSpec.DoubleValue F_SPREAD, F_STEP, F_TOP_NOISE, F_TOP_SCALE, F_TILT, F_KEEL_MIN, F_KEEL_MAX, F_DRIP_LEN, F_DRIP_SHARE, F_GREAT_CHANCE,
             F_GREAT_SCALE, F_STACK_CHANCE, F_STACK_RMIN, F_STACK_RMAX, F_STACK_TOP_MIN, F_STACK_TOP_MAX, F_TETHER, F_SHARD_CHANCE, F_SHARD_RMIN,
             F_SHARD_RMAX, F_SHARD_TOP_MIN, F_SHARD_TOP_MAX, D_MOSS_COVER, D_MOSS_SCALE, D_SPRAY_REACH, D_NEEDLE_CHANCE, D_CLUSTER_CHANCE, D_VINE_CHANCE,
             D_ROD_CHANCE, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
-            F_SHARD_CLEAR, F_CEIL_SOFT;
+            F_SHARD_CLEAR, F_CEIL_SOFT, D_TIDE_SPRAY;
     private static ModConfigSpec.IntValue CELL, WIDTH_MIN, WIDTH_MAX, SPOUT_MIN_WIDTH, SPOUT_RADIUS, CROWN_MIN, CROWN_MAX, GREAT_CELL, GREAT_SEARCH,
             BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_LAYERS, DEEP_FOG, GREAT_REACH;
     private static ModConfigSpec.DoubleValue COVER, COVER_DENSE, COVER_INNER, THICK_MIN, THICK_MAX, TOP_MIN, TOP_MAX, BOTTOM_MIN, SPOUT_CHANCE,
@@ -75,17 +76,21 @@ public final class UnderConfig {
         D_MOSS_SCALE = b.comment("Size of the moss patches, blocks.").defineInRange("abyssMossPatchScale", 9.0, 1.0, 64.0);
         D_SPRAY_REACH = b.comment("Blocks round a spout's hole its spray keeps the moss thick (moss grows where the spray falls).").defineInRange("sprayMossReach", 6.0, 0.0, 16.0);
         D_SPRAY_COVER = b.comment("Share of slate the moss covers where a spout's spray falls thickest.").defineInRange("sprayMossCover", 0.75, 0.0, 1.0);
+        D_TIDE_HEIGHT = b.comment("How high above the sea a sea stack's mossy tide line reaches, blocks (0: none).").defineInRange("tideMossHeight", 3, 0, 12);
+        D_TIDE_SPRAY = b.comment("How far the tide line's moss leans from abyssMossCover toward sprayMossCover at the waterline (0: plain patches, 1: spray-thick); it thins upward.").defineInRange("tideMossSpray", 0.8, 0.0, 1.0);
+        D_MOSS_LIGHT = b.comment("Light Abyss Moss gives while the dragons above live.").defineInRange("abyssMossLight", 6, 1, 15);
+        D_MOSS_LIGHT_QUIET = b.comment("Light Abyss Moss gives once they are gone.").defineInRange("abyssMossLightQuiet", 2, 1, 15);
         D_NEEDLE_CHANCE = b.comment("Chance per chunk with shoal tops of each slate needle try (up to needlesPerChunk).").defineInRange("needleChance", 0.35, 0.0, 1.0);
         F_NEEDLES_MAX = b.comment("Most slate needles a chunk tries for.").defineInRange("needlesPerChunk", 2, 0, 8);
         F_NEEDLE_MIN = b.comment("Shortest slate needle, blocks.").defineInRange("needleHeightMin", 3, 1, 24);
         F_NEEDLE_MAX = b.comment("Tallest slate needle, blocks.").defineInRange("needleHeightMax", 9, 1, 24);
         D_CLUSTER_CHANCE = b.comment("Chance an open underside block of a shoal grows an Upfall Cluster (its field flips you up to walk the underside).")
-                .defineInRange("upfallClusterChance", 0.0012, 0.0, 0.1);
+                .defineInRange("upfallClusterChance", 0.0025, 0.0, 0.1);
         D_VINE_CHANCE = b.comment("Chance an open underside block hangs Driftvine (at full seeded life; half of it where the dragons above are gone).")
                 .defineInRange("driftvineChance", 0.012, 0.0, 0.5);
         F_VINE_MIN = b.comment("Shortest Driftvine under a shoal, blocks.").defineInRange("driftvineMin", 2, 1, 32);
         F_VINE_MAX = b.comment("Longest Driftvine under a shoal, blocks.").defineInRange("driftvineMax", 7, 1, 32);
-        D_ROD_CHANCE = b.comment("Chance a drip spike's tip carries a downward End Rod (the deep's lights).").defineInRange("dripRodChance", 0.12, 0.0, 1.0);
+        D_ROD_CHANCE = b.comment("Chance a drip spike's tip carries a downward End Rod (the deep's lights).").defineInRange("dripRodChance", 0.2, 0.0, 1.0);
         D_VINE_LIFE = b.comment("Share of the Driftvine chance that follows life (the rest hangs everywhere): 0.5 halves vines in a dead place.").defineInRange("driftvineLifeShare", 0.5, 0.0, 1.0);
         DeepLayer.Forms fd = DeepLayer.Forms.DEFAULT;
         b.comment("The deep layer's forms (reshaped 2026-12-21): shoals of overlapping lobes with terraced tops and an inverted mountain under them,",
@@ -135,6 +140,10 @@ public final class UnderConfig {
                 .defineInRange("veilFromBelow", 0.55, 0.0, 1.0);
         DEEP_FOG = b.comment("Client: how far you see inside the deep layer (below veilBottom), blocks.").defineInRange("deepFogEnd", 128, 8, 1024);
         D_FOG_NEAR = b.comment("Client: where the fog starts inside the deep layer, share of deepFogEnd.").defineInRange("deepFogStart", 0.3, 0.0, 0.95);
+        FOG_HIGH = b.comment("Client: the deep layer's fog colour just under the veil, as 0xRRGGBB (default 0x14324A, deep blue).")
+                .defineInRange("deepFogColor", 0x14324A, 0, 0xFFFFFF);
+        FOG_SEA = b.comment("Client: the fog colour down at the tear sea, as 0xRRGGBB (default 0x1B4A57, the sea's teal); it blends between the two by height.")
+                .defineInRange("deepFogColorSea", 0x1B4A57, 0, 0xFFFFFF);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
                 "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough; none in a domain's inner half.").push("caveBiomes");
@@ -781,15 +790,21 @@ public final class UnderConfig {
     public static double abyssMossPatchScale() { return get(D_MOSS_SCALE, 9.0); }
     public static double sprayMossReach() { return get(D_SPRAY_REACH, 6.0); }
     public static double sprayMossCover() { return get(D_SPRAY_COVER, 0.75); }
+    public static int tideMossHeight() { return get(D_TIDE_HEIGHT, 3); }
+    public static double tideMossSpray() { return get(D_TIDE_SPRAY, 0.8); }
+    public static int deepFogColor() { return get(FOG_HIGH, 0x14324A); }
+    public static int deepFogColorSea() { return get(FOG_SEA, 0x1B4A57); }
+    public static int abyssMossLight() { return get(D_MOSS_LIGHT, 6); }
+    public static int abyssMossLightQuiet() { return Math.min(abyssMossLight(), get(D_MOSS_LIGHT_QUIET, 2)); }
     public static double needleChance() { return get(D_NEEDLE_CHANCE, 0.35); }
     public static int needlesPerChunk() { return get(F_NEEDLES_MAX, 2); }
     public static int needleHeightMin() { return get(F_NEEDLE_MIN, 3); }
     public static int needleHeightMax() { return Math.max(needleHeightMin(), get(F_NEEDLE_MAX, 9)); }
-    public static double upfallClusterChance() { return get(D_CLUSTER_CHANCE, 0.0012); }
+    public static double upfallClusterChance() { return get(D_CLUSTER_CHANCE, 0.0025); }
     public static double driftvineChance() { return get(D_VINE_CHANCE, 0.012); }
     public static int driftvineMin() { return get(F_VINE_MIN, 2); }
     public static int driftvineMax() { return Math.max(driftvineMin(), get(F_VINE_MAX, 7)); }
-    public static double dripRodChance() { return get(D_ROD_CHANCE, 0.12); }
+    public static double dripRodChance() { return get(D_ROD_CHANCE, 0.2); }
     public static double driftvineLifeShare() { return get(D_VINE_LIFE, 0.5); }
 
     private static volatile DeepLayer.Forms formsCache;
