@@ -2282,6 +2282,7 @@ public final class EndOverhaulConfig {
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
+        SpawnConfig.define(b); // admin command: spawnCommand
         STARTUP_SPEC = b.build();
     }
 
