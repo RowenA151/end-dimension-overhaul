@@ -38,6 +38,21 @@ class VerticalBiomeRulesTest {
     }
 
     @Test
+    void pickInOrderFollowsTheListNotRegistration() {
+        var r = new VerticalBiomeRules();
+        r.register(VerticalBiomeRule.of("deep", EnumSet.allOf(EndZones.Zone.class), -60, -8, (l, x, y, z) -> true));
+        r.register(VerticalBiomeRule.of("shelf", EnumSet.of(EndZones.Zone.WASTES), -14, 160, (l, x, y, z) -> true));
+        var order = java.util.List.of("cave", "shelf", "deep");
+        assertEquals("shelf", r.pickInOrder(L, EndZones.Zone.WASTES, 0, -10, 0, order), "the Shelf wins the overlap above -14");
+        assertEquals("deep", r.pickInOrder(L, EndZones.Zone.WASTES, 0, -20, 0, order), "below the Shelf's band");
+        assertEquals("deep", r.pickInOrder(L, EndZones.Zone.GROVE, 0, -10, 0, order), "not a Shelf host");
+        assertEquals("deep", r.pick(L, EndZones.Zone.WASTES, 0, -10, 0, ALL_IDS::contains), "pick keeps registration order");
+        assertNull(r.pickInOrder(L, EndZones.Zone.WASTES, 0, -10, 0, java.util.List.of("cave")), "unlisted rules never claim");
+    }
+
+    private static final Set<String> ALL_IDS = Set.of("cave", "shelf", "deep");
+
+    @Test
     void reRegisteringReplacesInPlaceAndUnregisterRemoves() {
         var r = new VerticalBiomeRules();
         r.register(VerticalBiomeRule.of("a", EnumSet.allOf(EndZones.Zone.class), 0, 100, (l, x, y, z) -> false));
