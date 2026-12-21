@@ -54,7 +54,23 @@ public final class WyrmClutches {
             EndZones.Zone zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site.x() + 0.5, site.z() + 0.5);
             if (zone == EndZones.Zone.MARGIN || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), site.x(), site.z())
                     || io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), site.x(), site.z(), 6)) return false;
-            return build(level, new BlockPos(site.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, site.x(), site.z()), site.z()), ctx.random());
+            // The nest goes on the land in the site's chunk nearest its spot (columns 4..11, so it stays in the chunk's reach).
+            BlockPos best = null;
+            double bestD = Double.MAX_VALUE;
+            int bx = (o.getX() >> 4) << 4, bz = (o.getZ() >> 4) << 4;
+            for (int x = bx + 4; x < bx + 12; x++)
+                for (int z = bz + 4; z < bz + 12; z++) {
+                    int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                    if (y <= level.getMinBuildHeight() + 2) continue;
+                    BlockPos at = new BlockPos(x, y, z);
+                    if (!ground(level.getBlockState(at.below())) || !level.getFluidState(at).isEmpty()) continue;
+                    double d = (x - site.x()) * (x - site.x()) + (z - site.z()) * (z - site.z());
+                    if (d < bestD) {
+                        bestD = d;
+                        best = at;
+                    }
+                }
+            return best != null && build(level, best, ctx.random());
         }
     }
 
@@ -143,16 +159,18 @@ public final class WyrmClutches {
         if (c != null && now < c[1]) return (int) c[0];
         LevelChunk chunk = level.getChunkSource().getChunkNow(s.x() >> 4, s.z() >> 4);
         if (chunk == null) return c == null ? 0 : (int) c[0];
-        int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, s.x() & 15, s.z() & 15), n = 0;
+        // The nest lies somewhere in the middle of the site's chunk (on its land nearest the spot): look at the ground there.
+        int n = 0;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = top + 1; y >= top - 6; y--)
-            for (int dx = -1; dx <= 1; dx++)
-                for (int dz = -1; dz <= 1; dz++) {
-                    p.set(s.x() + dx, y, s.z() + dz);
-                    if (!level.isLoaded(p)) continue;
-                    BlockState st = level.getBlockState(p);
+        int bx = (s.x() >> 4) << 4, bz = (s.z() >> 4) << 4;
+        for (int x = bx + 3; x < bx + 13; x++)
+            for (int z = bz + 3; z < bz + 13; z++) {
+                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                for (int y = top; y >= top - 3; y--) {
+                    BlockState st = chunk.getBlockState(p.set(x, y, z));
                     if (st.getBlock() instanceof WyrmEggBlock && st.getValue(WyrmEggBlock.BROOD)) n++;
                 }
+            }
         COUNTS.put(key(s), new long[] {n, now + GroveConfig.clutchRecheckTicks()});
         return n;
     }
@@ -160,7 +178,7 @@ public final class WyrmClutches {
     /** A brood egg near {@code pos} was taken: the clutches round it count again when next asked. */
     public static void forget(ServerLevel level, BlockPos pos) {
         if (level.dimension() != Level.END) return;
-        for (ClutchSites.Site s : ClutchSites.near(EndLattice.get(level.getServer()), pos.getX(), pos.getZ(), 4, GroveConfig.clutchSites())) COUNTS.remove(key(s));
+        for (ClutchSites.Site s : ClutchSites.near(EndLattice.get(level.getServer()), pos.getX(), pos.getZ(), 24, GroveConfig.clutchSites())) COUNTS.remove(key(s));
     }
 
     /** Forgets every count (a server stopping, tests). */

@@ -115,3 +115,14 @@ The Wastes were void with rocks in it, and every well floated alone about 230 bl
 - **Census** (`WellCausewaysTest`, seeds 20261214, 1, 42): the longest void run along a link's line falls from a median of about 225 blocks to 26 (p90 37; a run that long is a left-out stone). Wastes land share near wells rises from about 5.8% to 6.5%.
 - **Look** (tour `scripts/tour.sh causeway`): from elytra height behind a well the chain reads as a bowed line of small islands of mixed size and height running on to the next well, among the Margin's floating islets. Old chunks keep their void (old worlds are out of scope).
 - Smoke: the standing well nearest the origin has a causeway with End Stone at a stone's centre within `firstWells.isletY` ± 12.
+
+## Chorus Grove rework (change plan, Dec 20-21)
+
+Rowen's Grove decisions, built (config `chorusGrove.*`, STARTUP):
+
+- **Pith Canopy**: deeper than `canopyMinDepth` (10 blocks) into a pocket, one pith tree per `canopyCell` (8) cell, 12-16 tall, so the crowns join into one roof; `canopyGapShare` (22%) of cells stay open as Vaulter leap gaps where light reaches the moss. Nearer a pocket's edge the old sparse single trees stand.
+- **Elder Pith**: one per pocket, in the chunk whose pocket depth is the deepest within `elderSpacingChunks` (4) chunks and at least `elderMinDepth` (20). 26-30 tall, 3x3 Chorus Pith trunk on a 5x5 flared foot round the geode hollow (always there), four arms out 4-5 that rise 10-12 into chorus crowns, the centre leader over them. A nesting Wyrm counts an Elder's crown as `elderEggPreference` (4x) nearer than a plain tree's.
+- **Wyrm Clutches**: at most one per `clutchSpacing` (320) cell, kept where its seeded spot falls in a domain's rim band (0.45-1.2 of the radius) and its chunk has land: a ring of Pith logs on Breath Moss round 3-5 brood Wyrm Eggs (block state `brood=true`, never hatch). While one brood egg lies there the clutch holds life `clutchLife` (0.5) out to `clutchRadius` (40) blocks through `domain/LifeSpots` (a provider list `Domains.life` takes the max of; the Heart Hollow's cradled Heart can register its own). So a slain domain keeps green patches round its clutches. Taking the eggs ends it. Client-side life (particles) does not see clutches.
+- **Slain groves wither**: every `witherInterval` ticks, `witherTries` columns round each player in the End; a Chorus Grove column under `witherLife` (0.1) live life turns its first plain or stabilised chorus plant Unstable, the whole joined plant at once, and its litter and sprouts. One way only.
+- **Wyrm Eggs are food**: 10 hunger, 1.0 saturation; eaten by using it in the air (on a block it is set down).
+- Not built yet: the Hollow Pith dungeon's fewer blink traps and pushing beams (they belong to the repeatable dungeon system, which had not landed).

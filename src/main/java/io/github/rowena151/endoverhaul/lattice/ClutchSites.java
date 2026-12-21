@@ -15,7 +15,7 @@ public final class ClutchSites {
 
     /** Clutch placement: on or off, the grid, the chance per cell, the rim band as shares of a domain's radius. */
     public record Settings(boolean enabled, int spacing, double chance, double inner, double outer) {
-        public static final Settings DEFAULT = new Settings(true, 448, 0.6, 0.45, 1.2);
+        public static final Settings DEFAULT = new Settings(true, 320, 0.8, 0.45, 1.2);
     }
 
     /** One clutch's centre, End blocks. */

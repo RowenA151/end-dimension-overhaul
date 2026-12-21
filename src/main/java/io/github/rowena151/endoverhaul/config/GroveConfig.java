@@ -55,8 +55,8 @@ public final class GroveConfig {
         WITHER_RADIUS = b.comment("Farthest a tried column lies from the player, blocks.").defineInRange("witherRadius", 64, 1, 256);
         WITHER_MAX = b.comment("Most chorus blocks one withering turns at once (a whole plant, up to this).").defineInRange("witherMaxBlocks", 256, 1, 4096);
         CLUTCH = b.comment("Whether Wyrm Clutches generate: a nest of brood Wyrm Eggs that gives life round it while its eggs lie there.").define("clutches", true);
-        CLUTCH_SPACING = b.comment("Clutch grid, End blocks: at most one clutch per cell this wide.").defineInRange("clutchSpacing", 448, 64, 8192);
-        CLUTCH_CHANCE = b.comment("Chance a grid cell holds a clutch (where it falls in a domain's rim band).").defineInRange("clutchChance", 0.6, 0.0, 1.0);
+        CLUTCH_SPACING = b.comment("Clutch grid, End blocks: at most one clutch per cell this wide.").defineInRange("clutchSpacing", 320, 64, 8192);
+        CLUTCH_CHANCE = b.comment("Chance a grid cell holds a clutch (where it falls in a domain's rim band).").defineInRange("clutchChance", 0.8, 0.0, 1.0);
         CLUTCH_INNER = b.comment("Clutches lie at least this far from a domain's centre, as a share of its radius (the dragon covers the core).")
                 .defineInRange("clutchInner", 0.45, 0.0, 4.0);
         CLUTCH_OUTER = b.comment("Clutches lie at most this far from a domain's centre, as a share of its radius (a little past the edge is allowed).")
@@ -113,7 +113,7 @@ public final class GroveConfig {
 
     /** The clutch placement for {@link io.github.rowena151.endoverhaul.lattice.ClutchSites}. */
     public static io.github.rowena151.endoverhaul.lattice.ClutchSites.Settings clutchSites() {
-        return new io.github.rowena151.endoverhaul.lattice.ClutchSites.Settings(clutches(), get(CLUTCH_SPACING, 448), get(CLUTCH_CHANCE, 0.6),
+        return new io.github.rowena151.endoverhaul.lattice.ClutchSites.Settings(clutches(), get(CLUTCH_SPACING, 320), get(CLUTCH_CHANCE, 0.8),
                 get(CLUTCH_INNER, 0.45), get(CLUTCH_OUTER, 1.2));
     }
 
