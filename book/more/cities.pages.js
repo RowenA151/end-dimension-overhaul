@@ -353,7 +353,7 @@ ${tb(['Structure','Where','What you go there for'],[
 ['Decaying End City','Past the edge, and the Wastes','Cracked Vaults, rubble, feral Brewers, Shellless shulkers'],
 ['First well site','The Wastes and Margins','The First and their well; First Liquid, which sealed opens the Lattice'],
 ['Ender Relay','Cities, End shrines, or crafted','Storage that follows you across dimensions'],
-['XP Altar','Crafted (old worlds: the Overworld surface)','Mending a Broken Rift Gate, and worn gear'],
+['XP Altar','Crafted','Mending a Broken Rift Gate, and worn gear'],
 ['End Respawn Anchor','Crafted, a Void Well, a Decaying City vault','A respawn point that brings your things back'],
 ['Dead Lattice frame','Every Ancient City','A cold room, and the Dead Lattice']])}
 <p class="small">Every placement number above (spacing, clearance, chance) is a config value. The 3D picker two chapters back shows the shapes at rest; the films in this chapter show them in use.</p>`},

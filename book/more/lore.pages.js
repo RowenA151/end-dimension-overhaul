@@ -79,7 +79,7 @@ ${tb(['','Value (config onlooker.*)'],[
 ['Warning','A hostile creature within 16 blocks of you takes its gaze'],
 ['Kept nearby','Stays within 32 blocks of where you last paid, for 24,000 ticks; Endermen within 16 blocks of it turn away'],
 ['Stray XP','Orbs within 24 blocks with no player within 8 drift into the eye, up to 1,395 points; a hit spills a quarter and it blinks 16 blocks'],
-['How many','At most 2 near a player, 4 far out in the Wastes, where they drift in twos and threes; 20 health']])}
+['How many','At most 2 near a player, 4 where there is no life, where they drift in twos and threes; 20 health']])}
 <h3>A trip into the Wastes</h3>
 <p class="story">You pay thirty levels into the eye over your outpost and leave your best gear in the Relay. Three islands out, a Seam Crawler drops on you. You lose a few minutes. You do not lose your levels: the eye that watched you fall has already written them down, and the next eye you find pays them back.</p>
 <p class="small">In domains and out in the Wastes alike, never within 96 blocks of a First well. Killing one steals nothing, because ledgers live in the shared sight.</p>`},
@@ -226,7 +226,7 @@ ${tb(['The reading','What the mod does'],[
 ${film('lore_sift','The dimension ladder with its tuning materials, the slot held open at Overworld tier for the Sift, and the Ancient City’s two frames.')}`},
 {title:'The Sift’s slot', html:`
 <h2>Room left on the ladder</h2>
-<p>The mod’s dimensions sit on one hierarchy, and a Rift Gate is retargeted along it by a tuning material. The Sift gets a reserved place, empty until it exists on the mod’s version.</p>
+<p>The mod’s dimensions sit on one hierarchy, and a Rift Gate is retargeted along it by a tuning material. The Sift has a reserved place, empty until the Sift is in the game.</p>
 ${tb(['Dimension','Tier','One block here is','Tuning material'],[
 ['The Nether','Below the Overworld','8 Overworld blocks','Ancient Debris'],
 ['The Overworld','The base','1 Overworld block','Diamond'],
@@ -477,7 +477,7 @@ ${jade('Hoard Crystal',['Mined: 8 to 16 XP (Silk Touch keeps it)'],'hoard-crysta
 ${jade('Shelf Crystal Bud',['Growing slowly: a placed Drift field, paid in its XP'],'shelf-bud')}
 ${jade('Threshold Keeper',['Toughened for 2 players'],'trial-key')}
 </div>
-<p class="small">Each line has its own entry on Jade’s config page, so a server can hide any of them. The old “Not growing: no natural Drift field here” line on Shelf buds was dropped, since it showed on nearly every bud. Mock-ups in the book’s style; numbers are examples.</p>`},
+<p class="small">Each line has its own entry on Jade’s config page, so a server can hide any of them. Mock-ups in the book’s style; numbers are examples.</p>`},
 
 {title:'Information pages', html:`
 <h2>JEI, REI, EMI, and the guide</h2>

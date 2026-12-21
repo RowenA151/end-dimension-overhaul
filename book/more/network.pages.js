@@ -90,7 +90,7 @@ ${pfilm('network_altar','Pick a case: a full repair burning eight sculk, an alta
 <h3>Left beside a well ${st('Built')}</h3>
 <p>A worn half placed within 12 blocks of a well’s heart is mended where it stands: one move of wear off every five minutes, every two and a half with a Mender in the village, for free. The well must be heard (not gone quiet, not emptied by a shriek) and its First about.</p>
 ${tb(['','XP Altar','Mender','Beside a well'],[
-['Where','Crafted (old worlds: the Overworld surface)','Most First wells','Within 12 blocks of a heart'],
+['Where','Crafted','Most First wells','Within 12 blocks of a heart'],
 ['Costs','Eight sculk in six blocks','One First Liquid','Nothing but time'],
 ['How much','All wear, at once','All wear, at once','One move each 5 min (2.5 with a Mender)'],
 ['Broken gate','Yes, in hand','Yes, in hand','No: only a placed, worn half']])}

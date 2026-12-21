@@ -136,7 +136,7 @@ ${tb(['Biome','You hear','You see'],[
 <p>Open Breathblooms (6), coral fans (4), Tendril Pods (4), Breath Moss (3), and the Void Froglights frogs leave, which Seam Crawlers (they shun light 10 or more) keep away from. A cleared domain has no music at all.</p>`},
 {title:'Who lives where', html:`
 <h2>Who lives where</h2>
-<p>Nothing is kept out of a dragon’s domain: every creature here can spawn inside one as well as out in the Wastes, and life only changes how many and which look. Counts are per player, spawning no nearer than a quarter (or a third) of the range. Prey spawn at a wild share where there is no life.</p>
+<p>Nothing is kept out of a dragon’s domain: every creature here can spawn inside one, and life decides how many and which look. A few, Grazers and Wyrms, need life and spawn only where it is. Counts are per player, spawning no nearer than a quarter (or a third) of the range. Prey spawn at a wild share where there is no life.</p>
 ${tb(['Creature','Where','Around you'],[
 ['Breath Grazer','Living domains, a placed Heart’s zone; 1.6 times as many in a living Breath Fen','2 in a new domain, +0.5 a day, up to 8 within 48'],
 ['Wyrm','Living domains','1, +0.25 a day, up to 4 within 64'],
@@ -144,9 +144,9 @@ ${tb(['Creature','Where','Around you'],[
 ['Wyrm Shadow','By Wyrms; never within 32 of a tamed cat','up to 2 within 48'],
 ['Chorus Crawler','Nests on chorus, mostly Groves; hives','2 or 3 a nest, 3 a hive'],
 ['Chorus Moth, Vaulter','Chorus Grove, commonest where it is alive','small groups'],
-['Scutter, Shardmole','End Wastes; Crystal Shelf. Commonest near a living domain','small groups'],
+['Scutter, Shardmole','End Wastes; Crystal Shelf. Commonest where it is alive','small groups'],
 ['Puffwisp','Rarely, over the Wastes, the Shelf and the Grove’s edges','rare'],
-['Onlooker','High over the islands, domains included; never near a First well','commonest far out'],
+['Onlooker','High over the islands, domains included; never near a First well','commonest where there is no life'],
 ['The First, Motes','Round their wells; dead domains after 3 days','up to 8 Motes round a well'],
 ['Void Drifter','Void-tear seas everywhere','6 within 48; 12 in the Kelp Forest'],
 ['Tear Frog, Tear Cube','Pools; cubes in the Wastes, the Kelp Forest and an alive Breath Fen’s pools','4 frogs within 48, in twos and threes; 3 cubes, alone'],

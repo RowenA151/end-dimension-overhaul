@@ -421,7 +421,7 @@ ${blk('breathing-slate','Breathing Slate','Built','Its drafts lift you back up t
 ${sheet('plan-biomes-deep-breach','Deep Breach: the Throat from the island down to the deep layer.')}`},
 {title:'Heart Hollow', html:`
 <h2>Heart Hollow</h2>
-<p><b>Landmark: the Heart Tree.</b> A natural Dragon Heart in a basket of Heartvein, 20-24 tall, beating every 2 s, in a tiny underground biome full of life. In the Wastes, and on the outer rims of domains (weight 0.3).</p>
+<p><b>Landmark: the Heart Tree.</b> A natural Dragon Heart in a basket of Heartvein, 20-24 tall, beating every 2 s, in a tiny underground biome full of life. Anywhere under the islands, rarer on a living domain’s rim (weight 0.3); a cradled Heart keeps it alive either way.</p>
 ${tb(['Find','Its job'],[
 [I('dragon-heart')+' The Heart','A Dragon Heart without a fight. Take it and the hollow fades over 3 days; set any Heart back and it relights'],
 ['A cradled Heart','A life source: 0.5 out to 40 blocks, keeping the island above half alive. A fixed radius, no creeping spread'],

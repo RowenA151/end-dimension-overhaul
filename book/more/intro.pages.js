@@ -164,7 +164,7 @@ ${pfilm('intro_phil_b','Navigation, no screens, and vanilla plus. Pick one; drag
 <h3>Readable consequences</h3>
 <p>When something changes, the world shows it. Kill a dragon and its life fades out of the domain over three days. Its coral starts to bleach after two, outward from the Eyrie; its Chain Posts go inert and crumble; its Grazers shiver grey; cities that generate there ten days on are Decaying. Light a link and its star in the Overworld sky, dim while it was chained, burns brighter. Nothing needs a chat message to be understood.</p>
 <h3>Austerity</h3>
-<p>The End is the cold, lonely dimension. Mojang’s Sift, due in 2027, is pastel, crowded and alive; the End wins by contrast, so whimsy is cut rather than dressed up. The Wastes are mostly empty on purpose, and the void below is black again. A First well is an event, and no ruin stands about that does nothing.</p>
+<p>The End is the cold, lonely dimension. Mojang’s Sift is pastel, crowded and alive; the End wins by contrast, so whimsy is cut rather than dressed up. The Wastes are mostly empty on purpose, and the void below is black again. A First well is an event, and no ruin stands about that does nothing.</p>
 <h3>Ethereal ecology</h3>
 <p>Ambient life is computed from the world’s state, around whoever is there to see it. It appears as you arrive, is capped per player, and is never saved. Walk on and it is gone; come back and it is worked out again. Only what players deliberately keep persists: something on a lead, something tamed, a Wyrm hatched from an egg you set down, and the First. That is how a dimension this size stays cheap, and why a herd you leashed is a real thing you can lose.</p>
 <h3>Scope</h3>
@@ -338,11 +338,11 @@ ${film('intro_sc_dist','A zoom out from the perch: the Roost, the satellites, th
 <h2>Move the slider, move in three worlds</h2>
 <p>One Nether block is eight Overworld blocks is sixty-four End blocks. Moving up the hierarchy multiplies coordinates by 8; moving down divides. Modded dimensions can be slotted in anywhere by config, and the Sift has a slot reserved at the Overworld’s tier, 1:1, for when it exists.</p>
 <p>The next page puts one spot in all three. The discs are drawn at one unit per thousand of each dimension’s own blocks, so the same place sits eight times further out in the End and an eighth as far in the Nether.</p>
-<h3>Life goes by distance; biomes go anywhere</h3>
+<h3>Life follows the dragons; biomes go anywhere</h3>
 <p>Biomes are not rings. The readout gives two things for the spot. First its <b>life value</b>, which living dragons give the land round them: full out to 0.70 of a domain’s radius, halving every 0.05 past that, and nothing past 1.05. Life decides whether a place looks alive or quiet. Second, which biomes can be there. Most can be anywhere; what changes is their look:</p>
 ${tb(['Where','Biomes that can be there'],[
 ['Round an Eyrie, 128 blocks','End Wastes only, the vanilla look'],
-['Inside a domain',BI('grove')+' Chorus Grove pockets, and every other biome, in its alive look'],
+['Inside a domain',BI('grove')+' Chorus Grove pockets, and every other biome, in its alive look (the Shelf and Kelp look the same either way)'],
 ['Past the edge','Every biome but the Grove, in its quiet look; the Crystal Shelf and Kelp Forest look the same either way'],
 ['Round a First well',BI('margin')+' First Margin, 112 blocks with a ragged edge']])}`},
 {title:'One place, three dimensions', html:`
