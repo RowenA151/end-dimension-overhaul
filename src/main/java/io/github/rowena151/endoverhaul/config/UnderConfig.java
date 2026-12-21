@@ -1,6 +1,12 @@
 package io.github.rowena151.endoverhaul.config;
 
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -71,7 +77,144 @@ public final class UnderConfig {
                 .defineInRange("veilFromBelow", 0.55, 0.0, 1.0);
         DEEP_FOG = b.comment("Client: how far you see inside the deep layer (below veilBottom), blocks.").defineInRange("deepFogEnd", 64, 8, 1024);
         b.pop();
+        b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
+                "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough; none in a domain's inner half.").push("caveBiomes");
+        MIN_ISLAND_EXTRA = b.comment("Island height value a cave biome's host needs over caves.minIslandHeight, at its centre and round its chamber.")
+                .defineInRange("hostHeightExtra", 12.0, 0.0, 80.0);
+        INNER_HALF = b.comment("Share of a domain's radius inside which no cave biome stands (its inner half).").defineInRange("domainInnerShare", 0.5, 0.0, 1.5);
+        FLOOR_THICK = b.comment("Solid island a cave biome's chamber keeps under its floor (columns without it are left uncut).").defineInRange("floorThickness", 4, 1, 20);
+        ROOF_THICK = b.comment("Solid island a chamber keeps over its roof (columns without it are left uncut); the shaft is the one opening.").defineInRange("roofThickness", 6, 2, 30);
+        b.pop();
+        grotto(b);
     }
+
+    // ---- small cave biomes ----
+    private static ModConfigSpec.DoubleValue MIN_ISLAND_EXTRA, INNER_HALF;
+    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK;
+
+    /** One kind's shape keys, defined in its own section. */
+    private record KindSpec(ModConfigSpec.IntValue cell, ModConfigSpec.IntValue rMin, ModConfigSpec.IntValue rMax, ModConfigSpec.DoubleValue zScale,
+            ModConfigSpec.IntValue hMin, ModConfigSpec.IntValue hMax, ModConfigSpec.IntValue floorMin, ModConfigSpec.IntValue floorMax,
+            ModConfigSpec.DoubleValue shaftR, ModConfigSpec.DoubleValue flare, ModConfigSpec.DoubleValue mouthR, ModConfigSpec.IntValue ledgeStep,
+            Map<EndZones.Zone, ModConfigSpec.DoubleValue> chance, CaveSites.Kind dflt, Map<EndZones.Zone, Double> dfltChance) {
+        CaveSites.Kind kind() {
+            int a = get(rMin, dflt.rMin()), hl = get(hMin, dflt.hMin()), fl = get(floorMin, dflt.floorMin());
+            return new CaveSites.Kind(dflt.id(), dflt.salt(), get(cell, dflt.cell()), a, Math.max(a, get(rMax, dflt.rMax())), get(zScale, dflt.zScale()), hl,
+                    Math.max(hl, get(hMax, dflt.hMax())), fl, Math.max(fl, get(floorMax, dflt.floorMax())), get(shaftR, dflt.shaftR()), get(flare, dflt.flare()),
+                    get(mouthR, dflt.mouthR()), get(ledgeStep, dflt.ledgeStep()));
+        }
+
+        double chance(EndZones.Zone z) {
+            var v = chance.get(z);
+            return v == null ? 0 : get(v, dfltChance.getOrDefault(z, 0.0));
+        }
+    }
+
+    private static final List<KindSpec> KINDS = new ArrayList<>();
+    private static final Map<String, KindSpec> BY_ID = new java.util.HashMap<>();
+
+    private static KindSpec kind(ModConfigSpec.Builder b, CaveSites.Kind d, Map<EndZones.Zone, Double> chances, String what) {
+        var cell = b.comment("Grid that may hold one " + what + " per cell, blocks (about one per island that fits).").defineInRange("cellSize", d.cell(), 64, 4096);
+        var rMin = b.comment("Least chamber half-width, blocks.").defineInRange("chamberRadiusMin", d.rMin(), 4, 40);
+        var rMax = b.comment("Greatest chamber half-width, blocks.").defineInRange("chamberRadiusMax", d.rMax(), 4, 40);
+        var zs = b.comment("The chamber's depth as a share of its width (an oval).").defineInRange("chamberDepthShare", d.zScale(), 0.3, 1.0);
+        var hMin = b.comment("Least chamber height, floor to roof, blocks.").defineInRange("chamberHeightMin", d.hMin(), 4, 60);
+        var hMax = b.comment("Greatest chamber height, blocks.").defineInRange("chamberHeightMax", d.hMax(), 4, 60);
+        var fMin = b.comment("Lowest chamber floor, y.").defineInRange("floorYMin", d.floorMin(), -40, 120);
+        var fMax = b.comment("Highest chamber floor, y.").defineInRange("floorYMax", d.floorMax(), -40, 120);
+        var sr = b.comment("The way in's shaft radius at the chamber, blocks.").defineInRange("shaftRadius", d.shaftR(), 1.0, 12.0);
+        var fl = b.comment("How fast the shaft widens per block above the chamber's roof (0: straight).").defineInRange("shaftFlare", d.flare(), 0.0, 2.0);
+        var mr = b.comment("The widest the shaft flares to at the surface, blocks.").defineInRange("mouthRadius", d.mouthR(), 1.0, 16.0);
+        var ls = b.comment("Blocks between ledges in the shaft (0: none).").defineInRange("ledgeStep", d.ledgeStep(), 0, 16);
+        Map<EndZones.Zone, ModConfigSpec.DoubleValue> ch = new EnumMap<>(EndZones.Zone.class);
+        for (var e : chances.entrySet())
+            ch.put(e.getKey(), b.comment("Chance per cell of one where the host is " + e.getKey().name().toLowerCase(java.util.Locale.ROOT) + ".")
+                    .defineInRange("chance" + cap(e.getKey().name()), e.getValue(), 0.0, 1.0));
+        KindSpec k = new KindSpec(cell, rMin, rMax, zs, hMin, hMax, fMin, fMax, sr, fl, mr, ls, ch, d, chances);
+        KINDS.add(k);
+        BY_ID.put(d.id(), k);
+        return k;
+    }
+
+    private static String cap(String s) {
+        return s.charAt(0) + s.substring(1).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Every cave biome kind, in priority order (earlier wins an island). */
+    public static List<CaveSites.Kind> caveKinds() {
+        List<CaveSites.Kind> out = new ArrayList<>();
+        for (KindSpec k : KINDS) out.add(k.kind());
+        if (out.isEmpty()) out.addAll(DEFAULT_KINDS);
+        return out;
+    }
+
+    /** Kinds before the spec is built (unit tests, early world gen). */
+    public static final List<CaveSites.Kind> DEFAULT_KINDS = new ArrayList<>();
+
+    /** The chance a site of kind {@code id} stands where the host zone is {@code zone} (0: not a host). */
+    public static double caveChance(String id, EndZones.Zone zone) {
+        KindSpec k = BY_ID.get(id);
+        if (k == null) return DEFAULT_CHANCES.getOrDefault(id, Map.of()).getOrDefault(zone, 0.0);
+        return k.chance(zone);
+    }
+
+    private static final Map<String, Map<EndZones.Zone, Double>> DEFAULT_CHANCES = new java.util.HashMap<>();
+
+    public static double caveHostHeightExtra() { return get(MIN_ISLAND_EXTRA, 12.0); }
+    public static double caveDomainInnerShare() { return get(INNER_HALF, 0.5); }
+    public static int caveFloorThickness() { return get(FLOOR_THICK, 4); }
+    public static int caveRoofThickness() { return get(ROOF_THICK, 6); }
+
+    // ---- Weeping Grotto ----
+    public static final CaveSites.Kind GROTTO = new CaveSites.Kind("endoverhaul:weeping_grotto", 0x7E3A91C2D45B0E17L, 256, 15, 22, 0.8, 14, 20, 20, 24,
+            2.0, 0, 2.0, 4);
+    static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.10, EndZones.Zone.FEN, 0.20, EndZones.Zone.DEEP, 0.12);
+    private static ModConfigSpec.IntValue G_TERRACES_MIN, G_TERRACES_MAX, G_STALACTITES_MIN, G_STALACTITES_MAX, G_STALACTITE_LEN, G_FROGS_MIN, G_FROGS_MAX,
+            G_DRIP_REACH, G_BROOD_CAP, G_BROOD_RANGE, G_SEALED_DEPTH;
+    private static ModConfigSpec.DoubleValue G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
+
+    private static void grotto(ModConfigSpec.Builder b) {
+        b.comment("Weeping Grotto (plan Dec 21): a cave of still tear pools stepped like rimstone under the End Wastes, Breath Fen and Void Kelp",
+                "Forest, a dripping Weeping Stone ceiling, frogs and cubes. Every pool floor is sealed stone: grotto tears never carry you home.").push("weepingGrotto");
+        kind(b, GROTTO, GROTTO_CHANCE, "grotto");
+        G_TERRACES_MIN = b.comment("Fewest terraces of the Weeping Stair, each 2 blocks below the last.").defineInRange("terracesMin", 5, 2, 10);
+        G_TERRACES_MAX = b.comment("Most terraces.").defineInRange("terracesMax", 7, 2, 10);
+        G_STALACTITES_MIN = b.comment("Fewest Weeping Stone stalactites round the shaft's foot.").defineInRange("stalactitesMin", 8, 0, 64);
+        G_STALACTITES_MAX = b.comment("Most Weeping Stone stalactites.").defineInRange("stalactitesMax", 14, 0, 64);
+        G_STALACTITE_LEN = b.comment("Longest stalactite, blocks.").defineInRange("stalactiteLength", 8, 1, 20);
+        G_FROGLIGHT_ALIVE = b.comment("Share of pool rims set with Void Froglights where the dragons round the grotto would give life (world gen).").defineInRange("rimFroglightsAlive", 0.30, 0.0, 1.0);
+        G_FROGLIGHT_QUIET = b.comment("Share of pool rims set with froglights elsewhere.").defineInRange("rimFroglightsQuiet", 0.05, 0.0, 1.0);
+        G_ALIVE_POTENTIAL = b.comment("The world-gen life potential (from the dragons' domains) at or above which a grotto is dressed alive.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
+        G_FROGS_MIN = b.comment("Fewest Tear Frogs set in a grotto at world gen (they stay: grotto frogs never fade).").defineInRange("frogsMin", 2, 0, 16);
+        G_FROGS_MAX = b.comment("Most Tear Frogs set in a grotto at world gen.").defineInRange("frogsMax", 4, 0, 16);
+        G_DRIP = b.comment("Chance per random tick a Weeping Stone drips a level of Void Tears into a cauldron below (about one bottle per 7-8 minutes).").defineInRange("dripChance", 0.15, 0.0, 1.0);
+        G_DRIP_QUIET = b.comment("The drip chance where the dragons above are gone, as a share of dripChance.").defineInRange("dripQuietShare", 0.25, 0.0, 1.0);
+        G_DRIP_REACH = b.comment("Blocks under a Weeping Stone a cauldron or a brood pool may be.").defineInRange("dripReach", 10, 1, 32);
+        G_BROOD = b.comment("Chance per random tick a drip into a one-deep tear pool with a size-2-or-bigger Tear Cube in it buds a tiny cube (brood pool).").defineInRange("broodChance", 0.05, 0.0, 1.0);
+        G_BROOD_CAP = b.comment("A brood pool buds no cube while this many Tear Cubes are within broodRange.").defineInRange("broodCap", 4, 0, 32);
+        G_BROOD_RANGE = b.comment("Blocks round a brood pool its cube cap counts.").defineInRange("broodRange", 8, 1, 32);
+        G_SEALED_DEPTH = b.comment("Tears up to this deep on a sealing floor (Void Slate, Weeping Stone: tag endoverhaul:seals_tears), above the sea, are a sealed pool:",
+                "you swim in them and are never carried home. Deeper or on any other floor, tears carry you home as before.").defineInRange("sealedPoolDepth", 4, 1, 16);
+        b.pop();
+    }
+
+    public static int grottoTerracesMin() { return get(G_TERRACES_MIN, 5); }
+    public static int grottoTerracesMax() { return Math.max(grottoTerracesMin(), get(G_TERRACES_MAX, 7)); }
+    public static int grottoStalactitesMin() { return get(G_STALACTITES_MIN, 8); }
+    public static int grottoStalactitesMax() { return Math.max(grottoStalactitesMin(), get(G_STALACTITES_MAX, 14)); }
+    public static int grottoStalactiteLength() { return get(G_STALACTITE_LEN, 8); }
+    public static double grottoFroglightAlive() { return get(G_FROGLIGHT_ALIVE, 0.30); }
+    public static double grottoFroglightQuiet() { return get(G_FROGLIGHT_QUIET, 0.05); }
+    public static double grottoAlivePotential() { return get(G_ALIVE_POTENTIAL, 0.25); }
+    public static int grottoFrogsMin() { return get(G_FROGS_MIN, 2); }
+    public static int grottoFrogsMax() { return Math.max(grottoFrogsMin(), get(G_FROGS_MAX, 4)); }
+    public static double weepingDripChance() { return get(G_DRIP, 0.15); }
+    public static double weepingDripQuietShare() { return get(G_DRIP_QUIET, 0.25); }
+    public static int weepingDripReach() { return get(G_DRIP_REACH, 10); }
+    public static double broodChance() { return get(G_BROOD, 0.05); }
+    public static int broodCap() { return get(G_BROOD_CAP, 4); }
+    public static int broodRange() { return get(G_BROOD_RANGE, 8); }
+    public static int sealedPoolDepth() { return get(G_SEALED_DEPTH, 4); }
 
     private static <T> T get(ModConfigSpec.ConfigValue<T> v, T fallback) {
         try {
@@ -126,4 +269,10 @@ public final class UnderConfig {
     public static double veilOpacity() { return get(VEIL_OPACITY, 0.93); }
     public static double veilFromBelow() { return get(VEIL_FROM_BELOW, 0.55); }
     public static int deepFogEnd() { return get(DEEP_FOG, 64); }
+
+    // last, so every kind's default above is set (static initialisers run in order)
+    static {
+        DEFAULT_KINDS.add(GROTTO);
+        DEFAULT_CHANCES.put(GROTTO.id(), GROTTO_CHANCE);
+    }
 }

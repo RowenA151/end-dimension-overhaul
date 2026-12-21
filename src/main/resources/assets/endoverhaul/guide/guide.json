@@ -484,6 +484,14 @@
         },
         {
           "page": "abyss_moss"
+        },
+        {
+          "page": "weeping_grotto",
+          "icon": "endoverhaul:weeping_stone",
+          "title": "guide.endoverhaul.title.weeping_grotto"
+        },
+        {
+          "page": "weeping_stone"
         }
       ]
     },

@@ -183,6 +183,7 @@ public final class EndInfo {
             "seam_crawler_spawn_egg",
             "crawler_sac",
             "abyss_moss",
+            "weeping_stone",
             "wyrm_egg",
             "unstable_chorus_plant",
             "unstable_chorus_flower",

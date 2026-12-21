@@ -5,6 +5,8 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.lattice.VerticalBiomeRule;
 import io.github.rowena151.endoverhaul.lattice.VerticalBiomeRules;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -30,8 +32,26 @@ public final class UnderBiomes {
         @Override public String toString() { return "VerticalBiomeRule[" + DEEP_SHELF + "]"; }
     };
 
+    /** A small cave biome: its chamber and shaft (grown 2 blocks) wherever {@link CaveSites} puts one of its kind. */
+    public static VerticalBiomeRule cave(String id, int minY) {
+        return new VerticalBiomeRule() {
+            @Override public String id() { return id; }
+            @Override public Set<EndZones.Zone> hosts() { return ALL; }
+            @Override public int minY() { return minY; }
+            @Override public int maxY() { return 200; }
+            @Override public boolean test(ClusterLattice lattice, int x, int y, int z) {
+                CaveSites.Site s = CaveBiomeDensity.sites(lattice).at(x, y, z, 2);
+                return s != null && s.kind().id().equals(id);
+            }
+            @Override public String toString() { return "VerticalBiomeRule[" + id + "]"; }
+        };
+    }
+
+    public static final String WEEPING_GROTTO = "endoverhaul:weeping_grotto";
+
     /** Registers the rules (mod construction). */
     public static void register() {
+        VerticalBiomeRules.GLOBAL.register(cave(WEEPING_GROTTO, -40));
         VerticalBiomeRules.GLOBAL.register(DEEP);
     }
 }

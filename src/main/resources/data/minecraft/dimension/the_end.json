@@ -17,6 +17,10 @@
       "fen": "endoverhaul:breath_fen",
       "vertical": [
         {
+          "rule": "endoverhaul:weeping_grotto",
+          "biome": "endoverhaul:weeping_grotto"
+        },
+        {
           "rule": "endoverhaul:deep_shelf",
           "biome": "endoverhaul:deep_shelf"
         }
