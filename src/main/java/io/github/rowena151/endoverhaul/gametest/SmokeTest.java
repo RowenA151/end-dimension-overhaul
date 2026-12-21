@@ -1235,6 +1235,9 @@ public final class SmokeTest {
         add.accept(new Check("breath clouds settle on the Eyrie's land, up to the cap", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
             BlockPos near = new BlockPos(cx, top(end, cx, cz), cz);
+            // chunks (re)loaded inside this tick show their entities only once the main thread's queued status changes
+            // run: until then a cloud settled there is out of sight of the cap's count
+            while (end.getChunkSource().pollTask()) {}
             int made = 0;
             for (int i = 0; i < 40; i++) if (io.github.rowena151.endoverhaul.domain.Breath.settle(end, near) != null) made++;
             require(made > 0, "no breath cloud settled near " + near);
@@ -1397,6 +1400,7 @@ public final class SmokeTest {
             double cloud = io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end);
             var under = new net.minecraft.world.phys.Vec3(post[0].getX() + 20.5, cloud - 10, post[0].getZ() + 0.5);
             require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, under).isEmpty(), "a slain domain's post still holds at " + under);
+            end.getChunk(post[0]); // found by an earlier check, whose chunks may since have been let go
             int crumbled = io.github.rowena151.endoverhaul.domain.Destabilisation.crumblePosts(end, net.minecraft.world.phys.Vec3.atCenterOf(post[0]));
             require(crumbled > 0 && !end.getBlockState(post[0]).is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST.get()),
                     "the slain domain's post at " + post[0] + " did not crumble");

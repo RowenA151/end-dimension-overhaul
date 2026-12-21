@@ -61,6 +61,16 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
                 double a = k * Math.PI / 2;
                 if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < need) return 0;
             }
+            // A dome is cut only where the island's rock reaches caveFloorThickness under its floor (compute, below): an
+            // island whose underside rises over that across the dome left most of it solid (Dec 21, seed -42: a Lantern
+            // Hollow hung 2 of its 9 roosts). Its middle and half way out must reach under the highest floor the kind draws.
+            if (kind.breach() == null)
+                for (int k = 0; k < 5; k++) {
+                    double a = k * Math.PI / 2, rr = k == 4 ? 0 : r * 0.5;
+                    double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(
+                            ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * rr), (int) (z + Math.sin(a) * rr)));
+                    if (Double.isNaN(bottom) || bottom > kind.floorMax() - UnderConfig.caveFloorThickness() - 1) return 0;
+                }
             return c;
         }, UnderConfig.caveSiteTries());
     }

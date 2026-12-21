@@ -74,7 +74,7 @@ public final class LanternHollowSmoke {
         require(open > 100, "the hollow at " + mid + " is not hollow (" + open + " open columns)");
         // The roosts by their planned spots: each hangs from the first ceiling over open air, which can be a little over
         // the dome's maths (up to top + 3) and outside the chamber's footprint at the floor, so the scan above may miss one.
-        var spots = LanternHollowFeature.roostSpots(s);
+        var spots = LanternHollowFeature.roostSpots(l, s);
         int found = 0;
         String missing = null;
         for (int[] spot : spots) {

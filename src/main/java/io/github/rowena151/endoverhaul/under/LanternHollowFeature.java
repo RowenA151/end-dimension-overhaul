@@ -190,7 +190,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
      * dome) and {@code roostSpacing} from the others, so every chunk agrees on the same full set without reading its
      * neighbours.
      */
-    public static java.util.List<int[]> roostSpots(CaveSites.Site s) {
+    public static java.util.List<int[]> roostSpots(ClusterLattice l, CaveSites.Site s) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x2005751L));
         int lo = UnderConfig.roostsMin(), n = lo + r.nextInt(UnderConfig.roostsMax() - lo + 1), gap = UnderConfig.roostSpacing();
         java.util.List<int[]> out = new java.util.ArrayList<>();
@@ -202,6 +202,13 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
             if (roof - s.floor() < 7 || !CaveSites.inChamber(s, x, roof - 1, z, 0)) continue;
             if (CaveSites.inShaft(s, x, roof + 1, z, 2) || CaveSites.inShaft(s, x, s.top() - 2, z, 2)) continue;
+            // only where the chamber is cut: under a thin island the density keeps it solid where the island's rock
+            // does not reach caveFloorThickness under the floor (CaveBiomeDensity), and a roost planned there never
+            // hung (Dec 21: 2 of 9 on seed -42). The island's bottom by its height value, as the vanilla shape has it.
+            if (l != null) {
+                double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z));
+                if (Double.isNaN(bottom) || bottom > s.floor() - UnderConfig.caveFloorThickness() - 1) continue;
+            }
             boolean clear = true;
             for (int[] q : out) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < gap * gap) clear = false;
             if (clear) out.add(new int[] {x, z});
@@ -216,7 +223,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
         int crawlers = 0;
-        for (int[] spot : roostSpots(s)) {
+        for (int[] spot : roostSpots(EndLattice.activeOrNull(), s)) {
             boolean quietOne = r.nextDouble() < UnderConfig.lanternQuietShare();
             int x = spot[0], z = spot[1];
             if (!in(x, z, x0, z0)) continue;
