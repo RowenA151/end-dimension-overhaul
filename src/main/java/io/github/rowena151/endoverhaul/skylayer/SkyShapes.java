@@ -9,7 +9,10 @@ public final class SkyShapes {
     private SkyShapes() {}
 
     /** The blocks the sky is built of (the feature maps them to block states). */
-    public enum Mat { END_STONE, OBSIDIAN, VOID_SLATE, END_STONE_BRICKS, BONE, STORMGLASS, FIXED_STAR, END_ROD, DRIFT_CRYSTAL, WYRM_EGG }
+    public enum Mat {
+        END_STONE, OBSIDIAN, VOID_SLATE, END_STONE_BRICKS, BONE, BONE_X, BONE_Z, STORMGLASS, STORMGLASS_TIP, FIXED_STAR, END_ROD, DRIFT_CRYSTAL, WYRM_EGG,
+        BREATH_MOSS, SCALE_PILE, SCALE_HEAP, BRICK_POST
+    }
 
     /** Where a shape writes. */
     @FunctionalInterface
@@ -39,11 +42,27 @@ public final class SkyShapes {
         return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
     }
 
+    /** Draws the line from (ax, ay, az) to (bx, by, bz) one block thick in Bone Blocks, their grain along it. */
+    private static void bone(int x0, int z0, Sink sink, double ax, double ay, double az, double bx, double by, double bz) {
+        double dx = bx - ax, dy = by - ay, dz = bz - az;
+        double lx = Math.abs(dx), ly = Math.abs(dy), lz = Math.abs(dz);
+        Mat m = ly >= lx && ly >= lz ? Mat.BONE : lx >= lz ? Mat.BONE_X : Mat.BONE_Z;
+        int n = Math.max(1, (int) Math.ceil(Math.max(ly, Math.max(lx, lz)) * 1.5));
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            int x = (int) Math.round(ax + dx * t), z = (int) Math.round(az + dz * t);
+            if (inChunk(x, z, x0, z0)) sink.set(x, (int) Math.round(ay + dy * t), z, m);
+        }
+    }
+
     private static boolean inChunk(int x, int z, int x0, int z0) {
         return x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
     }
 
     // ---- crags ----
+
+    /** How far a crag's rim wanders, as a share of its radius. */
+    private static final double RIM = 0.22;
 
     /** Where the Elder Perch stands on a main crag: its base (x, z) and the nest's floor y, as {x, y, z} (nest centre). */
     public static int[] perchNest(SkyLayout.Crag c) {
@@ -53,16 +72,23 @@ public final class SkyShapes {
 
     static final int PERCH_HEIGHT = 30, NEST_R = 5;
 
+    /** Which way (one of the four) the perch stands off the main crag's middle: the Old Bones lie across the other side. */
+    private static int[] perchSide(SkyLayout.Crag c) {
+        int k = (int) (SkyLayout.unit(c.seed()) * 4);
+        return new int[] {k == 0 ? 1 : k == 2 ? -1 : 0, k == 1 ? 1 : k == 3 ? -1 : 0};
+    }
+
     private static int[] perchBase(SkyLayout.Crag c) {
-        double a = SkyLayout.unit(c.seed()) * Math.PI * 2;
-        return new int[] {c.x() + (int) Math.round(Math.cos(a) * c.radius() * 0.4), c.z() + (int) Math.round(Math.sin(a) * c.radius() * 0.4)};
+        int[] s = perchSide(c);
+        int off = (int) Math.round(c.radius() * 0.45);
+        return new int[] {c.x() + s[0] * off, c.z() + s[1] * off};
     }
 
     /** A floating crag: End Stone over obsidian bands, a hanging keel, wind grooves on the rims, Stormglass on the windward rim. */
     public record CragShape(SkyLayout.Crag c, SkyLayout.Roost roost) implements Shape {
         @Override
         public void fill(int x0, int z0, Sink sink) {
-            int reach = (int) Math.ceil(c.radius() * 1.2) + 1;
+            int reach = (int) Math.ceil(c.radius() * (1 + RIM)) + 1;
             for (int x = Math.max(x0, c.x() - reach); x <= Math.min(x0 + 15, c.x() + reach); x++)
                 for (int z = Math.max(z0, c.z() - reach); z <= Math.min(z0 + 15, c.z() + reach); z++) column(x, z, sink);
             if (c.main()) {
@@ -74,7 +100,7 @@ public final class SkyShapes {
         /** The crag's top at column (x, z), or Integer.MIN_VALUE off it. */
         int top(int x, int z) {
             double dx = x - c.x(), dz = z - c.z(), d = Math.sqrt(dx * dx + dz * dz);
-            double rw = c.radius() * (1 + 0.16 * wobble(c.seed(), Math.atan2(dz, dx)));
+            double rw = c.radius() * (1 + RIM * wobble(c.seed(), Math.atan2(dz, dx)));
             if (d > rw) return Integer.MIN_VALUE;
             double t = d / rw;
             int dome = c.main() ? 0 : (int) Math.round(2 * (1 - t * t));
@@ -98,12 +124,12 @@ public final class SkyShapes {
         private void column(int x, int z, Sink sink) {
             double dx = x - c.x(), dz = z - c.z(), d = Math.sqrt(dx * dx + dz * dz);
             double a = Math.atan2(dz, dx);
-            double rw = c.radius() * (1 + 0.16 * wobble(c.seed(), a));
+            double rw = c.radius() * (1 + RIM * wobble(c.seed(), a));
             if (d > rw) return;
             double t = d / rw;
             int top = top(x, z);
             // the keel: an inverted mountain, lumpy, deepest under the middle
-            double keel = c.depth() * Math.pow(1 - t, 1.5) * (0.8 + 0.2 * wobble(SkyLayout.mix(c.seed() + 7), a * 2 + t * 3));
+            double keel = c.depth() * Math.pow(1 - t, 1.3) * (0.8 + 0.2 * wobble(SkyLayout.mix(c.seed() + 7), a * 2 + t * 3));
             int bottom = top - Math.max(2, (int) Math.round(keel));
             for (int y = bottom; y <= top; y++) {
                 // wind grooves: every fourth layer cut back on the rim
@@ -112,6 +138,9 @@ public final class SkyShapes {
                         : y == top ? Mat.END_STONE : t > 0.45 && Math.floorMod(c.top() - y, 7) == 3 ? Mat.OBSIDIAN : Mat.END_STONE;
                 sink.set(x, y, z, m);
             }
+            // Breath Moss in the lee, small patches out of the wind
+            if (t < 0.85 && t > (c.main() ? 0.55 : 0.0) && Math.cos(a - roost.wind()) < -0.1
+                    && noise(c.seed() + 11, x / 5.0, z / 5.0) > 0.74) sink.set(x, top, z, Mat.BREATH_MOSS);
             // loose boulders on the flats: a block or two of obsidian or slate, here and there
             long bh = SkyLayout.hash(c.seed(), x, z, 0xB01D);
             if (t > (c.main() ? 0.72 : 0.2) && t < 0.85 && SkyLayout.unit(bh) < 0.012) {
@@ -127,76 +156,207 @@ public final class SkyShapes {
                     int want = 4 + (int) (SkyLayout.unit(c.seed() >>> 3) * 9);
                     // about `want` clusters over the arc's area
                     double area = Math.PI * c.radius() * c.radius() * 0.2 * (2.2 / (2 * Math.PI));
-                    if (SkyLayout.unit(h) < want / Math.max(1, area)) {
-                        int tall = 1 + (int) (SkyLayout.unit(SkyLayout.mix(h)) * 3);
-                        for (int k = 1; k <= tall; k++) sink.set(x, top + k, z, Mat.STORMGLASS);
+                    double share = want / Math.max(1, area);
+                    int tall = 0;
+                    if (SkyLayout.unit(h) < share) tall = 2 + (int) (SkyLayout.unit(SkyLayout.mix(h)) * 2);
+                    else if (SkyLayout.unit(SkyLayout.mix(h + 1)) < 0.5) // a shorter shard beside a tall one, so they stand in clusters
+                        for (int q = 0; q < 4 && tall == 0; q++)
+                            if (SkyLayout.unit(SkyLayout.hash(c.seed(), x + (q == 0 ? 1 : q == 1 ? -1 : 0), z + (q == 2 ? 1 : q == 3 ? -1 : 0), 0x57A6)) < share) tall = 1;
+                    if (tall > 0) {
+                        for (int k = 1; k <= tall; k++) sink.set(x, top + k, z, k == tall ? Mat.STORMGLASS_TIP : Mat.STORMGLASS);
                     }
                 }
             }
         }
 
-        /** The Elder Perch: a twisted spire 30 tall, obsidian and End Stone in bands, a nest ring of End Stone Bricks on top. */
+        /**
+         * The Elder Perch: a twisted spire 30 tall, obsidian and End Stone in bands, broad at its foot and flaring under the
+         * nest: a bowl of End Stone Bricks lined with Breath Moss, tusks round its lip, shed Dragon Scales lying in it (what
+         * the offering takes, so the nest shows what it wants).
+         */
         private void perch(int x0, int z0, Sink sink) {
             int[] b = perchBase(c);
+            int nx = b[0], nz = b[1], ny = c.top() + PERCH_HEIGHT;
+            if (nx + 12 < x0 || nx - 12 > x0 + 15 || nz + 12 < z0 || nz - 12 > z0 + 15) return;
             for (int h = 0; h < PERCH_HEIGHT; h++) {
-                double tw = h * 0.32;
-                double cx = b[0] + Math.cos(tw) * 1.6, cz = b[1] + Math.sin(tw) * 1.6;
-                double r = 3.4 - h * 0.05;
+                double tw = h * 0.32, up = h / (double) PERCH_HEIGHT;
+                double lean = 1.7 * Math.sin(Math.PI * up);
+                double cx = nx + Math.cos(tw) * lean, cz = nz + Math.sin(tw) * lean;
+                double r = 2.1 + 3.2 * Math.pow(1 - up, 3) + (h > PERCH_HEIGHT - 5 ? 0.75 * (h - PERCH_HEIGHT + 5) : 0);
                 int y = c.top() + 1 + h;
-                Mat m = Math.floorMod(h, 6) < 3 ? Mat.OBSIDIAN : Mat.END_STONE;
-                for (int x = (int) Math.floor(cx - r); x <= (int) Math.ceil(cx + r); x++)
-                    for (int z = (int) Math.floor(cz - r); z <= (int) Math.ceil(cz + r); z++) {
-                        if (!inChunk(x, z, x0, z0)) continue;
-                        double dx = x - cx, dz = z - cz;
-                        if (dx * dx + dz * dz <= r * r) sink.set(x, y, z, m);
+                for (int x = (int) Math.floor(cx - r - 1); x <= (int) Math.ceil(cx + r + 1); x++)
+                    for (int z = (int) Math.floor(cz - r - 1); z <= (int) Math.ceil(cz + r + 1); z++) {
+                        if (!inChunk(x, z, x0, z0) || y >= ny) continue;
+                        double dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx);
+                        // three buttresses wind up the spire, their obsidian showing against the End Stone between
+                        double flute = Math.cos(3 * (a - tw));
+                        if (dx * dx + dz * dz > (r + 0.6 * flute) * (r + 0.6 * flute)) continue;
+                        sink.set(x, y, z, flute > 0.15 || Math.floorMod(h, 9) == 4 ? Mat.OBSIDIAN : Mat.END_STONE);
                     }
             }
-            // the nest: a floor and a ring two high
-            int ny = c.top() + PERCH_HEIGHT;
-            int nx = b[0], nz = b[1];
-            for (int x = nx - NEST_R - 1; x <= nx + NEST_R + 1; x++)
-                for (int z = nz - NEST_R - 1; z <= nz + NEST_R + 1; z++) {
+            for (int x = nx - NEST_R - 2; x <= nx + NEST_R + 2; x++)
+                for (int z = nz - NEST_R - 2; z <= nz + NEST_R + 2; z++) {
                     if (!inChunk(x, z, x0, z0)) continue;
                     double dx = x - nx, dz = z - nz, d = Math.sqrt(dx * dx + dz * dz);
-                    if (d <= NEST_R + 0.5) sink.set(x, ny, z, Mat.END_STONE_BRICKS);
-                    if (d > NEST_R - 0.7 && d <= NEST_R + 0.5) {
-                        sink.set(x, ny + 1, z, Mat.END_STONE_BRICKS);
-                        if (Math.floorMod(x * 3 + z, 3) != 0) sink.set(x, ny + 2, z, Mat.END_STONE_BRICKS);
+                    long h = SkyLayout.hash(c.seed(), x, z, 0x4E57);
+                    if (d <= NEST_R - 0.6) {
+                        sink.set(x, ny, z, d < 2.6 || SkyLayout.unit(h) < 0.7 ? Mat.BREATH_MOSS : Mat.END_STONE_BRICKS);
+                        if (d > 1) sink.set(x, ny - 1, z, Mat.END_STONE_BRICKS);
+                    } else if (d <= NEST_R + 0.5) {
+                        for (int y = ny - 1; y <= ny + 1; y++) sink.set(x, y, z, Mat.END_STONE_BRICKS);
+                    } else if (d <= NEST_R + 1.5) {
+                        // the lip leans out over the bowl, ragged
+                        sink.set(x, ny + 1, z, SkyLayout.unit(h) < 0.25 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
+                        if (SkyLayout.unit(h) > 0.45) sink.set(x, ny + 2, z, SkyLayout.unit(h) > 0.85 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
                     }
                 }
+            // tusks round the lip, leaning out and curling back in
+            for (int k = 0; k < 7; k++) {
+                double a = (k + 0.25 * SkyLayout.unit(SkyLayout.mix(c.seed() + 40 + k))) * Math.PI * 2 / 7, ca = Math.cos(a), sa = Math.sin(a);
+                int tall = 4 + (int) (SkyLayout.unit(SkyLayout.mix(c.seed() + 50 + k)) * 3);
+                tusk(x0, z0, sink, nx, nz, ca, sa, NEST_R + 1.2, ny + 1, tall, 1.4);
+            }
+            // what lies in it: shed scales, the thick heap in the middle
+            for (int k = 0; k < roost.scalePiles(); k++) {
+                double a = SkyLayout.unit(SkyLayout.mix(c.seed() + 60)) * 6.283 + k * 2.4, d = k == 0 ? 0 : 1.3 + 0.45 * k;
+                int x = nx + (int) Math.round(Math.cos(a) * d), z = nz + (int) Math.round(Math.sin(a) * d);
+                if (inChunk(x, z, x0, z0) && d < NEST_R - 1) sink.set(x, ny + 1, z, k % 3 == 0 ? Mat.SCALE_HEAP : Mat.SCALE_PILE);
+            }
         }
 
-        /** Old Bones: six ribs 13 tall over a spine along the main crag, and a skull at its end; the Aerie's door. */
+        /**
+         * Old Bones: a dragon that came home and lay down on the crag's other side. Its backbone rises from the tail, arches
+         * over two rows of curved ribs (some broken) and comes down the neck to a horned skull resting on its jaw.
+         */
         private void bones(int x0, int z0, Sink sink) {
-            double a = c.seed() % 2 == 0 ? 0 : Math.PI / 2;
-            a += SkyLayout.unit(SkyLayout.mix(c.seed() + 9)) * 0.6;
-            double ux = Math.cos(a), uz = Math.sin(a); // along the spine
-            double vx = -uz, vz = ux; // across
-            int[] pb = perchBase(c);
-            // set the spine off the perch's side of the crag
-            double sx = c.x() - (pb[0] - c.x()) * 0.9 - ux * 8, sz = c.z() - (pb[1] - c.z()) * 0.9 - uz * 8;
-            int base = c.top() + 1, ribs = 6, span = 6, tall = 13;
-            for (int i = 0; i < ribs; i++) {
-                double s = i * 3.2;
-                for (double u = -span; u <= span; u += 0.25) {
-                    double v = tall * Math.sqrt(Math.max(0, 1 - (u / span) * (u / span)));
-                    int x = (int) Math.round(sx + ux * s + vx * u), z = (int) Math.round(sz + uz * s + vz * u);
-                    if (!inChunk(x, z, x0, z0)) continue;
-                    double u2 = Math.min(span, Math.abs(u) + 0.25);
-                    double v2 = tall * Math.sqrt(Math.max(0, 1 - (u2 / span) * (u2 / span)));
-                    for (int y = base + (int) Math.round(Math.min(v, v2)); y <= base + (int) Math.round(Math.max(v, v2)); y++) sink.set(x, y, z, Mat.BONE);
+            int[] pside = perchSide(c);
+            int sx = -pside[0], sz = -pside[1]; // away from the perch
+            int way = c.seed() % 2 == 0 ? 1 : -1;
+            int fx = -sz * way, fz = sx * way; // tail to head
+            double k = c.radius() / 24.0;
+            int ox = c.x() + (int) Math.round(sx * c.radius() * 0.38), oz = c.z() + (int) Math.round(sz * c.radius() * 0.38);
+            int base = c.top() + 1;
+            // the backbone: along (f), across (s) and up, from the tail's tip to the back of the skull
+            double[][] back = {{-19, 5, 0}, {-17, 3, 0}, {-14, 1, 1}, {-11, 0, 4}, {-7, 0, 8}, {-2, 0, 10}, {3, 0, 10}, {7, 0, 8}, {10, 0, 5}, {12, 0, 3}};
+            for (int i = 0; i + 1 < back.length; i++) {
+                double[] p = back[i], q = back[i + 1];
+                seg(x0, z0, sink, ox, oz, base, fx, fz, sx, sz, p[0] * k, p[1], p[2], q[0] * k, q[1], q[2]);
+            }
+            // spines standing on it, every other bone
+            for (int f = -9; f <= 8; f += 2) {
+                double h = spineAt(back, f);
+                seg(x0, z0, sink, ox, oz, base, fx, fz, sx, sz, f * k, 0, h, f * k, 0, h + (Math.abs(f) < 5 ? 2 : 1));
+            }
+            // the ribs
+            double[] wide = {3.6, 5.2, 6.2, 6.4, 5.6, 4.0};
+            for (int i = 0; i < wide.length; i++) {
+                double f = -7.5 + i * 3.1, h = spineAt(back, f);
+                for (int side = -1; side <= 1; side += 2) {
+                    double roll = SkyLayout.unit(SkyLayout.mix(c.seed() + 70 + i * 2 + (side > 0 ? 1 : 0)));
+                    double from = 0, to = 1;
+                    if (roll < 0.14) to = 0.5; // snapped off below: it hangs from the spine
+                    else if (roll < 0.28) from = 0.62; // only its foot still stands
+                    double pf = 0, ps = 0, ph = 0;
+                    for (int q = 0; q <= 10; q++) {
+                        double t = q / 10.0, th = t * 2.35;
+                        double nf = f - 2.2 * t * t, ns = side * wide[i] * Math.sin(th), nh = h * (1 - Math.pow(t, 1.7));
+                        if (q > 0 && t > from && t <= to + 0.01) seg(x0, z0, sink, ox, oz, base, fx, fz, sx, sz, pf * k, ps * k, ph, nf * k, ns * k, nh);
+                        pf = nf;
+                        ps = ns;
+                        ph = nh;
+                    }
                 }
             }
-            // the spine along the ribs' tops, and the skull
-            for (double s = -2; s <= (ribs - 1) * 3.2 + 2; s += 0.5) {
-                int x = (int) Math.round(sx + ux * s), z = (int) Math.round(sz + uz * s);
-                if (inChunk(x, z, x0, z0)) sink.set(x, base + tall, z, Mat.BONE);
-            }
-            double ks = (ribs - 1) * 3.2 + 4;
-            int kx = (int) Math.round(sx + ux * ks), kz = (int) Math.round(sz + uz * ks);
-            for (int x = kx - 1; x <= kx + 1; x++)
-                for (int z = kz - 1; z <= kz + 1; z++)
-                    if (inChunk(x, z, x0, z0)) for (int y = base + tall - 2; y <= base + tall; y++) sink.set(x, y, z, Mat.BONE);
+            skull(x0, z0, sink, ox + fx * (int) Math.round(12 * k), oz + fz * (int) Math.round(12 * k), base, fx, fz, sx, sz);
+        }
+
+        /** The backbone's height at {@code f} along it. */
+        private static double spineAt(double[][] back, double f) {
+            for (int i = 0; i + 1 < back.length; i++)
+                if (f >= back[i][0] && f <= back[i + 1][0]) return back[i][2] + (back[i + 1][2] - back[i][2]) * (f - back[i][0]) / (back[i + 1][0] - back[i][0]);
+            return 0;
+        }
+
+        /** A bone between two points given as (along, across, up) from the skeleton's middle. */
+        private static void seg(int x0, int z0, Sink sink, int ox, int oz, int base, int fx, int fz, int sx, int sz, double f, double s, double h,
+                double f2, double s2, double h2) {
+            bone(x0, z0, sink, ox + fx * f + sx * s, base + h, oz + fz * f + sz * s, ox + fx * f2 + sx * s2, base + h2, oz + fz * f2 + sz * s2);
+        }
+
+        /** The skull, its brow at (ox, oz): a broad brow with dark eye sockets, a tapering snout over toothed jaws, two swept horns. */
+        private static void skull(int x0, int z0, Sink sink, int ox, int oz, int base, int fx, int fz, int sx, int sz) {
+            Mat along = fx != 0 ? Mat.BONE_X : Mat.BONE_Z;
+            for (int f = 0; f <= 9; f++)
+                for (int s = -2; s <= 2; s++)
+                    for (int h = 0; h <= 4; h++) {
+                        int as = Math.abs(s);
+                        Mat m = null;
+                        if (f <= 4) { // the brow
+                            if (h >= 1 && !(as == 2 && (h == 4 || h == 1 || f == 0)) && !(h == 4 && (f == 0 || f == 4))) m = along;
+                            if (as == 2 && f == 3 && h == 3) m = Mat.OBSIDIAN; // the eye sockets
+                            if (as == 2 && f == 4 && h == 3) m = null;
+                        } else if (as <= 1) { // the snout, then the teeth, then the jaw
+                            if (h == 3 && f <= 7 && (as == 0 || f <= 6)) m = along;
+                            if (h == 2) m = as == 1 && f == 9 ? null : along;
+                            if (h == 1 && as == 1 && f % 2 == 1) m = Mat.BONE;
+                        }
+                        if (h == 0 && f >= 2 && f <= 8 && as <= 1 && !(as == 0 && f > 3 && f < 8)) m = along;
+                        int x = ox + fx * f + sx * s, z = oz + fz * f + sz * s;
+                        if (m != null && inChunk(x, z, x0, z0)) sink.set(x, base + h, z, m);
+                    }
+            int[][] horn = {{1, 2, 4}, {0, 3, 4}, {-1, 3, 5}, {-2, 4, 5}, {-3, 4, 6}, {-4, 4, 7}};
+            for (int side = -1; side <= 1; side += 2)
+                for (int[] q : horn) {
+                    int x = ox + fx * q[0] + sx * q[1] * side, z = oz + fz * q[0] + sz * q[1] * side;
+                    if (inChunk(x, z, x0, z0)) sink.set(x, base + q[2], z, q[2] == 7 ? Mat.BONE : along);
+                }
+        }
+    }
+
+    /**
+     * A tusk standing at bearing (ca, sa) on a nest's lip, {@code r} from its middle: one block thick, it bows out by
+     * {@code belly}, curves back in over the nest as it climbs and ends in a thin point.
+     */
+    private static void tusk(int x0, int z0, Sink sink, int cx, int cz, double ca, double sa, double r, int y, int tall, double belly) {
+        double pr = r, py = y;
+        for (int q = 1; q <= 6; q++) {
+            double t = q / 6.0, nr = r + belly * (1.9 * t - 3.0 * t * t), ny = y + tall * (1.15 * t - 0.15 * t * t);
+            bone(x0, z0, sink, cx + ca * pr, py, cz + sa * pr, cx + ca * nr, ny, cz + sa * nr);
+            pr = nr;
+            py = ny;
+        }
+        int x = (int) Math.round(cx + ca * pr), z = (int) Math.round(cz + sa * pr);
+        if (inChunk(x, z, x0, z0)) sink.set(x, (int) Math.round(py) + 1, z, Mat.BRICK_POST);
+    }
+
+    // ---- causeways ----
+
+    /**
+     * A broken causeway between two crags: End Stone slabs over ragged Void Slate, sagging in the middle, its stones two or
+     * three wide with a missing step here and there (never two together, so it can be crossed on foot with a jump).
+     */
+    public record LinkShape(SkyLayout.Link k) implements Shape {
+        @Override
+        public void fill(int x0, int z0, Sink sink) {
+            SkyLayout.Crag a = k.a(), b = k.b();
+            double dx = b.x() - a.x(), dz = b.z() - a.z(), len = Math.sqrt(dx * dx + dz * dz), ux = dx / len, uz = dz / len;
+            double s0 = a.radius() * 0.8, s1 = len - b.radius() * 0.8;
+            for (int x = x0; x <= x0 + 15; x++)
+                for (int z = z0; z <= z0 + 15; z++) {
+                    double rx = x - a.x(), rz = z - a.z(), s = rx * ux + rz * uz, off = -rx * uz + rz * ux;
+                    if (s < s0 || s > s1 || Math.abs(off) > 3) continue;
+                    double t = (s - s0) / (s1 - s0);
+                    double drift = (noise(k.seed(), s / 6.0, 0.5) - 0.5) * 3 * Math.min(1, Math.min(t, 1 - t) * 4);
+                    double half = 0.9 + 0.9 * noise(k.seed() + 1, s / 3.0, 0.5) + 1.2 * Math.pow(Math.abs(2 * t - 1), 4);
+                    if (Math.abs(off - drift) > half) continue;
+                    int step = (int) Math.floor(s / 2);
+                    if (t > 0.1 && t < 0.9 && Math.floorMod(step, 2) == 0 && SkyLayout.unit(SkyLayout.hash(k.seed(), step, 0, 0x57E9)) < 0.45) continue;
+                    double sag = (s1 - s0) * 0.12 * (1 - (2 * t - 1) * (2 * t - 1));
+                    int y = (int) Math.round(a.top() - 1 + (b.top() - a.top()) * t - sag);
+                    sink.set(x, y, z, Mat.END_STONE);
+                    int under = (int) (2.6 * noise(k.seed() + 2, x / 2.0, z / 2.0) * (1 - Math.abs(off - drift) / (half + 0.5)) + 0.6);
+                    for (int q = 1; q <= under; q++) sink.set(x, y - q, z, Mat.VOID_SLATE);
+                }
         }
     }
 
@@ -299,59 +459,76 @@ public final class SkyShapes {
                 cradle(x0, z0, sink);
                 return;
             }
-            int reach = r.radius() + 2;
+            int reach = r.radius() + 3;
             for (int x = Math.max(x0, r.x() - reach); x <= Math.min(x0 + 15, r.x() + reach); x++)
                 for (int z = Math.max(z0, r.z() - reach); z <= Math.min(z0 + 15, r.z() + reach); z++) {
-                    double dx = x - r.x(), dz = z - r.z(), d = Math.sqrt(dx * dx + dz * dz), a = Math.atan2(dz, dx);
-                    double rw = r.radius() * (1 + 0.2 * wobble(r.seed(), a));
-                    if (d > rw) continue;
-                    double t = d / rw;
-                    int top = r.top() - (t > 0.8 ? 1 : 0);
-                    int bottom = top - Math.max(1, (int) Math.round(r.depth() * Math.pow(1 - t, 1.3)));
-                    for (int y = bottom; y <= top; y++) sink.set(x, y, z, y >= top - 1 ? Mat.END_STONE : y <= bottom + 1 ? Mat.VOID_SLATE : Mat.END_STONE);
+                    double t = spread(x, z, 0.24);
+                    if (t > 1) continue;
+                    int top = isletTop(x, z, t);
+                    double lump = 0.7 + 0.6 * noise(r.seed() + 5, x / 2.5, z / 2.5);
+                    int bottom = top - Math.max(1, (int) Math.round(r.depth() * Math.pow(1 - t, 1.25) * lump));
+                    int skin = r.radius() > 4 ? 2 + (int) (2 * noise(r.seed() + 7, x / 3.0, z / 3.0)) : 1;
+                    for (int y = bottom; y <= top; y++) sink.set(x, y, z, y > top - skin ? Mat.END_STONE : Mat.VOID_SLATE);
                 }
-            if (r.extra() > 0 && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), r.top() + 1, r.z(), Mat.DRIFT_CRYSTAL);
+            if (r.extra() > 0 && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), isletTop(r.x(), r.z(), 0) + 1, r.z(), Mat.DRIFT_CRYSTAL);
+        }
+
+        /** How far out (x, z) lies: 0 the middle, 1 the rim (which wobbles by {@code rough}). */
+        private double spread(int x, int z, double rough) {
+            double dx = x - r.x(), dz = z - r.z();
+            return Math.sqrt(dx * dx + dz * dz) / (r.radius() * (1 + rough * wobble(r.seed(), Math.atan2(dz, dx))));
+        }
+
+        /** An islet's top at (x, z): a low rounded back, a knuckle or two on the larger ones, its rim worn down. */
+        private int isletTop(int x, int z, double t) {
+            double hump = Math.min(3, r.radius() * 0.3) * (1 - t * t);
+            if (r.radius() > 4) hump += 2.4 * Math.max(0, noise(r.seed() + 3, x / 3.5, z / 3.5) - 0.55) / 0.45 * (1 - t);
+            return r.top() - 1 + (int) Math.round(hump) - (t > 0.82 ? 1 : 0);
         }
 
         /**
-         * A brood rock: a cupped nest, its floor dipping to the clutch and its lip rising in broken obsidian crags, over a
-         * keel that tapers to drips of Void Slate, with a few pebbles drifting round it.
+         * A brood rock: a round nest bowl on a tapering keel. Its lip is a woven ring of End Stone Bricks and obsidian, its
+         * floor is lined with Breath Moss round the clutch, and curved tusks stand on the lip and close over the eggs.
          */
         private void cradle(int x0, int z0, Sink sink) {
-            int R = r.radius(), reach = R + 2;
+            int R = r.radius(), reach = R + 3;
             for (int x = Math.max(x0, r.x() - reach); x <= Math.min(x0 + 15, r.x() + reach); x++)
                 for (int z = Math.max(z0, r.z() - reach); z <= Math.min(z0 + 15, r.z() + reach); z++) {
-                    double dx = x - r.x(), dz = z - r.z(), d = Math.sqrt(dx * dx + dz * dz), a = Math.atan2(dz, dx);
-                    double rw = R * (1 + 0.18 * wobble(r.seed(), a));
-                    if (d > rw) continue;
-                    double t = d / rw;
-                    // the cup: low in the middle, rising to the lip
-                    int floor = r.top() - 2 + (int) Math.round(3 * t * t);
-                    long cell = SkyLayout.mix(r.seed() ^ ((long) x * 341873128712L + (long) z * 132897987541L));
-                    int keel = (int) Math.round(r.depth() * Math.pow(1 - t, 0.9) * (0.85 + 0.3 * SkyLayout.unit(cell)));
-                    if (t < 0.35 && SkyLayout.unit(cell >>> 7) < 0.25) keel += 2 + (int) (SkyLayout.unit(cell >>> 13) * 4); // drips
-                    int bottom = floor - Math.max(1, keel);
+                    double t = spread(x, z, 0.12);
+                    if (t > 1) continue;
+                    long cell = SkyLayout.hash(r.seed(), x, z, 0xB07D);
+                    // the bowl: flat in the middle, sweeping up to the lip
+                    int floor = r.top() - 3 + (int) Math.round(3 * Math.pow(Math.min(1, t / 0.8), 2.6));
+                    double keel = r.depth() * Math.pow(1 - t, 1.1) * (0.75 + 0.5 * noise(r.seed() + 5, x / 2.5, z / 2.5));
+                    int bottom = floor - Math.max(1, (int) Math.round(keel)) - (t < 0.3 && SkyLayout.unit(cell) < 0.2 ? 3 : 0);
                     for (int y = bottom; y <= floor; y++) {
-                        Mat m = y >= floor - 1 ? Mat.END_STONE : y <= bottom + 2 ? Mat.VOID_SLATE
-                                : Math.floorMod(y + (int) (t * 3), 6) == 0 ? Mat.OBSIDIAN : Mat.END_STONE;
+                        Mat m = y > floor - 2 ? Mat.END_STONE : y <= bottom + 2 || noise(r.seed() + 9, (x + z) / 4.0, y / 2.0) > 0.62 ? Mat.VOID_SLATE : Mat.END_STONE;
                         sink.set(x, y, z, m);
                     }
-                    // the lip: obsidian crags with gaps, taller on one side
-                    if (t > 0.72 && t <= 0.95) {
-                        double w = wobble(r.seed() + 17, a * 2);
-                        if (w > -0.35) {
-                            int h = 1 + (int) Math.round(Math.max(0, w) * 3 + 0.5 * (1 + Math.cos(a - SkyLayout.unit(r.seed()) * 6.283)));
-                            for (int y = floor + 1; y <= floor + h; y++) sink.set(x, y, z, y == floor + h && h >= 3 ? Mat.BONE : Mat.OBSIDIAN);
-                        }
+                    if (t < 0.5 || t < 0.62 && SkyLayout.unit(cell >>> 7) < 0.6) sink.set(x, floor, z, Mat.BREATH_MOSS);
+                    // the lip: a woven ring stepping up outward, its crest ragged
+                    if (t > 0.64 && t <= 0.98) {
+                        sink.set(x, floor + 1, z, SkyLayout.unit(cell >>> 5) < 0.2 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
+                        if (t > 0.78 && t < 0.94) sink.set(x, floor + 2, z, SkyLayout.unit(cell >>> 11) < 0.35 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
+                        if (t > 0.8 && t < 0.92 && noise(r.seed() + 13, x / 2.0, z / 2.0) > 0.72) sink.set(x, floor + 3, z, Mat.OBSIDIAN);
                     }
                 }
-            // the clutch: one to three Wyrm Eggs in the bowl
-            int[][] spots = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+            // the tusks, tallest at the back of the nest
+            int n = 6 + (int) (SkyLayout.unit(r.seed() >>> 3) * 3);
+            double back = SkyLayout.unit(r.seed()) * 6.283;
+            for (int k = 0; k < n; k++) {
+                double a = back + (k + 0.3 * SkyLayout.unit(SkyLayout.mix(r.seed() + 30 + k))) * Math.PI * 2 / n;
+                double lip = R * 0.86 * (1 + 0.12 * wobble(r.seed(), Math.IEEEremainder(a, Math.PI * 2)));
+                int tall = 4 + (int) Math.round(R * 0.22 * (1 + Math.cos(a - back)));
+                tusk(x0, z0, sink, r.x(), r.z(), Math.cos(a), Math.sin(a), lip, r.top() + 1, tall, 1.6 + R * 0.12);
+            }
+            // the clutch: three to five Wyrm Eggs in the bowl
+            int[][] spots = {{0, 0}, {1, 1}, {-1, 1}, {1, -1}, {-1, 0}};
             int start = (int) (SkyLayout.unit(r.seed()) * 5);
             for (int k = 0; k < r.extra(); k++) {
-                int[] s = spots[(start + k * 2) % 5];
+                int[] s = spots[(start + k) % 5];
                 int x = r.x() + s[0], z = r.z() + s[1];
-                if (inChunk(x, z, x0, z0)) sink.set(x, r.top() - 1, z, Mat.WYRM_EGG);
+                if (inChunk(x, z, x0, z0)) sink.set(x, r.top() - 2, z, Mat.WYRM_EGG);
             }
             // pebbles drifting round it
             for (int k = 0; k < 3; k++) {

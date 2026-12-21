@@ -210,6 +210,8 @@ public final class EndOverhaulClient {
         Starveil.register(); // docs/22: the Starveil over the sky layer
         AbyssSky.register(); // polish Dec 21: the End's abyss-cyan sky and fog
         BreathSky.register();
+        Starveil.registerOver(); // from over the veil the storm lies under it: the sheet goes on top
+        ThermalView.register(); // docs/22: the Breath Thermals
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {

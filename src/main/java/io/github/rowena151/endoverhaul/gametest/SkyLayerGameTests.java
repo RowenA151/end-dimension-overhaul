@@ -72,6 +72,33 @@ public final class SkyLayerGameTests {
         h.succeed();
     }
 
+    /** Stormglass ends in a point; with more glass or a Lift Pad on it, it is a shaft, and a point again once that is gone. */
+    @GameTest(template = "empty5")
+    public static void stormglassStandsAsACrystal(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at.below(), Blocks.STONE);
+        h.setBlock(at, ModSky.STORMGLASS.get());
+        h.assertTrue(h.getBlockState(at).getValue(StormglassBlock.TIP), "a lone block has no point");
+        h.setBlock(at.above(), ModSky.STORMGLASS.get());
+        h.assertFalse(h.getBlockState(at).getValue(StormglassBlock.TIP), "a point under more glass");
+        h.setBlock(at.above(), Blocks.AIR);
+        h.assertTrue(h.getBlockState(at).getValue(StormglassBlock.TIP), "no point once the glass above is gone");
+        h.setBlock(at.above(), ModLift.LIFT_PAD.get());
+        h.assertFalse(h.getBlockState(at).getValue(StormglassBlock.TIP), "a Lift Pad rests on a point");
+        h.succeed();
+    }
+
+    /** What a player near a Roost is told of its Breath Thermals: four numbers each, from the deck to over a crag, and it survives the wire. */
+    @GameTest(template = "empty5")
+    public static void thermalsAreToldToTheClient(GameTestHelper h) {
+        var v = new io.github.rowena151.endoverhaul.skylayer.ThermalSync.View(new int[] {5, -7, SkyConfig.thermalBottom(), 370}, true);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        io.github.rowena151.endoverhaul.skylayer.ThermalSync.View.STREAM_CODEC.encode(buf, v);
+        var back = io.github.rowena151.endoverhaul.skylayer.ThermalSync.View.STREAM_CODEC.decode(buf);
+        h.assertTrue(back.down() && java.util.Arrays.equals(back.columns(), v.columns()), "the thermals came back changed");
+        h.succeed();
+    }
+
     /** The Sky Lift: a Lift Pad on Stormglass reaches skyLiftReach, past the End Rod cap. */
     @GameTest(template = "empty5")
     public static void aLiftPadOnStormglassReachesTheSky(GameTestHelper h) {

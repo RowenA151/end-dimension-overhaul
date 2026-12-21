@@ -2446,6 +2446,29 @@ public final class SmokeTest {
             int bricks = 0, glass = 0, bones = 0;
             for (BlockPos q : BlockPos.betweenClosed(nest[0] - 6, nest[1] - 1, nest[2] - 6, nest[0] + 6, nest[1] + 2, nest[2] + 6))
                 if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS)) bricks++;
+            int scales = 0;
+            for (BlockPos q : BlockPos.betweenClosed(nest[0] - 6, nest[1], nest[2] - 6, nest[0] + 6, nest[1] + 2, nest[2] + 6)) {
+                end.getChunk(q.getX() >> 4, q.getZ() >> 4, ChunkStatus.FULL, true);
+                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDragon.SCALE_PILE.get())) scales++;
+            }
+            require(scales == p.nestScalePiles(), "the Elder Perch's nest holds " + scales + " Scale Piles");
+            // the Breath Thermals stand in open air, so what the client draws is a way up
+            var living = io.github.rowena151.endoverhaul.skylayer.ThermalSync.view(end, main.x(), main.z());
+            require(living.columns().length == roost.thermals().size() * 4, "the client is told of " + living.columns().length / 4 + " of " + roost.thermals().size() + " thermals");
+            // a brood rock's eggs have their clocks running
+            io.github.rowena151.endoverhaul.skylayer.SkyLayout.Rock brood = null;
+            int bi = Math.floorDiv(roost.x() + roost.radius() + 200, p.cradleCell()), bj = Math.floorDiv(roost.z(), p.cradleCell());
+            for (int i = 0; i < 12 && brood == null; i++)
+                for (int j = -6; j <= 6 && brood == null; j++) brood = io.github.rowena151.endoverhaul.skylayer.SkyLayout.cradleRock(l, p, bi + i, bj + j);
+            require(brood != null, "no Wyrm Cradle rock near the Roost");
+            int eggs = 0;
+            for (BlockPos q : BlockPos.betweenClosed(brood.x() - 2, brood.top() - 3, brood.z() - 2, brood.x() + 2, brood.top(), brood.z() + 2)) {
+                end.getChunk(q.getX() >> 4, q.getZ() >> 4, ChunkStatus.FULL, true);
+                if (!end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get())) continue;
+                eggs++;
+                require(end.getBlockTicks().hasScheduledTick(q, io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get()), "an egg of the brood rock will never hatch, at " + q);
+            }
+            require(eggs == brood.extra(), "the brood rock at " + brood.x() + "," + brood.z() + " has " + eggs + " eggs");
             require(bricks > 40, "no Elder Perch nest at " + nest[0] + "," + nest[1] + "," + nest[2] + " (" + bricks + " bricks)");
             for (int cx = (main.x() - 32) >> 4; cx <= (main.x() + 32) >> 4; cx++)
                 for (int cz = (main.z() - 32) >> 4; cz <= (main.z() + 32) >> 4; cz++) {

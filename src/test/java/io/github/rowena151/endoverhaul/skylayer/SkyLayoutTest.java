@@ -56,6 +56,12 @@ class SkyLayoutTest {
                         for (SkyLayout.Crag o : r.crags())
                             if (o != g) assertTrue(Math.hypot(g.x() - o.x(), g.z() - o.z()) >= g.radius() + o.radius(), "crags apart");
                     }
+                    for (int g = 1; g < r.crags().size(); g++) {
+                        SkyLayout.Crag c1 = r.crags().get(g);
+                        double near = r.crags().subList(0, g).stream().mapToDouble(o -> Math.hypot(o.x() - c1.x(), o.z() - c1.z()) - o.radius() - c1.radius()).min().orElse(0);
+                        assertTrue(near <= P.cragGapMax() + 2, "a crag stands alone, " + near + " blocks from the group");
+                    }
+                    for (SkyLayout.Link k : r.links()) assertTrue(r.crags().contains(k.a()) && r.crags().contains(k.b()), "a causeway joins two crags");
                     assertTrue(r.thermals().size() >= Math.min(P.thermalsMin(), r.crags().size() - 1) && r.thermals().size() <= P.thermalsMax());
                     assertEquals(r, SkyLayout.roost(lattice(seed), P, lattice(seed).cluster(i, j)), "same seed, same Roost");
                 }
@@ -90,6 +96,7 @@ class SkyLayoutTest {
         assertTrue(count.getOrDefault(SkyShapes.Mat.OBSIDIAN, 0) > 100, "obsidian bands and the perch");
         assertTrue(count.getOrDefault(SkyShapes.Mat.END_STONE_BRICKS, 0) > 40, "the nest");
         assertTrue(count.getOrDefault(SkyShapes.Mat.BONE, 0) > 40, "the Old Bones");
+        assertEquals(P.nestScalePiles(), count.getOrDefault(SkyShapes.Mat.SCALE_PILE, 0) + count.getOrDefault(SkyShapes.Mat.SCALE_HEAP, 0), "scales in the nest");
         assertTrue(count.getOrDefault(SkyShapes.Mat.STORMGLASS, 0) > 4, "Stormglass on the rims " + count);
         assertTrue(y[0] >= P.biomeBottom() && y[1] <= TOP, "all in the sky layer: " + y[0] + ".." + y[1]);
     }
@@ -130,6 +137,27 @@ class SkyLayoutTest {
         var count = fill(l, x, z, 20, y);
         assertTrue(count.getOrDefault(SkyShapes.Mat.WYRM_EGG, 0) > 0, "brood rocks over the domain " + count);
         assertTrue(y[0] >= P.biomeBottom() && y[1] <= TOP);
+    }
+
+    @Test
+    void shoalsLieInChainsAHopApart() {
+        ClusterLattice l = lattice(20261214L);
+        int chains = 0, islets = 0, crystals = 0;
+        for (int i = -40; i <= 40; i++)
+            for (int j = -40; j <= 40; j++) {
+                List<SkyLayout.Rock> c = SkyLayout.shoals(l, P, i, j);
+                if (c.isEmpty()) continue;
+                chains++;
+                islets += c.size();
+                for (SkyLayout.Rock r : c) {
+                    crystals += r.extra();
+                    assertTrue(r.top() >= P.shoalTopMin() && r.top() <= P.shoalTopMax(), "islet top " + r.top());
+                    if (r.extra() > 0) assertFalse(SkyLayout.inDomain(l, r.x(), r.z()), "a Drift Crystal lies still over a domain");
+                }
+            }
+        assertTrue(chains > 1500, "chains " + chains);
+        assertTrue(islets > chains * 4, islets + " islets in " + chains + " chains");
+        assertTrue(crystals > 500, "crystals " + crystals);
     }
 
     @Test

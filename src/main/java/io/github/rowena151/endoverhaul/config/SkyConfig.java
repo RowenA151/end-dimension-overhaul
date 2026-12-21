@@ -18,9 +18,11 @@ public final class SkyConfig {
             ROOST_MAX, ROOST_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_Y_MIN, CRAG_Y_MAX, GLASS_MIN, GLASS_MAX,
             HALO_CELL, HALO_Y, HALO_RADIUS, CRADLE_BOTTOM, CRADLE_CELL, SHOAL_CELL, SHOAL_Y_MIN, SHOAL_Y_MAX,
             LIFT_REACH, THERMALS_MIN, THERMALS_MAX, THERMAL_BOTTOM, THERMAL_FIGHT, CATCH_TICKS, CHAIN_FLOOR,
-            NEST_SCALES, NEST_RIDE, NEST_REACH;
+            NEST_SCALES, NEST_RIDE, NEST_REACH, CRAG_GAP_MIN, CRAG_GAP_MAX, NEST_PILES, CHAIN_MIN, CHAIN_MAX, SHOAL_GAP_MIN, SHOAL_GAP_MAX,
+            VEIL_REACH, VEIL_CLOUD_CLEAR, THERMAL_VIEW, THERMAL_STREAKS;
     private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, SHOAL_CHANCE, SHOAL_CRYSTAL,
-            GLASS_GROW, THERMAL_RISE, THERMAL_DOWN, CATCH_SPEED, CATCH_FALL, VEIL_ABOVE, VEIL_BELOW;
+            GLASS_GROW, THERMAL_RISE, THERMAL_DOWN, CATCH_SPEED, CATCH_FALL, VEIL_ABOVE, VEIL_BELOW,
+            CRAG_STEP, CRAG_LINKS, VEIL_SWELL, VEIL_AIR, VEIL_STORM, THERMAL_GLOW;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The sky layer (docs/22): biomes high over the islands, y biomeBottom up to the top (447), hidden from below by the",
@@ -38,7 +40,16 @@ public final class SkyConfig {
         VEIL_Y = b.comment("Client: the Starveil sheet's height, y; also where a fall is caught.").defineInRange("veilY", 288, 160, 440);
         VEIL_TOP = b.comment("Client: the veil band's upper face, y.").defineInRange("veilTop", 304, 160, 440);
         BAND_FOG = b.comment("Client: how far you see inside the veil band, blocks.").defineInRange("bandFogEnd", 32, 8, 512);
-        VEIL_ABOVE = b.comment("Client: how much the sheet hides the world below, seen from above it (0 none, 1 all).").defineInRange("veilOpacityAbove", 0.55, 0.0, 1.0);
+        VEIL_ABOVE = b.comment("Client: how much the sheet hides the world below, seen from above it (0 none, 1 all).").defineInRange("veilOpacityAbove", 0.7, 0.0, 1.0);
+        VEIL_REACH = b.comment("Client: from above, the sheet runs this far out (or to the far plane), rising to meet the horizon, so it has no rim, blocks.")
+                .defineInRange("veilReach", 720, 64, 2048);
+        VEIL_SWELL = b.comment("Client: from above, how high the sheet's cloud swells stand, blocks.").defineInRange("veilSwell", 5.0, 0.0, 16.0);
+        VEIL_AIR = b.comment("Client: over the veil, how much the air and the horizon take the veil's own haze colour (0: the biome's fog).")
+                .defineInRange("veilAirHaze", 0.8, 0.0, 1.0);
+        VEIL_STORM = b.comment("Client: over the veil, how strongly the storm below shows through it (1: as strongly as from below).")
+                .defineInRange("veilStormShow", 0.55, 0.0, 1.0);
+        VEIL_CLOUD_CLEAR = b.comment("Client: over the veil, the storm deck's clouds thin out over this many blocks under the sheet, so none poke through;",
+                "deeper ones glow violet through it. From below the storm is drawn as ever.").defineInRange("veilCloudClear", 40, 1, 256);
         VEIL_BELOW = b.comment("Client: how much the sheet tints the sky seen from below it (0 none, 1 all).").defineInRange("veilOpacityBelow", 0.18, 0.0, 1.0);
 
         ROOST_SHARE = b.comment("High Roost: its footprint's radius over each Eyrie, as a share of the domain's radius (End blocks).")
@@ -50,6 +61,11 @@ public final class SkyConfig {
         CRAGS_MAX = b.comment("High Roost: most crags.").defineInRange("roostCragsMax", 14, 1, 40);
         CRAG_Y_MIN = b.comment("High Roost: lowest crag top, y.").defineInRange("cragTopMin", 352, 200, 440);
         CRAG_Y_MAX = b.comment("High Roost: highest crag top, y (the Elder Perch rises 30 over the main crag's).").defineInRange("cragTopMax", 392, 200, 440);
+        CRAG_GAP_MIN = b.comment("High Roost: least open air between a crag and the one it stands beside, blocks.").defineInRange("cragGapMin", 10, 4, 128);
+        CRAG_GAP_MAX = b.comment("High Roost: most open air between a crag and the one it stands beside, blocks.").defineInRange("cragGapMax", 20, 4, 128);
+        CRAG_STEP = b.comment("High Roost: most a crag's top may stand over or under that neighbour's, as a share of the gap.").defineInRange("cragStep", 0.6, 0.0, 2.0);
+        CRAG_LINKS = b.comment("High Roost: chance a broken End Stone causeway joins a crag to that neighbour.").defineInRange("cragCauseways", 0.8, 0.0, 1.0);
+        NEST_PILES = b.comment("The Elder Perch: Scale Piles lying in the nest (each gives a Dragon Scale).").defineInRange("nestScalePiles", 4, 0, 6);
         GLASS_MIN = b.comment("High Roost: fewest Stormglass clusters on a crag's windward rim.").defineInRange("stormglassPerCragMin", 4, 0, 64);
         GLASS_MAX = b.comment("High Roost: most Stormglass clusters on a crag.").defineInRange("stormglassPerCragMax", 12, 0, 64);
         GLASS_GROW = b.comment("Stormglass: chance a natural cluster grows a block on a random tick while the domain below lives (about",
@@ -68,9 +84,14 @@ public final class SkyConfig {
         CRADLE_CELL = b.comment("The Wyrm Cradle: at most one brood rock per square of this many End blocks.").defineInRange("cradleCell", 112, 32, 2048);
         CRADLE_CHANCE = b.comment("The Wyrm Cradle: chance a square holds a brood rock.").defineInRange("cradleChance", 0.45, 0.0, 1.0);
 
-        SHOAL_CELL = b.comment("The Starward Shoals: at most one islet per square of this many End blocks.").defineInRange("shoalCell", 128, 32, 2048);
-        SHOAL_CHANCE = b.comment("The Starward Shoals: chance a square holds an islet.").defineInRange("shoalChance", 0.3, 0.0, 1.0);
-        SHOAL_CRYSTAL = b.comment("The Starward Shoals: chance an islet carries a natural Drift Crystal.").defineInRange("shoalCrystalChance", 0.25, 0.0, 1.0);
+        SHOAL_CELL = b.comment("The Starward Shoals: at most one chain of islets per square of this many End blocks.").defineInRange("shoalCell", 144, 32, 2048);
+        SHOAL_CHANCE = b.comment("The Starward Shoals: chance a square holds a chain.").defineInRange("shoalChance", 0.6, 0.0, 1.0);
+        SHOAL_CRYSTAL = b.comment("The Starward Shoals: chance an islet carries a natural Drift Crystal (a chain's first and largest always do; none over",
+                "a dragon domain, where the crystals are still).").defineInRange("shoalCrystalChance", 0.35, 0.0, 1.0);
+        CHAIN_MIN = b.comment("The Starward Shoals: fewest islets in a chain.").defineInRange("shoalChainMin", 5, 1, 16);
+        CHAIN_MAX = b.comment("The Starward Shoals: most islets in a chain.").defineInRange("shoalChainMax", 9, 1, 16);
+        SHOAL_GAP_MIN = b.comment("The Starward Shoals: least open air between one islet of a chain and the next, blocks.").defineInRange("shoalGapMin", 4, 1, 32);
+        SHOAL_GAP_MAX = b.comment("The Starward Shoals: most open air between one islet of a chain and the next, blocks.").defineInRange("shoalGapMax", 9, 1, 32);
         SHOAL_Y_MIN = b.comment("The Starward Shoals: lowest islet top, y.").defineInRange("shoalTopMin", 324, 200, 440);
         SHOAL_Y_MAX = b.comment("The Starward Shoals: highest islet top, y.").defineInRange("shoalTopMax", 380, 200, 440);
 
@@ -81,6 +102,9 @@ public final class SkyConfig {
         THERMAL_BOTTOM = b.comment("Breath Thermals: lowest y (the storm deck's top).").defineInRange("thermalBottom", 176, 0, 440);
         THERMAL_RISE = b.comment("Breath Thermals: rising speed, blocks a tick.").defineInRange("thermalRise", 0.5, 0.05, 4.0);
         THERMAL_DOWN = b.comment("Breath Thermals: downdraft speed while the dragon fights, blocks a tick.").defineInRange("thermalDowndraft", 0.6, 0.0, 4.0);
+        THERMAL_VIEW = b.comment("Client: Breath Thermals are drawn within this many blocks (0: never).").defineInRange("thermalViewDistance", 288, 0, 1024);
+        THERMAL_STREAKS = b.comment("Client: streaks of light in one Breath Thermal.").defineInRange("thermalStreaks", 72, 0, 512);
+        THERMAL_GLOW = b.comment("Client: how bright a Breath Thermal is drawn (0 none, 1 full).").defineInRange("thermalGlow", 1.0, 0.0, 1.0);
         THERMAL_FIGHT = b.comment("Breath Thermals: ticks after the dragon was last hurt that it counts as fighting.").defineInRange("thermalFightTicks", 600, 0, 24000);
 
         CATCH = b.comment("Veil catch: a fall through the Starveil is slowed and lands soft (no effect is given).").define("veilCatch", true);
@@ -133,7 +157,15 @@ public final class SkyConfig {
     public static int veilTop() { return Math.max(veilBottom() + 1, i(VEIL_TOP, 304)); }
     public static int bandFogEnd() { return i(BAND_FOG, 32); }
     public static int veilFallbackFogMin() { return i(VEIL_FALLBACK_FOG, 96); }
-    public static double veilOpacityAbove() { return d(VEIL_ABOVE, 0.55); }
+    public static double veilOpacityAbove() { return d(VEIL_ABOVE, 0.7); }
+    public static int veilReach() { return i(VEIL_REACH, 720); }
+    public static double veilSwell() { return d(VEIL_SWELL, 5.0); }
+    public static double veilAirHaze() { return d(VEIL_AIR, 0.8); }
+    public static double veilStormShow() { return d(VEIL_STORM, 0.55); }
+    public static int veilCloudClear() { return i(VEIL_CLOUD_CLEAR, 40); }
+    public static int thermalViewDistance() { return i(THERMAL_VIEW, 288); }
+    public static int thermalStreaks() { return i(THERMAL_STREAKS, 72); }
+    public static double thermalGlow() { return d(THERMAL_GLOW, 1.0); }
     public static double veilOpacityBelow() { return d(VEIL_BELOW, 0.18); }
     public static double stormglassGrowChance() { return d(GLASS_GROW, 0.03); }
     public static int skyLiftReach() { return i(LIFT_REACH, 320); }
@@ -161,12 +193,14 @@ public final class SkyConfig {
         if (p != null) return p;
         int cMin = i(CRAGS_MIN, 6), gMin = i(GLASS_MIN, 4), tMin = i(THERMALS_MIN, 3);
         int cyMin = i(CRAG_Y_MIN, 352), syMin = i(SHOAL_Y_MIN, 324);
+        int gapMin = i(CRAG_GAP_MIN, 10), chMin = i(CHAIN_MIN, 5), sgMin = i(SHOAL_GAP_MIN, 4);
         p = new SkyLayout.Params(biomeBottom(), d(ROOST_SHARE, 0.45), i(ROOST_MAX, 320), i(ROOST_CLEAR, 64), cMin, Math.max(cMin, i(CRAGS_MAX, 14)),
                 cyMin, Math.max(cyMin, i(CRAG_Y_MAX, 392)), gMin, Math.max(gMin, i(GLASS_MAX, 12)),
                 i(HALO_CELL, 1536), d(HALO_CHANCE, 0.35), d(HALO_CLEAR, 1.15), i(HALO_Y, 364), i(HALO_RADIUS, 64),
                 i(CRADLE_BOTTOM, 392), i(CRADLE_CELL, 112), d(CRADLE_CHANCE, 0.45),
-                i(SHOAL_CELL, 128), d(SHOAL_CHANCE, 0.3), d(SHOAL_CRYSTAL, 0.25), syMin, Math.max(syMin, i(SHOAL_Y_MAX, 380)),
-                tMin, Math.max(tMin, i(THERMALS_MAX, 6)));
+                i(SHOAL_CELL, 144), d(SHOAL_CHANCE, 0.6), d(SHOAL_CRYSTAL, 0.35), syMin, Math.max(syMin, i(SHOAL_Y_MAX, 380)),
+                tMin, Math.max(tMin, i(THERMALS_MAX, 6)), gapMin, Math.max(gapMin, i(CRAG_GAP_MAX, 20)), d(CRAG_STEP, 0.6), d(CRAG_LINKS, 0.8),
+                i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = p;
         return p;
     }

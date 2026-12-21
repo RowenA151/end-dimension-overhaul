@@ -76,7 +76,7 @@ public class WyrmEggBlock extends Block {
     }
 
     /** Ticks between one crack and the next. */
-    static int stage() {
+    public static int stage() {
         return Math.max(1, EndOverhaulConfig.wyrmEggHatchTicks() / (MAX_HATCH + 1));
     }
 
