@@ -97,6 +97,18 @@
           "page": "drift_crystal"
         },
         {
+          "page": "upfall_cluster"
+        },
+        {
+          "page": "upfall_crystal"
+        },
+        {
+          "page": "upfall_shard"
+        },
+        {
+          "page": "gravity_crystal"
+        },
+        {
           "page": "shelf_crystal"
         }
       ]

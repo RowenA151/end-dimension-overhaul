@@ -1,0 +1,138 @@
+package io.github.rowena151.endoverhaul.gravity;
+
+import io.github.rowena151.endoverhaul.block.TooltipBlock;
+import io.github.rowena151.endoverhaul.config.GravityConfig;
+import io.github.rowena151.endoverhaul.registry.ModGravity;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * An Upfall Cluster: pearl-white crystal with a lilac core. Hanging from a ceiling it holds a flip field under it (see
+ * {@link Upfall}); mined it gives Upfall Shards (Silk Touch keeps it, and a placed one holds a small home field). In a
+ * working field it slowly grows fresh shards, which glow and can be picked by hand, so shards are renewable.
+ */
+public class UpfallClusterBlock extends TooltipBlock {
+    public static final DirectionProperty FACING = DirectionalBlock.FACING;
+    /** Grown in the world (set only by world gen): a bigger field, and only in the End. */
+    public static final BooleanProperty NATURAL = BooleanProperty.create("natural");
+    /** Fresh shards have grown on it. */
+    public static final BooleanProperty RIPE = BooleanProperty.create("ripe");
+    private static final Map<Direction, VoxelShape> SHAPES = Map.of(
+            Direction.UP, box(3, 0, 3, 13, 13, 13),
+            Direction.DOWN, box(3, 3, 3, 13, 16, 13),
+            Direction.NORTH, box(3, 3, 3, 13, 13, 16),
+            Direction.SOUTH, box(3, 3, 0, 13, 13, 13),
+            Direction.WEST, box(3, 3, 3, 16, 13, 13),
+            Direction.EAST, box(0, 3, 3, 13, 13, 13));
+
+    public UpfallClusterBlock(Properties props) {
+        super(props);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(NATURAL, false).setValue(RIPE, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING, NATURAL, RIPE);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return SHAPES.get(state.getValue(FACING));
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        BlockState s = defaultBlockState().setValue(FACING, ctx.getClickedFace());
+        return canSurvive(s, ctx.getLevel(), ctx.getClickedPos()) ? s : null;
+    }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        Direction on = state.getValue(FACING).getOpposite();
+        return level.getBlockState(pos.relative(on)).isFaceSturdy(level, pos.relative(on), state.getValue(FACING));
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+        return dir == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState()
+                : super.updateShape(state, dir, other, level, pos, otherPos);
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return !state.getValue(RIPE);
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!state.getValue(RIPE) && random.nextDouble() < GravityConfig.ripenChance() && Upfall.holdsField(level, pos, state))
+            level.setBlock(pos, state.setValue(RIPE, true), 3);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!state.getValue(RIPE)) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        int n = GravityConfig.harvestMin() + level.random.nextInt(GravityConfig.harvestMax() - GravityConfig.harvestMin() + 1);
+        if (n > 0) popResource(level, pos, new ItemStack(ModGravity.UPFALL_SHARD.get(), n));
+        level.setBlock(pos, state.setValue(RIPE, false), 3);
+        level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.8F, 1.3F);
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropXp) {
+        super.spawnAfterBreak(state, level, pos, tool, dropXp);
+        dropShards(level, pos, tool);
+    }
+
+    /** Without Silk Touch, a mined Upfall block gives {@code shardDropMin}-{@code shardDropMax} shards, one more per Fortune level. */
+    public static void dropShards(ServerLevel level, BlockPos pos, ItemStack tool) {
+        var enchants = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        if (EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.SILK_TOUCH), tool) > 0) return;
+        int fortune = EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.FORTUNE), tool);
+        int n = GravityConfig.shardDropMin() + level.random.nextInt(GravityConfig.shardDropMax() - GravityConfig.shardDropMin() + 1) + fortune;
+        if (n > 0) popResource(level, pos, new ItemStack(ModGravity.UPFALL_SHARD.get(), n));
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
+        if (!now.is(this) && level instanceof ServerLevel sl) Upfall.broken(sl, pos, state);
+        super.onRemove(state, level, pos, now, moving);
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (state.getValue(FACING) != Direction.DOWN || random.nextInt(state.getValue(RIPE) ? 2 : 5) != 0) return;
+        // Motes fall upward into the crystal: the field's tell.
+        double x = pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 4, z = pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 4;
+        level.addParticle(ParticleTypes.END_ROD, x, pos.getY() - 1 - random.nextDouble() * 4, z, 0.0, 0.04 + random.nextDouble() * 0.04, 0.0);
+    }
+}

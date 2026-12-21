@@ -28,11 +28,11 @@ public final class PatchSearch {
             for (int k = 0; k < n; k++) {
                 double a = k * 2 * Math.PI / n;
                 int x = (int) Math.round(x0 + Math.cos(a) * r), z = (int) Math.round(z0 + Math.sin(a) * r);
-                if (EndBiomes.zone(l, x, z) != zone) continue;
+                if (!in(l, x, z, zone)) continue;
                 if (ClusterIslandsDensity.height(l, x, z) < minIsland) continue;
                 boolean inner = true;
                 for (int dx = -24; dx <= 24 && inner; dx += 48)
-                    for (int dz = -24; dz <= 24 && inner; dz += 48) inner = EndBiomes.zone(l, x + dx, z + dz) == zone;
+                    for (int dz = -24; dz <= 24 && inner; dz += 48) inner = in(l, x + dx, z + dz, zone);
                 if (!inner || (also != null && !also.test(x, z))) continue;
                 // An Obsidian or Duskcap patch fades in over its edge ramp (w4 B): only a spot past it grows the full cover.
                 if ((zone == EndZones.Zone.OBSIDIAN || zone == EndZones.Zone.MUSHROOM) && EndBiomes.patchDepth(l, x, z, zone)
@@ -41,5 +41,13 @@ public final class PatchSearch {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether End (x, z) is in {@code zone}. The Inverted Shelf takes no surface since the change plan of 2026-12-20 (it is a
+     * vertical biome under other biomes' islands): for it, whether its hanging range's placement holds the column.
+     */
+    private static boolean in(ClusterLattice l, int x, int z, EndZones.Zone zone) {
+        return zone == EndZones.Zone.INVERTED ? EndBiomes.invertedDepth(l, x, z) > 0 : EndBiomes.zone(l, x, z) == zone;
     }
 }

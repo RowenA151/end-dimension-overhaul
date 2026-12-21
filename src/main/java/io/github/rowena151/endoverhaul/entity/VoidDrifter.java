@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.entity;
 
+import io.github.rowena151.endoverhaul.config.GravityConfig;
+
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModDrifters;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
@@ -81,6 +83,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** Wearing a Chorus Saddle (T17), and the server's saddle handling (Mounts.handling()). */
     private static final EntityDataAccessor<Boolean> DATA_SADDLED = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_HANDLING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
+    /** Fed pips (change plan 2026-12-20): each buys a stronger leap that ends in a glide. */
+    private static final EntityDataAccessor<Integer> DATA_FED = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_TURNING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
     /** How far below the surface each kind floats: the large one rides high enough to keep a rider's feet dry. */
     private static final double LARGE_DRAFT = 0.35, SMALL_DRAFT = 1.2;
@@ -99,6 +103,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** Controlling side: the sideways speed it left the tears at (a leap keeps it the whole way), and ticks left of the glide after one lands. */
     private double carryX, carryZ;
     private int glideTicks;
+    /** Controlling side: blocks of fin glide left from the leap in the air (a pip leap's glide). */
+    private double finGlide;
+    /** Server: game time of the last berry grazed. */
+    private long grazedAt = Long.MIN_VALUE / 2;
     /** Server: ticks left in which a leap that comes down over land flings the rider ashore; where the leap took off. */
     private int flingTicks;
     private double takeoffX, takeoffZ, lastServerY;
@@ -168,6 +176,12 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         super.tick();
         io.github.rowena151.endoverhaul.mount.Mounts.keepRidersSoft(this);
         if (loveTicks > 0) loveTicks--;
+        if (!level().isClientSide && tickCount % 10 == 0) graze();
+        if (level().isClientSide && fed() > 0 && random.nextFloat() < 0.04F * fed()) {
+            // Its core brightens as it fills: a soft white spark from its middle for each pip.
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, getX() + (random.nextDouble() - 0.5) * getBbWidth() * 0.4,
+                    getY() + getBbHeight() * 0.5, getZ() + (random.nextDouble() - 0.5) * getBbWidth() * 0.4, 0.0, 0.02, 0.0);
+        }
         if (level().isClientSide) {
             stranded = Double.isNaN(tearsSurface());
             // Latched: once out of the tears and moving fast it stays in the air (through the slow top of a leap) until it
@@ -214,6 +228,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         b.define(DATA_SADDLED, false);
         b.define(DATA_HANDLING, new org.joml.Vector3f(1.15F, 1.5F, 0.0F));
         b.define(DATA_TURNING, new org.joml.Vector3f(12.0F, 0.35F, 0.5F));
+        b.define(DATA_FED, 0);
     }
 
     // ---- the Chorus Saddle (T17) ----
@@ -289,6 +304,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         tag.putBoolean("Large", isLarge());
         tag.putBoolean("FromBucket", fromBucket());
         if (isChorusSaddled()) tag.putBoolean("ChorusSaddle", true);
+        if (fed() > 0) tag.putInt("Fed", fed());
     }
 
     @Override
@@ -297,6 +313,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         setLarge(tag.getBoolean("Large"));
         setFromBucket(tag.getBoolean("FromBucket"));
         setChorusSaddled(tag.getBoolean("ChorusSaddle"));
+        setFed(tag.getInt("Fed"));
         refreshDimensions();
         // Speed is config: a kept Drifter takes the current value rather than the one saved with it.
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
@@ -372,11 +389,30 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         double surface = tearsSurface();
         double draft = isLarge() ? LARGE_DRAFT : SMALL_DRAFT;
         Vec3 v = getDeltaMovement();
+        if (pendingLeap > 0 && ridden && Double.isNaN(surface) && onGround() && fed() > 0) {
+            // A fed Drifter stranded on dry ground hops off it on a pip: about 20 blocks up, then the glide.
+            pendingLeap = 0;
+            leaping = true;
+            spendPip();
+            finGlide = GravityConfig.drifterGlideBlocks();
+            float rad = getYRot() * Mth.DEG_TO_RAD;
+            carryX = carryZ = 0;
+            double fwd = GravityConfig.drifterLandLeapForward();
+            setDeltaMovement(-Mth.sin(rad) * fwd, GravityConfig.drifterLandLeapPower(), Mth.cos(rad) * fwd);
+            v = getDeltaMovement();
+        }
         if (pendingLeap > 0 && ridden && !Double.isNaN(surface)) {
             // The leap: launched up out of the tears and far along the heading, scaled by the charge.
             float power = pendingLeap;
             pendingLeap = 0;
             leaping = true;
+            finGlide = 0;
+            // A full charge on a fed Drifter spends a pip: a higher breach that spreads its fins into a glide at the top.
+            if (power >= 1.0F && fed() > 0) {
+                spendPip();
+                power *= (float) GravityConfig.drifterFedLeapScale();
+                finGlide = GravityConfig.drifterGlideBlocks();
+            }
             float rad = getYRot() * Mth.DEG_TO_RAD;
             double fwd = EndOverhaulConfig.drifterLeapForward() * power;
             // The speed it keeps through the leap is at most its own top speed: chained leaps cannot bank more.
@@ -392,6 +428,16 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             v = getDeltaMovement();
             // The launch's push fades; the speed it was going at when it left the tears does not.
             Vec3 step = new Vec3(DrifterLeap.keep(v.x, carryX), v.y - EndOverhaulConfig.drifterLeapGravity(), DrifterLeap.keep(v.z, carryZ));
+            if (finGlide > 0 && step.y < 0) {
+                // Past the top of a pip leap: fins out, it glides where it faces (its rider steers), sinking 1 in every
+                // drifterGlideRatio, until drifterGlideBlocks are flown.
+                double[] g = DrifterLeap.glide(step.horizontalDistance(), GravityConfig.drifterGlideSpeed(), GravityConfig.drifterGlideRatio());
+                float yaw = getYRot() * Mth.DEG_TO_RAD;
+                step = new Vec3(-Mth.sin(yaw) * g[0], g[1], Mth.cos(yaw) * g[0]);
+                carryX = step.x;
+                carryZ = step.z;
+                finGlide -= g[0];
+            }
             // It comes down onto the tears, not through them: the fall stops at its float line.
             boolean lands = step.y < 0 && !Double.isNaN(surface) && getY() + step.y <= surface - draft;
             if (lands) step = new Vec3(step.x, Math.min(0.0, surface - draft - getY()), step.z);
@@ -408,6 +454,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             double s2 = tearsSurface();
             if (lands || onGround() || (!Double.isNaN(s2) && getDeltaMovement().y <= 0 && getY() <= s2 - draft + 0.2)) {
                 leaping = false;
+                finGlide = 0;
                 glideTicks = lands || !Double.isNaN(s2) ? EndOverhaulConfig.drifterLandingGlide() : 0;
             }
         } else if (!Double.isNaN(surface)) {
@@ -552,6 +599,14 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             discard();
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
+        if (pipFood(held) && fed() < GravityConfig.drifterMaxFed()) {
+            if (!level().isClientSide) {
+                feedPip();
+                held.consume(1, player);
+                setPersistenceRequired();
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (isFood(held)) {
             InteractionResult r = super.mobInteract(player, hand);
             if (r.consumesAction()) {
@@ -621,11 +676,68 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     public boolean canJump() {
-        return carries(this) && !leaping && !Double.isNaN(tearsSurface());
+        return carries(this) && !leaping && (!Double.isNaN(tearsSurface()) || onGround() && fed() > 0);
+    }
+
+    // ---- Fed pips, grazing and the glide (change plan 2026-12-20) ----
+
+    public int fed() {
+        return entityData.get(DATA_FED);
+    }
+
+    public void setFed(int n) {
+        entityData.set(DATA_FED, Math.max(0, Math.min(n, GravityConfig.drifterMaxFed())));
+    }
+
+    /** The rider's client launches and spends its copy of the pip; the server spends the real one in {@link #handleStartJump}. */
+    private void spendPip() {
+        if (level().isClientSide) setFed(fed() - 1);
+    }
+
+    /** Whether {@code stack} fills a Fed pip: Driftberries, or Tendril Pods. */
+    public static boolean pipFood(ItemStack stack) {
+        return stack.is(io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTBERRIES.get())
+                || stack.is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_PODS.get());
+    }
+
+    /** One more Fed pip, with a sound and sparkle; false if it is full. */
+    public boolean feedPip() {
+        if (fed() >= GravityConfig.drifterMaxFed()) return false;
+        setFed(fed() + 1);
+        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.8F, 0.8F + random.nextFloat() * 0.3F);
+        if (level() instanceof ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, getX(), getY() + getBbHeight() * 0.6, getZ(), 6, getBbWidth() * 0.2, 0.2, getBbWidth() * 0.2, 0.02);
+        return true;
+    }
+
+    /** Server, every 10 ticks: it grazes one ripe Driftvine berry within drifterGrazeReach, at most every drifterGrazeTicks. */
+    public void graze() {
+        if (fed() >= GravityConfig.drifterMaxFed() || level().getGameTime() - grazedAt < GravityConfig.drifterGrazeTicks()) return;
+        double r = GravityConfig.drifterGrazeReach();
+        net.minecraft.world.phys.AABB box = getBoundingBox().inflate(r);
+        for (BlockPos p : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxY), Mth.floor(box.maxZ))) {
+            var st = level().getBlockState(p);
+            if (!st.hasProperty(io.github.rowena151.endoverhaul.chorus.Driftvine.BERRIES) || !st.getValue(io.github.rowena151.endoverhaul.chorus.Driftvine.BERRIES)) continue;
+            if (!(st.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.DriftvineBlock || st.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.DriftvinePlantBlock)) continue;
+            level().setBlock(p, st.setValue(io.github.rowena151.endoverhaul.chorus.Driftvine.BERRIES, false), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            grazedAt = level().getGameTime();
+            feedPip();
+            return;
+        }
     }
 
     @Override
     public void handleStartJump(int jumpPower) {
+        boolean tears = !Double.isNaN(tearsSurface());
+        // A full-charge breach, or a hop off dry ground, spends a Fed pip (the same rule steer() follows on the rider's client).
+        if (!tears && onGround() && fed() > 0) {
+            // A fed hop off land comes down where it may: no throwing the rider back to where it left.
+            setFed(fed() - 1);
+            flingTicks = 0;
+            airborne = false;
+            return;
+        }
+        if (tears && fed() > 0 && DrifterLeap.charge(jumpPower) >= 1.0) setFed(fed() - 1);
         // Long enough for the whole arc of a full leap at the configured power, plus a little.
         flingTicks = DrifterLeap.arc(EndOverhaulConfig.drifterLeapPower(), EndOverhaulConfig.drifterLeapForward(), EndOverhaulConfig.drifterLeapGravity()).ticks() + 10;
         takeoffX = getX();

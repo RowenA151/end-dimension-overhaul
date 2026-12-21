@@ -2256,6 +2256,7 @@ public final class EndOverhaulConfig {
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
+        GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         STARTUP_SPEC = b.build();
     }
 
