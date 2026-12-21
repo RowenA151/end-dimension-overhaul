@@ -79,7 +79,7 @@ public final class WyrmNests extends SavedData {
     public static boolean isCrown(BlockGetter level, BlockPos top) {
         if (!pith(level.getBlockState(top)) || pith(level.getBlockState(top.above()))) return false;
         BlockPos.MutableBlockPos p = top.mutable();
-        int n = 0, max = EndOverhaulConfig.treeHeightMax() + 2;
+        int n = 0, max = Math.max(EndOverhaulConfig.treeHeightMax(), io.github.rowena151.endoverhaul.config.GroveConfig.elderHeightMax()) + 2; // an Elder Pith's leader is longer
         while (n <= max && pith(level.getBlockState(p))) {
             n++;
             p.move(Direction.DOWN);
@@ -88,6 +88,11 @@ public final class WyrmNests extends SavedData {
         // The core's roof, over its hollow (or the cluster on its floor): the geode's wall columns are amethyst all the way down.
         BlockState under = level.getBlockState(p.move(Direction.DOWN));
         return under.isAir() || under.is(Blocks.AMETHYST_CLUSTER);
+    }
+
+    /** Whether the crown at {@code top} is an Elder Pith's: its leader runs deeper than any plain candelabra's could. */
+    public static boolean isElderCrown(BlockGetter level, BlockPos top) {
+        return pith(level.getBlockState(top.below(EndOverhaulConfig.treeHeightMax() - EndOverhaulConfig.treeCoreHeight())));
     }
 
     private static boolean pith(BlockState s) {
@@ -127,6 +132,8 @@ public final class WyrmNests extends SavedData {
                                 // isCrown first asks for no Pith above, so only a column's top walks its trunk.
                                 if (!isCrown(level, p.set(x, y, z))) continue;
                                 double dist = p.distSqr(from);
+                                // An Elder Pith's crown is favoured (change plan Dec 20): it counts as elderEggPreference times nearer.
+                                if (isElderCrown(level, p)) dist /= Math.pow(io.github.rowena151.endoverhaul.config.GroveConfig.elderEggPreference(), 2);
                                 if (dist < bestD) {
                                     bestD = dist;
                                     best = p.immutable();

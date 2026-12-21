@@ -82,6 +82,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModMaterials.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModFoods.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModChorusWood.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModGrove.register(modBus); // change plan Dec 20: the Chorus Grove rework
         io.github.rowena151.endoverhaul.registry.ModBloom.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
