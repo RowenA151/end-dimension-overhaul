@@ -30,6 +30,11 @@ public class VoidTendrilFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
         if (!EyrieGen.clear(level.getSeed(), o.getX() + 0.5, o.getZ() + 0.5)) return false; // nothing lives in the breath zone (T13)
+        // A Bell's ring and hollow are hung by the Bell (KelpBellFeature): the hollow stays open. In a deep patch some
+        // tendrils run on down toward the deep layer.
+        var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(level.getSeed());
+        if (KelpBells.at(lattice, o.getX(), o.getZ()).isPresent()) return false;
+        int deep = KelpBells.deepPatch(lattice, o.getX(), o.getZ()) ? KelpBells.deepLength(level.getSeed(), o.getX(), o.getZ()) : 0;
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, o.getX(), o.getZ());
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(o.getX(), top, o.getZ());
         int floor = level.getMinBuildHeight() + 1;
@@ -43,6 +48,7 @@ public class VoidTendrilFeature extends Feature<NoneFeatureConfiguration> {
                 var tendril = ModWorldgen.VOID_TENDRIL.get().defaultBlockState();
                 if (!tendril.canSurvive(level, p)) return false; // the underside must hold it
                 int len = 4 + r.nextInt(12), placed = 0;
+                if (deep > 0) len = deep;
                 double pods = EndOverhaulConfig.kelpPodChance();
                 for (int i = 0; i < len && y - i > floor; i++) {
                     p.setY(y - i);
