@@ -68,6 +68,7 @@ public final class SkySync {
                 buf.writeFloat((float) n.z());
                 buf.writeByte(n.kind().ordinal() | n.tint().ordinal() << 2 | (n.flicker() ? 0x20 : 0));
                 buf.writeLong(n.id());
+                buf.writeLong(n.partner());
             }
         }, buf -> {
             double scale = buf.readDouble(), halfway = buf.readDouble(), eye = buf.readDouble(), glass = buf.readDouble(),
@@ -80,7 +81,8 @@ public final class SkySync {
             for (int i = 0; i < size; i++) {
                 double x = buf.readFloat(), z = buf.readFloat();
                 int b = buf.readByte();
-                nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 7) % tints.length], (b & 0x20) != 0, buf.readLong()));
+                long id = buf.readLong(), partner = buf.readLong();
+                nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 7) % tints.length], (b & 0x20) != 0, id, 1, partner));
             }
             return new Graph(List.copyOf(nodes), scale, halfway, eye, glass, amethyst, fade, merge, link, nameSeed);
         });
@@ -146,7 +148,7 @@ public final class SkySync {
     }
 
     public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("4").optional()
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("5").optional()
                 .playToClient(Graph.TYPE, Graph.STREAM_CODEC, (payload, ctx) -> clientGraph = payload)
                 .playToClient(SkyLore.Known.TYPE, SkyLore.Known.STREAM_CODEC, (payload, ctx) -> clientKnown = payload)
                 .playToServer(SkyLore.Scan.TYPE, SkyLore.Scan.STREAM_CODEC, (payload, ctx) -> {
@@ -165,6 +167,7 @@ public final class SkySync {
             lastSent = null;
             showing = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
             byId = java.util.Map.of();
+            serverSky = SkyStars.Sky.EMPTY;
             warnedCap = false;
         });
     }
@@ -181,6 +184,34 @@ public final class SkySync {
 
     /** The lights last sent, by id (where a locked star is). */
     private static java.util.Map<Long, SkyGraph.Node> byId = java.util.Map.of();
+
+    /** The stars of the graph last sent, as the clients merge them (the server's own copy, for link counts). */
+    private static volatile SkyStars.Sky serverSky = SkyStars.Sky.EMPTY;
+
+    /**
+     * How many real links the star standing at End (x, z) holds (within {@code sky.starMergeBlocks}; the nearest), or -1
+     * if no star of the last sent graph stands there (a well, a place with no gate).
+     */
+    public static int linksAt(double x, double z) {
+        SkyStars.Sky sky = serverSky;
+        double r = Math.max(1, EndOverhaulConfig.skyStarMergeBlocks()), best = r * r;
+        int found = -1;
+        for (int i = 0; i < sky.stars().size(); i++) {
+            SkyGraph.Node n = sky.stars().get(i);
+            double dx = n.x() - x, dz = n.z() - z, d = dx * dx + dz * dz;
+            if (d <= best) {
+                best = d;
+                found = i;
+            }
+        }
+        return found < 0 ? -1 : sky.linkCount(found);
+    }
+
+    /** How many real links the star of light {@code id} holds, from the last sent graph; -1 if it is not shown. */
+    public static int linksOf(long id) {
+        SkyGraph.Node n = byId.get(id);
+        return n == null ? -1 : linksAt(n.x(), n.z());
+    }
 
     /** The light {@code id} as last sent, or null. */
     @javax.annotation.Nullable
@@ -347,6 +378,7 @@ public final class SkySync {
         }
         showing = ids;
         byId = map;
+        serverSky = SkyStars.of(now, EndOverhaulConfig.skyStarMergeBlocks(), EndOverhaulConfig.skyConstellationBlocks(), serverSky);
         if (!warnedCap && SkyGraph.capped(now, EndOverhaulConfig.skyMaxNodes())) {
             warnedCap = true;
             EndOverhaul.LOGGER.warn("The sky shows only {} sky lights (sky.maxNodes: the registry's gates, then the untouched gates nearest the players); the rest stay dark", now.size());

@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * (client.LatticeSkyRenderer). Sent when it changes.
  */
 public record LatticeView(double x, double z, int entryX, int entryZ, boolean hasAim, int aimX, int aimZ, int[] gates, LatticeSky.Params sky,
-        int[] wells, byte[] signs, String place, boolean toWell, boolean canDivert, LatticeSky.WellLook look)
+        int[] wells, byte[] signs, String place, boolean toWell, boolean canDivert, LatticeSky.WellLook look, int aimLinks)
         implements CustomPacketPayload {
     /** Most gates one view carries. */
     public static final int MAX_GATES = 4096;
@@ -22,7 +22,12 @@ public record LatticeView(double x, double z, int entryX, int entryZ, boolean ha
     public static final LatticeView NONE = new LatticeView(0, 0, 0, 0, false, 0, 0, new int[0], LatticeSky.Params.DEFAULT);
 
     public LatticeView(double x, double z, int entryX, int entryZ, boolean hasAim, int aimX, int aimZ, int[] gates, LatticeSky.Params sky) {
-        this(x, z, entryX, entryZ, hasAim, aimX, aimZ, gates, sky, new int[0], new byte[0], "", false, false, LatticeSky.WellLook.DEFAULT);
+        this(x, z, entryX, entryZ, hasAim, aimX, aimZ, gates, sky, new int[0], new byte[0], "", false, false, LatticeSky.WellLook.DEFAULT, -1);
+    }
+
+    public LatticeView(double x, double z, int entryX, int entryZ, boolean hasAim, int aimX, int aimZ, int[] gates, LatticeSky.Params sky,
+            int[] wells, byte[] signs, String place, boolean toWell, boolean canDivert, LatticeSky.WellLook look) {
+        this(x, z, entryX, entryZ, hasAim, aimX, aimZ, gates, sky, wells, signs, place, toWell, canDivert, look, -1);
     }
     public static final Type<LatticeView> TYPE = new Type<>(EndOverhaul.id("lattice_view"));
     public static final StreamCodec<FriendlyByteBuf, LatticeView> STREAM_CODEC = StreamCodec.of((buf, v) -> {
@@ -58,6 +63,7 @@ public record LatticeView(double x, double z, int entryX, int entryZ, boolean ha
         buf.writeDouble(l.band());
         buf.writeDouble(l.range());
         buf.writeDouble(l.cone());
+        buf.writeVarInt(v.aimLinks() + 1);
     }, buf -> {
         double x = buf.readDouble(), z = buf.readDouble();
         int ex = buf.readInt(), ez = buf.readInt();
@@ -83,15 +89,16 @@ public record LatticeView(double x, double z, int entryX, int entryZ, boolean ha
         double scale = buf.readDouble();
         int wMin = Math.min(buf.readVarInt(), 16), wMax = Math.min(buf.readVarInt(), 16);
         double wBand = buf.readDouble(), wRange = buf.readDouble(), cone = buf.readDouble();
+        int aimLinks = Math.min(buf.readVarInt(), 4096) - 1;
         return new LatticeView(x, z, ex, ez, aim, ax, az, gates, new LatticeSky.Params(band, size, apparent, minR, maxR, minS, maxS, mh, ms, mmin, mmax, field),
-                wells, signs, place, toWell, canDivert, new LatticeSky.WellLook(scale, wMin, wMax, wBand, wRange, cone));
+                wells, signs, place, toWell, canDivert, new LatticeSky.WellLook(scale, wMin, wMax, wBand, wRange, cone), aimLinks);
     });
 
     /** Same sky as {@code o}: equal fields, gates compared by content. */
     public boolean same(LatticeView o) {
         return o != null && x == o.x && z == o.z && entryX == o.entryX && entryZ == o.entryZ && hasAim == o.hasAim && aimX == o.aimX && aimZ == o.aimZ
                 && Arrays.equals(gates, o.gates) && sky.equals(o.sky) && Arrays.equals(wells, o.wells) && Arrays.equals(signs, o.signs)
-                && place.equals(o.place) && toWell == o.toWell && canDivert == o.canDivert && look.equals(o.look);
+                && place.equals(o.place) && toWell == o.toWell && canDivert == o.canDivert && look.equals(o.look) && aimLinks == o.aimLinks;
     }
 
     /** On the client: the latest view (NONE outside the Lattice), the one before it, and the game time it came. */

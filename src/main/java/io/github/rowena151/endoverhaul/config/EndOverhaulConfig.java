@@ -942,7 +942,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("nakedEyeBrightness", 0.22, 0.0, 1.0);
         SKY_STAR_MERGE = b.comment("Every Rift Gate is one star. Gates within this many End blocks of each other (Overworld gates at x8) are one star, larger and brighter the more it holds (0: every gate its own star).")
                 .defineInRange("starMergeBlocks", 256.0, 0.0, 100000.0);
-        SKY_CONSTELLATION = b.comment("Stars within this many End blocks of each other are joined by faint lines into one constellation (the shortest tree over them; 0: no lines).")
+        SKY_CONSTELLATION = b.comment("Constellation lines: one faint line per real pair of gates (each satellite to its own Eyrie), drawn when its two stars stand within this many End blocks of each other (0: no lines).")
                 .defineInRange("constellationBlocks", 6000.0, 0.0, 1000000.0);
         SKY_STAR_GROWTH = b.comment("How much larger and brighter a star grows each time the number of gates it holds doubles.").defineInRange("starGrowth", 0.3, 0.0, 2.0);
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
@@ -1154,8 +1154,8 @@ public final class EndOverhaulConfig {
         SKY_APPARENT = b.comment("True distance is divided by this to give apparent distance (the Lattice's secret scale).").defineInRange("skyApparent", 8.0, 1.0, 64.0);
         SKY_MIN_RADIUS = b.comment("Smallest constellation radius, degrees.").defineInRange("skyMinRadius", 1.2, 0.1, 45.0);
         SKY_MAX_RADIUS = b.comment("Largest constellation radius, degrees.").defineInRange("skyMaxRadius", 18.0, 0.1, 45.0);
-        SKY_MIN_STARS = b.comment("Fewest stars in a constellation.").defineInRange("skyMinStars", 4, 1, 16);
-        SKY_MAX_STARS = b.comment("Most stars in a constellation.").defineInRange("skyMaxStars", 7, 1, 16);
+        SKY_MIN_STARS = b.comment("Fewest stars in a Lattice figure that is not a gate (a gate's figure has 1 + its real links).").defineInRange("skyMinStars", 4, 1, 16);
+        SKY_MAX_STARS = b.comment("Most stars in a Lattice figure that is not a gate (a gate's figure has 1 + its real links).").defineInRange("skyMaxStars", 7, 1, 16);
         SKY_MARKER_HEIGHT = b.comment("Height above the End's origin of what is above.").defineInRange("skyMarkerHeight", 60000.0, 1.0, 10000000.0);
         SKY_MARKER_SIZE = b.comment("Its size: angular radius is atan(skyMarkerSize / distance).").defineInRange("skyMarkerSize", 9000.0, 1.0, 10000000.0);
         SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
