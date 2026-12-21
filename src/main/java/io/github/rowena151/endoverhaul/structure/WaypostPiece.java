@@ -30,7 +30,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * A Waypost (Ribbons landmark, change plan Dec 21): a 5×5 Void Slate Brick tower standing on the lower strip where an
  * upper strip crosses over it, Cracked End Stone Brick corners and a Chiseled band every six blocks. Inside, a stair of
  * Polished Void Slate winds round a middle column lit by Pale Void Froglights from the bottom door, through a door onto
- * the upper strip, to the lantern: an open cupola holding an End Respawn Anchor the tower keeps unbreakable, roofed with
+ * the upper strip, to the lantern: an open cupola (corner posts, a slab sill) holding an End Respawn Anchor the tower keeps unbreakable, roofed with
  * a Pale Void Froglight lamp and an End Rod. A rod juts from under the lantern toward the nearest First well. The plan is
  * {@link WaypostLayout}; heights come from the seed ({@link WaypostSites}), so nothing is read from the level.
  */
@@ -142,11 +142,11 @@ public class WaypostPiece extends BuildPiece {
         // Doors: the bottom one at the stair's foot, the upper one onto the upper strip; a landing outside each.
         doorway(plan.lowerDoor(), 0);
         doorway(plan.upperDoor(), plan.upperSill() + 1);
-        // The lantern: Void Slate Brick posts at the corners, a low wall between, an open view, a roof with the lamp.
+        // The lantern: Void Slate Brick posts at the corners, a slab sill between, an open view, a roof with the lamp.
         for (int x = -2; x <= 2; x++)
             for (int z = -2; z <= 2; z++) {
                 boolean ring = Math.abs(x) == 2 || Math.abs(z) == 2, post = Math.abs(x) == 2 && Math.abs(z) == 2;
-                for (int y = top; y <= top + 2; y++) set(x, y, z, post ? wall : y == top && ring ? b(ModGround.VOID_SLATE_BRICK_WALL.get()) : air);
+                for (int y = top; y <= top + 2; y++) set(x, y, z, post ? wall : y == top && ring ? b(ModGround.VOID_SLATE_BRICK_SLAB.get()).setValue(SlabBlock.TYPE, SlabType.BOTTOM) : air);
                 set(x, top + 3, z, ring ? b(ModGround.VOID_SLATE_BRICK_SLAB.get()).setValue(SlabBlock.TYPE, SlabType.BOTTOM) : polished);
                 for (int y = top + 4; y <= top + 6; y++) if (x != 0 || z != 0) set(x, y, z, air);
             }

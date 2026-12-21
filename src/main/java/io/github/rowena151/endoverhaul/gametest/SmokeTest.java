@@ -613,10 +613,10 @@ public final class SmokeTest {
                     "the bottom door does not open onto the lower strip");
             require(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid(),
                     "the upper door does not open onto the upper strip");
-            // under the tower's footing: rock, not the void
+            // under the tower's footing (y - 1): the strip's rock or the piece's foundation, not the void
             int hanging = 0;
             for (int x = -2; x <= 2; x++)
-                for (int z = -2; z <= 2; z++) if (end.getBlockState(o.offset(x, -3, z)).isAir()) hanging++;
+                for (int z = -2; z <= 2; z++) if (end.getBlockState(o.offset(x, -2, z)).isAir()) hanging++;
             require(hanging <= 2, hanging + " columns of the Waypost's footing hang over air");
             var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, o, 1, 800);
             require(!hits.isEmpty() && hits.get(0).pos().getX() >> 4 == site.chunkX() && hits.get(0).pos().getZ() >> 4 == site.chunkZ(), "/locate does not find the Waypost at " + o);
