@@ -1,0 +1,81 @@
+# Theme bible
+
+The standing rules for the End Overhaul's look, feel and design. Read it before you build, and check every PR
+against it before review passes. Where a ticket or plan seems to break a rule here, ask before building it.
+Rowen's decisions are dated so they can be traced; the fuller reasoning is in `docs/00-philosophy.md` and the
+change plans. A rule changes only when Rowen changes it; update this file in the same PR when that happens.
+
+## The feel
+- **Cold, vast, lonely, old.** The End is a place to live in, cross and change. It is not a dungeon or a quest.
+  It gathers a story instead of telling one (lore = the End was the First's home before the Sift).
+- **Austere, not whimsical.** Mojang's Sift (2027) is pastel and crowded; the End wins by contrast. Cut cute
+  ideas rather than dress them up. A "mystical" biome is epic and vanilla-feeling, never cartoonish.
+- **Vanilla plus.** Everything should look like something Mojang could have shipped, built from vanilla ideas
+  (crystals, vaults, leads, buckets, scutes). Keep it simple.
+- **Readable consequences.** When something changes, the world shows it (coral bleaches, moss greys, chains
+  crumble). No hidden state the player can't see.
+
+## Colour
+- **Abyss cyan `#3FE6D2` is the End's main new colour** (locked 2026-12-20). Keep it bright and pale-edged,
+  never Warped's dark teal.
+- **Pale star-gold is the accent**, used sparingly. Jade verdigris was the runner-up, not in use.
+- **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
+  using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
+  Purples and End Stone tones stay as the base.
+- Exceptions: Inverted Shelf (Upfall) crystals are white-pink, never cyan (Rowen 2026-12-21; built as pearl
+  `#F4F0FF` with a lilac core `#9C7BFF`). Unstable chorus keeps its existing hot pink to near-black.
+
+## Ground and biomes
+- **Plain End Stone stays the dominant ground everywhere** (2026-12-17). New soils, moss and crust come only
+  as small patches and accents, never whole-biome cover.
+- **Biomes never give effects.** Effects come from items, blocks or a domain's live state (Destabilised,
+  Chain Post grounding), never from which biome a spot is. Gravity changes are bounded fields round a block
+  (Drift or Upfall crystals), never biome-wide.
+- **Biomes are fixed at world gen; life is live.** Biomes are placed by noise and placement rules
+  (docs/11), and most can turn up inside or outside a domain. World gen reads only the seeded nests, never
+  live domain state. How alive a place looks comes at runtime from the life value (`Domains.life`); after a
+  kill it fades over `life.fadeDays` and is never baked into blocks or biomes. Exceptions: the Void Kelp
+  Forest is always alive, and the Crystal Shelf ignores dragons.
+- **Mobs spawn in dragon domains** as well as out in the Wastes. A domain should feel like the most alive
+  part of the End, not a mob-free zone.
+- The Wastes biomes (End Wastes, Obsidian, Ribbons) together cover about 40-50% of the End (Rowen
+  2026-12-20). Void and emptiness are part of the look.
+- Sky layer biomes are a future update (where dragons come from). Don't build them unless Rowen asks.
+
+## Scale and travel
+- **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
+- It is a shortcut only through infrastructure (Rift Gates, the First's wells and the Lattice, First-sight)
+  or the Potion of Spatial Anchoring's one-time trip. Never make plain traversal fast.
+- **Choice over gates.** Nothing is locked behind a mandatory kill. Killing a dragon and leaving it alive
+  both pay, in different things. The arrival room's dragon portal stays locked until the player
+  brings a key from an offshoot dungeon, and it must be clear which portal is which; a real stronghold portal
+  still drops you straight into the fight.
+
+## Items, blocks and mobs
+- **Everything must be useful.** No new item, block or mob unless it earns its place with a real use.
+  Prefer giving an existing thing a job over adding a new one. Dead-end items get cut or given a use.
+- **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
+  mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
+- **Every number is a config value.**
+- Ambient End life is computed from the world, appears when observed and is never saved. Only what players
+  deliberately keep (leashed, tamed, the First) persists.
+- The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
+- All dungeons share one timed, repeatable system (key, timer, waves, per-player cooldown), themed per place.
+
+## Scope and compatibility
+- **New worlds only.** Old worlds are out of scope: don't build fixes for them.
+- **Required:** a creative tab; JEI, REI and EMI recipe views (custom recipe types too); Jade; must work
+  with C2ME (world gen thread safe, never touches a level; optional dependency); Distant Horizons renders
+  the End.
+- **Committed compat:** Aileron, Quark, Curios/Accessories, Farmer's Delight, Create, ETF/EMF, Spyglass
+  Improvements, Iris shader packs, Enderman Overhaul, Field Guide, Spelunkery, Metal Bundles, Dungeons and Taverns
+  (its End structures stay out of our End). Compat is optional at runtime; GeckoLib is the only required
+  library. End Remastered is not supported.
+- Never touch the Ancient City's central frame (reserved for the Sift).
+- Names are final (docs/14); keep "Rift Gate". Don't use "First" as a modifier in compounds: name the
+  First's things after what they are.
+
+## For reviewers
+Check each PR for: a new item or mob with no clear use; a biome that applies an effect; whole-biome ground
+cover; red/orange in new art; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
+worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.

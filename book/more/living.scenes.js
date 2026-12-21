@@ -174,10 +174,10 @@ SC.living_flyover = () => {
       [5,'Chorus Grove pockets: noise patches about 224 blocks across, commonest where the dragon’s life would be full (out to 70% of the radius). Inside one it is lush: dense chorus, open Breathblooms, coral, Grazers under the breath storm.'],
       [13,'Pockets cover at most 45% of the land, so plain End Wastes lies between them. Inside a pocket the flora thins with lushness, from 1 near the nest to 0.35 at the edge, and no pocket crosses the edge.'],
       [19,'Past the domain’s edge lies End Wastes, most of the End. The First’s wells stand only out here, at most one to a 256-block square, and a First Margin rings each one for about 112 blocks.'],
-      [26,'The outer Wastes: sparse, rough islands over the void-tear sea, Lith lanes between Moorings, and the Ribbons snaking 960 to 6,560 blocks past the edge.'],
-      [34,'Crystal Shelf: patches from 5,600 blocks past the edge, thickening outward. Crusted islands, pale crystal spires, and Drift fields of low gravity round the natural crystals.'],
-      [42,'Void Kelp Forest: the deep Wastes, from about 8,000 blocks past the edge (the line wanders 1,200 either way). The roughest islands, craters, tendrils into clear tears full of Drifters, and still some Shelf.'],
-      [51,'Not on this line: Obsidian Wastes, Duskcap Forest, the Inverted Shelf and the Breath Fen, laid as patches over these. Distances are End blocks for a domain 8,000 blocks in radius.']],
+      [26,'The Wastes: sparse, rough islands over the void-tear sea, Lith lanes between Moorings, and a Ribbon snaking past.'],
+      [34,'A Crystal Shelf patch, which could as well stand inside a domain. Crusted islands, pale crystal spires, and Drift fields of low gravity round the natural crystals.'],
+      [42,'A Void Kelp Forest, always alive. Out here its islands are the roughest: islands, craters, tendrils into clear tears full of Drifters, and still some Shelf.'],
+      [51,'Most biomes can be anywhere on this line, inside the domain or out past it; life decides whether each one looks alive or quiet. Distances are End blocks for a domain 8,000 blocks in radius.']],
       cam(t){ return {p:kf(camP,t), t:kf(camT,t)}; }},
     update(T){
       const t = this.ft, tx = kf(camT,t).x;
