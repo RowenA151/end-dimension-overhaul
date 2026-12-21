@@ -15,7 +15,7 @@ class DeepLayerTest {
     void slabsStayInTheirBandAndAreSolidAtTheirCentre() {
         DeepLayer.Settings s = DeepLayer.Settings.DEFAULT;
         DeepLayer l = new DeepLayer(42L, s, OPEN);
-        double[] col = new double[2];
+        DeepLayer.Column col = new DeepLayer.Column();
         int found = 0;
         for (int cx = -5; cx <= 5; cx++)
             for (int cz = -5; cz <= 5; cz++) {
@@ -23,14 +23,137 @@ class DeepLayerTest {
                 assertNotNull(sl, "cover 1 gives every cell a slab");
                 assertTrue(sl.top() <= s.topMax() && sl.top() >= s.topMin());
                 l.column((int) sl.x(), (int) sl.z(), col);
-                if (col[1] < col[0]) continue; // a spout hole or a neighbour's
+                if (col.n == 0) continue; // a spout hole
                 found++;
-                assertTrue(col[0] >= s.bottomMin() - 1e-9, "slab reaches under bottomMin");
-                assertTrue(col[1] <= s.topMax() + 1e-9, "slab over topMax");
-                assertTrue(DeepLayer.density(col, (int) Math.floor((col[0] + col[1]) / 2)) > 0, "centre of the slab not rock");
-                assertTrue(DeepLayer.density(col, (int) col[1] + 2) < 0, "air over the slab");
+                for (int i = 0; i < col.n; i++) {
+                    assertTrue(col.lo[i] >= s.bottomMin() - 1e-9, "slab reaches under bottomMin");
+                    assertTrue(col.hi[i] <= l.ceiling() + 1e-9, "slab over the layer's ceiling");
+                }
+                double top = col.top();
+                assertTrue(l.density(col, (int) Math.ceil(top) - 1) > 0, "top of the slab not rock");
+                assertTrue(l.density(col, (int) Math.ceil(top) + 2) < 0 || col.stack != null, "air over the slab");
             }
         assertTrue(found > 50);
+    }
+
+    @Test
+    void shoalsAreTerracedAndHangAKeel() {
+        DeepLayer l = new DeepLayer(11L, DeepLayer.Settings.DEFAULT, OPEN);
+        DeepLayer.Column col = new DeepLayer.Column();
+        int rolling = 0, keeled = 0, n = 0;
+        for (int cx = 0; cx < 8; cx++)
+            for (int cz = 0; cz < 8; cz++) {
+                DeepLayer.Slab sl = l.slab(cx, cz);
+                if (sl == null || sl.spout()) continue;
+                n++;
+                double lo = 1e9, hi = -1e9, deepest = 0;
+                for (int dx = (int) -sl.r(); dx <= sl.r(); dx += 2)
+                    for (int dz = (int) -sl.r(); dz <= sl.r(); dz += 2) {
+                        l.column((int) (sl.x() + dx), (int) (sl.z() + dz), col);
+                        if (col.n == 0) continue;
+                        double t = col.top();
+                        lo = Math.min(lo, t);
+                        hi = Math.max(hi, t);
+                        for (int i = 0; i < col.n; i++) deepest = Math.max(deepest, col.hi[i] - col.lo[i]);
+                    }
+                if (hi - lo >= 4) rolling++;
+                if (deepest >= sl.thick() + 4) keeled++;
+            }
+        assertTrue(n > 20);
+        assertTrue(rolling > n * 0.8, "tops too flat: " + rolling + " of " + n + " shoals roll 4+ blocks");
+        assertTrue(keeled > n * 0.8, "too few keels: " + keeled + " of " + n);
+    }
+
+    @Test
+    void seaStacksRiseFromTheSeaAndTethersReachTheirShoal() {
+        DeepLayer l = new DeepLayer(23L, DeepLayer.Settings.DEFAULT, OPEN);
+        DeepLayer.Forms f = l.forms();
+        DeepLayer.Column col = new DeepLayer.Column();
+        int stacks = 0, tethers = 0;
+        for (int cx = -10; cx <= 10; cx++)
+            for (int cz = -10; cz <= 10; cz++) {
+                DeepLayer.Stack st = l.stack(cx, cz);
+                if (st == null) continue;
+                stacks++;
+                l.column((int) Math.floor(st.x()), (int) Math.floor(st.z()), col);
+                assertTrue(l.density(col, f.seaLevel()) > 0, "stack not solid at the sea");
+                assertTrue(l.density(col, f.seaLevel() + 4) > 0, "stack not rising out of the sea");
+                if (!st.tether()) continue;
+                tethers++;
+                // a tether is rock all the way from the sea into its shoal
+                for (int y = f.seaLevel(); y <= (int) st.top() - 2; y++) assertTrue(l.density(col, y) > 0, "tether broken at y " + y);
+            }
+        assertTrue(stacks > 20, "too few stacks: " + stacks);
+        assertTrue(tethers > 3, "too few tethers: " + tethers);
+    }
+
+    @Test
+    void shoalTopsEaseIntoTheirCapInsteadOfPlateauing() {
+        DeepLayer l = new DeepLayer(41L, DeepLayer.Settings.DEFAULT, OPEN);
+        DeepLayer.Column col = new DeepLayer.Column();
+        double cap = DeepLayer.Settings.DEFAULT.topMax();
+        int tops = 0, atCap = 0;
+        for (int x = -1200; x < 1200; x += 3)
+            for (int z = -1200; z < 1200; z += 3) {
+                l.column(x, z, col);
+                for (int k = 0; k < col.n; k++) {
+                    tops++;
+                    assertTrue(col.hi[k] <= cap + 1e-9, "a top above the cap");
+                    if (col.hi[k] > cap - 0.25) atCap++;
+                }
+            }
+        assertTrue(tops > 1000);
+        assertTrue(atCap < tops * 0.01, "flat tops cut at the cap: " + atCap + " of " + tops);
+    }
+
+    @Test
+    void nothingStandsInASpoutsColumn() {
+        DeepLayer l = new DeepLayer(31L, DeepLayer.Settings.DEFAULT, OPEN);
+        DeepLayer.Column col = new DeepLayer.Column();
+        for (int cx = -10; cx <= 10; cx++)
+            for (int cz = -10; cz <= 10; cz++) {
+                DeepLayer.Slab sl = l.slab(cx, cz);
+                if (sl == null || !sl.spout()) continue;
+                for (int dx = -2; dx <= 2; dx++)
+                    for (int dz = -2; dz <= 2; dz++) {
+                        if (dx * dx + dz * dz > 4) continue;
+                        l.column(sl.sx() + dx, sl.sz() + dz, col);
+                        for (int y = -64; y <= -8; y++) assertTrue(l.density(col, y) <= 0, "rock in a spout's column at y " + y);
+                    }
+            }
+    }
+
+    @Test
+    void noShardsUnderIslands() {
+        DeepLayer l = new DeepLayer(3L, DeepLayer.Settings.DEFAULT, new DeepLayer.Probe() {
+            @Override public double islandHeight(int x, int z) { return 80; }
+            @Override public double cover(int x, int z) { return 1; }
+        });
+        for (int cx = -6; cx <= 6; cx++)
+            for (int cz = -6; cz <= 6; cz++) assertNull(l.shard(cx, cz), "a shard under an island");
+    }
+
+    @Test
+    void mossCoversItsShareInPatchesAndThickensInSpray() {
+        MossPatches m = new MossPatches(9L, 0.22, 9);
+        int on = 0, spray = 0, n = 0, runs = 0;
+        boolean last = false;
+        for (int x = 0; x < 400; x++)
+            for (int z = 0; z < 100; z++) {
+                boolean a = m.mossed(x, z * 7, 0);
+                if (a) on++;
+                if (m.mossed(x, z * 7, 1)) spray++;
+                n++;
+            }
+        for (int x = 0; x < 2000; x++) {
+            boolean a = m.mossed(x, 0, 0);
+            if (a && !last) runs++;
+            last = a;
+        }
+        double share = on / (double) n;
+        assertEquals(0.22, share, 0.06, "moss share");
+        assertTrue(spray / (double) n > 0.6, "spray does not thicken the moss");
+        assertTrue(runs < 2000 * 0.22 / 2.5, "moss is speckled, not in patches: " + runs + " runs");
     }
 
     @Test

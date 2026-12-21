@@ -35,7 +35,7 @@ public final class DeepVeil {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, true, ViewportEvent.RenderFog.class, e -> {
             if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || !below(e.getCamera())) return;
             float far = Math.min(e.getFarPlaneDistance(), UnderConfig.deepFogEnd());
-            e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.15F));
+            e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * (float) UnderConfig.deepFogStart()));
             e.setFarPlaneDistance(far);
             e.setCanceled(true);
         });

@@ -18,6 +18,12 @@ public final class UnderConfig {
     private UnderConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, VEIL;
+    private static ModConfigSpec.IntValue F_LOBES_MIN, F_LOBES_MAX, F_STACK_CELL, F_NEEDLES_MAX, F_NEEDLE_MIN, F_NEEDLE_MAX, F_VINE_MIN, F_VINE_MAX;
+    private static ModConfigSpec.DoubleValue F_SPREAD, F_STEP, F_TOP_NOISE, F_TOP_SCALE, F_TILT, F_KEEL_MIN, F_KEEL_MAX, F_DRIP_LEN, F_DRIP_SHARE, F_GREAT_CHANCE,
+            F_GREAT_SCALE, F_STACK_CHANCE, F_STACK_RMIN, F_STACK_RMAX, F_STACK_TOP_MIN, F_STACK_TOP_MAX, F_TETHER, F_SHARD_CHANCE, F_SHARD_RMIN,
+            F_SHARD_RMAX, F_SHARD_TOP_MIN, F_SHARD_TOP_MAX, D_MOSS_COVER, D_MOSS_SCALE, D_SPRAY_REACH, D_NEEDLE_CHANCE, D_CLUSTER_CHANCE, D_VINE_CHANCE,
+            D_ROD_CHANCE, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
+            F_SHARD_CLEAR, F_CEIL_SOFT;
     private static ModConfigSpec.IntValue CELL, WIDTH_MIN, WIDTH_MAX, SPOUT_MIN_WIDTH, SPOUT_RADIUS, CROWN_MIN, CROWN_MAX, GREAT_CELL, GREAT_SEARCH,
             BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_LAYERS, DEEP_FOG, GREAT_REACH;
     private static ModConfigSpec.DoubleValue COVER, COVER_DENSE, COVER_INNER, THICK_MIN, THICK_MAX, TOP_MIN, TOP_MAX, BOTTOM_MIN, SPOUT_CHANCE,
@@ -65,6 +71,58 @@ public final class UnderConfig {
         POOL_CHANCE = b.comment("Chance a chunk with slab tops in it gets one small tear pool (one block deep, sealed slate floor).").defineInRange("poolChance", 0.1, 0.0, 1.0);
         POOL_MIN = b.comment("Narrowest slab-top tear pool, blocks.").defineInRange("poolWidthMin", 3, 1, 8);
         POOL_MAX = b.comment("Widest slab-top tear pool, blocks.").defineInRange("poolWidthMax", 5, 1, 8);
+        D_MOSS_COVER = b.comment("Share of shoal tops Abyss Moss covers, in patches (End Stone and Void Slate stay the ground).").defineInRange("abyssMossCover", 0.22, 0.0, 1.0);
+        D_MOSS_SCALE = b.comment("Size of the moss patches, blocks.").defineInRange("abyssMossPatchScale", 9.0, 1.0, 64.0);
+        D_SPRAY_REACH = b.comment("Blocks round a spout's hole its spray keeps the moss thick (moss grows where the spray falls).").defineInRange("sprayMossReach", 6.0, 0.0, 16.0);
+        D_SPRAY_COVER = b.comment("Share of slate the moss covers where a spout's spray falls thickest.").defineInRange("sprayMossCover", 0.75, 0.0, 1.0);
+        D_NEEDLE_CHANCE = b.comment("Chance per chunk with shoal tops of each slate needle try (up to needlesPerChunk).").defineInRange("needleChance", 0.35, 0.0, 1.0);
+        F_NEEDLES_MAX = b.comment("Most slate needles a chunk tries for.").defineInRange("needlesPerChunk", 2, 0, 8);
+        F_NEEDLE_MIN = b.comment("Shortest slate needle, blocks.").defineInRange("needleHeightMin", 3, 1, 24);
+        F_NEEDLE_MAX = b.comment("Tallest slate needle, blocks.").defineInRange("needleHeightMax", 9, 1, 24);
+        D_CLUSTER_CHANCE = b.comment("Chance an open underside block of a shoal grows an Upfall Cluster (its field flips you up to walk the underside).")
+                .defineInRange("upfallClusterChance", 0.0012, 0.0, 0.1);
+        D_VINE_CHANCE = b.comment("Chance an open underside block hangs Driftvine (at full seeded life; half of it where the dragons above are gone).")
+                .defineInRange("driftvineChance", 0.012, 0.0, 0.5);
+        F_VINE_MIN = b.comment("Shortest Driftvine under a shoal, blocks.").defineInRange("driftvineMin", 2, 1, 32);
+        F_VINE_MAX = b.comment("Longest Driftvine under a shoal, blocks.").defineInRange("driftvineMax", 7, 1, 32);
+        D_ROD_CHANCE = b.comment("Chance a drip spike's tip carries a downward End Rod (the deep's lights).").defineInRange("dripRodChance", 0.12, 0.0, 1.0);
+        D_VINE_LIFE = b.comment("Share of the Driftvine chance that follows life (the rest hangs everywhere): 0.5 halves vines in a dead place.").defineInRange("driftvineLifeShare", 0.5, 0.0, 1.0);
+        DeepLayer.Forms fd = DeepLayer.Forms.DEFAULT;
+        b.comment("The deep layer's forms (reshaped 2026-12-21): shoals of overlapping lobes with terraced tops and an inverted mountain under them,",
+                "sea stacks out of the tear sea (tethers where they reach a shoal), and small shards floating higher.").push("forms");
+        F_LOBES_MIN = b.comment("Fewest lobes a shoal has (its body counts as one).").defineInRange("lobesMin", fd.lobesMin(), 1, 8);
+        F_LOBES_MAX = b.comment("Most lobes a shoal has.").defineInRange("lobesMax", fd.lobesMax(), 1, 8);
+        F_SPREAD = b.comment("How far a lobe's centre may stand from the body's, share of the body's radius.").defineInRange("lobeSpread", fd.lobeSpread(), 0.0, 1.5);
+        F_STEP = b.comment("Greatest height a lobe's top steps down from the body's (up by half of it), blocks: the terraces.").defineInRange("lobeStep", fd.lobeStep(), 0.0, 16.0);
+        F_TOP_NOISE = b.comment("How much a shoal's top rolls, blocks either way.").defineInRange("topNoise", fd.topNoise(), 0.0, 8.0);
+        F_TOP_SCALE = b.comment("Size of the top's rolls, blocks.").defineInRange("topNoiseScale", fd.topNoiseScale(), 2.0, 128.0);
+        F_TILT = b.comment("Steepest a shoal's top leans, blocks up per block across (an old shelf that broke and tipped).").defineInRange("tiltMax", fd.tiltMax(), 0.0, 1.0);
+        F_KEEL_MIN = b.comment("Least depth of the inverted mountain under a shoal's middle, blocks under its body.").defineInRange("keelMin", fd.keelMin(), 0.0, 40.0);
+        F_KEEL_MAX = b.comment("Greatest such depth.").defineInRange("keelMax", fd.keelMax(), 0.0, 40.0);
+        F_DRIP_LEN = b.comment("Longest drip spike under a keel, blocks.").defineInRange("dripLength", fd.dripLength(), 0.0, 24.0);
+        F_DRIP_SHARE = b.comment("Share of a keel's underside carrying drip spikes (0: none).").defineInRange("dripShare", fd.dripShare(), 0.0, 0.6);
+        F_GREAT_CHANCE = b.comment("Chance a shoal is a great shoal.").defineInRange("greatShoalChance", fd.greatShoalChance(), 0.0, 1.0);
+        F_GREAT_SCALE = b.comment("How much bigger a great shoal is (width, thickness and keel).").defineInRange("greatShoalScale", fd.greatShoalScale(), 1.0, 3.0);
+        F_STACK_CELL = b.comment("Grid that may hold one sea stack per cell, blocks.").defineInRange("stackCell", fd.stackCell(), 8, 512);
+        F_STACK_CHANCE = b.comment("Chance a stack cell holds a sea stack.").defineInRange("stackChance", fd.stackChance(), 0.0, 1.0);
+        F_STACK_RMIN = b.comment("Least radius of a sea stack at the sea, blocks.").defineInRange("stackRadiusMin", fd.stackRadiusMin(), 1.0, 16.0);
+        F_STACK_RMAX = b.comment("Greatest radius of a sea stack at the sea, blocks.").defineInRange("stackRadiusMax", fd.stackRadiusMax(), 1.0, 16.0);
+        F_STACK_TOP_MIN = b.comment("Lowest top of a free sea stack, y.").defineInRange("stackTopMin", fd.stackTopMin(), -55.0, 0.0);
+        F_STACK_TOP_MAX = b.comment("Highest top of a free sea stack, y (under a shoal it stops stackGap short of it).").defineInRange("stackTopMax", fd.stackTopMax(), -55.0, 0.0);
+        F_STACK_GAP = b.comment("How far a free stack under a shoal stops short of its underside, blocks.").defineInRange("stackGap", fd.stackGap(), 0.0, 32.0);
+        F_TETHER_BODY = b.comment("Least depth of shoal over a stack for it to become a tether (thin rims never get one), blocks.").defineInRange("tetherBody", fd.tetherBody(), 1.0, 32.0);
+        F_TETHER_ROOT = b.comment("How far a tether climbs into its shoal's underside, blocks.").defineInRange("tetherRoot", fd.tetherRoot(), 0.0, 16.0);
+        F_TETHER_FLARE = b.comment("How wide a tether flares into its shoal, as a share of its radius.").defineInRange("tetherFlare", fd.tetherFlare(), 0.0, 4.0);
+        F_STACK_UNDER = b.comment("How far a stack under an island stays below the shoals' cap there, blocks.").defineInRange("stackUnderClear", fd.stackUnderClear(), 0.0, 32.0);
+        F_TETHER = b.comment("Chance a stack under a shoal climbs into it as a tether, flaring into its keel.").defineInRange("tetherChance", fd.tetherChance(), 0.0, 1.0);
+        F_SHARD_CHANCE = b.comment("Chance a shoal cell also holds a small floating shard (open void only).").defineInRange("shardChance", fd.shardChance(), 0.0, 1.0);
+        F_SHARD_RMIN = b.comment("Smallest shard radius, blocks.").defineInRange("shardRadiusMin", fd.shardRadiusMin(), 1.0, 24.0);
+        F_SHARD_RMAX = b.comment("Greatest shard radius, blocks.").defineInRange("shardRadiusMax", fd.shardRadiusMax(), 1.0, 24.0);
+        F_SHARD_TOP_MIN = b.comment("Lowest shard top, y.").defineInRange("shardTopMin", fd.shardTopMin(), -54.0, -8.0);
+        F_SHARD_TOP_MAX = b.comment("Highest shard top, y (keep it under the deep_shelf biome's top).").defineInRange("shardTopMax", fd.shardTopMax(), -54.0, -8.0);
+        F_SHARD_CLEAR = b.comment("How far a shard floats clear above any shoal under it, blocks.").defineInRange("shardClear", fd.shardClear(), 0.0, 32.0);
+        F_CEIL_SOFT = b.comment("Depth over which a shoal's top eases into its cap instead of being cut flat there, blocks (0: cut flat).").defineInRange("ceilingSoftness", fd.ceilingSoftness(), 0.0, 16.0);
+        b.pop();
         BIOME_TOP = b.comment("Highest y the deep_shelf biome claims (it lies under every surface biome below this).").defineInRange("biomeTop", -8, -60, 40);
         BIOME_BOTTOM = b.comment("Lowest y the deep_shelf biome claims. Keep it above -61: the quart at the world's floor keeps the surface biome,",
                 "since world gen asks a chunk's biome there for features placed without a height.").defineInRange("biomeBottom", -60, -60, 40);
@@ -75,7 +133,8 @@ public final class UnderConfig {
         VEIL_OPACITY = b.comment("Client: how much of the layer the veil hides seen from above (1: all; a little less leaves a faint hint).").defineInRange("veilOpacity", 0.93, 0.0, 1.0);
         VEIL_FROM_BELOW = b.comment("Client: the veil's opacity looking up from inside the layer, as a share of veilOpacity (the islands show dim).")
                 .defineInRange("veilFromBelow", 0.55, 0.0, 1.0);
-        DEEP_FOG = b.comment("Client: how far you see inside the deep layer (below veilBottom), blocks.").defineInRange("deepFogEnd", 64, 8, 1024);
+        DEEP_FOG = b.comment("Client: how far you see inside the deep layer (below veilBottom), blocks.").defineInRange("deepFogEnd", 128, 8, 1024);
+        D_FOG_NEAR = b.comment("Client: where the fog starts inside the deep layer, share of deepFogEnd.").defineInRange("deepFogStart", 0.3, 0.0, 0.95);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
                 "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough; none in a domain's inner half.").push("caveBiomes");
@@ -611,6 +670,11 @@ public final class UnderConfig {
         return c;
     }
 
+    /** The highest shoal top under an ordinary island (its keels stop at terrain keelFloor). */
+    public static double underTopPlain() {
+        return TerrainShapeConfig.tallTerrain().keelFloor() - get(CLEARANCE, 6);
+    }
+
     public static double slabCover() { return get(COVER, 0.18); }
     public static double slabCoverDense() { return get(COVER_DENSE, 0.25); }
     public static double slabCoverInner() { return get(COVER_INNER, 0.10); }
@@ -634,7 +698,45 @@ public final class UnderConfig {
     public static int veilLayers() { return get(VEIL_LAYERS, 4); }
     public static double veilOpacity() { return get(VEIL_OPACITY, 0.93); }
     public static double veilFromBelow() { return get(VEIL_FROM_BELOW, 0.55); }
-    public static int deepFogEnd() { return get(DEEP_FOG, 64); }
+    public static int deepFogEnd() { return get(DEEP_FOG, 128); }
+    public static double deepFogStart() { return get(D_FOG_NEAR, 0.3); }
+    public static double abyssMossCover() { return get(D_MOSS_COVER, 0.22); }
+    public static double abyssMossPatchScale() { return get(D_MOSS_SCALE, 9.0); }
+    public static double sprayMossReach() { return get(D_SPRAY_REACH, 6.0); }
+    public static double sprayMossCover() { return get(D_SPRAY_COVER, 0.75); }
+    public static double needleChance() { return get(D_NEEDLE_CHANCE, 0.35); }
+    public static int needlesPerChunk() { return get(F_NEEDLES_MAX, 2); }
+    public static int needleHeightMin() { return get(F_NEEDLE_MIN, 3); }
+    public static int needleHeightMax() { return Math.max(needleHeightMin(), get(F_NEEDLE_MAX, 9)); }
+    public static double upfallClusterChance() { return get(D_CLUSTER_CHANCE, 0.0012); }
+    public static double driftvineChance() { return get(D_VINE_CHANCE, 0.012); }
+    public static int driftvineMin() { return get(F_VINE_MIN, 2); }
+    public static int driftvineMax() { return Math.max(driftvineMin(), get(F_VINE_MAX, 7)); }
+    public static double dripRodChance() { return get(D_ROD_CHANCE, 0.12); }
+    public static double driftvineLifeShare() { return get(D_VINE_LIFE, 0.5); }
+
+    private static volatile DeepLayer.Forms formsCache;
+
+    /** The deep layer's forms: shoal lobes and keels, sea stacks, shards. */
+    public static DeepLayer.Forms deepForms() {
+        var c = formsCache;
+        if (c != null) return c;
+        DeepLayer.Forms d = DeepLayer.Forms.DEFAULT;
+        int lMin = get(F_LOBES_MIN, d.lobesMin());
+        double kMin = get(F_KEEL_MIN, d.keelMin()), srMin = get(F_STACK_RMIN, d.stackRadiusMin()), stMin = get(F_STACK_TOP_MIN, d.stackTopMin());
+        double shMin = get(F_SHARD_RMIN, d.shardRadiusMin()), shTop = get(F_SHARD_TOP_MIN, d.shardTopMin());
+        c = new DeepLayer.Forms(lMin, Math.max(lMin, get(F_LOBES_MAX, d.lobesMax())), get(F_SPREAD, d.lobeSpread()), get(F_STEP, d.lobeStep()),
+                get(F_TOP_NOISE, d.topNoise()), get(F_TOP_SCALE, d.topNoiseScale()), get(F_TILT, d.tiltMax()), kMin, Math.max(kMin, get(F_KEEL_MAX, d.keelMax())),
+                get(F_DRIP_LEN, d.dripLength()), get(F_DRIP_SHARE, d.dripShare()), get(F_GREAT_CHANCE, d.greatShoalChance()),
+                get(F_GREAT_SCALE, d.greatShoalScale()), get(F_STACK_CELL, d.stackCell()), get(F_STACK_CHANCE, d.stackChance()), srMin,
+                Math.max(srMin, get(F_STACK_RMAX, d.stackRadiusMax())), stMin, Math.max(stMin, get(F_STACK_TOP_MAX, d.stackTopMax())),
+                get(F_TETHER, d.tetherChance()), get(F_SHARD_CHANCE, d.shardChance()), shMin, Math.max(shMin, get(F_SHARD_RMAX, d.shardRadiusMax())),
+                shTop, Math.max(shTop, get(F_SHARD_TOP_MAX, d.shardTopMax())), io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL,
+                get(F_STACK_GAP, d.stackGap()), get(F_TETHER_BODY, d.tetherBody()), get(F_TETHER_ROOT, d.tetherRoot()), get(F_TETHER_FLARE, d.tetherFlare()),
+                get(F_STACK_UNDER, d.stackUnderClear()), get(F_SHARD_CLEAR, d.shardClear()), get(F_CEIL_SOFT, d.ceilingSoftness()));
+        if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) formsCache = c;
+        return c;
+    }
 
     // last, so every kind's default above is set (static initialisers run in order)
     static {

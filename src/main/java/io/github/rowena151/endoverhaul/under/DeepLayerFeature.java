@@ -8,7 +8,17 @@ import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.config.InvertedShelfConfig;
+import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
+import io.github.rowena151.endoverhaul.patchbiome.InvertedShelfFeature;
+import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.terrain.MossPatches;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EndRodBlock;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +60,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         int sea = VoidTearsBlock.SEA_LEVEL;
         BlockState spout = ModUnder.TEARSPOUT.get().defaultBlockState();
         for (DeepLayer.Slab sl : layer.spoutsIn(chunkX, chunkZ))
-            any |= column(level, sl.sx(), sl.sz(), sea, (int) Math.floor(sl.top()) + sl.crown(), s.spoutRadius(), spout);
+            any |= column(level, sl.sx(), sl.sz(), sea, (int) Math.floor(layer.rimTop(sl)) + sl.crown(), s.spoutRadius(), spout);
         int[] g = layer.greatIn(chunkX, chunkZ);
         if (g.length > 0) {
             int top = sea, reach = UnderConfig.greatSpoutReach();
@@ -65,12 +75,13 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         int x0 = chunkX << 4, z0 = chunkZ << 4;
+        any |= dress(level, l, layer, x0, z0, r);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         BlockState hoard = ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
         for (int t = 0; t < UnderConfig.hoardVeinTries(); t++) {
             int x = x0 + r.nextInt(16), z = z0 + r.nextInt(16);
             boolean roll = r.nextDouble() < UnderConfig.hoardVeinChance();
-            for (int y = (int) s.topMax() + 1; y >= s.bottomMin(); y--) {
+            for (int y = (int) Math.ceil(layer.ceiling()); y >= s.bottomMin(); y--) {
                 if (!slate(level.getBlockState(m.set(x, y, z)))) continue;
                 Direction open = null;
                 for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(m.set(x, y, z).move(d)).isAir()) open = d;
@@ -86,8 +97,129 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 break;
             }
         }
-        if (r.nextDouble() < UnderConfig.poolChance()) any |= pool(level, x0, z0, s, r);
+        if (r.nextDouble() < UnderConfig.poolChance()) any |= pool(level, x0, z0, s, (int) Math.ceil(layer.ceiling()), r);
         return any;
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<Long, MossPatches> MOSS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static MossPatches moss(long seed) {
+        if (MOSS.size() > 8) MOSS.clear();
+        return MOSS.computeIfAbsent(seed, k -> new MossPatches(k, UnderConfig.abyssMossCover(), UnderConfig.abyssMossPatchScale(), UnderConfig.sprayMossCover()));
+    }
+
+    /**
+     * Dresses the chunk's shoal tops and undersides from the pure columns: Abyss Moss in patches (thick round spout holes),
+     * End Rods on drip tips, Driftvine and now and then an Upfall Cluster on open undersides, and a slate needle or two on
+     * the tops. Writes only this chunk's columns (a needle keeps a block inside it).
+     */
+    private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, RandomSource r) {
+        MossPatches patches = moss(l.seed());
+        BlockState mossState = ModUnder.ABYSS_MOSS.get().defaultBlockState();
+        double reach = UnderConfig.sprayMossReach();
+        List<int[]> holes = new ArrayList<>();
+        int cx = x0 >> 4, cz = z0 >> 4;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                for (DeepLayer.Slab sl : layer.spoutsIn(cx + dx, cz + dz)) holes.add(new int[] {sl.sx(), sl.sz()});
+        double life = EndBiomes.potential(l, x0 + 8, z0 + 8);
+        double vine = UnderConfig.driftvineChance() * (1 - UnderConfig.driftvineLifeShare() + UnderConfig.driftvineLifeShare() * life), cluster = UnderConfig.upfallClusterChance(), rod = UnderConfig.dripRodChance();
+        double berries = InvertedShelfConfig.berryShare() * life;
+        int vMin = UnderConfig.driftvineMin(), vMax = UnderConfig.driftvineMax();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(), n = new BlockPos.MutableBlockPos();
+        DeepLayer.Column col = new DeepLayer.Column();
+        int[] tops = new int[256];
+        java.util.Arrays.fill(tops, Integer.MIN_VALUE);
+        boolean any = false;
+        for (int i = 0; i < 256; i++) {
+            int x = x0 + (i & 15), z = z0 + (i >> 4);
+            layer.column(x, z, col);
+            for (int k = 0; k < col.n; k++) {
+                int top = (int) Math.ceil(col.hi[k]) - 1, bottom = (int) Math.floor(col.lo[k]);
+                // the top: moss in patches, thick where a spout's spray falls
+                if (slateOnly(level.getBlockState(m.set(x, top, z))) && level.getBlockState(n.set(x, top + 1, z)).isAir()) {
+                    if (top > tops[i]) tops[i] = top;
+                    double spray = 0;
+                    for (int[] h : holes) {
+                        double d = Math.hypot(x - h[0], z - h[1]) - layer.settings().spoutRadius();
+                        if (reach > 0 && d < reach) spray = Math.max(spray, 1 - Math.max(0, d) / reach);
+                    }
+                    if (patches.mossed(x, z, spray)) {
+                        level.setBlock(m, mossState, Block.UPDATE_CLIENTS);
+                        any = true;
+                    }
+                }
+                // the underside: lights on drip tips, vines and crystals on the rest
+                if (bottom >= top || !slateOnly(level.getBlockState(m.set(x, bottom, z))) || !level.getBlockState(n.set(x, bottom - 1, z)).isAir()) continue;
+                boolean tip = true;
+                for (Direction d : Direction.Plane.HORIZONTAL)
+                    // rock beside it, not what a neighbour chunk may already have hung there, so the answer never hangs on gen order
+                    if (slateOnly(level.getBlockState(n.setWithOffset(m, d)))) {
+                        tip = false;
+                        break;
+                    }
+                BlockPos below = m.below();
+                if (tip) {
+                    if (r.nextDouble() < rod) {
+                        level.setBlock(below, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN), Block.UPDATE_CLIENTS);
+                        any = true;
+                    }
+                    continue;
+                }
+                double roll = r.nextDouble();
+                if (roll < cluster) {
+                    level.setBlock(below, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.DOWN)
+                            .setValue(UpfallClusterBlock.NATURAL, true), Block.UPDATE_CLIENTS);
+                    any = true;
+                } else if (roll < cluster + vine) {
+                    int len = vMin + r.nextInt(Math.max(1, vMax - vMin + 1));
+                    any |= InvertedShelfFeature.hang(level, r, m.immutable(), len, InvertedShelfConfig.vineTipAgeMin(), InvertedShelfConfig.vineTipAgeMax(), berries) > 0;
+                }
+            }
+        }
+        any |= needles(level, x0, z0, tops, r);
+        return any;
+    }
+
+    /** One or two Void Slate needles on the chunk's shoal tops, away from rims, kept a block inside the chunk. */
+    private static boolean needles(WorldGenLevel level, int x0, int z0, int[] tops, RandomSource r) {
+        boolean any = false;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
+        int hMin = UnderConfig.needleHeightMin(), hMax = UnderConfig.needleHeightMax();
+        for (int t = 0; t < UnderConfig.needlesPerChunk(); t++) {
+            if (r.nextDouble() >= UnderConfig.needleChance()) continue;
+            int lx = 2 + r.nextInt(12), lz = 2 + r.nextInt(12), top = tops[lx | (lz << 4)];
+            if (top == Integer.MIN_VALUE) continue;
+            boolean flat = true;
+            for (int dx = -1; dx <= 1 && flat; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    if (Math.abs(tops[(lx + dx) | ((lz + dz) << 4)] - top) > 1) {
+                        flat = false;
+                        break;
+                    }
+            if (!flat) continue;
+            int h = hMin + r.nextInt(Math.max(1, hMax - hMin + 1));
+            int x = x0 + lx, z = z0 + lz;
+            // a stout foot (a plus round the core), then the core alone, leaning a block at most
+            int foot = Math.max(1, h * 2 / 5), lean = r.nextInt(3) - 1, leanZ = r.nextInt(3) - 1;
+            for (int y = 1; y <= h; y++) {
+                int ox = y > h * 2 / 3 ? lean : 0, oz = y > h * 2 / 3 ? leanZ : 0;
+                place(level, m.set(x + ox, top + y, z + oz), slate);
+                if (y <= foot)
+                    for (Direction d : Direction.Plane.HORIZONTAL) if (y < foot || r.nextBoolean()) place(level, m.set(x, top + y, z).move(d), slate);
+            }
+            any = true;
+        }
+        return any;
+    }
+
+    private static void place(WorldGenLevel level, BlockPos.MutableBlockPos m, BlockState st) {
+        if (level.getBlockState(m).isAir()) level.setBlock(m, st, Block.UPDATE_CLIENTS);
+    }
+
+    private static boolean slateOnly(BlockState st) {
+        return st.is(ModGround.VOID_SLATE.get());
     }
 
     private static boolean slate(BlockState st) {
@@ -117,12 +249,12 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** A small one-deep tear pool sunk into a slab top, every cell with slate under it and slate (or moss) round it. */
-    private static boolean pool(WorldGenLevel level, int x0, int z0, DeepLayer.Settings s, RandomSource r) {
+    private static boolean pool(WorldGenLevel level, int x0, int z0, DeepLayer.Settings s, int ceiling, RandomSource r) {
         int w = UnderConfig.poolWidthMin() + r.nextInt(UnderConfig.poolWidthMax() - UnderConfig.poolWidthMin() + 1);
         int px = x0 + 1 + r.nextInt(Math.max(1, 14 - w)), pz = z0 + 1 + r.nextInt(Math.max(1, 14 - w));
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int top = Integer.MIN_VALUE;
-        for (int y = (int) s.topMax() + 1; y >= s.bottomMin(); y--)
+        for (int y = ceiling; y >= s.bottomMin(); y--)
             if (slate(level.getBlockState(m.set(px + w / 2, y, pz + w / 2)))) {
                 top = y;
                 break;

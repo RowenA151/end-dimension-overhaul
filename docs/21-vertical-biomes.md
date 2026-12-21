@@ -41,3 +41,21 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registe
 - Things that ask a zone in 2D (`EndBiomes.zone`, features keyed to the surface) are unchanged: a vertical biome
   changes what `level.getBiome(pos)` says at that height, nothing else.
 - Unit tests: `VerticalBiomeRulesTest`; game test: `VerticalBiomeGameTests` (a test-only rule, removed afterwards).
+
+## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
+The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) is no longer flat lens slabs:
+- **Shoals**: two to five overlapping lobes strung along an axis, each with its own top, so tops step in terraces,
+  roll with a low noise and lean (`tiltMax`) like an old shelf that broke and tipped. Coasts are ragged. Under every
+  shoal hangs an inverted mountain (`keelMin`-`keelMax` under its middle) with drip spikes (`dripShare`, `dripLength`);
+  a keel near `slabBottomMin` is squeezed, never cut flat. One in `greatShoalChance` is a great shoal, 1.6x the size.
+  Under an ordinary island a shoal keeps `keelClearance` under terrain `keelFloor`; only under the Inverted Shelf does
+  it sink to clear the Shelf's deeper range.
+- **Sea stacks** (`stackCell`, `stackChance`) rise out of the tear sea with bulging ledges and a broken top. Under a
+  shoal most (`tetherChance`) climb into it as **tethers**, flaring into its keel.
+- **Shards**: small spinning-top rocks floating higher (`shardTopMin`-`shardTopMax`), in open void only, never resting
+  on a shoal.
+- Nothing stands in a Tearspout's or a Great Spout's column.
+- Dressing (`under/DeepLayerFeature`): Abyss Moss only in patches (`abyssMossCover` 0.22, thicker within
+  `sprayMossReach` of a spout: the moss grows where the spray falls); slate needles on flat tops; End Rods on drip tips;
+  Driftvine (thicker with seeded life) and now and then an Upfall Cluster on undersides; Hoard veins and tear pools as before.
+- The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
