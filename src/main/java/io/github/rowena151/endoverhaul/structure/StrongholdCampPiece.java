@@ -68,6 +68,8 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
 
     /** Index in {@link #SAMPLES} of the first pillager post (they follow {@link #POSTS}' order); the camp's middle (home) is the last sample. */
     private static final int FIRST_POST = 25, HOME = SAMPLES.length - 1;
+    /** Index in {@link #SAMPLES} of the campfire: no pillager stands in it. */
+    private static final int FIRE = 4;
 
     private final int ground;
     /** Absolute ground y at each of {@link #SAMPLES}, MIN_VALUE under water. */
@@ -353,12 +355,10 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     /** Pillager {@code i}'s column (x, z, ground relative to the origin), or null where the camp has no dry column left. */
     private int[] postColumn(int i, java.util.Set<Integer> taken) {
         int g = groundAt(POSTS[i][0], POSTS[i][1]);
-        if (g != Integer.MIN_VALUE) {
-            for (int k = 0; k < SAMPLES.length; k++) if (SAMPLES[k][0] == POSTS[i][0] && SAMPLES[k][1] == POSTS[i][1]) taken.add(k);
-            return new int[] {POSTS[i][0], POSTS[i][1], g};
-        }
-        for (int k = 0; k < SAMPLES.length; k++) {
-            if (taken.contains(k)) continue;
+        if (g != Integer.MIN_VALUE) return new int[] {POSTS[i][0], POSTS[i][1], g};
+        for (int j = 0; j < SAMPLES.length; j++) {
+            int k = (FIRST_POST + j) % SAMPLES.length; // spare posts and the camp's middle first, then where its things stand
+            if (k == FIRE || taken.contains(k)) continue;
             int raw = grounds[k];
             if (raw == Integer.MIN_VALUE || raw >= getBoundingBox().maxY() - 4) continue; // wet, or over the camp's box
             taken.add(k);
@@ -370,6 +370,8 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     private void pillagers() {
         int n = Math.min(POSTS.length, EndOverhaulConfig.strongholdPillagers());
         java.util.Set<Integer> taken = new java.util.HashSet<>();
+        // the posts their own pillagers can stand at are not given to another
+        for (int i = 0; i < n; i++) if (groundAt(POSTS[i][0], POSTS[i][1]) != Integer.MIN_VALUE) taken.add(FIRST_POST + i);
         for (int i = 0; i < n; i++) {
             // Its post; where that is wet or off the camp's level (a camp the search found no level spot for: Dec 21,
             // seed 4's stronghold camped no one), the first dry column of the camp not taken. Picked the same way in

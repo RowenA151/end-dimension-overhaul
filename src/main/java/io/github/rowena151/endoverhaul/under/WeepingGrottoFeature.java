@@ -135,10 +135,18 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
                 Cell c = cell(s, x, z);
                 if (c.kind() == Kind.OUTSIDE) continue;
                 // only where the chamber was really cut here (the density leaves columns without solid floor and roof whole)
-                if (!level.getBlockState(m.set(x, s.floor(), z)).isAir() && !level.getBlockState(m.set(x, s.floor() + 1, z)).isAir()) continue;
+                // The floor rises where the island's underside does: rock standing over the terrace stays (it holds the pools
+                // beside it), an open column whose floor is already up is still dressed, or the pools beside it would spill in.
+                if (c.kind() == Kind.ROCK ? CaveBiomeDensity.openFloor(level, s, x, z, m) == Integer.MIN_VALUE
+                        : !level.getBlockState(m.set(x, c.top() + 1, z)).isAir()) continue;
                 long h = mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL));
-                int fillTo = c.kind() == Kind.ROCK ? c.top() : c.top();
-                for (int y = s.floor() - 1; y <= fillTo; y++) level.setBlock(m.set(x, y, z), slate, Block.UPDATE_CLIENTS);
+                // slate from the terrace's top down to the island's rock (its first block turned to slate too), never on under a raised floor
+                int fill = c.top();
+                if (c.kind() == Kind.ROCK) while (fill > s.floor() && !level.getBlockState(m.set(x, fill, z)).isAir()) fill--;
+                for (boolean open = true; open && fill >= s.floor() - 1; fill--) {
+                    open = level.getBlockState(m.set(x, fill, z)).isAir();
+                    level.setBlock(m, slate, Block.UPDATE_CLIENTS);
+                }
                 if (c.kind() == Kind.RIM) {
                     boolean light = (h & 1023) / 1024.0 < frogShare;
                     level.setBlock(m.set(x, c.top() + 1, z), light ? froglight : slate, Block.UPDATE_CLIENTS);
@@ -235,7 +243,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < n; i++) {
             int x = (s.x() & ~15) + r.nextInt(16), z = (s.z() & ~15) + r.nextInt(16);
             Cell c = cell(s, x, z);
-            if (c.kind() != Kind.RIM && c.kind() != Kind.POOL) continue;
+            if (c.kind() != Kind.RIM && c.kind() != Kind.POOL || !level.getBlockState(new BlockPos(x, c.top() + 2, z)).isAir()) continue;
             TearFrog f = ModTearPond.TEAR_FROG.get().create(level.getLevel());
             if (f == null) continue;
             f.moveTo(x + 0.5, c.top() + 2, z + 0.5, r.nextFloat() * 360, 0);

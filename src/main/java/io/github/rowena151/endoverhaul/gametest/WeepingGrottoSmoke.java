@@ -23,6 +23,19 @@ public final class WeepingGrottoSmoke {
         if (!ok) throw new IllegalStateException(message);
     }
 
+    /** Grottos past the nearest whose pools are looked at. */
+    private static final int MORE = 3;
+
+    /** Whether the tears at {@code p} have an open side to run out of (the smoke test runs in one tick, before they would flow). */
+    private static boolean spills(ServerLevel end, BlockPos p) {
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos q = p.relative(d);
+            var st = end.getBlockState(q);
+            if (st.getFluidState().isEmpty() && st.getCollisionShape(end, q).isEmpty()) return true;
+        }
+        return false;
+    }
+
     public static void check(ServerLevel end, ClusterLattice l) {
         CaveSites sites = CaveBiomeDensity.sites(l);
         int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.WEEPING_GROTTO);
@@ -42,6 +55,7 @@ public final class WeepingGrottoSmoke {
         var biome = end.getBiome(mid);
         require(biome.is(ResourceKey.create(Registries.BIOME, EndOverhaul.id("weeping_grotto"))), "the grotto at " + mid + " is in " + biome.unwrapKey().orElse(null));
         int open = 0, pools = 0, sealedPools = 0;
+        String spill = null;
         for (int x = s.x() - 24; x <= s.x() + 24; x++)
             for (int z = s.z() - 24; z <= s.z() + 24; z++) {
                 var c = WeepingGrottoFeature.cell(s, x, z);
@@ -52,6 +66,7 @@ public final class WeepingGrottoSmoke {
                 BlockPos p = new BlockPos(x, c.top() + 1, z);
                 if (!end.getBlockState(p).is(ModFluids.VOID_TEARS_BLOCK.get())) continue;
                 pools++;
+                if (spill == null && spills(end, p)) spill = p.toShortString();
                 if (end.getBlockState(p.below()).is(ModGround.VOID_SLATE.get())
                         && io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.sealed(end, p)) sealedPools++;
             }
@@ -71,7 +86,34 @@ public final class WeepingGrottoSmoke {
                     + ") is not hollow (" + open + " open columns); centre column: " + col);
         }
         require(pools > 0, "no tear pool on the Weeping Stair at " + mid);
+        require(spill == null, "a pool spills sideways at " + spill + " in the grotto at " + mid);
         require(sealedPools == pools, sealedPools + " of " + pools + " pools are sealed at " + mid);
+        // and the next ones out: a grotto's floor rises where its island's underside does, and no pool may spill there
+        int more = 0;
+        for (int r = 0; r <= 24 && more < MORE; r++)
+            for (int dx = -r; dx <= r && more < MORE; dx++)
+                for (int dz = -r; dz <= r && more < MORE; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    CaveSites.Site t = sites.site(k, ox + dx, oz + dz);
+                    if (t == null || t.equals(s)) continue;
+                    more++;
+                    for (int cx = (t.x() - 32) >> 4; cx <= (t.x() + 32) >> 4; cx++)
+                        for (int cz = (t.z() - 32) >> 4; cz <= (t.z() + 32) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                    int raised = 0, held = 0;
+                    for (int x = t.x() - 24; x <= t.x() + 24; x++)
+                        for (int z = t.z() - 24; z <= t.z() + 24; z++) {
+                            var c = WeepingGrottoFeature.cell(t, x, z);
+                            if (c.kind() != WeepingGrottoFeature.Kind.POOL) continue;
+                            BlockPos p = new BlockPos(x, c.top() + 1, z);
+                            if (!end.getBlockState(p).is(ModFluids.VOID_TEARS_BLOCK.get())) {
+                                raised++;
+                                continue;
+                            }
+                            held++;
+                            require(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.sealed(end, p) && !spills(end, p), "a pool spills at " + p.toShortString() + " in the grotto at " + t.x() + "," + t.floor() + "," + t.z());
+                        }
+                    EndOverhaul.LOGGER.info("SMOKE weeping grotto {} further at {} {} {}: {} sealed pools, {} left as rock", more, t.x(), t.floor(), t.z(), held, raised);
+                }
         EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} (r {}, floor {}, top {}): {} open columns, {} sealed pools, {} dressed so far",
                 mid, (int) s.rx(), s.floor(), s.top(), open, pools, WeepingGrottoFeature.DRESSED.size());
     }

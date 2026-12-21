@@ -85,7 +85,7 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         double reach = Math.max(s.rx(), s.rz()) * 1.2 + 4;
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        if (!level.getBlockState(m.set(s.x(), s.floor() + 1, s.z())).isAir() && in(s.x(), s.z(), x0, z0)) return any; // not cut here
+        if (in(s.x(), s.z(), x0, z0) && CaveBiomeDensity.openFloor(level, s, s.x(), s.z(), m) == Integer.MIN_VALUE) return any; // not cut here
         tree(level, s, x0, z0, m);
         pods(level, s, x0, z0, m);
         pool(level, s, x0, z0, r, m);
@@ -96,8 +96,8 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The top open y under the roof in column (x, z), from the floor up, or MIN_VALUE. */
     private static int under(WorldGenLevel level, CaveSites.Site s, int x, int z, BlockPos.MutableBlockPos m) {
-        int y = s.floor();
-        if (!level.getBlockState(m.set(x, y, z)).isAir()) return Integer.MIN_VALUE;
+        int y = CaveBiomeDensity.openFloor(level, s, x, z, m);
+        if (y == Integer.MIN_VALUE) return y;
         while (y < s.top() + 2 && level.getBlockState(m.set(x, y + 1, z)).isAir()) y++;
         return y >= s.top() + 2 ? Integer.MIN_VALUE : y;
     }
@@ -112,12 +112,15 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
             for (int dz = -4; dz <= 4; dz++) {
                 int x = s.x() + dx, z = s.z() + dz;
                 if (!in(x, z, x0, z0)) continue;
-                if (!level.getBlockState(m.set(x, s.floor(), z)).isAir()) continue;
+                int f = CaveBiomeDensity.openFloor(level, s, x, z, m);
+                if (f == Integer.MIN_VALUE) continue;
+                // where the floor rises over the cradle's foot the tree is set into it: the cradle keeps its planned height
+                int base = Math.min(f, yc - 1);
                 int roof = under(level, s, x, z, m);
                 if (roof == Integer.MIN_VALUE) roof = s.top(); // under the vent's foot: the trunk stops at the dome's top
                 double d = Math.hypot(dx, dz);
-                for (int y = s.floor(); y <= roof; y++) {
-                    double foot = Math.max(0, 1 - (y - s.floor()) / 4.0), crown = Math.max(0, 1 - (roof - y) / 4.0);
+                for (int y = base; y <= roof; y++) {
+                    double foot = Math.max(0, 1 - (y - f) / 4.0), crown = Math.max(0, 1 - (roof - y) / 4.0);
                     double r = R * (1 + 0.9 * foot + 0.9 * crown);
                     boolean ring = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && d <= 2.9;
                     boolean basket = y >= yc && y <= yc + 2;
@@ -169,8 +172,9 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                 if (!in(x, z, x0, z0)) continue;
                 Direction.Axis ax = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? Direction.Axis.X : Direction.Axis.Z;
                 if (root) {
-                    if (level.getBlockState(m.set(x, s.floor(), z)).isAir() && !level.getBlockState(m.set(x, s.floor() - 1, z)).isAir())
-                        level.setBlock(m.set(x, s.floor(), z), vein(ax), Block.UPDATE_CLIENTS);
+                    int f = CaveBiomeDensity.openFloor(level, s, x, z, m);
+                    if (f != Integer.MIN_VALUE && !level.getBlockState(m.set(x, f - 1, z)).isAir() && !level.getBlockState(m).is(ModUnder.HEARTVEIN.get()))
+                        level.setBlock(m.set(x, f, z), vein(ax), Block.UPDATE_CLIENTS);
                 } else {
                     int y = under(level, s, x, z, m);
                     if (y != Integer.MIN_VALUE && y > yc + 4) level.setBlock(m.set(x, y, z), vein(ax), Block.UPDATE_CLIENTS);
@@ -229,7 +233,7 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(m.set(x, s.floor() - 2, z), slate, Block.UPDATE_CLIENTS);
                 level.setBlock(m.set(x, s.floor() - 1, z), dd <= half ? tears : slate, Block.UPDATE_CLIENTS);
             }
-        if (in(px, pz, x0, z0)) {
+        if (in(px, pz, x0, z0) && level.getBlockState(m.set(px, s.floor(), pz)).isAir()) { // not into a raised floor
             int lo = UnderConfig.heartFrogsMin(), n = lo + rr.nextInt(UnderConfig.heartFrogsMax() - lo + 1);
             for (int i = 0; i < n; i++) {
                 TearFrog f = ModTearPond.TEAR_FROG.get().create(level.getLevel());
@@ -250,8 +254,10 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < n; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = 0.25 + r.nextDouble() * 0.55;
             int x = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
-            if (!in(x, z, x0, z0) || !level.getBlockState(m.set(x, s.floor(), z)).isAir() || !level.getBlockState(m.set(x, s.floor() - 1, z)).isSolidRender(level, m)) continue;
-            level.setBlock(m.set(x, s.floor(), z), ModBloom.BREATHBLOOM.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (!in(x, z, x0, z0)) continue;
+            int f = CaveBiomeDensity.openFloor(level, s, x, z, m);
+            if (f == Integer.MIN_VALUE || !level.getBlockState(m.set(x, f - 1, z)).isSolidRender(level, m) || level.getBlockState(m).is(ModUnder.HEARTVEIN.get())) continue; // the floor, not a root
+            level.setBlock(m.set(x, f, z), ModBloom.BREATHBLOOM.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

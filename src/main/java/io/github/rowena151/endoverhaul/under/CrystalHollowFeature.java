@@ -90,8 +90,10 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         double calcite = UnderConfig.calciteCover();
         for (int x = x0; x < x0 + 16; x++)
             for (int z = z0; z < z0 + 16; z++) {
-                if (!CaveSites.inChamber(s, x, s.floor() + 1, z, 0) || !level.getBlockState(m.set(x, s.floor(), z)).isAir()) continue;
-                if (frac(mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL))) < calcite && !level.getBlockState(m.set(x, s.floor() - 1, z)).isAir())
+                if (!CaveSites.inChamber(s, x, s.floor() + 1, z, 0)) continue;
+                int f = CaveBiomeDensity.openFloor(level, s, x, z, m); // the floor rises where the island's underside does
+                if (f == Integer.MIN_VALUE) continue;
+                if (frac(mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL))) < calcite && !level.getBlockState(m.set(x, f - 1, z)).isAir())
                     level.setBlock(m, Blocks.CALCITE.defaultBlockState(), Block.UPDATE_CLIENTS);
                 any = true;
             }
@@ -114,8 +116,8 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The top open y under the roof in column (x, z), from the floor up, or MIN_VALUE. */
     private static int under(WorldGenLevel level, CaveSites.Site s, int x, int z, BlockPos.MutableBlockPos m) {
-        int y = s.floor();
-        if (!level.getBlockState(m.set(x, y, z)).isAir()) return Integer.MIN_VALUE;
+        int y = CaveBiomeDensity.openFloor(level, s, x, z, m);
+        if (y == Integer.MIN_VALUE) return y;
         while (y < s.top() + 2 && level.getBlockState(m.set(x, y + 1, z)).isAir()) y++;
         return y >= s.top() + 2 ? Integer.MIN_VALUE : y;
     }
@@ -126,15 +128,17 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         for (int dx = -3; dx <= 4; dx++)
             for (int dz = -3; dz <= 4; dz++) {
                 int x = s.x() + dx, z = s.z() + dz;
-                if (!in(x, z, x0, z0) || !level.getBlockState(m.set(x, s.floor(), z)).isAir()) continue;
+                if (!in(x, z, x0, z0)) continue;
+                int f = CaveBiomeDensity.openFloor(level, s, x, z, m);
+                if (f == Integer.MIN_VALUE) continue;
                 boolean trunk = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
                 double d = Math.hypot(dx - 0.5, dz - 0.5);
                 long h = mix(s.seed() ^ 0xC401L ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL));
                 if (trunk) {
-                    for (int y = s.floor(); y <= s.top() + 2 && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, am, Block.UPDATE_CLIENTS);
+                    for (int y = f; y <= s.top() + 2 && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, am, Block.UPDATE_CLIENTS);
                 } else if (d < 2.6) {
                     int hgt = 1 + (int) (h & 1) + (d < 1.8 ? 1 : 0);
-                    for (int y = s.floor(); y < s.floor() + hgt; y++) level.setBlock(m.set(x, y, z), calcite, Block.UPDATE_CLIENTS);
+                    for (int y = f; y < f + hgt && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, calcite, Block.UPDATE_CLIENTS);
                 } else if (!alive) {
                     int top = Math.min(s.floor() + 6, s.top());
                     for (int y = s.floor(); y <= top; y++)
@@ -175,8 +179,11 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
             double armA = r.nextDouble() * Math.PI * 2;
             long seed = r.nextLong();
             if (Math.hypot(tx - s.x(), tz - s.z()) < 5) continue;
-            if (in(tx, tz, x0, z0) && level.getBlockState(m.set(tx, s.floor(), tz)).isAir()) {
-                int top = s.floor();
+            // from the raised floor where it rises; the height stays the plan's, so the arms (other chunks' too) still meet the trunk
+            int foot = in(tx, tz, x0, z0) ? CaveBiomeDensity.openFloor(level, s, tx, tz, m) : Integer.MIN_VALUE;
+            BlockState under = foot == Integer.MIN_VALUE ? null : level.getBlockState(m.set(tx, foot - 1, tz));
+            if (under != null && !under.is(Blocks.AMETHYST_BLOCK) && !(under.getBlock() instanceof AmethystClusterBlock)) { // not on another tree
+                int top = foot;
                 for (; top < s.floor() + h && level.getBlockState(m.set(tx, top + 1, tz)).isAir(); top++) level.setBlock(m.set(tx, top, tz), am, Block.UPDATE_CLIENTS);
                 if (level.getBlockState(m.set(tx, top, tz)).isAir()) level.setBlock(m, cluster(Direction.UP), Block.UPDATE_CLIENTS);
             }
@@ -241,7 +248,7 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(m.set(x, s.floor() - 2, z), slate, Block.UPDATE_CLIENTS);
                 level.setBlock(m.set(x, s.floor() - 1, z), dd <= 2.2 ? tears : slate, Block.UPDATE_CLIENTS);
             }
-        if (alive && in(px, pz, x0, z0)) {
+        if (alive && in(px, pz, x0, z0) && level.getBlockState(m.set(px, s.floor(), pz)).isAir()) { // not into a raised floor
             int n = 1 + rr.nextInt(2);
             for (int i = 0; i < n; i++) {
                 TearFrog f = ModTearPond.TEAR_FROG.get().create(level.getLevel());

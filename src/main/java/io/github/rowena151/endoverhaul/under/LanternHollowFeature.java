@@ -203,12 +203,12 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
             if (roof - s.floor() < 7 || !CaveSites.inChamber(s, x, roof - 1, z, 0)) continue;
             if (CaveSites.inShaft(s, x, roof + 1, z, 2) || CaveSites.inShaft(s, x, s.top() - 2, z, 2)) continue;
-            // only where the chamber is cut: under a thin island the density keeps it solid where the island's rock
-            // does not reach caveFloorThickness under the floor (CaveBiomeDensity), and a roost planned there never
-            // hung (Dec 21: 2 of 9 on seed -42). The island's bottom by its height value, as the vanilla shape has it.
+            // only where the chamber is cut high enough to hang in: under a thin island the floor rises with the
+            // island's underside (CaveBiomeDensity), and a roost planned where it nears the roof never hung (Dec 21:
+            // 2 of 9 on seed -42). The island's bottom by its height value, as the vanilla shape has it.
             if (l != null) {
                 double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z));
-                if (Double.isNaN(bottom) || bottom > s.floor() - UnderConfig.caveFloorThickness() - 1) continue;
+                if (Double.isNaN(bottom) || Math.max(s.floor(), bottom + UnderConfig.caveFloorThickness()) + 7 > roof) continue;
             }
             boolean clear = true;
             for (int[] q : out) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < gap * gap) clear = false;
@@ -264,7 +264,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 y = cy;
                 break;
             }
-            if (!mine) continue;
+            if (!mine || level.getBlockState(m.set(x, y + 1, z)).is(ModUnder.MOTH_ROOST.get())) continue; // two spots pulled to one column hang one
             int moths = alive ? cap : quietOne ? 1 : 0;
             level.setBlock(m.set(x, y, z), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, moths), Block.UPDATE_CLIENTS);
             // World gen never calls onPlace, which starts a placed roost's clock: start it here, or a grown roost never

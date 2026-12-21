@@ -150,7 +150,7 @@ public final class UnderConfig {
         MIN_ISLAND_EXTRA = b.comment("Island height value a cave biome's host needs over caves.minIslandHeight, at its centre and round its chamber.")
                 .defineInRange("hostHeightExtra", 12.0, 0.0, 80.0);
         INNER_HALF = b.comment("Share of a domain's radius inside which no cave biome stands (its inner half).").defineInRange("domainInnerShare", 0.5, 0.0, 1.5);
-        FLOOR_THICK = b.comment("Solid island a cave biome's chamber keeps under its floor (columns without it are left uncut).").defineInRange("floorThickness", 4, 1, 20);
+        FLOOR_THICK = b.comment("Solid island a cave biome's chamber keeps under its floor (where the island's underside comes nearer, the floor rises with it).").defineInRange("floorThickness", 4, 1, 20);
         SITE_TRIES = b.comment("Spots tried in each grid cell for one that fits a cave biome (a host island is often smaller than a cell); the cell's chance is kept.").defineInRange("siteTries", 8, 1, 64);
         ROOF_THICK = b.comment("Solid island a chamber keeps over its roof (columns without it are left uncut); the shaft is the one opening.").defineInRange("roofThickness", 6, 2, 30);
         b.pop();

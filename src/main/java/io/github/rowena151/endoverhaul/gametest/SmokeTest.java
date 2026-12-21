@@ -416,6 +416,15 @@ public final class SmokeTest {
             // A stronghold out at sea with no dry, level ground within stronghold.campSearch: no post to stand on, so no
             // camp pillagers (none left in the water); the inside ones still guard it (Dec 21, seed 4: a sea stronghold).
             if (campPiece.get().atSea() && !campPiece.get().moved()) {
+                // the piece's survey is the noise's: the world itself must be water there too
+                int wet = 0, columns = 0;
+                for (int wx = campBox.minX(); wx <= campBox.maxX(); wx += 3)
+                    for (int wz = campBox.minZ(); wz <= campBox.maxZ(); wz += 3) {
+                        columns++;
+                        int floorY = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, wx, wz);
+                        if (!ow.getFluidState(new BlockPos(wx, floorY, wz)).isEmpty()) wet++;
+                    }
+                require(wet * 2 > columns, "the camp's survey says sea, but only " + wet + " of " + columns + " columns are under water: " + campPiece.get().describe());
                 require(pillagers.isEmpty(), pillagers.size() + " pillagers at a camp with no dry ground: " + campPiece.get().describe());
                 require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.minmax(new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4)).inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
                 EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {} is at sea, no dry ground in reach: {}", ox, oy, oz, campPiece.get().describe());
@@ -1315,6 +1324,12 @@ public final class SmokeTest {
         add.accept(new Check("killing a cluster's dragon slays only its domain and lights every Eyrie link", () -> {
             var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
             require(a != null, "spawn dragon missing");
+            // the halves loaded at the kill must drop their chains by it, with no chunk load to help
+            var loadedAtKill = new java.util.HashSet<Satellite>();
+            for (Satellite s : spawn.satellites()) {
+                int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
+                if (end.getChunkSource().getChunkNow(xz[0] >> 4, xz[1] >> 4) != null) loadedAtKill.add(s);
+            }
             a.kill();
             io.github.rowena151.endoverhaul.dragon.ClusterFights.flushSnaps(end);
             var domains = io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server);
@@ -1329,9 +1344,9 @@ public final class SmokeTest {
                 require(net.pair(id).map(p -> !p.chained()).orElse(false), "link of satellite " + s + " still chained");
                 int[] xz = io.github.rowena151.endoverhaul.rift.RiftLattice.eyrieHalf(spawn, s, e);
                 BlockPos half = riftHalf(end, xz[0], xz[1], id);
-                // a half whose chunk was away at the kill drops its chains on the tick after its chunk loads (a queued
+                // a half whose chunk was away at the kill (only those) drops its chains on the tick after its chunk loads (a queued
                 // server task, which never runs inside this one tick): run that task's work here
-                if (half != null) io.github.rowena151.endoverhaul.dragon.ClusterFights.syncLoadedGates(end, end.getChunkAt(half));
+                if (half != null && !loadedAtKill.contains(s)) io.github.rowena151.endoverhaul.dragon.ClusterFights.syncLoadedGates(end, end.getChunkAt(half));
                 require(half != null && !end.getBlockState(half).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED),
                         "Eyrie half of satellite " + s + " still shows chains");
             }
@@ -3706,6 +3721,10 @@ public final class SmokeTest {
         int pass = 0;
         String only = System.getProperty("endoverhaul.smokeOnly", "");
         if (!only.isEmpty()) checks.removeIf(c -> !c.name().contains(only));
+        if (checks.isEmpty()) {
+            failed = true;
+            EndOverhaul.LOGGER.error("SMOKE FAIL: no check's name holds \"{}\"", only);
+        }
         for (Check c : checks) {
             it.unimi.dsi.fastutil.longs.LongSet before = fullChunks(end);
             int heldBefore = end.getChunkSource().chunkMap.size();

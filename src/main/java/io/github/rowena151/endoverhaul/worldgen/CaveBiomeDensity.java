@@ -15,9 +15,9 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
  * The small cave biomes cut into the End's noise ({@code endoverhaul:cave_biomes}; the router takes the min of it and
- * the islands): each {@link CaveSites} chamber and its shaft to the surface. A chamber column is cut only where the
- * uncarved island ({@code island}) stays solid {@code caveBiomes.floorThickness} under the floor and
- * {@code roofThickness} over the roof, so a chamber never opens to the void below or holes the top; the shaft is
+ * the islands): each {@link CaveSites} chamber and its shaft to the surface. A chamber block is cut only where the
+ * uncarved island ({@code island}) is solid {@code caveBiomes.floorThickness} under it (so the floor rises where the
+ * island's underside does) and {@code roofThickness} over the roof, so a chamber never opens to the void below or holes the top; the shaft is
  * the one way in.
  *
  * <p>Thread safe: the sites are pure and cached per lattice; the island is read through the caves' per-thread column
@@ -75,6 +75,17 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         }, UnderConfig.caveSiteTries());
     }
 
+    /**
+     * The lowest open y of a domed site's chamber in column (x, z): its planned floor or, where the floor rises with the
+     * island's underside ({@link #compute}), the first air over it; MIN_VALUE where the column is uncut. For features:
+     * reads only that column.
+     */
+    public static int openFloor(net.minecraft.world.level.WorldGenLevel level, CaveSites.Site s, int x, int z, net.minecraft.core.BlockPos.MutableBlockPos m) {
+        int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
+        for (int y = s.floor(); y <= roof; y++) if (level.getBlockState(m.set(x, y, z)).isAir()) return y;
+        return Integer.MIN_VALUE;
+    }
+
     @Override
     public double compute(FunctionContext ctx) {
         ClusterLattice l = EndLattice.activeOrNull();
@@ -92,10 +103,10 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
             }
             if (CaveSites.inChamber(s, x, y, z, 0)) {
                 double roof = CaveSites.roofAt(s, x, z);
-                // caveFloorThickness of rock under the air at y, not under the planned floor: where the island's underside
+                // caveFloorThickness of rock under the air at y (y - thickness .. y - 1), not under the planned floor: where the island's underside
                 // rises over the plan the floor rises with it (an uneven floor), instead of the whole column staying
                 // solid (Dec 21, seed -42: a Lantern Hollow left mostly uncut, its garden 20 litter blocks).
-                if (EndCaveDensity.islandAt(island, x, y - 1 - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
+                if (EndCaveDensity.islandAt(island, x, y - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
                 if (EndCaveDensity.islandAt(island, x, (int) Math.ceil(roof) + UnderConfig.caveRoofThickness(), z) <= 0
                         && !CaveSites.inShaft(s, x, (int) Math.ceil(roof) + 1, z, 1)) return 1;
                 return -1;
