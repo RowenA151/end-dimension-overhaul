@@ -27,6 +27,7 @@
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
     "EndCrystalMixin",
+    "TowerCrystalBlastMixin",
     "DragonCrystalRingsMixin",
     "DragonCrystalTargetsMixin",
     "ExperienceOrbAccessor",
