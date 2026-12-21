@@ -1094,7 +1094,8 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("Overcharge, more (T16): the shimmer and sparks of Overcharged gear, spent altars in points of interest, and the Golden Chorus Fruit.").push("overchargeMore");
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
-        OCM_CITY = b.comment("Chance each brewing room of an End City (where a Brewer's cage stands) also holds a spent Void Altar.").defineInRange("cityAltarChance", 0.35, 0.0, 1.0);
+        OCM_CITY = b.comment("Chance each vault room of an End City also holds a spent Void Altar beside its vault. 0 since the change plan (2026-12-21, Rowen: too many",
+                "altars in cities): each city keeps just its one altar, which serves Overcharge once spent. Raise it for the old room altars (0.35).").defineInRange("cityAltarChance", 0.0, 0.0, 1.0);
         OCM_VILLAGE = b.comment("Chance a First village has a spent Void Altar on its well court.").defineInRange("villageAltarChance", 0.5, 0.0, 1.0);
         OCM_RUIN = b.comment("Chance a Threshold Stronghold has a spent Void Altar in its storeroom.").defineInRange("ruinAltarChance", 1.0, 0.0, 1.0);
         OCM_SPIRE = b.comment("Whether the Eyrie Spire's forecourt holds a spent Void Altar.").define("spireAltar", true);
@@ -3872,7 +3873,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.EnumValue<PotionBoost> OCM_POTION;
 
     public static double overchargeParticleChance() { return safeD(OCM_PARTICLES, 0.12); }
-    public static double cityOverchargeAltarChance() { return safeD(OCM_CITY, 0.35); }
+    public static double cityOverchargeAltarChance() { return safeD(OCM_CITY, 0.0); }
     public static double villageOverchargeAltarChance() { return safeD(OCM_VILLAGE, 0.5); }
     public static double ruinOverchargeAltarChance() { return safeD(OCM_RUIN, 1.0); }
     public static boolean spireOverchargeAltar() { return safeB(OCM_SPIRE, true); }
