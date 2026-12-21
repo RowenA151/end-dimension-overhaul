@@ -48,4 +48,29 @@ public class DuskcapBlock extends Block {
         if (!old.is(this) && level instanceof ServerLevel sl && sl.dimension() == net.minecraft.world.level.Level.END)
             DuskcapGlow.track(new net.minecraft.world.level.ChunkPos(pos));
     }
+
+    /**
+     * Lit caps bounce (change plan Dec 20, Duskcap Forest): no fall damage, and the fall turns back up
+     * ({@code duskcapForest.capBounceFactor}); crouch to land. A dim cap (a dead forest) is a plain block.
+     */
+    @Override
+    public void fallOn(net.minecraft.world.level.Level level, BlockState state, BlockPos pos, net.minecraft.world.entity.Entity entity, float fall) {
+        if (bouncy(state) && !entity.isSuppressingBounce()) entity.causeFallDamage(fall, 0.0F, level.damageSources().fall());
+        else super.fallOn(level, state, pos, entity, fall);
+    }
+
+    @Override
+    public void updateEntityAfterFallOn(net.minecraft.world.level.BlockGetter level, net.minecraft.world.entity.Entity entity) {
+        net.minecraft.world.phys.Vec3 v = entity.getDeltaMovement();
+        if (!bouncy(level.getBlockState(entity.getOnPosLegacy())) || entity.isSuppressingBounce() || v.y >= -io.github.rowena151.endoverhaul.config.DuskcapConfig.capBounceMinSpeed()) {
+            super.updateEntityAfterFallOn(level, entity);
+            return;
+        }
+        entity.setDeltaMovement(v.x, -v.y * io.github.rowena151.endoverhaul.config.DuskcapConfig.capBounceFactor(), v.z);
+    }
+
+    /** Whether this cap bounces: a Duskcap, lit, with bouncing on. Public for game tests. */
+    public static boolean bouncy(BlockState state) {
+        return state.getBlock() instanceof DuskcapBlock && state.getValue(LIT) && io.github.rowena151.endoverhaul.config.DuskcapConfig.capBounce();
+    }
 }

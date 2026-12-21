@@ -3042,6 +3042,49 @@ public final class SmokeTest {
             require(caps > 0 && stems > 0, "no Duskcaps (" + caps + " caps, " + stems + " stems) on the Duskcap Forest island chunks at " + java.util.Arrays.toString(mush));
             require(mycelium > 0, "no mycelium patches in the Duskcap Forest at " + java.util.Arrays.toString(mush));
         }));
+        add.accept(new Check("Duskcap Forest rework: an Elder Duskcap with its urn stands in the patch, and Spore Puffs grow on its mycelium", () -> {
+            var c0 = l.cluster(0, 0);
+            int es = l.settings().endScale();
+            int[] mush = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, c0.centerX() * es, c0.centerZ() * es,
+                    io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MUSHROOM, 24000, 20, (x, z) -> BiomeLifeSmoke.dryLand(end, x, z));
+            require(mush != null, "no Duskcap Forest island within 24000 End blocks of the spawn Eyrie");
+            int holders = 0, elders = 0, puffs = 0;
+            double deepest = -1;
+            int mcx = mush[0] >> 4, mcz = mush[1] >> 4, reach = 16;
+            for (int cdx = -reach; cdx <= reach; cdx++)
+                for (int cdz = -reach; cdz <= reach; cdz++) {
+                    int cx = mcx + cdx, cz = mcz + cdz;
+                    deepest = Math.max(deepest, io.github.rowena151.endoverhaul.worldgen.EndBiomes.patchDepth(l, cx * 16 + 8.0, cz * 16 + 8.0,
+                            io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MUSHROOM));
+                    boolean holds = io.github.rowena151.endoverhaul.patchbiome.ElderDuskcap.holdsElder(l, cx, cz);
+                    boolean near = Math.abs(cdx) <= 2 && Math.abs(cdz) <= 2;
+                    if (!holds && !near) continue;
+                    var ch = end.getChunk(cx, cz);
+                    if (holds) holders++;
+                    boolean found = false;
+                    for (int bx = 0; bx < 16; bx++)
+                        for (int bz = 0; bz < 16; bz++) {
+                            int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                            if (top < 8) continue;
+                            int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
+                            for (int y = top; y > top - 40 && y > 8; y--) {
+                                var st = ch.getBlockState(new BlockPos(wx, y, wz));
+                                if (st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get())) puffs++;
+                                if (holds && !found && st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                                        && ch.getBlockState(new BlockPos(wx, y - 1, wz)).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP.get())) {
+                                    found = true;
+                                    EndOverhaul.LOGGER.info("SMOKE Elder Duskcap urn at {} {} {}", wx, y, wz);
+                                }
+                            }
+                        }
+                    if (found) elders++;
+                }
+            EndOverhaul.LOGGER.info("SMOKE Duskcap Forest at {}: {} Elders built of {} Elder chunks, {} Spore Puffs within 2 chunks, deepest chunk middle {}", java.util.Arrays.toString(mush), elders, holders,
+                    puffs, deepest);
+            require(holders > 0, "no Elder chunk within 16 chunks of the Duskcap Forest at " + java.util.Arrays.toString(mush));
+            require(elders > 0, "no Elder Duskcap stood in any of " + holders + " Elder chunks near " + java.util.Arrays.toString(mush));
+            require(puffs > 0, "no Spore Puffs within 2 chunks of the Duskcap Forest at " + java.util.Arrays.toString(mush));
+        }));
         add.accept(new Check("The Crystal Shelf grows crystal spires, and a Drift Crystal there holds a low-gravity field", () -> {
             var rnd = new java.util.Random(17);
             int crystals = 0, tried = 0;

@@ -1,0 +1,114 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.patchbiome.DuskcapBlock;
+import io.github.rowena151.endoverhaul.patchbiome.ElderDuskcap;
+import io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock;
+import io.github.rowena151.endoverhaul.registry.ModMaterials;
+import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Duskcap Forest rework (change plan Dec 20): the Elder Duskcap, lit caps that bounce, and the Spore Puff. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class DuskcapGameTests {
+    private DuskcapGameTests() {}
+
+    /** An Elder Duskcap: a 3x3 stem 26-30 tall, a cap about 21 wide, bracket caps below it, an urn with loot and an End Rod on top. */
+    @GameTest(template = "empty5", timeoutTicks = 40)
+    public static void anElderDuskcapHasBracketsAndAnUrn(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos foot = h.absolutePos(new BlockPos(2, 40, 2));
+        level.setBlock(foot.below(), Blocks.END_STONE.defaultBlockState(), 3);
+        try {
+            BlockPos pot = ElderDuskcap.grow(level, RandomSource.create(11), foot);
+            h.assertTrue(pot != null, "no urn on the Elder");
+            h.assertTrue(level.getBlockEntity(pot) instanceof DecoratedPotBlockEntity p && p.getLootTable() != null, "the urn holds no loot table");
+            int height = 0;
+            while (level.getBlockState(foot.above(height)).is(Blocks.MUSHROOM_STEM)) height++;
+            h.assertTrue(height >= 26 && height <= 30, "the stem is " + height + " high, not 26-30");
+            for (Direction d : Direction.Plane.HORIZONTAL)
+                h.assertTrue(level.getBlockState(foot.above(10).relative(d)).is(Blocks.MUSHROOM_STEM), "the stem is not 3x3");
+            int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, low = 0;
+            boolean rod = false;
+            for (BlockPos q : BlockPos.betweenClosed(foot.offset(-13, 0, -13), foot.offset(13, height + 8, 13))) {
+                var s = level.getBlockState(q);
+                if (s.is(Blocks.END_ROD)) rod = true;
+                if (!s.is(ModPatchBiomes.DUSKCAP.get())) continue;
+                if (q.getY() < foot.getY() + height - 2) low++;
+                else {
+                    minX = Math.min(minX, q.getX());
+                    maxX = Math.max(maxX, q.getX());
+                }
+            }
+            h.assertTrue(maxX - minX + 1 >= 19, "the cap is only " + (maxX - minX + 1) + " wide");
+            h.assertTrue(low >= 12, "only " + low + " bracket cap blocks under the cap");
+            h.assertTrue(rod, "no End Rod on the crown");
+        } finally {
+            for (BlockPos q : BlockPos.betweenClosed(foot.offset(-13, -1, -13), foot.offset(13, 42, 13))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+        }
+        h.succeed();
+    }
+
+    /** A lit cap takes a fall and bounces; a dim cap (a dead forest) is a plain block. */
+    @GameTest(template = "empty5")
+    public static void litCapsBounceAndDimCapsDoNot(GameTestHelper h) {
+        var level = h.getLevel();
+        var lit = ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, true);
+        var dim = lit.setValue(DuskcapBlock.LIT, false);
+        h.assertTrue(DuskcapBlock.bouncy(lit), "a lit cap does not bounce");
+        h.assertFalse(DuskcapBlock.bouncy(dim), "a dim cap bounces");
+        BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
+        var cow = h.spawn(EntityType.COW, new BlockPos(2, 2, 2));
+        float full = cow.getHealth();
+        lit.getBlock().fallOn(level, lit, at, cow, 12F);
+        h.assertTrue(cow.getHealth() == full, "a lit cap let the fall hurt");
+        dim.getBlock().fallOn(level, dim, at, cow, 12F);
+        h.assertTrue(cow.getHealth() < full, "a dim cap took the fall");
+        h.succeed();
+    }
+
+    /** A Spore Puff bursts to give Levitation then Slow Falling; spent, it regrows only on gel away from life; it drops nothing without Silk Touch. */
+    @GameTest(template = "empty5")
+    public static void aSporePuffLiftsAndRegrowsOnGel(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos rel = new BlockPos(2, 2, 2);
+        h.setBlock(rel.below(), Blocks.MYCELIUM);
+        h.setBlock(rel, ModPatchBiomes.SPORE_PUFF.get());
+        BlockPos at = h.absolutePos(rel);
+        var cow = h.spawn(EntityType.COW, rel);
+        SporePuffBlock.burst(level, at, level.getBlockState(at));
+        h.assertTrue(cow.hasEffect(MobEffects.LEVITATION), "the burst gave no Levitation");
+        h.assertTrue(cow.hasEffect(MobEffects.SLOW_FALLING), "the burst gave no Slow Falling");
+        h.assertFalse(level.getBlockState(at).getValue(SporePuffBlock.CHARGED), "a burst puff is still charged");
+        h.assertFalse(SporePuffBlock.alive(level, at), "the Overworld counts as alive");
+        level.getBlockState(at).tick(level, at, level.random);
+        h.assertFalse(level.getBlockState(at).getValue(SporePuffBlock.CHARGED), "a puff regrew with no life and no gel");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack gel = new ItemStack(ModMaterials.BREATH_GEL.get(), 2);
+        level.getBlockState(at).useItemOn(gel, level, player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        h.assertTrue(gel.getCount() == 1, "the gel was not used");
+        h.assertTrue(level.getBlockState(at).getValue(SporePuffBlock.GEL) == 8, "the gel gave " + level.getBlockState(at).getValue(SporePuffBlock.GEL) + " charges");
+        level.getBlockState(at).tick(level, at, level.random);
+        h.assertTrue(level.getBlockState(at).getValue(SporePuffBlock.CHARGED), "a gelled puff did not regrow");
+        h.assertTrue(level.getBlockState(at).getValue(SporePuffBlock.GEL) == 7, "the regrowth took no charge");
+        h.assertTrue(Block.getDrops(level.getBlockState(at), level, at, null).isEmpty(), "a puff dropped itself without Silk Touch");
+        h.succeed();
+    }
+}

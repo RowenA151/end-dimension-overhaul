@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "endoverhaul:block/spore_puff",
+    "puff": "endoverhaul:block/spore_puff"
+  },
+  "elements": [
+    {
+      "from": [4, 0, 4],
+      "to": [12, 6, 12],
+      "faces": {
+        "down": {"uv": [4, 4, 12, 12], "texture": "#puff", "cullface": "down"},
+        "up": {"uv": [4, 4, 12, 12], "texture": "#puff"},
+        "north": {"uv": [4, 6, 12, 12], "texture": "#puff"},
+        "south": {"uv": [4, 6, 12, 12], "texture": "#puff"},
+        "west": {"uv": [4, 6, 12, 12], "texture": "#puff"},
+        "east": {"uv": [4, 6, 12, 12], "texture": "#puff"}
+      }
+    },
+    {
+      "from": [5, 6, 5],
+      "to": [11, 8, 11],
+      "faces": {
+        "up": {"uv": [5, 5, 11, 11], "texture": "#puff"},
+        "north": {"uv": [5, 2, 11, 4], "texture": "#puff"},
+        "south": {"uv": [5, 2, 11, 4], "texture": "#puff"},
+        "west": {"uv": [5, 2, 11, 4], "texture": "#puff"},
+        "east": {"uv": [5, 2, 11, 4], "texture": "#puff"}
+      }
+    }
+  ]
+}

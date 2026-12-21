@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.patchbiome;
 
+import io.github.rowena151.endoverhaul.config.DuskcapConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -47,6 +48,16 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         double[] depth = land.depths((x, z) -> EndBiomes.patchDepth(l, x, z, EndZones.Zone.MUSHROOM));
         boolean changed = ground(level, land, seed, depth);
         double ramp = EndOverhaulConfig.mushroomEdgeRamp();
+        java.util.List<BlockPos> feet = new java.util.ArrayList<>();
+        // the patch's Elder Duskcap (change plan Dec 20), in place of this chunk's giants
+        boolean elder = ElderDuskcap.holdsElder(l, cx, cz);
+        if (elder) {
+            BlockPos foot = elderFoot(level, land, seed, cx, cz);
+            if (foot != null) {
+                changed |= ElderDuskcap.grow(level, r, foot) != null;
+                feet.add(foot);
+            }
+        }
         // the rolls keep their draws whatever the depth, then thin by the patch's fade at the foot: the forest's middle stays dense
         if (r.nextDouble() < EndOverhaulConfig.mushroomGiantChance()) {
             java.util.List<Integer> mid = land.inner(5);
@@ -54,16 +65,84 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 int i = mid.get(r.nextInt(mid.size()));
                 int min = EndOverhaulConfig.mushroomGiantMinHeight(), max = EndOverhaulConfig.mushroomGiantMaxHeight();
                 int h = min + r.nextInt(max - min + 1);
-                if (r.nextDouble() < EndZones.patchFade(depth[i], ramp))
-                    changed |= giant(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)), h);
+                BlockPos foot = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
+                if (!elder && r.nextDouble() < EndZones.patchFade(depth[i], ramp)) {
+                    changed |= giant(level, r, foot, h);
+                    feet.add(foot);
+                }
             }
         }
-        java.util.List<Integer> feet = land.inner(2);
+        if (!elder) changed |= grove(level, r, land, depth, feet);
+        java.util.List<Integer> stalkFeet = land.inner(2);
         int stalks = r.nextInt(EndOverhaulConfig.mushroomStalks() + 1);
-        for (int n = 0; n < stalks && !feet.isEmpty(); n++) {
-            int i = feet.remove(r.nextInt(feet.size()));
+        for (int n = 0; n < stalks && !stalkFeet.isEmpty(); n++) {
+            int i = stalkFeet.remove(r.nextInt(stalkFeet.size()));
             if (r.nextDouble() < EndZones.patchFade(depth[i], ramp))
                 changed |= stalk(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)));
+        }
+        changed |= puffs(level, r, land);
+        return changed;
+    }
+
+    /** The Elder's foot: the land column nearest its aim, at least 4 inside the chunk with room over it, or null. */
+    private static BlockPos elderFoot(WorldGenLevel level, PatchLand land, long seed, int cx, int cz) {
+        int[] aim = ElderDuskcap.aim(seed, cx, cz);
+        int best = -1, bestD = Integer.MAX_VALUE, room = ElderDuskcap.headroom();
+        for (int i : land.inner(4)) {
+            if (land.tops[i] + 1 + room >= level.getMaxBuildHeight()) continue;
+            int d = Math.abs((i & 15) - aim[0]) + Math.abs((i >> 4) - aim[1]);
+            if (d < bestD) {
+                bestD = d;
+                best = i;
+            }
+        }
+        return best < 0 ? null : new BlockPos(land.x0 + (best & 15), land.tops[best] + 1, land.z0 + (best >> 4));
+    }
+
+    /**
+     * Dense staggered groves (change plan Dec 20): deeper than {@code duskcapForest.groveMinDepth} into a patch, up to
+     * {@code groveGiants} more giants a chunk, each {@code groveSpacing} from any other, their heights staggered
+     * ({@code groveHeightMin..Max}) so caps step up and down and you can bounce through cap to cap.
+     */
+    private static boolean grove(WorldGenLevel level, RandomSource r, PatchLand land, double[] depth, java.util.List<BlockPos> feet) {
+        int n = DuskcapConfig.groveGiants();
+        if (n <= 0) return false;
+        double minDepth = DuskcapConfig.groveMinDepth(), chance = DuskcapConfig.groveGiantChance();
+        int spacing = DuskcapConfig.groveSpacing(), hMin = DuskcapConfig.groveHeightMin(), hMax = DuskcapConfig.groveHeightMax();
+        java.util.List<Integer> spots = new java.util.ArrayList<>();
+        for (int i : land.inner(3)) if (depth[i] >= minDepth) spots.add(i);
+        boolean changed = false;
+        for (int k = 0; k < n && !spots.isEmpty(); k++) {
+            if (r.nextDouble() >= chance) continue;
+            for (int tries = 0; tries < 6; tries++) {
+                int i = spots.get(r.nextInt(spots.size()));
+                BlockPos foot = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
+                boolean near = false;
+                for (BlockPos f : feet) near |= Math.abs(f.getX() - foot.getX()) < spacing && Math.abs(f.getZ() - foot.getZ()) < spacing;
+                if (near) continue;
+                changed |= giant(level, r, foot, hMin + r.nextInt(hMax - hMin + 1));
+                feet.add(foot);
+                break;
+            }
+        }
+        return changed;
+    }
+
+    /** Spore Puffs ({@code duskcapForest.puffsMin..Max} a chunk) on open mycelium tops with air over them. */
+    private static boolean puffs(WorldGenLevel level, RandomSource r, PatchLand land) {
+        int lo = DuskcapConfig.puffsMin(), hi = DuskcapConfig.puffsMax();
+        int n = lo + r.nextInt(hi - lo + 1);
+        if (n <= 0) return false;
+        java.util.List<BlockPos> open = new java.util.ArrayList<>();
+        for (int i = 0; i < 256; i++) {
+            if (land.tops[i] == Integer.MIN_VALUE) continue;
+            BlockPos at = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
+            if (level.getBlockState(at.below()).is(Blocks.MYCELIUM) && level.getBlockState(at).isAir()) open.add(at);
+        }
+        boolean changed = false;
+        for (int k = 0; k < n && !open.isEmpty(); k++) {
+            level.setBlock(open.remove(r.nextInt(open.size())), ModPatchBiomes.SPORE_PUFF.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            changed = true;
         }
         return changed;
     }
@@ -110,16 +189,16 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** A cap as world gen grows it: dim, until {@link DuskcapGlow} sets it by the live life. */
-    private static BlockState cap() {
+    static BlockState cap() {
         return ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, false);
     }
 
-    private static BlockState stem() {
+    static BlockState stem() {
         return Blocks.MUSHROOM_STEM.defaultBlockState();
     }
 
     /** Sets {@code at} if it is air (or replaceable plant growth). */
-    private static boolean put(WorldGenLevel level, BlockPos at, BlockState s) {
+    static boolean put(WorldGenLevel level, BlockPos at, BlockState s) {
         BlockState was = level.getBlockState(at);
         if (!was.isAir() && !was.canBeReplaced()) return false;
         level.setBlock(at, s, Block.UPDATE_CLIENTS);
@@ -127,7 +206,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The ground under a stalk stays End Stone (mycelium under a block would turn to dirt). */
-    private static void root(WorldGenLevel level, BlockPos foot) {
+    static void root(WorldGenLevel level, BlockPos foot) {
         BlockPos under = foot.below();
         if (level.getBlockState(under).is(Blocks.MYCELIUM)) level.setBlock(under, Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
@@ -164,9 +243,18 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 for (int k = 0; k < (thick == 2 ? 2 : 1); k++) placed |= put(level, foot.offset(dx, k, dz), stem());
                 root(level, foot.offset(dx, 0, dz));
             }
-        double cxm = tx + (thick - 1) / 2.0, czm = tz + (thick - 1) / 2.0;
-        int top = foot.getY() + h;
         double rad = Math.min(9, 3.0 + h / 4.0 + r.nextDouble());
+        placed |= dome(level, r, tx + (thick - 1) / 2.0, tz + (thick - 1) / 2.0, foot.getY() + h, rad) != Integer.MIN_VALUE;
+        return placed;
+    }
+
+    /**
+     * A broad shallow cap over {@code (cxm, czm)} (the stem's middle, in whole or half blocks) at {@code top}, radius
+     * {@code rad}, rising rad / 2.6 (at least 1.5) to its crown, its rim drooping a block or two. Returns the crown's y,
+     * or {@link Integer#MIN_VALUE} if nothing was placed.
+     */
+    static int dome(WorldGenLevel level, RandomSource r, double cxm, double czm, int top, double rad) {
+        boolean placed = false;
         double rise = Math.max(1.5, rad / 2.6);
         int span = (int) Math.ceil(rad) + 1;
         for (int dx = -span; dx <= span; dx++)
@@ -185,7 +273,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                     for (int k = 1; k <= droop; k++) placed |= put(level, BlockPos.containing(px, y - k, pz), cap());
                 }
             }
-        return placed;
+        return placed ? top + (int) Math.round(rise) : Integer.MIN_VALUE;
     }
 
     /** A small Duskcap: a pale stalk 3..7 high under a little cap (one block, or a cross of five over a crown). */
