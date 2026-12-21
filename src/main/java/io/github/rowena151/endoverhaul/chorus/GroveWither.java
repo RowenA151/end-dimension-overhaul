@@ -50,7 +50,7 @@ public final class GroveWither {
     /** Withers the first chorus found down column (x, z) if it is dead Grove; the number of blocks turned. Public for tests. */
     public static int tryColumn(ServerLevel level, int x, int z) {
         if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) return 0;
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
         if (top <= level.getMinBuildHeight()) return 0;
         if (!level.getNoiseBiome(x >> 2, top >> 2, z >> 2).is(GROVE)) return 0;
         if (io.github.rowena151.endoverhaul.fen.FenLife.life(level, new BlockPos(x, top, z)) >= GroveConfig.witherLife()) return 0; // a Heart's zone keeps it too

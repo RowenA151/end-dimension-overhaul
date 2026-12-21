@@ -149,7 +149,7 @@ public final class WeatherClient {
             for (int tries = 0, made = 0; made < n && tries < n * 6; tries++) {
                 double x = px + (r.nextDouble() - 0.5) * 56, z = pz + (r.nextDouble() - 0.5) * 56;
                 if (r.nextDouble() > Math.pow(MoteRiver.inRiver(x, z, now), 6)) continue; // in the rivers
-                int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+                int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
                 if (ground <= level.getMinBuildHeight() + 2 || Math.abs(ground - py) > 32) continue;
                 double y = ground + 1.5 + r.nextDouble() * 7;
                 double[] f = MoteRiver.flow(x, z, now);

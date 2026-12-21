@@ -1,0 +1,109 @@
+# 22. The sky layer
+
+Rowen, 2026-12-21: build the air / sky biomes; raising the End's build height is required ("It should be doable").
+The sky is the finale of the journey (docs/THEME.md) and where the dragons come from. Mock-up and first notes:
+`mockups/biomes/sky_layer/` in the change-plan folder.
+
+## Heights
+| What | y | Where |
+|---|---|---|
+| End build range | -64 to 447 (`height` 512, `logical_height` 512) | `data/endoverhaul/dimension_type/the_end.json` |
+| Terrain noise | -64 to 127, unchanged (raising it would triple noise work everywhere) | `worldgen/noise_settings/cluster_end.json` |
+| Ground ceiling | 255: the highest y "ground" is ever looked for at | `skyLayer.groundCeiling` |
+| Starveil band | 256-304, sheet at 288 | `skyLayer.veilBottom/veilY/veilTop` |
+| Sky biomes | 304 up (`biomeBottom`) | `skylayer/SkyBiomes` |
+| High Roost crags | tops 352-392, keels to about 312; the Elder Perch's nest about 30 over the main crag | `roost*`, `crag*` |
+| Halo rings | about 364 (`haloY`) ±5 steps, Fixed Star 5 over the platform | `halo*` |
+| Wyrm Cradle band | 392 up (`cradleBottom`), brood rocks 402-436 | `cradle*` |
+| Shoals islets | tops 324-380 | `shoal*` |
+
+## Biomes by height (docs/21)
+Four `VerticalBiomeRule`s over every surface zone, listed first in `the_end.json`'s `"vertical"` list (their band lies over
+every other rule's). `SkyLayout.biomeAt` decides a quart from y and its column, cached per thread by quart column:
+- **High Roost** (`high_roost`): the column lies within the Roost's footprint over an Eyrie (radius `roostRadiusShare` 0.45
+  of the domain radius, capped at `roostRadiusMax` 320). From `biomeBottom` to the top.
+- **The Halo** (`halo`): within `haloRadius` 64 of a Halo's star. One per `haloCell` 1536 square at `haloChance` 0.35,
+  only out past `haloDomainClear` 1.15 times every domain's radius (the wild Wastes).
+- **Wyrm Cradle** (`wyrm_cradle`): from `cradleBottom` 392 up, over any dragon domain (main or wild), the Roost aside.
+  The top of the sky over the dragons' lands: where Wyrms are born.
+- **Starward Shoals** (`starward_shoals`): every other sky quart.
+
+Below `biomeBottom` the column's own biome stands. The biomes give no effects; their fog is navy-cyan.
+
+## Islands (features, not noise)
+`skylayer/SkyLayerFeature` (placed feature `endoverhaul:sky_layer`, the top-layer step, the only feature of the four
+sky biomes) fills each chunk from pure shape maths (`skylayer/SkyShapes`), inside that chunk only: no neighbour, no
+level state, C2ME safe. It runs last, so no earlier feature's heightmap sees the sky. A chunk with nothing overhead
+costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a single-value palette and is never meshed.
+- **Crags** (6-14 a Roost, never within `roostPerchClear` 64 of the Eyrie): End Stone with obsidian bands, a lumpy hanging
+  keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (Void Slate
+  cores at their steps; the main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim.
+- **Elder Perch** on the main crag: a 30-block twisted spire of obsidian and End Stone bands, an End Stone Brick nest
+  ring (radius 5) on top. **Old Bones** beside it: six bone ribs 13 tall under a spine, a skull at its end.
+- **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 48, 20-30% missing, broken
+  pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
+  End Rods.
+- **Brood rocks** (Wyrm Cradle): small rocks with an obsidian nest bowl holding 1-3 natural Wyrm Eggs. In a living
+  domain the eggs hatch, so Wyrms come down out of the sky.
+- **Shoals islets**: small End Stone rocks over Void Slate; one in four (`shoalCrystalChance`) carries a natural Drift
+  Crystal, whose field slows every fall near it.
+
+## New blocks (both have a use)
+- **Stormglass** (`stormglass`): light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
+  End); natural clusters grow a block on a random tick at `stormglassGrowChance` while the domain lives, never past 3 tall.
+  A Lift Pad set on Stormglass reaches `skyLiftReach` 320 (the Sky Lift: a permanent player-built way up). Drops itself.
+- **Fixed Star** (`fixed_star`): unbreakable, light 15, no drop. Use it to lock it as your star (`StarLock`): a Sealed
+  First Liquid or Potion of Dimensional Phase then lands you on the Halo's inner ring (`SkyLayout.haloLanding`), the
+  only landing allowed on a sky island (`PositionalTravel.standable`).
+
+## Runtime (`skylayer/SkyRuntime`)
+- **Veil catch** (`veilCatch`): a fall through `veilY` faster than `veilCatchSpeed` 0.8 is held to `veilCatchFall` 1.0 b/t
+  and lands with no fall damage. No effect is given (THEME: effects come from items and blocks).
+- **The sky chain** (`skyChain`, `chainFloor` 256): the journey guideline, as a light touch on the existing chain. A
+  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon) who glides above the floor is caught by
+  the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
+  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
+- **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, 3 x 3 columns from
+  `thermalBottom` 176 (the storm deck's top) to 4 over the crag. While the domain's dragon lives they lift at
+  `thermalRise` 0.5 b/t; while it fights (hurt within `thermalFightTicks`) they drag down at `thermalDowndraft` 0.6.
+  Their particles are sent only to players within 48 blocks.
+- **The Elder Perch's offering** (`nestOffering`): `nestScales` 3 Dragon Scales used on the nest (within `nestReach`)
+  call the nearest wild Elder Wyrm (or a new one) to the offerer, tamed for `nestRideTicks` (a day), then it goes its own
+  way. The Dragon Scale sink the audit asked for.
+
+## Ground below the veil (`skylayer/SkyGround`)
+Heightmaps now see the sky's islands. Every run-time heightmap user (spawners, wyrm and elder wyrm heights, dragon
+perches, patrols, lightning, chain drags, landings, First and Pilgrims, tours, the smoke test) goes through
+`SkyGround.height` / `heightmapPos` / `chunkHeight`: in the End, a heightmap over `groundCeiling` is scanned down from the
+ceiling; elsewhere it is the heightmap. World-gen scans that started at the build top (rough Wastes, Keeper dungeons,
+Rift outposts) start at the ceiling. Structure placement reads the noise (`getBaseHeight`), which never sees the sky. Features and structure pieces that read
+a live heightmap (`WORLD_SURFACE`, `OCEAN_FLOOR`) go through `SkyGround` too, since a neighbour chunk may already hold its
+sky islands. Natural spawning (`mixin/NaturalSpawnerSkyCapMixin`) picks its y under the ground ceiling in the End, so
+islands overhead neither thin the ground's spawns nor get any; chunk-gen creatures read the ground's biome
+(`mixin/ChunkGenSpawnBiomeMixin`), not the sky biome at the build top.
+
+## Hiding it: the Starveil (`client/Starveil`, `mixin/LevelRendererSkyCullMixin`)
+- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (vanilla renderer; optional mixin), and a faint
+  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Sodium/Embeddium, or `veilCull`
+  off) the terrain fog turns round under the veil and ends short of `biomeBottom` overhead (never nearer than
+  `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
+  tour under `-PwithIris`).
+- In the band: the fog closes to `bandFogEnd` 32 in navy #0E2A3A, thickest at the sheet.
+- Over it: a pale haze (`veilOpacityAbove` 0.55) of soft drifting cloud patches on a world-fixed grid, thicker toward
+  the horizon, its edge melting away so no rim stands against the sky; the islands below show dimly.
+
+## Shadows (Rowen's question)
+The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is
+block light only. A fake shadow was weighed: darkening the ground under islands at world gen bakes a shadow that stays
+when the island is mined, and a client decal needs the seed (the client has none) or a server sync, plus a ground ray per
+island, for a shadow that would be very soft 150-250 blocks down and is hidden under the storm deck over every Roost
+anyway. Not built.
+
+## Not built yet
+The Elder Aerie and Starward Observatory dungeons, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
+Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
+
+## Tests
+Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
+the sky band, Halos only in the wild Wastes, an empty chunk costs nothing). Game tests: `SkyLayerGameTests`. Smoke: the
+sky layer check in `SmokeTest`. Tour: `scripts/tour.sh skyx`.

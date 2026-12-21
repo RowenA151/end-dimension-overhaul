@@ -879,7 +879,7 @@ public final class DragonAttacks {
             for (int i = 0; i < 4; i++) {
                 double ang = Math.PI / 2 * i;
                 Vec3 at = c.position().add(Math.cos(ang) * (reach + 3), 0, Math.sin(ang) * (reach + 3));
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
                 if (y > level.getMinBuildHeight() + 1) base = Math.min(base, y);
             }
             if (base == Double.MAX_VALUE) base = c.getY() - 20;

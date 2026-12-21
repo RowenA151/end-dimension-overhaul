@@ -78,7 +78,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
             BlockPos g = ground(level, x, z);
             if (g == null) {
                 // Already moss? A sprout may still stand on it.
-                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
                 g = new BlockPos(x, y - 1, z);
                 if (!level.getBlockState(g).is(ModBloom.BREATH_MOSS.get()) || !level.getBlockState(g.above()).isAir() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
             } else level.setBlock(g, moss, 2);
@@ -94,7 +94,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     private static BlockPos ground(WorldGenLevel level, int x, int z) {
         // The nest and the Spire keep their own ground (T13).
         if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) return null;
-        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
         if (y <= level.getMinBuildHeight() + 1) return null;
         BlockPos p = new BlockPos(x, y - 1, z);
         return level.getBlockState(p).is(ModGround.BREATH_MOSS_REPLACEABLE) && level.getBlockState(p.above()).isAir() ? p : null;
@@ -173,7 +173,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
                 int x = x0 + lx, z = z0 + lz;
                 GroundMath.Soil band = GroundMath.soil(in, ramp, GroundMath.patchRank(seed, x, z, scale), cover);
                 if (band == GroundMath.Soil.END_STONE) continue;
-                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 if (y <= level.getMinBuildHeight() + 1) continue;
                 BlockState s = level.getBlockState(m.set(x, y, z));
                 // Through vanilla chorus (and the air under its branches), chorus litter, sprouts and moss carpet to the

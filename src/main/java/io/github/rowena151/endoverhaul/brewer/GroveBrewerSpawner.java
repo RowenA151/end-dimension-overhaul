@@ -40,7 +40,7 @@ public final class GroveBrewerSpawner {
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return null;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return null; // over the void or the tears
         BlockPos at = new BlockPos(x, ground, z);
         if (!level.getBiome(at).is(io.github.rowena151.endoverhaul.pond.TearFrog.CHORUS_GROVE)) return null;

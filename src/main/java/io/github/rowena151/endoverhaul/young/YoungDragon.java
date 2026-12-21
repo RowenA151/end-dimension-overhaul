@@ -330,7 +330,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         for (int i = 0; i < 8; i++) {
             int x = home.getX() + random.nextInt(17) - 8, z = home.getZ() + random.nextInt(17) - 8;
             if (!level().hasChunk(x >> 4, z >> 4)) continue;
-            int y = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y <= level().getMinBuildHeight() + 5) continue;
             perchSpot = new Vec3(x + 0.5, y, z + 0.5);
             setMode(LAND_MODE, 400);
@@ -367,7 +367,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     private double groundY(BlockPos at) {
         if (!level().hasChunk(at.getX() >> 4, at.getZ() >> 4)) return getY() - glideHeight;
-        int y = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
         return y <= level().getMinBuildHeight() + 5 ? at.getY() : y;
     }
 

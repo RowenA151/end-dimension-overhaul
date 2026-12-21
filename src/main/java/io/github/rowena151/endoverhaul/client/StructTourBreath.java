@@ -37,7 +37,7 @@ final class StructTourBreath {
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
         int px = perch[0], pz = perch[1];
         end.getChunk(px >> 4, pz >> 4, ChunkStatus.FULL, true);
-        int py = end.getHeight(Heightmap.Types.MOTION_BLOCKING, px, pz) - 6;
+        int py = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, px, pz) - 6;
         int r = EndOverhaulConfig.breathZoneAverageRadius();
         sink.add(p + "above", List.of(tp(px + 0.5, py + 80, pz - 70.5, px, py, pz + 10)), 400, null);
         sink.add(p + "wide-east", List.of(tp(px + r + 70.5, py + 55, pz + 0.5, px, py, pz)), 300, null);

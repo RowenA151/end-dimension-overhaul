@@ -50,7 +50,7 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
         var site = CathedralSites.inChunk(l, cx, cz);
         if (site.isEmpty()) return false;
         int x = site.get()[0], z = site.get()[1];
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (top <= level.getMinBuildHeight() + 8 || top + 48 >= level.getMaxBuildHeight()) return false;
         BlockState ground = level.getBlockState(new BlockPos(x, top, z));
         if (!ground.is(Blocks.END_STONE) && !ground.is(ModShelf.SHELF_CRYSTAL.get())) return false;
@@ -66,7 +66,7 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
         Direction door = Direction.NORTH;
         int lowest = Integer.MAX_VALUE;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            int g = level.getHeight(Heightmap.Types.WORLD_SURFACE, x + d.getStepX() * 9, z + d.getStepZ() * 9);
+            int g = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x + d.getStepX() * 9, z + d.getStepZ() * 9);
             if (g < lowest) {
                 lowest = g;
                 door = d;
@@ -88,7 +88,7 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
             if (Math.abs(Mth.wrapDegrees(Math.toDegrees(a - doorAngle))) < 40) continue;
             int sh = 9 + r.nextInt(6);
             double fx = x + 0.5 + Math.cos(a) * 4, fz = z + 0.5 + Math.sin(a) * 4;
-            int fy = level.getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(fx), Mth.floor(fz));
+            int fy = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, Mth.floor(fx), Mth.floor(fz));
             if (fy < top - 3) continue; // off the island's edge
             spire(level, fx, Math.min(fy, top + 1), fz, sh, 1.3, Math.cos(a) * 0.32, Math.sin(a) * 0.32, crystal);
         }

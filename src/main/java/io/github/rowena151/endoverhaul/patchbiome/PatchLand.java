@@ -57,7 +57,7 @@ final class PatchLand {
             p.tops[i] = Integer.MIN_VALUE;
             p.spill[i] = Integer.MIN_VALUE;
             int x = p.x0 + (i & 15), z = p.z0 + (i >> 4);
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + headroom > maxY) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // open sea, a structure, a pool
             int q = ((i & 15) >> 2) + ((i >> 4) >> 2) * 4;

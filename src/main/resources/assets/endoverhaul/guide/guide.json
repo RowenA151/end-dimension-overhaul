@@ -642,6 +642,22 @@
         },
         {
           "page": "pulse_pod"
+        },
+        {
+          "page": "sky_layer",
+          "icon": "endoverhaul:stormglass",
+          "title": "guide.endoverhaul.title.sky_layer"
+        },
+        {
+          "page": "elder_perch",
+          "icon": "minecraft:end_stone_bricks",
+          "title": "guide.endoverhaul.title.elder_perch"
+        },
+        {
+          "page": "stormglass"
+        },
+        {
+          "page": "fixed_star"
         }
       ]
     },

@@ -78,7 +78,7 @@ public final class Wayfinder {
         Vec3 p = len <= step ? Vec3.atBottomCenterOf(to) : from.add(d.scale(step / len));
         BlockPos col = BlockPos.containing(p);
         if (!sl.isLoaded(col) || io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, p.x, p.z)) return null; // never into a domain
-        int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
         if (y <= sl.getMinBuildHeight() + 1) return null;
         return new Vec3(col.getX() + 0.5, y, col.getZ() + 0.5);
     }

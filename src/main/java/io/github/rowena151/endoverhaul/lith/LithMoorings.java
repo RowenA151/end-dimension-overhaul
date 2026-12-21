@@ -173,7 +173,7 @@ public final class LithMoorings {
         for (int i = 1; i <= 48; i++) {
             int x = Mth.floor(m.getX() + 0.5 + dx * i), z = Mth.floor(m.getZ() + 0.5 + dz * i);
             end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-            int h = end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            int h = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
             if (h < LAND) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height, m.getZ() + 0.5 + dz * (i + 2.5));
             top = h;
         }

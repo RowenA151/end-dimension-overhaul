@@ -196,7 +196,7 @@ public final class Grounding {
 
     /** Whether column (x, z) has no ground to land on (the void), as {@link #drag} judges it. */
     private static boolean overVoid(ServerLevel level, int x, int z) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) <= level.getMinBuildHeight() + 5;
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z) <= level.getMinBuildHeight() + 5;
     }
 
     /** Whether the player's elytra are held folded by a chain now. */
@@ -257,7 +257,7 @@ public final class Grounding {
         ServerLevel level = p.serverLevel();
         Vec3 v = p.getDeltaMovement();
         double speed = EndOverhaulConfig.dragSpeed();
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ());
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ());
         if (post != null && ground <= level.getMinBuildHeight() + 5) {
             Vec3 to = Vec3.atCenterOf(post).add(0, 2, 0).subtract(p.position());
             Vec3 across = new Vec3(to.x, 0, to.z);

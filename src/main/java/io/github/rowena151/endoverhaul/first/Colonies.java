@@ -70,7 +70,7 @@ public final class Colonies {
         for (int i = 0; i < TRIES; i++) {
             int x = near.getX() + end.random.nextInt(2 * r + 1) - r, z = near.getZ() + end.random.nextInt(2 * r + 1) - r;
             if (!end.hasChunk(x >> 4, z >> 4)) continue;
-            int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos at = new BlockPos(x, y, z);
             if (tickingOnly && !end.isPositionEntityTicking(at)) continue;
             if (Destabilisation.deadDomain(end, x, z) == null || Destabilisation.inHeartZone(end, Vec3.atBottomCenterOf(at))) continue;

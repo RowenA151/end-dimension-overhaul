@@ -16,6 +16,22 @@
       "fen": "endoverhaul:breath_fen",
       "vertical": [
         {
+          "rule": "endoverhaul:high_roost",
+          "biome": "endoverhaul:high_roost"
+        },
+        {
+          "rule": "endoverhaul:halo",
+          "biome": "endoverhaul:halo"
+        },
+        {
+          "rule": "endoverhaul:wyrm_cradle",
+          "biome": "endoverhaul:wyrm_cradle"
+        },
+        {
+          "rule": "endoverhaul:starward_shoals",
+          "biome": "endoverhaul:starward_shoals"
+        },
+        {
           "rule": "endoverhaul:weeping_grotto",
           "biome": "endoverhaul:weeping_grotto"
         },

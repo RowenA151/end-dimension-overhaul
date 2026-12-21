@@ -888,7 +888,7 @@ public class FirstWellPiece extends BuildPiece {
     int surface(int x, int z) {
         if (!inClip(x, 0, z)) return -1000;
         BlockPos p = at(x, 0, z);
-        int y = level().getHeight(Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1 - origin.getY();
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1 - origin.getY();
         // Stand on what is solid: skip down through chorus and plants.
         while (y > -6 && !level().getBlockState(at(x, y, z)).isSolid()) y--;
         if (Math.abs(y) > 5) return -1000;

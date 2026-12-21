@@ -105,7 +105,7 @@ public final class PostReplant {
         for (int i = 0; i < 256; i++) {
             int k = (start + i * step) & 255;
             int x = chunk.getMinBlockX() + (k & 15), z = chunk.getMinBlockZ() + (k >> 4);
-            int y = end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
             if (y <= end.getMinBuildHeight() + 1) continue;
             BlockPos pos = new BlockPos(x, y, z);
             // Natural ground only: End stone under it and around it, so a post never lands on something built.

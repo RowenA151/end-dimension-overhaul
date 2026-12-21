@@ -54,7 +54,7 @@ public final class IngestorSpawner {
         double angle = r.nextDouble() * Math.PI * 2, dist = roost + 8 + r.nextDouble() * 40;
         int x = Mth.floor(perch[0] + Math.cos(angle) * dist), z = Mth.floor(perch[1] + Math.sin(angle) * dist);
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z)) || !Domains.isActive(level, x, z)) return null;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return null;
         BlockPos at = new BlockPos(x, ground, z);
         // Ground under all of it, not half over the edge of an island.

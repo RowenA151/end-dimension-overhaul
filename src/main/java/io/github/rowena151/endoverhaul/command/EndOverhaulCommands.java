@@ -230,7 +230,7 @@ public final class EndOverhaulCommands {
         double f = EndOverhaulConfig.scale().factor(DimensionScale.OVERWORLD, dim.location().toString()).orElseThrow(UNKNOWN_DIM::create);
         int tx = (int) Math.floor(x * f), tz = (int) Math.floor(z * f);
         level.getChunk(tx >> 4, tz >> 4); // force generation so the heightmap is real
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, tx, tz);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, tx, tz);
         if (y <= level.getMinBuildHeight()) y = Math.max(level.getSeaLevel(), 100);
         src.getPlayerOrException().teleportTo(level, tx + 0.5, y + 1, tz + 0.5, Set.of(), src.getRotation().y, src.getRotation().x);
         int fy = y;

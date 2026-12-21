@@ -86,7 +86,7 @@ public final class Breath {
         if (nearby(level, near, 32).size() >= EndOverhaulConfig.breathMaxNearby() * capFactor) return null;
         int x = near.getX() + level.random.nextInt(49) - 24, z = near.getZ() + level.random.nextInt(49) - 24;
         if (!level.hasChunk(x >> 4, z >> 4)) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         if (y <= level.getMinBuildHeight() + 5 || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return null;
         AreaEffectCloud cloud = new AreaEffectCloud(level, x + 0.5, y, z + 0.5);
         cloud.setParticle(ParticleTypes.DRAGON_BREATH);
@@ -107,7 +107,7 @@ public final class Breath {
     public static AreaEffectCloud trail(ServerLevel level, int x, int z, double capRadius, int cap) {
         if (!level.hasChunk(x >> 4, z >> 4)) return null;
         if (nearby(level, new BlockPos(x, 0, z), capRadius).size() >= cap) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         if (y <= level.getMinBuildHeight() + 5 || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return null;
         AreaEffectCloud cloud = new AreaEffectCloud(level, x + 0.5, y, z + 0.5);
         cloud.setParticle(ParticleTypes.DRAGON_BREATH);
@@ -134,7 +134,7 @@ public final class Breath {
         for (int i = 0; i < count * 3 && made < count; i++) {
             int x = center.getX() + level.random.nextInt(2 * spread + 1) - spread, z = center.getZ() + level.random.nextInt(2 * spread + 1) - spread;
             if (!level.hasChunk(x >> 4, z >> 4)) continue;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             // On the Eyrie's ground, not on pillar tops or in the void or water.
             if (y <= level.getMinBuildHeight() + 5 || y > center.getY() + 6 || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) continue;
             AreaEffectCloud cloud = new AreaEffectCloud(level, x + 0.5, y, z + 0.5);

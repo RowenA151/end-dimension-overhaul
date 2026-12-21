@@ -275,6 +275,9 @@ public final class PositionalTravel {
     private static BlockPos standable(ServerLevel level, int x, int z) {
         ChunkAccess c = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
         int top = c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
+        // Over a sky island the ground below the veil, unless this is a Halo, where a Fixed Star lock lands on the ring (docs/22).
+        if (top > io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling() && !io.github.rowena151.endoverhaul.skylayer.SkyGround.haloLanding(level, x, z))
+            top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(c, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
         // Ground must be land, well above the void-tears ocean (VoidTearsBlock.SEA_LEVEL, far below y 0). Not
         // getSeaLevel(): it reports 63 here, which rejected every low island and sent arrivals off the arrival rooms.
         if (top <= Math.max(level.getMinBuildHeight(), 0)) return null;

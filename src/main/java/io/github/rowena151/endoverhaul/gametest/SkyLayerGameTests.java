@@ -1,0 +1,126 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lift.LiftPadBlockEntity;
+import io.github.rowena151.endoverhaul.registry.ModLift;
+import io.github.rowena151.endoverhaul.registry.ModSky;
+import io.github.rowena151.endoverhaul.skylayer.FixedStarBlock;
+import io.github.rowena151.endoverhaul.skylayer.SkyBiomes;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayerFeature;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyRuntime;
+import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.StormglassBlock;
+import io.github.rowena151.endoverhaul.sky.StarLock;
+import io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The sky layer (docs/22): its biomes by height, Stormglass, the Sky Lift, the Fixed Star, the Elder Perch's offering. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class SkyLayerGameTests {
+    private SkyLayerGameTests() {}
+
+    /** The biome source gives the four sky biomes by height: the Roost over an Eyrie, the surface biome under the layer. */
+    @GameTest(template = "empty5")
+    public static void skyBiomesGoByHeight(GameTestHelper h) {
+        var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var end = biomes.getHolderOrThrow(Biomes.THE_END);
+        List<ClusterBiomeSource.Vertical> v = new ArrayList<>();
+        for (SkyLayout.Biome b : SkyLayout.Biome.values())
+            v.add(new ClusterBiomeSource.Vertical(b.id, biomes.getHolderOrThrow(ResourceKey.create(Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(b.id)))));
+        var src = new ClusterBiomeSource(end, end, end, end, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), v);
+        var lattice = EndLattice.activeOrNull();
+        h.assertTrue(lattice != null, "no active lattice");
+        var c = lattice.cluster(0, 0);
+        int e = lattice.settings().endScale(), x = c.centerX() * e, z = c.centerZ() * e;
+        var s = net.minecraft.world.level.biome.Climate.empty();
+        int bottom = SkyConfig.biomeBottom();
+        h.assertTrue(src.getNoiseBiome(x >> 2, (bottom + 8) >> 2, z >> 2, s).is(ResourceKey.create(Registries.BIOME, EndOverhaul.id("high_roost"))), "no High Roost over the Eyrie");
+        h.assertTrue(src.getNoiseBiome(x >> 2, (bottom - 40) >> 2, z >> 2, s).is(Biomes.THE_END), "the sky biome reached under the layer");
+        h.assertTrue(SkyBiomes.rule(SkyLayout.Biome.HALO).minY() == bottom, "the Halo's band");
+        h.succeed();
+    }
+
+    /** Stormglass: light 9 alive, 2 quiet; spawn-proof; it drops itself. */
+    @GameTest(template = "empty5")
+    public static void stormglassGlowsAndDims(GameTestHelper h) {
+        var s = ModSky.STORMGLASS.get().defaultBlockState();
+        h.assertTrue(s.getLightEmission() == 9, "alive light " + s.getLightEmission());
+        h.assertTrue(s.setValue(StormglassBlock.QUIET, true).getLightEmission() == 2, "quiet light");
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, s);
+        var drops = net.minecraft.world.level.block.Block.getDrops(h.getBlockState(at), h.getLevel(), h.absolutePos(at), null);
+        h.assertTrue(drops.size() == 1 && drops.get(0).is(ModSky.STORMGLASS_ITEM.get()), "drops " + drops);
+        h.succeed();
+    }
+
+    /** The Sky Lift: a Lift Pad on Stormglass reaches skyLiftReach, past the End Rod cap. */
+    @GameTest(template = "empty5")
+    public static void aLiftPadOnStormglassReachesTheSky(GameTestHelper h) {
+        BlockPos pad = new BlockPos(1, 2, 1), pad2 = new BlockPos(3, 2, 3);
+        h.setBlock(pad.below(), ModSky.STORMGLASS.get());
+        h.setBlock(pad, ModLift.LIFT_PAD.get());
+        h.setBlock(pad2.below(), Blocks.STONE);
+        h.setBlock(pad2, ModLift.LIFT_PAD.get());
+        int sky = LiftPadBlockEntity.reach(h.getLevel(), h.absolutePos(pad)), plain = LiftPadBlockEntity.reach(h.getLevel(), h.absolutePos(pad2));
+        h.assertTrue(sky == SkyConfig.skyLiftReach() && sky > plain, "sky lift reach " + sky + " vs " + plain);
+        h.succeed();
+    }
+
+    /** Using the Fixed Star locks it as the player's star. */
+    @GameTest(template = "empty5")
+    public static void theFixedStarLocks(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 2, 2);
+        h.setBlock(at, ModSky.FIXED_STAR.get());
+        var p = h.makeMockServerPlayerInLevel();
+        var abs = h.absolutePos(at);
+        h.getBlockState(at).useWithoutItem(h.getLevel(), p, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(abs),
+                net.minecraft.core.Direction.UP, abs, false));
+        var lock = StarLock.of(p);
+        h.assertTrue(lock.isPresent() && lock.get().id() == FixedStarBlock.lockId(abs.getX(), abs.getZ()), "no lock on the star: " + lock);
+        h.assertTrue(h.getBlockState(at).getDestroySpeed(h.getLevel(), abs) < 0, "the Fixed Star can be broken");
+        h.succeed();
+    }
+
+    /** The Elder Perch's offering calls an Elder Wyrm that is the offerer's, lent for a while, then goes its own way. */
+    @GameTest(template = "empty5")
+    public static void theNestLendsAnElderWyrm(GameTestHelper h) {
+        var p = h.makeMockServerPlayerInLevel();
+        var w = SkyRuntime.offer(h.getLevel(), p, h.absolutePos(new BlockPos(2, 1, 2)));
+        h.assertTrue(w != null && w.isTame() && w.isOwnedBy(p), "the wyrm is not the offerer's");
+        h.assertTrue(w.getPersistentData().getLong(SkyRuntime.LENT_TAG) > h.getLevel().getGameTime(), "no lending time");
+        w.getPersistentData().putLong(SkyRuntime.LENT_TAG, 0);
+        SkyRuntime.returnLentForTests(h.getLevel());
+        h.assertFalse(w.isTame(), "still tame once the lending ended");
+        w.discard();
+        h.succeed();
+    }
+
+    /** Every sky material is a real block, and the ground lookup leaves other dimensions' heightmaps alone. */
+    @GameTest(template = "empty5")
+    public static void skyMaterialsAndGround(GameTestHelper h) {
+        for (SkyShapes.Mat m : SkyShapes.Mat.values()) h.assertFalse(SkyLayerFeature.state(m).isAir(), m + " is air");
+        BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
+        h.assertTrue(SkyGround.height(h.getLevel(), Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ())
+                == h.getLevel().getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()), "the overworld's heightmap was changed");
+        h.succeed();
+    }
+}

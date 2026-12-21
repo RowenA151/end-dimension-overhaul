@@ -120,6 +120,9 @@ public class LiftPadBlockEntity extends BlockEntity {
     }
 
     public static int reach(Level level, BlockPos pos) {
+        // The Sky Lift (docs/22): a pad set on Stormglass is no longer held to the End Rod cap.
+        if (level.getBlockState(pos.below()).getBlock() instanceof io.github.rowena151.endoverhaul.skylayer.StormglassBlock)
+            return io.github.rowena151.endoverhaul.config.SkyConfig.skyLiftReach();
         return LiftMath.reach(EndOverhaulConfig.liftReach(), EndOverhaulConfig.liftReachPerRod(), rods(level, pos), EndOverhaulConfig.liftMaxReach());
     }
 

@@ -733,7 +733,7 @@ public final class BreathSky {
     /** The top of the ground over a Heart (its own y where the chunk isn't loaded). */
     private static int surfaceOver(Minecraft mc, net.minecraft.core.BlockPos h) {
         if (mc.level == null || !mc.level.hasChunk(h.getX() >> 4, h.getZ() >> 4)) return h.getY();
-        return mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, h.getX(), h.getZ());
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(mc.level, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, h.getX(), h.getZ());
     }
 
     /** The placed Hearts breathing within {@code reach} of the camera (V1-F, from {@link HeartSync}); none with Clouds off. */

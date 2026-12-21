@@ -52,7 +52,7 @@ public final class PeeledSpawner {
      */
     @Nullable
     public static Peeled trySpawnAt(ServerLevel level, int x, int z, boolean tickingOnly, boolean domains) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (y <= Math.max(level.getMinBuildHeight(), 0) + 1) return null; // no ground: the void or the void-tear ocean
         BlockPos at = new BlockPos(x, y, z);
         if (tickingOnly ? !level.isPositionEntityTicking(at) : !level.isLoaded(at)) return null;

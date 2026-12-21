@@ -94,7 +94,7 @@ public final class Roost {
     /** Top of the loaded, non-void column at (x, z), or null. */
     public static BlockPos ground(ServerLevel end, int x, int z) {
         if (!end.hasChunk(x >> 4, z >> 4)) return null;
-        int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z);
         return y <= end.getMinBuildHeight() + 5 ? null : new BlockPos(x, y, z);
     }
 

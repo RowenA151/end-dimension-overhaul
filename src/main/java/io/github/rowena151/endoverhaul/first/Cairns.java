@@ -170,7 +170,7 @@ public final class Cairns extends SavedData {
         for (FirstWellSites.Starter s : FirstWellSites.starters(level.getSeed(), site, n, 5, 9)) {
             int x = heart.getX() + s.dx(), z = heart.getZ() + s.dz();
             if (!level.isLoaded(new BlockPos(x, heart.getY(), z))) continue;
-            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
             int target = targetHeight(s.kind()), h = starterHeight(s);
             int built = 0;
             BlockPos base = null;
@@ -199,7 +199,7 @@ public final class Cairns extends SavedData {
         var site = new FirstWellSites.Site(0, 0, heart.getX(), heart.getZ());
         for (int[] d : FirstWellSites.plots(level.getSeed(), site, EndOverhaulConfig.wellPlots(), 3.5, reach)) {
             int x = heart.getX() + d[0], z = heart.getZ() + d[1];
-            BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+            BlockPos at = new BlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             if (natural(level, heart, at)) w.plots.add(at);
         }
         setDirty();

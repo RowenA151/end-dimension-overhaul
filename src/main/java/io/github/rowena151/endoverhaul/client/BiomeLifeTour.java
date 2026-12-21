@@ -50,10 +50,10 @@ final class BiomeLifeTour {
             if (at == null) continue;
             BlockPos urn = name.equals("crystal_shelf") ? null : urn(end, at, name);
             ground(end, at[0], at[1]); // chunks read from this thread are not held: load them again before reading
-            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("TOUR bl {} spot ws {} mb {} urn {}", name, end.getHeight(Heightmap.Types.WORLD_SURFACE, at[0], at[1]),
-                    end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at[0], at[1]), urn);
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("TOUR bl {} spot ws {} mb {} urn {}", name, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, at[0], at[1]),
+                    io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at[0], at[1]), urn);
             int x = urn == null ? at[0] : urn.getX(), z = urn == null ? at[1] : urn.getZ();
-            int y = urn == null ? end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : urn.getY();
+            int y = urn == null ? io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : urn.getY();
             List<String> cmds = new java.util.ArrayList<>();
             if (b[3] != null) {
                 ground(end, x, z);
@@ -102,7 +102,7 @@ final class BiomeLifeTour {
         double bd = Double.MAX_VALUE;
         for (int x = p[0] - 32; x <= p[0] + 32; x += 2)
             for (int z = p[1] - 32; z <= p[1] + 32; z += 2) {
-                int y = end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
                 if (y < 40 || !end.getBlockState(new BlockPos(x, y - 1, z)).is(net.minecraft.world.level.block.Blocks.END_STONE)) continue;
                 if (!end.getBiome(new BlockPos(x, y, z)).unwrapKey().map(k -> k.location().getPath().equals(biome)).orElse(false)) continue;
                 double d = Math.hypot(x - p[0], z - p[1]);
@@ -138,7 +138,7 @@ final class BiomeLifeTour {
     /** Open ground three or so blocks from the urn for the biome's mob. */
     private static BlockPos stand(ServerLevel end, int x, int z, int y) {
         for (int[] o : new int[][] {{3, 2}, {2, 3}, {-3, 2}, {3, -2}, {4, 0}, {0, 4}}) {
-            int h = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + o[0], z + o[1]);
+            int h = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + o[0], z + o[1]);
             if (Math.abs(h - y) <= 2) return new BlockPos(x + o[0], h, z + o[1]);
         }
         return new BlockPos(x + 2, y, z + 2);
@@ -149,7 +149,7 @@ final class BiomeLifeTour {
         for (int bx = at[0] - 40; bx <= at[0] + 40; bx++)
             for (int bz = at[1] - 40; bz <= at[1] + 40; bz++) {
                 end.getChunk(bx >> 4, bz >> 4);
-                int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
                 if (!(end.getBlockState(new BlockPos(bx, top - 1, bz)).getBlock() instanceof DuskcapBlock)) continue;
                 int y = top - 2;
                 while (y > top - 34 && end.getBlockState(new BlockPos(bx, y, bz)).isAir()) y--;

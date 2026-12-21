@@ -194,6 +194,6 @@ public final class LithManager {
 
     /** Top of the column (void tears count, as the sea's surface). */
     private static int surface(ServerLevel end, int x, int z) {
-        return end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
     }
 }

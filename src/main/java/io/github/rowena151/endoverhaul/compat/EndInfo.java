@@ -246,7 +246,9 @@ public final class EndInfo {
             "mossy_end_stone_brick_stairs",
             "mossy_end_stone_brick_slab",
             "mossy_end_stone_brick_wall",
-            "end_furnace"
+            "end_furnace",
+            "stormglass",
+            "fixed_star"
     };
 
     /** Every item id with a page (for tests). */
@@ -284,7 +286,9 @@ public final class EndInfo {
             {"shard_crown", "minecraft:obsidian"},
             {"crystal_cathedral", "shelf_crystal"},
             {"kelp_bell", "void_tendril"},
-            {"waymast", "well_heart"}
+            {"waymast", "well_heart"},
+            {"sky_layer", "stormglass"},
+            {"elder_perch", "dragon_scale"}
     };
 
     /** The keys of the pages that sit on another item's stack (for tests). */

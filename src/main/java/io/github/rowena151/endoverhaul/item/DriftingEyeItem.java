@@ -86,7 +86,7 @@ public class DriftingEyeItem extends TooltipItem {
         var drop = new net.minecraft.world.entity.item.ItemEntity(level, eye.getX(), eye.getY(), eye.getZ(), item);
         drop.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         // Nothing under it but void: it hangs where it stopped rather than fall out of the world.
-        if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, eye.getBlockX(), eye.getBlockZ()) <= level.getMinBuildHeight())
+        if (io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, eye.getBlockX(), eye.getBlockZ()) <= level.getMinBuildHeight())
             drop.setNoGravity(true);
         level.addFreshEntity(drop);
         return drop;

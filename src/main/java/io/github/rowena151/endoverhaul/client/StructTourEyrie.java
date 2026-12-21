@@ -43,7 +43,7 @@ final class StructTourEyrie {
         int sy = spireY(end, sx, sz);
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
         end.getChunk(perch[0] >> 4, perch[1] >> 4, ChunkStatus.FULL, true);
-        int py = end.getHeight(Heightmap.Types.MOTION_BLOCKING, perch[0], perch[1]) - 4;
+        int py = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, perch[0], perch[1]) - 4;
         // Wide context: the Spire, the nest and its pillars from the south-west, high.
         sink.add(p + "wide", List.of(tp(sx - 60.5, sy + 45, sz - 40.5, sx + 4, sy + 10, sz + 20)), 320, null);
         // The Spire.
@@ -76,7 +76,7 @@ final class StructTourEyrie {
         end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
         for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight(); y--)
             if (end.getBlockState(new BlockPos(x, y, z)).is(ModLift.LIFT_PAD.get())) return y - pad.getY();
-        return end.getHeight(Heightmap.Types.MOTION_BLOCKING, sx, sz - 11);
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, sx, sz - 11);
     }
 
     private static String tp(double x, double y, double z, double fx, double fy, double fz) {

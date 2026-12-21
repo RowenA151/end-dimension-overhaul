@@ -247,7 +247,7 @@ public final class YoungDragons {
     public static boolean island(ServerLevel end, double x, double z) {
         var gen = end.getChunkSource().getGenerator();
         var rs = end.getChunkSource().randomState();
-        return island(x, z, end.getMinBuildHeight(), (bx, bz) -> end.hasChunk(bx >> 4, bz >> 4) ? end.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz)
+        return island(x, z, end.getMinBuildHeight(), (bx, bz) -> end.hasChunk(bx >> 4, bz >> 4) ? io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, bx, bz)
                 : gen.getBaseHeight(bx, bz, Heightmap.Types.WORLD_SURFACE_WG, end, rs));
     }
 
@@ -274,7 +274,7 @@ public final class YoungDragons {
     public static BlockPos home(ServerLevel end, DomainRegistry.Young y) {
         int e = EndLattice.get(end.getServer()).settings().endScale();
         int x = y.x() * e, z = y.z() * e;
-        int top = end.hasChunk(x >> 4, z >> 4) ? end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : 64;
+        int top = end.hasChunk(x >> 4, z >> 4) ? io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : 64;
         return new BlockPos(x, top, z);
     }
 
@@ -365,7 +365,7 @@ public final class YoungDragons {
                 double a = i * Math.PI / Math.max(1, r);
                 int x = home.getX() + (int) Math.round(Math.cos(a) * r), z = home.getZ() + (int) Math.round(Math.sin(a) * r);
                 if (!end.hasChunk(x >> 4, z >> 4)) continue;
-                int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 if (top > end.getMinBuildHeight() + 10) return new BlockPos(x, top, z);
             }
         return null;
@@ -418,7 +418,7 @@ public final class YoungDragons {
         if (young.domainKey() == 0 || attacker.isSpectator()) return;
         DomainRegistry.Young y = DomainRegistry.get(end.getServer()).young(young.domainKey());
         if (y == null) return;
-        BlockPos where = end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, young.blockPosition());
+        BlockPos where = io.github.rowena151.endoverhaul.skylayer.SkyGround.heightmapPos(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, young.blockPosition());
         ClusterDragon parent = ClusterFights.find(end, y.parentKey());
         if (parent != null) {
             call(end, parent, attacker, where);

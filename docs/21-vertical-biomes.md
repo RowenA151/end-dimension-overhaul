@@ -3,7 +3,7 @@
 The End's biome source (`worldgen/ClusterBiomeSource`) is 3D: before it gives a quart (a 4x4x4 block cell) the 2D
 biome of its column, it asks the registered vertical rules whether one claims that quart, like vanilla's Lush Caves.
 This is how cave biomes (Weeping Grotto, Lantern Hollow, Crystal Hollow, Deep Breach, Heart Hollow), the Inverted
-Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registered rules: `under/UnderBiomes` (`deep_shelf`, every zone, y `deepLayer.biomeBottom` -60 to `biomeTop` -8; its floor quart is left to the 2D biome because features placed with no height ask the biome at y -64).
+Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registered rules: `under/UnderBiomes` (`deep_shelf`, every zone, y `deepLayer.biomeBottom` -60 to `biomeTop` -8; its floor quart is left to the 2D biome because features placed with no height ask the biome at y -64). `skylayer/SkyBiomes` (`high_roost`, `halo`, `wyrm_cradle`, `starward_shoals`, every zone, y `skyLayer.biomeBottom` 304 up (the cradle from `cradleBottom` 392); listed first in the dimension JSON so `deep_shelf` stays last; docs/22).
 
 ## The two halves
 1. **Java: a rule** (`lattice/VerticalBiomeRule`, pure: no Minecraft types). Register it during mod construction:
