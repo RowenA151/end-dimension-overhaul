@@ -29,6 +29,7 @@ final class StructTourWaypost {
         int e = l.settings().endScale();
         Cluster spawn = l.cluster(0, 0);
         var sites = WaypostSites.near(l, spawn.centerX() * (double) e, spawn.centerZ() * (double) e, 9000);
+        for (int reach = 14000; sites.isEmpty() && reach <= 24000; reach += 5000) sites = WaypostSites.near(l, spawn.centerX() * (double) e, spawn.centerZ() * (double) e, reach);
         if (sites.isEmpty()) return;
         var s = sites.get(0);
         for (int cx = s.chunkX() - 3; cx <= s.chunkX() + 3; cx++)

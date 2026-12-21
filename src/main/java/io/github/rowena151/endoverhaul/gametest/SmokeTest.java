@@ -578,9 +578,12 @@ public final class SmokeTest {
             var l2 = EndLattice.get(server);
             double sx = spawn.centerX() * (double) e, sz = spawn.centerZ() * (double) e;
             long t0 = System.nanoTime();
-            var sites = io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(l2, sx, sz, 9000);
-            EndOverhaul.LOGGER.info("SMOKE Waypost sites within 9000 of the spawn Eyrie: {} ({} ms)", sites.size(), (System.nanoTime() - t0) / 1_000_000);
-            require(!sites.isEmpty(), "no Waypost within 9000 of the spawn Eyrie");
+            // The Ribbons lie out past the domains (8,000 to 9,500 End blocks from the spawn Eyrie on the CI seeds): widen until one shows.
+            int reach = 9000;
+            var sites = io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(l2, sx, sz, reach);
+            while (sites.isEmpty() && reach < 24000) sites = io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(l2, sx, sz, reach += 5000);
+            EndOverhaul.LOGGER.info("SMOKE Waypost sites within {} of the spawn Eyrie: {} ({} ms)", reach, sites.size(), (System.nanoTime() - t0) / 1_000_000);
+            require(!sites.isEmpty(), "no Waypost within " + reach + " of the spawn Eyrie");
             var site = sites.get(0);
             var holder = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                     .getHolderOrThrow(io.github.rowena151.endoverhaul.structure.WaypostStructure.KEY);
