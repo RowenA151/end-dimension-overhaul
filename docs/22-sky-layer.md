@@ -36,11 +36,12 @@ sky biomes) fills each chunk from pure shape maths (`skylayer/SkyShapes`), insid
 level state, C2ME safe. It runs last, so no earlier feature's heightmap sees the sky. A chunk with nothing overhead
 costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a single-value palette and is never meshed.
 - **Crags** (6-14 a Roost, never within `roostPerchClear` 64 of the Eyrie): End Stone with obsidian bands, a lumpy hanging
-  keel, wind grooves every fourth layer on the rims, Stormglass clusters (1-3 tall) on the windward rim.
+  keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (Void Slate
+  cores at their steps; the main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim.
 - **Elder Perch** on the main crag: a 30-block twisted spire of obsidian and End Stone bands, an End Stone Brick nest
   ring (radius 5) on top. **Old Bones** beside it: six bone ribs 13 tall under a spine, a skull at its end.
-- **Halo**: 2-3 broken rings of End Stone over Void Slate (radius 22 to about 48, 20-30% missing), stepped up and down
-  by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
+- **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 48, 20-30% missing, broken
+  pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
   End Rods.
 - **Brood rocks** (Wyrm Cradle): small rocks with an obsidian nest bowl holding 1-3 natural Wyrm Eggs. In a living
   domain the eggs hatch, so Wyrms come down out of the sky.
@@ -75,13 +76,21 @@ Heightmaps now see the sky's islands. Every run-time heightmap user (spawners, w
 perches, patrols, lightning, chain drags, landings, First and Pilgrims, tours, the smoke test) goes through
 `SkyGround.height` / `heightmapPos` / `chunkHeight`: in the End, a heightmap over `groundCeiling` is scanned down from the
 ceiling; elsewhere it is the heightmap. World-gen scans that started at the build top (rough Wastes, Keeper dungeons,
-Rift outposts) start at the ceiling. Structure placement reads the noise (`getBaseHeight`), which never sees the sky.
+Rift outposts) start at the ceiling. Structure placement reads the noise (`getBaseHeight`), which never sees the sky. Features and structure pieces that read
+a live heightmap (`WORLD_SURFACE`, `OCEAN_FLOOR`) go through `SkyGround` too, since a neighbour chunk may already hold its
+sky islands. Natural spawning (`mixin/NaturalSpawnerSkyCapMixin`) picks its y under the ground ceiling in the End, so
+islands overhead neither thin the ground's spawns nor get any; chunk-gen creatures read the ground's biome
+(`mixin/ChunkGenSpawnBiomeMixin`), not the sky biome at the build top.
 
 ## Hiding it: the Starveil (`client/Starveil`, `mixin/LevelRendererSkyCullMixin`)
-- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (vanilla renderer; optional mixin, a no-op under
-  Sodium), and a faint navy sheet (`veilOpacityBelow`) at `veilY` tints the sky.
+- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (vanilla renderer; optional mixin), and a faint
+  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Sodium/Embeddium, or `veilCull`
+  off) the terrain fog turns round under the veil and ends short of `biomeBottom` overhead (never nearer than
+  `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
+  tour under `-PwithIris`).
 - In the band: the fog closes to `bandFogEnd` 32 in navy #0E2A3A, thickest at the sheet.
-- Over it: a pale haze (`veilOpacityAbove` 0.55) that thickens with distance, the islands below showing dimly.
+- Over it: a pale haze (`veilOpacityAbove` 0.55) of soft drifting cloud patches on a world-fixed grid, thicker toward
+  the horizon, its edge melting away so no rim stands against the sky; the islands below show dimly.
 
 ## Shadows (Rowen's question)
 The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is
