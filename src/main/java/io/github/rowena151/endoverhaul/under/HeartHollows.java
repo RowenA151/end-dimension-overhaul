@@ -136,7 +136,14 @@ public final class HeartHollows {
         long[] t = st.times.computeIfAbsent(key(s), q -> new long[] {-1, -1});
         if (placed) {
             if (t[0] >= 0 && t[1] < t[0]) t[1] = level.getGameTime();
-        } else if (t[0] < 0 || t[1] >= t[0]) t[0] = level.getGameTime();
+        } else if (t[0] < 0 || t[1] >= t[0]) {
+            // taken again after a relight: fade on from the life it has climbed back to, not from full
+            long now = level.getGameTime();
+            double fade = UnderConfig.hollowFadeDays() * 24000;
+            double left = strength(now, t[0] < 0 ? null : t, fade, UnderConfig.hollowReturnDays() * 24000);
+            t[0] = fade <= 0 ? now : now - Math.round((1 - left) * fade);
+            t[1] = -1;
+        }
         st.setDirty();
     }
 

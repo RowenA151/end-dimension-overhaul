@@ -74,7 +74,9 @@ public final class ModUnder {
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.under.BreathingSlateBlock> BREATHING_SLATE = BLOCKS.register("breathing_slate",
             () -> new io.github.rowena151.endoverhaul.under.BreathingSlateBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.DEEPSLATE)
-                    .mapColor(MapColor.COLOR_CYAN).sound(ModSounds.VOID_SLATE).lightLevel(s -> 3)));
+                    .mapColor(MapColor.COLOR_CYAN).sound(ModSounds.VOID_SLATE).lightLevel(s -> 3)
+                    // a natural vent works anywhere: pistons must not carry one out of its breach
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> BREATHING_SLATE_ITEM = ITEMS.register("breathing_slate", () -> new TooltipBlockItem(BREATHING_SLATE.get(), new Item.Properties()));
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.DeepBreachFeature> DEEP_BREACH = FEATURES.register("deep_breach",
             io.github.rowena151.endoverhaul.under.DeepBreachFeature::new);

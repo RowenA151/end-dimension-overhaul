@@ -3260,8 +3260,10 @@ public final class SmokeTest {
                     if (dx * dx + dz * dz < 32 * 32) continue;
                     int x = cx + dx + 3, z = cz + dz + 5;
                     if (top(end, x, z) < 40) continue;
-                    // a Deep Breach holes the surface on purpose (plan Dec 21): its shaft and the rock round it are not caves
-                    if (breachNear(l, x, z)) continue;
+                    // a Deep Breach holes the surface on purpose (plan Dec 21): its shaft, mouth and rim are not caves, nor
+                    // is its Throat or keel; above the keel, round the shaft, the island is checked as any other
+                    int breachUpTo = breachCeiling(l, x, z);
+                    if (breachUpTo == Integer.MAX_VALUE) continue;
                     var chunk = end.getChunk(x >> 4, z >> 4);
                     BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, 0, z);
                     int hi = Integer.MIN_VALUE, lo = Integer.MAX_VALUE;
@@ -3277,7 +3279,7 @@ public final class SmokeTest {
                     cols++;
                     boolean any = false;
                     for (int y = lo + 1; y < hi; y++) {
-                        if (!chunk.getBlockState(m.setY(y)).isAir()) continue;
+                        if (y <= breachUpTo || !chunk.getBlockState(m.setY(y)).isAir()) continue;
                         // a geode's hollow (amethyst and calcite round it) is the geode feature's, not a cave
                         int up = y, down = y;
                         while (chunk.getBlockState(m.setY(up)).isAir()) up++;
@@ -3522,13 +3524,22 @@ public final class SmokeTest {
 
     /** Cluster c's Eyrie Vault: in the Eyrie Spire's pod (searched round the Spire's centre), or null. */
     /** A spent Void Altar at {@code at} that Overcharges at full strength (a point-of-interest altar, T16). */
-    /** Whether End column (x, z) lies within a Deep Breach's reach (its shaft, Throat and forced keel). */
-    private static boolean breachNear(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int z) {
+    /**
+     * How high a Deep Breach owns End column (x, z): {@link Integer#MAX_VALUE} in its shaft, mouth and rim (skip the
+     * column); its Throat and keel's top within its reach (air at or below it is the breach's); {@link Integer#MIN_VALUE}
+     * clear of any breach. Real roof holes round a breach, above its keel, are still caught.
+     */
+    private static int breachCeiling(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int z) {
         var sites = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l);
         int k = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.kindIndex(sites, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH);
-        if (k < 0) return false;
+        if (k < 0) return Integer.MIN_VALUE;
         var s = sites.near(k, x, z);
-        return s != null && Math.hypot(x - s.x(), z - s.z()) < s.kind().reach();
+        if (s == null || s.kind().breach() == null || Math.hypot(x - s.x(), z - s.z()) >= s.kind().reach()) return Integer.MIN_VALUE;
+        var b = s.kind().breach();
+        double shaft = Math.max(s.kind().shaftR(), s.kind().mouthR()) * 1.3 + b.wander() + b.ledgeWidth()
+                + io.github.rowena151.endoverhaul.config.UnderConfig.breachRimWidth() + 4;
+        if (Math.hypot(x + 0.5 - s.sx() - 0.5, z + 0.5 - s.sz() - 0.5) < shaft) return Integer.MAX_VALUE;
+        return s.top() + b.keelUp() + 1;
     }
 
     private static boolean spentWholeAltar(ServerLevel level, BlockPos at) {
