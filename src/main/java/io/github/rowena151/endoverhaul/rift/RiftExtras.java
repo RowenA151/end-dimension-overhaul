@@ -39,7 +39,12 @@ public final class RiftExtras {
          * No structure of its own: the far half is set on the rim of the standing First well nearest its planned far
          * point (out past the domain's edge) when first used.
          */
-        WELL;
+        WELL,
+        /**
+         * A repeatable dungeon island of its own far out (change plan, Dec 21: "every satellite portal offshoot takes you to
+         * a dungeon", further away than the old shrines): an arena with a Trial Core, a Trial Vault and the gate home.
+         */
+        DUNGEON;
 
         /** Whether the far half has no structure of its own and is set when the gate is first used (a Keeper's or a well's). */
         public boolean setOnUse() {
@@ -62,13 +67,20 @@ public final class RiftExtras {
      * @param targetBeyond Overworld blocks past the domain's edge a target gate's search starts (the Keeper's dungeons lie out there)
      * @param wellChance   chance a satellite whose farthest gate is not a Keeper's makes that one a Well gate
      * @param wellBeyond   Overworld blocks past the domain's edge a Well gate's planned far point lies (its well is looked for round it)
+     * @param dungeons     whether the gates that would lead to a shrine or crypt lead to a dungeon island instead
      */
     public record Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond,
-            double wellChance, int wellBeyond) {
-        public static final Settings DEFAULT = new Settings(new double[] {1.0, 0.55, 0.3, 0.15}, 320, 256, 0.8, 0.35, 15, 96, 24, 96, 0.5, 40);
+            double wellChance, int wellBeyond, boolean dungeons) {
+        public static final Settings DEFAULT = new Settings(new double[] {1.0, 0.55, 0.3, 0.15}, 1000, 160, 0.8, 0.35, 15, 96, 24, 96, 0.5, 40, true);
 
+        /** The shrine-and-crypt planner (before the dungeons): no dungeon islands. */
         public Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries) {
-            this(chances, distance, step, spread, targetChance, ring, clearance, tries, 96, 0.5, 40);
+            this(chances, distance, step, spread, targetChance, ring, clearance, tries, 96, 0.5, 40, false);
+        }
+
+        public Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond,
+                double wellChance, int wellBeyond) {
+            this(chances, distance, step, spread, targetChance, ring, clearance, tries, targetBeyond, wellChance, wellBeyond, false);
         }
     }
 
@@ -174,7 +186,8 @@ public final class RiftExtras {
         boolean well = !target && unit(seed, 9) < st.wellChance();
         boolean[] used = new boolean[SECTORS];
         for (int n = 1; n <= count; n++) {
-            Kind kind = n == count && target ? Kind.TARGET : n == count && well ? Kind.WELL : ((n % 2 == 1) == crypt ? Kind.CRYPT : Kind.SHRINE);
+            Kind kind = n == count && target ? Kind.TARGET : n == count && well ? Kind.WELL
+                    : st.dungeons() ? Kind.DUNGEON : ((n % 2 == 1) == crypt ? Kind.CRYPT : Kind.SHRINE);
             int fx = 0, fz = 0;
             if (kind.setOnUse()) {
                 // Only where its search starts (it needs no ground of its own): out past the domain's edge, where the

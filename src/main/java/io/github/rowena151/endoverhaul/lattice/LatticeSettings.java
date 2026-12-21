@@ -40,7 +40,7 @@ public record LatticeSettings(
         int wildRadius) {
 
     /** Defaults from docs/02-scale-and-geometry.md, with the default 4,000-block spacing (docs/18). */
-    public static final LatticeSettings DEFAULT = new LatticeSettings(4000, 0.2, 600, 1200, 3, 11, 250, 750, 250, 8, 6, 1, 0.5, 0.5, 2, 150);
+    public static final LatticeSettings DEFAULT = new LatticeSettings(4000, 0.2, 600, 1200, 3, 7, 250, 750, 250, 8, 4, 1, 0.15, 0.5, 2, 150);
 
     /** The lattice alone, with satellite counts spread evenly and no wild nests (tests and older callers). */
     public LatticeSettings(int clusterSpacing, double jitter, int spawnMinDistance, int spawnMaxDistance, int minSatellites,

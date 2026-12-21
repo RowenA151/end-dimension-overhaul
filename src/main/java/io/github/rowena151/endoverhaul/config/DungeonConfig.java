@@ -15,7 +15,7 @@ public final class DungeonConfig {
 
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, ABANDON,
-            WAVE_CAP, VAULT_SEARCH;
+            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
@@ -52,6 +52,8 @@ public final class DungeonConfig {
                 .define("firstClearKey", true);
         VAULT_SEARCH = b.comment("Blocks round a core its Trial Vaults are looked for in when a run is cleared (with none, the core pays out itself).")
                 .defineInRange("vaultSearch", 16, 1, 48);
+        ISLAND_RADIUS = b.comment("Radius of an offshoot dungeon's arena island, blocks (world gen; the offshoot gates themselves are riftExtras.*).")
+                .defineInRange("islandRadius", 12, 8, 20);
         b.pop();
     }
 
@@ -82,6 +84,7 @@ public final class DungeonConfig {
     public static String keyedLoot() { return get(KEYED_LOOT, "endoverhaul:dungeon/keyed"); }
     public static boolean firstClearKey() { return get(FIRST_KEY, true); }
     public static int vaultSearch() { return get(VAULT_SEARCH, 16); }
+    public static int islandRadius() { return get(ISLAND_RADIUS, 12); }
 
     /** The run's rules from the config. */
     public static TrialRun.Rules rules() {
