@@ -527,7 +527,8 @@ public final class ClusterFights {
             BlockPos at = top.above();
             if (!end.getBlockState(at).isAir() && !end.getBlockState(at).is(Blocks.FIRE)) continue;
             if (!end.getEntitiesOfClass(EndCrystal.class, new AABB(at).inflate(0.5), x -> !x.isRemoved()).isEmpty()) continue; // still crowned
-            end.setBlock(at, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+            // no fire under it (Rowen: never red/orange; climbers stand beside it): a crystal needs no seat but the bedrock
+            if (end.getBlockState(at).is(Blocks.FIRE)) end.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             EndCrystal crystal = net.minecraft.world.entity.EntityType.END_CRYSTAL.create(end);
             if (crystal == null) continue;
             crystal.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
