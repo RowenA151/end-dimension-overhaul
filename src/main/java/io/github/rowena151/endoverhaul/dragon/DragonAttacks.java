@@ -61,6 +61,8 @@ public final class DragonAttacks {
     @Nullable private ServerPlayer victim;
     @Nullable private UUID lastTarget;
     private long nextAt;
+    /** Phase 3: the game time it next comes down to its perch (0: not yet set); pushed back whenever it sits. */
+    private long landAt;
     private final EnumMap<Attack, Long> readyAt = new EnumMap<>(Attack.class);
     @Nullable private Vec3 drive, look, spot, a, b;
     private double driveSpeed, angle0, groundY, turn;
@@ -119,6 +121,11 @@ public final class DragonAttacks {
         tick(level);
     }
 
+    /** Tests: its phase-3 landing is due now. */
+    public void landDueForTests() {
+        landAt = 1;
+    }
+
     /** Tests: the next attack may start now, whatever is on cooldown. */
     public void readyNow() {
         nextAt = 0;
@@ -135,15 +142,28 @@ public final class DragonAttacks {
 
     void tick(ServerLevel level) {
         poolsTick(level);
+        long gameTime = level.getGameTime();
+        if (d.getPhaseManager().getCurrentPhase().isSitting()) landAt = gameTime + P3_LAND.i(); // a ground window counts from its last
         if (current != null) {
             if (!stillOn()) end(false);
             else run(level);
             return;
         }
-        long now = level.getGameTime();
+        long now = gameTime;
         if (now < nextAt || !canStart()) return;
         List<ServerPlayer> targets = targets(level);
         if (targets.isEmpty()) return;
+        // Phase 3 still lands now and then (Rowen, Dec 21): short ground windows between its airborne attacks, at least
+        // every phase3LandEveryTicks whatever its perch cycle says (that cycle is minutes long, longer than phase 3 lasts).
+        if (!d.isWild() && P3_LAND.i() > 0 && d.fightPhase() == Phase.UNBOUND && !d.isPatrolling()) {
+            if (landAt == 0) landAt = now + P3_LAND.i();
+            else if (now >= landAt) {
+                landAt = now + P3_LAND.i();
+                d.getPhaseManager().setPhase(EnderDragonPhase.LANDING_APPROACH);
+                nextAt = now + gap();
+                return;
+            }
+        }
         double share = d.getHealth() / Math.max(1.0F, d.getMaxHealth());
         boolean wild = d.isWild();
         Phase phase = d.fightPhase();

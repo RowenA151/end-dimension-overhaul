@@ -69,6 +69,8 @@ public final class DragonAttackConfig {
     public static final Num GAP = t("", "attackGapTicks", 40, 0, 1200, "Ticks after one attack ends before the next may start (phases 1 and 2).");
     public static final Num GAP_P3 = t("", "attackGapTicksP3", 30, 0, 1200, "The same in phase 3.");
     public static final Num PHASE3 = d("", "phase3Health", 0.35, 0.0, 1.0, "Phase 3 (Unbound) starts at this share of its health. There is no health floor in any phase.");
+    public static final Num P3_LAND = t("", "phase3LandEveryTicks", 900, 0, 24000,
+            "In phase 3 it comes down to its perch for a short ground window at least this often (Rowen: it still lands in phase 3). 0: only its usual perch cycle.");
     public static final Num RANGE = d("", "attackRange", 112.0, 8.0, 512.0, "A fighter farther than this from the dragon is not attacked.");
     public static final Num MARKER_RANGE = d("", "markerRange", 128.0, 16.0, 512.0, "Telegraph markers (rings, lanes, strips) are sent only to players this close.");
     public static final Num WILD_CORNER = d("", "wildCornerHealth", 0.3, 0.0, 1.0, "A wild dragon under this share of its health adds Starfall Dive and Breath Sweep.");

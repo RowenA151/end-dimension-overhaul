@@ -82,6 +82,23 @@ public final class DragonAttackGameTests {
         done(h, d, p);
     }
 
+    /** Rowen (Dec 21): in phase 3 the dragon still lands now and then, between its airborne attacks. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void inPhaseThreeItStillComesDownToItsPerch(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.setHealth(d.getMaxHealth() * 0.3F);
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.attacks().readyNow();
+        d.attacks().landDueForTests();
+        d.attacks().tickForTests(h.getLevel());
+        var phase = d.getPhaseManager().getCurrentPhase().getPhase();
+        h.assertTrue(phase == EnderDragonPhase.LANDING_APPROACH, "a phase-3 dragon due a ground window did not head for its perch (" + phase + ")");
+        h.assertTrue(d.attacks().current() == null, "it started an attack instead of landing");
+        done(h, d, p);
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void stormCallStrikesInsideItsRingsOnly(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
