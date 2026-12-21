@@ -2283,6 +2283,7 @@ public final class EndOverhaulConfig {
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         SpawnConfig.define(b); // admin command: spawnCommand
+        LocateConfig.define(b); // admin command: locateCommand
         STARTUP_SPEC = b.build();
     }
 

@@ -45,7 +45,7 @@ public final class EndOverhaulCommands {
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("endoverhaul").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("where").executes(EndOverhaulCommands::where))
-                .then(LocateStructures.node())
+                .then(Locate.node())
                 .then(SpawnStructures.node())
                 .then(Commands.literal("lattice")
                         .then(Commands.literal("dump")
