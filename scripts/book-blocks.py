@@ -168,11 +168,13 @@ def block(ns, name):
             if e.get('rotation'):
                 ro = e['rotation']; el['rot'] = [ro['axis'], ro['angle'], [r(x) for x in ro['origin']], 1 if ro.get('rescale') else 0]
             if e.get('shade') is False: el['ns'] = 1
+            if m.get('x') or m.get('y'): el['mr'] = [m.get('x', 0), m.get('y', 0)]
             els_all.append(el)
     if not els_all: raise FileNotFoundError('no model elements for %s:%s' % (ns, name))
     return els_all
 
-TINT = {'grass_block': '7fb238', 'vine': '6fa830', 'moss_carpet': None, 'water': '3f76e4', 'redstone_wire': 'c81e1e'}
+TINT = {'grass_block': '91bd59', 'short_grass': '91bd59', 'tall_grass': '91bd59', 'fern': '91bd59', 'large_fern': '91bd59',
+        'oak_leaves': '77ab2f', 'vine': '77ab2f', 'water': '3f76e4', 'redstone_wire': 'b41e1e', 'sugar_cane': '91bd59'}
 
 blocks, missing = {}, []
 modstates = sorted(f[:-5] for f in os.listdir(os.path.join(ASSETS['endoverhaul'], 'blockstates')) if f.endswith('.json'))

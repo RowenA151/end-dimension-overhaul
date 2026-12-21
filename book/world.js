@@ -75,7 +75,7 @@ function bmat(map, cut, soft, glow, o={}){
   const p = {map, side:TH.DoubleSide};
   if (cut) p.alphaTest = .5;
   if (soft || (o.op||1) < 1){ p.transparent = true; p.depthWrite = false; p.alphaTest = .02; }
-  if (glow){ p.emissive = new TH.Color('#ffffff'); p.emissiveMap = map; p.emissiveIntensity = .55; }
+  if (glow){ p.emissive = new TH.Color('#ffffff'); p.emissiveMap = map; p.emissiveIntensity = .3; }
   const m = new TH.MeshLambertMaterial(p); if ((o.op||1) < 1) m.opacity = o.op;
   m.userData.base = m.color.clone();
   if (REG) REG.push(m);
@@ -92,7 +92,7 @@ function batlas(name){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   tiles.forEach(([t, tint], i) => {
     const src = bcanvas(t); x.drawImage(src, pos[i], 0);
-    if (tint){ x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(pos[i], 0, src.width, src.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, pos[i], 0); x.restore(); }
+    if (tint){ x.save(); x.beginPath(); x.rect(pos[i], 0, src.width, src.height); x.clip(); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(pos[i], 0, src.width, src.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, pos[i], 0); x.restore(); }
   });
   return BATL[name] = {cv, at, pos, W, H, cut, soft, tiles, tex: texOf(cv)};
 }
@@ -116,8 +116,12 @@ function bgeo(name, o={}){
       const [u1,v1,u2,v2] = f.uv, cu = [[u1,v1],[u2,v1],[u2,v2],[u1,v2]], k = ((f.r||0)/90)|0;
       const vs = c.slice(0,4).map(v => { v = v.clone(); if (q){ v.sub(O); if (sc) v.multiply(sc); v.applyQuaternion(q).add(O); } return v; });
       const nv = V3(...c[4]); if (q) nv.applyQuaternion(q);
+      // the blockstate's own x/y turn of the model (chorus stems, stairs, facing blocks), about the block centre
+      if (e.mr){ const mq = new TH.Quaternion().setFromEuler(new TH.Euler(-e.mr[0]*Math.PI/180, -e.mr[1]*Math.PI/180, 0, 'YXZ')); vs.forEach(v => v.applyQuaternion(mq)); nv.applyQuaternion(mq); }
       for (let i=0;i<4;i++){ pos.push(vs[i].x, vs[i].y, vs[i].z); nor.push(nv.x, nv.y, nv.z); const t = cu[(i + 4 - k) % 4];
-        uv.push((A.pos[ti] + t[0]/16*tw)/A.W, 1 - (t[1]/16*th)/A.H); }
+        // pulled in by a hair from the tile's edge so the neighbouring tile in the atlas never bleeds in
+        const eu = (t[0] === Math.min(u1,u2) ? .02 : t[0] === Math.max(u1,u2) ? -.02 : 0), ev = (t[1] === Math.min(v1,v2) ? .02 : t[1] === Math.max(v1,v2) ? -.02 : 0);
+        uv.push((A.pos[ti] + (t[0]+eu)/16*tw)/A.W, 1 - ((t[1]+ev)/16*th)/A.H); }
       vi += 4;
     }
   }
