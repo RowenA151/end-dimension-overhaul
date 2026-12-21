@@ -64,7 +64,9 @@ public class CoverageGameTests {
             // Drops itself from code, with its tether data (RiftGateBlock#playerWillDestroy).
             "rift_gate",
             // The XP altar's fuel: mined, it is gone (RiftGameTests checks it drops nothing).
-            "seeped_sculk");
+            "seeped_sculk",
+            // A Tearspout is a column of rising tears, like a bubble column: never an item.
+            "tearspout");
     /** Entities that are not creatures a player can meet as a mob, so they get no spawn egg. */
     static final Set<String> NO_EGG = Set.of(
             // Bosses bound to their place: the Keeper to its ruin hall, the dragon to its domain.

@@ -88,6 +88,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHoard.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModUnder.register(modBus); // plan Dec 21: the deep layer and cave biomes
         io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);

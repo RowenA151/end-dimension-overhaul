@@ -1,0 +1,175 @@
+package io.github.rowena151.endoverhaul.under;
+
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.prey.ChorusMoth;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.weather.WeatherMath;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import java.util.ArrayDeque;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Chorus Moths and their roosts (plan Dec 21, Lantern Hollow): a moth remembers its home roost and whether it carries a
+ * dust (it made a flower grow). At night, moths let out of a hollow's roost fly up the flue and out of its mouth (the
+ * plume you find a hollow by); by day a moth flies home (down the flue when its roost is in a hollow) and goes in.
+ */
+public final class MothFlights {
+    private MothFlights() {}
+
+    private static final String HOME = "endoverhaul:roost", DUST = "endoverhaul:roost_dust", PLUME = "endoverhaul:plume";
+
+    public static void setHome(ChorusMoth m, BlockPos roost) {
+        m.getPersistentData().put(HOME, NbtUtils.writeBlockPos(roost));
+    }
+
+    @Nullable
+    public static BlockPos home(ChorusMoth m) {
+        return NbtUtils.readBlockPos(m.getPersistentData(), HOME).orElse(null);
+    }
+
+    /** A rest made a flower grow: the moth carries a dust home. */
+    public static void giveDust(ChorusMoth m) {
+        m.getPersistentData().putBoolean(DUST, true);
+    }
+
+    static boolean takeDust(ChorusMoth m) {
+        CompoundTag t = m.getPersistentData();
+        boolean d = t.getBoolean(DUST);
+        t.remove(DUST);
+        return d;
+    }
+
+    static void startPlume(ServerLevel level, ChorusMoth m, BlockPos roost) {
+        m.getPersistentData().putBoolean(PLUME, true);
+    }
+
+    /** The Lantern Hollow whose chamber or flue holds {@code pos}, or null. */
+    @Nullable
+    public static CaveSites.Site hollowAt(BlockPos pos) {
+        var l = EndLattice.activeOrNull();
+        if (l == null) return null;
+        CaveSites sites = CaveBiomeDensity.sites(l);
+        int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.LANTERN_HOLLOW);
+        if (k < 0) return null;
+        CaveSites.Site s = sites.near(k, pos.getX(), pos.getZ());
+        if (s == null) return null;
+        return CaveSites.inChamber(s, pos.getX(), pos.getY(), pos.getZ(), 2) || CaveSites.inShaft(s, pos.getX(), pos.getY(), pos.getZ(), 2) ? s : null;
+    }
+
+    /** The flue's mouth: over its axis, a few blocks above the highest ground round the lip. */
+    public static Vec3 mouth(Level level, CaveSites.Site s) {
+        double r = s.kind().mouthR() + 2;
+        int y = s.top() + 6;
+        double[] a = CaveSites.axis(s, s.top() + 20);
+        for (int i = 0; i < 8; i++) {
+            double t = i * Math.PI / 4;
+            y = Math.max(y, level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(a[0] + Math.cos(t) * r), (int) Math.floor(a[1] + Math.sin(t) * r)));
+        }
+        double[] top = CaveSites.axis(s, y);
+        return new Vec3(top[0], y + 4, top[1]);
+    }
+
+    /** The waypoints from inside a hollow out of its mouth: the flue's foot, a point halfway up, the mouth. */
+    static ArrayDeque<Vec3> outward(Level level, CaveSites.Site s) {
+        ArrayDeque<Vec3> path = new ArrayDeque<>();
+        Vec3 mouth = mouth(level, s);
+        int foot = s.top() - 2, mid = (foot + (int) mouth.y) / 2;
+        double[] a = CaveSites.axis(s, foot), b = CaveSites.axis(s, mid);
+        path.add(new Vec3(a[0], foot, a[1]));
+        path.add(new Vec3(b[0], mid, b[1]));
+        path.add(mouth);
+        return path;
+    }
+
+    /** Flies a moth out of its hollow at night and home by day. Added to every Chorus Moth's goals. */
+    public static final class FlightGoal extends Goal {
+        private final ChorusMoth moth;
+        private final ArrayDeque<Vec3> path = new ArrayDeque<>();
+        private BlockPos roost;
+        private int ticks, cooldown;
+
+        public FlightGoal(ChorusMoth moth) {
+            this.moth = moth;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!(moth.level() instanceof ServerLevel level) || moth.resting()) return false;
+            path.clear();
+            roost = null;
+            if (moth.getPersistentData().getBoolean(PLUME)) {
+                moth.getPersistentData().remove(PLUME);
+                CaveSites.Site s = hollowAt(moth.blockPosition());
+                if (s == null) return false;
+                path.addAll(outward(level, s));
+                return true;
+            }
+            if (cooldown-- > 0 || WeatherMath.night(level.getDayTime())) return false;
+            cooldown = 100 + moth.getRandom().nextInt(100);
+            BlockPos home = home(moth);
+            int search = UnderConfig.roostSearch();
+            // a roost-less moth looks only inside a hollow (the search is a cube of blocks, too dear for every wild moth)
+            boolean known = home != null && home.closerThan(moth.blockPosition(), search * 2.0) && roomAt(level, home);
+            if (!known) home = home != null || hollowAt(moth.blockPosition()) != null ? find(level, moth.blockPosition(), search) : null;
+            if (home == null) return false;
+            roost = home;
+            CaveSites.Site s = hollowAt(home);
+            if (s != null && hollowAt(moth.blockPosition()) == null) {
+                var out = outward(level, s);
+                while (!out.isEmpty()) path.add(out.pollLast());
+            }
+            path.add(Vec3.atBottomCenterOf(home).add(0, -0.7, 0));
+            return true;
+        }
+
+        private static boolean roomAt(ServerLevel level, BlockPos p) {
+            var s = level.getBlockState(p);
+            return s.getBlock() instanceof MothRoostBlock && MothRoostBlock.hasRoom(s);
+        }
+
+        @Nullable
+        private static BlockPos find(ServerLevel level, BlockPos from, int r) {
+            return BlockPos.findClosestMatch(from, r, r, p -> roomAt(level, p)).map(BlockPos::immutable).orElse(null);
+        }
+
+        @Override
+        public void start() {
+            ticks = 1200;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return ticks > 0 && !path.isEmpty() && moth.isAlive();
+        }
+
+        @Override
+        public void stop() {
+            path.clear();
+        }
+
+        @Override
+        public void tick() {
+            ticks--;
+            Vec3 t = path.peekFirst();
+            if (t == null) return;
+            moth.getMoveControl().setWantedPosition(t.x, t.y, t.z, 1.2);
+            if (moth.position().distanceToSqr(t) > 1.6) return;
+            path.pollFirst();
+            if (path.isEmpty() && roost != null && moth.level() instanceof ServerLevel level) {
+                if (MothRoostBlock.enter(level, roost, moth)) return;
+                roost = null;
+            }
+        }
+    }
+}

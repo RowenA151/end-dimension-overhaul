@@ -97,6 +97,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), ChorusCrawlerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), SeamCrawlerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), SeamCrawlerRenderer::chainbound);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), SeamCrawlerRenderer::chime);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), ShellwardRenderer::new);
     }
 
@@ -181,6 +182,7 @@ public final class EndOverhaulClient {
         // and the dome wall must draw over them.
         PackPass.register();
         VoidSurface.register();
+        DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         BreathSky.register();
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();

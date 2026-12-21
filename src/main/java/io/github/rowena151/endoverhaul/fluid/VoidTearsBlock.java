@@ -45,7 +45,7 @@ public class VoidTearsBlock extends LiquidBlock {
             }
             return;
         }
-        if (shallow(level, pos)) return;
+        if (shallow(level, pos) || sealed(level, pos)) return;
         if (entity instanceof ServerPlayer player) carryHome((ServerLevel) level, player);
         // Any other mount in the tears carries its riders in with it, even when their own feet are above the surface.
         else for (Entity rider : entity.getIndirectPassengers()) if (rider instanceof ServerPlayer p) carryHome((ServerLevel) level, p);
@@ -56,6 +56,27 @@ public class VoidTearsBlock extends LiquidBlock {
         BlockPos below = pos.below();
         BlockState under = level.getBlockState(below);
         return under.getFluidState().isEmpty() && under.isCollisionShapeFullBlock(level, below);
+    }
+
+    /** Floors that seal a pool of tears (Void Slate, Weeping Stone): tears on them, above the sea, are only a pool. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> SEALS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("seals_tears"));
+
+    /**
+     * Whether the tears at {@code pos} are a sealed pool (plan Dec 21, the Weeping Grotto's pools and the Deep Breach's
+     * catch pool): at most {@code weepingGrotto.sealedPoolDepth} blocks of tears straight down onto a sealing floor
+     * ({@link #SEALS}), above the sea. Nothing to fall into, so nobody is carried home.
+     */
+    public static boolean sealed(Level level, BlockPos pos) {
+        if (pos.getY() <= SEA_LEVEL + 2) return false;
+        BlockPos.MutableBlockPos m = pos.mutable();
+        int depth = io.github.rowena151.endoverhaul.config.UnderConfig.sealedPoolDepth();
+        for (int i = 0; i <= depth; i++) {
+            m.move(net.minecraft.core.Direction.DOWN);
+            BlockState s = level.getBlockState(m);
+            if (s.getFluidState().isEmpty()) return s.is(SEALS) && s.isCollisionShapeFullBlock(level, m);
+        }
+        return false;
     }
 
     /** Whether an entity's eyes are under void tears: the point at which a Void Drifter's rider is no longer spared. */

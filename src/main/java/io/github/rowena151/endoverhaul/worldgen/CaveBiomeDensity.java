@@ -1,0 +1,108 @@
+package io.github.rowena151.endoverhaul.worldgen;
+
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.world.level.levelgen.DensityFunction;
+
+/**
+ * The small cave biomes cut into the End's noise ({@code endoverhaul:cave_biomes}; the router takes the min of it and
+ * the islands): each {@link CaveSites} chamber and its shaft to the surface. A chamber column is cut only where the
+ * uncarved island ({@code island}) stays solid {@code caveBiomes.floorThickness} under the floor and
+ * {@code roofThickness} over the roof, so a chamber never opens to the void below or holes the top; the shaft is
+ * the one way in.
+ *
+ * <p>Thread safe: the sites are pure and cached per lattice; the island is read through the caves' per-thread column
+ * cache. Never touches a level.
+ */
+public record CaveBiomeDensity(DensityFunction island) implements DensityFunction {
+    public static final MapCodec<CaveBiomeDensity> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("island").forGetter(CaveBiomeDensity::island)).apply(i, CaveBiomeDensity::new));
+    public static final KeyDispatchDataCodec<CaveBiomeDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
+
+    private static final ConcurrentHashMap<ClusterLattice, CaveSites> SITES = new ConcurrentHashMap<>();
+
+    /** The cave biome sites of a lattice (the active world's, as world gen and the biome source see them). */
+    public static CaveSites sites(ClusterLattice l) {
+        if (SITES.size() > 8) SITES.clear();
+        return SITES.computeIfAbsent(l, CaveBiomeDensity::make);
+    }
+
+    /** Index of a kind by its biome id in {@link #sites}, or -1. */
+    public static int kindIndex(CaveSites s, String id) {
+        for (int i = 0; i < s.kinds().size(); i++) if (s.kinds().get(i).id().equals(id)) return i;
+        return -1;
+    }
+
+    private static CaveSites make(ClusterLattice l) {
+        return new CaveSites(l.seed(), UnderConfig.caveKinds(), (kind, x, z, r) -> {
+            double c = UnderConfig.caveChance(kind.id(), EndBiomes.zone(l, x, z));
+            if (c <= 0) return 0;
+            int e = l.settings().endScale();
+            Cluster cl = EndZones.domainCluster(l, x / (double) e, z / (double) e);
+            if (cl != null && cl.domainRadius() > 0 && cl.distance(x / (double) e, z / (double) e) < cl.domainRadius() * UnderConfig.caveDomainInnerShare()) return 0;
+            double need = EndOverhaulConfig.cavesMinIslandHeight() + UnderConfig.caveHostHeightExtra();
+            if (EndCaveDensity.mask(l, x, z) < need) return 0;
+            for (int k = 0; k < 4; k++) {
+                double a = k * Math.PI / 2;
+                if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < need) return 0;
+            }
+            return c;
+        }, UnderConfig.caveSiteTries());
+    }
+
+    @Override
+    public double compute(FunctionContext ctx) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return 1;
+        int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
+        if (y < -42) return 1; // no floor lies this low (floorYMin's range)
+        CaveSites sites = sites(l);
+        for (int k = 0; k < sites.kinds().size(); k++) {
+            CaveSites.Site s = sites.near(k, x, z);
+            if (s == null) continue;
+            if (CaveSites.inShaft(s, x, y, z, 0)) return -1;
+            if (CaveSites.inChamber(s, x, y, z, 0)) {
+                double roof = CaveSites.roofAt(s, x, z);
+                if (EndCaveDensity.islandAt(island, x, s.floor() - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
+                if (EndCaveDensity.islandAt(island, x, (int) Math.ceil(roof) + UnderConfig.caveRoofThickness(), z) <= 0
+                        && !CaveSites.inShaft(s, x, (int) Math.ceil(roof) + 1, z, 1)) return 1;
+                return -1;
+            }
+        }
+        return 1;
+    }
+
+    @Override
+    public void fillArray(double[] array, ContextProvider provider) {
+        provider.fillAllDirectly(array, this);
+    }
+
+    @Override
+    public DensityFunction mapAll(Visitor visitor) {
+        return visitor.apply(new CaveBiomeDensity(island.mapAll(visitor)));
+    }
+
+    @Override
+    public double minValue() {
+        return -1;
+    }
+
+    @Override
+    public double maxValue() {
+        return 1;
+    }
+
+    @Override
+    public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+        return CODEC;
+    }
+}

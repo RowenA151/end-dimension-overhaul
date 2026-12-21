@@ -1,0 +1,78 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.under.WeepingGrottoFeature;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+
+/** The smoke test's Weeping Grotto check (plan Dec 21): the nearest grotto is hollow, in its biome, with a sealed tear pool on Void Slate. */
+public final class WeepingGrottoSmoke {
+    private WeepingGrottoSmoke() {}
+
+    private static void require(boolean ok, String message) {
+        if (!ok) throw new IllegalStateException(message);
+    }
+
+    public static void check(ServerLevel end, ClusterLattice l) {
+        CaveSites sites = CaveBiomeDensity.sites(l);
+        int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.WEEPING_GROTTO);
+        require(k >= 0, "no weeping_grotto cave kind");
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale(), cell = sites.kinds().get(k).cell();
+        int ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
+        CaveSites.Site s = null;
+        for (int r = 0; r < 24 && s == null; r++)
+            for (int dx = -r; dx <= r && s == null; dx++)
+                for (int dz = -r; dz <= r && s == null; dz++)
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == r) s = sites.site(k, ox + dx, oz + dz);
+        require(s != null, "no Weeping Grotto within 24 cells of the spawn Eyrie");
+        for (int cx = (s.x() - 32) >> 4; cx <= (s.x() + 32) >> 4; cx++)
+            for (int cz = (s.z() - 32) >> 4; cz <= (s.z() + 32) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+        BlockPos mid = new BlockPos(s.x(), s.floor() + 4, s.z());
+        var biome = end.getBiome(mid);
+        require(biome.is(ResourceKey.create(Registries.BIOME, EndOverhaul.id("weeping_grotto"))), "the grotto at " + mid + " is in " + biome.unwrapKey().orElse(null));
+        int open = 0, pools = 0, sealedPools = 0;
+        for (int x = s.x() - 24; x <= s.x() + 24; x++)
+            for (int z = s.z() - 24; z <= s.z() + 24; z++) {
+                var c = WeepingGrottoFeature.cell(s, x, z);
+                if (c.kind() == WeepingGrottoFeature.Kind.OUTSIDE || c.kind() == WeepingGrottoFeature.Kind.ROCK) continue;
+                BlockPos above = new BlockPos(x, c.top() + 2, z);
+                if (end.getBlockState(above).isAir()) open++;
+                if (c.kind() != WeepingGrottoFeature.Kind.POOL) continue;
+                BlockPos p = new BlockPos(x, c.top() + 1, z);
+                if (!end.getBlockState(p).is(ModFluids.VOID_TEARS_BLOCK.get())) continue;
+                pools++;
+                if (end.getBlockState(p.below()).is(ModGround.VOID_SLATE.get())
+                        && io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.sealed(end, p)) sealedPools++;
+            }
+        if (open <= 50) {
+            StringBuilder col = new StringBuilder();
+            var island = end.registryAccess().registryOrThrow(Registries.DENSITY_FUNCTION).get(EndOverhaul.id("end/island_solid"));
+            if (island != null)
+                for (int y = s.floor() - 8; y <= s.top() + 16; y += 4)
+                    col.append("d").append(y).append('=').append(String.format("%.2f", island.compute(
+                            new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(s.x(), y, s.z())))).append(' ');
+            for (int y = s.floor() - 6; y <= s.top() + 40; y += 2) {
+                var b = end.getBlockState(new BlockPos(s.x(), y, s.z()));
+                col.append(y).append('=').append(b.isAir() ? "." : b.getBlock().builtInRegistryHolder().key().location().getPath()).append(' ');
+            }
+            int surface = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, s.x(), s.z());
+            require(false, "the grotto at " + mid + " (top " + s.top() + ", shaft " + s.sx() + " " + s.sz() + ", surface " + surface
+                    + ") is not hollow (" + open + " open columns); centre column: " + col);
+        }
+        require(pools > 0, "no tear pool on the Weeping Stair at " + mid);
+        require(sealedPools == pools, sealedPools + " of " + pools + " pools are sealed at " + mid);
+        EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} (r {}, floor {}, top {}): {} open columns, {} sealed pools, {} dressed so far",
+                mid, (int) s.rx(), s.floor(), s.top(), open, pools, WeepingGrottoFeature.DRESSED.size());
+    }
+}

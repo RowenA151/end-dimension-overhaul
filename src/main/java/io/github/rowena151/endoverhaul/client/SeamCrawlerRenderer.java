@@ -14,7 +14,11 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  */
 public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRenderer<T> {
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, String model) {
-        super(ctx, new NamedGeoModel<>(model));
+        this(ctx, new NamedGeoModel<>(model));
+    }
+
+    private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, NamedGeoModel<T> model) {
+        super(ctx, model);
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
         shadowRadius = 0.7F;
     }
@@ -25,6 +29,12 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
 
     public static SeamCrawlerRenderer<ChainboundCrawler> chainbound(EntityRendererProvider.Context ctx) {
         return new SeamCrawlerRenderer<>(ctx, "chainbound_crawler");
+    }
+
+    /** A Chime Crawler (plan Dec 21): the Seam Crawler's model and clips, amethyst-plated. */
+    public static SeamCrawlerRenderer<io.github.rowena151.endoverhaul.under.ChimeCrawler> chime(EntityRendererProvider.Context ctx) {
+        SeamCrawlerRenderer<io.github.rowena151.endoverhaul.under.ChimeCrawler> r = new SeamCrawlerRenderer<>(ctx, new NamedGeoModel<>("seam_crawler", "chime_crawler", false));
+        return r;
     }
 
     @Override

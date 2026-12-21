@@ -19,11 +19,25 @@ import net.neoforged.neoforge.event.EventHooks;
 /**
  * A Crawler Sac: a cluster of pale eggs stuck in an End cave wall, a natural spawner. Now and then (a random tick,
  * {@code seamCrawler.hatchChance}) while a player is near, the face it opens onto is dark and few crawlers are about,
- * it hatches a Seam Crawler hatchling. Breaking it gives nothing; Silk Touch moves it (its loot table).
+ * it hatches a Seam Crawler hatchling. Breaking it gives {@code seamCrawler.sacStringMin..Max} string; Silk Touch moves it
+ * (its loot table). Near a sealed seam cache, breaking the cache hatches every sac at once ({@link SeamCaches#alarm}).
  */
 public class CrawlerSacBlock extends Block {
     public CrawlerSacBlock(Properties props) {
         super(props);
+    }
+
+    /** String from the broken eggs, unless Silk Touch moved the sac (its loot table drops the sac then). */
+    @Override
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.world.item.ItemStack tool, boolean dropXp) {
+        super.spawnAfterBreak(state, level, pos, tool, dropXp);
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return;
+        var silk = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH);
+        if (net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(silk, tool) > 0) return;
+        int lo = EndOverhaulConfig.crawlerSacStringMin(), hi = Math.max(lo, EndOverhaulConfig.crawlerSacStringMax());
+        int n = lo + level.random.nextInt(hi - lo + 1);
+        if (n > 0) popResource(level, pos, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STRING, n));
     }
 
     @Override

@@ -1,0 +1,106 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.under.SpoutBottles;
+import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The deep layer (plan Dec 21): the deep_shelf biome band, Tearspouts and Abyss Moss. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class DeepLayerGameTests {
+    private DeepLayerGameTests() {}
+
+    static final ResourceKey<Biome> DEEP_SHELF = ResourceKey.create(Registries.BIOME, EndOverhaul.id("deep_shelf"));
+
+    /** deep_shelf claims the band under every surface biome, never the world's floor quart (features placed with no height read it) nor above biomeTop. */
+    @GameTest(template = "empty5")
+    public static void deepShelfClaimsTheBandUnderEverything(GameTestHelper h) {
+        var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var end = biomes.getHolderOrThrow(Biomes.THE_END);
+        var deep = biomes.getHolderOrThrow(DEEP_SHELF);
+        h.assertTrue(EndLattice.activeOrNull() != null, "no active lattice");
+        var src = new ClusterBiomeSource(end, end, end, end, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), List.of(new ClusterBiomeSource.Vertical(UnderBiomes.DEEP_SHELF, deep)));
+        var s = net.minecraft.world.level.biome.Climate.empty();
+        h.assertTrue(src.getNoiseBiome(3, -8, 7, s).is(DEEP_SHELF), "y -30 is not deep_shelf");
+        h.assertTrue(src.getNoiseBiome(-90, -14, 40, s).is(DEEP_SHELF), "the sea surface is not deep_shelf");
+        h.assertFalse(src.getNoiseBiome(3, -16, 7, s).is(DEEP_SHELF), "the floor quart (y -64) was claimed");
+        h.assertFalse(src.getNoiseBiome(3, 0, 7, s).is(DEEP_SHELF), "y 2 was claimed");
+        h.succeed();
+    }
+
+    /** A mob standing in a Tearspout rises; one falling in is caught. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aTearspoutLiftsAndCatches(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 0, 2), Blocks.STONE);
+        for (int y = 1; y < 5; y++) h.setBlock(new BlockPos(2, y, 2), ModUnder.TEARSPOUT.get());
+        var z = h.spawn(EntityType.ZOMBIE, new Vec3(2.5, 1.0, 2.5));
+        z.setDeltaMovement(0, -2.0, 0);
+        double y0 = z.getY();
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(z.getY() > y0 + 0.5, "the spout did not lift the mob: " + z.getY() + " from " + y0);
+            h.assertTrue(z.fallDistance < 1, "fall distance not reset in the spout");
+            h.succeed();
+        });
+    }
+
+    /** Abyss Moss takes 80% of a fall's damage away. */
+    @GameTest(template = "empty5")
+    public static void abyssMossCutsFallDamage(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModUnder.ABYSS_MOSS.get());
+        Zombie z = h.spawn(EntityType.ZOMBIE, new Vec3(2.5, 2.0, 2.5));
+        float before = z.getHealth();
+        ModUnder.ABYSS_MOSS.get().fallOn(h.getLevel(), h.getBlockState(at), h.absolutePos(at), z, 23.0F);
+        float lost = before - z.getHealth();
+        h.assertTrue(lost > 0 && lost <= 4.01F, "a 23-block fall onto moss cost " + lost + " (unmossed: 20)");
+        h.succeed();
+    }
+
+    /** Abyss Moss's light: 4 alive, 1 quiet (both stop hostile spawns in the End, whose limit is 0). */
+    @GameTest(template = "empty5")
+    public static void abyssMossGlows(GameTestHelper h) {
+        var s = ModUnder.ABYSS_MOSS.get().defaultBlockState();
+        h.assertTrue(s.getLightEmission() == 4, "alive moss light " + s.getLightEmission());
+        h.assertTrue(s.setValue(io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET, true).getLightEmission() == 1, "quiet moss light");
+        h.succeed();
+    }
+
+    /** A glass bottle used in a spout fills a Bottle of Void Tears. */
+    @GameTest(template = "empty5")
+    public static void aBottleFillsInASpout(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 1, 2), ModUnder.TEARSPOUT.get());
+        h.setBlock(new BlockPos(2, 2, 2), ModUnder.TEARSPOUT.get());
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new Vec3(2.5, 1.0, 2.5)));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
+        h.assertTrue(SpoutBottles.inSpout(p), "player not seen in the spout");
+        var e = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem(p, InteractionHand.MAIN_HAND);
+        SpoutBottles.onUse(e);
+        // (a mock player counts as creative: the bottle stays in hand and the filled one goes to the inventory)
+        h.assertTrue(p.getInventory().countItem(ModItems.VOID_TEARS_BOTTLE.get()) == 1, "no tears bottle: " + p.getMainHandItem());
+        h.succeed();
+    }
+}

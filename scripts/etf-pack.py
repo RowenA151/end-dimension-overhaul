@@ -57,6 +57,7 @@ MOBS = {
     'chorus_crawler': ([E + 'end_wastes'], [E + 'chorus_grove']),
     'chorus_crawler_nymph': ([E + 'end_wastes'], [E + 'chorus_grove']),
     'seam_crawler': None,
+    'chime_crawler': None,
     'chainbound_crawler': None,
     'shellward': None,
     'lith': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'obsidian_wastes', E + 'duskcap_forest']),

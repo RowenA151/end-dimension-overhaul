@@ -157,6 +157,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CAVES_MIN_Y, CAVES_MAX_Y, CAVES_ROOF, CAVES_FLOOR, CAVES_EDGE, CAVES_DECOR_TRIES, CAVES_DEEP_Y, CAVES_ROOF_REACH;
     private static final ModConfigSpec.DoubleValue CAVES_MIN_HEIGHT, CAVES_FISSURE_SCALE, CAVES_FISSURE_WIDTH, CAVES_FISSURE_STRETCH, CAVES_FISSURE_SHARE,
             CAVES_CHAMBER_SCALE, CAVES_CHAMBER_THRESHOLD, CAVES_ROUGHNESS, CAVES_EDGE_SOFTNESS, CAVES_POOL_CHANCE, CAVES_CARVING_CHANCE, CAVES_SAC_CHANCE;
+    // w6 ticket C: seam mouths, sealed caches and the crawlers that answer them
+    private static final ModConfigSpec.DoubleValue CAVES_MOUTH_CHANCE, CAVES_MOUTH_RUBBLE, CAVES_MOUTH_LIP, CAVES_CACHE_SHARE;
+    private static final ModConfigSpec.IntValue CAVES_MOUTH_MIN, CAVES_MOUTH_MAX, CAVES_MOUTH_CLEAR, CAVES_CACHE_SACS_MIN, CAVES_CACHE_SACS_MAX, CAVES_CACHE_SAC_REACH,
+            CRAWLER_ALARM_RANGE, CRAWLER_SAC_STRING_MIN, CRAWLER_SAC_STRING_MAX;
     private static final ModConfigSpec.IntValue CRAWLER_LIGHT, CRAWLER_INTERVAL, CRAWLER_RANGE, CRAWLER_TRIES, CRAWLER_CAP, CRAWLER_DEPTH, CRAWLER_BURST,
             CRAWLER_FREEZE, CRAWLER_SAFE_FALL, CRAWLER_GROW, CRAWLER_HATCH_RANGE, CRAWLER_HATCH_CAP, CRAWLER_FLEE_RANGE;
     private static final ModConfigSpec.DoubleValue CRAWLER_HEALTH, CRAWLER_DAMAGE, CRAWLER_SPEED, CRAWLER_DROP_REACH, CRAWLER_HATCH_CHANCE, CRAWLER_HATCHLING_HEALTH,
@@ -1572,7 +1576,7 @@ public final class EndOverhaulConfig {
         CAVES_MIN_HEIGHT = b.comment("An island counts as big enough here if its height value (0 at the shore, 80 on a full plateau) is at least this",
                 "everywhere within edgeMargin blocks. Small and ragged islands never reach it, so they stay solid.").defineInRange("minIslandHeight", 24.0, 0.0, 80.0);
         CAVES_EDGE = b.comment("Blocks a cave keeps from where an island stops being big (see minIslandHeight).").defineInRange("edgeMargin", 24, 0, 128);
-        CAVES_ROOF = b.comment("Solid island a cave keeps over its highest block: the surface is never holed.").defineInRange("roofThickness", 10, 4, 40);
+        CAVES_ROOF = b.comment("Solid island a cave keeps over its highest block: the surface is holed only at a seam mouth (mouthChance).").defineInRange("roofThickness", 10, 4, 40);
         CAVES_FLOOR = b.comment("Solid island a cave keeps under its lowest block. Small, so a few cracks reach the island's underside.").defineInRange("floorThickness", 4, 1, 40);
         CAVES_MIN_Y = b.comment("Lowest Y a cave block may be.").defineInRange("minY", 6, -56, 120);
         CAVES_MAX_Y = b.comment("Highest Y a cave block may be.").defineInRange("maxY", 50, -56, 200);
@@ -1592,6 +1596,18 @@ public final class EndOverhaulConfig {
         CAVES_POOL_CHANCE = b.comment("Chance a deep chamber floor spot gets a small void-tear pool.").defineInRange("poolChance", 0.25, 0.0, 1.0);
         CAVES_CARVING_CHANCE = b.comment("Chance a deep chamber wall spot gets an old First carving (end stone bricks; lore only, no sculk).").defineInRange("carvingChance", 0.06, 0.0, 1.0);
         CAVES_SAC_CHANCE = b.comment("Chance a cave wall spot gets a Crawler Sac.").defineInRange("sacChance", 0.08, 0.0, 1.0);
+        CAVES_MOUTH_CHANCE = b.comment("Chance a chunk whose decor found a chamber cuts a seam mouth: a shaft from the chamber straight up to the surface,",
+                "the one place an island's roof is holed (a dark hole in the ground is the tell). 0 keeps every cave sealed.").defineInRange("mouthChance", 0.15, 0.0, 1.0);
+        CAVES_MOUTH_MIN = b.comment("Narrowest a seam mouth's shaft is, blocks.").defineInRange("mouthWidthMin", 2, 1, 6);
+        CAVES_MOUTH_MAX = b.comment("Widest a seam mouth's shaft is, blocks.").defineInRange("mouthWidthMax", 3, 1, 6);
+        CAVES_MOUTH_RUBBLE = b.comment("Share of a mouth's rim blocks that become cracked or plain end stone bricks (the First's broken lip).").defineInRange("mouthRubble", 0.4, 0.0, 1.0);
+        CAVES_MOUTH_LIP = b.comment("Share of a mouth's rim blocks that crumble away a block or two into the shaft, so the hole is ragged, not square.").defineInRange("mouthLip", 0.35, 0.0, 1.0);
+        CAVES_MOUTH_CLEAR = b.comment("No mouth is cut within this many blocks of a structure (checked on whole chunks' structure references).").defineInRange("mouthClear", 16, 0, 64);
+        CAVES_CACHE_SHARE = b.comment("Share of old First carvings that are sealed caches: a Polished Void Slate mark (not obsidian) with a decorated pot",
+                "sealed in the stone behind it, on the loot table endoverhaul:chests/seam_cache.").defineInRange("cacheShare", 0.35, 0.0, 1.0);
+        CAVES_CACHE_SACS_MIN = b.comment("Fewest extra Crawler Sacs set on the cave walls round a sealed cache.").defineInRange("cacheSacsMin", 2, 0, 16);
+        CAVES_CACHE_SACS_MAX = b.comment("Most extra Crawler Sacs set round a sealed cache.").defineInRange("cacheSacsMax", 3, 0, 16);
+        CAVES_CACHE_SAC_REACH = b.comment("Blocks from a cache's carving within which its extra sacs are set.").defineInRange("cacheSacReach", 6, 1, 12);
         b.pop();
         b.comment("The Seam Crawler (bestiary sphere 2): a light-shy crawler of the End caves that drops string, and the Crawler Sacs that hatch it").push("seamCrawler");
         CRAWLER_LIGHT = b.comment("Light level a Seam Crawler never enters (torches and Void Froglights make a cave safe).").defineInRange("lightLimit", 10, 1, 16);
@@ -1614,6 +1630,10 @@ public final class EndOverhaulConfig {
         CRAWLER_HATCHLING_HEALTH = b.comment("A hatchling's health (a frog's bite does 10, so frogs can eat it).").defineInRange("hatchlingHealth", 8.0, 1.0, 1024.0);
         CRAWLER_HATCHLING_SCALE = b.comment("A hatchling's size next to a grown crawler.").defineInRange("hatchlingScale", 0.45, 0.1, 1.0);
         CRAWLER_GROW = b.comment("Ticks a hatchling takes to grow up (frogs stop eating it then).").defineInRange("growTicks", 12000, 1, 1_000_000);
+        CRAWLER_ALARM_RANGE = b.comment("Breaking a sealed seam cache in the End's caves hatches every Crawler Sac within this many blocks at once (each still",
+                "needs a dark face and stays under hatchCap and spawnCap, so a lit approach is the counterplay). 0 turns the alarm off.").defineInRange("alarmRange", 8, 0, 32);
+        CRAWLER_SAC_STRING_MIN = b.comment("Fewest string a Crawler Sac drops when broken without Silk Touch.").defineInRange("sacStringMin", 1, 0, 64);
+        CRAWLER_SAC_STRING_MAX = b.comment("Most string a Crawler Sac drops when broken without Silk Touch.").defineInRange("sacStringMax", 3, 0, 64);
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
@@ -2235,6 +2255,7 @@ public final class EndOverhaulConfig {
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
+        UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         STARTUP_SPEC = b.build();
     }
 
@@ -3299,6 +3320,16 @@ public final class EndOverhaulConfig {
     public static double cavesPoolChance() { return safeD(CAVES_POOL_CHANCE, 0.25); }
     public static double cavesCarvingChance() { return safeD(CAVES_CARVING_CHANCE, 0.06); }
     public static double cavesSacChance() { return safeD(CAVES_SAC_CHANCE, 0.08); }
+    public static double cavesMouthChance() { return safeD(CAVES_MOUTH_CHANCE, 0.15); }
+    public static int cavesMouthWidthMin() { return safe(CAVES_MOUTH_MIN, 2); }
+    public static int cavesMouthWidthMax() { return safe(CAVES_MOUTH_MAX, 3); }
+    public static double cavesMouthRubble() { return safeD(CAVES_MOUTH_RUBBLE, 0.4); }
+    public static double cavesMouthLip() { return safeD(CAVES_MOUTH_LIP, 0.35); }
+    public static int cavesMouthClear() { return safe(CAVES_MOUTH_CLEAR, 16); }
+    public static double cavesCacheShare() { return safeD(CAVES_CACHE_SHARE, 0.35); }
+    public static int cavesCacheSacsMin() { return safe(CAVES_CACHE_SACS_MIN, 2); }
+    public static int cavesCacheSacsMax() { return safe(CAVES_CACHE_SACS_MAX, 3); }
+    public static int cavesCacheSacReach() { return safe(CAVES_CACHE_SAC_REACH, 6); }
     public static int crawlerLightLimit() { return safe(CRAWLER_LIGHT, 10); }
     public static double crawlerHealth() { return safeD(CRAWLER_HEALTH, 16.0); }
     public static double crawlerDamage() { return safeD(CRAWLER_DAMAGE, 3.0); }
@@ -3319,6 +3350,9 @@ public final class EndOverhaulConfig {
     public static double crawlerHatchlingHealth() { return safeD(CRAWLER_HATCHLING_HEALTH, 8.0); }
     public static double crawlerHatchlingScale() { return safeD(CRAWLER_HATCHLING_SCALE, 0.45); }
     public static int crawlerGrowTicks() { return safe(CRAWLER_GROW, 12000); }
+    public static int crawlerAlarmRange() { return safe(CRAWLER_ALARM_RANGE, 8); }
+    public static int crawlerSacStringMin() { return safe(CRAWLER_SAC_STRING_MIN, 1); }
+    public static int crawlerSacStringMax() { return safe(CRAWLER_SAC_STRING_MAX, 3); }
     public static int pondInterval() { return safe(POND_INTERVAL, 200); }
     public static int pondRange() { return safe(POND_RANGE, 48); }
     public static int pondTries() { return safe(POND_TRIES, 8); }

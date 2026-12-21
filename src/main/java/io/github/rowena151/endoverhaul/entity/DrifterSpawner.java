@@ -57,7 +57,9 @@ public final class DrifterSpawner {
         BlockPos surface = surface(level, x, z);
         if (surface == null) return null;
         // Denser in the Void Kelp Forest: the cap is the spawn spot's.
-        if (near >= (level.getBiome(surface).is(KELP_FOREST) ? kelp : cap)) return null;
+        // the 2D zone, not the biome at the sea (the deep layer claims that height: docs/21)
+        boolean kelpZone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer()), x, z) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP;
+        if (near >= (kelpZone ? kelp : cap)) return null;
         VoidDrifter d = ModDrifters.VOID_DRIFTER.get().create(level);
         if (d == null) return null;
         d.setLarge(r.nextDouble() < EndOverhaulConfig.drifterLargeShare());
