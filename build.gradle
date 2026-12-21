@@ -98,6 +98,9 @@ neoForge {
             // -PsmokeOnly=text runs only the checks whose name holds the text (quick reruns of one check).
             systemProperty 'endoverhaul.smokeOnly', (project.findProperty('smokeOnly') ?: '').toString()
             systemProperty 'java.awt.headless', 'true'
+            // A fixed heap (-PsmokeHeap=N), not the JVM's quarter of the machine: the checks keep a few thousand End
+            // chunks of a 512-high world loaded, and the stop saves them all at once.
+            jvmArgument "-Xmx${project.findProperty('smokeHeap') ?: '5g'}"
             gameDirectory = project.file('run-smoke')
         }
 

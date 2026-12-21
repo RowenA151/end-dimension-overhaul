@@ -3334,6 +3334,7 @@ public final class SmokeTest {
             var rnd = new java.util.Random(23);
             int islandChunks = 0, withShelf = 0, crust = 0, looked = 0;
             String bare = "";
+            var otherBiomes = new java.util.TreeMap<String, Integer>();
             for (int i = 0; i < 60000 && looked < 14; i++) {
                 int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
                 boolean inner = true; // the whole 3x3 chunks looked at lie in the Shelf zone
@@ -3355,6 +3356,12 @@ public final class SmokeTest {
                                 if (top < 8) continue; // open sea
                                 var topState = ch.getBlockState(new BlockPos(wx, top, wz));
                                 if (!topState.is(net.minecraft.world.level.block.Blocks.END_STONE) && !topState.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) continue;
+                                // The biome is 3D (sky and deep biomes by height, cave biomes): the rule is the biome at the island's top.
+                                var biome = end.getBiome(new BlockPos(wx, top, wz));
+                                if (!biome.is(io.github.rowena151.endoverhaul.shelf.DriftFields.SHELF_BIOME)) {
+                                    otherBiomes.merge(biome.unwrapKey().map(k -> k.location().getPath()).orElse("?"), 1, Integer::sum);
+                                    continue;
+                                }
                                 land++;
                                 for (int y = top; y > top - 40 && y > 4; y--) {
                                     var st = ch.getBlockState(new BlockPos(wx, y, wz));
@@ -3368,9 +3375,10 @@ public final class SmokeTest {
                     }
             }
             require(islandChunks >= 6, "only " + islandChunks + " Shelf island chunks found in " + looked + " places");
-            require(withShelf * 10 >= islandChunks * 9, "only " + withShelf + " of " + islandChunks + " Shelf island chunks hold Shelf Crystal; bare: " + bare);
+            require(withShelf * 10 >= islandChunks * 9, "only " + withShelf + " of " + islandChunks + " Shelf island chunks hold Shelf Crystal; bare: " + bare + "; other biomes on Shelf-zone tops " + otherBiomes);
             require(crust > 0, "no island top is crusted with Shelf Crystal");
-            EndOverhaul.LOGGER.info("SMOKE Shelf islands: {} of {} island chunks hold crystal ({} crusted tops) over {} places", withShelf, islandChunks, crust, looked);
+            EndOverhaul.LOGGER.info("SMOKE Shelf islands: {} of {} island chunks hold crystal ({} crusted tops) over {} places; land tops in the Shelf zone but another biome: {}",
+                    withShelf, islandChunks, crust, looked, otherBiomes);
         }));
         add.accept(new Check("Shulkers lose their aim outside a living domain: some bullets lose their lock in the Wastes, none in a domain or when named", () -> {
             var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
@@ -3628,13 +3636,17 @@ public final class SmokeTest {
         }
         EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
-        EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(), end.getChunkSource().chunkMap.size());
+        EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(true), end.getChunkSource().chunkMap.size());
         logHistogram(25);
         server.halt(false);
     }
 
-    /** Chunks (of any status) one check may load and keep: a check that loads more scanned terrain, and lets them go after. */
-    private static final int SCAN_CHUNKS = 4000;
+    /**
+     * Chunks (of any status) one check may load and keep: a check that loads more scanned terrain, and lets them go
+     * after. Low, so the full chunks of a small check do not pile up as kept (every release keeps every full chunk
+     * loaded before it, Dec 21: 46,000 chunks held by the end, and the heap ran out).
+     */
+    private static final int SCAN_CHUNKS = 256;
     private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> KEEP =
             net.minecraft.server.level.TicketType.create("endoverhaul_smoke_keep", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
 
@@ -3653,6 +3665,11 @@ public final class SmokeTest {
      * {@link #SCAN_CHUNKS} chunks, the chunks it loaded are saved and let go, as an idle tick would, without ticking any
      * chunk, entity or block. Every full chunk loaded before it is kept (with its entities: the spawn dragon, the
      * breath clouds, the posts later checks look at), held by a ticket of its own.
+     * <p>
+     * A chunk out of the holder map is not yet gone: it waits in the unload queue until its save runs, and its save
+     * waits on tasks of the main thread, which never runs them inside the tick (Dec 21: the chunks the checks let go
+     * stayed in the heap, 105,000 chunks for 46,000 held). So the release ticks and runs the main thread's tasks until
+     * the unload queues are empty, then waits for the region files to be written.
      */
     private static void releaseScan(ServerLevel level, it.unimi.dsi.fastutil.longs.LongSet before, int heldBefore, String check) {
         int held = level.getChunkSource().chunkMap.size();
@@ -3662,14 +3679,23 @@ public final class SmokeTest {
             var pos = new net.minecraft.world.level.ChunkPos(p);
             source.addRegionTicket(KEEP, pos, 0, pos);
         }
+        var map = (io.github.rowena151.endoverhaul.mixin.ChunkMapHoldersInvoker) source.chunkMap;
+        long t0 = System.nanoTime(), deadline = t0 + 120_000_000_000L;
         // A getChunk ticket lives one ticket tick, so it takes two purges to lapse; the third pass runs the queued saves.
-        for (int i = 0; i < 3; i++) source.tick(() -> true, false);
-        EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held, heap {})", held - source.chunkMap.size(), check, source.chunkMap.size(), heapUsed());
+        int passes = 0;
+        do {
+            source.tick(() -> true, false);
+            while (source.pollTask()) {}
+            passes++;
+        } while ((passes < 3 || !map.endoverhaul$pendingUnloads().isEmpty() || !map.endoverhaul$unloadQueue().isEmpty()) && System.nanoTime() < deadline);
+        source.chunkMap.flushWorker();
+        EndOverhaul.LOGGER.info("SMOKE let go of {} chunks after \"{}\" ({} still held, {} still unloading after {} passes, {} ms; heap {})", held - source.chunkMap.size(), check,
+                source.chunkMap.size(), map.endoverhaul$pendingUnloads().size(), passes, (System.nanoTime() - t0) / 1_000_000, heapUsed(false));
     }
 
-    /** Heap in use after a full collection, "used of max" in MB (diagnostics for the smoke server's heap). */
-    private static String heapUsed() {
-        System.gc();
+    /** Heap in use (after a full collection with {@code gc}), "used of max" in MB (diagnostics for the smoke server's heap). */
+    private static String heapUsed(boolean gc) {
+        if (gc) System.gc();
         Runtime rt = Runtime.getRuntime();
         return ((rt.totalMemory() - rt.freeMemory()) >> 20) + " of " + (rt.maxMemory() >> 20) + " MB";
     }

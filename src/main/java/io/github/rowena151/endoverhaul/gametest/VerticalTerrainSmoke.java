@@ -123,22 +123,36 @@ public final class VerticalTerrainSmoke {
     static void liftedIslandsStand(ServerLevel end, ClusterLattice l) {
         int[] at = liftedSpot(l);
         if (at == null) throw new AssertionError("no lifted island found round the spawn cluster");
-        ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
-        int top = -999, any = -999;
-        for (int y = 127; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--) {
-            var st = chunk.getBlockState(new BlockPos(at[0], y, at[1]));
-            if (any == -999 && !st.isAir()) any = y;
-            // the ground, not what grows or stands on it (a Grove's chorus tree can tower over the lift; which tree
-            // stands where shifts whenever a biome gains a feature, so the check reads the rock)
-            if (ground(st)) {
-                top = y;
-                break;
+        // The lift is read as the median ground top over the 9x9 columns round the spot: what stands on or pocks
+        // the top in one column (a rough spire, a tear pool, a seam mouth: since biomes follow noise any of them can
+        // sit on a lifted island) moves a single column, not the island.
+        int[] tops = new int[81];
+        int n = 0, centre = -999, any = -999;
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++) {
+                int x = at[0] + dx, z = at[1] + dz;
+                ChunkAccess chunk = end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+                int top = -999;
+                for (int y = 127; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--) {
+                    var st = chunk.getBlockState(new BlockPos(x, y, z));
+                    if (dx == 0 && dz == 0 && any == -999 && !st.isAir()) any = y;
+                    // the ground, not what grows or stands on it (a Grove's chorus tree can tower over the lift; which tree
+                    // stands where shifts whenever a biome gains a feature, so the check reads the rock)
+                    if (ground(st)) {
+                        top = y;
+                        break;
+                    }
+                }
+                if (dx == 0 && dz == 0) centre = top;
+                tops[n++] = top;
             }
-        }
-        // under the island: rock hangs below the vanilla bottom somewhere round here
-        EndOverhaul.LOGGER.info("SMOKE lifted island at {} {}: predicted top {}, ground top {} (highest block {})", at[0], at[1], at[2], top, any);
+        java.util.Arrays.sort(tops, 0, n);
+        int top = tops[n / 2];
+        EndOverhaul.LOGGER.info("SMOKE lifted island at {} {}: predicted top {}, median ground top {} round it (this column {}, highest block {})", at[0], at[1], at[2], top,
+                centre, any);
         // features (a tree, a crater) may sit on or pock the top; the lift itself must be there
-        if (top < at[2] - 4 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": top " + top + ", expected about " + at[2]);
+        if (top < at[2] - 4 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": median top " + top + " (this column " + centre
+                + "), expected about " + at[2]);
         if (top < TallTerrain.vanillaTop(80) + 10) throw new AssertionError("island at " + at[0] + "," + at[1] + " not lifted: top " + top);
     }
 

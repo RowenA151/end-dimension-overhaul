@@ -72,9 +72,28 @@ public final class LanternHollowSmoke {
                 }
             }
         require(open > 100, "the hollow at " + mid + " is not hollow (" + open + " open columns)");
-        int planned = LanternHollowFeature.roostSpots(s).size();
-        require(roosts >= io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin(),
-                "only " + roosts + " Moth Roosts (" + planned + " planned) in the hollow at " + mid + ", fewer than roostsMin " + io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin());
+        // The roosts by their planned spots: each hangs from the first ceiling over open air, which can be a little over
+        // the dome's maths (up to top + 3) and outside the chamber's footprint at the floor, so the scan above may miss one.
+        var spots = LanternHollowFeature.roostSpots(s);
+        int found = 0;
+        String missing = null;
+        for (int[] spot : spots) {
+            boolean hit = false;
+            for (int y = s.floor(); y <= s.top() + 8 && !hit; y++) hit = end.getBlockState(m.set(spot[0], y, spot[1])).is(ModUnder.MOTH_ROOST.get());
+            if (hit) found++;
+            else if (missing == null) {
+                StringBuilder col = new StringBuilder();
+                for (int y = s.top() + 8; y >= s.floor(); y--) {
+                    var b = end.getBlockState(m.set(spot[0], y, spot[1]));
+                    col.append(y).append('=').append(b.isAir() ? "air" : b.getBlock().builtInRegistryHolder().key().location().getPath()).append(' ');
+                }
+                missing = spot[0] + "," + spot[1] + " (roof " + (int) Math.floor(CaveSites.roofAt(s, spot[0], spot[1])) + "): " + col;
+            }
+        }
+        roosts = Math.max(roosts, found);
+        require(roosts >= Math.min(spots.size(), io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin()) && spots.size() >= io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin(),
+                "only " + found + " Moth Roosts at their " + spots.size() + " planned spots in the hollow at " + mid + " (roostsMin "
+                        + io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin() + "); first missing " + missing);
         // the garden spreads over the floor: at least a third of gardenFloorShare's disc is litter
         double share = io.github.rowena151.endoverhaul.config.UnderConfig.gardenFloorShare() * Math.min(s.rx(), s.rz());
         require(garden >= Math.PI * share * share / 3, "the chorus garden in the hollow at " + mid + " is sparse: " + garden + " litter blocks");
