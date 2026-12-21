@@ -51,7 +51,8 @@ pearlescent_froglight sculk_vein sculk_catalyst tripwire_hook tripwire redstone_
 note_block jukebox cartography_table fletching_table loom stonecutter grindstone composter beehive bee_nest
 tall_grass short_grass fern dead_bush azalea flowering_azalea big_dripleaf_stem twisting_vines_plant weeping_vines_plant
 glow_item_frame item_frame
-azalea_leaves flowering_azalea_leaves ancient_debris'''.split()
+azalea_leaves flowering_azalea_leaves ancient_debris
+terracotta daylight_detector oak_leaves'''.split()
 
 PARTICLES = '''portal end_rod reverse_portal dragon_breath witch effect enchant glow squid_ink sculk_soul sculk_charge
 sonic_boom flash flame soul_fire_flame smoke large_smoke cloud poof explosion crit enchanted_hit 
