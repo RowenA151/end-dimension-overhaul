@@ -633,6 +633,8 @@ public final class SmokeTest {
                 require(false, "the upper door does not open onto the upper strip: door " + end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)) + " at y " + (o.getY() + sill + 1)
                         + ", upper walk " + site.upper() + ", column 4 out (dir " + up[0] + "," + up[1] + "):" + col);
             }
+            require(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid(),
+                    "the upper door does not open onto the upper strip");
             // under the tower's footing (y - 1): the strip's rock or the piece's foundation, not the void
             int hanging = 0;
             for (int x = -2; x <= 2; x++)
