@@ -345,24 +345,86 @@ function cloudBoxes(g, n, R, y, col, op, seed, inner=0){
   return out;
 }
 
-// ---------- creature and object models ----------
-function dragonModel(o={}){
-  const g = new TH.Group(), K=o.K||'#1a1320', K2=o.K2||'#2c2036', E=o.E||'#e07cf5', W=o.W||'#3e2e4c';
-  bx(g,0,0,0,1.6,1.2,4,K); bx(g,0,.3,2.6,.7,.7,1.6,K); bx(g,0,.5,3.8,1,.8,1.3,K2); bx(g,0,.25,4.6,.8,.4,.6,K2);
-  bx(g,-.3,.78,4.35,.22,.12,.1,E,{glow:1}); bx(g,.3,.78,4.35,.22,.12,.1,E,{glow:1});
-  bx(g,-.3,1.05,3.5,.15,.45,.15,'#cfc9b0'); bx(g,.3,1.05,3.5,.15,.45,.15,'#cfc9b0');
-  for (let i=0;i<7;i++) bx(g,0,-.05*i,-2.4-i*.75,Math.max(.25,1-i*.12),Math.max(.25,.8-i*.09),.8,K);
-  for (let i=0;i<5;i++) bx(g,0,.75,1.5-i*.8,.15,.35,.35,K2);
-  for (const sx of [-1,1]) for (const sz of [1.2,-1.2]) bx(g,sx*.6,-.8,sz,.3,.6,.3,K);
-  const ws = [];
-  for (const sx of [-1,1]){
-    const w = new TH.Group(); w.position.set(sx*.8,.4,.6);
-    bx(w,sx*2.6,0,-.3,5.2,.1,2.6,W); bx(w,sx*2.6,.08,.95,5.2,.2,.22,K); bx(w,sx*4.6,.08,-.2,.22,.2,2.4,K);
-    g.add(w); ws.push(w);
-  }
-  g.userData.anim = t => { const a = Math.sin(t*3)*.5; ws[0].rotation.z = -a; ws[1].rotation.z = a; };
+// ---------- creature and object models: the game's own ----------
+// Every model function here draws the real thing, under the name the scenes already call: a mod creature from
+// creatures/<id>.js (its GeckoLib model, texture and clips, as in the Creature models chapter), a vanilla mob from
+// creatures/vanilla.js (scripts/book-vanilla-mobs.py: player, zombie, enderman, endermite, shulker, cat, elytra) or the
+// mod's real blocks. A creature returns its Group at once and fills it when its file has loaded (mobLoad caches the
+// data, mobBuild the geometry and texture, so many copies cost one download). Sizes are the game's (1 unit = 1 block)
+// except the dragons, drawn at two thirds so they keep the scenes' old framing (scenes scale them freely anyway).
+// userData: anim(t) plays its idle (or swim/fly), play(clip, t) any clip, whenReady(f) runs f once it is built, ready.
+const MOB_PX = new TH.BoxGeometry(.01,.01,.01);
+let mobN = 0;
+function mobG(id, o={}){
+  const g = new TH.Group(), aim = new TH.Group(), flip = new TH.Group(), root = new TH.Group(), U = g.userData;
+  flip.rotation.y = Math.PI; root.scale.setScalar((o.s || 1)/16); aim.position.y = o.y || 0;
+  flip.add(root); aim.add(flip); g.add(aim);
+  // an invisible stand-in mesh: callers that recolour or fade a model (own(), tint(), fade()) before or after it loads
+  // reach the real materials through it (copied over each frame)
+  const px = new TH.Mesh(MOB_PX, new TH.MeshLambertMaterial({color:0xffffff})); px.visible = false; g.add(px);
+  if (o.seat) for (let i=0;i<5;i++){ const a = new TH.Object3D(); a.position.copy(o.seat); g.add(a); }
+  const base = id.split('@')[0], ph = o.phase ?? (mobN++ * 2.37) % 9, waits = [];
+  let M = null, last = null, mats = [];
+  U.ready = false; U.aim = aim; U.clip = o.clip || 'idle'; U.mob = id;
+  U.whenReady = f => M ? f(g) : waits.push(f);
+  U.play = (clip, t) => {
+    last = [clip, t]; if (!M) return;
+    for (const n in M.bones){ const b = M.bones[n], r = M.rest[n]; b.position.copy(r.p); b.rotation.copy(r.r); b.scale.copy(r.s); }
+    const a = M.D.anims.find(x => x.n === clip) || M.D.anims.find(x => x.n === U.clip); if (!a) return;
+    const tm = a.loop === 'loop' ? ((t % a.len) + a.len) % a.len : Math.max(0, Math.min(t, a.len)), rad = TH.MathUtils.degToRad;
+    for (const b of a.bones){
+      const q = M.bones[b.n]; if (!q) continue;
+      if (b.ch.rotation){ const v = mobSample(b.ch.rotation, tm); q.rotation.x += rad(v[0]); q.rotation.y += rad(v[1]); q.rotation.z += rad(v[2]); }
+      if (b.ch.position){ const v = mobSample(b.ch.position, tm); q.position.x += v[0]; q.position.y += v[1]; q.position.z += v[2]; }
+      if (b.ch.scale){ const v = mobSample(b.ch.scale, tm), k = M.rest[b.n].s; q.scale.set(Math.max(v[0],1e-4)*k.x, Math.max(v[1],1e-4)*k.y, Math.max(v[2],1e-4)*k.z); }
+    }
+    if (U.after) U.after(M);
+  };
+  U.anim = t => U.play(U.clip, t + ph);
+  mobLoad(base, D => {
+    if (!D) return;
+    M = mobBuild(D, id, root); M.D = D; U.bones = M.bones; U.rest = M.rest;
+    root.traverse(m => { if (m.isMesh && !mats.includes(m.material)) mats.push(m.material); });
+    // own copies, always on the transparent pass (alpha-tested, so opaque parts still write depth): fades just work
+    mats = mats.map(m0 => { const m = m0.clone(); m.userData.t0 = m0.transparent; m.transparent = true; return m; });
+    root.traverse(m => { if (m.isMesh) m.material = mats[m.material.transparent && m.material.depthWrite === false ? mats.findIndex(q => q.userData.t0) : mats.findIndex(q => !q.userData.t0)] || mats[0]; });
+    if (o.built) o.built(M, g);
+    U.ready = true; U.play(...(last || [U.clip, ph])); waits.splice(0).forEach(f => f(g));
+    views.forEach(v => v.dirty = true);
+  });
+  const umw = g.updateMatrixWorld;
+  g.updateMatrixWorld = function(force){
+    if (M){ if (U.pre) U.pre(M); const p = px.material;
+      for (const m of mats){ m.color.copy(p.color); m.opacity = p.opacity; m.depthWrite = !m.userData.t0 && p.depthWrite !== false && p.opacity > .98; } }
+    umw.call(this, force);
+  };
   return g;
 }
+// runs f once every creature inside obj has loaded (thumbnails and the bestiary frame the real model)
+function mobsReady(obj, f){
+  const w = []; obj.traverse(o => { if (o.userData.whenReady && !o.userData.ready) w.push(o); });
+  let n = w.length; if (!n) return f(obj);
+  w.forEach(o => o.userData.whenReady(() => { if (--n === 0) f(obj); }));
+}
+// the world box of what obj draws (instanced block grids counted block by block; hidden parts left out)
+function objBox(obj){
+  obj.updateMatrixWorld(true); const box = new TH.Box3(), b = new TH.Box3(), m = new TH.Matrix4();
+  obj.traverseVisible(o => { if (!o.isMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    if (o.isInstancedMesh) for (let i=0;i<o.count;i++){ o.getMatrixAt(i, m); box.union(b.copy(g.boundingBox).applyMatrix4(m.premultiply(o.matrixWorld))); }
+    else box.union(b.copy(g.boundingBox).applyMatrix4(o.matrixWorld)); });
+  return box;
+}
+// The First: plain, or now and then one of the six roles (each shows its own kit and skin), as a village mixes them.
+const FIRST_MIX = [null, 'gatherer', null, 'mender', 'wayfinder', null, 'wellkeeper', 'mourner', null, 'elder'];
+let firstN = 0;
+function firstModel(role){
+  const v = role === undefined ? FIRST_MIX[firstN++ % FIRST_MIX.length] : role;
+  const g = mobG(v ? 'the-first@' + v : 'the-first', {clip:'idle'}), play = g.userData.anim;
+  // callers turn it with userData.r0 (where it faces) and play anim(t) each frame
+  g.userData.anim = t => { if (g.userData.r0 !== undefined) g.rotation.y = g.userData.r0; play(t); };
+  return g;
+}
+// humanoid(): a plain figure of boxes, kept only for things with no model in the game or the mod (the lore's ward)
 function humanoid(col, eye, o={}){
   const g = new TH.Group(), h = o.h||1, op = o.op;
   const mo = op ? {op} : undefined;
@@ -378,162 +440,145 @@ function humanoid(col, eye, o={}){
   g.userData.parts = {legs, arms, head};
   return g;
 }
-function firstModel(){
-  const g = humanoid('#1b1526', '#5ff2d6', {h:1.05, arm:1.25, body:'#272038', headW:.9});
-  const {arms} = g.userData.parts, ph = Math.random()*6;
-  g.userData.anim = t => {
-    arms.forEach((a,i) => { a.rotation.x = Math.sin(t*.6+ph+i)*.25 - .1; a.scale.y = 1 + Math.max(0, Math.sin(t*.45+ph+i*1.7))*.35; });
-    const f = (t*.37 + ph) % 4; g.children.forEach(c => { if (c.isMesh) c.position.x = c.userData.x0 ?? (c.userData.x0 = c.position.x); });
-    g.rotation.y = (g.userData.r0||0) + (f < .12 ? .25 : 0);
-    g.visible = !(f > .12 && f < .16);
-  };
+const hollowModel = () => mobG('hollow', {clip:'drift'});
+// endermanModel(skin, eyes, o): the scenes name the kind by its old colours. A vanilla Enderman; the Aberrant (teal
+// seams, or the red-eyed one laid to rest) is the vanilla model in the mod's aberrant_enderman skin with its own
+// restless idle (AberrantModel); the Peeled has its own mod model; the green one in the gate scenes is a Zombie.
+function endermanModel(col='', eye='', o={}){
+  const c = String(col).toLowerCase(), e = String(eye).toLowerCase();
+  if (c === '#3f7a3f') return mobG('zombie', {clip:'walk'});
+  if (c === '#6e6a76' || c === '#3a3044') return mobG('peeled', {clip:'idle'});
+  if (o.stripe || e === '#ff4a6a' || e === '#ff3a5a') return mobG('enderman@aberrant', {clip:'idle_aberrant'});
+  return mobG('enderman', {clip:'idle'});
+}
+const drifterModel = () => mobG('void-drifter', {clip:'drift'});
+// Breath Grazers: mostly violet, about one in seven pale lavender, a rare rose-gold (EndOverhaulConfig grazer shares)
+let grazerN = 0;
+function grazerModel(v){
+  const k = grazerN++, vr = v !== undefined ? v : k % 7 === 3 ? 'lavender' : k % 11 === 6 ? 'rose_gold' : null;
+  return mobG(vr ? 'breath-grazer@' + vr : 'breath-grazer', {clip:'drift'});
+}
+// a Wyrm; the old long pale one with whiskers and a saddle is the Elder Wyrm. Children 2..6 mark the seat.
+const wyrmModel = (o={}) => (o.whiskers || (o.n || 10) > 12) ? mobG('elder-wyrm', {clip:'hover', seat:V3(0,1.3,0)}) : mobG('wyrm', {clip:'swim', seat:V3(0,1.1,0)});
+const shadowModel = () => mobG('wyrm-shadow', {clip:'glide'});
+const shelllessModel = () => mobG('shellless-shulker', {clip:'idle'});
+// The dragons: the Eyrie (cluster) dragon by default; the old wild colours give a Wild Dragon, the pale ones a Young one.
+function dragonModel(o={}){
+  const k = String(o.K || '').toLowerCase();
+  const id = k === '#7d705f' ? 'wild-dragon' : k === '#b9b2a4' ? 'wild-dragon@young' : 'cluster-dragon';
+  return mobG(id, {clip:'fly', s:2/3});
+}
+const keeperModel = () => mobG('threshold-keeper', {clip:'idle'});
+const crawlerModel = () => mobG('chorus-crawler', {clip:'idle'});
+const brewerModel = () => mobG('end-brewer', {clip:'idle'});
+// a Void Mote drawn at its renderer's 2.4x, floating
+const moteModel = () => mobG('void-mote', {clip:'drift', s:2.4, y:.6});
+const mitesModel = () => mobG('endermite', {clip:'idle'});
+const scutterModel = () => mobG('scutter', {clip:'idle'});
+const mothModel = () => mobG('chorus-moth', {clip:'fly'});
+const shardmoleModel = () => mobG('shardmole', {clip:'idle'});
+const chainboundModel = () => mobG('chainbound-crawler', {clip:'idle'});
+const shellwardModel = () => mobG('shellward', {clip:'idle'});
+const seamCrawlerModel = () => mobG('seam-crawler', {clip:'idle'});
+const puffwispModel = () => mobG('puffwisp', {clip:'idle'});
+const custodianModel = () => mobG('custodian', {clip:'idle'});
+const ingestorModel = () => mobG('ingestor', {clip:'idle'});
+// The Vaulter. userData.pose(f): f 0 lying flat .. 1 arched to leap (its charge clip, held at that point).
+// Children 2..6 mark the saddle (lore scenes seat a rider on children[5]).
+function vaulterModel(){
+  const g = mobG('vaulter', {clip:'idle', seat:V3(0,1.05,0)});
+  // the charge clip holds the full arch: blend from the rest pose toward it by f
+  let lastF;
+  g.userData.whenReady(() => { if (lastF !== undefined) g.userData.pose(lastF); });
+  g.userData.pose = f => { const U = g.userData; lastF = f; U.play('charge', .3); if (!U.ready) return; const k = Math.max(0, Math.min(1, f));
+    for (const n in U.bones){ const b = U.bones[n], r = U.rest[n]; b.rotation.set(r.r.x + (b.rotation.x - r.r.x)*k, r.r.y + (b.rotation.y - r.r.y)*k, r.r.z + (b.rotation.z - r.r.z)*k);
+      b.position.lerpVectors(r.p, b.position, k); b.scale.lerpVectors(r.s, b.scale, k); } };
   return g;
 }
-function hollowModel(){
-  const g = humanoid('#6a6290', '#bff5e2', {h:1, arm:1.2, op:.45});
-  g.userData.anim = t => { g.children.forEach((c,i) => { if (c.userData.p0 === undefined) c.userData.p0 = c.position.clone(); c.position.copy(c.userData.p0); const A = g.userData.amp ?? 1; c.position.x += Math.sin(t*.8+i)*.12*A; c.position.y += Math.cos(t*.6+i*2)*.1*A; }); };
+// Tear Frogs: violet, teal or pale. userData.tongue is moved as before (scale.z stretches it, a link is .1 long);
+// the frog's own tongue bone follows it.
+function tearFrogModel(col='#7a4fd0'){
+  const c = String(col).toLowerCase(), v = c === '#2fa38f' || c === '#3fd0b0' ? 'teal' : c === '#a8a6bc' || c === '#e6e6f2' ? 'pale' : null;
+  const tg = new TH.Object3D(); tg.position.z = .7;
+  const g = mobG(v ? 'tear-frog@' + v : 'tear-frog', {clip:'idle'}); g.userData.tongue = tg;
+  let len = 1;
+  g.userData.whenReady(() => { const e = g.userData.bones && window.MOBD['tear-frog'].els.find(x => x.b === 'tongue'); if (e) len = Math.max(.5, Math.abs(e.t[2] - e.f[2])); });
+  g.userData.after = M => { const b = M.bones.tongue; if (!b || tg.scale.z <= 1.01) return; b.scale.z = M.rest.tongue.s.z*tg.scale.z*1.6/len; };
   return g;
 }
-function endermanModel(col, eye, o){
-  const g = humanoid(col, eye, Object.assign({h:.95, arm:1}, o));
-  const {arms} = g.userData.parts;
-  g.userData.anim = t => arms.forEach((a,i) => a.rotation.x = Math.sin(t*1.2+i*Math.PI)*.2);
+// a Tear Cube; sz is its size (the renderer draws the model at that scale)
+const tearCubeModel = (sz=1) => mobG('tear-cube', {clip:'idle', s:sz*2});
+// A Shulker (vanilla, purple; cracked: the mod's crack layer). userData.lid moves as before: lid.position.y .7 shut,
+// higher open; the lid bone follows it.
+function shulkerModel(o={}){
+  const lid = new TH.Object3D(); lid.position.y = .7;
+  const g = mobG(o.cracked ? 'shulker@cracked' : 'shulker', {clip:'idle'}); g.userData.lid = lid;
+  let moved = false;
+  g.userData.pre = M => { if (lid.position.y !== .7) moved = true; if (moved && M.bones.lid) M.bones.lid.position.y = M.rest.lid.p.y + (lid.position.y - .7)*16; };
+  g.userData.after = M => { if (moved && M.bones.lid) M.bones.lid.position.y = M.rest.lid.p.y + (lid.position.y - .7)*16; };
   return g;
 }
-function drifterModel(){
-  const g = new TH.Group();
-  bx(g,0,0,0,3.4,.55,2.6,'#2b3c80',{op:.6}); bx(g,0,.05,1.5,1.4,.45,.5,'#2b3c80',{op:.6});
-  const fins = [];
-  for (const sx of [-1,1]){ const f = new TH.Group(); f.position.set(sx*1.7,0,0); bx(f,sx*.75,0,-.2,1.5,.18,1.8,'#3a4fa0',{op:.5}); g.add(f); fins.push(f); }
-  bx(g,0,0,-2,.35,.25,1.8,'#2b3c80',{op:.6});
-  const r = rng(4);
-  for (let i=0;i<9;i++) bx(g,(r()-.5)*2.6,(r()-.5)*.3,(r()-.5)*2,.12,.12,.12,'#dfe8ff',{glow:1});
-  for (const sx of [-1,1]) bx(g,sx*.45,.2,1.76,.16,.12,.02,'#9fe3ff',{glow:1});
-  bx(g,0,.4,.2,.9,.15,.9,'#6b3d2a');
-  g.userData.anim = t => { fins[0].rotation.z = Math.sin(t*1.6)*.35; fins[1].rotation.z = -Math.sin(t*1.6)*.35; };
-  return g;
+// The Onlooker: userData.eye turns the whole eye to look (eye.lookAt(p)).
+function onlookerModel(){ const g = mobG('onlooker', {clip:'idle'}); g.userData.eye = g.userData.aim; return g; }
+// The Lith, its Grove dress by default
+const lithModel = (v) => mobG(v ? 'lith@' + v : 'lith', {clip:'breathe'});
+// A Caged End Brewer: the Brewer in the mod's Brewer Cage block
+function cagedBrewer(){
+  const g = new TH.Group(), b = mobG('end-brewer', {clip:'idle', s:.55}); g.add(b);
+  blk(g, 'brewer_cage', 0, .5, 0);
+  g.userData.anim = b.userData.anim; return g;
 }
-function grazerModel(){
-  const g = new TH.Group(), B='#b9a3d9';
-  bx(g,0,0,0,1.8,1.5,2.2,B); bx(g,0,-.05,1.12,1.3,1,.06,'#2a1634'); bx(g,0,.6,1.1,1.5,.22,.25,'#cbb8e6'); bx(g,0,-.68,1.1,1.5,.18,.25,'#cbb8e6');
-  for (const sx of [-1,1]) bx(g,sx*.92,.42,.6,.05,.22,.22,'#20142a');
-  const fins = [];
-  for (const sx of [-1,1]){ const f = new TH.Group(); f.position.set(sx*.9,-.2,-.1); bx(f,sx*.3,0,0,.6,.1,.9,'#9d86c4'); g.add(f); fins.push(f); }
-  bx(g,0,.2,-1.35,.2,.9,.55,'#9d86c4');
-  for (let i=0;i<4;i++) bx(g,-.6+i*.4,-1,(i%2)*.3,.08,.5+(i%2)*.3,.08,'#d9c8f0');
-  g.userData.anim = t => { fins[0].rotation.z = Math.sin(t*2)*.4; fins[1].rotation.z = -Math.sin(t*2)*.4; };
-  return g;
-}
-function wyrmModel(o={}){
-  const g = new TH.Group(), segs = [], B = o.B||'#4b356a', U = o.U||'#8a6aa0', R = o.R||'#2f2145', n = o.n||10;
-  for (let i=0;i<n;i++){
-    const s = new TH.Group(), w = i ? Math.max(.28, .72 - i*.045*10/n) : .85;
-    bx(s,0,0,0,w,w*.85,.8,B); bx(s,0,-w*.4,0,w*.8,.1,.7,U);
-    if (!i){ bx(s,0,0,.55,.6,.5,.5,B); for (const sx of [-1,1]){ bx(s,sx*.25,.45,-.1,.12,.4,.12,'#cfc9b0'); bx(s,sx*.2,.15,.75,.12,.08,.02,'#ffd27a',{glow:1}); if (o.whiskers) bx(s,sx*.42,-.1,.7,.5,.04,.04,'#e8e6f2'); } }
-    else if (i%2) bx(s,0,w*.5,0,.1,.18,.3,R);
-    if (o.saddle && i===2) bx(s,0,w*.5,0,w*.9,.12,.7,'#6b3d2a');
-    g.add(s); segs.push(s);
-  }
-  g.userData.anim = t => segs.forEach((s,i) => s.position.set(Math.sin(t*2 - i*.7)*.45, Math.sin(t*1.3 - i*.5)*.22, -i*.72));
-  g.userData.anim(0);
-  return g;
-}
-function keeperModel(){
-  const g = new TH.Group(), E=C.es, E2=C.es2, CH='#4a4a55';
-  for (const sx of [-1,1]) bx(g,sx*.5,.75,0,.6,1.5,.7,E2);
-  bx(g,0,2.3,0,1.9,1.7,1.1,E); bx(g,0,3.6,0,1,1,1,E2);
-  bx(g,0,3.65,.51,.42,.42,.04,'#3fae8f',{glow:1}); bx(g,0,3.65,.53,.16,.16,.02,'#0b2520',{glow:1});
-  const arms = [];
-  for (const sx of [-1,1]){
-    const a = new TH.Group(); a.position.set(sx*1.25,3,0); bx(a,0,-.8,0,.55,1.6,.6,E);
-    for (let k=0;k<6;k++) bx(a,0,-1.75-k*.26,0,k%2?.08:.2,.28,k%2?.2:.08,CH);
-    g.add(a); arms.push(a);
-  }
-  for (let k=0;k<5;k++) bx(g,-.6+k*.3,1.45,.58,.18,.06,.04,CH);
-  g.userData.anim = t => { arms[0].rotation.x = Math.sin(t*1.1)*.3; arms[1].rotation.x = -Math.sin(t*1.1)*.3; };
-  return g;
-}
+// The Threshold's Chain Post: the real block, with its four chains rising from the corner bosses like an open claw
+// (ChainPostPose: 5 links of .25, leaning out 14 degrees and 5.5 more each link, swaying) and the heart crystal.
 function postModel(){
-  const g = new TH.Group();
-  bx(g,0,1.2,0,.7,2.4,.7,C.obs); bx(g,0,2.55,0,.95,.3,.95,C.pur); bx(g,0,2.3,0,.75,.1,.75,'#c58cff',{glow:1});
-  const ch = [];
-  for (let s=0;s<4;s++){
-    const c = new TH.Group(), a = s*Math.PI/2; c.position.set(Math.sin(a)*.5,2.35,Math.cos(a)*.5);
-    for (let k=0;k<7;k++) bx(c,0,-.15-k*.24,0,k%2?.06:.16,.26,k%2?.16:.06,'#4a4a55');
-    g.add(c); ch.push(c);
-  }
-  g.userData.anim = t => ch.forEach((c,i) => { c.rotation.x = Math.sin(t*1.5+i)*.08; c.rotation.z = Math.cos(t*1.2+i)*.08; });
-  return g;
-}
-function crawlerModel(){
-  const g = new TH.Group(), legs = [];
-  bx(g,0,.45,.5,.6,.45,.55,'#8a5fb0'); bx(g,0,.5,-.1,.75,.5,.7,'#7a4f9e'); bx(g,0,.45,-.75,.6,.42,.55,'#8a5fb0');
-  bx(g,0,.78,-.1,.3,.12,.3,'#c9a8ff',{glow:1}); bx(g,.2,.7,-.7,.15,.1,.15,'#c9a8ff',{glow:1});
-  for (const sx of [-1,1]) bx(g,sx*.15,.55,.79,.08,.08,.02,'#efe4ff',{glow:1});
-  for (let i=0;i<3;i++) for (const sx of [-1,1]){ const l = bx(g,sx*.5,.25,.4-i*.55,.55,.08,.08,'#5a3d6e'); legs.push([l,i,sx]); }
-  g.userData.anim = t => legs.forEach(([l,i,sx]) => l.rotation.z = Math.sin(t*6+i*2)*.3*sx);
-  return g;
-}
-function brewerModel(){
-  const g = new TH.Group(), bub = [];
-  bx(g,0,1,0,1.3,1.5,1.3,'#cfe3ea',{op:.28}); bx(g,0,.85,0,1.1,1.1,1.1,'#e07fc2',{op:.7}); bx(g,0,1.85,0,.5,.25,.5,'#8a5a34');
-  for (const sx of [-1,1]) for (const sz of [-1,1]) bx(g,sx*.45,.1,sz*.45,.22,.25,.22,'#5a3d6e');
-  for (const sx of [-1,1]) bx(g,sx*.25,1.3,.66,.14,.14,.02,'#2a1634');
-  for (let i=0;i<6;i++) bub.push(bx(g,0,0,0,.1,.1,.1,'#ffd6f1',{glow:1}));
-  g.userData.anim = t => bub.forEach((b,i) => { const u = (t*.5 + i/6) % 1; b.position.set(Math.sin(i*2.1)*.35, .4+u*.9, Math.cos(i*1.7)*.35); });
-  return g;
-}
-function moteModel(){
-  const g = new TH.Group(), ms = [];
-  for (let i=0;i<9;i++) ms.push(bx(g,0,0,0,.16,.16,.16,i%3?'#c9b8ff':'#ffffff',{glow:1}));
-  g.userData.anim = t => ms.forEach((m,i) => m.position.set(Math.sin(t*.5+i*1.3)*(.6+i*.08), 1+Math.sin(t*.7+i)*.5, Math.cos(t*.4+i*1.9)*(.6+i*.06)));
+  const g = new TH.Group(); blk(g, 'chain_post', 0, .5, 0);
+  const tex = btex('v:chain'), mat = new TH.MeshLambertMaterial({map:tex, alphaTest:.5, side:TH.DoubleSide});
+  const seg = new TH.BufferGeometry(), P = [], UV = [], I = [];
+  // two crossed planes 4 px wide, .25 tall, the chain texture's left strip (3 px of 16)
+  [[1,0],[0,1]].forEach(([a,b],k) => { const o = k*4; P.push(-.125*a,0,-.125*b, .125*a,0,.125*b, .125*a,.25,.125*b, -.125*a,.25,-.125*b);
+    const u0 = k ? 3/16 : 0, u1 = k ? 6/16 : 3/16; UV.push(u0,0, u1,0, u1,.25, u0,.25); I.push(o,o+1,o+2, o,o+2,o+3); });
+  seg.setAttribute('position', new TH.Float32BufferAttribute(P,3)); seg.setAttribute('uv', new TH.Float32BufferAttribute(UV,2)); seg.setIndex(I); seg.computeVertexNormals();
+  const chains = [];
+  for (let c=0;c<4;c++){ const sx = c&1 ? 1 : -1, sz = c&2 ? 1 : -1; let par = new TH.Group(); par.position.set(sx*4.5/16, 12.5/16, sz*4.5/16); g.add(par);
+    const links = []; for (let i=0;i<5;i++){ const l = new TH.Group(); if (i) l.position.y = .25; l.add(new TH.Mesh(seg, mat)); par.add(l); links.push(l); par = l; }
+    chains.push([links, sx, sz, c*1.7]); }
+  const heart = new TH.Group(); heart.position.y = 14.6/16; bx(heart, 0, 0, 0, .2, .2, .2, '#c58cff', {glow:1}); g.add(heart);
+  g.userData.anim = t => { chains.forEach(([ls, sx, sz, cp]) => ls.forEach((l,i) => { const k = i/4, sw = .07*(.4 + .6*k)*Math.sin(2*Math.PI/5.3*t + cp - .55*i);
+      const p = (i ? 5.5 : 14)*Math.PI/180 + sw, y = .08*Math.sin(2*Math.PI/3.7*t + cp*1.3 - .5*i);
+      l.rotation.set(0,0,0); l.rotateOnAxis(V3(sz,0,-sx).normalize(), p); l.rotateOnAxis(V3(0,1,0), y); }));
+    heart.rotation.set(.6, t*.6, .78); heart.position.y = 14.6/16 + Math.sin(t*1.3)*.03; heart.scale.setScalar(1 + .12*Math.max(0, Math.sin(t*3))); };
   g.userData.anim(0);
   return g;
 }
-function shelllessModel(){
-  const g = new TH.Group();
-  bx(g,0,.45,0,.8,.9,.8,'#d9a9c2'); bx(g,0,.95,.1,.6,.3,.5,'#e6bcd0');
-  for (const sx of [-1,1]) bx(g,sx*.18,.7,.41,.12,.12,.02,'#2a1634');
-  const p1 = bx(g,-.9,.2,.3,.9,.35,.9,C.pur); p1.rotation.set(.3,.4,.5);
-  const p2 = bx(g,.95,.15,-.4,.8,.3,.8,C.pur2); p2.rotation.set(-.4,.2,-.6);
-  bx(g,.9,.35,-.4,.3,.05,.05,'#2a1634');
-  g.userData.anim = t => { g.children[0].scale.y = .9 + Math.sin(t*3)*.08; };
-  return g;
-}
-function mitesModel(){
-  const g = new TH.Group(), s = [];
-  for (let i=0;i<4;i++) s.push(bx(g,0,.2,-i*.35,.45-i*.06,.3,.35,'#5a4a6a'));
-  for (const sx of [-1,1]) bx(g,sx*.1,.28,.18,.06,.06,.02,'#c58cff',{glow:1});
-  g.userData.anim = t => s.forEach((m,i) => m.position.x = Math.sin(t*5 - i)*.06);
-  return g;
-}
-function shadowModel(){
-  const g = new TH.Group(), ws = [];
-  bx(g,0,0,0,.6,.3,1.6,'#2a2140',{op:.7}); bx(g,0,.05,.9,.5,.3,.4,'#2a2140',{op:.7});
-  for (const sx of [-1,1]){ bx(g,sx*.15,.12,1.11,.12,.06,.02,'#9fffcf',{glow:1}); const w = new TH.Group(); w.position.set(sx*.3,0,.1); bx(w,sx*.75,0,0,1.5,.06,.9,'#3a2f58',{op:.6}); g.add(w); ws.push(w); }
-  g.userData.anim = t => { ws[0].rotation.z = Math.sin(t*4)*.5; ws[1].rotation.z = -Math.sin(t*4)*.5; };
-  return g;
-}
+// A Dimensional Tear: three tear blocks standing a block above the ground (DimensionalTearFeature), with portal motes.
 function tearModel(){
-  const g = new TH.Group();
-  bx(g,0,2.2,0,.12,4.2,.5,'#ffffff',{glow:1}); const o = bx(g,0,2.2,0,.5,4.8,1.2,'#9b6bff',{op:.3,glow:1,add:1});
-  bx(g,0,2.2,0,.9,5.2,1.8,'#6a3fd0',{op:.12,glow:1,add:1});
-  g.userData.anim = t => o.scale.x = .5 + Math.sin(t*3)*.08;
+  const g = new TH.Group(), ms = [1.5,2.5,3.5].map(y => blk(g, 'dimensional_tear', 0, y, 0, {ry:Math.PI/2}));
+  const fx = pfx(g, 'portal', {n:18, r:1.1, size:.16, seed:9}); fx.position.y = 2.5; fx.scale.set(.4,1.6,1);
+  g.userData.anim = t => { fx.rotation.y = t*.3; fx.userData.parts.forEach((p,i) => { p.position.y = ((p.userData.v.y + t*.25 + i*.13) % 1.1) - .55; }); };
   return g;
 }
+// A First's Void Well: the rim of end stone bricks (cracked, mossy, plain end stone), void well blocks inside, the Well
+// Heart in the middle, as FirstWellPiece lays it (the heart beats).
 function wellHeartModel(){
   const g = new TH.Group(), vb = new VB();
-  for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){ const e = Math.max(Math.abs(x),Math.abs(z)); if (e===2) vb.add(x,0,z,'#2a2238'); else vb.add(x,-.4,z,'#0f2b2a',{glow:1}); }
-  vb.build(g, .7);
-  const h = bx(g,0,.2,0,.55,.55,.55,'#2fa38f',{glow:1});
-  g.userData.anim = t => { const s = .9 + Math.sin(t*2)*.12; h.scale.set(.55*s,.55*s,.55*s); h.rotation.y = t*.5; };
+  for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){
+    if (Math.max(Math.abs(x),Math.abs(z)) === 2){ const r = hn(x,z,7); vb.add(x,0,z, r < .18 ? C.es : r < .45 ? 'cracked_end_stone_bricks' : r < .6 ? 'mossy_end_stone_bricks' : 'end_stone_bricks'); }
+    else if (x || z) vb.add(x,0,z,'void_well');
+    vb.add(x,-1,z,C.es);
+  }
+  const s = .7; vb.build(g, s);
+  const h = blk(g, 'well_heart', 0, 0, 0, {s});
+  g.userData.anim = t => { h.scale.setScalar(s*(1 + Math.max(0, Math.sin(t*2))*.06)); };
   return g;
 }
+// Domain coral on an end stone bed with a chorus plant: the mod's coral block, coral and fans (bleached ones among them).
 function coralModel(){
   const g = new TH.Group(), vb = new VB();
   for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++) vb.add(x,0,z,C.es);
-  [[0,1,0,'#38d9c0'],[0,2,0,'#38d9c0'],[1,1,0,'#e07fc2'],[-1,1,1,'#38d9c0'],[1,1,-1,'#38d9c0'],[-1,1,-1,'#e07fc2'],[-1,2,-1,'#e07fc2']].forEach(([x,y,z,c]) => vb.add(x,y,z,c,{glow:1}));
+  [[0,1,0],[1,1,0],[-1,1,-1]].forEach(([x,y,z]) => vb.add(x,y,z,'domain_coral_block'));
   vb.build(g,.5);
+  [[0,2,0,'domain_coral'],[1,2,0,'domain_coral_fan'],[-1,2,-1,'bleached_domain_coral'],[-1,1,1,'domain_coral'],[1,1,-1,'domain_coral_fan'],[0,1,-2,'bleached_domain_coral']]
+    .forEach(([x,y,z,b]) => blk(g, b, x*.5, y*.5, z*.5, {s:.5}));
   chorusPlant(g, 1.2, .25, 1.2, .25);
   return g;
 }
@@ -545,186 +590,69 @@ function chorusPlant(g, x, y, z, s=1, type){
   cv.add(0,6,0,'f');
   const h = new TH.Group(), k = new TH.Group(); h.position.set(x,y,z); k.scale.setScalar(s); k.position.y = -.5*s; h.add(k); cv.build(k); g.add(h); return h;
 }
-// ---------- ecosystem additions (2026-12-15 plan): new creatures ----------
-function vaulterModel(){
-  // 2026-12-16: the Looper (Rowen: "Maybe F"). A chorus inchworm that arches and snaps straight; spine nubs are the charge meter
-  const g = new TH.Group(), n = 11, A='#6f4f7a', B='#8a5f96', segs = [], nubs = [];
-  for (let i=0;i<n;i++){ const sg = new TH.Group(), w = .62 + .22*Math.sin(Math.PI*i/(n-1)); g.add(sg);
-    bx(sg,0,0,0,w,w*.9,.6,i%2?A:B); bx(sg,0,w*.45+.03,0,w*.7,.06,.5,'#5c3d66');
-    if (i<2 || i>n-3) for (const sx of [-1,1]) bx(sg,sx*w*.36,-w*.45-.1,0,.24,.26,.24,'#241733');
-    if (i===n-1){ bx(sg,0,0,.33,.5,.5,.1,'#4a3352'); bx(sg,0,0,.39,.3,.06,.02,'#c58cff',{glow:1}); }
-    if (i===5) bx(sg,0,w*.45+.1,0,w*.8,.1,.6,'#b98db9');
-    if (i%2===0){ bx(sg,0,w*.45+.14,0,.13,.16,.13,'#3a3340'); const l = bx(sg,0,w*.45+.14,0,.15,.17,.15,'#f5f0ff',{glow:1}); l.visible = false; nubs.push(l); }
-    segs.push(sg); }
-  const pose = f => { const a = .2 + f*.8, P = []; for (let i=0;i<n;i++){ const t = i/(n-1); P.push([(t-.5)*4.8*(1-a*.6), .45 + a*1.75*Math.pow(Math.sin(Math.PI*t),.8)]); }
-    segs.forEach((sg,i) => { const p = P[Math.min(n-1,i+1)], q = P[Math.max(0,i-1)]; sg.position.set(0,P[i][1],P[i][0]); sg.rotation.x = -Math.atan2(p[1]-q[1], p[0]-q[0]); });
-    const lit = Math.round(f*nubs.length*1.1); nubs.forEach((l,i) => l.visible = i < lit); };
-  g.userData.pose = pose;
-  g.userData.anim = t => pose(Math.pow(Math.max(0, Math.sin(t*.7)), 2)*.95);
-  pose(0);
-  return g;
+// The player: the vanilla player model (wide arms) in a real skin: Steve for the default, else one of the other default
+// skins picked by the old shirt colour so different players still look different. Built at once (creatures/vanilla.js
+// loads up front). children: [0] right leg, [1] left leg, [2] body, [3] head, [4] hat layer, [5] right arm, [6] left
+// arm, each a mesh turning on its joint; userData.walk(t, on) swings legs and arms.
+const PSKINS = ['alex','ari','efe','kai','makena','noor','sunny','zuri'], PTEX = {};
+function skinTex(n){
+  if (PTEX[n]) return PTEX[n];
+  const t = new TH.TextureLoader().load(`creatures/${n}.png`, () => views.forEach(v => v.dirty = true));
+  t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false; return PTEX[n] = t;
 }
-function puffwispModel(){
-  // the Puffwisp (PR 166): a translucent gas sac with a glowing heart and five trailing tendrils
-  const g = new TH.Group(), sac = new TH.Group(), tds = []; g.add(sac);
-  bx(sac,0,1.6,0,1.1,1,1.1,'#cdb8f0',{op:.55}); bx(sac,0,1.65,0,.8,.75,.8,'#e8dcff',{op:.35});
-  bx(sac,0,1.55,0,.32,.32,.32,'#f5d0ff',{glow:1});
-  for (let i=0;i<5;i++){ const a = i/5*Math.PI*2, t = new TH.Group(); t.position.set(Math.cos(a)*.32,1.12,Math.sin(a)*.32); sac.add(t);
-    bx(t,0,-.3,0,.08,.6,.08,'#b9a0e0',{op:.8}); bx(t,0,-.66,0,.1,.1,.1,'#f0b8ff',{glow:1}); tds.push(t); }
-  g.userData.anim = t => { sac.position.y = Math.sin(t*1.1)*.12; const s = 1 + Math.sin(t*2.2)*.04; sac.scale.set(s,1/s,s);
-    tds.forEach((d,i) => { d.rotation.x = Math.sin(t*1.4+i)*.25; d.rotation.z = Math.cos(t*1.2+i*1.7)*.2; }); };
-  g.userData.anim(0);
-  return g;
+const PGEO = {};
+function mobPartGeo(D, e, pv){
+  const i = e.i || 0, s = [0,1,2].map(k => Math.max(e.t[k] - e.f[k] + i*2, .001));
+  const geo = new TH.BoxGeometry(s[0], s[1], s[2]), uv = geo.attributes.uv;
+  e.u.forEach((f,n) => { if (!f) return; const u1 = f[0]/D.tw, v1 = 1 - f[1]/D.th, u2 = f[2]/D.tw, v2 = 1 - f[3]/D.th;
+    uv.setXY(n*4, u1, v1); uv.setXY(n*4+1, u2, v1); uv.setXY(n*4+2, u1, v2); uv.setXY(n*4+3, u2, v2); });
+  geo.translate((e.f[0]+e.t[0])/2 - pv[0], (e.f[1]+e.t[1])/2 - pv[1], (e.f[2]+e.t[2])/2 - pv[2]);
+  geo.rotateY(Math.PI); geo.scale(1/16, 1/16, 1/16); return geo;
 }
-function tearFrogModel(col='#7a4fd0'){
-  const g = new TH.Group(), G = {op:.82}, r = rng(col.length*7 + col.charCodeAt(2));
-  bx(g,0,.42,0,.9,.48,1.15,col,G); bx(g,0,.72,.38,.78,.32,.55,col,G);
-  bx(g,0,.42,0,.6,.3,.85,'#05030a',{glow:1,op:.9});
-  for (let i=0;i<5;i++) bx(g,(r()-.5)*.5,.42+(r()-.5)*.2,(r()-.5)*.7,.06,.06,.06,'#dfe8ff',{glow:1});
-  for (const sx of [-1,1]){ bx(g,sx*.26,.92,.52,.16,.14,.12,'#1a1024'); bx(g,sx*.26,.94,.59,.08,.07,.02,'#c58cff',{glow:1});
-    bx(g,sx*.55,.3,-.35,.22,.36,.75,col,G); bx(g,sx*.62,.05,.05,.2,.1,.75,col,G); bx(g,sx*.38,.12,.55,.12,.24,.12,col,G); }
-  const tongue = bx(g,0,.62,.7,.08,.06,.1,'#e07fc2'); const throat = bx(g,0,.52,.5,.5,.16,.3,'#2a1838');
-  g.userData.tongue = tongue;
-  g.userData.anim = t => { throat.scale.y = 1 + Math.max(0,Math.sin(t*2.4))*.8; };
-  return g;
-}
-function tearCubeModel(sz=1){
-  const g = new TH.Group(), b = new TH.Group(); g.add(b);
-  const shell = bx(b,0,.5*sz,0,sz,sz,sz,'#3a1f5e',{op:.55}); const core = bx(b,0,.5*sz,0,sz*.42,sz*.42,sz*.42,'#05030a',{glow:1});
-  bx(b,0,.5*sz,0,sz*.46,sz*.46,sz*.46,'#9b6bff',{op:.25,glow:1,add:1});
-  const drips = [0,1,2].map(i => bx(g,(i-1)*sz*.3,0,sz*.52,.06*sz+.03,.14*sz,.04,'#5a3a9a',{op:.8}));
-  for (const sx of [-1,1]) bx(b,sx*sz*.2,.68*sz,sz*.51,.1*sz,.08*sz,.02,'#c58cff',{glow:1});
-  g.userData.hop = (u) => { const h = Math.sin(Math.min(1,u)*Math.PI); b.position.y = h*sz*.9; const sq = u<.08||u>.92 ? .8 : 1.15 - h*.1; b.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq)); };
-  g.userData.anim = t => { core.rotation.set(t*.6,t*.9,0); g.userData.hop((t*.6)%1.6); drips.forEach((d,i) => { const u = (t*.7+i*.33)%1; d.position.y = .9*sz - u*.9*sz; }); };
-  return g;
-}
-function seamCrawlerModel(){
-  const g = new TH.Group(), B='#8f8a68', B2='#6d6950', legs = [];
-  bx(g,0,.35,0,1.1,.22,1.5,B); bx(g,0,.42,.82,.8,.18,.4,B2); bx(g,0,.4,-.85,.7,.18,.5,B2);
-  for (let i=0;i<5;i++) bx(g,-.3+i*.15,.46,1.03,.08,.05,.02,'#9b6bff',{glow:1});
-  for (let i=0;i<3;i++) for (const sx of [-1,1]){
-    const t = new TH.Group(); t.position.set(sx*.5,.35,.5-i*.5); bx(t,sx*.55,.25,0,1.1,.08,.08,B2); g.add(t);
-    const k = new TH.Group(); k.position.set(sx*1.1,.25,0); bx(k,sx*.3,-.4,0,.08,.9,.08,B2); t.add(k);
-    legs.push([t,k,i,sx]);
+function person(shirt='#3d7fd0'){
+  const D = window.MOBD.player, s = String(shirt).toLowerCase();
+  let h = 0; for (const ch of s) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  const skin = s === '#3d7fd0' ? 'player' : 'player-' + PSKINS[h % PSKINS.length];
+  const mat = new TH.MeshLambertMaterial({map:skinTex(skin), alphaTest:.5, side:TH.DoubleSide});
+  const g = new TH.Group(), parts = {};
+  for (const n of ['right_leg','left_leg','body','head','hat','right_arm','left_arm']){
+    const b = D.bones.find(x => x.n === n), els = D.els.filter(e => e.b === n);
+    const geos = PGEO[n] || (PGEO[n] = els.map(e => mobPartGeo(D, e, b.o)));
+    const m = new TH.Mesh(geos[0] || MOB_PX, mat); if (!geos[0]) m.visible = false;
+    geos.slice(1).forEach(q => m.add(new TH.Mesh(q, mat)));
+    m.position.set(-b.o[0]/16, b.o[1]/16, -b.o[2]/16); g.add(m); parts[n] = m;
   }
-  g.userData.anim = t => { const st = Math.floor(t*2.2), u = (t*2.2)%1, go = st%3 !== 2; legs.forEach(([l,k,i,sx]) => { const ph = go ? Math.sin((st+u)*Math.PI + i*2 + (sx>0?Math.PI:0))*.35 : .1; l.rotation.y = ph; l.rotation.z = sx*.15; }); };
+  const {right_leg:rl, left_leg:ll, right_arm:ra, left_arm:la} = parts;
+  g.userData.walk = (t, on) => { const a = on ? Math.sin(t*9) : 0; rl.rotation.x = a*.8; ll.rotation.x = -a*.8; ra.rotation.x = -a*.6; la.rotation.x = a*.6; };
+  g.userData.parts = parts;
   return g;
 }
-function shulkerModel(o={}){
-  const g = new TH.Group(), P = o.col || '#9a6a9a', P2 = o.col2 || '#7a4f7a';
-  bx(g,0,.35,0,1,.7,1,P2); const lid = new TH.Group(); lid.position.y = .7; g.add(lid); bx(lid,0,.25,0,1,.5,1,P);
-  const head = bx(g,0,.75,0,.55,.5,.55,'#e8e0a8'); bx(g,0,.8,.28,.2,.1,.02,'#2a1634');
-  if (o.cracked) for (const [x,y,z,w,h,d] of [[.2,.95,.51,.05,.3,.02],[.28,.82,.51,.15,.05,.02],[-.51,.5,.1,.02,.3,.05],[-.3,1.2,-.51,.25,.05,.02],[.51,.3,-.2,.02,.05,.3]]) bx(g,x,y,z,w,h,d,'#2a1634');
-  g.userData.lid = lid;
-  g.userData.anim = t => { lid.position.y = .7 + Math.max(0, Math.sin(t*.9))*.35; };
+// A player gliding on an Elytra, head first along +z (the vanilla elytra model and texture)
+function glider(){
+  const g = new TH.Group(), p = person(); p.rotation.x = Math.PI/2; p.position.set(0, -.1, -.9); g.add(p);
+  const el = mobG('elytra', {clip:'glide'}); p.add(el);
+  g.userData.anim = t => el.userData.anim(t); el.userData.anim(0);
   return g;
 }
-function custodianModel(){
-  // 2026-12-15 rework: a First set rigid by stable space, purpur plates grown over it; plates open when it lands from a blink
-  const g = new TH.Group(), F='#1a1024', P='#a77ba7', P2='#8f638f', Mo='#dcd8b0', V='#c58cff';
-  for (const sx of [-1,1]){ bx(g,sx*.28,1.3,0,.26,2.6,.26,F); bx(g,sx*.28,.9,.02,.36,.9,.36,P2); bx(g,sx*.28,1.75,0,.3,.12,.3,Mo); }
-  const torso = new TH.Group(); torso.position.y = 2.6; g.add(torso);
-  bx(torso,0,.8,0,.6,1.6,.4,F);
-  const plates = [];
-  for (const [x,y,pw,ph] of [[-.2,1.15,.5,.6],[.22,.95,.45,.7],[-.15,.4,.55,.6],[.2,.25,.4,.45]]){ plates.push([bx(torso,x,y,.24,pw,ph,.14,P), x]); bx(torso,x,y,-.24,pw,ph,.14,P2); }
-  const glow = bx(torso,0,.8,.2,.34,1.3,.06,V,{glow:1});
-  const head = new TH.Group(); head.position.set(0,1.85,0); head.rotation.z = .35; torso.add(head);
-  bx(head,0,.25,0,.44,.5,.44,F); bx(head,.05,.42,0,.5,.2,.5,P); bx(head,0,.2,.23,.3,.06,.02,V,{glow:1});
-  const armL = new TH.Group(); armL.position.set(-.45,1.5,0); torso.add(armL); bx(armL,0,-1.3,0,.2,2.6,.2,F); bx(armL,0,-.6,0,.28,.5,.28,P2); bx(armL,0,-1.2,0,.24,.1,.24,Mo);
-  const armR = new TH.Group(); armR.position.set(.45,1.5,0); torso.add(armR); bx(armR,0,-.6,0,.2,1.2,.2,F); bx(armR,0,-1.9,0,.5,1.5,.5,P); bx(armR,0,-1.9,0,.54,.12,.54,P2);
-  g.userData.anim = t => { const s = Math.sin(t*.9), o = s > .6 ? 1 : 0; plates.forEach(([p,x]) => p.position.x = x + Math.sign(x)*o*.18); glow.visible = s > .45; armR.rotation.x = -o*.9; armL.rotation.x = Math.sin(t*.6)*.1; };
-  return g;
-}
-function cagedBrewer(){
-  const g = new TH.Group(), b = brewerModel(); g.add(b);
-  blk(g,'brewer_cage',0,.8,0,{s:1.6}); // the real Brewer Cage block (22px tall), scaled round the brewer
-  g.userData.anim = b.userData.anim; return g;
-}
-function onlookerModel(){
-  const g = new TH.Group(), e = new TH.Group(); e.position.y = 1.4; g.add(e);
-  bx(e,0,0,0,2,2,2,'#e8e2f0'); bx(e,0,0,1.01,1.3,1.3,.04,'#7a3fd0',{glow:1}); bx(e,0,0,1.04,.7,.7,.03,'#9b6bff',{glow:1}); bx(e,0,0,1.06,.45,.45,.02,'#020104',{glow:1});
-  for (const y of [-1.02,1.02]) bx(e,0,y,.2,2.04,.08,1.6,'#c8bcd8');
-  const tr = []; for (let i=0;i<7;i++) tr.push(bx(g,0,1.4,-1.2-i*.5,.12,.12,.45,'#c58cff',{glow:1,op:.8-i*.1}));
-  g.userData.eye = e;
-  g.userData.anim = t => { e.rotation.y = Math.sin(t*.4)*.35; e.rotation.x = Math.sin(t*.3)*.15; tr.forEach((m,i) => { m.position.x = Math.sin(t*1.5 - i*.6)*.3*i*.3; m.position.y = 1.4 + Math.cos(t*1.2 - i*.5)*.2*i*.3; }); };
-  return g;
-}
-function lithModel(){
-  const g = new TH.Group(), vb = new VB(), seams = [];
-  for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++){ if (Math.abs(x)+Math.abs(z) > 3) continue; vb.add(x,0,z, hn(x,z,2)>.6?C.es2:C.es); const d = 3 - Math.abs(x) - Math.abs(z); for (let k=1;k<=d;k++) vb.add(x,-k,z, hn(x,k,z)>.5?C.es2:'#bdb685'); }
-  vb.add(-1,1,0,'#a8a070'); vb.add(1,1,0,'#a8a070'); vb.build(g);
-  for (const [x,z,ry] of [[2.52,0,0],[-2.52,0,0],[0,2.52,1],[0,-2.52,1]]){ const s = bx(g,x,-.2,z,.04,.12,1.2,'#9b6bff',{glow:1}); s.rotation.y = ry*Math.PI/2; seams.push(s); }
-  const grit = [0,1,2,3].map(i => bx(g,(i-1.5)*.6,-3,0,.12,.12,.12,'#bdb685'));
-  g.userData.anim = t => { seams.forEach((s,i) => s.scale.y = .4 + Math.max(0,Math.sin(t*.8+i))*1.4); grit.forEach((q,i) => { const u = (t*.4+i*.25)%1; q.position.y = -3 - u*4; q.visible = u < .9; }); };
-  return g;
-}
-// The 1.0.0 prey and the Keeper's companions, small stand-ins for the bestiary (their real models are in Creature models).
-function scutterModel(){
-  const g = new TH.Group(), legs = [];
-  for (let i=0;i<7;i++) bx(g,0,.32+Math.sin(i/6*Math.PI)*.1,.75-i*.25,.9-Math.abs(i-3)*.08,.3,.3,i%2?'#6a5a88':'#54456f');
-  for (const sx of [-1,1]){ bx(g,sx*.2,.4,1.02,.1,.08,.02,'#d8d090',{glow:1}); bx(g,sx*.3,.5,1.35,.05,.05,.6,'#3f3352'); }
-  for (let i=0;i<3;i++) for (const sx of [-1,1]) legs.push(bx(g,sx*.5,.12,.4-i*.4,.3,.08,.08,'#3f3352'));
-  g.userData.anim = t => legs.forEach((l,i) => l.position.z = (.4 - Math.floor(i/2)*.4) + Math.sin(t*8+i*1.7)*.06);
-  return g;
-}
-function mothModel(){
-  const g = new TH.Group(), ws = [];
-  bx(g,0,0,0,.3,.3,.9,'#efe0ef'); bx(g,0,.05,.5,.28,.26,.24,'#f6eef6');
-  for (const sx of [-1,1]){
-    bx(g,sx*.12,.35,.7,.04,.4,.04,'#c9b8d6');
-    const w = new TH.Group(); w.position.set(sx*.15,.1,.1); bx(w,sx*.6,0,.05,1.2,.04,.8,'#8a6aa8'); bx(w,sx*.75,.03,.1,.22,.02,.22,'#e8a0f0',{glow:1}); bx(w,sx*.45,0,-.55,.8,.04,.5,'#c9b8d6'); g.add(w); ws.push(w);
-  }
-  g.userData.anim = t => { ws[0].rotation.z = -Math.abs(Math.sin(t*5))*.7; ws[1].rotation.z = Math.abs(Math.sin(t*5))*.7; };
-  return g;
-}
-function shardmoleModel(){
-  const g = new TH.Group(), cr = [];
-  bx(g,0,.35,0,1,.6,1.5,'#3a2f4c'); bx(g,0,.3,.85,.6,.45,.4,'#4a3c5e'); bx(g,0,.3,1.08,.22,.22,.06,'#f08ac8');
-  for (const sx of [-1,1]) bx(g,sx*.45,.08,.7,.32,.1,.3,'#e6dccb');
-  for (const [x,z,h] of [[-.2,.2,.6],[.2,-.1,.8],[0,-.45,.5],[.25,.35,.45]]){ const c = bx(g,x,.65+h/2,z,.16,h,.16,'#c79cf5',{op:.85,glow:1}); c.rotation.z = x*1.2; cr.push(c); }
-  g.userData.anim = t => { g.children[0].scale.y = .6*(1 + Math.sin(t*2)*.04); };
-  return g;
-}
-function chainboundModel(){
-  const g = seamCrawlerModel();
-  for (let i=0;i<3;i++) bx(g,0,.5,.45-i*.45,.9,.1,.4,'#7c776a');
-  bx(g,0,.55,.85,.85,.12,.12,'#4a4a55'); bx(g,.1,.47,1.04,.1,.07,.02,'#5ff27a',{glow:1});
-  for (let i=0;i<6;i++) bx(g,0,.45,-1.1-i*.28,.1,.1,.24,i%2?'#55555f':'#6a6a75');
-  return g;
-}
-function shellwardModel(){
-  const g = new TH.Group(), E='#b0a070', E2='#8d8058';
-  for (const sx of [-1,1]) for (const sz of [-1,1]) bx(g,sx*.4,.2,sz*.4,.25,.4,.25,E2);
-  bx(g,0,.8,0,1.2,.8,1.2,E); for (const sx of [-1,1]) bx(g,sx*.61,.8,0,.02,.06,1,'#9b6bff',{glow:1});
-  const lid = new TH.Group(); lid.position.set(0,1.2,-.6); g.add(lid); bx(lid,0,.18,.6,1.24,.36,1.24,E2);
-  bx(g,0,1.25,.1,.45,.4,.45,'#d9a9c2'); bx(g,0,1.3,.34,.12,.12,.02,'#5ff27a',{glow:1});
-  for (const y of [.55,1.05]) bx(g,0,y,.62,1.22,.06,.04,'#4a4a55');
-  g.userData.anim = t => { lid.rotation.x = -Math.max(0, Math.sin(t*.9))*.6; };
-  return g;
-}
+// A cat (vanilla, the all-black one); it sits and flicks its tail
+function catModel(){ const g = mobG('cat', {clip:'idle', s:.8}); return g; }
 const BEASTS = {
-  first:['The First', firstModel], hollow:['The Hollow', hollowModel], mote:['Void Mote', moteModel], brewer:['End Brewer', brewerModel],
+  first:['The First', () => firstModel(null)], hollow:['The Hollow', hollowModel], mote:['Void Mote', moteModel], brewer:['End Brewer', brewerModel],
   drifter:['Void Drifter', drifterModel], crawler:['Chorus Crawler', crawlerModel],
   peeled:['The Peeled', () => endermanModel('#6e6a76','#e8e2ff',{h:.85})], aberrant:['Aberrant Enderman', () => endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'})],
-  endermite:['Endermite', mitesModel], grazer:['Breath Grazer', grazerModel], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm Shadow', shadowModel],
-  elderwyrm:['Elder Wyrm', () => { const g = wyrmModel({B:'#c9c6dc', U:'#eae6f2', R:'#9d8fc0', n:14, whiskers:1, saddle:1}); g.scale.setScalar(1.35); return g; }],
-  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', dragonModel],
-  wild:['Wild Dragon', () => { const g = dragonModel({K:'#7d705f', K2:'#5e5446', E:'#5ff2d6', W:'#5a4466'}); g.scale.setScalar(.6); return g; }],
-  young:['Young Dragon', () => { const g = dragonModel({K:'#b9b2a4', K2:'#a99fae', E:'#5ff2d6', W:'#c8bcc8'}); g.scale.setScalar(.3); return g; }], keeper:['Threshold Keeper', keeperModel], shellward:['Shellward', shellwardModel], chainbound:['Chainbound Crawler', chainboundModel],
+  endermite:['Endermite', mitesModel], grazer:['Breath Grazer', () => grazerModel(null)], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm Shadow', shadowModel],
+  elderwyrm:['Elder Wyrm', () => wyrmModel({whiskers:1})],
+  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', () => mobG('cluster-dragon', {clip:'perch_idle', s:2/3})],
+  wild:['Wild Dragon', () => { const g = mobG('wild-dragon', {clip:'perch_idle'}); g.scale.setScalar(.6); return g; }],
+  young:['Young Dragon', () => { const g = mobG('wild-dragon@young', {clip:'perch_idle'}); g.scale.setScalar(.25); return g; }], keeper:['Threshold Keeper', keeperModel], shellward:['Shellward', shellwardModel], chainbound:['Chainbound Crawler', chainboundModel],
   scutter:['Scutter', scutterModel], moth:['Chorus Moth', mothModel], shardmole:['Shardmole', shardmoleModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
-  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian (early sketch, superseded by the built model)', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', lithModel], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', () => { const g = brewerModel(); g.scale.setScalar(2.4); g.children.forEach((c,i) => { if (i===1) c.material = c.material; }); return g; }]
+  tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', () => lithModel()], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', ingestorModel]
 };
 function itemModel(name, s=.12){
   const px = window.ICONPIX(name), g = new TH.Group(), vb = new VB();
   for (const [x,y,c] of px) vb.add(x-7.5, 7.5-y, 0, c);
   vb.build(g, s); return g;
-}
-function glider(){
-  const g = new TH.Group();
-  bx(g,0,0,0,.5,.5,1.6,'#3d7fd0'); bx(g,0,0,.95,.45,.45,.45,'#c9a27a');
-  for (const sx of [-1,1]){ const w = bx(g,sx*.8,.1,-.2,1.2,.06,1.2,'#8a8fa0'); w.rotation.z = sx*.25; }
-  return g;
 }
 
 // ---------- scenes ----------
@@ -1039,11 +967,14 @@ SC.beast = () => {
   const show = k => {
     if (cur) s.remove(cur);
     cur = cache[k] || (cache[k] = BEASTS[k][1]()); key = k; cur.position.set(0,0,0); s.add(cur);
-    const b = new TH.Box3().setFromObject(cur), h = b.max.y - b.min.y, w = Math.max(b.max.x-b.min.x, b.max.z-b.min.z);
-    cur.position.y = -b.min.y*1; pg.position.y = 0;
-    view && (view.tgt.set(0, h/2, 0), view.dist = Math.max(h, w)*2.1 + 2);
-    lab.t = BEASTS[k][0]; lab.p.set(0, h + .8, 0);
+    lab.t = BEASTS[k][0]; lab.p.set(0, 2, 0);
     document.querySelectorAll('#pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+    // frame it once the real model is there (its file loads on first pick)
+    const m = cur; mobsReady(m, () => { if (cur !== m) return; m.position.set(0,0,0); m.updateMatrixWorld(true);
+      const b = objBox(m), h = b.max.y - b.min.y, w = Math.max(b.max.x-b.min.x, b.max.z-b.min.z);
+      m.position.y = -b.min.y; pg.position.y = 0;
+      view && (view.tgt.set(0, h/2, 0), view.dist = Math.max(h, w)*2.1 + 2, view.dirty = true);
+      lab.p.set(0, h + .8, 0); });
   };
   let view = null;
   return {scene:s, cam:{target:V3(0,2.5,0), dist:12, el:.2, az:.6, min:3, max:40}, labels:[lab],
@@ -1059,14 +990,6 @@ function kf(keys, t){
   if (t <= keys[0][0]) return V3(keys[0][1], keys[0][2], keys[0][3]);
   for (let i=1;i<keys.length;i++){ const a = keys[i-1], b = keys[i]; if (t <= b[0]){ const u = ss((t-a[0])/(b[0]-a[0])); return V3(a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u, a[3]+(b[3]-a[3])*u); } }
   const z = keys[keys.length-1]; return V3(z[1], z[2], z[3]);
-}
-function person(shirt='#3d7fd0'){
-  const g = new TH.Group(), legs = [];
-  for (const sx of [-1,1]) legs.push(bx(g, sx*.13, .38, 0, .24, .76, .26, '#3a3358'));
-  bx(g, 0, 1.12, 0, .52, .74, .3, shirt); bx(g, 0, 1.75, 0, .5, .5, .5, '#c9a27a'); bx(g, 0, 1.92, 0, .52, .16, .52, '#4a3020');
-  for (const sx of [-1,1]) bx(g, sx*.35, 1.1, 0, .18, .7, .22, shirt);
-  g.userData.walk = (t, on) => legs.forEach((l,i) => l.rotation.x = on ? Math.sin(t*9 + i*Math.PI)*.6 : 0);
-  return g;
 }
 function flag(col){ const g = new TH.Group(); blk(g,'spruce_fence',0,.6,0,{s:1.2}); blk(g,'spruce_fence',0,1.8,0,{s:1.2}); bx(g,.45,2.1,0,.8,.5,.06,col); return g; }
 // A puff of the game's own particles (portal for violet, end_rod for pale or cyan, dragon_breath for pink): sprites of the
@@ -1512,7 +1435,6 @@ SC.eras = () => {
 };
 
 // ---------- picker scenes: behaviours, travel in the End, biomes, structures ----------
-function catModel(){ const g = new TH.Group(); bx(g,0,.3,0,.35,.3,.8,'#d9a046'); bx(g,0,.5,.45,.35,.3,.3,'#d9a046'); for (const sx of [-1,1]) bx(g,sx*.1,.7,.5,.08,.12,.08,'#d9a046'); const t = bx(g,0,.45,-.5,.08,.08,.5,'#d9a046'); g.userData.anim = T => t.rotation.x = Math.sin(T*3)*.4; return g; }
 function chorusTree(){
   const g = new TH.Group(); pithTree(g, 0, .5, 0, 11); g.scale.setScalar(.6); return g;
 }
@@ -2047,10 +1969,10 @@ SC.roles = () => {
     ['Mourner', 4.5, 1, g => { for (const y of [3.3,3.9,4.5]) bx(g,0,y,.22,.82,.12,.02,'#05030a'); }],
     ['Elder', 7.5, 1.25, g => { const m = moteModel(); m.position.y = 3.5; m.scale.setScalar(2.2); g.add(m); g.userData.extra = m; }]
   ];
-  const fs = R.map(([n,x,h,add]) => { const f = firstModel(); f.scale.set(h*.7,h*.7,h*.7); f.position.set(x,.5,1); add(f); f.userData.r0 = f.userData.out ? Math.PI : 0; s.add(f); return f; });
+  const fs = R.map(([n,x,h,add]) => { const f = firstModel(n.toLowerCase()); f.scale.set(h*.7,h*.7,h*.7); f.position.set(x,.5,1); if (!['Wellkeeper','Mender','Mourner'].includes(n)) add(f); /* the real role models carry their own kit */ f.userData.r0 = f.userData.out ? Math.PI : 0; s.add(f); return f; });
   const L = R.map(() => ({t:'', p:V3(), hide:false}));
   return {scene:s, cam:{target:V3(0,2.5,0), dist:36, el:.22, az:0, min:6, max:60}, labels:L,
-    update(T){ fs.forEach((f,i) => { f.userData.anim(T+i); if (f.userData.extra && f.userData.extra.userData.anim) f.userData.extra.userData.anim(T); }); w.userData.anim(T); R.forEach(([n,x,h],i) => lab(L,i,n,x,h*.7*5.8 + 1.1,1)); }};
+    update(T){ fs.forEach((f,i) => { f.userData.anim(T+i); if (f.userData.extra && f.userData.extra.userData.anim) f.userData.extra.userData.anim(T); }); w.userData.anim(T); R.forEach(([n,x,h],i) => lab(L,i,n,x,h*.7*4.3 + 1.1,1)); }};
 };
 
 SC.wastes = () => {
@@ -2146,8 +2068,8 @@ function mobShows(n, v){
 const MOB_BONE_SCALE = {'wild-dragon@young':{head:1.4, wing_arm_left:.78, wing_arm_right:.78, tail_1:.85}};
 function mobBuild(D, id, root){
   const [base, vr] = id.split('@');
-  const rad = TH.MathUtils.degToRad, tex = new TH.TextureLoader().load(`creatures/${vr ? base + '-' + vr : base}.png`, () => views.forEach(v => v.dirty = true));
-  tex.magFilter = tex.minFilter = TH.NearestFilter; tex.generateMipmaps = false;
+  // one texture per skin and one geometry per cube, shared by every copy of the creature
+  const rad = TH.MathUtils.degToRad, tex = skinTex(vr ? base + '-' + vr : base), GC = D.geo || (D.geo = []);
   const mat = new TH.MeshLambertMaterial({map:tex, alphaTest:.5, side:TH.DoubleSide});
   const matT = new TH.MeshLambertMaterial({map:tex, transparent:true, alphaTest:.02, depthWrite:false, side:TH.DoubleSide});
   const bones = {}, rest = {}, at = {};
@@ -2160,17 +2082,18 @@ function mobBuild(D, id, root){
     bones[b.n] = g; rest[b.n] = {p:g.position.clone(), r:g.rotation.clone(), s:g.scale.clone()};
   }
   for (const b of D.bones){ (b.p && bones[b.p] ? bones[b.p] : root).add(bones[b.n]); bones[b.n].visible = mobShows(b.n, vr); }
-  for (const e of D.els){
-    const i = e.i || 0, s = [0,1,2].map(k => Math.max(e.t[k] - e.f[k] + i*2, .001));
-    const geo = new TH.BoxGeometry(s[0], s[1], s[2]), uv = geo.attributes.uv;
-    e.u.forEach((f,n) => { if (!f) return; const u1 = f[0]/D.tw, v1 = 1 - f[1]/D.th, u2 = f[2]/D.tw, v2 = 1 - f[3]/D.th;
-      uv.setXY(n*4, u1, v1); uv.setXY(n*4+1, u2, v1); uv.setXY(n*4+2, u1, v2); uv.setXY(n*4+3, u2, v2); });
+  D.els.forEach((e, ei) => {
+    if (!GC[ei]){ const i = e.i || 0, s = [0,1,2].map(k => Math.max(e.t[k] - e.f[k] + i*2, .001));
+      const geo = GC[ei] = new TH.BoxGeometry(s[0], s[1], s[2]), uv = geo.attributes.uv;
+      e.u.forEach((f,n) => { if (!f) return; const u1 = f[0]/D.tw, v1 = 1 - f[1]/D.th, u2 = f[2]/D.tw, v2 = 1 - f[3]/D.th;
+        uv.setXY(n*4, u1, v1); uv.setXY(n*4+1, u2, v1); uv.setXY(n*4+2, u1, v2); uv.setXY(n*4+3, u2, v2); }); }
+    const geo = GC[ei];
     const mesh = new TH.Mesh(geo, e.tr ? matT : mat); if (e.tr) mesh.renderOrder = 1;
     const bo = at[e.b] || [0,0,0], r = e.r || [0,0,0], piv = new TH.Group(); piv.rotation.order = 'ZYX';
     piv.position.set(e.o[0]-bo[0], e.o[1]-bo[1], e.o[2]-bo[2]); piv.rotation.set(rad(r[0]), rad(r[1]), rad(r[2]));
     mesh.position.set((e.f[0]+e.t[0])/2 - e.o[0], (e.f[1]+e.t[1])/2 - e.o[1], (e.f[2]+e.t[2])/2 - e.o[2]);
     piv.add(mesh); (bones[e.b] || root).add(piv);
-  }
+  });
   return {bones, rest};
 }
 // The viewer plays a creature two ways: a state (from creatures/states.js) chains its clips in game order, cross-fading
@@ -2335,18 +2258,31 @@ class View {
   }
 }
 // thumbnails for the bestiary entries
-const thumbs = {};
-function thumb(k){
-  if (thumbs[k]) return thumbs[k];
+// thumb(k, f): the entry's real model, drawn once it has loaded; f(canvas) runs then (at once if it is cached)
+const thumbs = {}, thumbWait = {};
+function thumb(k, f){
+  if (thumbs[k]){ if (f) f(thumbs[k]); return thumbs[k]; }
+  if (thumbWait[k]){ if (f) thumbWait[k].push(f); return null; }
+  thumbWait[k] = f ? [f] : [];
   const s = new TH.Scene(); lights(s,.85,.9);
-  const m = BEASTS[k][1](); if (m.userData.anim) m.userData.anim(1.3); s.add(m);
-  const b = new TH.Box3().setFromObject(m), c = b.getCenter(V3()), sz = b.getSize(V3()), rad = Math.max(sz.x, sz.y, sz.z)*.62 + .2;
-  const cam = new TH.PerspectiveCamera(35,1,.1,500), d = rad/Math.tan(17.5*Math.PI/180);
-  cam.position.set(c.x + d*.6, c.y + d*.32, c.z + d*.75); cam.lookAt(c);
-  const n = 192; ensure(n,n); R.setViewport(0,0,n,n); R.setScissor(0,0,n,n); R.setScissorTest(true);
-  R.setClearColor(0x000000, 0); R.render(s, cam);
-  const cv = document.createElement('canvas'); cv.width = cv.height = n; cv.getContext('2d').drawImage(R.domElement, 0, RH-n, n, n, 0, 0, n, n);
-  return thumbs[k] = cv;
+  const m = BEASTS[k][1](); s.add(m);
+  mobsReady(m, () => {
+    if (m.userData.anim) m.userData.anim(1.3); m.traverse(o => { if (o !== m && o.userData.anim && o.userData.whenReady) o.userData.anim(1.3); });
+    m.updateMatrixWorld(true);
+    const b = objBox(m), c = b.getCenter(V3()), sz = b.getSize(V3()), rad = Math.max(sz.x, sz.y, sz.z)*.62 + .2;
+    const cam = new TH.PerspectiveCamera(35,1,.1,500), d = rad/Math.tan(17.5*Math.PI/180);
+    cam.position.set(c.x + d*.6, c.y + d*.32, c.z + d*.75); cam.lookAt(c);
+    const draw = () => {
+      const n = 192; ensure(n,n); R.setViewport(0,0,n,n); R.setScissor(0,0,n,n); R.setScissorTest(true);
+      R.setClearColor(0x000000, 0); R.render(s, cam);
+      const cv = thumbs[k] || document.createElement('canvas'); cv.width = cv.height = n; cv.getContext('2d').drawImage(R.domElement, 0, RH-n, n, n, 0, 0, n, n);
+      return cv;
+    };
+    // the skin may still be decoding: draw now, and again a moment later
+    thumbs[k] = draw(); const q = thumbWait[k]; delete thumbWait[k]; q.forEach(g => g(thumbs[k]));
+    setTimeout(() => { draw(); q.forEach(g => g(thumbs[k])); }, 700);
+  });
+  return null;
 }
 let raf = 0, last = 0, T = 0, frame = 0;
 function loop(now){
@@ -2379,7 +2315,7 @@ window.WORLD = {
     }
     for (const c of root.querySelectorAll('canvas[data-thumb]')){
       if (c._d) continue; c._d = 1;
-      try { const t = thumb(c.dataset.thumb); const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(t, 0, 0, c.width, c.height); } catch(e){ console.error(e); }
+      try { thumb(c.dataset.thumb, t => { const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.clearRect(0, 0, c.width, c.height); x.drawImage(t, 0, 0, c.width, c.height); }); } catch(e){ console.error(e); }
     }
     views.forEach(v => v.dirty = true);
     kick();
@@ -2396,7 +2332,7 @@ window.WORLD = {
   }
 };
 // The scene kit for extension files in more/: they add scenes to WK.SC (and creatures to WK.BEASTS); boot.js mounts.
-window.WK = {burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild};
+window.WK = {burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
 Object.assign(window.WK, {CVB, chorusGrow, pithTree, wellTop, voidWell, tearSea});
 document.documentElement.classList.add('w3d');
 }
