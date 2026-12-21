@@ -133,7 +133,7 @@ ${pfilm('wastes_brew','Six films on the mod’s own Brewer and Ingestor models: 
 <h3>A cultivator, not a brewer ${st('Built')}</h3>
 <p>A Brewer fed 16 bottles of Dragon’s Breath where breath hangs, in a living domain or a Dragon Heart’s zone, swells with each and on the last becomes an Ingestor. The last bottle needs room for what it grows into, and no cage round it. A few grow wild too: up to 2 near the Roost of a domain that has stood unbroken for 3 days.</p>
 <p>It doesn’t brew, so potion ingredients do nothing. Right-click it with a seed and it grows another of that seed every day, up to 8.</p>
-<div class="strip">${I('phantom-membrane','Phantom Membrane')}${I('coral-dust','Coral Dust')}${I('chorus','Chorus Fruit')}${I('stabilised-chorus','Stabilised Chorus Fruit')}${I('void-tears','Void Tears')}${I('shelf-bud','Shelf Crystal')}</div>
+<div class="strip">${I('phantom-membrane','Phantom Membrane')}${I('coral-dust','Coral Dust')}${I('chorus','Chorus Fruit')}${I('stabilised-chorus','Stabilised Chorus Fruit')}${I('void-tears','Void Tears')}${I('shelf-crystal','Shelf Crystal')}</div>
 <ul>
 <li>Anything else it turns down, and says what it does take. Clicking with the seed it already grows never wipes the stock.</li>
 <li>An empty hand takes what it grew. Sneaking with an empty hand pours out the stock and the seed.</li>
