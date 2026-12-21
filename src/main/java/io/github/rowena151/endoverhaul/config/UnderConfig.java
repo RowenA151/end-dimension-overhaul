@@ -77,9 +77,9 @@ public final class UnderConfig {
         D_SPRAY_REACH = b.comment("Blocks round a spout's hole its spray keeps the moss thick (moss grows where the spray falls).").defineInRange("sprayMossReach", 6.0, 0.0, 16.0);
         D_SPRAY_COVER = b.comment("Share of slate the moss covers where a spout's spray falls thickest.").defineInRange("sprayMossCover", 0.75, 0.0, 1.0);
         D_TIDE_HEIGHT = b.comment("How high above the sea a sea stack's mossy tide line reaches, blocks (0: none).").defineInRange("tideMossHeight", 3, 0, 12);
-        D_TIDE_SPRAY = b.comment("How thick the tide line's moss is at the waterline (it thins upward), 0-1.").defineInRange("tideMossSpray", 0.8, 0.0, 1.0);
-        D_MOSS_LIGHT = b.comment("Light Abyss Moss gives while the dragons above live.").defineInRange("abyssMossLight", 6, 0, 15);
-        D_MOSS_LIGHT_QUIET = b.comment("Light Abyss Moss gives once they are gone.").defineInRange("abyssMossLightQuiet", 2, 0, 15);
+        D_TIDE_SPRAY = b.comment("How far the tide line's moss leans from abyssMossCover toward sprayMossCover at the waterline (0: plain patches, 1: spray-thick); it thins upward.").defineInRange("tideMossSpray", 0.8, 0.0, 1.0);
+        D_MOSS_LIGHT = b.comment("Light Abyss Moss gives while the dragons above live.").defineInRange("abyssMossLight", 6, 1, 15);
+        D_MOSS_LIGHT_QUIET = b.comment("Light Abyss Moss gives once they are gone.").defineInRange("abyssMossLightQuiet", 2, 1, 15);
         D_NEEDLE_CHANCE = b.comment("Chance per chunk with shoal tops of each slate needle try (up to needlesPerChunk).").defineInRange("needleChance", 0.35, 0.0, 1.0);
         F_NEEDLES_MAX = b.comment("Most slate needles a chunk tries for.").defineInRange("needlesPerChunk", 2, 0, 8);
         F_NEEDLE_MIN = b.comment("Shortest slate needle, blocks.").defineInRange("needleHeightMin", 3, 1, 24);
@@ -718,7 +718,7 @@ public final class UnderConfig {
     public static int deepFogColor() { return get(FOG_HIGH, 0x14324A); }
     public static int deepFogColorSea() { return get(FOG_SEA, 0x1B4A57); }
     public static int abyssMossLight() { return get(D_MOSS_LIGHT, 6); }
-    public static int abyssMossLightQuiet() { return get(D_MOSS_LIGHT_QUIET, 2); }
+    public static int abyssMossLightQuiet() { return Math.min(abyssMossLight(), get(D_MOSS_LIGHT_QUIET, 2)); }
     public static double needleChance() { return get(D_NEEDLE_CHANCE, 0.35); }
     public static int needlesPerChunk() { return get(F_NEEDLES_MAX, 2); }
     public static int needleHeightMin() { return get(F_NEEDLE_MIN, 3); }

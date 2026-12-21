@@ -183,8 +183,12 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 for (int y = sea + 1; y <= sea + tide; y++) {
                     if (!slateOnly(level.getBlockState(m.set(x, y, z)))) continue;
                     boolean open = false;
-                    for (Direction d : Direction.Plane.HORIZONTAL) open |= level.getBlockState(n.setWithOffset(m, d)).isAir();
-                    if (open && patches.mossed(x + y * 37, z - y * 23, tideSpray * (1 - (y - sea - 1) / (double) tide))) {
+                    for (Direction d : Direction.Plane.HORIZONTAL) {
+                        // open to anything but rock, so a neighbour chunk's vines or rods never change the answer
+                        BlockState side = level.getBlockState(n.setWithOffset(m, d));
+                        open |= !slate(side) && !side.is(ModHoard.HOARD_CRYSTAL.get());
+                    }
+                    if (open && patches.mossed(x + y * 3, z - y * 2, tideSpray * (1 - (y - sea - 1) / (double) tide))) {
                         level.setBlock(m, mossState, Block.UPDATE_CLIENTS);
                         any = true;
                     }

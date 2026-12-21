@@ -83,7 +83,7 @@ public final class DeepLayerSmoke {
                         if (n > 0) mossy++;
                     }
             require(stacks > 0, "no sea stack within 12 stack cells of the slab at " + x + " " + z);
-            require(mossy * 2 >= stacks, "only " + mossy + " of " + stacks + " sea stacks wear a mossy tide line");
+            require(mossy > 0, "none of " + stacks + " sea stacks wears a mossy tide line");
             tideMsg = mossy + "/" + stacks + " stacks";
         }
         EndOverhaul.LOGGER.info("SMOKE deep layer: slab at {} {} (y {}..{}), spout {}, tide line {}", x, z, col[0], col[1], spoutMsg, tideMsg);

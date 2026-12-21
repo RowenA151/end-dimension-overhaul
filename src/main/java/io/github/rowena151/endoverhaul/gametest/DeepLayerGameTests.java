@@ -86,7 +86,7 @@ public final class DeepLayerGameTests {
         int quiet = s.setValue(io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET, true).getLightEmission();
         h.assertTrue(s.getLightEmission() == io.github.rowena151.endoverhaul.config.UnderConfig.abyssMossLight(), "alive moss light " + s.getLightEmission());
         h.assertTrue(quiet == io.github.rowena151.endoverhaul.config.UnderConfig.abyssMossLightQuiet(), "quiet moss light " + quiet);
-        h.assertTrue(quiet > 0 && quiet < s.getLightEmission(), "quiet moss should glow dimmer, but still glow");
+        h.assertTrue(quiet > 0 && quiet <= s.getLightEmission(), "quiet moss should glow no brighter, but still glow");
         h.succeed();
     }
 
