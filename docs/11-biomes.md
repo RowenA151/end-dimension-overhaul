@@ -115,3 +115,14 @@ The Wastes were void with rocks in it, and every well floated alone about 230 bl
 - **Census** (`WellCausewaysTest`, seeds 20261214, 1, 42): the longest void run along a link's line falls from a median of about 225 blocks to 26 (p90 37; a run that long is a left-out stone). Wastes land share near wells rises from about 5.8% to 6.5%.
 - **Look** (tour `scripts/tour.sh causeway`): from elytra height behind a well the chain reads as a bowed line of small islands of mixed size and height running on to the next well, among the Margin's floating islets. Old chunks keep their void (old worlds are out of scope).
 - Smoke: the standing well nearest the origin has a causeway with End Stone at a stone's centre within `firstWells.isletY` ± 12.
+
+## Breath Fen rework (change plan, Dec 20-21)
+
+Rowen's Fen decisions, built (config `breathFen.*`):
+
+- **Terraces**: a hollow is cut to `terraceSteps` (4) whole steps of `terraceHeight` (2) blocks (`hollowDepth` now 8), so it reads as rings stepping down; a terrace's lip (a column beside a deeper one) is always moss. Up to `terracePools` (2) tear pools per chunk, each on its own terrace.
+- **Rookery Stack, one per fen**: in the chunk where the hollow the fen would sink is the deepest within `rookerySpacingChunks` (4). An End Stone pillar 18-24 tall from the deepest hollow column, radius 3 to 2, 3-5 mossy ledges (Ashen Moss in a dead fen) where Grazers nest, a 3x3 pool on Fen Silt on top. Built by FenFeature inside its own chunk.
+- **Tear-fall**: where the fen generates alive, a one-wide column of still Void Tears runs from the top pool down one side into a sealed pool at the foot. Tears are *sealed* when their column ends on solid ground above the tear sea (`fen/VoidTearsLift`): sealed tears never carry you home, and a sealed column at least `tearLiftColumn` (3) tall lifts what is in it at `tearLiftSpeed` (0.3; crouch to sink). The lift comes from the block, not the biome.
+- **Home tear pond**: `homePondMin` (4) or more joined Fen Silt set down by hand, with tears poured over some of it, fills the rest now and then (`homePondRefillChance`) only where the fen's life is alive (a living domain or a Heart's zone).
+- **Dead fens spawn a few Peeled** (`deadPeeledChance`, `deadPeeledCap`, `deadPeeledGroup`, through BiomeSpawns); every other natural spawn stays refused in a dead fen.
+- Not built: a Grazer spawn bias toward the Stack's ledges (they spawn on moss as before).

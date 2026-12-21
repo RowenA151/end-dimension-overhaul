@@ -17,7 +17,10 @@ public final class FenConfig {
     private static ModConfigSpec.DoubleValue COVER, COVER_DOMAIN, DOMAIN_BAND, CLEAR_RAMP, MAX_DEPTH, EDGE_RAMP, MIN_R, FULL_R, RIM_F, FULL_F, BASIN_SHARE,
             MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE,
             DEAD_LIFE, ALIVE_LIFE, GREY_CHANCE, RECOVER_CHANCE, CRUMBLE_CHANCE, ASH_SETTLE, ASH_CLEAR, POOL_TICK, BLOOM_GROW, HEART_LIFE,
-            SPAWN_LIFE, GRAZER_FACTOR, HAZE_MOTES, ASH_FALL, SOUND_CHANCE;
+            SPAWN_LIFE, GRAZER_FACTOR, HAZE_MOTES, ASH_FALL, SOUND_CHANCE, TEAR_LIFT, HOME_REFILL, PEELED_CHANCE;
+    private static ModConfigSpec.BooleanValue ROOKERY;
+    private static ModConfigSpec.IntValue TERRACE_STEPS, TERRACE_HEIGHT, TERRACE_POOLS, ROOKERY_SPACING, ROOKERY_MIN_HOLLOW, ROOKERY_MIN_H, ROOKERY_MAX_H, LEDGES_MIN,
+            LEDGES_MAX, LEDGE_MIN, LEDGE_MAX, TEAR_LIFT_COLUMN, HOME_MIN, PEELED_CAP, PEELED_GROUP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -35,7 +38,7 @@ public final class FenConfig {
         DOMAIN_BAND = b.comment("Share of a domain's radius in from its edge over which the cover grows from cover to coverDomain.").defineInRange("domainBand", p.domainBand(), 0.0, 1.0);
         CLEAR_RAMP = b.comment("End blocks past the Eyrie's clearing and a First Margin's farthest edge over which the cover fades in from nothing.")
                 .defineInRange("clearRamp", p.clearRamp(), 0.0, 2000.0);
-        MAX_DEPTH = b.comment("Deepest a hollow sinks below an island's top, blocks.").defineInRange("hollowDepth", t.maxDepth(), 0.0, 16.0);
+        MAX_DEPTH = b.comment("Deepest a hollow sinks below an island's top, blocks.").defineInRange("hollowDepth", t.maxDepth(), 0.0, 32.0);
         EDGE_RAMP = b.comment("How softly a hollow deepens in from a patch's edge (patch-rank units; larger is gentler).").defineInRange("edgeRamp", t.edgeRamp(), 0.001, 1.0);
         MIN_R = b.comment("Islands smaller than this (radius, blocks) get no hollow (the fen lies in big islands).").defineInRange("minIslandRadius", t.minRadius(), 0.0, 500.0);
         FULL_R = b.comment("Islands this big or bigger (radius, blocks) get the full depth.").defineInRange("fullIslandRadius", t.fullRadius(), 1.0, 500.0);
@@ -81,6 +84,34 @@ public final class FenConfig {
         ASH_FALL = b.comment("Grey ash flakes falling round you per tick in a dead fen (client).").defineInRange("ashFall", 3.0, 0.0, 50.0);
         PARTICLE_RANGE = b.comment("Blocks round you (sideways) the fen's particles appear in (client).").defineInRange("particleRange", 20, 4, 64);
         SOUND_CHANCE = b.comment("Chance per tick of a soft fen sound (pools, far wings) at full life (client); a dead fen is silent.").defineInRange("soundChance", 0.02, 0.0, 1.0);
+        // The fen rework (change plan Dec 20, Biome decisions: Breath Fen).
+        TERRACE_STEPS = b.comment("Terraced rings a hollow steps down in (0: the old smooth dip). The hollow is cut to whole steps of terraceHeight.")
+                .defineInRange("terraceSteps", 4, 0, 8);
+        TERRACE_HEIGHT = b.comment("Height of each terrace step, blocks; a hollow is at most terraceSteps x terraceHeight deep (hollowDepth still scales it).")
+                .defineInRange("terraceHeight", 2, 1, 4);
+        TERRACE_POOLS = b.comment("Most tear pools per chunk of fen, on different terraces.").defineInRange("terracePools", 2, 1, 4);
+        ROOKERY = b.comment("Whether each fen grows a Rookery Stack: an End Stone pillar in its deepest hollow with mossy ledges, a tear pool on top and a",
+                "tear-fall down one side you can ride up.").define("rookery", true);
+        ROOKERY_SPACING = b.comment("A Stack stands in the chunk whose fen depth is the deepest of every chunk this many chunks round it (one per fen).")
+                .defineInRange("rookerySpacingChunks", 4, 1, 16);
+        ROOKERY_MIN_HOLLOW = b.comment("Least hollow depth (blocks) at the chunk's middle for a Stack.").defineInRange("rookeryMinHollow", 2, 1, 32);
+        ROOKERY_MIN_H = b.comment("Shortest Stack, from the hollow's floor, blocks.").defineInRange("rookeryHeightMin", 18, 6, 48);
+        ROOKERY_MAX_H = b.comment("Tallest Stack, blocks.").defineInRange("rookeryHeightMax", 24, 6, 48);
+        LEDGES_MIN = b.comment("Fewest mossy ledges up a Stack (where Grazers nest).").defineInRange("rookeryLedgesMin", 3, 0, 8);
+        LEDGES_MAX = b.comment("Most mossy ledges up a Stack.").defineInRange("rookeryLedgesMax", 5, 0, 8);
+        LEDGE_MIN = b.comment("Least a ledge juts out of the Stack, blocks.").defineInRange("rookeryLedgeMin", 2, 1, 4);
+        LEDGE_MAX = b.comment("Most a ledge juts out, blocks.").defineInRange("rookeryLedgeMax", 3, 1, 4);
+        TEAR_LIFT = b.comment("Upward speed a tear-fall (a column of sealed Void Tears) gives whatever is in it, blocks a tick; crouch to sink.")
+                .defineInRange("tearLiftSpeed", 0.3, 0.0, 2.0);
+        TEAR_LIFT_COLUMN = b.comment("Least height of a sealed tears column that lifts (pools are shallower).").defineInRange("tearLiftColumn", 3, 2, 64);
+        HOME_MIN = b.comment("Least joined Fen Silt set down by hand that makes a home tear pond (it works only in a living domain or a Heart's zone).")
+                .defineInRange("homePondMin", 4, 1, 64);
+        HOME_REFILL = b.comment("Chance per random tick that a home pond's silt with no tears over it fills one (needs tears already over some of the pond).")
+                .defineInRange("homePondRefillChance", 0.12, 0.0, 1.0);
+        PEELED_CHANCE = b.comment("Chance per spawn round (biomeLife.spawnInterval) per player that a dead fen near them spawns Peeled.")
+                .defineInRange("deadPeeledChance", 0.08, 0.0, 1.0);
+        PEELED_CAP = b.comment("Most Peeled round a player before a dead fen spawns more.").defineInRange("deadPeeledCap", 3, 0, 32);
+        PEELED_GROUP = b.comment("Most Peeled a dead fen spawns at once.").defineInRange("deadPeeledGroup", 2, 1, 8);
         b.pop();
     }
 
@@ -142,6 +173,31 @@ public final class FenConfig {
     public static double ashFall() { return v(ASH_FALL, 3.0); }
     public static int particleRange() { return i(PARTICLE_RANGE, 20); }
     public static double soundChance() { return v(SOUND_CHANCE, 0.02); }
+    public static int terraceSteps() { return i(TERRACE_STEPS, 4); }
+    public static int terraceHeight() { return i(TERRACE_HEIGHT, 2); }
+    public static int terracePools() { return i(TERRACE_POOLS, 2); }
+    public static boolean rookery() {
+        try {
+            return ROOKERY == null || ROOKERY.get();
+        } catch (IllegalStateException e) {
+            return true;
+        }
+    }
+    public static int rookerySpacing() { return i(ROOKERY_SPACING, 4); }
+    public static int rookeryMinHollow() { return i(ROOKERY_MIN_HOLLOW, 2); }
+    public static int rookeryHeightMin() { return Math.min(i(ROOKERY_MIN_H, 18), i(ROOKERY_MAX_H, 24)); }
+    public static int rookeryHeightMax() { return Math.max(i(ROOKERY_MIN_H, 18), i(ROOKERY_MAX_H, 24)); }
+    public static int rookeryLedgesMin() { return Math.min(i(LEDGES_MIN, 3), i(LEDGES_MAX, 5)); }
+    public static int rookeryLedgesMax() { return Math.max(i(LEDGES_MIN, 3), i(LEDGES_MAX, 5)); }
+    public static int rookeryLedgeMin() { return Math.min(i(LEDGE_MIN, 2), i(LEDGE_MAX, 3)); }
+    public static int rookeryLedgeMax() { return Math.max(i(LEDGE_MIN, 2), i(LEDGE_MAX, 3)); }
+    public static double tearLiftSpeed() { return v(TEAR_LIFT, 0.3); }
+    public static int tearLiftColumn() { return i(TEAR_LIFT_COLUMN, 3); }
+    public static int homePondMin() { return i(HOME_MIN, 4); }
+    public static double homePondRefillChance() { return v(HOME_REFILL, 0.12); }
+    public static double deadPeeledChance() { return v(PEELED_CHANCE, 0.08); }
+    public static int deadPeeledCap() { return i(PEELED_CAP, 3); }
+    public static int deadPeeledGroup() { return i(PEELED_GROUP, 2); }
 
     private static int i(ModConfigSpec.IntValue x, int fallback) {
         try {

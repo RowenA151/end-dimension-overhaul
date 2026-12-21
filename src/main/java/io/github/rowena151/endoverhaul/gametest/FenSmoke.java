@@ -77,6 +77,38 @@ public final class FenSmoke {
             if (a[0] == 0) throw new AssertionError("the alive fen at " + alive[0] + "," + alive[1] + " has no Breath Moss");
             if (a[1] + a[2] + a[5] > 0) throw new AssertionError("the alive fen at " + alive[0] + "," + alive[1] + " has grey moss, ash or dry silt");
         }
+        // The rework (change plan Dec 20): a Rookery Stack stands in a fen near the alive and dead spots.
+        int holders = 0, stacks = 0;
+        for (int[] at : new int[][] {alive, dead}) {
+            if (at == null) continue;
+            for (int i = -10; i <= 10; i++)
+                for (int j = -10; j <= 10; j++) {
+                    int cx = (at[0] >> 4) + i, cz = (at[1] >> 4) + j;
+                    if (!io.github.rowena151.endoverhaul.fen.Rookery.holds(l, cx, cz)) continue;
+                    holders++;
+                    var ch = end.getChunk(cx, cz);
+                    boolean found = false;
+                    for (int x = 7; x <= 9 && !found; x++)
+                        for (int z = 7; z <= 9 && !found; z++) {
+                            int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                            int stone = 0;
+                            for (int y = top - 3; y > top - 40; y--) {
+                                var st = ch.getBlockState(new net.minecraft.core.BlockPos((cx << 4) + x, y, (cz << 4) + z));
+                                if (st.is(net.minecraft.world.level.block.Blocks.END_STONE) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get())) stone++;
+                                else if (stone > 0) break;
+                            }
+                            boolean silt = false;
+                            for (int y = top; y > top - 4; y--) silt |= ch.getBlockState(new net.minecraft.core.BlockPos((cx << 4) + x, y, (cz << 4) + z)).is(io.github.rowena151.endoverhaul.registry.ModFen.FEN_SILT.get());
+                            if (silt && stone >= 14) {
+                                found = true;
+                                EndOverhaul.LOGGER.info("SMOKE Rookery Stack at {} {} (top y {})", (cx << 4) + x, (cz << 4) + z, top);
+                            }
+                        }
+                    if (found) stacks++;
+                }
+        }
+        EndOverhaul.LOGGER.info("SMOKE Rookery Stacks: {} built of {} Stack chunks near the fens looked at", stacks, holders);
+        if (holders >= 2 && stacks == 0) throw new AssertionError("no Rookery Stack stood in any of " + holders + " Stack chunks near the fens");
         EndOverhaul.LOGGER.info("SMOKE Breath Fen world gen so far: {} chunks, {} hollowed columns, {} alive and {} dead moss columns, {} wet and {} dry pools",
                 FenFeature.STATS.get(FenFeature.CHUNKS), FenFeature.STATS.get(FenFeature.HOLLOW_COLUMNS), FenFeature.STATS.get(FenFeature.MOSS_ALIVE),
                 FenFeature.STATS.get(FenFeature.MOSS_DEAD), FenFeature.STATS.get(FenFeature.POOLS_ALIVE), FenFeature.STATS.get(FenFeature.POOLS_DEAD));
