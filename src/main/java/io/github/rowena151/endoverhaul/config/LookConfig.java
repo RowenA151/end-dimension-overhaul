@@ -1,0 +1,128 @@
+package io.github.rowena151.endoverhaul.config;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * The polish pass (Dec 21, Rowen: "make sure things truly and genuinely look good"): the End's abyss-cyan sky and fog,
+ * the glow that lets the dragons and the Void Drifter read in the dark, and the dragon's ground marks. Client values
+ * except {@code marks} (the server sends the marks). In {@link EndOverhaulConfig}'s spec under {@code look}; its own
+ * class so the big config file only gains a line. Colours are 0xRRGGBB.
+ */
+public final class LookConfig {
+    private LookConfig() {}
+
+    /** One number: its section, key, default, range and comment. */
+    public static final class Num {
+        final String section, key, comment;
+        final double def, min, max;
+        final boolean integer;
+        ModConfigSpec.ConfigValue<? extends Number> value;
+
+        Num(String section, String key, double def, double min, double max, boolean integer, String comment) {
+            this.section = section;
+            this.key = key;
+            this.def = def;
+            this.min = min;
+            this.max = max;
+            this.integer = integer;
+            this.comment = comment;
+        }
+
+        public double get() {
+            try {
+                return value == null ? def : value.get().doubleValue();
+            } catch (IllegalStateException e) {
+                return def;
+            }
+        }
+
+        public int i() {
+            return (int) Math.round(get());
+        }
+
+        public float f() {
+            return (float) get();
+        }
+    }
+
+    private static final List<Num> ALL = new ArrayList<>();
+
+    private static Num d(String section, String key, double def, double min, double max, String comment) {
+        Num n = new Num(section, key, def, min, max, false, comment);
+        ALL.add(n);
+        return n;
+    }
+
+    private static Num t(String section, String key, int def, int min, int max, String comment) {
+        Num n = new Num(section, key, def, min, max, true, comment);
+        ALL.add(n);
+        return n;
+    }
+
+    private static ModConfigSpec.BooleanValue SKY, GLOW;
+
+    // ---- the End's sky and fog (client) ----
+    public static final Num FOG_SCALE = d("endSky", "fogScale", 0.26, 0.0, 1.0,
+            "The biome fog colour times this is the End's fog (vanilla 0.15). Higher: a lighter haze at the horizon.");
+    public static final Num SKY_BRIGHT = d("endSky", "skyBrightness", 1.0, 0.0, 4.0, "The sky dome's colour (the biome's sky colour) times this.");
+    public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
+            "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
+    public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,
+            "How strongly the sky melts into the fog colour at the horizon.");
+    public static final Num HORIZON_UP = d("endSky", "horizonHeightDeg", 28.0, 1.0, 90.0, "How high over the horizon the glow reaches, degrees.");
+    public static final Num STARS = t("endSky", "stars", 900, 0, 6000, "Stars in the End sky.");
+    public static final Num STAR_SIZE = d("endSky", "starSize", 0.55, 0.05, 4.0, "A star's size (sky units; the sky is 100 out).");
+    public static final Num STAR_BRIGHT = d("endSky", "starBrightness", 0.75, 0.0, 1.0, "The brightest stars' brightness.");
+    public static final Num STAR_GOLD = d("endSky", "starGoldShare", 0.22, 0.0, 1.0, "Share of the stars that are star-gold; the rest are pale cyan.");
+    public static final Num STAR_TWINKLE = d("endSky", "starTwinkle", 0.35, 0.0, 1.0, "How much the stars twinkle.");
+    public static final Num ALIVE_LIFT = d("endSky", "aliveLift", 0.35, 0.0, 2.0,
+            "Where living dragons give life, the fog and sky are this much brighter and more cyan (0: no difference).");
+    public static final Num ALIVE_TINT = t("endSky", "aliveTint", 0x2FB8AE, 0, 0xFFFFFF, "The colour a living domain's air leans to.");
+    public static final Num QUIET_GREY = d("endSky", "quietGrey", 0.3, 0.0, 1.0,
+            "Where there is no life, the fog and sky lose this much of their colour (toward a grey navy).");
+    public static final Num SKY_MAX = d("endSky", "maxBrightness", 0.3, 0.05, 1.0,
+            "The brightest the End's fog and sky may get (0..1 per colour channel), lightning flashes included.");
+    public static final Num EASE = d("endSky", "easeSeconds", 3.0, 0.0, 60.0, "Seconds the sky takes to follow a change in life.");
+
+    // ---- glow layers (client) ----
+    public static final Num DRAGON_GLOW = d("glow", "dragon", 1.0, 0.0, 1.0, "Strength of the dragons' glow (eyes, heart plates, ridge, wing fingers).");
+    public static final Num DRIFTER_GLOW = d("glow", "voidDrifter", 1.0, 0.0, 1.0, "Strength of the Void Drifter's glowing markings.");
+    public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
+
+    // ---- the dragon's ground marks (server) ----
+    public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A telegraph mark's particle size, times the attack's own.");
+    public static final Num MARK_DENSITY = d("marks", "density", 2.0, 0.25, 8.0, "Telegraph rings and lines get this many times their points.");
+    public static final Num SPIRAL_STEP = d("marks", "spiralStep", 1.0, 0.25, 4.0, "Spiral Breath: blocks between marks along an arm's edges.");
+    public static final Num SPIRAL_ARROW = d("marks", "spiralArrowDeg", 24.0, 0.0, 90.0, "Spiral Breath: the gold arrow at each arm's tip spans this many degrees of the turn.");
+
+    static void define(ModConfigSpec.Builder b) {
+        b.comment("How the End looks: its abyss-cyan sky and fog, glows that let dark creatures read, and the dragon's ground marks.").push("look");
+        SKY = b.comment("Client: draw the End's own sky (abyss cyan, stars, a horizon glow) instead of vanilla's.").define("customSky", true);
+        GLOW = b.comment("Client: draw the glow layers on the dragons and the Void Drifter.").define("glowLayers", true);
+        Map<String, List<Num>> sections = new LinkedHashMap<>();
+        for (Num n : ALL) sections.computeIfAbsent(n.section, k -> new ArrayList<>()).add(n);
+        for (var e : sections.entrySet()) {
+            b.push(e.getKey());
+            for (Num n : e.getValue())
+                n.value = n.integer ? b.comment(n.comment).defineInRange(n.key, (int) n.def, (int) n.min, (int) n.max)
+                        : b.comment(n.comment).defineInRange(n.key, n.def, n.min, n.max);
+            b.pop();
+        }
+        b.pop();
+    }
+
+    private static boolean safeB(ModConfigSpec.BooleanValue v, boolean fallback) {
+        try {
+            return v == null ? fallback : v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    public static boolean endSky() { return safeB(SKY, true); }
+    public static boolean glowLayers() { return safeB(GLOW, true); }
+}
