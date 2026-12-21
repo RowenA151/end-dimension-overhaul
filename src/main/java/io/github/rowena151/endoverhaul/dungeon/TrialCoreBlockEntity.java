@@ -40,7 +40,8 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * The Trial Core's run in the world ({@link TrialRun} keeps the rules): picks the run's theme from the biome under the
- * core and the dragon life there ({@link ThemeTable}, {@link DungeonThemes}), brings each wave's creatures into the
+ * core, the caves round its island and the dragon life there ({@link ThemeTable}, {@link DungeonThemes},
+ * {@link DungeonCaves}), lays the theme's traps ({@link DungeonHazards}), brings each wave's creatures into the
  * arena, keeps them in it and on the fighters, speaks the clock on the fighters' action bars, and on a clear hands the
  * fighters it owes to the nearest Trial Vault (or pays them itself when there is none).
  */
@@ -57,6 +58,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Game tick the next wave comes in, or -1 while a wave is being fought. */
     private long nextWaveAt = -1;
     private long lastFighterSeen;
+    /** The arena's traps for the run being fought (themes with hazards). */
+    private final DungeonHazards hazards = new DungeonHazards();
+    /** The underground biomes round the island (world gen is fixed, so found once), or null before the first look. */
+    private List<String> caves;
 
     public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
@@ -89,6 +94,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
      * {@code held} is a Threshold Key) or says why not. True if a run started.
      */
     public boolean tryStart(ServerPlayer player, ItemStack held) {
+        return tryStart(player, held, null);
+    }
+
+    /** As {@link #tryStart(ServerPlayer, ItemStack)}, with the run's theme {@code forced} (null: picked as usual). */
+    public boolean tryStart(ServerPlayer player, ItemStack held, ThemeTable.Theme forced) {
         if (!(level instanceof ServerLevel sl)) return false;
         long now = sl.getGameTime();
         var rules = DungeonConfig.rules();
@@ -109,7 +119,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         if (run.onCooldown(player.getUUID(), now))
             return say(player, Component.translatable("message.endoverhaul.dungeon.cooldown", Math.max(1, (run.cooldownLeft(player.getUUID(), now) + 1199) / 1200)));
-        ThemeTable.Theme t = pickTheme(sl, sl.random.nextDouble());
+        ThemeTable.Theme t = forced != null ? forced : pickTheme(sl, sl.random.nextDouble());
         if (t == null) return say(player, Component.translatable("message.endoverhaul.dungeon.no_theme"));
         boolean keyed = held.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
         if (!run.start(player.getUUID(), now, t.waves().size(), keyed, rules)) return false;
@@ -119,6 +129,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         lastFighterSeen = now;
         nextWaveAt = -1;
         spawnWave(sl, t);
+        hazards.lay(sl, worldPosition, t.hazards(), () -> spawnSpot(sl));
         setState(sl, TrialCoreBlock.CoreState.ACTIVE);
         sl.playSound(null, worldPosition, keyed ? SoundEvents.TRIAL_SPAWNER_OMINOUS_ACTIVATE : SoundEvents.TRIAL_SPAWNER_DETECT_PLAYER, SoundSource.BLOCKS, 1.0F, 1.0F);
         Component name = themeName(t.id());
@@ -128,11 +139,30 @@ public class TrialCoreBlockEntity extends BlockEntity {
         return true;
     }
 
-    /** The theme a run here takes, by the biome under the core and the dragon life there; {@code u} in [0, 1) weighs the pick. */
+    /**
+     * The theme a run here takes, by the biome under the core, the caves under or near its island ({@link DungeonCaves})
+     * and the dragon life there; {@code u} in [0, 1) weighs the pick.
+     */
     public ThemeTable.Theme pickTheme(ServerLevel sl, double u) {
+        return pickTheme(sl, u, caves(sl));
+    }
+
+    /** As {@link #pickTheme(ServerLevel, double)} with the caves round the island given. */
+    public ThemeTable.Theme pickTheme(ServerLevel sl, double u, List<String> caves) {
         String biome = sl.getBiome(worldPosition).unwrapKey().map(k -> k.location().toString()).orElse("");
         double life = io.github.rowena151.endoverhaul.domain.Domains.life(sl, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5);
-        return ThemeTable.pick(DungeonThemes.all(), biome, life >= DungeonConfig.aliveLife(), u);
+        return ThemeTable.pick(DungeonThemes.all(), biome, caves, life >= DungeonConfig.aliveLife(), DungeonConfig.caveThemeShare(), u);
+    }
+
+    /** The underground biomes under or near this core's island, nearest first (looked up once: world gen never changes). */
+    public List<String> caves(ServerLevel sl) {
+        if (caves == null) caves = DungeonCaves.near(sl, worldPosition);
+        return caves;
+    }
+
+    /** The arena's traps for the run being fought. */
+    public DungeonHazards hazards() {
+        return hazards;
     }
 
     public static Component themeName(String id) {
@@ -168,6 +198,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
             if (run.phase() == TrialRun.Phase.RESTING && getBlockState().getValue(TrialCoreBlock.STATE) != TrialCoreBlock.CoreState.COOLING)
                 setState(sl, TrialCoreBlock.CoreState.COOLING);
             return;
+        }
+        if (now % DungeonConfig.hazardTicks() == 0 && arenaEntitiesLoaded(sl)) {
+            ThemeTable.Theme ht = DungeonThemes.byId(theme).orElse(null);
+            // After a restart or reload the run is still on but its traps (kept in memory) are gone: lay them again.
+            if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> spawnSpot(sl));
+            hazards.tick(sl, worldPosition, arenaPlayers(sl));
         }
         if ((now + worldPosition.hashCode()) % 10 != 0) return;
         // Only with every creature's chunk loaded: right after a chunk load or a restart the wave's creatures come back a
@@ -214,6 +250,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             Component msg = Component.translatable("message.endoverhaul.dungeon.wave", run.wave() + 1, run.waves());
             for (ServerPlayer p : arenaPlayers(sl)) p.displayClientMessage(msg, true);
         } else if (o == TrialRun.Outcome.CLEARED) {
+            hazards.clear();
             setState(sl, TrialCoreBlock.CoreState.COOLING);
             sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
             pay(sl, owed);
@@ -238,6 +275,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             e.discard();
         }
         mobs.clear();
+        hazards.clear();
         nextWaveAt = -1;
         setState(sl, TrialCoreBlock.CoreState.COOLING);
         sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_CLOSE_SHUTTER, SoundSource.BLOCKS, 1.0F, 0.8F);

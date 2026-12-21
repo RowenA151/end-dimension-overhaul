@@ -28,5 +28,9 @@
         "count": 3
       }
     ]
-  ]
+  ],
+  "hazards": {
+    "blinkTraps": 2,
+    "beams": 1
+  }
 }

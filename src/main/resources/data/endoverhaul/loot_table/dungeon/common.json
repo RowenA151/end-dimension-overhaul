@@ -60,6 +60,20 @@
           "chance": 0.2
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "endoverhaul:swingline_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:swingline"
+        }
+      ]
     }
   ]
 }
