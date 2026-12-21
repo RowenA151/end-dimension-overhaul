@@ -646,8 +646,6 @@ public final class SmokeTest {
                 require(false, "the upper door does not open onto the upper strip: door " + end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)) + " at y " + (o.getY() + sill + 1)
                         + ", upper walk " + site.upper() + ", column 4 out (dir " + up[0] + "," + up[1] + "):" + col);
             }
-            require(end.getBlockState(o.offset(up[0] * 2, sill + 1, up[1] * 2)).isAir() && end.getBlockState(o.offset(up[0] * 4, sill - 2, up[1] * 4)).isSolid(),
-                    "the upper door does not open onto the upper strip");
             // under the tower's footing (y - 1): the strip's rock or the piece's foundation, not the void
             int hanging = 0;
             for (int x = -2; x <= 2; x++)
@@ -1250,15 +1248,27 @@ public final class SmokeTest {
         add.accept(new Check("breath clouds settle on the Eyrie's land, up to the cap", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
             BlockPos near = new BlockPos(cx, top(end, cx, cz), cz);
-            // chunks (re)loaded inside this tick show their entities only once the main thread's queued status changes
-            // run: until then a cloud settled there is out of sight of the cap's count
-            while (end.getChunkSource().pollTask()) {}
-            int made = 0;
-            for (int i = 0; i < 40; i++) if (io.github.rowena151.endoverhaul.domain.Breath.settle(end, near) != null) made++;
-            require(made > 0, "no breath cloud settled near " + near);
-            int max = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMaxNearby();
-            require(made <= max, made + " clouds settled, over the cap " + max);
-            for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
+            // As round a player: the chunks the cap counts over are forced (entity ticking), so a cloud settled in one is
+            // in sight of the count. A chunk merely loaded inside this one tick keeps its entities hidden until its status
+            // change runs, and clouds there went uncounted (Dec 21: 5 and 6 over a cap of 4 on three seeds).
+            int r = 3;
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) end.setChunkForced((cx >> 4) + dx, (cz >> 4) + dz, true);
+            try {
+                for (int pass = 0; pass < 4; pass++) {
+                    end.getChunkSource().tick(() -> true, false);
+                    while (end.getChunkSource().pollTask()) {}
+                }
+                int made = 0;
+                for (int i = 0; i < 40; i++) if (io.github.rowena151.endoverhaul.domain.Breath.settle(end, near) != null) made++;
+                require(made > 0, "no breath cloud settled near " + near);
+                int max = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMaxNearby();
+                require(made <= max, made + " clouds settled, over the cap " + max);
+                for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
+            } finally {
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++) end.setChunkForced((cx >> 4) + dx, (cz >> 4) + dz, false);
+            }
         }));
         add.accept(new Check("the Eyrie Spire stands between the portal and the perch, off the hill and out of the pillar ring, its lift spanning the break", () -> {
             BlockPos v = eyrieVault(end, spawn, e);
