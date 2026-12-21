@@ -10,7 +10,7 @@ public final class KelpBellConfig {
     private KelpBellConfig() {}
 
     private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX;
-    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_PAST, DEEP_COVER, DEEP_CHANCE;
+    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Void Kelp Forest's Bell (Dec 21): on the biggest island of each square, a hollow ring of long tendrils hangs from",
@@ -28,8 +28,7 @@ public final class KelpBellConfig {
         INNER_MAX = b.comment("Longest tendril inside the ring.").defineInRange("innerMax", 7, 1, 32);
         POD = b.comment("Chance each Bell tendril block carries Tendril Pods (higher than the forest's podChance).").defineInRange("podChance", 0.10, 0.0, 1.0);
         PULL = b.comment("Chance a Drifter spawn try near a Bell (in the Kelp Forest) is made in the Bell's hollow instead of at random.").defineInRange("drifterPull", 0.5, 0.0, 1.0);
-        DEEP_PAST = b.comment("Overworld blocks past every domain's edge where deep tendrils may begin.").defineInRange("deepPast", 1800.0, 0.0, 100000.0);
-        DEEP_COVER = b.comment("Share of the Kelp Forest past deepPast in deep-tendril patches.").defineInRange("deepCover", 0.2, 0.0, 1.0);
+        DEEP_COVER = b.comment("Share of the Kelp Forest in deep-tendril patches (anywhere, Dec 21).").defineInRange("deepCover", 0.2, 0.0, 1.0);
         DEEP_CHANCE = b.comment("Chance a tendril in a deep patch runs long, toward the deep layer.").defineInRange("deepChance", 0.3, 0.0, 1.0);
         DEEP_MIN = b.comment("Shortest deep tendril.").defineInRange("deepMin", 28, 1, 128);
         DEEP_MAX = b.comment("Longest deep tendril.").defineInRange("deepMax", 40, 1, 128);
@@ -56,7 +55,6 @@ public final class KelpBellConfig {
     public static int innerMax() { return get(INNER_MAX, 7); }
     public static double podChance() { return get(POD, 0.10); }
     public static double drifterPull() { return get(PULL, 0.5); }
-    public static double deepPast() { return get(DEEP_PAST, 1800.0); }
     public static double deepCover() { return get(DEEP_COVER, 0.2); }
     public static double deepChance() { return get(DEEP_CHANCE, 0.3); }
     public static int deepMin() { return Math.min(get(DEEP_MIN, 28), get(DEEP_MAX, 40)); }

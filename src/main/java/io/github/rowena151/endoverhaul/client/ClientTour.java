@@ -1259,7 +1259,7 @@ public final class ClientTour {
         // Rough islands: walk out from the domain's edge along +x until the 2D island field shows land past the Margin.
         for (String kind : new String[] {"rough-wastes", "rough-deep"}) {
             double want = kind.equals("rough-wastes") ? io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeMargin() + 80
-                    : io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeDeep() + 60;
+                    : 1060; // far out past the domain (the rough deep-Wastes terrain; the Kelp Forest itself lies anywhere since Dec 21)
             int[] land = null;
             for (int a = 0; a < 64 && land == null; a++) {
                 double ang = a * 0.37;
