@@ -88,6 +88,25 @@ class DeepLayerTest {
     }
 
     @Test
+    void shoalTopsEaseIntoTheirCapInsteadOfPlateauing() {
+        DeepLayer l = new DeepLayer(41L, DeepLayer.Settings.DEFAULT, OPEN);
+        DeepLayer.Column col = new DeepLayer.Column();
+        double cap = DeepLayer.Settings.DEFAULT.topMax();
+        int tops = 0, atCap = 0;
+        for (int x = -1200; x < 1200; x += 3)
+            for (int z = -1200; z < 1200; z += 3) {
+                l.column(x, z, col);
+                for (int k = 0; k < col.n; k++) {
+                    tops++;
+                    assertTrue(col.hi[k] <= cap + 1e-9, "a top above the cap");
+                    if (col.hi[k] > cap - 0.25) atCap++;
+                }
+            }
+        assertTrue(tops > 1000);
+        assertTrue(atCap < tops * 0.01, "flat tops cut at the cap: " + atCap + " of " + tops);
+    }
+
+    @Test
     void nothingStandsInASpoutsColumn() {
         DeepLayer l = new DeepLayer(31L, DeepLayer.Settings.DEFAULT, OPEN);
         DeepLayer.Column col = new DeepLayer.Column();

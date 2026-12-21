@@ -75,13 +75,21 @@ public final class DeepLayer {
      * @param shardTopMin     lowest shard top, y
      * @param shardTopMax     highest shard top, y
      * @param seaLevel        the tear sea's surface, y (stacks rise from it)
+     * @param stackGap        how far a free stack under a shoal stops short of its underside, blocks
+     * @param tetherBody      least depth of shoal over a stack for it to become a tether, blocks
+     * @param tetherRoot      how far a tether climbs into its shoal's underside, blocks
+     * @param tetherFlare     how wide a tether flares into its shoal, as a share of its radius
+     * @param stackUnderClear how far a stack under an island stays below the shoals' cap there, blocks
+     * @param shardClear      how far a shard floats clear above any shoal under it, blocks
+     * @param ceilingSoftness depth over which a shoal's top eases into its cap (0: cut flat), blocks
      */
     public record Forms(int lobesMin, int lobesMax, double lobeSpread, double lobeStep, double topNoise, double topNoiseScale, double tiltMax, double keelMin, double keelMax,
             double dripLength, double dripShare, double greatShoalChance, double greatShoalScale, int stackCell, double stackChance, double stackRadiusMin,
             double stackRadiusMax, double stackTopMin, double stackTopMax, double tetherChance, double shardChance, double shardRadiusMin,
-            double shardRadiusMax, double shardTopMin, double shardTopMax, int seaLevel) {
+            double shardRadiusMax, double shardTopMin, double shardTopMax, int seaLevel, double stackGap, double tetherBody, double tetherRoot,
+            double tetherFlare, double stackUnderClear, double shardClear, double ceilingSoftness) {
         public static final Forms DEFAULT = new Forms(3, 5, 1.0, 4, 2.2, 14, 0.2, 5, 15, 7, 0.14, 0.12, 1.6, 48, 0.32, 3.5, 7.5, -46, -26, 0.7, 0.4, 3, 8,
-                -24, -14, -56);
+                -24, -14, -56, 5, 6, 2, 1.6, 4, 6, 5);
     }
 
     /** What the layer reads of the world: pure functions of the seed and position. */
@@ -92,8 +100,8 @@ public final class DeepLayer {
         /** The share of cells holding a shoal around End block (x, z). */
         double cover(int x, int z);
 
-        /** The highest a shoal's top may stand under an island at End block (x, z); {@code fallback} is the deepest keel's. */
-        default double underTop(int x, int z, double fallback) {
+        /** The highest a shoal's top may stand under an island within {@code r} of End block (x, z); {@code fallback} is the deepest keel's. */
+        default double underTop(int x, int z, double r, double fallback) {
             return fallback;
         }
 
@@ -248,7 +256,7 @@ public final class DeepLayer {
 
     /** The highest y any rock of the layer reaches. */
     public double ceiling() {
-        return Math.max(s.topMax(), f.shardTopMax()) + 1;
+        return Math.max(Math.max(s.topMax(), f.shardTopMax()), f.stackTopMax()) + 1;
     }
 
     private static long mix(long z) {
@@ -307,7 +315,7 @@ public final class DeepLayer {
         double ceiling = s.topMax();
         // Under an island (its keel may hang to keelFloor) the shoal sits lower, keeping clear of the rock above.
         if (under(x, z, rad * (f.lobeSpread() + 0.85))) {
-            ceiling = Math.min(s.topMax(), probe.underTop((int) x, (int) z, s.underTop()));
+            ceiling = Math.min(s.topMax(), probe.underTop((int) x, (int) z, rad * (f.lobeSpread() + 0.85), s.underTop()));
             top = Math.min(top, ceiling);
         }
         if (top - s.bottomMin() < 3) return NONE;
@@ -319,6 +327,9 @@ public final class DeepLayer {
         }
         boolean spout = spoutRoll && width >= s.spoutMinWidth();
         int sx = snap(x), sz = snap(z);
+        // a lean never lifts the far side far past the cap, where it would only be eased flat
+        double reachOut = rad * (f.lobeSpread() + 0.85), room = Math.max(2, ceiling - top + f.ceilingSoftness());
+        if (tilt * reachOut > room) tilt = room / reachOut;
         return new Slab(x, z, rad, top, thick, keel, ph1, ph2, lx, lz, lr, lt, Math.cos(ta) * tilt, Math.sin(ta) * tilt, ceiling, great, spout, sx, sz, crown);
     }
 
@@ -363,6 +374,9 @@ public final class DeepLayer {
         // the whole shoal leans a little (an old shelf that broke and tipped), and its top rolls
         top += sl.tx() * (px - sl.x()) + sl.tz() * (pz - sl.z());
         top += f.topNoise() * topNoise.noise(px / f.topNoiseScale(), pz / f.topNoiseScale());
+        // a top lifted toward its cap eases into it rather than being cut flat there
+        double soft = f.ceilingSoftness(), knee0 = sl.ceiling() - soft;
+        if (soft > 0 && top > knee0) top = knee0 + soft * Math.tanh((top - knee0) / soft);
         top = Math.min(top, sl.ceiling());
         double e = 1 - dmin;
         // the body (a lens), then the inverted mountain under it, ragged by a low noise
@@ -408,7 +422,7 @@ public final class DeepLayer {
             below.clear();
             shoals(qx + 0.5, qz + 0.5, below, false);
             double t = below.top();
-            if (!Double.isNaN(t) && t > top - thick - point - 6) return NO_SHARD;
+            if (!Double.isNaN(t) && t > top - thick - point - f.shardClear()) return NO_SHARD;
         }
         return new Shard(x, z, rad, top, thick, point, ph);
     }
@@ -446,7 +460,7 @@ public final class DeepLayer {
         // nothing stands in a spout's column
         double keep = rad * 2.6 + s.spoutRadius() + 3;
         if (nearSpout(x, z, keep)) return NO_STACK;
-        if (under(x, z, rad)) top = Math.min(top, probe.underTop((int) x, (int) z, s.underTop()) - 4);
+        if (under(x, z, rad)) top = Math.min(top, probe.underTop((int) x, (int) z, rad, s.underTop()) - f.stackUnderClear());
         // the rock above: a tether climbs into it, a free stack stops short of it
         Column above = new Column();
         shoals(Math.floor(x) + 0.5, Math.floor(z) + 0.5, above, false);
@@ -455,10 +469,10 @@ public final class DeepLayer {
         boolean tether = false;
         if (!Double.isNaN(over)) {
             // a tether roots into the shoal's body, never into a thin rim
-            if (tetherRoll && above.top() - over >= 6) {
-                top = over + 2;
+            if (tetherRoll && above.top() - over >= f.tetherBody()) {
+                top = over + f.tetherRoot();
                 tether = true;
-            } else top = Math.min(top, over - 5);
+            } else top = Math.min(top, over - f.stackGap());
         }
         if (top < f.seaLevel() + 5) return NO_STACK;
         return new Stack(x, z, rad, top, tether, ph1, ph2);
@@ -489,7 +503,7 @@ public final class DeepLayer {
         if (y < sea) return st.r() * (1 + 0.06 * (sea - y));
         double t = Math.max(0, Math.min(1, (y - sea) / Math.max(1, st.top() - sea)));
         double r = st.r() * (1 - (st.tether() ? 0.4 : 0.5) * t);
-        if (st.tether() && flare) r += st.r() * 1.6 * Math.pow(Math.max(0, (t - 0.7) / 0.3), 2);
+        if (st.tether() && flare) r += st.r() * f.tetherFlare() * Math.pow(Math.max(0, (t - 0.7) / 0.3), 2);
         // ledges and bulges along its height
         return r * (1 + 0.13 * Math.sin(y * 0.47 + st.ph1()) + 0.07 * Math.sin(y * 1.31 - st.ph2()));
     }
@@ -572,7 +586,7 @@ public final class DeepLayer {
             double lo = Double.NaN;
             for (int i = 0; i < col.n; i++)
                 if (col.lo[i] <= col.stack.top() + 1 && (Double.isNaN(lo) || col.lo[i] < lo)) lo = col.lo[i];
-            if (Double.isNaN(lo)) col.stackTop = col.stack.top() - 6;
+            if (Double.isNaN(lo)) col.stackTop = col.stack.top() - f.tetherBody();
             else {
                 col.flare = true;
                 col.stackTop = Math.min(col.stackTop, lo + 1.5);

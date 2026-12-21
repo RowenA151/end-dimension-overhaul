@@ -13,6 +13,11 @@ public final class MossPatches {
     private final double scale, cut, sprayCut;
 
     public MossPatches(long seed, double cover, double scale) {
+        this(seed, cover, scale, 0.75);
+    }
+
+    /** As above, with {@code sprayCover} the share mossed where a spout's spray falls thickest. */
+    public MossPatches(long seed, double cover, double scale, double sprayCover) {
         this.noise = new Simplex(seed ^ 0x7A3D51C08E9F2B64L);
         this.scale = Math.max(1, scale);
         // the noise's own spread, sampled once, gives the cut for the share asked
@@ -21,7 +26,7 @@ public final class MossPatches {
         for (int i = 0; i < v.length; i++) v[i] = value(r.nextDouble() * 4096 - 2048, r.nextDouble() * 4096 - 2048);
         Arrays.sort(v);
         this.cut = quantile(v, 1 - clamp(cover));
-        this.sprayCut = quantile(v, 1 - clamp(Math.max(cover, 0.75)));
+        this.sprayCut = quantile(v, 1 - clamp(Math.max(cover, sprayCover)));
     }
 
     private static double clamp(double c) {

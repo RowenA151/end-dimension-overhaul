@@ -44,7 +44,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
             @Override
             public double cover(int x, int z) {
                 EndZones.Zone zone = EndBiomes.zone(l, x, z);
-                if (zone == EndZones.Zone.DEEP || zone == EndZones.Zone.INVERTED) return UnderConfig.slabCoverDense();
+                if (zone == EndZones.Zone.DEEP || EndBiomes.invertedDepth(l, x, z) > 0) return UnderConfig.slabCoverDense();
                 int e = l.settings().endScale();
                 Cluster c = EndZones.domainCluster(l, x / (double) e, z / (double) e);
                 if (c != null && c.domainRadius() > 0 && c.distance(x / (double) e, z / (double) e) < c.domainRadius() * 0.5) return UnderConfig.slabCoverInner();
@@ -70,10 +70,18 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
             }
 
             @Override
-            public double underTop(int x, int z, double fallback) {
-                // only the Inverted Shelf's hanging range reaches below the ordinary keels
-                if (EndBiomes.zone(l, x, z) == EndZones.Zone.INVERTED) return fallback;
+            public double underTop(int x, int z, double r, double fallback) {
+                // only the Inverted Shelf's hanging range reaches below the ordinary keels: look across the whole shoal for it
+                if (inverted(x, z)) return fallback;
+                for (int k = 0; k < 8; k++) {
+                    double a = k * Math.PI / 4;
+                    if (inverted((int) Math.floor(x + Math.cos(a) * r), (int) Math.floor(z + Math.sin(a) * r))) return fallback;
+                }
                 return UnderConfig.underTopPlain();
+            }
+
+            private boolean inverted(int x, int z) {
+                return EndBiomes.invertedDepth(l, x, z) > 0;
             }
         });
     }

@@ -81,7 +81,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         for (int t = 0; t < UnderConfig.hoardVeinTries(); t++) {
             int x = x0 + r.nextInt(16), z = z0 + r.nextInt(16);
             boolean roll = r.nextDouble() < UnderConfig.hoardVeinChance();
-            for (int y = (int) s.topMax() + 1; y >= s.bottomMin(); y--) {
+            for (int y = (int) Math.ceil(layer.ceiling()); y >= s.bottomMin(); y--) {
                 if (!slate(level.getBlockState(m.set(x, y, z)))) continue;
                 Direction open = null;
                 for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(m.set(x, y, z).move(d)).isAir()) open = d;
@@ -97,7 +97,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 break;
             }
         }
-        if (r.nextDouble() < UnderConfig.poolChance()) any |= pool(level, x0, z0, s, r);
+        if (r.nextDouble() < UnderConfig.poolChance()) any |= pool(level, x0, z0, s, (int) Math.ceil(layer.ceiling()), r);
         return any;
     }
 
@@ -105,7 +105,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
 
     private static MossPatches moss(long seed) {
         if (MOSS.size() > 8) MOSS.clear();
-        return MOSS.computeIfAbsent(seed, k -> new MossPatches(k, UnderConfig.abyssMossCover(), UnderConfig.abyssMossPatchScale()));
+        return MOSS.computeIfAbsent(seed, k -> new MossPatches(k, UnderConfig.abyssMossCover(), UnderConfig.abyssMossPatchScale(), UnderConfig.sprayMossCover()));
     }
 
     /**
@@ -123,7 +123,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
             for (int dz = -1; dz <= 1; dz++)
                 for (DeepLayer.Slab sl : layer.spoutsIn(cx + dx, cz + dz)) holes.add(new int[] {sl.sx(), sl.sz()});
         double life = EndBiomes.potential(l, x0 + 8, z0 + 8);
-        double vine = UnderConfig.driftvineChance() * (0.5 + 0.5 * life), cluster = UnderConfig.upfallClusterChance(), rod = UnderConfig.dripRodChance();
+        double vine = UnderConfig.driftvineChance() * (1 - UnderConfig.driftvineLifeShare() + UnderConfig.driftvineLifeShare() * life), cluster = UnderConfig.upfallClusterChance(), rod = UnderConfig.dripRodChance();
         double berries = InvertedShelfConfig.berryShare() * life;
         int vMin = UnderConfig.driftvineMin(), vMax = UnderConfig.driftvineMax();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(), n = new BlockPos.MutableBlockPos();
@@ -153,7 +153,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 if (bottom >= top || !slateOnly(level.getBlockState(m.set(x, bottom, z))) || !level.getBlockState(n.set(x, bottom - 1, z)).isAir()) continue;
                 boolean tip = true;
                 for (Direction d : Direction.Plane.HORIZONTAL)
-                    if (!level.getBlockState(n.setWithOffset(m, d)).isAir()) {
+                    // rock beside it, not what a neighbour chunk may already have hung there, so the answer never hangs on gen order
+                    if (slateOnly(level.getBlockState(n.setWithOffset(m, d)))) {
                         tip = false;
                         break;
                     }
@@ -248,12 +249,12 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** A small one-deep tear pool sunk into a slab top, every cell with slate under it and slate (or moss) round it. */
-    private static boolean pool(WorldGenLevel level, int x0, int z0, DeepLayer.Settings s, RandomSource r) {
+    private static boolean pool(WorldGenLevel level, int x0, int z0, DeepLayer.Settings s, int ceiling, RandomSource r) {
         int w = UnderConfig.poolWidthMin() + r.nextInt(UnderConfig.poolWidthMax() - UnderConfig.poolWidthMin() + 1);
         int px = x0 + 1 + r.nextInt(Math.max(1, 14 - w)), pz = z0 + 1 + r.nextInt(Math.max(1, 14 - w));
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int top = Integer.MIN_VALUE;
-        for (int y = (int) s.topMax() + 1; y >= s.bottomMin(); y--)
+        for (int y = ceiling; y >= s.bottomMin(); y--)
             if (slate(level.getBlockState(m.set(px + w / 2, y, pz + w / 2)))) {
                 top = y;
                 break;
