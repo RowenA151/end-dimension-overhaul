@@ -110,6 +110,7 @@ public class WaypostGameTests {
         h.assertTrue(level.getBlockState(placedAt).getDestroyProgress(p, level, placedAt) > 0.0F, "a placed anchor can't be broken");
         h.assertTrue(level.getBlockState(fixedAt).getExplosionResistance(level, fixedAt, null) >= 1_000_000F, "the Waypost's anchor can be blown up");
         h.assertTrue(level.getBlockState(fixedAt).getPistonPushReaction() == net.minecraft.world.level.material.PushReaction.BLOCK, "a piston can push the Waypost's anchor");
+        h.assertFalse(level.getBlockState(fixedAt).canEntityDestroy(level, fixedAt, net.minecraft.world.entity.EntityType.WITHER.create(level)), "a Wither can break the Waypost's anchor");
         // Sealed First Liquid fills it, and it stays kept
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModFirst.SEALED_FIRST_LIQUID.get()));
         level.getBlockState(fixedAt).useItemOn(p.getMainHandItem(), level, p, InteractionHand.MAIN_HAND,

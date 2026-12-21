@@ -73,6 +73,18 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
         return fixed(state) ? 3_600_000.0F : super.getExplosionResistance(state, level, pos, explosion);
     }
 
+    /** A Wither or a dragon would break the kept anchor (and drop a free one): they cannot. */
+    @Override
+    public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        return !fixed(state) && super.canEntityDestroy(state, level, pos, entity);
+    }
+
+    /** Never dropped by an explosion that somehow gets through (a mod's blast ignoring resistance). */
+    @Override
+    public boolean canDropFromExplosion(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return !fixed(state) && super.canDropFromExplosion(state, level, pos, explosion);
+    }
+
     @Override
     public net.minecraft.world.level.material.PushReaction getPistonPushReaction(BlockState state) {
         return fixed(state) ? net.minecraft.world.level.material.PushReaction.BLOCK : super.getPistonPushReaction(state);

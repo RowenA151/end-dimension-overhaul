@@ -1767,7 +1767,7 @@ SC.struct = () => {
       vb.add(2,1,-3,'crumbled_purpur'); vb.add(3,1,-3,'crumbled_purpur_slab'); vb.add(2,2,-3,'crumbled_purpur_pillar');
       vb.build(g);
       const p = new TH.Group(); blk(p,'rift_gate',0,0,0,{s:1.2}); bx(p,0,0,.61,.8,.8,.02,'#b77dff',{glow:1}); p.position.set(-2.5,1.1,-3.4); g.add(p); },
-      upd(T,L){ L[0].hide = false; L[0].t = 'Return frame home'; L[0].p.set(-.5,2,-.5); L[1].hide = false; L[1].t = 'Rift Gate half: lit, one way out to the Eyrie'; L[1].p.set(-2.5,3.4,-3.4); L[2].hide = false; L[2].t = 'A broken frame: portals can be moved'; L[2].p.set(2.5,3.2,-3); }},
+      upd(T,L){ L[0].hide = false; L[0].t = 'Return frame home'; L[0].p.set(-.5,2,-.5); L[1].hide = false; L[1].t = 'Rift Gate half: chained until a Threshold Key'; L[1].p.set(-2.5,3.4,-3.4); L[2].hide = false; L[2].t = 'A broken frame: portals can be moved'; L[2].p.set(2.5,3.2,-3); }},
     hub:{name:'First well', cam:{t:V3(0,2,0), d:30}, build(g){ const vb = new VB();
       island(vb,0,0,0,9,(x,z) => { const w = wellTop(x,z,{seed:41, old:true}); return w !== undefined ? w : C.es; },41);
       for (const [x,z] of [[-6,2],[5,-5],[6,4]]) for (let y=1;y<=2+(x>0?1:0);y++) vb.add(x,y,z, y%2 ? C.obs : C.pur);
