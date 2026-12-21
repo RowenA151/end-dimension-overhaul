@@ -2,7 +2,7 @@
 // WK.SC.network_* = () => ({scene, labels, cam, update, film, picks, ...}) using the kit in window.WK.
 {
 const W = window.WK;
-const {TH, C, rng, hn, M, bx, VB, island, lights, V3, SC, ss, kf, person, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, itemModel, pickScene, lab, firstModel, moteModel, wellHeartModel, tearModel, drifterModel, mitesModel, endermanModel, cloudBoxes, chorusPlant} = W;
+const {TH, C, rng, hn, M, bx, VB, island, lights, V3, SC, blk, tiledBox, isBlk, btex, ss, kf, person, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, itemModel, pickScene, lab, firstModel, moteModel, wellHeartModel, tearModel, drifterModel, mitesModel, endermanModel, cloudBoxes, chorusPlant} = W;
 const RM = W.RM;
 const PI = Math.PI;
 const cl = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
@@ -10,42 +10,61 @@ const lerp = (a, b, u) => a + (b - a)*u;
 const fmt = n => Math.round(n).toLocaleString('en-GB');
 
 // ---------- shared pieces ----------
-// The void-tear sea: a dark violet surface with flecks, slowly moving.
+// The mod's void tears fluid (its own texture, tinted the sea's near-black violet as the game tints it), one tile a block.
+function tearTex(rep=1){ const t = btex('m:void_tears_content', true).clone(); t.needsUpdate = true; t.repeat.set(rep, rep); return t; }
+const TEARS = '#3a1462';
+// The void-tear sea: the void tears fluid, slowly moving.
 function nwSea(g, y, size=220, rep=10, seed=5){
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = rng(seed);
-  for (let i=0;i<64;i++) for (let j=0;j<64;j++){ const v = r(); x.fillStyle = v > .985 ? '#8b6fd8' : `hsl(258,45%,${7+v*8}%)`; x.fillRect(i,j,1,1); }
-  const t = new TH.CanvasTexture(c); t.wrapS = t.wrapT = TH.RepeatWrapping; t.repeat.set(rep,rep); t.magFilter = TH.NearestFilter;
-  const m = new TH.Mesh(new TH.PlaneGeometry(size,size), new TH.MeshBasicMaterial({map:t})); m.rotation.x = -PI/2; m.position.y = y; g.add(m);
-  m.userData.tick = T => t.offset.set(T*.004, T*.002);
+  const t = tearTex(size);
+  const m = new TH.Mesh(new TH.PlaneGeometry(size,size), new TH.MeshBasicMaterial({map:t, color:TEARS})); m.rotation.x = -PI/2; m.position.y = y; g.add(m);
+  m.userData.tick = T => t.offset.set(T*.4, T*.2);
   return m;
 }
-// A Rift Gate block: dyeable frame, portal pane, crack marks, chains. set({lit, stage 0-4, chained, col}).
+// A Rift Gate block: the mod's own block (drawn 1.6 blocks big so it reads; its base rests on the ground under the
+// group's origin), the lit core glowing in its window, crack marks, chains. set({lit, stage 0-4, chained, col}).
 function nwGate(o={}){
-  const g = new TH.Group(), r = rng(o.seed || 7);
-  const frame = bx(g,0,0,0,1.6,1.6,.4,o.col || C.pur);
-  const pane = bx(g,0,0,.01,1.2,1.2,.42,'#b77dff',{glow:1});
+  const g = new TH.Group(), r = rng(o.seed || 7), q = new TH.Group(); q.position.y = -.5; g.add(q);
+  const frame = blk(q,'rift_gate',0,0,0,{s:1.6}); frame.material = frame.material.clone();
+  const pane = bx(q,0,0,0,.82,.82,1.64,'#b77dff',{glow:1});
   const cracks = [];
-  for (let i=0;i<20;i++){ const side = i%2 ? -1 : 1; const c = bx(g,(r()-.5)*1.45,(r()>.5?1:-1)*(.6+r()*.15)*(r()>.5?1:.2),side*.215,.1+r()*.3,.05,.02,'#140d1c'); c.rotation.z = r()*PI; c.visible = false; cracks.push(c); }
+  for (let i=0;i<20;i++){ const side = i%2 ? -1 : 1; const c = bx(q,(r()-.5)*1.45,(r()>.5?1:-1)*(.6+r()*.15)*(r()>.5?1:.2),side*.815,.1+r()*.3,.05,.02,'#140d1c'); c.rotation.z = r()*PI; c.visible = false; cracks.push(c); }
   for (let i=0;i<10;i++){ const c = cracks[i]; c.position.set((r()>.5?1:-1)*(.62+r()*.1),(r()-.5)*1.4,c.position.z); }
-  const chains = [bx(g,0,0,.25,1.75,.12,.06,'#6b6a75'), bx(g,0,0,.25,.12,1.75,.06,'#6b6a75')];
-  const motes = Array.from({length:6}, () => bx(g,0,0,.3,.08,.08,.08,'#e8dcff',{glow:1}));
+  const chains = [0,1].map(i => { const c = blk(q,'chain',0,0,.86); c.scale.set(1.6,1.8,1.6); c.rotation.z = i ? PI/4 : -PI/4; return c; });
+  const motes = Array.from({length:6}, () => bx(q,0,0,.9,.08,.08,.08,'#e8dcff',{glow:1}));
   const st = {lit:true, stage:0, chained:false, col:o.col || C.pur, paneCol:'#b77dff'};
   g.userData.st = st;
   g.userData.set = (p) => {
     Object.assign(st, p);
     const broken = st.stage >= 4;
-    frame.material = M(broken ? '#5d505d' : st.col);
-    pane.material = broken ? M('#2c2833',{flat:1}) : st.lit && !st.chained ? M(st.paneCol,{glow:1}) : M('#1a1622',{flat:1});
+    frame.material.color.set(broken ? '#6e6a70' : isBlk(st.col) ? '#ffffff' : new TH.Color(st.col).lerp(new TH.Color('#ffffff'), .3));
+    pane.visible = !broken && st.lit && !st.chained; if (pane.visible) pane.material = M(st.paneCol,{glow:1});
     const n = [0,6,12,20,20][Math.min(4, st.stage)]; cracks.forEach((c,i) => c.visible = i < n);
     chains.forEach(c => c.visible = !!st.chained);
     g.rotation.z = broken ? .05 : 0;
   };
-  g.userData.tick = T => motes.forEach((m,i) => { const on = st.lit && !st.chained && st.stage < 4; m.visible = on; if (on){ const a = T*1.3 + i*1.05; m.position.set(Math.cos(a)*.4, Math.sin(a*1.3)*.4, .3 + Math.sin(a*2)*.05); } });
+  g.userData.tick = T => motes.forEach((m,i) => { const on = st.lit && !st.chained && st.stage < 4; m.visible = on; if (on){ const a = T*1.3 + i*1.05; m.position.set(Math.cos(a)*.4, Math.sin(a*1.3)*.4, .9 + Math.sin(a*2)*.05); } });
   g.userData.set({});
   return g;
 }
-// A First village well: the mod's 3×3 well in its rim, with the Heart.
-function nwWell(g, x=0, y=.6, z=0, s=1.4){ const w = wellHeartModel(); w.position.set(x,y,z); w.scale.setScalar(s); g.add(w); return w; }
+// A First village well: the mod's 3×3 Void Well in a polished void slate rim, flush with the ground (top y .5 at the
+// default y), with the Well Heart floating in it. The island under it must leave its 5×5 top open (see vTop).
+function nwWell(g, x=0, y=.6, z=0){
+  const w = new TH.Group(), vb = new VB(); w.position.set(x, y - .6, z); g.add(w);
+  for (let i=-2;i<=2;i++) for (let k=-2;k<=2;k++) vb.add(i,0,k, Math.max(Math.abs(i),Math.abs(k)) === 2 ? 'polished_void_slate' : 'void_well');
+  vb.build(w); const h = blk(w,'well_heart',0,.35,0,{s:.55});
+  w.userData.anim = t => { const q = .9 + Math.sin(t*2)*.12; h.scale.setScalar(.55*q); h.rotation.y = t*.5; };
+  return w;
+}
+// A First village's ground round its well: open where the well goes, a polished void slate apron, sculk in patches.
+const vTop = (d, n, k=.88) => d < 2.9 ? null : d < 3.7 && n > .3 ? 'polished_void_slate' : n > k ? C.sculk : C.es;
+// One real particle sprite of a vanilla or mod particle (its own material, so its opacity and colour can change).
+function spr(g, kind, size=.3, col='#ffffff', o={}){
+  const ks = window.BLK.particles[kind] || window.BLK.particles.portal, k = ks[(o.f || 0) % ks.length];
+  const m = new TH.Sprite(new TH.SpriteMaterial({map:btex(k), color:col, transparent:true, opacity:o.op ?? 1, depthWrite:false, blending:o.add ? TH.AdditiveBlending : TH.NormalBlending}));
+  m.scale.setScalar(size); g.add(m); return m;
+}
+// A real block that can be swapped for another in place (sculk burnt to deepslate): m.userData.alt is the other.
+function swapBlk(g, a, b, x, y, z, s){ const m = blk(g, a, x, y, z, s ? {s} : {}), m2 = blk(g, b, x, y, z, s ? {s} : {}); m2.visible = false; m.userData.alt = m2; return m; }
 // Where a person's right hand is, in world space.
 function hand(p, dx=.45, dy=1.25, dz=.35){ p.updateMatrixWorld(); return p.localToWorld(V3(dx,dy,dz)); }
 // Faces object o toward (x, z).
@@ -68,7 +87,7 @@ const showRing = (m, p, k, R=4) => { m.visible = k > 0 && k < 1; if (!m.visible)
 // Flat ground of blocks: (x0..x1, z0..z1) at y with a top colour and a sub colour.
 function nwGround(vb, x0, x1, z0, z1, y, top, sub, seed=1){ for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ vb.add(x,y,z, typeof top === 'function' ? top(x,z) : top); if (sub) vb.add(x,y-1,z,sub); } }
 // A simple Overworld island chunk: grass over dirt in a rough disc.
-function nwGrass(vb, cx, cy, cz, r, seed=3){ for (let x=-r;x<=r;x++) for (let z=-r;z<=r;z++){ const d = Math.hypot(x,z); if (d > r - hn(x,z,seed)*1.5) continue; vb.add(cx+x,cy,cz+z, hn(x,z,seed+1) > .9 ? '#4f8a3a' : C.grass); for (let k=1;k<=Math.max(1,Math.round((r-d)*.6));k++) vb.add(cx+x,cy-k,cz+z, k > 2 ? '#77767a' : C.dirt); } }
+function nwGrass(vb, cx, cy, cz, r, seed=3){ for (let x=-r;x<=r;x++) for (let z=-r;z<=r;z++){ const d = Math.hypot(x,z); if (d > r - hn(x,z,seed)*1.5) continue; vb.add(cx+x,cy,cz+z, hn(x,z,seed+1) > .93 ? 'moss_block' : C.grass); for (let k=1;k<=Math.max(1,Math.round((r-d)*.6));k++) vb.add(cx+x,cy-k,cz+z, k > 2 ? 'stone' : C.dirt); } }
 // The real GeckoLib creature (e.g. 'the-first@mender'), with a blocky stand-in until it loads. g.userData.play(anim, t).
 const mobS = (k, t) => {
   if (k.length === 1 || t <= k[0][0]) return k[0][1];
@@ -127,8 +146,8 @@ const skyDir = (az, el) => V3(Math.cos(el)*Math.sin(az), Math.sin(el), -Math.cos
 function nwNight(s, seed=31, R=30){
   s.background = skyBg('#03050f','#141b3a'); lights(s,.3,.25);
   const vb = new VB(), r = rng(seed);
-  for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ if (Math.hypot(x,z) > R) continue; vb.add(x,-1,z, hn(x,z,1)>.9?'#2f5a28':'#2a4c24'); }
-  for (let i=0;i<12;i++){ const a = r()*PI*2, d = 9 + r()*18, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); for (let y=0;y<4;y++) vb.add(x,y,z,'#2a1e14'); for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) for (let y=4;y<=5;y++) vb.add(x+dx,y,z+dz,'#16301a'); }
+  for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ if (Math.hypot(x,z) > R) continue; vb.add(x,-1,z, hn(x,z,1)>.93?'moss_block':C.grass); }
+  for (let i=0;i<12;i++){ const a = r()*PI*2, d = 9 + r()*18, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); for (let y=0;y<4;y++) vb.add(x,y,z,'oak_log'); for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) for (let y=4;y<=5;y++) vb.add(x+dx,y,z+dz,'azalea_leaves'); }
   vb.build(s);
   const sp = new Float32Array(1800*3); for (let i=0;i<1800;i++){ const th = r()*PI*2, ph = Math.acos(r()*.98), d = 300; sp[i*3] = Math.sin(ph)*Math.cos(th)*d; sp[i*3+1] = Math.cos(ph)*d; sp[i*3+2] = Math.sin(ph)*Math.sin(th)*d; }
   const sg = new TH.BufferGeometry(); sg.setAttribute('position', new TH.BufferAttribute(sp,3)); s.add(new TH.Points(sg, new TH.PointsMaterial({color:'#c8ccff', size:1.3, sizeAttenuation:false, fog:false})));
@@ -155,7 +174,7 @@ SC.network_craft = () => {
   const tether = itemModel('tether',.06); s.add(tether);
   const pl = person(); s.add(pl);
   const gate = nwGate(); gate.position.set(10,1.8,0); s.add(gate);
-  const b1 = burst(s,'#c58cff'), b2 = burst(s,'#3fd0b0'), pearl = bx(s,0,0,0,.3,.3,.3,'#3fae8f',{glow:1});
+  const b1 = burst(s,'#c58cff'), b2 = burst(s,'#3fd0b0'), pearl = itemModel('pearl',.025); s.add(pearl);
   const L = [{t:'Crafting grid', p:V3(-9,9.6,0)},{t:'', p:V3(), hide:true},{t:'', p:V3(), hide:true}];
   return {scene:s, cam:{fov:48}, labels:L,
     film:{dur:24, steps:[
@@ -242,11 +261,11 @@ SC.network_moves = () => {
 // The XP Altar: repair with sculk, too little sculk, and Seeped Sculk from First Liquid.
 SC.network_altar = () => {
   const s = new TH.Scene(); lights(s,.85,.85); s.background = skyBg('#5b7fc0','#a9c4e8'); s.fog = new TH.Fog('#a9c4e8', 40, 90);
-  const base = new VB(); nwGround(base,-11,11,-11,11,0,(x,z) => hn(x,z,4) > .85 ? '#4f8a3a' : C.grass, C.dirt); base.build(s);
-  const altar = new TH.Group(); bx(altar,0,.5,0,1,1,1,'#3b5a3a'); bx(altar,0,1.02,0,.8,.06,.8,'#9ee35a',{glow:1}); for (const [x,z] of [[-.45,-.45],[.45,-.45],[-.45,.45],[.45,.45]]) bx(altar,x,.5,z,.14,1.04,.14,'#6a8a5a'); altar.position.set(0,.5,0); s.add(altar);
+  const base = new VB(); nwGround(base,-11,11,-11,11,0,(x,z) => hn(x,z,4) > .9 ? 'moss_block' : C.grass, C.dirt); base.build(s);
+  const altar = new TH.Group(); blk(altar,'xp_altar',0,.5,0); altar.position.set(0,.5,0); s.add(altar);
   const ringG = new TH.Mesh(new TH.RingGeometry(5.9,6.1,64), new TH.MeshBasicMaterial({color:'#9ee35a', transparent:true, opacity:.55, side:TH.DoubleSide})); ringG.rotation.x = -PI/2; ringG.position.y = .52; s.add(ringG);
   const defs = {};
-  const mkSculk = (g, cells) => cells.map(([x,z]) => { const m = bx(g,x,.5,z,1.002,1.002,1.002,C.sculk); m.userData.p = V3(x,.5,z); return m; });
+  const mkSculk = (g, cells) => cells.map(([x,z]) => { const m = swapBlk(g,C.sculk,'deepslate',x,.5,z,1.002); m.userData.p = V3(x,.5,z); m.userData.hi = bx(g,x,.5,z,1.06,1.06,1.06,'#5ff2d6',{glow:1, op:.45}); m.userData.hi.visible = false; return m; });
   const common = (g) => { const pl = person(); g.add(pl); const it = itemModel('broken-portal',.07); g.add(it); const ok = itemModel('portal',.07); g.add(ok); const bm = beamMesh(g,'#9ee35a',.08); bm.visible = false; const b = burst(g,'#9ee35a'); return {pl, it, ok, bm, b}; };
   const near = [[2,1],[-2,2],[1,-3],[-3,-1],[3,3],[-1,4],[4,-2],[-4,3],[5,1],[-3,-4]];
   defs.repair = {name:'Mend with sculk', build(g){ this.sc = mkSculk(g, near); Object.assign(this, common(g)); },
@@ -255,7 +274,7 @@ SC.network_altar = () => {
     upd(t,T,L){ const d = defs.repair;
       d.pl.position.set(2.5,1,2.5); face(d.pl,0,0); d.pl.userData.walk(T,false);
       const order = d.sc.map((m,i) => [m.userData.p.length(), i]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
-      let n = 0; order.forEach((i,k) => { const m = d.sc[i], at = 5 + k*.95, used = k < 8 && t > at + .5; m.material = M(used ? '#33323a' : C.sculk); if (used) n++; });
+      let n = 0; order.forEach((i,k) => { const m = d.sc[i], at = 5 + k*.95, used = k < 8 && t > at + .5; m.visible = !used; m.userData.alt.visible = used; if (used) n++; });
       const k = Math.floor((t-5)/.95); d.bm.visible = t > 5 && k < 8 && ((t-5) % .95) < .6; if (d.bm.visible){ const m = d.sc[order[k]]; beamBetween(d.bm, m.userData.p.clone().add(V3(0,.5,0)), V3(0,1.6,0)); }
       d.it.visible = t > 1 && t < 13; d.it.position.copy(t < 3 ? hand(d.pl) : V3(0,2.3 + Math.sin(T*2)*.1,0)); d.it.rotation.y = T;
       d.ok.visible = t >= 13; d.ok.position.copy(t < 15 ? V3(0,2.3,0).lerp(hand(d.pl), ss((t-13)/2)) : hand(d.pl)); d.ok.rotation.y = T;
@@ -270,13 +289,13 @@ SC.network_altar = () => {
     upd(t,T,L){ const d = defs.short;
       d.pl.position.set(2.5,1,2.5); face(d.pl,0,0); d.pl.userData.walk(T,false);
       d.it.visible = true; d.it.position.copy(t > 3 && t < 7 ? V3(0,2.3,0).lerp(hand(d.pl), cl((t-5.5)/1.5)) : hand(d.pl)); d.it.rotation.y = T;
-      d.sc.forEach((m,i) => m.material = M(i < 3 && t > 3 && t < 6 && Math.sin(T*12) > 0 ? '#2a7a78' : C.sculk));
+      d.sc.forEach((m,i) => m.userData.hi.visible = i < 3 && t > 3 && t < 6 && Math.sin(T*12) > 0);
       lab(L,0,'XP Altar',0,3.6,0); lab(L,1,'The altar needs more sculk nearby (3 of 8)',0,5,0); L[1].hide = t < 3.5;
       lab(L,2,'Outside the reach: not counted',8,2.4,6); lab(L,3,'Reach: 6 blocks',4.3,1.4,-4.3);
     }};
   defs.seep = {name:'Seeped Sculk from First Liquid', build(g){
       const cells = []; for (let x=-5;x<=5;x++) for (let z=-5;z<=5;z++){ const d = Math.hypot(x-1.5,z-2); if ((x||z) && Math.hypot(x,z) < 6) cells.push([x,z,d]); }
-      cells.sort((a,b) => a[2]-b[2]); this.cells = cells.slice(0,24).map(([x,z]) => { const m = bx(g,x,.5,z,1.004,1.004,1.004,'#16484a'); m.visible = false; return m; });
+      cells.sort((a,b) => a[2]-b[2]); this.cells = cells.slice(0,24).map(([x,z]) => { const m = swapBlk(g,'seeped_sculk','deepslate',x,.5,z,1.004); m.visible = false; return m; });
       Object.assign(this, common(g)); this.bt = itemModel('first-liquid',.06); g.add(this.bt); this.bt2 = itemModel('first-liquid',.06); g.add(this.bt2); this.drip = burst(g,'#58e2c8'); },
     film:{dur:22, steps:[[0,'No sculk in the Overworld? Bring First Liquid from a Void Well.'],[2,'Pour a bottle on plain ground inside an altar’s reach. It soaks in and grows Seeped Sculk on eight connected exposed blocks.'],[8,'A second bottle grows the patch on past the first. Seeped Sculk is the altar’s own fuel.'],[13,'It only takes to ground (stone, earth, end stone), never ores, builds or a respawn anchor, and away from an altar it does nothing.'],[17,'With eight grown, the altar can mend a gate.']],
       cam:t => ({p:kf([[0,7,9,11],[22,-5,10,11]],t), t:V3(1,1,1)})},
@@ -287,7 +306,7 @@ SC.network_altar = () => {
       d.bt2.visible = t > 7.5 && t < 9.2; d.bt2.position.copy(hand(d.pl)); d.bt2.rotation.z = t > 8.2 ? -1.6 : 0;
       showBurst(d.drip, V3(1.5,.6,2), (t-2.6)/.8);
       const n1 = cl(Math.floor((t-3)*2.2), 0, 8), n2 = cl(Math.floor((t-9)*2.2), 0, 8), n = n1 + n2;
-      d.cells.forEach((m,i) => { m.visible = i < n; m.material = M(t > 17.3 && i < 8 ? '#33323a' : '#16484a'); });
+      d.cells.forEach((m,i) => { const used = t > 17.3 && i < 8; m.visible = i < n && !used; m.userData.alt.visible = i < n && used; });
       lab(L,0,'XP Altar',0,3.6,0); lab(L,1,`Seeped Sculk: ${n}`,1.5,2.4,2); L[1].hide = t < 3;
       lab(L,2,'First Liquid',hand(d.pl).add(V3(0,1,0))); L[2].hide = !(d.bt.visible || d.bt2.visible);
       lab(L,3,'Reach: 6 blocks',4.3,1.4,-4.3);
@@ -300,12 +319,12 @@ SC.network_altar = () => {
 // The Mender: repair for one bottle of First Liquid.
 SC.network_mender = () => {
   const s = new TH.Scene(); lights(s,.7,.8); atmos(s,{R:22, y0:-2, h:16, n:100, seed:231, col:'#5ff2d6', top:'#0e1a2a', bot:'#05060c'});
-  const vb = new VB(); island(vb,0,0,0,12,(x,z,n,d) => d < 2.6 ? '#2a2238' : n > .86 ? C.sculk : '#cfc9a0',232);
+  const vb = new VB(); island(vb,0,0,0,12,(x,z,n,d) => vTop(d,n,.86),232);
   // the Mender's alcove: a low shelter with a crying-obsidian bench
-  for (let x=5;x<=9;x++) for (let z=-2;z<=2;z++){ const e = x===5||x===9||Math.abs(z)===2; vb.add(x,1,z,'#e6e0b4'); if (e && !(x===5 && Math.abs(z)<1)) for (let y=2;y<=3;y++) vb.add(x,y,z, (x+z+y)%3 ? '#d8d2a0' : C.pur); }
-  for (let z=-1;z<=1;z++) vb.add(8,2,z,'#2a1a40'); vb.add(8,3,0,'#b48ee8',{glow:1});
+  for (let x=5;x<=9;x++) for (let z=-2;z<=2;z++){ const e = x===5||x===9||Math.abs(z)===2; vb.add(x,1,z,'end_stone_bricks'); if (e && !(x===5 && Math.abs(z)<1)) for (let y=2;y<=3;y++) vb.add(x,y,z, (x+z+y)%3 ? ((x*7+z+y)%4 ? 'end_stone_bricks' : 'cracked_end_stone_bricks') : C.pur2); }
+  for (let z=-1;z<=1;z++) vb.add(8,2,z,'crying_obsidian'); vb.add(8,3,0,'end_rod');
   vb.build(s);
-  nwWell(s,0,.6,0,1.4);
+  nwWell(s,0,.6,0);
   const mender = nwFirst('mender'); mender.position.set(7,1.5,0); mender.scale.setScalar(.95); s.add(mender);
   const keeper = nwFirst('wellkeeper'); keeper.position.set(-2.6,.5,-2.6); keeper.rotation.y = .8; s.add(keeper);
   const pl = person(); s.add(pl);
@@ -363,9 +382,9 @@ SC.network_tune = () => {
     }});
   const defs = {
     overworld: mk('overworld','Diamond · Overworld','diamond','#7ce08a','the Overworld', (v) => nwGrass(v,14,0,0,5,3), ['Hold a Diamond in the other hand to tune for the Overworld.','The diamond is spent. The pair hums, tuned to the Overworld.','Now one half can stand in the Overworld and the other in the End: this is how a base gets its link home.','The Tether placed in the Overworld']),
-    nether: mk('nether','Ancient Debris · Nether','debris','#ff7a5a','the Nether', (v) => { for (let x=-5;x<=5;x++) for (let z=-4;z<=4;z++){ if (Math.hypot(x,z) > 5) continue; v.add(14+x,0,z, hn(x,z,2) > .85 ? '#e0602a' : '#7a2c2c'); v.add(14+x,-1,z,'#5a2020'); } }, ['Ancient Debris tunes a pair for the Nether.','The debris is spent. The pair hums, tuned to the Nether.','One half in the Nether, one in the End. A Nether half shows in the sky at Nether × 64 in End space.','The Tether placed in the Nether']),
+    nether: mk('nether','Ancient Debris · Nether','debris','#ff7a5a','the Nether', (v) => { for (let x=-5;x<=5;x++) for (let z=-4;z<=4;z++){ if (Math.hypot(x,z) > 5) continue; v.add(14+x,0,z, hn(x,z,2) > .85 ? 'soul_soil' : 'netherrack'); v.add(14+x,-1,z,'netherrack'); } }, ['Ancient Debris tunes a pair for the Nether.','The debris is spent. The pair hums, tuned to the Nether.','One half in the Nether, one in the End. A Nether half shows in the sky at Nether × 64 in End space.','The Tether placed in the Nether']),
     end: mk('end','Eye of Ender · End','eye','#b77dff','the End', (v) => island(v,14,0,0,5,C.es,243), ['An Eye of Ender tunes a pair back to the End: the default.','The eye is spent. Retuning always overwrites; the old material is not returned.','A pair works in the End and in the one dimension it is tuned to. The Eye resets it to the End alone.','Partner in the End']),
-    dead: mk('dead','Echo Shard · Dead Lattice','echo-shard','#2fa38f','the Dead Lattice', (v, g) => { for (let x=-3;x<=3;x++) for (let z=-5;z<=5;z++) for (let y=-1;y<=3;y++){ const e = Math.abs(x)===3||Math.abs(z)===5||y===-1||y===3; if (e && !(y===3 && Math.abs(x)<3 && Math.abs(z)<5)) v.add(14+x,y,z, Math.abs(z)===5 && Math.abs(x)<=1 && y>=0 && y<=2 ? '#05030a' : '#3a3a42'); } }, ['An Echo Shard tunes a pair to the Dead Lattice.','The shard is spent. The pair hums, tuned to the Dead Lattice.','A pearl at either half now takes you into the pair’s own cold pocket room, not to its partner. Only your own pair can hold a pocket.','The pair’s own pocket room']),
+    dead: mk('dead','Echo Shard · Dead Lattice','echo-shard','#2fa38f','the Dead Lattice', (v, g) => { for (let x=-3;x<=3;x++) for (let z=-5;z<=5;z++) for (let y=-1;y<=3;y++){ const e = Math.abs(x)===3||Math.abs(z)===5||y===-1||y===3; if (e && !(y===3 && Math.abs(x)<3 && Math.abs(z)<5)) v.add(14+x,y,z, Math.abs(z)===5 && Math.abs(x)<=1 && y>=0 && y<=2 ? 'dead_portal' : y === -1 || y === 3 ? 'deepslate_tiles' : 'deepslate_bricks'); } }, ['An Echo Shard tunes a pair to the Dead Lattice.','The shard is spent. The pair hums, tuned to the Dead Lattice.','A pearl at either half now takes you into the pair’s own cold pocket room, not to its partner. Only your own pair can hold a pocket.','The pair’s own pocket room']),
     none: mk('none','Anything else','nw-dirt','#888888',null, () => {}, ['Anything that isn’t a tuning material…','“That does not tune anything.” Nothing is spent and nothing changes.','The four materials are config entries (item = dimension), so a pack can add its own dimensions.','Partner: unchanged'])
   };
   const S = pickScene(s, defs, 'overworld', 3); S.cam = {fov:48};
@@ -381,7 +400,7 @@ SC.network_orphan = () => {
   const tA = itemModel('tether',.06), tB = itemModel('tether',.06), sv = itemModel('severed-tether',.07); s.add(tA,tB,sv);
   const pl = person(); s.add(pl); const fork = itemModel('tuning-fork',.06); s.add(fork);
   const rings = [0,1,2].map(() => nwRing(s,'#e8dcff',1,.05)), b1 = burst(s,'#c58cff');
-  const chest = new TH.Group(); bx(chest,0,.4,0,.9,.8,.9,'#8a5a34'); bx(chest,0,.85,0,.92,.12,.92,'#5a3a20'); chest.position.set(4,.5,9); s.add(chest);
+  const chest = new TH.Group(); bx(chest,0,.4,0,.9,.8,.9,'oak_planks'); bx(chest,0,.85,0,.92,.12,.92,'spruce_planks'); blk(chest,'tripwire_hook',0,.62,.5,{s:.6}); chest.position.set(4,.5,9); s.add(chest);
   const L = [{t:'', p:V3(), hide:true},{t:'', p:V3(), hide:true},{t:'', p:V3(), hide:true},{t:'', p:V3(), hide:true}];
   const posA = t => t < 9 ? V3(-16,1.8,-6) : t < 12 ? V3(-16,1.8,-6).lerp(V3(-.9,1.8,6),ss((t-9)/3)).add(V3(0,Math.sin(cl((t-9)/3)*PI)*5,0)) : V3(-.9,1.8,6);
   const posB = t => t < 9 ? V3(16,1.8,-6) : t < 12 ? V3(16,1.8,-6).lerp(V3(.9,1.8,6),ss((t-9)/3)).add(V3(0,Math.sin(cl((t-9)/3)*PI)*5,0)) : V3(.9,1.8,6);
@@ -417,7 +436,7 @@ SC.network_leash = () => {
   const vb = new VB(); island(vb,-10,0,0,7,(x,z,n) => n > .96 ? C.chorus : C.es,262); island(vb,12,0,0,7,C.es,263); vb.build(s);
   const GA = nwGate(), GB = nwGate(); GA.position.set(-10,1.8,-1); GB.position.set(12,1.8,-1); s.add(GA, GB);
   const defs = {};
-  defs.leashed = {name:'Leashed animals', build(g){ this.pl = person(); g.add(this.pl); this.an = [nwAnimal(), nwAnimal('#6a4a3a','#4a3a2a')]; this.an.forEach(a => g.add(a)); this.ld = this.an.map(() => nwLead(g)); this.pe = bx(g,0,0,0,.3,.3,.3,'#3fae8f',{glow:1}); this.b1 = burst(g,'#c58cff'); this.b2 = burst(g,'#c58cff'); },
+  defs.leashed = {name:'Leashed animals', build(g){ this.pl = person(); g.add(this.pl); this.an = [nwAnimal(), nwAnimal('#6a4a3a','#4a3a2a')]; this.an.forEach(a => g.add(a)); this.ld = this.an.map(() => nwLead(g)); this.pe = (() => { const p = itemModel('pearl',.025); g.add(p); return p; })(); this.b1 = burst(g,'#c58cff'); this.b2 = burst(g,'#c58cff'); },
     film:{dur:16, steps:[[0,'Two animals on leads, and three ender pearls.'],[3,'Throw one pearl into the gate. You cross, and so does every mob on your lead within 10 blocks…'],[6,'…each for one more pearl from your inventory. Three pearls: one for you, one each for them.'],[10,'On the far side the leads are still in your hand. Pearls are the toll; the gate never charges anything else.']],
       cam:t => ({p:kf([[0,-4,7,15],[5,1,8,17],[16,6,7,14]],t), t:kf([[0,-9,1.5,1],[5,1,1.5,0],[16,11,1.5,1]],t)})},
     upd(t,T,L){ const d = defs.leashed, go = t > 5.2;
@@ -428,7 +447,7 @@ SC.network_leash = () => {
       lab(L,0, `Ender pearls: ${t < 4 ? 3 : t < 5.3 ? 2 : 0}`, d.pl.position.clone().add(V3(0,3,0)));
       lab(L,1,'Gate A',-10,3.6,-1); lab(L,2,'Gate B',12,3.6,-1);
     }};
-  defs.short = {name:'Short of pearls', build(g){ this.pl = person(); g.add(this.pl); this.an = [nwAnimal(), nwAnimal('#f0ece4'), nwAnimal('#6a4a3a','#4a3a2a')]; this.an.forEach(a => g.add(a)); this.ld = this.an.map(() => nwLead(g)); this.pe = bx(g,0,0,0,.3,.3,.3,'#3fae8f',{glow:1}); this.b1 = burst(g,'#c58cff'); this.b2 = burst(g,'#c58cff'); },
+  defs.short = {name:'Short of pearls', build(g){ this.pl = person(); g.add(this.pl); this.an = [nwAnimal(), nwAnimal('#f0ece4'), nwAnimal('#6a4a3a','#4a3a2a')]; this.an.forEach(a => g.add(a)); this.ld = this.an.map(() => nwLead(g)); this.pe = (() => { const p = itemModel('pearl',.025); g.add(p); return p; })(); this.b1 = burst(g,'#c58cff'); this.b2 = burst(g,'#c58cff'); },
     film:{dur:16, steps:[[0,'Three on leads, but only two pearls.'],[3,'The thrown pearl takes you. The first animal takes the second pearl.'],[6,'There is nothing left for the third: its lead drops and it stays behind, at the gate you left.'],[10,'Count pearls before you cross with a herd. A creative player pays nothing.']],
       cam:t => ({p:kf([[0,-4,7,15],[6,0,9,20],[16,2,8,18]],t), t:kf([[0,-9,1.5,1],[6,0,1.5,0],[16,1,1.5,1]],t)})},
     upd(t,T,L){ const d = defs.short, go = t > 5.2;
@@ -454,7 +473,7 @@ SC.network_leash = () => {
       this.gs = [0,1,2,3].map(i => { const q = nwGate({seed:20+i}); q.position.set(-15 + i*10, 1.8, 18); q.userData.set({stage:i}); g.add(q); return q; });
       const v = new VB(); for (let x=-20;x<=20;x++) for (let z=15;z<=21;z++) v.add(x,0,z,(x+z)%2 ? C.es : C.es2); v.build(g);
       this.m = []; for (let i=0;i<4;i++) for (let k=0;k<5;k++){ const m = mitesModel(); m.scale.setScalar(1.3); g.add(m); this.m.push([i,k,m]); }
-      this.pe = bx(g,0,0,0,.3,.3,.3,'#3fae8f',{glow:1}); this.eye = itemModel('eye',.05); g.add(this.eye); },
+      this.pe = (() => { const p = itemModel('pearl',.025); g.add(p); return p; })(); this.eye = itemModel('eye',.05); g.add(this.eye); },
     film:{dur:18, steps:[[0,'Crossing leaves residue. Now and then an Endermite appears at the half you left.'],[3,'4% a crossing at a fresh gate, and 6% more for each crack stage: 10%, 16%, 22%.'],[8,'They are kept, so mites gather at a gate that keeps wearing: a crowd is the sign it wants mending.'],[12,'They chase thrown pearls within 16 blocks, so you can herd them. Killed, one in five drops an Ender Pearl, and now and then an Eye of Ender.']],
       cam:t => ({p:kf([[0,-6,7,30],[10,6,6,29],[18,0,9,33]],t), t:V3(0,1,18)})},
     upd(t,T,L){ const d = defs.mites, ch = [.04,.10,.16,.22];
@@ -583,7 +602,7 @@ SC.network_spy = () => {
 // Height in the sky is distance; how far each glass reaches.
 SC.network_elev = () => {
   const s = new TH.Scene(); s.background = skyBg('#050818','#1a2246'); lights(s,.6,.5);
-  const R = 20, vb = new VB(); for (let x=-22;x<=22;x++) for (let z=-22;z<=22;z++) if (Math.hypot(x,z) <= 22) vb.add(x,-.5,z, hn(x,z,2) > .9 ? '#2f5a28' : '#2a4c24'); vb.build(s);
+  const R = 20, vb = new VB(); for (let x=-22;x<=22;x++) for (let z=-22;z<=22;z++) if (Math.hypot(x,z) <= 22) vb.add(x,-.5,z, hn(x,z,2) > .93 ? 'moss_block' : C.grass); vb.build(s);
   const dome = new TH.Mesh(new TH.SphereGeometry(R,32,12,0,PI*2,0,PI/2), new TH.MeshBasicMaterial({color:'#6a6ab0', wireframe:true, transparent:true, opacity:.13})); s.add(dome);
   const pl = person(); s.add(pl);
   const AZ = .9, arcPts = []; for (let i=0;i<=40;i++){ const el = i/40*PI/2; arcPts.push(skyDir(AZ, el).multiplyScalar(R)); }
@@ -677,18 +696,18 @@ SC.network_flight = () => {
 // A Wayfinder walks you to the next First well.
 SC.network_wayfinder = () => {
   const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:50, y0:-8, h:26, n:160, seed:421, col:'#5ff2d6'});
-  const vb = new VB(); island(vb,0,0,0,8,(x,z,n,d) => n > .85 ? C.sculk : C.es,422); island(vb,26,0,1,7,C.es,423); island(vb,54,0,-1,9,(x,z,n) => n > .9 ? C.sculk : C.es,424);
+  const vb = new VB(); island(vb,0,0,0,8,(x,z,n,d) => d < 2.9 ? null : n > .85 ? C.sculk : C.es,422); island(vb,26,0,1,7,C.es,423); island(vb,54,0,-1,9,(x,z,n) => Math.hypot(x-4,z-1) < 2.9 ? null : n > .9 ? C.sculk : C.es,424);
   // the Wayfinder stone: crying obsidian over a purpur pillar on obsidian, its End Rod turned east, toward the next well
-  for (let y=1;y<=2;y++) vb.add(4,y,-4,C.obs); vb.add(4,3,-4,C.pur); vb.add(4,4,-4,'#3a2050');
+  for (let y=1;y<=2;y++) vb.add(4,y,-4,C.obs); vb.add(4,3,-4,C.pur2); vb.add(4,4,-4,'crying_obsidian');
   vb.build(s);
-  bx(s,4.9,4,-4,.9,.15,.15,'#f2eaff',{glow:1});
-  nwWell(s,0,.6,0,1.4); const well2 = nwWell(s,58,.6,0,1.4);
+  blk(s,'end_rod',4.98,4,-4).rotation.z = -PI/2;
+  nwWell(s,0,.6,0); const well2 = nwWell(s,58,.6,0);
   const kin = [nwFirst('wellkeeper'), nwFirst()]; kin.forEach((f,i) => { f.position.set(58 + (i ? 2.6 : -2.4), .5, i ? 2.4 : -2.6); f.rotation.y = -PI/2; s.add(f); });
   const wf = nwFirst('wayfinder'); s.add(wf);
   const pl = person(); s.add(pl);
   const mote = itemModel('mote',.06); s.add(mote);
-  const bridge = []; for (let x=8;x<=19;x++) bridge.push(bx(s,x,.5,1,1,1,1,'#7a7a82'));
-  const pearl = bx(s,0,0,0,.3,.3,.3,'#3fae8f',{glow:1});
+  const bridge = []; for (let x=8;x<=19;x++) bridge.push(blk(s,'cobblestone',x,.5,1));
+  const pearl = (() => { const p = itemModel('pearl',.025); s.add(p); return p; })();
   const b1 = burst(s,'#5ff2d6'), b2 = burst(s,'#5ff2d6'), b3 = burst(s,'#5ff2d6'), b4 = burst(s,'#5ff2d6'), ch = nwRing(s,'#5ff2d6',1,.06);
   const L = [{t:'Wayfinder', p:V3()},{t:'Wayfinder stone: its rod points to the next well', p:V3(4,6,-4)},{t:'The next well', p:V3(58,6,0)},{t:'', hud:true}];
   // Wayfinder path: walk, phase over the first gap, wait, walk, phase over the second, walk to the gate, phase home
@@ -729,12 +748,12 @@ SC.network_wayfinder = () => {
 // Offerings, one item at a time.
 SC.network_offer = () => {
   const s = new TH.Scene(); lights(s,.68,.8); atmos(s,{R:20, col:'#7cf0d8', seed:431, top:'#0e1a2a', bot:'#05060c'});
-  const vb = new VB(); island(vb,0,0,0,10,(x,z,n,d) => d < 2.8 ? '#2a2238' : n > .88 ? C.sculk : '#cfc9a0',432); vb.build(s);
-  nwWell(s,0,.6,0,1.4);
+  const vb = new VB(); island(vb,0,0,0,10,(x,z,n,d) => vTop(d,n,.88),432); vb.build(s);
+  nwWell(s,0,.6,0);
   const fs = [['wellkeeper',-1.9,-2.9],[null,-4.4,1.6],['gatherer',2.8,-4.6],['mender',-3.6,-3.2]].map(([r,x,z]) => { const f = nwFirst(r); f.position.set(x,.5,z); f.userData.home = V3(x,.5,z); s.add(f); return f; });
   const pl = person(); pl.position.set(5,1,4.2); face(pl,0,0); s.add(pl);
-  const splash = burst(s,'#58e2c8'), ash = Array.from({length:14}, () => bx(s,0,0,0,.12,.12,.12,'#f4f2ea',{glow:1}));
-  const souls = Array.from({length:8}, () => bx(s,0,0,0,.14,.14,.14,'#58e2c8',{glow:1,op:.8}));
+  const splash = burst(s,'#58e2c8'), ash = Array.from({length:14}, (_,i) => spr(s,'white_ash',.22,'#ffffff',{f:i}));
+  const souls = Array.from({length:8}, (_,i) => spr(s,'sculk_soul',.45,'#ffffff',{f:i, add:1, op:.9}));
   const ODDS = 'The rarer answer comes 20% of the time, nudged up to 15 points either way by the First’s mood; 1 in 20 brings nothing.';
   const mk = (name, icon, kind, gifts, lines) => ({name, build(g){ this.it = itemModel(icon,.06); g.add(this.it); this.gs = gifts.map(n => { const m = itemModel(n,.06); g.add(m); return m; }); },
     film:{dur:15, steps:lines, cam:t => ({p:kf([[0,9,8,12],[6,6,6,9],[15,9,8,12]],t), t:V3(0,2,0)})},
@@ -784,12 +803,13 @@ SC.network_offer = () => {
 // A well with a surface that can be emptied: rim, surface, heart.
 function nwWell2(g, x=0, z=0){
   const w = new TH.Group(); w.position.set(x,0,z); g.add(w);
-  const vb = new VB(); for (let i=-2;i<=2;i++) for (let k=-2;k<=2;k++) if (Math.max(Math.abs(i),Math.abs(k)) === 2) vb.add(i,.5,k,'#2a2238'); vb.build(w);
-  const surf = []; for (let i=-1;i<=1;i++) for (let k=-1;k<=1;k++) surf.push(bx(w,i,.2,k,1,.4,1,'#0f2b2a',{glow:1}));
-  const fl = Array.from({length:6}, (_,i) => bx(w,0,.42,0,.12,.02,.12,'#58e2c8',{glow:1}));
-  const heart = bx(w,0,.75,0,.55,.55,.55,'#2fa38f',{glow:1});
+  const vb = new VB(); for (let i=-2;i<=2;i++) for (let k=-2;k<=2;k++) if (Math.max(Math.abs(i),Math.abs(k)) === 2) vb.add(i,0,k,'polished_void_slate'); else vb.add(i,-1,k,'polished_void_slate'); vb.build(w);
+  const full = tiledBox('void_well',1,.2,1).mat, empty = tiledBox('void_slate',1,.2,1).mat;
+  const surf = []; for (let i=-1;i<=1;i++) for (let k=-1;k<=1;k++){ const m = new TH.Mesh(new TH.BoxGeometry(1,1,1), full); m.position.set(i,0,k); w.add(m); surf.push(m); }
+  const fl = Array.from({length:6}, (_,i) => bx(w,0,0,0,.12,.02,.12,'#58e2c8',{glow:1}));
+  const heart = blk(w,'well_heart',0,.3,0,{s:.55});
   w.userData.full = 1;
-  w.userData.set = f => { w.userData.full = f; surf.forEach(m => { m.material = f > .02 ? M('#0f2b2a',{glow:1}) : M('#120c18',{flat:1}); m.scale.y = .1 + .3*f; m.position.y = .05 + .15*f; }); fl.forEach(m => { m.visible = f > .5; m.position.y = .1 + .3*f; }); };
+  w.userData.set = f => { w.userData.full = f; surf.forEach(m => { m.material = f > .02 ? full : empty; m.scale.y = .1 + .7*f; m.position.y = -.5 + m.scale.y/2; }); fl.forEach(m => { m.visible = f > .5; m.position.y = -.4 + .7*f; }); };
   w.userData.tick = T => { const h = .9 + Math.sin(T*2)*.12; heart.scale.setScalar(.55*h); heart.rotation.y = T*.5; fl.forEach((m,i) => m.position.set(Math.sin(T*.4+i*1.7)*1.1, m.position.y, Math.cos(T*.3+i*2.1)*1.1)); };
   return w;
 }
@@ -797,7 +817,7 @@ function nwWell2(g, x=0, z=0){
 // The Well Heart shrieks.
 SC.network_shriek = () => {
   const s = new TH.Scene(); lights(s,.68,.8); atmos(s,{R:30, y0:-4, h:20, n:120, seed:441, col:'#7cf0d8', top:'#0e1a2a', bot:'#05060c'});
-  const vb = new VB(); island(vb,0,0,0,10,(x,z,n,d) => d < 2.8 ? '#2a2238' : n > .86 ? C.sculk : '#cfc9a0',442); island(vb,30,-2,14,5,C.es,443); vb.build(s);
+  const vb = new VB(); island(vb,0,0,0,10,(x,z,n,d) => vTop(d,n,.86),442); island(vb,30,-2,14,5,C.es,443); vb.build(s);
   const well = nwWell2(s);
   const fs = [['wellkeeper',-2.2,-2.6],[null,-5,2],['gatherer',3,-5],['mender',-4.5,-3.6],['wayfinder',5.5,-1]].map(([r,x,z]) => { const f = nwFirst(r); f.position.set(x,.5,z); s.add(f); return f; });
   const pl = person(); s.add(pl);
@@ -831,7 +851,7 @@ SC.network_shriek = () => {
 // The well: draining it, bottling the cloud, and a village that gets smaller.
 SC.network_well = () => {
   const s = new TH.Scene(); lights(s,.68,.8); atmos(s,{R:22, y0:-2, h:18, n:110, seed:451, col:'#7cf0d8', top:'#0e1a2a', bot:'#05060c'});
-  const vb = new VB(); island(vb,0,0,0,11,(x,z,n,d) => d < 2.8 ? '#2a2238' : n > .88 ? C.sculk : '#cfc9a0',452); vb.build(s);
+  const vb = new VB(); island(vb,0,0,0,11,(x,z,n,d) => vTop(d,n,.88),452); vb.build(s);
   const well = nwWell2(s);
   const cloud = cloudBoxes(s, 26, 5, 1.6, '#2a8f80', .16, 453, 2.4);
   const fs = [['wellkeeper',-2.2,-2.6],[null,-5.5,1.8],['gatherer',3.4,-5.6],['mender',-4.6,-4.2],['wayfinder',6,-2.4]].map(([r,x,z]) => { const f = nwFirst(r); f.position.set(x,.5,z); f.userData.home = V3(x,.5,z); s.add(f); return f; });
@@ -881,7 +901,7 @@ SC.network_well = () => {
 // How the First move: the stretch-phase walk, standing in thought, a hurt First, the pull of a tear.
 SC.network_firststep = () => {
   const s = new TH.Scene(); lights(s,.72,.85); atmos(s,{R:26, y0:-3, h:18, n:110, seed:461, col:'#5ff2d6'});
-  const vb = new VB(); island(vb,0,0,0,13,(x,z,n) => n > .94 ? C.sculk : '#cfc9a0',462); vb.build(s);
+  const vb = new VB(); island(vb,0,0,0,13,(x,z,n) => n > .94 ? C.sculk : C.es,462); vb.build(s);
   const f = nwFirst(); s.add(f);
   const pl = person(); s.add(pl);
   const veins = Array.from({length:10}, (_,i) => { const m = bx(s,0,.52,0,.9,.04,.9,'#0f4a4a',{glow:1}); m.visible = false; return m; });
@@ -915,19 +935,19 @@ SC.network_firststep = () => {
 // The Gatherer carries stray XP to the well.
 SC.network_gatherer = () => {
   const s = new TH.Scene(); lights(s,.7,.82); atmos(s,{R:26, y0:-3, h:18, n:110, seed:471, col:'#c6ff6a', top:'#0e1a2a', bot:'#05060c'});
-  const vb = new VB(); island(vb,0,0,0,16,(x,z,n,d) => d < 2.8 ? '#2a2238' : n > .9 ? C.sculk : '#cfc9a0',472);
-  for (let x=-10;x<=-8;x++) for (let z=-2;z<=2;z++) for (let y=1;y<=3;y++) if (x===-10 || Math.abs(z)===2) vb.add(x,y,z,'#d8d2a0');
+  const vb = new VB(); island(vb,0,0,0,16,(x,z,n,d) => vTop(d,n,.9),472);
+  for (let x=-10;x<=-8;x++) for (let z=-2;z<=2;z++) for (let y=1;y<=3;y++) if (x===-10 || Math.abs(z)===2) vb.add(x,y,z, (x+y+z)%4 ? 'end_stone_bricks' : 'cracked_end_stone_bricks');
   vb.build(s);
   for (let i=0;i<4;i++) bx(s,-9.6,1.6+i*.35,-1+i*.6,.2,.2,.2,'#c6ff6a',{glow:1});
   const well = nwWell2(s);
   const g = nwFirst('gatherer'); s.add(g);
-  const orbs = [[9,6],[11,-5],[-4,10]].map(([x,z]) => { const m = bx(s,x,.8,z,.35,.35,.35,'#b6ff4a',{glow:1}); m.userData.p = V3(x,.8,z); return m; });
+  const orbs = [[9,6],[11,-5],[-4,10]].map(([x,z]) => { const m = itemModel('xp-orb',.025); m.position.set(x,.8,z); s.add(m); m.userData.p = V3(x,.8,z); return m; });
   const glow = bx(s,0,0,0,.5,.5,.5,'#c6ff6a',{glow:1,op:.8,add:1});
   const stream = Array.from({length:14}, () => bx(s,0,0,0,.14,.14,.14,'#c6ff6a',{glow:1}));
   const pl = person(); pl.position.set(-6,1,9); s.add(pl);
-  const near = bx(s,-5,.8,7.5,.35,.35,.35,'#b6ff4a',{glow:1});
+  const near = itemModel('xp-orb',.025); near.position.set(-5,.8,7.5); s.add(near);
   const pile = [itemModel('sword',.05), itemModel('pickaxe',.05)]; pile.forEach((m,i) => { m.position.set(7 + i*.8, 1, 10); s.add(m); });
-  const dorb = bx(s,7.4,.8,9,.3,.3,.3,'#b6ff4a',{glow:1});
+  const dorb = itemModel('xp-orb',.022); dorb.position.set(7.4,.8,9); s.add(dorb);
   const P = t => t < 2 ? V3(-7,.5,0) : t < 7 ? kf([[2,-7,.5,0],[7,8,.5,5.4]],t) : t < 8 ? V3(8,.5,5.4) : t < 12.5 ? kf([[8,8,.5,5.4],[12.5,2.6,.5,1.6]],t) : t < 15 ? V3(2.6,.5,1.6) : t < 20 ? kf([[15,2.6,.5,1.6],[20,10,.5,-4.4]],t) : t < 21 ? V3(10,.5,-4.4) : t < 25 ? kf([[21,10,.5,-4.4],[25,2.6,.5,-1.6]],t) : V3(2.6,.5,-1.6);
   return {scene:s, cam:{fov:50}, labels:[{t:'Gatherer', p:V3()},{t:'Stray XP', p:V3(11,2.2,-5)},{t:'Near a player: theirs, left alone', p:V3(-5,2.4,7.5)},{t:'A death drop: never gathered', p:V3(7.4,2.6,9.5)},{t:'', hud:true}],
     film:{dur:30, steps:[
@@ -957,7 +977,7 @@ SC.network_gatherer = () => {
 };
 
 // ---------- The void, death and respawn ----------
-const DS = {rd:'#2e3638', rd2:'#3b4547', brick:'#4a4a52', tile:'#3a3a42', pol:'#5a5a62', black:'#0a0a0e', cold:'#7fa6ad'};
+const DS = {rd:'reinforced_deepslate', rd2:'reinforced_deepslate', brick:'deepslate_bricks', tile:'deepslate_tiles', pol:'polished_deepslate', black:'black_concrete', cold:'#7fa6ad'};
 // A Dead Lattice room as the mod builds it: 9 wide, 17 long and 5 high inside; deepslate brick walls, a tiled ceiling
 // (left off here so you can see in), a reinforced shell, two hanging soul lanterns, six cold sculk blocks. A pair's room
 // has a cold doorway in each end wall; a city room has one, a mural on the far wall, side columns and a Cracked Vault.
@@ -977,7 +997,7 @@ function nwRoom(g, o={}){
     for (let x=-2;x<=2;x++) for (let y=0;y<=4;y++){ if (Math.abs(x) <= 1 && y >= 1 && y <= 3) continue; bx(g,x,y,z,1.01,1.01,1.01,DS.rd); }
     const pane = bx(g,0,2,z,3,3,.6,'#5d8a93',{glow:1}); doors.push(pane);
   }
-  for (const x of [-2,2]){ bx(g,x,5.1,0,.12,.6,.12,'#2a2a2a'); const ln = bx(g,x,4.6,0,.45,.5,.45,'#7fe7ff',{glow:1}); const pl = new TH.PointLight('#7fe7ff', 1.2, 10); pl.position.set(x,4.2,0); g.add(pl); }
+  for (const x of [-2,2]){ blk(g,'chain',x,5.2,0); blk(g,'soul_lantern',x,4.4,0,{s:1.2}); const pl = new TH.PointLight('#7fe7ff', 1.2, 10); pl.position.set(x,4.2,0); g.add(pl); }
   const murals = [];
   if (design >= 0){
     const MU = [["RRRR.....","R..R..B..","R..R.BB.B","R..R..B.B","RRRR..B.B"],[".B.....B.","..BBBBB..","....B....","..SSSSS..",".SSSSSSS."],["....B....","...BB....","....B....","..RSSSR..","..RRRRR.."]];
@@ -988,7 +1008,7 @@ function nwRoom(g, o={}){
   return g;
 }
 // A Cracked Vault: its front panel hangs open, so it needs no key.
-function nwVault(g){ const v = new TH.Group(); bx(v,0,.5,0,1,1,1,'#3c3a46'); bx(v,0,.5,0,.7,.7,1.02,'#1a1822'); const p = bx(v,.42,.2,.52,.7,.7,.08,'#5a5866'); p.rotation.z = .5; bx(v,0,.5,0,.3,.3,1.04,'#7fe7ff',{glow:1}); g.add(v); return v; }
+function nwVault(g){ const v = new TH.Group(); blk(v,'cracked_vault',0,.5,0,{ry:PI}); g.add(v); return v; }
 
 // The Dead Lattice: the city's small frame, a pair's private room, and shifting out of a pocket.
 SC.network_dead = () => {
@@ -996,10 +1016,10 @@ SC.network_dead = () => {
   const defs = {};
   defs.city = {name:'An Ancient City’s small frame', build(g){
       const vb = new VB();
-      for (let x=-10;x<=8;x++) for (let z=-14;z<=14;z++) vb.add(x,0,z, hn(x,z,61) > .86 ? C.sculk : hn(x,z,62) > .5 ? '#3a3a44' : '#45454f');
+      for (let x=-10;x<=8;x++) for (let z=-14;z<=14;z++) vb.add(x,0,z, hn(x,z,61) > .86 ? C.sculk : hn(x,z,62) > .5 ? 'deepslate_tiles' : 'deepslate_bricks');
       for (let z=-12;z<=12;z++) for (let y=14;y<=21;y++) if (Math.abs(z) >= 11 || y === 14 || y === 21 || (Math.abs(z) >= 9 && y >= 19)) vb.add(-6,y,z,DS.rd2);
-      for (let y=1;y<=13;y++) for (const z of [-11,11]) vb.add(-6,y,z,'#45454f');
-      for (let z=-3;z<=3;z++) for (let y=1;y<=6;y++) vb.add(6,y,z,'#55555f');
+      for (let y=1;y<=13;y++) for (const z of [-11,11]) vb.add(-6,y,z,'deepslate_bricks');
+      for (let z=-3;z<=3;z++) for (let y=1;y<=6;y++) vb.add(6,y,z,'polished_deepslate');
       vb.build(g);
       for (let z=-1;z<=1;z++) for (let y=0;y<=3;y++){ if (z === 0 && (y === 1 || y === 2)) continue; bx(g,5,y,z,1.01,1.01,1.01,DS.rd); }
       this.pane = bx(g,5,1.5,0,.5,2,1,'#5d8a93',{glow:1});
@@ -1034,7 +1054,7 @@ SC.network_dead = () => {
       this.ga = nwGate({seed:3}); this.ga.position.set(0,-6.2,-31); g.add(this.ga); this.gb = nwGate({seed:4}); this.gb.position.set(0,-6.2,31); this.gb.rotation.y = PI; g.add(this.gb);
       [this.ga,this.gb].forEach(x => x.userData.set({paneCol:'#1f6d73'}));
       this.room = nwRoom(new TH.Group(), {design:-1, seed:85, cut:true}); this.room.position.set(0,6,0); g.add(this.room);
-      this.pl = person(); g.add(this.pl); this.pearl = bx(g,0,0,0,.3,.3,.3,'#3fae8f',{glow:1}); this.b1 = burst(g,'#7fe7ff'); this.b2 = burst(g,'#7fe7ff');
+      this.pl = person(); g.add(this.pl); this.pearl = (() => { const p = itemModel('pearl',.025); g.add(p); return p; })(); this.b1 = burst(g,'#7fe7ff'); this.b2 = burst(g,'#7fe7ff');
       this.fork = itemModel('tuning-fork',.06); this.shard = itemModel('echo-shard',.05); g.add(this.fork, this.shard);
     },
     film:{dur:30, steps:[
@@ -1056,9 +1076,9 @@ SC.network_dead = () => {
     }};
   defs.out = {name:'Shifting out of a pocket', build(g){
       this.room = nwRoom(new TH.Group(), {design:-1, seed:88, cut:true}); g.add(this.room);
-      const vb = new VB(); nwGround(vb,-10,10,-10,10,0,(x,z) => hn(x,z,9) > .85 ? '#4f8a3a' : C.grass, C.dirt); const og = new TH.Group(); vb.build(og); og.position.set(70,0,0); g.add(og); this.og = og;
+      const vb = new VB(); nwGround(vb,-10,10,-10,10,0,(x,z) => hn(x,z,9) > .9 ? 'moss_block' : C.grass, C.dirt); const og = new TH.Group(); vb.build(og); og.position.set(70,0,0); g.add(og); this.og = og;
       this.pl = person(); g.add(this.pl); this.pot = itemModel('potion-phase',.05); g.add(this.pot);
-      this.smoke = Array.from({length:10}, () => { const m = bx(g,0,0,0,.25,.25,.25,'#8a8a92',{op:.7}); m.material = m.material.clone(); return m; }); this.b = burst(g,'#b77dff');
+      this.smoke = Array.from({length:10}, (_,i) => spr(g,'large_smoke',.5,'#c8c8d0',{f:i, op:.7})); this.b = burst(g,'#b77dff');
     },
     film:{dur:26, steps:[
       [0,'A pocket of the Dead Lattice counts as End-tier, but it has no place of its own in the End.'],
@@ -1088,8 +1108,8 @@ SC.network_fall = () => {
   const defs = {};
   defs.fall = {name:'Falling into the void', build(g){
       const vb = new VB(); island(vb,0,12,0,7,(x,z,n) => n > .93 ? C.chorus : C.es,502); vb.build(g);
-      const og = new TH.Group(), ov = new VB(); nwGround(ov,-12,12,-12,12,0,(x,z) => hn(x,z,5) > .86 ? '#4f8a3a' : C.grass, C.dirt); ov.build(og);
-      for (const [x,z] of [[-6,-5],[5,-7],[-8,6]]){ bx(og,x,3,z,1,5,1,'#6a4a2a'); bx(og,x,6,z,4,3,4,'#3f7a35'); }
+      const og = new TH.Group(), ov = new VB(); nwGround(ov,-12,12,-12,12,0,(x,z) => hn(x,z,5) > .9 ? 'moss_block' : C.grass, C.dirt); ov.build(og);
+      for (const [x,z] of [[-6,-5],[5,-7],[-8,6]]){ const tv = new VB(); for (let y=1;y<=5;y++) tv.add(x,y,z,'oak_log'); for (let dx=-2;dx<=1;dx++) for (let dz=-2;dz<=1;dz++) for (let y=5;y<=7;y++) if (!(y === 7 && (Math.abs(dx + .5) > 1 || Math.abs(dz + .5) > 1))) tv.add(x+dx+.5,y,z+dz+.5,'azalea_leaves'); tv.build(og); }
       og.position.set(0,-60,0); g.add(og); this.og = og;
       this.sky = bx(g,0,-40,0,60,.1,60,'#8fb4e8',{flat:1}); this.sky.visible = false;
       this.pl = person(); g.add(this.pl); this.sp = burst(g,'#b77dff');
@@ -1131,8 +1151,8 @@ SC.network_fall = () => {
       const vb = new VB();
       for (let x=-8;x<=8;x++) for (let z=-4;z<=4;z++){ const hole = x > 3 && x < 7 && Math.abs(z) < 2; if (hole) continue; vb.add(x,4,z, (x+z)%3 ? C.pur : C.pur2); }
       vb.build(g);
-      this.pool = []; for (let x=-4;x<=-2;x++) for (let z=-1;z<=0;z++) this.pool.push(bx(g,x,4.45,z,1,.12,1,'#2a1a4a',{glow:1}));
-      this.pl = person(); g.add(this.pl); this.sp = burst(g,'#b77dff'); this.drips = Array.from({length:8}, () => bx(g,0,0,0,.1,.1,.1,'#9b6bff',{glow:1}));
+      const tm = new TH.MeshBasicMaterial({map:tearTex(1), color:'#3fe6d2'}); this.pool = []; for (let x=-4;x<=-2;x++) for (let z=-1;z<=0;z++){ const m = new TH.Mesh(new TH.BoxGeometry(1,.12,1), tm); m.position.set(x,4.45,z); g.add(m); this.pool.push(m); }
+      this.pl = person(); g.add(this.pl); this.sp = burst(g,'#b77dff'); this.drips = Array.from({length:8}, (_,i) => spr(g,'dripping_water',.25,'#7fe8d8',{f:i}));
     },
     film:{dur:20, steps:[
       [0,'A Decaying City’s floor seeps void tears in places, one block deep with solid purpur under them.'],
@@ -1170,10 +1190,10 @@ SC.network_fall = () => {
 
 // The End Respawn Anchor: charging it, dying with it charged, uncharged, and a bottle of void tears.
 function nwAnchor(){
-  const g = new TH.Group(); bx(g,0,.5,0,1,1,1,'#14101c'); bx(g,0,1.005,0,.8,.02,.8,'#0d3a3f');
-  const faces = []; for (const [x,z,ry] of [[0,.505,0],[0,-.505,0],[.505,0,PI/2],[-.505,0,PI/2]]){ const f = bx(g,x,.5,z,.6,.6,.02,'#1f2a30'); f.rotation.y = ry; faces.push(f); }
+  const g = new TH.Group(); blk(g,'end_respawn_anchor',0,.5,0);
+  const faces = []; for (const [x,z,ry] of [[0,.505,0],[0,-.505,0],[.505,0,PI/2],[-.505,0,PI/2]]){ const f = bx(g,x,.5,z,.5,.5,.02,'#1f2a30'); f.rotation.y = ry; faces.push(f); }
   const pips = [0,1,2,3].map(i => bx(g,-.3 + i*.2,1.03,0,.12,.04,.12,'#25303a'));
-  g.userData.set = n => { pips.forEach((p,i) => p.material = M(i < n ? '#5ff2d6' : '#25303a', i < n ? {glow:1} : undefined)); faces.forEach(f => f.material = M(n > 0 ? '#2a8f80' : '#1f2a30', n > 0 ? {glow:1} : undefined)); };
+  g.userData.set = n => { pips.forEach((p,i) => p.material = M(i < n ? '#5ff2d6' : '#25303a', i < n ? {glow:1} : undefined)); faces.forEach(f => { f.visible = n > 0; f.material = M('#2a8f80', {glow:1, op:.55}); }); };
   g.userData.set(0); return g;
 }
 SC.network_anchor = () => {
@@ -1184,8 +1204,8 @@ SC.network_anchor = () => {
   const em = endermanModel('#120d1a','#c58cff'); em.position.set(43,.5,-2); s.add(em);
   const kit = ['sword','pickaxe','eye','first-liquid','echo-shard','diamond'].map(n => { const m = itemModel(n,.05); s.add(m); return m; });
   const sculk = bx(s,0,0,0,.4,.4,.4,C.sculk), bottle = itemModel('first-liquid',.05), mote = itemModel('mote',.05), tears = itemModel('void-tears',.05); s.add(bottle, mote, tears);
-  const orbs = Array.from({length:8}, () => bx(s,0,0,0,.2,.2,.2,'#b6ff4a',{glow:1}));
-  const souls = Array.from({length:10}, () => bx(s,0,0,0,.1,.1,.1,'#7fe7ff',{glow:1}));
+  const orbs = Array.from({length:8}, () => { const m = itemModel('xp-orb',.016); s.add(m); return m; });
+  const souls = Array.from({length:10}, (_,i) => spr(s,'soul_fire_flame',.22,'#ffffff',{f:i}));
   const defs = {};
   const base = (t,T) => { em.visible = false; kit.forEach(m => m.visible = false); [sculk,bottle,mote,tears].forEach(m => m.visible = false); orbs.forEach(o => o.visible = false); souls.forEach((m,i) => { const k = (T*.5 + i/10) % 1; m.position.set(Math.sin(i*2.3)*.5, 1.6 + k*1.2, Math.cos(i*1.9)*.5); }); };
   defs.charge = {name:'Charging it', build(){},
@@ -1259,14 +1279,13 @@ const nwItem = (n, s=.05, col='#c9b8ff') => window.ICONPIX && window.ICONPIX(n) 
 // A brewing stand: base, rod, three bottles on arms, the ingredient bowl on top. setCol(c) recolours the liquid.
 function nwStand(g){
   const st = new TH.Group(); g.add(st);
-  bx(st,0,.06,0,2.4,.12,2.4,'#5a5a62'); bx(st,0,1.1,0,.16,2.1,.16,'#3a3036'); bx(st,0,2.2,0,.9,.25,.9,'#5a5a62');
+  blk(st,'brewing_stand',0,1.2,0,{s:2.4});
   const liq = [], fl = []; const mat = new TH.MeshLambertMaterial({color:'#3f76e4'});
   [0, 2*PI/3, 4*PI/3].forEach(a => { const x = Math.cos(a)*.75, z = Math.sin(a)*.75;
-    bx(st,x/2,1.3,z/2,Math.abs(x)+.08,.08,Math.abs(z)+.08,'#3a3036');
     const b = new TH.Group(); b.position.set(x,.55,z); st.add(b);
     bx(b,0,.32,0,.5,.62,.5,'#cfe3ea',{op:.35}); bx(b,0,.75,0,.18,.22,.18,'#cfe3ea',{op:.5}); bx(b,0,.9,0,.2,.08,.2,'#8a5a34');
     const l = new TH.Mesh(BGx, mat); l.position.set(0,.26,0); l.scale.set(.42,.46,.42); b.add(l); liq.push(l); fl.push(b); });
-  const bubbles = Array.from({length:9}, (_,i) => bx(st,0,0,0,.07,.07,.07,'#ffffff',{glow:1}));
+  const bubbles = Array.from({length:9}, (_,i) => spr(st,'bubble',.12,'#ffffff',{f:i}));
   const fuel = bx(st,-.9,.3,.9,.3,.3,.3,'#f0b030',{glow:1});
   st.userData = {liq, bottles:fl, bubbles, fuel, setCol:c => mat.color.set(c), mat};
   return st;
@@ -1275,7 +1294,7 @@ const BGx = new TH.BoxGeometry(1,1,1);
 const WATER = '#3f76e4';
 SC.network_brew = () => {
   const s = new TH.Scene(); lights(s,.85,.85); s.background = skyBg('#241a30','#0c0910');
-  const vb = new VB(); nwGround(vb,-6,6,-6,6,0,(x,z) => (x+z)&1 ? '#6e5a48' : '#5f4d3c'); vb.build(s);
+  const vb = new VB(); nwGround(vb,-6,6,-6,6,0,(x,z) => hn(x,z,3) > .8 ? 'oak_planks' : 'spruce_planks'); vb.build(s);
   const st = nwStand(s); st.position.set(0,.5,0); st.scale.setScalar(1.3);
   const arrows = Array.from({length:8}, (_,i) => { const a = nwItem('nw-arrow',.04); s.add(a); return a; });
   const chains = {
@@ -1325,11 +1344,11 @@ SC.network_brew = () => {
 SC.network_shift = () => {
   const s = new TH.Scene(); lights(s,.85,.85); s.background = skyBg('#1a1430','#07060c');
   const LX = c => 4 + Math.log10(Math.max(1,c))*6;   // log scale: every ×8 is the same step
-  const lv = [['Nether','#7a2c2c',0],['Overworld',C.grass,9],['End',C.es,18]];
+  const lv = [['Nether','netherrack',0],['Overworld',C.grass,9],['End',C.es,18]];
   lv.forEach(([n,c,y]) => { bx(s,22,y,0,40,.4,5,c); for (const v of [100,1000,10000,100000,1000000]) bx(s,LX(v),y+.3,2.2,.08,.2,.6,'#ffffff',{glow:1}); });
   const pl = person(); s.add(pl); pl.scale.setScalar(1.3);
   const pot = nwItem('potion-phase',.05), anc = nwItem('potion-anchoring',.05); s.add(pot, anc);
-  const b1 = burst(s,'#b77dff'), b2 = burst(s,'#b77dff'), smoke = Array.from({length:8}, () => { const m = bx(s,0,0,0,.3,.3,.3,'#8a8a92',{op:.7}); m.material = m.material.clone(); return m; });
+  const b1 = burst(s,'#b77dff'), b2 = burst(s,'#b77dff'), smoke = Array.from({length:8}, (_,i) => spr(s,'large_smoke',.6,'#c8c8d0',{f:i, op:.7}));
   const trail = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineDashedMaterial({color:'#c9b8ff', dashSize:.4, gapSize:.3})); trail.frustumCulled = false; s.add(trail);
   // [time, level, coordinate, what happens]
   const K = [[0,1,1000],[3,2,8000],[8,1,1000],[12,0,125],[16,0,125],[20,1,1000],[24,2,8000],[28,2,200000],[31,1,25000],[34,2,200000],[37,1,200000]];
@@ -1379,7 +1398,7 @@ SC.network_ascent = () => {
   const defs = {};
   const hudY = (L, y, extra) => { L[3].t = `Y ${Math.round(y)}${extra ? '  ·  ' + extra : ''}`; };
   defs.over = {name:'Overworld', build(g){
-      const vb = new VB(); nwGround(vb,-14,60,-8,8,0,(x,z) => hn(x,z,7) > .85 ? '#4f8a3a' : C.grass, C.dirt); vb.build(g);
+      const vb = new VB(); nwGround(vb,-14,60,-8,8,0,(x,z) => hn(x,z,7) > .9 ? 'moss_block' : C.grass, C.dirt); vb.build(g);
       this.cl = cloudBoxes(g, 40, 30, 32, '#ffffff', .55, 601, 0);
       g.userData.bg = skyBg('#6b93d6','#bcd4f0');
     },
@@ -1400,7 +1419,7 @@ SC.network_ascent = () => {
       lab(L,0,'Cloud layer · Y 192',-6,33.5,-6); lab(L,1,'Y 232: cloud + 40',3,44,0); L[1].hide = t < 6;
     }};
   defs.roof = {name:'Under a roof', build(g){
-      const vb = new VB(); nwGround(vb,-8,12,-6,6,0,'#77767a','#5f5e63'); for (let x=-4;x<=4;x++) for (let z=-3;z<=3;z++) vb.add(x,6,z,'#8a8a90'); for (const [x,z] of [[-4,-3],[4,-3],[-4,3],[4,3]]) for (let y=1;y<=5;y++) vb.add(x,y,z,'#6a6a70'); vb.build(g);
+      const vb = new VB(); nwGround(vb,-8,12,-6,6,0,(x,z) => hn(x,z,4) > .8 ? 'cobblestone' : 'stone','dirt'); for (let x=-4;x<=4;x++) for (let z=-3;z<=3;z++) vb.add(x,6,z,'oak_planks'); for (const [x,z] of [[-4,-3],[4,-3],[-4,3],[4,3]]) for (let y=1;y<=5;y++) vb.add(x,y,z,'oak_log'); vb.build(g);
       g.userData.bg = skyBg('#6b93d6','#bcd4f0');
     },
     film:{dur:18, steps:[
@@ -1418,7 +1437,7 @@ SC.network_ascent = () => {
       lab(L,0,'Ceiling',0,7.2,0); L[1].hide = true;
     }};
   defs.nether = {name:'In the Nether', build(g){
-      const vb = new VB(); for (let x=-8;x<=2;x++) for (let z=-4;z<=4;z++) for (let y=-14;y<=0;y++) vb.add(x,y,z, hn(x,y,z) > .8 ? '#5a1c1c' : '#7a2c2c'); for (let x=3;x<=24;x++) for (let z=-4;z<=4;z++) vb.add(x,-14,z, (x+z)%4 ? '#7a2c2c' : '#e0602a', (x+z)%4 ? undefined : {glow:1}); for (let x=-8;x<=24;x++) for (let z=-4;z<=4;z++) vb.add(x,9,z,'#5a1c1c'); vb.build(g);
+      const vb = new VB(); for (let x=-8;x<=2;x++) for (let z=-4;z<=4;z++) for (let y=-14;y<=0;y++) vb.add(x,y,z, hn(x,y,z) > .8 ? 'soul_soil' : 'netherrack'); for (let x=3;x<=24;x++) for (let z=-4;z<=4;z++) vb.add(x,-14,z, (x+z)%4 ? 'netherrack' : 'magma_block'); for (let x=-8;x<=24;x++) for (let z=-4;z<=4;z++) vb.add(x,9,z,'netherrack'); vb.build(g);
       g.userData.bg = skyBg('#3a0e0e','#1a0606');
     },
     film:{dur:16, steps:[
@@ -1434,9 +1453,9 @@ SC.network_ascent = () => {
       lab(L,0,'Ceiling: no launch',4,8,0); L[1].hide = true;
     }};
   defs.end = {name:'Over a domain', build(g){
-      const vb = new VB(); island(vb,0,0,0,14,(x,z,n) => n > .9 ? '#9a4a8a' : C.es,602); vb.build(g);
+      const vb = new VB(); island(vb,0,0,0,14,(x,z,n) => { if (n > .9) vb.add(x,1,z, n > .96 ? 'domain_coral_fan' : 'domain_coral'); return C.es; },602); vb.build(g);
       this.cl = cloudBoxes(g, 34, 26, 22, '#e07fc2', .3, 603, 0);
-      this.posts = [[-8,-6],[6,-8],[9,7]].map(([x,z]) => { const p = new TH.Group(); bx(p,0,1.5,0,.6,3,.6,'#8f638f'); bx(p,0,3.2,0,.8,.4,.8,'#c58cff',{glow:1}); p.position.set(x,.5,z); g.add(p); return p; });
+      this.posts = [[-8,-6],[6,-8],[9,7]].map(([x,z]) => { const p = new TH.Group(); blk(p,'chain_post',0,.75,0,{s:1.5}); p.position.set(x,.5,z); g.add(p); return p; });
       g.userData.bg = skyBg('#24123c','#06040c');
     },
     film:{dur:20, steps:[
@@ -1466,7 +1485,7 @@ SC.network_own = () => {
   const bottle = nwItem('potion-phase',.05), arrow = nwItem('nw-arrow',.05); s.add(bottle, arrow);
   const splash = burst(s,'#6a3fd0'), b1 = burst(s,'#b77dff'), b2 = burst(s,'#b77dff');
   const cloud = new TH.Mesh(new TH.CylinderGeometry(2.6,2.6,.5,24), new TH.MeshBasicMaterial({color:'#6a3fd0', transparent:true, opacity:.35, depthWrite:false})); s.add(cloud);
-  const pts = Array.from({length:14}, () => bx(s,0,0,0,.12,.12,.12,'#b77dff',{glow:1}));
+  const pts = Array.from({length:14}, (_,i) => spr(s,'effect',.3,'#b77dff',{f:i, add:1}));
   const defs = {};
   const reset = () => { [me,fr,zb].forEach(x => { x.visible = true; x.rotation.set(0,0,0); }); bottle.visible = arrow.visible = cloud.visible = false; pts.forEach(p => p.visible = false); };
   defs.splash = {name:'A splash', build(){},
@@ -1504,10 +1523,10 @@ SC.network_land = () => {
   island(vb,-30,0,-8,5,(x,z,n) => C.es,801);
   for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) vb.add(-30+x,0,12+z,C.obs);
   // Nether: a cave scanned down from Y 120 to open floor.
-  for (let x=-4;x<=4;x++) for (let z=-3;z<=3;z++){ vb.add(x,-6,z,'#7a2c2c'); vb.add(x,6,z,'#5a1c1c'); if (Math.abs(x) === 4) for (let y=-5;y<=5;y++) vb.add(x,y,z,'#6a2424'); }
+  for (let x=-4;x<=4;x++) for (let z=-3;z<=3;z++){ vb.add(x,-6,z, hn(x,z,6) > .75 ? 'soul_sand' : 'netherrack'); vb.add(x,6,z,'netherrack'); if (Math.abs(x) === 4) for (let y=-5;y<=5;y++) vb.add(x,y,z,'netherrack'); }
   // Overworld: forest canopy.
   nwGround(vb,24,38,-6,6,-6,(x,z) => C.grass, C.dirt);
-  for (const [x,z] of [[27,-3],[31,2],[35,-2],[29,4]]){ for (let y=-5;y<=-1;y++) vb.add(x,y,z,'#6a4a2a'); for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) for (let y=0;y<=1;y++) if (Math.abs(dx)+Math.abs(dz) < 4) vb.add(x+dx,y,z+dz,'#3f7a35'); }
+  for (const [x,z] of [[27,-3],[31,2],[35,-2],[29,4]]){ for (let y=-5;y<=-1;y++) vb.add(x,y,z,'oak_log'); for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) for (let y=0;y<=1;y++) if (Math.abs(dx)+Math.abs(dz) < 4) vb.add(x+dx,y,z+dz,'azalea_leaves'); }
   vb.build(s);
   const ps = [V3(-30,.5,-8), V3(-30,.5,12), V3(0,-5.5,0), V3(31,2.5,2)].map((p,i) => { const m = person(['#3d7fd0','#d0803d','#6a4fa0','#3fa35a'][i]); m.userData.p = p; s.add(m); return m; });
   const bs = ps.map(() => burst(s,'#b77dff'));
@@ -1538,12 +1557,12 @@ function nwMeter(g, x, y, z){
 // Horns, notes and music at a well, an Aberrant laid to rest, and a worn gate mended beside a well.
 SC.network_table = () => {
   const s = new TH.Scene(); lights(s,.68,.8); atmos(s,{R:26, col:'#7cf0d8', seed:451, top:'#0e1a2a', bot:'#05060c'});
-  const vb = new VB(); island(vb,0,0,0,12,(x,z,n,d) => d < 2.8 ? '#2a2238' : n > .88 ? C.sculk : '#cfc9a0',452); vb.build(s);
+  const vb = new VB(); island(vb,0,0,0,12,(x,z,n,d) => vTop(d,n,.88),452); vb.build(s);
   const well = nwWell2(s);
   const fs = [['wellkeeper',-1.9,-2.9],['mourner',-4.4,1.6],['gatherer',2.8,-4.6],['mender',-3.6,-3.2]].map(([r,x,z]) => { const f = nwFirst(r); f.position.set(x,.5,z); f.userData.home = V3(x,.5,z); s.add(f); return f; });
   const pl = person(); s.add(pl);
   const meter = nwMeter(s, 0, 7.2, -3);
-  const notes = Array.from({length:10}, () => bx(s,0,0,0,.25,.25,.08,'#9be36a',{glow:1}));
+  const notes = Array.from({length:10}, () => spr(s,'note',.4,'#9be36a'));
   const rings = [0,1,2].map(() => nwRing(s,'#c8d8ff',1,.05));
   const playFirst = (t, T, act, t0, t1, face0) => fs.forEach((f,i) => { f.position.copy(f.userData.home); if (face0 && t > t0) face(f, face0.x, face0.z); else face(f, 0, 0); f.userData.play(t > t0 && t < t1 ? act : 'idle', t > t0 && t < t1 ? t - t0 : T + i); });
   const defs = {};
@@ -1561,22 +1580,22 @@ SC.network_table = () => {
       meter.userData.set(t < 1.5 ? 0 : hn_[1]); well.userData.tick(T);
       lab(L,0,`${hn_[0]} Goat Horn: ${hn_[1] > 0 ? '+' : ''}${hn_[1]}`, 0, 8.3, -3); lab(L,1,'Generosity at this well, −1 to +1', 0, 6.4, -3); lab(L,2,'Facing the sound', fs[1].position.clone().add(V3(0,4.6,0))); L[2].hide = !(t > 1.5 && t < 5);
     }};
-  defs.notes = {name:'Note blocks', build(g){ const v = new VB(); v.add(5,1,4,'#6b4a2a'); v.build(g); }},
+  defs.notes = {name:'Note blocks', build(g){ const v = new VB(); v.add(5,1,4,'note_block'); v.build(g); }},
   defs.notes.film = {dur:24, steps:[[0,'Play a note block near the well. The First hear it note by note.'],[3,'F♯ is their note: the note block’s lowest note and its fifth (C♯) count fully, +0.04 each.'],[9,'Fourths and thirds count half.'],[13,'A semitone or the tritone against F♯ (C) counts against them.'],[17,'Notes build up to +0.3 at most and are forgotten a minute after the last one.']],
     cam:t => ({p:kf([[0,13,10,17],[24,-5,10,18]],t), t:V3(2,4,1)})};
   defs.notes.upd = (t,T,L) => { pl.position.set(6.5,1,5.8); face(pl,5,4); pl.userData.walk(T,false); well.userData.tick(T);
     const seq = [[1,'F♯',.04],[3.5,'F♯',.04],[5,'C♯',.04],[6.5,'C♯',.04],[9.5,'B (a fourth)',.02],[11,'A♯ (a third)',.02],[13.5,'C (the tritone)',-.04],[15,'G (a semitone)',-.04],[17.5,'F♯',.04],[18.5,'C♯',.04]];
     let v = 0, last = null; seq.forEach(([at,n,dv]) => { if (t > at){ v = Math.min(.3, Math.max(-.3, v + dv)); last = [n,dv]; } });
-    notes.forEach((m,i) => { const at = seq[i][0], k = cl((t - at)/1.6); m.visible = k > 0 && k < 1; m.position.set(5 + Math.sin(i)*.3, 2 + k*3, 4); m.material = M(seq[i][2] > 0 ? '#9be36a' : '#e05a5a',{glow:1}); });
+    notes.forEach((m,i) => { const at = seq[i][0], k = cl((t - at)/1.6); m.visible = k > 0 && k < 1; m.position.set(5 + Math.sin(i)*.3, 2 + k*3, 4); m.material.color.set(seq[i][2] > 0 ? '#9be36a' : '#e05a5a'); });
     playFirst(t, T, 'listen', .8, 4, V3(5,0,4));
     meter.userData.set(v*3); lab(L,0, last ? `${last[0]}: ${last[1] > 0 ? '+' : ''}${last[1]} · total ${v >= 0 ? '+' : ''}${v.toFixed(2)} (shown ×3)` : 'Note block', 0, 8.3, -3); lab(L,1,'Note block', 5, 2.4, 4); L[2].hide = true;
   };
-  defs.jukebox = {name:'A jukebox', build(g){ const v = new VB(); v.add(5,1,4,'#5a3a2a'); v.build(g); bx(g,5,1.52,4,.6,.05,.6,'#2a1a12'); this.disc = itemModel('music-disc',.05); g.add(this.disc); },
+  defs.jukebox = {name:'A jukebox', build(g){ const v = new VB(); v.add(5,1,4,'jukebox'); v.build(g); this.disc = itemModel('music-disc',.05); g.add(this.disc); },
     film:{dur:20, steps:[[0,'A jukebox playing within 24 blocks warms the First while it plays: +0.2.'],[6,'The mod’s own disc, Lattice, a song of their own sky, warms them twice as much: +0.4.'],[13,'They stand and face it when it starts. The warmth lingers five seconds after the last note.']],
       cam:t => ({p:kf([[0,13,10,17],[20,-5,10,18]],t), t:V3(2,4,1)})},
     upd(t,T,L){ const d = defs.jukebox; pl.position.set(7,1,6.5); face(pl,5,4); pl.userData.walk(T,false); well.userData.tick(T);
       d.disc.position.set(5, t < .8 || (t > 5.6 && t < 6.4) ? 3 : 1.65, 4); d.disc.rotation.set(-PI/2, 0, T*3);
-      notes.forEach((m,i) => { const k = ((T*.5 + i/10) % 1); m.visible = t > 1 && t < 18.5; m.position.set(5 + Math.sin(i*2.3 + k*3)*1.2, 2 + k*4, 4 + Math.cos(i*1.7)*1.2); m.material = M(t > 6 ? '#b98cff' : '#9be36a',{glow:1}); });
+      notes.forEach((m,i) => { const k = ((T*.5 + i/10) % 1); m.visible = t > 1 && t < 18.5; m.position.set(5 + Math.sin(i*2.3 + k*3)*1.2, 2 + k*4, 4 + Math.cos(i*1.7)*1.2); m.material.color.set(t > 6 ? '#b98cff' : '#9be36a'); });
       playFirst(t, T, 'listen', t < 6 ? 1 : 6.5, t < 6 ? 4 : 9.5, V3(5,0,4));
       const v = t < 1 ? 0 : t < 6 ? .2 : t < 18.5 ? .4 : t < 23.5 ? .4 : 0; meter.userData.set(v);
       lab(L,0, t < 6 ? 'Any disc: +0.2 while it plays' : 'Lattice: +0.4 while it plays', 0, 8.3, -3); lab(L,1,'Jukebox', 5, 2.6, 4); L[2].hide = true;
@@ -1594,7 +1613,7 @@ SC.network_table = () => {
       lab(L,0, t > 16 ? 'Kinder for a day: +0.4' : 'Aberrant Enderman', t > 16 ? V3(0,8.3,-3) : ap.clone().add(V3(0,3.6,0))); L[0].hide = t > 7.2 && t < 16;
       lab(L,1,'Echo Shard (50%)', 8, 2, 4.6); L[1].hide = t < 12; lab(L,2,'The Mourner bows longest', fs[1].position.clone().add(V3(0,4.6,0))); L[2].hide = !(t > 8 && t < 16);
     }};
-  defs.mend = {name:'A gate mended by a well', build(g){ this.gate = nwGate({seed:31}); this.gate.position.set(7,1.3,-3); this.gate.rotation.y = -.6; g.add(this.gate); this.souls = Array.from({length:6}, () => bx(g,0,0,0,.14,.14,.14,'#58e2c8',{glow:1})); this.b = burst(g,'#58e2c8'); },
+  defs.mend = {name:'A gate mended by a well', build(g){ this.gate = nwGate({seed:31}); this.gate.position.set(7,1.3,-3); this.gate.rotation.y = -.6; g.add(this.gate); this.souls = Array.from({length:6}, (_,i) => spr(g,'sculk_soul',.45,'#ffffff',{f:i, add:1, op:.9})); this.b = burst(g,'#58e2c8'); },
     film:{dur:26, steps:[[0,'Place a worn Rift Gate half within 12 blocks of a well’s heart. This one has moved five times: cracked, stage two.'],[4,'While the well is heard (not gone quiet, not emptied by a shriek) and its First are about, they mend it.'],[7,'One move of wear comes off every five minutes, with sculk souls and a soft bloom.'],[14,'With a Mender in the village it is every two and a half minutes. No First Liquid is spent.'],[20,'It stops at a whole gate. Carry a worn Tether to a friendly well and leave it there a while.']],
       cam:t => ({p:kf([[0,15,8,8],[26,11,9,13]],t), t:V3(3,2,-2)})},
     upd(t,T,L){ const d = defs.mend; well.userData.tick(T); d.gate.userData.tick(T);
@@ -1615,7 +1634,7 @@ SC.network_table = () => {
 // A Peeled led into a Void Well, and a First stepping out.
 SC.network_peeled = () => {
   const s = new TH.Scene(); lights(s,.7,.8); atmos(s,{R:28, col:'#7cf0d8', seed:461, top:'#0e1a2a', bot:'#05060c'});
-  const vb = new VB(); island(vb,0,0,0,13,(x,z,n,d) => d < 2.8 ? '#2a2238' : n > .88 ? C.sculk : '#cfc9a0',462); vb.build(s);
+  const vb = new VB(); island(vb,0,0,0,13,(x,z,n,d) => vTop(d,n,.88),462); vb.build(s);
   const well = nwWell2(s), glow = bx(s,0,.6,0,3.2,.3,3.2,'#7ff7e6',{glow:1,op:.0,add:1}); glow.material = glow.material.clone(); glow.material.transparent = true;
   const pe = nwMob('peeled', () => { const m = endermanModel('#3a3044','#d8d0ff',{h:.9}); return m; }); s.add(pe);
   const nf = nwFirst('gatherer'); s.add(nf);
@@ -1661,13 +1680,13 @@ SC.network_peeled = () => {
 SC.network_pilgrim = () => {
   const s = new TH.Scene(), bg = new TH.Color('#03050f'); s.background = bg; lights(s,.6,.55); s.fog = new TH.Fog('#03050f', 50, 120); const moonL = new TH.DirectionalLight('#aab8ff', .5); moonL.position.set(-30,40,20); s.add(moonL);
   const vb = new VB(), r = rng(471);
-  for (let x=-26;x<=26;x++) for (let z=-26;z<=26;z++){ if (Math.hypot(x,z) > 26) continue; vb.add(x,-1,z, hn(x,z,1) > .9 ? '#2f5a28' : '#2a4c24'); vb.add(x,-2,z,C.dirt); }
-  for (let i=0;i<10;i++){ const a = r()*PI*2, d = 12 + r()*12, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (x > 2 && z > -6 && z < 6) continue; for (let y=0;y<4;y++) vb.add(x,y,z,'#2a1e14'); for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) for (let y=4;y<=5;y++) vb.add(x+dx,y,z+dz,'#16301a'); }
+  for (let x=-26;x<=26;x++) for (let z=-26;z<=26;z++){ if (Math.hypot(x,z) > 26) continue; vb.add(x,-1,z, hn(x,z,1) > .93 ? 'moss_block' : C.grass); vb.add(x,-2,z,C.dirt); }
+  for (let i=0;i<10;i++){ const a = r()*PI*2, d = 12 + r()*12, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (x > 2 && z > -6 && z < 6) continue; for (let y=0;y<4;y++) vb.add(x,y,z,'oak_log'); for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) for (let y=4;y<=5;y++) vb.add(x+dx,y,z+dz,'azalea_leaves'); }
   // an Ender Relay on a little stone base, and a patch of sculk by it
-  vb.add(-6,0,-4,'#55555f'); vb.build(s);
-  const relay = bx(s,-6,1,-4,1,1,1,'#2c1f3a'); bx(s,-6,1.52,-4,.6,.06,.6,'#58e2c8',{glow:1});
+  vb.add(-6,0,-4,'cobblestone'); vb.build(s);
+  const relay = blk(s,'ender_relay',-6,1,-4);
   const sculk = [[-4,-2],[-5,-3],[-4,-3],[-3,-2]].map(([x,z]) => bx(s,x,-1,z,1.01,1.01,1.01,C.sculk));
-  const sensor = bx(s,-2,0,-1,1,.5,1,'#0f3a40'); const sTop = bx(s,-2,.4,-1,.6,.3,.6,'#1a6a70',{glow:1}); sTop.material = sTop.material.clone();
+  const sensor = blk(s,'sculk_sensor',-2,0,-1); const sTop = bx(s,-2,.25,-1,.6,.3,.6,'#1a6a70',{glow:1, op:.6}); sTop.material = sTop.material.clone();
   const sp = new Float32Array(1500*3); for (let i=0;i<1500;i++){ const th = r()*PI*2, ph = Math.acos(r()*.98); sp[i*3] = Math.sin(ph)*Math.cos(th)*300; sp[i*3+1] = Math.cos(ph)*300; sp[i*3+2] = Math.sin(ph)*Math.sin(th)*300; }
   const sg = new TH.BufferGeometry(); sg.setAttribute('position', new TH.BufferAttribute(sp,3)); const stars = new TH.Points(sg, new TH.PointsMaterial({color:'#c8ccff', size:1.3, sizeAttenuation:false, fog:false, transparent:true})); s.add(stars);
   const sun = bx(s,120,-10,-60,16,16,2,'#ffd27a',{glow:1}); sun.lookAt(0,0,0); sun.visible = false;

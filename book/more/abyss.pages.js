@@ -98,9 +98,9 @@ ${tb(['Rule','Under','Band'],[
 <p class="lede">Every offshoot dungeon island runs on the Trial Chamber model: a block you wake, waves against a clock, a vault that pays each fighter once, and a cooldown per player. What fills it comes from where it stands.</p>
 ${steps([
 ['trial-core','Wake the Trial Core','Right-click the core in the middle of the arena. Everyone in the arena joins the run'],
-['xp-orb','Three waves, one clock','Six minutes for all three waves; the run fails if the clock runs out or the arena is empty for 20 s. The clock and wave count show on the action bar (no screen). Creatures are kept in the arena and go for the nearest fighter'],
+['clock','Three waves, one clock','Six minutes for all three waves; the run fails if the clock runs out or the arena is empty for 20 s. The clock and wave count show on the action bar (no screen). Creatures are kept in the arena and go for the nearest fighter'],
 ['guarded-vault','The Trial Vault pays','On a clear it opens once for every fighter who is owed, and loot pops out of its face'],
-['chart','Cooldown','30 minutes of game time per player at that core. Someone on cooldown can still help, unpaid']])}
+['clock','Cooldown','30 minutes of game time per player at that core. Someone on cooldown can still help, unpaid']])}
 ${tb(['Run','Creatures','Loot'],[
 ['Normal','The theme’s three waves','Theme table + the common dungeon table; a Threshold Key 20% of the time'],
 ['Keyed (hold a Threshold Key when you wake it; the key is used up)','1.5× as many, +50% health','Keyed table on top, so a key back 60% of the time']])}
@@ -260,7 +260,7 @@ ${blk('upfall-cluster','Upfall Crystal','Built','The chandelier prisms, 10 to 24
 {title:'The gravity set', html:`
 ${blk('gravity-crystal','Gravity Crystal','Built','Upfall Shard + Drift Crystal + Ender Pearl. Use it under a ceiling within 24 blocks to flip yourself: 1 level, then 1 XP every 2 s. Use it again, run out of XP or leave the End and you drop back with 3 s of Slow Falling. End only.')}
 ${blk('lift-pad','Lift Pads, six ways','Built','Use an Upfall Shard on a Lift Pad (the shard is used up) to turn it to face the side you clicked. Sideways beams carry you along and hold you up, then ease you to a stop; down beams mirror up. End Rods add reach. Chain pads to turn corners.')}
-${blk('driftberries','Void Drifter: fed, leaping, gliding','Built','A Drifter has 3 Fed pips, shown as sparkles in its core. Hand-feed it Driftberries or Tendril Pods, or steer it under ripe Driftvine to graze. A full charged breach spends a pip and leaps about 20 blocks higher, and past the top its fins spread into a glide on their own: 1 down for 4 forward, up to 40 blocks, steered by where it faces. A fed Drifter stranded on land spends a pip to hop off it (about 20 blocks up) and glides the same way. It never flips, and neither does its rider.')}
+${blk('mob-drifter','Void Drifter: fed, leaping, gliding','Built','A Drifter has 3 Fed pips, shown as sparkles in its core. Hand-feed it Driftberries or Tendril Pods, or steer it under ripe Driftvine to graze. A full charged breach spends a pip and leaps about 20 blocks higher, and past the top its fins spread into a glide on their own: 1 down for 4 forward, up to 40 blocks, steered by where it faces. A fed Drifter stranded on land spends a pip to hop off it (about 20 blocks up) and glides the same way. It never flips, and neither does its rider.')}
 ${sheet('plan-gravity-set-gravity-tools','Lift Pads in every direction, the held Gravity Crystal, and the Drifter’s graze, leap and glide.')}`},
 {title:'The Inverted Shelf', html:`
 <h2>A vertical, cave-like biome</h2>
@@ -415,7 +415,7 @@ ${sheet('plan-biomes-moth-cavern','Lantern Hollow: the dome, the roosts and the 
 {title:'Crystal Hollow', html:`
 <h2>Crystal Hollow</h2>
 <p><b>Landmark: the Choir Tree.</b> A 2×2 amethyst trunk floor to roof, with a sealed cache at its foot, inside End Wastes and Obsidian Wastes islands.</p>
-${blk('amethyst','Chime Crawler','Built','An amethyst Seam Crawler: hostile, it nests and breeds. A crawler standing on or climbing an Amethyst Block grows a bud stage on it, once a minute per block: a movable amethyst farm. Health 20, armour 4, bite 3; hurt one and every Chime Crawler within 12 turns on you.')}
+${blk('mob-chime-crawler','Chime Crawler','Built','An amethyst Seam Crawler: hostile, it nests and breeds. A crawler standing on or climbing an Amethyst Block grows a bud stage on it, once a minute per block: a movable amethyst farm. Health 20, armour 4, bite 3; hurt one and every Chime Crawler within 12 turns on you.')}
 <p><b>Chime Nests</b>: feed one 2 Amethyst Shards and it lays an egg in 5 minutes, which hatches 2 minutes later (up to 4 crawlers within 24). Silk Touch moves a nest; broken otherwise it gives 1-3 String and 0-2 shards. Breaking the cache at the Choir Tree’s foot hatches every nest within 16.</p>
 <h3>The hush</h3>
 <p>Right-click any Amethyst Block or cluster, anywhere, empty-handed or with anything, to ring it. The chime freezes every Chime Crawler within 8 blocks for 3 s, and that block goes dull and silent for 10 s, so you keep moving to fresh crystal. Any column of 8 or more Amethyst Blocks, the Choir Tree’s trunk or one you build, rings out to 16 blocks, once a minute.</p>

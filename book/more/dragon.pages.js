@@ -28,7 +28,7 @@ ${tb(['System','The question'],[
 [I('chain-post','Chain Posts'),'May I ground this flier? Only in an active domain.'],
 [I('breath','Breath clouds'),'May a cloud settle here, and how often?'],
 [I('breathbloom','Breathblooms'),'How strong am I? 15 at the centre, 1 at the edge, 0 in a dead domain.'],
-[I('coral-fan','Domain Coral'),'Do I glow, or start to bleach, and how far from the Eyrie am I?'],
+[I('coral','Domain Coral'),'Do I glow, or start to bleach, and how far from the Eyrie am I?'],
 [I('ender-relay','Relays'),'Do I share the communal pool? Only in a living domain, on the private preset.'],
 ['Destabilised','Is this creature outside every active domain and every Heart’s zone?']])}
 <p class="small">Admins can read and set it: <code>/endoverhaul where</code>, <code>/endoverhaul domain set &lt;i&gt; &lt;j&gt; &lt;state&gt;</code>.</p>`},

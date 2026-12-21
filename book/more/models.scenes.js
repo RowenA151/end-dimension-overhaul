@@ -86,6 +86,14 @@ function actor(parent, id, o={}){
   return A;
 }
 
+// the breath storm as the mod draws it (BreathSky): each cloud box a see-through box whose every face is the soft
+// square of its storm_puff sprite, so edges are soft and overlaps build up density (position, scale and opacity animate as before)
+let CHIP = null;
+function storm(list){
+  if (!CHIP){ CHIP = new TH.BoxGeometry(1,1,1); const uv = CHIP.attributes.uv; for (let i=0;i<uv.count;i++) uv.setX(i, .5 + uv.getX(i)*.5); }
+  list.forEach(m => { const o = m.material; m.geometry = CHIP; m.material = new TH.MeshBasicMaterial({map:W.btex('m:env/storm_puff'), color:o.color.clone(), transparent:true, opacity:Math.min(1, o.opacity*1.5), depthWrite:false}); m.material.userData.base = o.color.clone(); });
+  return list;
+}
 // ---------- the film shell ----------
 function filmScene(o){
   const s = new TH.Scene(); lights(s, o.amb ?? .75, o.dir ?? .85); if (o.atmos !== false) atmos(s, o.atmos || {});
@@ -107,9 +115,11 @@ const arc = (a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*Math
 const cl = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
 const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 // a pool of void tears set into the ground (top at y), with drifting glints
-function tearPool(g, x, y, z, r, seed=1, col='#4a1f86'){
-  const rim = new TH.Mesh(new TH.CircleGeometry(r + .7, 24), M('#2a2238', {flat:1})); rim.rotation.x = -Math.PI/2; rim.position.set(x, y + .01, z); g.add(rim);
-  const m = new TH.Mesh(new TH.CircleGeometry(r, 24), M(col, {glow:1, flat:1})); m.rotation.x = -Math.PI/2; m.position.set(x, y + .025, z); g.add(m);
+function tearPool(g, x, y, z, r, seed=1, col='#5a3f8a'){
+  // Void Tears as the game draws them: the still-water texture (one per block) tinted with the biome's water colour
+  // (the Chorus Grove's violet by default), faintly lit from within
+  const t = W.btex('v:water_still', true), cg = new TH.CircleGeometry(r, 24), uv = cg.attributes.uv; for (let i=0;i<uv.count;i++) uv.setXY(i, uv.getX(i)*r*2, uv.getY(i)*r*2);
+  const m = new TH.Mesh(cg, new TH.MeshLambertMaterial({map:t, color:col, emissive:new TH.Color(col), emissiveMap:t, emissiveIntensity:.55, transparent:true, opacity:.92})); m.rotation.x = -Math.PI/2; m.position.set(x, y + .025, z); g.add(m);
   const r2 = rng(seed), gl = [];
   for (let i=0;i<10;i++){ const a = r2()*6.28, d = Math.sqrt(r2())*r*.9; gl.push(bx(g, x+Math.cos(a)*d, y+.04, z+Math.sin(a)*d, .12, .02, .12, '#d6b8ff', {glow:1})); }
   return {m, gl, c:V3(x, y, z), r};
@@ -124,11 +134,11 @@ function line(g, col){ const l = new TH.Line(new TH.BufferGeometry().setFromPoin
 function puffs(g, n, col, size=.35){ return Array.from({length:n}, () => bx(g,0,0,0,size,size,size,col,{glow:1,op:.7})); }
 function wellAt(s, x, y, z, sc=1){ const w = wellHeartModel(); w.position.set(x,y,z); w.scale.setScalar(sc); s.add(w); return w; }
 const dome = (vb, cx, cy, cz, r, col) => { for (let x=-r;x<=r;x++) for (let z=-r;z<=r;z++){ const d = Math.hypot(x,z); if (d > r) continue; const h = Math.round((1 - d/r)*r*.5); for (let k=0;k<=h;k++) vb.add(cx+x, cy+k, cz+z, k===h ? col : C.es); } };
-function torch(g){ const t = new TH.Group(); bx(t,0,.3,0,.14,.6,.14,'#6a4a2a'); bx(t,0,.68,0,.18,.18,.18,'#ffd27a',{glow:1}); const l = new TH.PointLight(0xffc070, 0, 14, 1.4); l.position.y = .8; t.add(l); t.userData.light = l; g.add(t); return t; }
+function torch(g){ const t = new TH.Group(); W.blk(t,'torch',0,.5,0); const l = new TH.PointLight(0xffc070, 0, 14, 1.4); l.position.y = .8; t.add(l); t.userData.light = l; g.add(t); return t; }
 
 // =====================================================================================================================
 // 1. Breath Grazers: nest, breath layer, orbs, flight
-SC.models_grazer = () => filmScene({dur:36, labels:6, atmos:{R:30, y0:-2, h:24, col:'#ff9ae6', seed:21, top:'#3a1440', bot:'#0c0612'},
+SC.models_grazer = () => filmScene({dur:36, labels:6, atmos:{R:30, y0:-2, h:24, col:'#ff9ae6', seed:21, biome:'chorus_grove'},
   steps:[[0,'A Breath Grazer herd rests packed together at its nest, low over the island (the nest rest lasts 3,600 ticks).'],
     [3,'Now and then a still Grazer lifts its lid for a look round: idle peek.'],
     [6,'Then the herd rises to graze the breath layer overhead (6,000 ticks in a living domain). Drift plays while they move.'],
@@ -139,8 +149,8 @@ SC.models_grazer = () => filmScene({dur:36, labels:6, atmos:{R:30, y0:-2, h:24, 
     [30,'Popped orbs grow back one at a time, about five minutes each, and only while the Grazer is fed.']],
   cam:(t, X) => oc(X.f, kf([[0,.6,.35,11],[6,.2,.2,14],[11,-.3,.5,13],[18,.4,.25,13],[21,.9,.2,10],[26,.5,.3,16],[36,.6,.35,11]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,0,0,0,10,(x,z,n)=> n>.93?'#38d9c0':C.es,23); for (let a=0;a<20;a++){ const x = Math.round(Math.cos(a/20*6.28)*4), z = Math.round(Math.sin(a/20*6.28)*4); vb.add(x,1,z, a%3 ? '#e0b8ff' : C.es2); } vb.build(s);
-    X.cl = cloudBoxes(s, 30, 12, 13.5, '#e48fd8', .16, 9); X.cl.forEach(c => c.userData.o = c.scale.clone());
+    const {s} = X, vb = new VB(); island(vb,0,0,0,10,(x,z,n)=> n>.93?'domain_coral_block':C.es,23); for (let a=0;a<20;a++){ const x = Math.round(Math.cos(a/20*6.28)*4), z = Math.round(Math.sin(a/20*6.28)*4); vb.add(x,1,z, a%3 ? 'amethyst_block' : C.es2); } vb.build(s);
+    X.cl = storm(cloudBoxes(s, 30, 12, 13.5, '#e48fd8', .16, 9)); X.cl.forEach(c => c.userData.o = c.scale.clone());
     X.gz = [0,1,2].map(i => actor(s, 'breath-grazer'));
     X.home = [V3(-1.4,1.3,.8), V3(1.5,1.4,.5), V3(0,1.5,-1.6)];
     X.sky = [V3(-6,13,2), V3(3,13.5,-4), V3(6,12.5,4)];
@@ -184,7 +194,7 @@ SC.models_grazer = () => filmScene({dur:36, labels:6, atmos:{R:30, y0:-2, h:24, 
   }});
 
 // 2. Wyrm: hover, swim, shed a scale, the burst
-SC.models_wyrm = () => filmScene({dur:32, labels:5, atmos:{R:30, y0:0, h:24, col:'#ff9ae6', seed:22, top:'#36123e', bot:'#0b0612'},
+SC.models_wyrm = () => filmScene({dur:32, labels:5, atmos:{R:30, y0:0, h:24, col:'#ff9ae6', seed:22, biome:'chorus_grove'},
   steps:[[0,'A Wyrm hovers at mid-height in a living domain, 10 to 24 blocks above the ground, throat pouch swelling.'],
     [5,'It drifts toward breath clouds within 32 blocks, and swims when it travels faster.'],
     [12,'Well fed, it sheds a back scale every 6,000 to 12,000 ticks: the shed animation lifts the scale free.'],
@@ -193,10 +203,10 @@ SC.models_wyrm = () => filmScene({dur:32, labels:5, atmos:{R:30, y0:0, h:24, col
     [25,'It swims off and settles again; the burst needs 100 ticks before it can come again.']],
   cam:(t, X) => oc(X.f, kf([[0,.8,.25,9],[5,.4,.2,12],[12,.9,.15,8],[16,1.2,.3,9],[20.4,1.4,.35,8],[21,-.6,.2,10],[25,0,.3,14],[32,.8,.25,10]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,0,0,0,12,(x,z,n)=> n>.9?'#38d9c0':C.es,7);
-    for (let y=1;y<=9;y++) for (const [dx,dz] of [[0,0],[1,0],[0,1]]) vb.add(-5+dx,y,-4+dz, y>7?'#e0b8ff':C.es2);
+    const {s} = X, vb = new VB(); island(vb,0,0,0,12,(x,z,n)=> n>.9?'domain_coral_block':C.es,7);
+    for (let y=1;y<=9;y++) for (const [dx,dz] of [[0,0],[1,0],[0,1]]) vb.add(-5+dx,y,-4+dz, y>7?'amethyst_block':C.es2);
     vb.build(s);
-    X.cl = cloudBoxes(s, 26, 13, 12.5, '#e48fd8', .18, 4);
+    X.cl = storm(cloudBoxes(s, 26, 13, 12.5, '#e48fd8', .18, 4));
     X.w = actor(s, 'wyrm', {s:1.3});
     X.sc = bx(s,0,0,0,.45,.08,.55,'#8f78c0'); X.mem = itemModel('wyrm-scale',.06); s.add(X.mem);
     X.pl = person(); s.add(X.pl); X.puff = burst(s,'#ff9ae6');
@@ -225,7 +235,7 @@ SC.models_wyrm = () => filmScene({dur:32, labels:5, atmos:{R:30, y0:0, h:24, col
   }});
 
 // 3. Tear Frogs: rims, leaps, a swim, the tongue, a Tear Cube merge
-SC.models_frog = () => filmScene({dur:32, labels:6, atmos:{R:22, y0:-2, h:14, col:'#b48ee8', seed:23, top:'#1a1030', bot:'#07040c'},
+SC.models_frog = () => filmScene({dur:32, labels:6, atmos:{R:22, y0:-2, h:14, col:'#b48ee8', seed:23, biome:'chorus_grove'},
   steps:[[0,'Tear Frogs live in twos and threes at the rims of void-tear pools. Idle: the throat pulses.'],
     [2,'A croak swells the throat sac.'],
     [4,'Leap: it springs from rim to rim (the leap pose holds while it is in the air).'],
@@ -241,7 +251,7 @@ SC.models_frog = () => filmScene({dur:32, labels:6, atmos:{R:22, y0:-2, h:14, co
     chorusPlant(s,-9,.5,-5,.6); chorusPlant(s,4,.5,-6,.7); chorusPlant(s,9,.5,4,.5);
     X.fr = [0,1,2].map(i => actor(s,'tear-frog'));
     X.cube = actor(s,'tear-cube'); X.c1 = actor(s,'tear-cube'); X.c2 = actor(s,'tear-cube');
-    X.fl = bx(s,4.3,1,1.3,1,1,1,'#b07cff',{glow:1}); X.tg = beamMesh(s,'#e080b0',.05);
+    X.fl = W.blk(s,'violet_void_froglight',4.3,1,1.3); X.tg = beamMesh(s,'#e080b0',.05);
   },
   upd(t, T, X){
     const {L, fr, cube} = X, P = X.pools;
@@ -295,11 +305,11 @@ SC.models_seam = () => {
   cam:(t, X) => oc(X.f, kf([[0,0,.2,11],[5,.2,.15,10.5],[9,.1,.25,11],[11,.3,.3,8],[14,.1,.3,9],[18,-.2,.25,8.5],[24,-.3,.2,8],[30,0,.2,11]], t)),
   build(X){
     const {s} = X, vb = new VB();
-    for (let x=-9;x<=9;x++) for (let z=-4;z<=4;z++){ vb.add(x,-.5,z, hn(x,z,2)>.8?C.es2:'#a8a27a'); vb.add(x,10,z,'#8f8a68'); }
-    for (let x=-9;x<=9;x++) for (let y=0;y<10;y++) vb.add(x,y,-4.5, hn(x,y,3)>.85?'#7a5aa0':hn(x,y,4)>.5?'#9c9670':'#b0aa82');
-    for (const sx of [-9.5,9.5]) for (let z=-4;z<=4;z++) for (let y=0;y<10;y++) vb.add(sx,y,z,'#9c9670');
+    for (let x=-9;x<=9;x++) for (let z=-4;z<=4;z++){ vb.add(x,-.5,z, hn(x,z,2)>.8?'worn_end_stone':C.es); vb.add(x,10,z,C.es); }
+    for (let x=-9;x<=9;x++) for (let y=0;y<10;y++) vb.add(x,y,-4.5, hn(x,y,3)>.85?'pinstone':hn(x,y,4)>.5?'worn_end_stone':C.es);
+    for (const sx of [-9.5,9.5]) for (let z=-4;z<=4;z++) for (let y=0;y<10;y++) vb.add(sx,y,z,C.es);
     vb.build(s);
-    X.sac = new TH.Group(); bx(X.sac,0,0,0,.6,.8,.3,'#c8bfe0'); bx(X.sac,0,-.1,.1,.3,.3,.2,'#7a5aa0',{glow:1}); X.sac.position.set(-6,6.5,-3.85); s.add(X.sac);
+    X.sac = new TH.Group(); W.blk(X.sac,'crawler_sac',0,0,.1,{s:.9}); X.sac.position.set(-6,6.5,-3.85); s.add(X.sac);
     X.c = actor(s,'seam-crawler');
     X.pl = person(); s.add(X.pl); X.tc = torch(s);
     const amb = s.children.find(o => o.isAmbientLight); X.amb = amb;
@@ -336,7 +346,7 @@ SC.models_seam = () => {
 };
 
 // 5. Chorus Crawlers: hive, stalks, tending, hops, home
-SC.models_chorus = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, col:'#d8b8e8', seed:25, top:'#2a1440', bot:'#08040e'},
+SC.models_chorus = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, col:'#d8b8e8', seed:25, biome:'chorus_grove'},
   steps:[[0,'A Chorus Nest on a Grove stalk holds two or three Crawlers. Out of it, one idles, abdomen flat and empty.'],
     [2,'It walks to a stalk and climbs it: climb plays while it is on the chorus and off the ground.'],
     [6.5,'Tend: it works the flower the way a bee works a blossom, and its abdomen swells and glows.'],
@@ -346,9 +356,9 @@ SC.models_chorus = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, 
     [26,'Crawlers can’t be tamed and ignore players. Shears take 2 to 4 fruit from a full nest; a crafted hive’s Crawlers also weave Stabilised Chorus.']],
   cam:(t, X) => oc(X.f, kf([[0,.4,.35,5],[3,.8,.3,6],[6,.3,.15,5],[11,.9,.2,6],[16,.5,.3,5],[21,.4,.35,4],[26,.7,.45,9],[30,.4,.35,5]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,0,0,0,11,(x,z,n)=> n>.85?C.chorus:'#c9b6d8',33); vb.build(s);
+    const {s} = X, vb = new VB(); island(vb,0,0,0,11,(x,z,n)=> n>.85?C.es:'chorus_litter_block',33); vb.build(s);
     X.st = [V3(-2,.5,-2), V3(4,.5,-3), V3(-5,.5,3)].map((p,i) => { chorusPlant(s,p.x,p.y,p.z,.6); return p; });
-    const hv = new TH.Group(); bx(hv,0,.5,0,1.2,1,1.2,'#7b4f8c'); bx(hv,0,1.1,0,1.3,.25,1.3,'#5a3a6a'); bx(hv,0,.75,.61,.4,.3,.02,'#1a0e22');
+    const hv = new TH.Group(); W.blk(hv,'chorus_hive',0,.6,0,{s:1.2});
     X.fill = bx(hv,0,.3,.62,.9,.18,.02,'#d8b8e8',{glow:1}); hv.position.set(1.5,.5,1.5); s.add(hv); X.hv = hv;
     X.a = actor(s,'chorus-crawler'); X.b = actor(s,'chorus-crawler'); X.n = actor(s,'chorus-crawler',{s:.5});
     X.fx = burst(s,'#c58cff'); X.fx2 = burst(s,'#c58cff');
@@ -384,7 +394,7 @@ SC.models_chorus = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, 
   }});
 
 // 6. End Brewer: fed, brewing, ready, three clumps; a feral one calmed
-SC.models_brewer = () => filmScene({dur:30, labels:6, atmos:{R:18, y0:-2, h:14, col:'#c58cff', seed:26, top:'#24123c', bot:'#06040c'},
+SC.models_brewer = () => filmScene({dur:30, labels:6, atmos:{R:18, y0:-2, h:14, col:'#c58cff', seed:26, biome:'end_wastes'},
   steps:[[0,'A Domain City ship keeps its End Brewer caged. Idle: liquid sloshing, bubbles rising.'],
     [3,'Feed it a single ingredient (here Phantom Membrane) and it brews with no base: feed.'],
     [5,'Brewing loops while it works: 400 ticks, twice as fast inside a living domain.'],
@@ -396,10 +406,10 @@ SC.models_brewer = () => filmScene({dur:30, labels:6, atmos:{R:18, y0:-2, h:14, 
   build(X){
     const {s} = X, vb = new VB();
     for (let x=-4;x<=2;x++) for (let z=-3;z<=3;z++) vb.add(x,-.5,z,(x+z)%2?C.pur:C.pur2);
-    for (let x=-12;x<=-4;x++) for (let z=-6;z<=3;z++) if (hn(x,z,5) > .2) vb.add(x,-.5,z,hn(x,z,6)>.6?'#6a4f6a':C.pur2);
+    for (let x=-12;x<=-4;x++) for (let z=-6;z<=3;z++) if (hn(x,z,5) > .2) vb.add(x,-.5,z,hn(x,z,6)>.6?'crumbled_purpur':C.pur2);
     vb.build(s);
-    for (const [x,z] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2],[0,-1.2],[0,1.2],[-1.2,0],[1.2,0]]) bx(s,x,1.25,z,.08,2.5,.08,'#5a5a66');
-    bx(s,0,2.5,0,2.5,.1,2.5,'#5a5a66');
+    for (const [x,z] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2],[0,-1.2],[0,1.2],[-1.2,0],[1.2,0]]) bx(s,x,1.25,z,.08,2.5,.08,'iron_bars');
+    bx(s,0,2.5,0,2.5,.1,2.5,'brewer_cage');
     X.br = actor(s,'end-brewer'); X.fe = actor(s,'end-brewer');
     X.pl = person(); s.add(X.pl);
     X.ing = itemModel('phantom-membrane',.04); s.add(X.ing); X.fruit = itemModel('chorus',.04); s.add(X.fruit);
@@ -428,7 +438,7 @@ SC.models_brewer = () => filmScene({dur:30, labels:6, atmos:{R:18, y0:-2, h:14, 
   }});
 
 // 7. Ingestor: seeded, cultivating, giving, poured out
-SC.models_ingestor = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:18, col:'#ff9ae6', seed:27, top:'#3a1440', bot:'#0c0612'},
+SC.models_ingestor = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:18, col:'#ff9ae6', seed:27, biome:'chorus_grove'},
   steps:[[0,'Near an old domain’s Roost, an Ingestor plods on four thick legs: walk.'],
     [4,'Without a seed it only idles; potion ingredients do nothing now, it no longer brews.'],
     [6,'Give it a seed (here Chorus Fruit): the four lips open to feed.'],
@@ -438,9 +448,9 @@ SC.models_ingestor = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:18
     [24,'Any other item it turns down, naming what it takes: membrane, coral dust, chorus, stabilised chorus, void tears or a Shelf Crystal.']],
   cam:(t, X) => oc(X.f, kf([[0,-.3,.3,14],[5,.2,.25,12],[9,.4,.35,11],[16,-.2,.25,11],[20,-.5,.25,12],[30,-.3,.3,14]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,0,0,0,12,(x,z,n)=> n>.9?'#38d9c0':C.es,35);
+    const {s} = X, vb = new VB(); island(vb,0,0,0,12,(x,z,n)=> n>.9?'domain_coral_block':C.es,35);
     for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++) for (let y=1;y<=4-Math.max(Math.abs(x),Math.abs(z));y++) vb.add(x-7,y,z-6,C.obs);
-    vb.build(s); cloudBoxes(s, 14, 10, 9, '#e48fd8', .16, 8);
+    vb.build(s); storm(cloudBoxes(s, 14, 10, 9, '#e48fd8', .16, 8));
     X.ig = actor(s,'ingestor'); X.pl = person(); s.add(X.pl);
     X.seed = itemModel('chorus',.05); s.add(X.seed);
     X.st = [0,1,2,3].map(() => { const m = itemModel('chorus',.035); s.add(m); return m; });
@@ -463,7 +473,7 @@ SC.models_ingestor = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:18
   }});
 
 // 8. Lith: a lane between two shores, docking, a rider, drifters under its shadow, brought down
-SC.models_lith = () => filmScene({dur:36, labels:6, atmos:{R:40, y0:-14, h:30, col:'#b48ee8', seed:28, top:'#1c0f30', bot:'#06040c'},
+SC.models_lith = () => filmScene({dur:36, labels:6, atmos:{R:40, y0:-14, h:30, col:'#b48ee8', seed:28, biome:'end_wastes'},
   steps:[[0,'A Lith waits docked at the end of its lane, pressed against the shore: dock holds while it waits 400 ticks.'],
     [3,'A player steps onto its back. Docked or drifting, a Lith is something to stand on.'],
     [5,'It pushes off and drifts its lane at 2 blocks a second. Breathe plays under everything: the seams glow and fade.'],
@@ -473,7 +483,7 @@ SC.models_lith = () => filmScene({dur:36, labels:6, atmos:{R:40, y0:-14, h:30, c
     [29,'Crumble: it breaks apart and drops end stone and its crown (Chorus Fruit for a Grove Lith). The lane grows a new one in 5 days.']],
   cam:(t, X) => oc(X.f, kf([[0,-.6,.3,20],[5,-.3,.35,22],[12,.3,.15,26],[18,.5,.3,20],[24,.9,.2,16],[30,.6,.35,22],[36,-.6,.3,20]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,-24,0,0,8,(x,z,n)=> n>.85?C.chorus:'#c9b6d8',41); island(vb,24,0,0,8,(x,z,n)=> n>.9?'#38d9c0':C.es,42); vb.build(s);
+    const {s} = X, vb = new VB(); island(vb,-24,0,0,8,(x,z,n)=> n>.85?C.es:'chorus_litter_block',41); island(vb,24,0,0,8,(x,z,n)=> n>.9?'domain_coral_block':C.es,42); vb.build(s);
     chorusPlant(s,-27,.5,-3,.7); chorusPlant(s,-25,.5,4,.6);
     tearSea(s, 60, -14.2);
     X.lith = actor(s,'lith',{lith:'grove'}); X.pl = person(); s.add(X.pl);
@@ -511,7 +521,7 @@ SC.models_liths = () => {
 };
 
 // 10. The Eyrie Dragon's perch cycle
-SC.models_dragon = () => filmScene({dur:56, labels:5, atmos:{R:60, y0:0, h:50, col:'#c58cff', seed:30, top:'#1c0d30', bot:'#05030a'},
+SC.models_dragon = () => filmScene({dur:56, labels:5, atmos:{R:60, y0:0, h:50, col:'#c58cff', seed:30, biome:'end_wastes'},
   steps:[[0,'Over its Eyrie the dragon soars a slow circle: the holding pattern, a soar that rolls by itself.'],
     [8,'Turning harder it banks, one wing low.'],
     [12,'Its perch cycle brings it down: it hovers over the perch on the landing approach…'],
@@ -523,8 +533,8 @@ SC.models_dragon = () => filmScene({dur:56, labels:5, atmos:{R:60, y0:0, h:50, c
     [41.4,'…takes off, and flies.']],
   cam:(t, X) => oc(X.f, kf([[0,-.6,.35,40],[8,-1.2,.2,38],[12,-.7,.3,36],[15,-.6,.25,32],[21,-.5,.2,26],[25,-.8,.25,28],[30,-.4,.15,22],[36,-.7,.2,28],[41,-.6,.25,32],[48,-.8,.3,42],[56,-.9,.35,48]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,0,0,0,26,(x,z,n,d)=> d<6 ? C.obs : n>.92?'#38d9c0':C.es,51);
-    for (let x=-5;x<=5;x++) for (let z=-5;z<=5;z++){ const d = Math.hypot(x,z); if (d > 5.5) continue; for (let y=1;y<=Math.round(4 - d*.5);y++) vb.add(x,y,z, y===Math.round(4-d*.5) ? '#2a1d3a' : C.obs); }
+    const {s} = X, vb = new VB(); island(vb,0,0,0,26,(x,z,n,d)=> d<6 ? C.obs : n>.92?'domain_coral_block':C.es,51);
+    for (let x=-5;x<=5;x++) for (let z=-5;z<=5;z++){ const d = Math.hypot(x,z); if (d > 5.5) continue; for (let y=1;y<=Math.round(4 - d*.5);y++) vb.add(x,y,z, y===Math.round(4-d*.5) ? 'crying_obsidian' : C.obs); }
     vb.build(s);
     X.d = actor(s,'cluster-dragon'); X.pl = person(); s.add(X.pl);
     X.sc = itemModel('dragon-scale',.07); s.add(X.sc); X.fx = burst(s,'#c58cff');
@@ -560,10 +570,10 @@ SC.models_keeper = () => filmScene({dur:34, labels:5, atmos:{R:20, y0:0, h:10, n
   cam:(t, X) => oc(X.f, kf([[0,.4,.3,12],[3,.5,.25,10],[7,.8,.3,11],[9,.6,.35,14],[12,.4,.25,11],[15,-.3,.25,9],[19,.6,.3,12],[26,.5,.25,9],[34,.4,.3,12]], t)),
   build(X){
     const {s} = X, vb = new VB();
-    for (let x=-9;x<=9;x++) for (let z=-9;z<=9;z++){ vb.add(x,-.5,z, hn(x,z,7)>.85?'#a77fa8':hn(x,z,8)>.5?'#e6e2b0':'#d9d39c'); if (Math.max(Math.abs(x),Math.abs(z)) > 8 || Math.hypot(x,z) > 11) continue; }
-    for (const [x,z,h] of [[-7,-7,5],[7,-7,3],[-7,7,2],[7,7,6],[0,-8,4],[-8,0,3]]) for (let y=0;y<h;y++) vb.add(x,y+.5,z, hn(x,y,z)>.7?'#a77fa8':'#dcd6a2');
-    for (let x=-9;x<=9;x++) for (let y=0;y<3;y++) if (hn(x,y,9) > .35) vb.add(x,y+.5,-9,'#d2cb92');
-    for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) vb.add(x,-.48,z,'#3a3a40');
+    for (let x=-9;x<=9;x++) for (let z=-9;z<=9;z++){ vb.add(x,-.5,z, hn(x,z,7)>.85?'purpur_block':hn(x,z,8)>.5?'end_stone_bricks':'cracked_end_stone_bricks'); if (Math.max(Math.abs(x),Math.abs(z)) > 8 || Math.hypot(x,z) > 11) continue; }
+    for (const [x,z,h] of [[-7,-7,5],[7,-7,3],[-7,7,2],[7,7,6],[0,-8,4],[-8,0,3]]) for (let y=0;y<h;y++) vb.add(x,y+.5,z, hn(x,y,z)>.7?'purpur_pillar':'end_stone_bricks');
+    for (let x=-9;x<=9;x++) for (let y=0;y<3;y++) if (hn(x,y,9) > .35) vb.add(x,y+.5,-9,'cracked_end_stone_bricks');
+    for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) vb.add(x,-.48,z,'chiseled_end_stone_bricks');
     vb.build(s);
     X.k = actor(s,'threshold-keeper'); X.pl = person(); s.add(X.pl);
     X.ch = beamMesh(s,'#a8a8b8',.07); X.ring = burst(s,'#c0c0d0'); X.dust = burst(s,'#8a8a90'); X.eye = itemModel('eye',.05); s.add(X.eye);
@@ -589,7 +599,7 @@ SC.models_keeper = () => filmScene({dur:34, labels:5, atmos:{R:20, y0:0, h:10, n
 
 // 12. The First: the six roles round a well
 const ROLES = [['wellkeeper','Wellkeeper'],['mender','Mender'],['gatherer','Gatherer'],['wayfinder','Wayfinder'],['mourner','Mourner'],['elder','Elder']];
-SC.models_first = () => filmScene({dur:40, labels:8, atmos:{R:24, y0:-2, h:16, col:'#7cf0d8', seed:32, top:'#0e1a2a', bot:'#05060c'},
+SC.models_first = () => filmScene({dur:40, labels:8, atmos:{R:24, y0:-2, h:16, col:'#7cf0d8', seed:32, biome:'first_margin'},
   steps:[[0,'A First village keeps its Void Well. The six roles share one model, each with its own pieces and colours.'],
     [3,'Standing, a First idles or considers, slowly turning something over (every few seconds it changes).'],
     [6,'The Gatherer carries stray XP orbs to the well in its stretch walk: limbs reach first, the body follows.'],
@@ -643,7 +653,7 @@ SC.models_first = () => filmScene({dur:40, labels:8, atmos:{R:24, y0:-2, h:16, c
   }});
 
 // 13. Void Mote: drifting, bottled, a lone one fading, released at a well
-SC.models_mote = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, col:'#7cf0d8', seed:33, top:'#0e1a2a', bot:'#05060c'},
+SC.models_mote = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, col:'#7cf0d8', seed:33, biome:'first_margin'},
   steps:[[0,'Void Motes gather near Void Wells: up to 8 within 32 blocks of one. Drift loops: the lattice turns, three sparks circle the core.'],
     [5,'Catch one with a glass bottle: bottled.'],
     [9,'Left alone, a mote fades after 6,000 ticks: fade, and it is gone.'],
@@ -689,7 +699,7 @@ SC.models_mote = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, co
   }});
 
 // 14. The Hollow: fading, steadied by a mote, led home and restored; another fades away
-SC.models_hollow = () => filmScene({dur:36, labels:6, atmos:{R:26, y0:-2, h:16, col:'#9fb6d8', seed:34, top:'#121626', bot:'#05060a'},
+SC.models_hollow = () => filmScene({dur:36, labels:6, atmos:{R:26, y0:-2, h:16, col:'#9fb6d8', seed:34, biome:'first_margin'},
   steps:[[0,'Far from any well (at least 64 blocks; distances are shortened here), a Hollow drifts: a First that lost its well, flakes peeling away.'],
     [4,'Past half faded it comes apart faster: drift loose. Whole to gone takes 12,000 ticks.'],
     [8,'Release a Bottled Void Mote within 16 blocks: the Hollow steadies for 1,200 ticks and follows whoever freed the mote.'],
@@ -697,7 +707,7 @@ SC.models_hollow = () => filmScene({dur:36, labels:6, atmos:{R:26, y0:-2, h:16, 
     [25,'One that no one steadies fades away. A player within 32 blocks is left an Echo Shard.']],
   cam:(t, X) => oc(X.f, kf([[0,-.5,.25,9],[6,-.3,.3,10],[10,.2,.25,11],[16,.6,.25,10],[20,.9,.2,8],[24,-.4,.25,9],[29,-.2,.2,7],[36,-.5,.25,10]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,-4,0,0,12,(x,z,n)=> n>.9?'#5a5a6a':C.es,17); island(vb,10,0,0,6,(x,z,n,d)=> d<2.6?null:n>.9?C.sculk:C.es,18); vb.build(s);
+    const {s} = X, vb = new VB(); island(vb,-4,0,0,12,(x,z,n)=> n>.9?'void_slate':C.es,17); island(vb,10,0,0,6,(x,z,n,d)=> d<2.6?null:n>.9?C.sculk:C.es,18); vb.build(s);
     wellAt(s, 10, .3, 0, 1.2);
     X.h = actor(s,'hollow'); X.h2 = actor(s,'hollow'); X.fst = actor(s,'the-first');
     X.pl = person(); s.add(X.pl); X.mote = actor(s,'void-mote',{s:2}); X.sh = itemModel('echo-shard',.05); s.add(X.sh);
@@ -726,7 +736,7 @@ SC.models_hollow = () => filmScene({dur:36, labels:6, atmos:{R:26, y0:-2, h:16, 
   }});
 
 // 15. The Peeled: glimpses, led, stepping into a well
-SC.models_peeled = () => filmScene({dur:32, labels:5, atmos:{R:28, y0:-2, h:18, col:'#b48ee8', seed:35, top:'#1a0f2a', bot:'#06040c'},
+SC.models_peeled = () => filmScene({dur:32, labels:5, atmos:{R:28, y0:-2, h:18, col:'#b48ee8', seed:35, biome:'first_margin'},
   steps:[[0,'Deep in the Wastes, at least 128 blocks from any well and alone, a Peeled stands: an Enderman unwinding toward the First.'],
     [2.5,'Where an Enderman would blink away it only half remembers how: stretch glimpse, at most once a second.'],
     [5,'Hold its eyes for 3 seconds and it stares back, frozen, for a moment more, then comes for you. Hurt, it fights back.'],
@@ -735,7 +745,7 @@ SC.models_peeled = () => filmScene({dur:32, labels:5, atmos:{R:28, y0:-2, h:18, 
     [21,'Two seconds later a full First steps out of the well (if the village has fewer than 8), and the well is supercharged for 6,000 ticks: six bottles of First Liquid without emptying.']],
   cam:(t, X) => oc(X.f, kf([[0,-.4,.2,7],[5,-.8,.2,6],[8,-.2,.25,9],[14,.3,.25,11],[17,.7,.2,8],[21,.5,.3,11],[32,-.4,.3,11]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,-6,0,0,11,(x,z,n)=> n>.9?'#5a5a6a':C.es,19); island(vb,8,0,0,6,(x,z,n,d)=> d<2.6?null:n>.92?C.sculk:C.es,20); vb.build(s);
+    const {s} = X, vb = new VB(); island(vb,-6,0,0,11,(x,z,n)=> n>.9?'void_slate':C.es,19); island(vb,8,0,0,6,(x,z,n,d)=> d<2.6?null:n>.92?C.sculk:C.es,20); vb.build(s);
     X.w = wellAt(s, 8, .3, 0, 1.2);
     X.p = actor(s,'peeled'); X.F = [actor(s,'the-first@wellkeeper'), actor(s,'the-first@gatherer')]; X.nf = actor(s,'the-first');
     X.pl = person(); s.add(X.pl); X.lead = line(s,'#8a5a34');
@@ -763,7 +773,7 @@ SC.models_peeled = () => filmScene({dur:32, labels:5, atmos:{R:28, y0:-2, h:18, 
   }});
 
 // 16. Shellless Shulker: the shell cracks, out it comes, it bites, and lodges in a passing Lith
-SC.models_shellless = () => filmScene({dur:34, labels:6, atmos:{R:30, y0:-10, h:24, col:'#c8b0d8', seed:36, top:'#1c1028', bot:'#06040a'},
+SC.models_shellless = () => filmScene({dur:34, labels:6, atmos:{R:30, y0:-10, h:24, col:'#c8b0d8', seed:36, biome:'end_wastes'},
   steps:[[0,'A Decaying City: its domain is dead. The shulker’s shell has cracked where space stopped holding.'],
     [3,'The shell falls apart and a Shellless Shulker emerges, leaving a Cracked Shulker Shell (two make one whole shell).'],
     [6,'Out of its shell it walks on four stubby feet, the old lid now a mouth.'],
@@ -774,7 +784,7 @@ SC.models_shellless = () => filmScene({dur:34, labels:6, atmos:{R:30, y0:-10, h:
   cam:(t, X) => oc(X.f, kf([[0,.6,.25,4],[3,.7,.2,3.5],[6,.4,.3,6],[10,.3,.3,5],[14,.2,.4,10],[18,-.3,.35,9],[22,-.5,.35,10],[27,-.6,.35,13],[34,-.8,.4,18]], t)),
   build(X){
     const {s} = X, vb = new VB();
-    for (let x=-4;x<=6;x++) for (let z=-4;z<=5;z++) if (hn(x,z,11) > .12) vb.add(x,-.5,z, hn(x,z,12)>.6 ? '#6a4f6a' : (x+z)%2 ? C.pur : C.pur2);
+    for (let x=-4;x<=6;x++) for (let z=-4;z<=5;z++) if (hn(x,z,11) > .12) vb.add(x,-.5,z, hn(x,z,12)>.6 ? 'crumbled_purpur' : (x+z)%2 ? C.pur : C.pur2);
     for (const [x,z,h] of [[-4,-4,4],[6,-4,2],[-4,3,3]]) for (let y=0;y<h;y++) vb.add(x,y+.5,z,C.pur2);
     vb.build(s); tearSea(s, 70, -10);
     X.sh = shulkerModel({cracked:1}); X.sh.position.set(0,0,0); s.add(X.sh);
@@ -809,7 +819,7 @@ SC.models_shellless = () => filmScene({dur:34, labels:6, atmos:{R:30, y0:-10, h:
   }});
 
 // 17. Wyrm-shadow: unfolds from a Wyrm's shadow, glides, swoops, bites, recoils from a cat
-SC.models_shadow = () => filmScene({dur:30, labels:6, amb:.55, atmos:{R:28, y0:0, h:22, col:'#ff9ae6', seed:37, top:'#2a0e30', bot:'#08040c'},
+SC.models_shadow = () => filmScene({dur:30, labels:6, amb:.55, atmos:{R:28, y0:0, h:22, col:'#ff9ae6', seed:37, biome:'chorus_grove'},
   steps:[[0,'A Wyrm hovers over a domain island. Its shadow lies on the ground under it.'],
     [3,'Spawn: the shadow unfolds and lifts off as a Wyrm-shadow (never from insomnia: only near Wyrms, up to 2 near a player).'],
     [5,'It glides, and circles while it turns.'],
@@ -819,7 +829,7 @@ SC.models_shadow = () => filmScene({dur:30, labels:6, amb:.55, atmos:{R:28, y0:0
     [19,'…and recoils, hit on the way down, and keeps clear: cats keep them out of a base-sized radius.']],
   cam:(t, X) => oc(X.f, kf([[0,.6,.1,19],[3,.5,.2,7],[6,-.6,.3,9],[9,.6,.25,7],[13,-.4,.35,9],[17,.5,.2,7],[20,.7,.3,9],[30,-.5,.35,13]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,0,0,0,12,(x,z,n)=> n>.9?'#38d9c0':C.es,43); vb.build(s);
+    const {s} = X, vb = new VB(); island(vb,0,0,0,12,(x,z,n)=> n>.9?'domain_coral_block':C.es,43); vb.build(s);
     X.w = actor(s,'wyrm',{s:1.3}); X.sh = actor(s,'wyrm-shadow');
     X.blot = new TH.Mesh(new TH.CircleGeometry(2,16), new TH.MeshBasicMaterial({color:'#000', transparent:true, opacity:.45, depthWrite:false})); X.blot.rotation.x = -Math.PI/2; X.blot.position.y = .53; s.add(X.blot);
     X.pl = person(); s.add(X.pl); X.cat = catModel(); s.add(X.cat); X.fx = burst(s,'#ff6b8a');
@@ -851,7 +861,7 @@ SC.models_shadow = () => filmScene({dur:30, labels:6, amb:.55, atmos:{R:28, y0:0
   }});
 
 // 18. Void Drifter: pods, a rider, the boost, a leap ashore, stranded, back to the tears
-SC.models_drifter = () => filmScene({dur:34, labels:6, atmos:{R:34, y0:-1, h:16, col:'#b48ee8', seed:38, top:'#160c2a', bot:'#05030a'},
+SC.models_drifter = () => filmScene({dur:34, labels:6, atmos:{R:34, y0:-1, h:16, col:'#b48ee8', seed:38, biome:'void_kelp_forest'},
   steps:[[0,'A void-tear sea in the Void Kelp Forest. Void Drifters drift, and play turn left or right as they turn.'],
     [4,'Hold Tendril Pods within 10 blocks and a Drifter turns to follow you.'],
     [9,'A large Drifter carries a rider over the tears, no saddle needed: ridden.'],
@@ -861,9 +871,9 @@ SC.models_drifter = () => filmScene({dur:34, labels:6, atmos:{R:34, y0:-1, h:16,
     [27,'Two fed Tendril Pods fall in love and breed. It never dives: a rider taken under is carried home like anyone else.']],
   cam:(t, X) => oc(X.f, kf([[0,0,.35,12],[4,.6,.3,9],[9,.4,.3,8],[14,-.3,.25,9],[19,-.2,.35,14],[22,-.9,.25,10],[27,.3,.35,9],[31,.3,.35,9],[34,0,.35,12]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,10,0,8,5,(x,z,n)=> n>.9?C.chorus:C.es,44); island(vb,-22,0,-4,6,(x,z,n)=> n>.9?'#5a5a6a':C.es,45); vb.build(s);
+    const {s} = X, vb = new VB(); island(vb,10,0,8,5,(x,z,n)=> n>.9?C.chorus:C.es,44); island(vb,-22,0,-4,6,(x,z,n)=> n>.9?'void_slate':C.es,45); vb.build(s);
     tearSea(s, 60, -.2);
-    const r = rng(46); for (let i=0;i<16;i++){ const x = (r()-.5)*44, z = (r()-.5)*30; if (Math.hypot(x-10,z-8) < 7 || Math.hypot(x+22,z+4) < 8) continue; const h = 4 + r()*6; for (let k=0;k<h;k++) bx(s, x + Math.sin(k*.6)*.3, -.2 + k*.9, z, .25, .9, .25, k > h-2 ? '#c58cff' : '#4a2a6a', k > h-2 ? {glow:1} : undefined); }
+    const r = rng(46); for (let i=0;i<16;i++){ const x = (r()-.5)*44, z = (r()-.5)*30; if (Math.hypot(x-10,z-8) < 7 || Math.hypot(x+22,z+4) < 8) continue; const h = 4 + r()*6; for (let k=0;k<h;k++) bx(s, x + Math.sin(k*.6)*.3, -.2 + k*.9, z, .25, .9, .25, k > h-2 ? '#c58cff' : 'void_tendril', k > h-2 ? {glow:1} : undefined); }
     X.big = actor(s,'void-drifter'); X.sm = actor(s,'void-drifter',{s:.6}); X.l1 = actor(s,'void-drifter',{s:.8}); X.l2 = actor(s,'void-drifter',{s:.8});
     X.pl = person(); s.add(X.pl); X.pod = itemModel('tendril-pod',.04); s.add(X.pod); X.stick = bx(s,0,0,0,.08,.9,.08,'#7b4f8c');
     X.hearts = puffs(s, 6, '#ff6bb0', .18); X.fx = burst(s,'#c58cff');
@@ -907,7 +917,7 @@ SC.models_drifter = () => filmScene({dur:34, labels:6, atmos:{R:34, y0:-1, h:16,
 // Newer creatures (Dec 18 to 20): the Onlooker, the Custodian, the Elder Wyrm and the three prey.
 
 // 20. The Onlooker: an eye over the Wastes that keeps your XP
-SC.models_onlooker = () => filmScene({dur:36, labels:6, atmos:{R:34, y0:-4, h:26, col:'#b48ee8', seed:51, top:'#1a0f2a', bot:'#05030a'},
+SC.models_onlooker = () => filmScene({dur:36, labels:6, atmos:{R:34, y0:-4, h:26, col:'#b48ee8', seed:51, biome:'end_wastes'},
   steps:[[0,'An Onlooker drifts 14 to 30 blocks over the End Wastes, never within 96 blocks of a First well. Idle: it scans, dilates, rolls and sinks.'],
     [5,'It watches the nearest player within 48 blocks, keeping 12 to 24 blocks off: watch.'],
     [9,'Sneak and hold its gaze for 3 seconds and it takes your levels in, about two a second: pay. Your ledger holds up to 50 levels.'],
@@ -962,7 +972,7 @@ SC.models_custodian = () => filmScene({dur:34, labels:6, amb:.7, atmos:{R:24, y0
   build(X){
     const {s} = X, vb = new VB();
     for (let x=-8;x<=8;x++) for (let z=-8;z<=8;z++){ vb.add(x,-.5,z, (x+z)&1 ? C.pur : C.pur2); const e = Math.max(Math.abs(x),Math.abs(z)); if (e === 8){ const post = Math.abs(x) === 8 && Math.abs(z) === 8; for (let y=0;y<(post ? 5 : 1);y++) vb.add(x,y+.5,z, y === 4 ? C.pur2 : C.pur); } }
-    for (let x=-1;x<=1;x++) for (let y=0;y<2;y++) vb.add(x,y+.5,-7, y ? '#3b2a4a' : '#5a3f6e');
+    for (let x=-1;x<=1;x++) for (let y=0;y<2;y++) vb.add(x,y+.5,-7, y ? 'top_vault' : 'polished_void_slate');
     vb.build(s);
     X.c = actor(s,'custodian'); X.pl = person(); s.add(X.pl);
     X.v = bx(s,0,1.1,-6.6,1.6,1.4,.3,'#6a4f8e',{glow:1}); X.fx = burst(s,'#c58cff'); X.fx2 = burst(s,'#c58cff'); X.xp = burst(s,'#9cff6a');
@@ -992,7 +1002,7 @@ SC.models_custodian = () => filmScene({dur:34, labels:6, amb:.7, atmos:{R:24, y0
   }});
 
 // 22. The Elder Wyrm: found in an old domain, tamed with Coral Dust in the breath, ridden
-SC.models_elder = () => filmScene({dur:40, labels:6, atmos:{R:44, y0:-4, h:40, col:'#ff9ae6', seed:55, top:'#3a1440', bot:'#0c0612'},
+SC.models_elder = () => filmScene({dur:40, labels:6, atmos:{R:44, y0:-4, h:40, col:'#ff9ae6', seed:55, biome:'chorus_grove'},
   steps:[[0,'An old living domain: at least 10 days alive, life 0.7 or more. One Elder Wyrm at most near you, 14 to 40 blocks up. It hovers, looks around and shakes out its frills.'],
     [6,'Climb onto it. Ride it up into the breath, the cloud layer or a breath cloud, and feed it Coral Dust from its back: eat.'],
     [11,'Out of the breath it turns the dust down: refuse.'],
@@ -1004,8 +1014,8 @@ SC.models_elder = () => filmScene({dur:40, labels:6, atmos:{R:44, y0:-4, h:40, c
     [37,'Get off in the air and you have 10 seconds of Slow Falling. It sheds a Wyrm Scale every 9,000 to 18,000 ticks while nourished.']],
   cam:(t, X) => oc(X.f, kf([[0,.6,.2,22],[6,1.2,.15,16],[11,1.8,.15,16],[14,2.4,.2,18],[18,3.2,.25,26],[23,3.6,.2,28],[27,4.2,.3,30],[32,4.8,.25,24],[37,5.4,.2,22],[40,5.8,.2,24]], t)),
   build(X){
-    const {s} = X, vb = new VB(); island(vb,0,0,0,18,(x,z,n)=> n>.9?'#5b3b7b':n>.82?C.chorus:C.es,56); island(vb,-34,-2,10,9,C.es,57); vb.build(s);
-    X.cl = []; const r = rng(58); for (let i=0;i<16;i++){ const c = bx(s,-24 + r()*48, 26 + r()*3, -24 + r()*48, 6 + r()*6, 1.2, 6 + r()*6, '#f5a8e0',{op:.32}); X.cl.push(c); }
+    const {s} = X, vb = new VB(); island(vb,0,0,0,18,(x,z,n)=> n>.9?'breath_moss':n>.82?C.chorus:C.es,56); island(vb,-34,-2,10,9,C.es,57); vb.build(s);
+    X.cl = []; const r = rng(58); for (let i=0;i<16;i++){ const c = bx(s,-24 + r()*48, 26 + r()*3, -24 + r()*48, 6 + r()*6, 1.2, 6 + r()*6, '#f5a8e0',{op:.32}); X.cl.push(c); } storm(X.cl);
     X.w = actor(s,'elder-wyrm'); X.pl = person(); s.add(X.pl);
     X.dust = itemModel('coral-dust',.04); s.add(X.dust); X.stick = itemModel('breathbloom',.04); s.add(X.stick);
     X.fx = burst(s,'#ff9ae6'); X.fx2 = burst(s,'#ff9ae6'); X.edge = bx(s,30,24,0,.2,14,30,'#ffd0f0',{glow:1,op:.18,add:1});
@@ -1049,11 +1059,11 @@ SC.models_prey = () => filmScene({dur:36, labels:6, atmos:{R:30, y0:-2, h:16, co
   build(X){
     const {s} = X, vb = new VB();
     island(vb,-14,0,0,7,(x,z,n)=> n>.9?C.es2:C.es,60);
-    island(vb,0,0,-14,7,(x,z,n)=> n>.86?'#5b3b7b':C.es,61);
-    island(vb,14,0,0,7,(x,z,n)=> n>.8?'#9cc6d0':C.es,62);
+    island(vb,0,0,-14,7,(x,z,n)=> n>.86?'breath_moss':C.es,61);
+    island(vb,14,0,0,7,(x,z,n)=> n>.8?'shelf_crystal':C.es,62);
     vb.build(s);
-    chorusPlant(s, 1, 0, -14); chorusPlant(s, -4, 0, -17); X.flower = bx(s,1,7,-14,.9,.9,.9,C.chfl,{glow:1});
-    for (const [x,z,h] of [[16,2,2.2],[12,-2,1.6],[15,-3,1.2]]) bx(s,x,.5+h/2,z,.5,h,.5,'#9cc6d0',{glow:1,op:.8});
+    chorusPlant(s, 1, 0, -14); chorusPlant(s, -4, 0, -17); X.flower = W.blk(s,C.chfl,1,7,-14,{s:.9});
+    for (const [x,z,h] of [[16,2,2.2],[12,-2,1.6],[15,-3,1.2]]) bx(s,x,.5+h/2,z,.5,h,.5,'shelf_crystal');
     X.sc = [0,1,2].map(() => actor(s,'scutter')); X.moth = actor(s,'chorus-moth'); X.mole = actor(s,'shardmole');
     X.pl = person(); s.add(X.pl); X.fruit = itemModel('chorus',.035); s.add(X.fruit);
     X.finds = [itemModel('chorus-litter',.03), itemModel('shelf-bud',.03)]; X.finds.forEach(m => s.add(m));

@@ -6,8 +6,22 @@ const {TH, C, rng, hn, M, bx, VB, island, lights, V3, SC, ss, seg, kf, person, b
   shulkerModel, shelllessModel, brewerModel, cagedBrewer, dragonModel, keeperModel, firstModel, endermanModel, moteModel, wellHeartModel, chorusPlant} = W;
 
 // ---------- shared pieces ----------
-const P = {pur:'#a77ba7', pur2:'#9a6e9a', pil:'#b896b8', am:'#9b6bd8', crum:'#857684', crum2:'#6f6270', gl:'#d05ad0', glP:'#7a4ad8', rod:'#fff4dc',
-  esb:'#e0d9a6', obs:'#1b1426', cry:'#6a2ad0', tear:'#2a1450', sculk:'#0d3a3f'};
+// real blocks, as the mod's city code places them (CityDecayProcessor, FirstGrowth): purpur, amethyst for a Domain City's
+// pillars, magenta glass (purple in a domain), crumbled purpur, First stonework, sculk veins
+const P = {pur:'purpur_block', pur2:'purpur_block', trim:'purpur_slab', pil:'purpur_pillar', am:'amethyst_block', crum:'crumbled_purpur', crum2:'crumbled_purpur_pillar', gl:'magenta_stained_glass', glP:'purple_stained_glass', rod:'end_rod',
+  esb:'end_stone_bricks', obs:'obsidian', cry:'crying_obsidian', tear:'void_tears', sculk:'sculk_vein'};
+// Void Tears (the mod's fluid): a box wearing its still texture, one texture per block
+function tears(g, x, y, z, w=1, h=1, d=1, op=.92){
+  const t = W.btex('m:void_tears_content', true).clone(); t.needsUpdate = true; t.repeat.set(Math.max(1,Math.round(w)), Math.max(1,Math.round(d)));
+  const m = new TH.Mesh(BGb, new TH.MeshLambertMaterial({map:t, transparent:true, opacity:op, depthWrite:false, emissive:new TH.Color('#1f6f6c'), emissiveIntensity:.3}));
+  m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m;
+}
+const BGb = new TH.BoxGeometry(1,1,1);
+// a sculk vein lying on the floor whose top is at y (the mod's FirstGrowth places them on the DOWN face)
+function vein(g, x, y, z, ry=0){ const m = W.blk(g,'sculk_vein',x,y+.5+.01,z); m.rotation.set(-Math.PI/2,0,ry); return m; }
+// a block material in place of a colour (for scenes that swap materials)
+const BM = id => W.bgeo(id).mat;
+function setBlk(m, id){ const b = W.bgeo(id); if (m.geometry !== b.geo){ m.geometry = b.geo; m.material = b.mat; } }
 const hudL = t => ({t, hud:true});
 const cl = x => x < 0 ? 0 : x > 1 ? 1 : x;
 const lerp = (a, b, u) => a + (b - a)*u;
@@ -26,23 +40,22 @@ function picker(s, defs, first, n=6, huds=0, Z=1.45){
 }
 
 // A vault: sealed (chains), open (glow), cracked (panel hanging, cracks), spent (dark).
-function vaultObj(g, x, y, z, ry=0){
+function vaultObj(g, x, y, z, ry=0, kind='guarded_vault'){
   const v = new TH.Group(); v.position.set(x, y, z); v.rotation.y = ry; g.add(v);
-  bx(v,0,0,0,1,1,1,'#4a4a55'); bx(v,0,.45,0,1.04,.1,1.04,'#5c5c68'); bx(v,0,-.45,0,1.04,.1,1.04,'#3a3a44');
-  bx(v,0,0,.51,.72,.72,.02,'#2a2238');
+  // the mod's own vault block (guarded, top, eyrie, ruin), turned to face +z; a cracked one swaps to the Cracked Vault model
+  const body = W.blk(v, kind, 0, 0, 0, {ry:Math.PI}), crackedB = W.blk(v, 'cracked_vault', 0, 0, 0, {ry:Math.PI}); crackedB.visible = false;
   const glow = bx(v,0,0,.53,.42,.42,.02,'#ffd27a',{glow:1});
   const halo = bx(v,0,0,.2,1.5,1.5,1.5,'#ffe9a0',{glow:1, op:.16, add:1});
   const chains = new TH.Group(); v.add(chains);
-  for (const a of [.72,-.72]){ const c = bx(chains,0,0,.6,1.4,.09,.06,'#9a9aa6'); c.rotation.z = a; }
-  bx(chains,0,0,.64,.24,.24,.08,'#6b6b76');
-  const panel = new TH.Group(); panel.position.set(0,-.36,.55); v.add(panel); bx(panel,0,.36,0,.72,.72,.04,'#1f1a28'); bx(panel,0,.36,.03,.3,.3,.02,'#3a3346');
-  const cracks = [[.2,.2,.51,.04,.4,.02],[.28,.05,.51,.2,.04,.02],[-.51,.1,.1,.02,.45,.04],[-.3,.45,-.51,.3,.04,.02],[.51,-.2,-.2,.02,.04,.35]].map(([a,b,c,d,e,f]) => bx(v,a,b,c,d,e,f,'#141018'));
+  for (const a of [.72,-.72]){ const c = W.blk(chains,'chain',0,0,.6,{s:1.4}); c.rotation.z = a + Math.PI/2; }
+  W.blk(chains,'iron_block',0,0,.62,{s:.24});
+  const panel = new TH.Group(); panel.position.set(0,-.36,.55); v.add(panel);
+  const cracks = [];
   const api = {g:v, glow, halo, chains, panel, cracks, st:'',
     set(st, k=1){ api.st = st;
       chains.visible = st === 'sealed' || (st === 'falling' && k < 1); chains.position.y = st === 'falling' ? -k*1.2 : 0; chains.rotation.z = st === 'falling' ? k*.4 : 0;
       glow.visible = st === 'open' || st === 'falling'; halo.visible = st === 'open';
-      panel.rotation.x = st === 'cracked' ? 1.15 : 0; panel.visible = st === 'cracked';
-      cracks.forEach(c => c.visible = st === 'cracked');
+      body.visible = st !== 'cracked'; crackedB.visible = st === 'cracked'; panel.visible = false;
       if (st === 'spent'){ glow.visible = false; } }};
   api.set('sealed');
   return api;
@@ -100,10 +113,10 @@ const lightK = k => k === 'glass' || k === 'rod';
 // What a block looks like: null when it has fallen away. st = {am: dressed in amethyst, front: chunks behind it are decayed, gen: generated decayed}
 function cityLook(v, st){
   const ship = v.pc === 'ship', dec = st.gen || v.c < st.front;
-  const base = () => v.k === 'pil' ? (st.am ? [P.am,{glow:0}] : [P.pil]) : v.k === 'glass' ? [st.am ? P.glP : P.gl, {op:.65}] : v.k === 'rod' ? [P.rod,{glow:1}] : v.k === 'trim' ? [P.pur2] : [(v.x+v.y+v.z)&1 ? P.pur : P.pur2];
+  const base = () => v.k === 'pil' ? (st.am ? [P.am] : [P.pil]) : v.k === 'glass' ? [st.am ? P.glP : P.gl] : v.k === 'rod' ? [P.rod] : v.k === 'trim' ? [P.trim] : [P.pur];
   if (!dec) return base();
   if (st.gen && (v.pc === 'topA' || v.pc === 'br1')) return null;           // a tower top lost, a bridge span gone
-  if (!ship && v.q < .15 && !lightK(v.k)){ const r2 = hn(v.x, v.y, v.z + 9); return r2 < .05 ? [P.cry,{glow:1}] : r2 < .35 ? [P.obs] : [P.esb]; } // First patches
+  if (!ship && v.q < .15 && !lightK(v.k)){ const r2 = hn(v.x, v.y, v.z + 9); return r2 < .05 ? [P.cry] : r2 < .35 ? [P.obs] : [P.esb]; } // First patches
   const sc = ship ? 1.8 : 1, holes = .07*sc, cr = Math.min(1, .35*sc);
   if (v.k === 'pur' || v.k === 'pil'){ if (v.r < holes) return null; if (v.r < holes + cr) return [v.k === 'pil' ? P.crum2 : P.crum]; }
   else if (v.k === 'trim'){ if (v.r < holes*2) return null; if (v.r < holes*2 + cr) return [P.crum]; }
@@ -116,10 +129,10 @@ function cityGroup(st, cache){
   const g = new TH.Group(), vb = new VB();
   for (const v of PLAN){ const lk = cityLook(v, st); if (lk) vb.add(v.x, v.y, v.z, lk[0], lk[1] && (lk[1].op || lk[1].glow) ? lk[1] : undefined); }
   if (st.gen){
-    for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) if (!(Math.abs(x)<=1 && Math.abs(z)<=1) && hn(x>>1, z>>1, 77) < .2) vb.add(x,.02,z,P.tear,{glow:1});
-    for (const [x,z] of [[-6,2],[-2,-3],[6,1],[3,3],[-13,-1],[12,-2]]) vb.add(x,1,z,'#6d5a6c');
+    for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) if (!(Math.abs(x)<=1 && Math.abs(z)<=1) && hn(x>>1, z>>1, 77) < .2) tears(g,x,.02,z);
+    for (const [x,z] of [[-6,2],[-2,-3],[6,1],[3,3],[-13,-1],[12,-2]]) vb.add(x,1,z,'fragment_rubble');
   }
-  if (st.gen || st.front > 0) for (const v of PLAN) if (v.k === 'pur' && v.q < .15 && v.pc !== 'ship' && (st.gen || v.c < st.front) && hn(v.x,v.z,v.y+3) < .3 && !PLAN.some(o => o.x === v.x && o.z === v.z && o.y === v.y + 1)) bx(g, v.x, v.y + .53, v.z, .9, .05, .9, P.sculk);
+  if (st.gen || st.front > 0) for (const v of PLAN) if (v.k === 'pur' && v.q < .15 && v.pc !== 'ship' && (st.gen || v.c < st.front) && hn(v.x,v.z,v.y+3) < .3 && !PLAN.some(o => o.x === v.x && o.z === v.z && o.y === v.y + 1)) vein(g, v.x, v.y + .5, v.z);
   vb.build(g);
   return cache[key] = g;
 }
@@ -129,8 +142,8 @@ const SHULK = [V3(-6,.5,3), V3(3,.5,-3), V3(10,7.5,1), V3(-9,19.5,1), V3(9,7.5,2
 // the Void Altar: a dais with a crystal whose colour names its rune
 function altarObj(g, col){
   const a = new TH.Group(); g.add(a);
-  bx(a,0,.35,0,1,.7,1,'#2a2238'); bx(a,0,.72,0,1.06,.08,1.06,'#4a3d5e'); bx(a,0,.9,0,.22,.3,.22,'#3a3346');
-  const cr = bx(a,0,1.25,0,.3,.42,.3,col,{glow:1}); const halo = bx(a,0,1.25,0,.7,.8,.7,col,{glow:1, op:.18, add:1});
+  W.blk(a,'void_altar',0,.5,0);   // the mod's Void Altar block; the glint over its crystal is the rune's colour
+  const cr = bx(a,0,1.3,0,.16,.24,.16,col,{glow:1}); const halo = bx(a,0,1.25,0,.7,.8,.7,col,{glow:1, op:.18, add:1});
   a.userData = {cr, halo, setCol(c){ cr.material = M(c,{glow:1}); halo.material = M(c,{glow:1, op:.18, add:1}); }};
   return a;
 }
@@ -148,10 +161,10 @@ function cityScene(s, o={}){
   const show = st => { const g = cityGroup(st, cache); if (g !== cur){ if (cur) s.remove(cur); s.add(g); cur = g; } };
   const alt = altarObj(s, o.rune || RUNE.sharpness[1]); alt.position.copy(SPOT.altar);
   const vA = vaultObj(s, SPOT.vaultA.x, SPOT.vaultA.y, SPOT.vaultA.z);
-  const vT = vaultObj(s, SPOT.topVault.x, SPOT.topVault.y, SPOT.topVault.z);
+  const vT = vaultObj(s, SPOT.topVault.x, SPOT.topVault.y, SPOT.topVault.z, 0, 'top_vault');
   const cage = cagedBrewer(); cage.scale.setScalar(.62); cage.position.copy(SPOT.cage); s.add(cage);
-  const fr = new TH.Group(); bx(fr,0,0,0,1.1,1.3,.06,'#8a5a34'); const ely = new TH.Group(); fr.add(ely);
-  for (const sx of [-1,1]){ const w = bx(ely,sx*.22,-.05,.06,.34,.9,.05,'#8f8aa6'); w.rotation.z = sx*.18; }
+  const fr = new TH.Group(); W.blk(fr,'item_frame',0,0,-.6,{s:1.3}); const ely = new TH.Group(); fr.add(ely);
+  const em = itemModel('ct-elytra',.06); em.position.z = .06; ely.add(em);
   fr.position.copy(SPOT.elytra); fr.rotation.y = Math.PI; s.add(fr);
   const sh = SHULK.map((p,i) => { const m = shulkerModel(); m.position.copy(p); m.rotation.y = i*1.3; s.add(m); const c = shulkerModel({cracked:true, col:'#8a6e8a', col2:'#6a556a'}); c.position.copy(p); c.rotation.y = i*1.3; c.visible = false; s.add(c); const b = shelllessModel(); b.scale.setScalar(.8); b.position.copy(p); b.visible = false; s.add(b); return {m, c, b, p}; });
   return {show, alt, vA, vT, cage, fr, ely, sh, cache};
@@ -200,7 +213,7 @@ SC.cities_decay = () => {
   const boom = burst(s,'#c58cff'), shedB = burst(s,'#e6bcd0');
   const pl = holder('#3d7fd0'); s.add(pl);
   const bl = [0,1,2,3].map(() => orb(s,'#f2e6ff',.25));
-  const shells = SHULK.map(() => { const g = new TH.Group(); for (let i=0;i<3;i++){ const m = bx(g,(i-1)*.35,0,(i%2)*.3,.4,.15,.4,i%2?'#8a6e8a':'#6a556a'); m.rotation.set(i,.4*i,.3); } s.add(g); g.visible = false; return g; });
+  const shells = SHULK.map(() => { const g = new TH.Group(); const m = itemModel('ct-cracked-shell',.05); m.rotation.set(-1.2,0,.3); g.add(m); s.add(g); g.visible = false; return g; });
   const fog = new TH.Mesh(new TH.SphereGeometry(60,16,10), new TH.MeshBasicMaterial({color:'#9a5ad0', transparent:true, opacity:0, side:TH.BackSide, depthWrite:false})); s.add(fog);
   const L = L5(6), H = hudL('');
   const day = t => t < 7 ? 0 : t < 13 ? Math.floor(1 + (t-7)/6*6) : t < 19 ? 7 + Math.floor((t-13)/6*3) : 10;
@@ -305,7 +318,7 @@ SC.cities_where = () => {
 SC.cities_bits = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:20, y0:-4, h:16, n:90, seed:65});
   const floor = (g, w, d, col) => { const vb = new VB(); for (let x=-w;x<=w;x++) for (let z=-d;z<=d;z++){ const r = hn(x,z,5); vb.add(x,0,z, col ? col(x,z,r) : r < .35 ? P.crum : r < .4 ? P.crum2 : P.pur); vb.add(x,-1,z,P.pur2); } vb.build(g); };
-  const heap = g => { const h = new TH.Group(); bx(h,-.1,.12,0,.75,.24,.75,'#7a6a78'); bx(h,.18,.22,-.1,.5,.3,.45,'#8f7e8c'); bx(h,-.2,.3,.15,.3,.2,.3,'#6a5a68'); bx(h,.1,.34,.2,.12,.08,.12,'#2fa38f',{glow:1}); g.add(h); return h; };
+  const heap = g => { const h = new TH.Group(); W.blk(h,'fragment_rubble',0,.5,0); g.add(h); return h; };
   const defs = {
     rubble:{name:'Fragment Rubble', cam:{t:V3(0,1,0), d:14}, build(g){ floor(g,4,3); this.h1 = heap(g); this.h1.position.set(-1.5,.5,0); this.h2 = heap(g); this.h2.position.set(2,.5,0);
         this.hole = bx(g,2,0,0,1.02,1.02,1.02,'#0b0716'); this.pl = holder(); g.add(this.pl);
@@ -317,8 +330,8 @@ SC.cities_bits = () => {
         this.loot.forEach((m,i) => { m.visible = t > 4 && t < 8.5; const u = cl((t-4)/1.2); m.position.copy(arc(V3(-1.5,.6,0), V3(-1.5 + (i-1)*.9, .6, .9), u, 1.2)); m.position.y += Math.sin(T*2+i)*.06; m.rotation.y = T; });
         const fallU = cl((t-11.5)/1.2); this.hole.visible = t > 11; this.h2.position.y = .5 - fallU*6; this.h2.rotation.z = fallU*2; this.h2.visible = fallU < 1;
         lab(L,0, t < 9 ? 'Fragment Rubble' : 'Floor knocked away: the heap tumbles', t < 9 ? V3(-1.5,1.4,0) : V3(2,1.6,0)); L[1].hide = !(t > 4 && t < 8.5); if (!L[1].hide) lab(L,1,'Fragment, XP bottle, glowstone',-1.5,2.4,.9); }},
-    pools:{name:'Tear pools', cam:{t:V3(0,0,0), d:14}, build(g){ floor(g,4,4,(x,z,r) => r < .35 ? P.crum : P.pur); this.pool = []; for (const [x,z] of [[0,0],[1,0],[0,1],[1,1]]){ const m = bx(g,x,0,z,1.01,1.01,1.01,P.tear,{glow:1}); this.pool.push(m); }
-        this.surf = bx(g,.5,.4,.5,2,.04,2,'#7a4fd0',{glow:1, op:.6}); this.alt = altarObj(g, RUNE.efficiency[1]); this.alt.position.set(-2.5,.5,-2.5); this.alt.scale.setScalar(.8); this.hp = heap(g); this.hp.position.set(3,.5,-2); this.pl = holder(); g.add(this.pl); this.bot = itemModel('void-tears',.05); g.add(this.bot); },
+    pools:{name:'Tear pools', cam:{t:V3(0,0,0), d:14}, build(g){ floor(g,4,4,(x,z,r) => r < .35 ? P.crum : P.pur); this.pool = []; for (const [x,z] of [[0,0],[1,0],[0,1],[1,1]]){ const m = tears(g,x,0,z,1.01,1.01,1.01,1); this.pool.push(m); }
+        this.surf = tears(g,.5,.4,.5,2,.04,2,.6); this.alt = altarObj(g, RUNE.efficiency[1]); this.alt.position.set(-2.5,.5,-2.5); this.alt.scale.setScalar(.8); this.hp = heap(g); this.hp.position.set(3,.5,-2); this.pl = holder(); g.add(this.pl); this.bot = itemModel('void-tears',.05); g.add(this.bot); },
       film:{dur:16, steps:[[0,'On a Decaying City’s base floor, about one 2×2 patch in eight has void tears seeping up through it.'],[4,'Only where the floor holds them: floor on all four sides and solid ground or floor below, so a pool never spills.'],[8,'Never beside the altar, and rubble and sculk veins never sit on a pool.'],[11,'A pool is a source: fill a bottle with Void Tears, the brewing base for Dimensional Phase.']],
         cam:t => ({p:kf([[0,6,6,8],[8,2,5,8],[16,6,6,8]],t), t:V3(.5,0,.5)})},
       upd(t,T,L){ const u = cl(t/3); this.pl.visible = t > 9.5; this.pool.forEach((m,i) => { m.scale.y = .2 + u*.81; m.position.y = -.4 + u*.4; }); this.surf.visible = u > .9; this.surf.position.y = .52 + Math.sin(T*2)*.02; this.alt.userData.cr.rotation.y = T;
@@ -326,11 +339,11 @@ SC.cities_bits = () => {
         this.bot.visible = t > 12.5; this.bot.position.copy(this.pl.position).add(V3(.3,1.5,.2)); this.bot.rotation.y = T;
         lab(L,0,'Void tears, a 2×2 pool',.5,1.4,.5); lab(L,1,'The altar stays on dry floor',-2.5,2.2,-2.5); lab(L,2,'Rubble: never on a pool',3,1.4,-2); }},
     first:{name:'First stonework', cam:{t:V3(0,2,0), d:16}, build(g){ floor(g,5,3,() => P.pur);
-        this.blocks = []; for (let x=-4;x<=3;x++) for (let y=1;y<=4;y++){ const inP = x >= 0; const r2 = hn(x,y,9); const m = bx(g,x,y,-2,1,1,1,P.pur); m.userData = {inP, to: r2 < .08 ? P.cry : r2 < .38 ? P.obs : P.esb, d:(x+5)*.2 + y*.15}; this.blocks.push(m); }
-        this.patch = bx(g,1.5,2.5,-2,4.1,4.1,1.1,'#5ff2d6',{op:.15, glow:1}); this.veins = [0,1,2,3].map(i => bx(g,i*.9 - .2,.53,-.6 + (i%2)*.7,.8,.04,.5,P.sculk)); this.f = firstModel(); this.f.scale.setScalar(.42); g.add(this.f); },
+        this.blocks = []; for (let x=-4;x<=3;x++) for (let y=1;y<=4;y++){ const inP = x >= 0; const r2 = hn(x,y,9); const m = W.blk(g,P.pur,x,y,-2); m.userData = {inP, to: r2 < .08 ? P.cry : r2 < .38 ? P.obs : P.esb, d:(x+5)*.2 + y*.15}; this.blocks.push(m); }
+        this.patch = bx(g,1.5,2.5,-2,4.1,4.1,1.1,'#5ff2d6',{op:.15, glow:1}); this.veins = [0,1,2,3].map(i => vein(g,i*.9 - .2,.5,-.6 + (i%2)*.7)); this.f = firstModel(); this.f.scale.setScalar(.42); g.add(this.f); },
       film:{dur:18, steps:[[0,'A Decaying City’s purpur, in whole 4-block patches, has been built over by the First: 15% of patches.'],[4,'They build low, in what the End gives them: End Stone Bricks, obsidian (30%) and a few crying obsidian accents (5%). Stairs and slabs keep their shape.'],[10,'What they built stands whole: a First patch has no holes and never crumbles.'],[13,'Sculk veins lie on the floor where they walked: 30% of open spots in a patch. A ship is wreck, not a place they build.']],
         cam:t => ({p:kf([[0,-2,5,10],[9,4,6,9],[18,-2,5,10]],t), t:V3(0,2,-2)})},
-      upd(t,T,L){ this.blocks.forEach(m => { const on = m.userData.inP && t > 4 + m.userData.d; m.material = M(on ? m.userData.to : P.pur, m.userData.to === P.cry && on ? {glow:1} : {}); });
+      upd(t,T,L){ this.blocks.forEach(m => { const on = m.userData.inP && t > 4 + m.userData.d; setBlk(m, on ? m.userData.to : P.pur); });
         this.patch.visible = t > 2 && t < 10; this.veins.forEach((v,i) => v.visible = t > 13 + i*.5);
         this.f.position.copy(kf([[0,6,.5,.5],[12,6,.5,.5],[18,-1,.5,.5]],t)); this.f.rotation.y = -Math.PI/2; this.f.userData.anim(T);
         lab(L,0,'One 4×4×4 patch',1.5,5,-2); L[0].hide = !(t > 2 && t < 10); lab(L,1,'Plain purpur',-2.5,5,-2); lab(L,2,'A First',this.f.position.clone().add(V3(0,2.6,0))); L[2].hide = t < 12; }},
@@ -352,11 +365,11 @@ SC.cities_bits = () => {
         L.forEach(l => l.hide = true); if (t < 4.5) lab(L,0,'Cracked shell',-1.5,2.2,0); if (sh && t < 11) { lab(L,0,'Shellless Shulker',this.b.position.clone().add(V3(0,1.8,0))); lab(L,1,'Cracked Shulker Shell',-1.8,1.6,-.2); }
         if (t > 11 && t < 17) lab(L,2,'Killed in its cracked shell: a cracked shell',2,2.4,-1); if (t > 19) lab(L,3,'2 cracked = 1 Shulker Shell',.2,3.6,1); }},
     crumbled:{name:'Crumbled Purpur', cam:{t:V3(0,1,0), d:12}, build(g){ floor(g,4,2,() => P.pur);
-        const sh = [['block',[[0,.5,0,1,1,1]]],['pillar',[[0,1,0,1,2,1]]],['stairs',[[0,.25,0,1,.5,1],[0,.75,-.25,1,.5,.5]]],['slab',[[0,.25,0,1,.5,1]]]];
-        this.p = sh.map(([n,bs],i) => { const gg = new TH.Group(); gg.position.set(-3 + i*2,.5,0); bs.forEach(b => bx(gg,b[0],b[1],b[2],b[3],b[4],b[5],P.pur)); g.add(gg); return gg; }); },
+        const sh = [['purpur_block','crumbled_purpur',[.5]],['purpur_pillar','crumbled_purpur_pillar',[.5,1.5]],['purpur_stairs','crumbled_purpur_stairs',[.5]],['purpur_slab','crumbled_purpur_slab',[.5]]];
+        this.p = sh.map(([a,b,ys],i) => { const gg = new TH.Group(); gg.position.set(-3 + i*2,.5,0); ys.forEach(y => W.blk(gg,a,0,y,0,{ry:Math.PI})); gg.userData = {a, b}; g.add(gg); return gg; }); },
       film:{dur:12, steps:[[0,'Purpur left too long without a dragon: blocks, pillars, stairs and slabs.'],[3,'Each crumbles into the same shape: Crumbled Purpur, Crumbled Purpur Pillar, Stairs and Slab. Rowen’s playtest asked for the trim to wear like the walls.'],[8,'Crumbled Purpur breaks and builds like any block. Its tooltip: “Purpur left too long without a dragon”.']],
         cam:t => ({p:kf([[0,-3,4,7],[12,3,4,7]],t), t:V3(0,1,0)})},
-      upd(t,T,L){ this.p.forEach((gg,i) => { const on = t > 3 + i*.8; gg.children.forEach(c => c.material = M(on ? (i===1 ? P.crum2 : P.crum) : P.pur)); }); ['Block','Pillar','Stairs','Slab'].forEach((n,i) => lab(L,i,(t > 3 + i*.8 ? 'Crumbled ' : 'Purpur ') + n,-3 + i*2,i===1?3.2:2.2,0)); }}
+      upd(t,T,L){ this.p.forEach((gg,i) => { const on = t > 3 + i*.8; gg.children.forEach(c => setBlk(c, on ? gg.userData.b : gg.userData.a)); }); ['Block','Pillar','Stairs','Slab'].forEach((n,i) => lab(L,i,(t > 3 + i*.8 ? 'Crumbled ' : 'Purpur ') + n,-3 + i*2,i===1?3.2:2.2,0)); }}
   };
   return picker(s, defs, 'rubble', 6);
 };
@@ -365,10 +378,11 @@ SC.cities_bits = () => {
 SC.cities_brewer = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:20, y0:-4, h:16, n:90, seed:66});
   const deck = (g, dec) => { const vb = new VB(); for (let x=-3;x<=3;x++) for (let z=-6;z<=6;z++){ if (Math.abs(x) > 3 - Math.max(0, Math.abs(z)-3)*.8) continue; const r = hn(x,z,3); if (dec && r < .1) continue; vb.add(x,0,z, dec && r < .5 ? P.crum : (x+z)&1 ? P.pur : P.pur2); } vb.build(g); };
-  const cage = (g, broken) => { const c = new TH.Group(); const I = '#8f8f96'; bx(c,0,.05,0,1.1,.1,1.1,P.pur);
-    const bars = broken ? [[-.5,-.5,.6],[.5,-.5,.9],[-.5,.5,.4],[0,-.5,.7]] : [[-.5,-.5,1.4],[.5,-.5,1.4],[-.5,.5,1.4],[.5,.5,1.4],[0,-.5,1.4],[0,.5,1.4],[-.5,0,1.4],[.5,0,1.4]];
-    bars.forEach(([x,z,h]) => bx(c,x,h/2,z,.06,h,.06,I)); if (!broken) for (const [x,z,w,d] of [[0,-.5,1,.06],[0,.5,1,.06],[-.5,0,.06,1],[.5,0,.06,1]]) bx(c,x,1.4,z,w,.06,d,I);
-    else { const b = bx(c,.7,.1,.3,.06,.06,.9,I); b.rotation.y = .6; } c.scale.setScalar(1.3); g.add(c); return c; };
+  // the mod's Brewer Cage block; a broken one keeps its purpur base and a few bent bars
+  const cage = (g, broken) => { const c = new TH.Group(), I = 'iron_bars';
+    if (!broken) W.blk(c,'brewer_cage',0,.5,0);
+    else { bx(c,0,.0625,0,1,.125,1,P.pil); [[-.47,-.47,.6],[.47,-.47,.9],[-.47,.47,.4],[0,-.47,.7]].forEach(([x,z,h]) => bx(c,x,h/2,z,.06,h,.06,I,{flat:1})); const b = bx(c,.7,.1,.3,.06,.06,.9,I,{flat:1}); b.rotation.y = .6; }
+    c.scale.setScalar(1.3); g.add(c); return c; };
   const defs = {
     caged:{name:'Caged, on a Domain City ship', cam:{t:V3(0,1,0), d:9}, build(g){ deck(g); this.c = cage(g); this.b = brewerModel(); this.b.scale.setScalar(.66); this.b.position.y = .1; g.add(this.b);
         this.pl = holder(); this.pl.position.set(2.3,.5,-.9); this.pl.rotation.y = -1.95; g.add(this.pl); this.in = itemModel('ct-sugar',.04); g.add(this.in); this.cl = [0,1,2].map(() => { const m = itemModel('ct-clump',.04); g.add(m); return m; }); this.bt = itemModel('ct-potion',.045); g.add(this.bt); },
@@ -413,8 +427,8 @@ SC.cities_loot = () => {
   };
   const defs = {};
   for (const [k,[name, items, kind]] of Object.entries(T_)) defs[k] = {name, cam:{t:V3(0,2,0), d:13, el:.3}, build(g){
-      if (kind === 'rubble'){ const h = new TH.Group(); bx(h,0,.15,0,.9,.3,.9,'#7a6a78'); bx(h,.2,.3,-.1,.55,.35,.5,'#8f7e8c'); h.position.y = .5; g.add(h); this.v = {g:h}; }
-      else { this.v = vaultObj(g,0,1,0); this.v.set(kind === 'cracked' ? 'cracked' : 'open'); if (kind === 'eyrie') bx(g,0,2.2,0,.4,1.4,.4,'#3a3a3a'); }
+      if (kind === 'rubble'){ const h = new TH.Group(); W.blk(h,'fragment_rubble',0,.5,0,{s:1.4}); h.position.y = .5; g.add(h); this.v = {g:h}; }
+      else { this.v = vaultObj(g,0,1,0,0,{eyrie:'eyrie_vault', ruin:'ruin_vault'}[kind] || (name === 'Top vault' ? 'top_vault' : 'guarded_vault')); this.v.set(kind === 'cracked' ? 'cracked' : 'open'); }
       this.it = items.map(([ic]) => { const m = itemModel(ic,.075); g.add(m); return m; }); },
     upd(t,T,L){ const n = this.it.length; this.it.forEach((m,i) => { const a = i/n*Math.PI*2 + T*.25, u = cl(((T*.5 - i*.18) % 4)/1.2); const r = 3 + (i%2)*1.6;
         m.position.set(Math.cos(a)*r*u, 1.4 + Math.sin(u*Math.PI)*1.2 + (i%3)*.9, Math.sin(a)*r*u); m.rotation.y = T + i; m.visible = true;
@@ -451,8 +465,8 @@ SC.cities_custodian = () => {
   const vb = new VB();
   for (let x=-7;x<=7;x++) for (let z=-7;z<=7;z++){ vb.add(x,0,z, (x+z)&1 ? P.pur : P.pur2); if (z === -7 || x === -7) for (let y=1;y<=4;y++) if (!(y > 1 && y < 4 && (x === 0 || z === 0))) vb.add(x,y,z, y === 4 ? P.pil : P.pur); }
   vb.build(s);
-  for (const [x,z] of [[-7,0],[0,-7]]) bx(s,x,2.5,z,.2,2,1.2,'#d05ad0',{glow:1, op:.5});
-  const v = vaultObj(s,0,1,-5.6); const fall = burst(s,'#ffd27a');
+  for (const [x,z] of [[-7,0],[0,-7]]) bx(s,x,2.5,z,x ? .2 : 1,2,x ? 1 : .2,P.glP);
+  const v = vaultObj(s,0,1,-5.6,0,'top_vault'); const fall = burst(s,'#ffd27a');
   const K = cuRig('custodian', () => { const f = W.custodianModel(); return f; }); s.add(K.g);
   const A = holder('#3d7fd0'), B = holder('#d0703d'); s.add(A, B); hold(B, itemModel('sword',.04));
   const glowP = bx(s,0,0,0,1.2,2.6,1.2,'#b57cff',{glow:1, op:.25, add:1});
@@ -497,8 +511,8 @@ SC.cities_custodian = () => {
 SC.cities_relay = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-4, h:16, n:100, seed:69});
   const shrine = (g, x, z) => { const vb = new VB(); island(vb,x,-1,z,5,C.es,70+x); for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) vb.add(x+dx,0,z+dz,P.esb); vb.add(x,0,z,P.obs); vb.build(g);
-    const r = new TH.Group(); bx(r,0,0,0,.9,.9,.9,P.pur); bx(r,0,.2,.46,.5,.3,.02,'#2a1450'); bx(r,0,.46,0,.5,.04,.5,'#3fd0b0',{glow:1}); r.position.set(x,1,z); g.add(r);
-    for (const [dx,dz] of [[-2,-2],[2,2]]) bx(g,x+dx,1.3,z+dz,.15,1.6,.15,P.rod,{glow:1}); return r; };
+    const r = new TH.Group(); W.blk(r,'ender_relay',0,0,0,{ry:Math.PI}); r.position.set(x,1,z); g.add(r);   // the mod's Ender Relay block
+    for (const [dx,dz] of [[-2,-2],[2,2]]) for (const y of [1,2]) W.blk(g,P.rod,x+dx,y,z+dz); return r; };
   const list = (L, i0, x, y, z, rows, head) => { lab(L,i0,head,x,y + rows.length*.55 + .1,z); for (let k=0;k<5;k++){ const r = rows[rows.length-1-k]; if (r) lab(L,i0+1+k,r,x,y + (rows.length-1-k)*.55,z); else L[i0+1+k].hide = true; } };
   const fly = (m, a, b, u, h=1.2) => { m.position.copy(arc(a, b, u, h)); m.visible = u > 0 && u < 1; };
   const defs = {
@@ -526,8 +540,8 @@ SC.cities_relay = () => {
         fly(this.it[0], V3(0,1.6,0), V3(1.6,1.6,1.6), cl((t-6)/1)); fly(this.it[1], V3(0,1.6,0), V3(1.6,1.6,1.6), cl((t-12.5)/1));
         list(L,0,-2.6,1.6,0, t < 6.5 ? ['Dragon’s Breath × 6','Amethyst × 30'] : t < 9 ? ['Amethyst × 30'] : [], 'Left in the fallen domain’s Relay');
         lab(L,6, t < 12 ? 'Left behind in the fallen domain’s Relay' : 'From your Relay', 0, 3.2, 0); }},
-    home:{name:'The panel at home', build(g){ const vb = new VB(); for (let x=-4;x<=4;x++) for (let z=-3;z<=3;z++){ vb.add(x,0,z,'#8a6a45'); } for (let x=-4;x<=4;x++) for (let y=1;y<=3;y++) vb.add(x,y,-3,'#a07a50'); vb.build(g);
-        this.ec = new TH.Group(); bx(this.ec,0,0,0,.9,.7,.9,'#1f3a3a'); this.lid = new TH.Group(); this.lid.position.set(0,.35,-.45); this.ec.add(this.lid); bx(this.lid,0,.1,.45,.92,.2,.92,'#2a5a55'); bx(this.ec,0,.1,.46,.15,.2,.04,'#3fd0b0',{glow:1}); this.ec.position.set(0,.85,0); g.add(this.ec);
+    home:{name:'The panel at home', build(g){ const vb = new VB(); for (let x=-4;x<=4;x++) for (let z=-3;z<=3;z++){ vb.add(x,0,z,'spruce_planks'); } for (let x=-4;x<=4;x++) for (let y=1;y<=3;y++) vb.add(x,y,-3,'oak_planks'); vb.build(g);
+        this.ec = new TH.Group(); bx(this.ec,0,0,0,.9,.7,.9,'obsidian'); this.lid = new TH.Group(); this.lid.position.set(0,.35,-.45); this.ec.add(this.lid); bx(this.lid,0,.1,.45,.92,.2,.92,'obsidian'); bx(this.ec,0,.1,.46,.15,.2,.04,'#3fd0b0',{glow:1}); this.ec.position.set(0,.85,0); g.add(this.ec);
         this.panel = new TH.Group(); bx(this.panel,0,0,0,2.2,1.4,.05,'#c6c6c6'); bx(this.panel,1.35,0,0,.5,1.4,.05,'#2a1838'); for (let i=0;i<9;i++) for (let j=0;j<3;j++) bx(this.panel,-.95+i*.22,.4-j*.25,.04,.18,.18,.02,'#8b8b8b'); this.panel.position.set(0,2.6,0); g.add(this.panel);
         this.pl = holder(); this.pl.position.set(-1.5,.5,1.7); this.pl.rotation.y = 2.42; g.add(this.pl); this.sc = itemModel('dragon-scale',.045); g.add(this.sc); },
       film:{dur:16, steps:[[0,'Back home, in any dimension: open an ender chest. The vanilla grid is unchanged.'],[3,'Beside it is the Relay panel: your own Relay store, kept through death, listed newest first. The one screen the End adds, and Rowen’s call.'],[8,'Click an entry to take a stack; click with an item to put it in. What you sent from the End is waiting.'],[12,'The server checks every click against the open menu, and the panel keeps clear of JEI, REI and EMI.']],
@@ -549,35 +563,35 @@ SC.cities_relay = () => {
 // =====================================================================
 // STRUCTURES: cutaway flythroughs
 // =====================================================================
-const DS = '#4a4a55', DS2 = '#3c3c46', TILE = '#2e2e36', GR = '#5f9a45', DI = '#7a5a3a';
+const GR = C.grass, DI = C.dirt;
 // The Threshold Stronghold under an Overworld satellite, cut open from the side (z inward): the camp at the stair,
 // the corridor and guardroom, the library with its lecterns, the storeroom chest, the portal room and its frame.
 // (Once the Threshold Ruin, whose Keeper moved to its own dungeon in the End; the id stays struct_ruin.)
 SC.struct_ruin = () => {
   const s = new TH.Scene(); s.background = W.skyBg('#5a7ab0','#1a1430'); lights(s,.85,.85);
-  const vb = new VB(), F = -12, SB = '#7d7d7d', SB2 = '#6a6a6a', MOS = '#5f7356', OAK = '#8a6a3e';
+  const vb = new VB(), F = -12, SB = 'stone_bricks', SB2 = 'cracked_stone_bricks', MOS = 'mossy_stone_bricks', OAK = 'oak_planks';
   for (let x=-8;x<=8;x++) for (let z=-14;z<=50;z++){ if (x > 0 && z > -1) continue; vb.add(x,0,z,GR); vb.add(x,-1,z,DI); }   // the surface, cut open
   for (let z=0;z<=14;z++){ const y = Math.round(-z*12/14); for (let x=-2;x<=2;x++) vb.add(x,y,z, hn(x,z,1) > .5 ? SB : SB2); for (let k=1;k<=4;k++) vb.add(-3,y+k,z, hn(z,k,4) > .8 ? MOS : SB2); for (let k=1;k<=Math.max(0,-y-1);k++) if (z % 3 === 0) vb.add(-3,y+4+k,z,DI); }
   const room = (z0, z1, hw, h, fl) => { for (let z=z0;z<=z1;z++) for (let x=-hw;x<=hw;x++){ vb.add(x,F,z, fl ? fl(x,z) : (x+z)&1 ? SB : SB2); vb.add(x,F+h+1,z, SB2); }
     for (let z=z0;z<=z1;z++) for (let y=F+1;y<=F+h;y++) vb.add(-hw-1,y,z, hn(z,y,7) > .82 ? MOS : (z % 4 === 0 ? SB2 : SB)); };
-  room(15,20,2,4); room(22,30,6,6,(x,z) => (x+z)&1 ? OAK : '#7a5a34'); room(32,36,4,4); room(38,48,6,7);
-  for (let z=22;z<=30;z+=2) for (let y=F+1;y<=F+4;y++) vb.add(-6,y,z,'#6b4a2e');            // shelves on the far wall
+  room(15,20,2,4); room(22,30,6,6,(x,z) => (x+z)&1 ? OAK : 'spruce_planks'); room(32,36,4,4); room(38,48,6,7);
+  for (let z=22;z<=30;z+=2) for (let y=F+1;y<=F+4;y++) vb.add(-6,y,z,'bookshelf');            // shelves on the far wall
   for (const zz of [21,31,37]) for (let x=-6;x<=6;x++) for (let y=F+1;y<=F+7;y++) if (Math.abs(x) > 1 || y > F+3) vb.add(x,y,zz,SB2);   // walls with doors
   for (let x=-5;x<=-3;x++) for (let z=16;z<=19;z++) vb.add(x,F,z,SB2);                          // the guardroom's floor, off the corridor's west side
   for (const [x,z] of [[-1,42],[0,42],[-1,43],[0,43]]) vb.add(x,F,z,'#05030a');
-  for (const [x,z] of [[-2,42],[1,42],[-2,43],[1,43],[-1,41],[0,41],[-1,44],[0,44]]) vb.add(x,F+.6,z,C.frame);
-  for (const [x,z] of [[-4,40],[-4,45],[3,40],[3,45]]) vb.add(x,F,z,'#e8701a');                 // lava pools either side
+  for (const [x,z] of [[-2,42],[1,42],[-2,43],[1,43],[-1,41],[0,41],[-1,44],[0,44]]) vb.add(x,F+.6,z,'threshold_frame');
+  for (const [x,z] of [[-4,40],[-4,45],[3,40],[3,45]]) vb.add(x,F,z,'lava');                 // lava pools either side
   for (let x=-3;x<=2;x++) for (let y=F+4;y<=F+7;y++) vb.add(x,y,48, (hn(x,y,9) > .55 ? P.obs : hn(x,y,3) > .5 ? P.pur : C.es));   // the mural over the frame
   vb.build(s);
   // the camp at the stair's mouth
-  const tent = (x, z, ry) => { const t = new TH.Group(); t.position.set(x,.5,z); t.rotation.y = ry; for (let k=0;k<3;k++) bx(t,0,.4+k*.5,0,3-k*.9,.5,3.2,'#d8d0b8'); s.add(t); };
-  tent(-5,-8,.5); tent(4,-11,-.4); bx(s,0,.75,-9,.8,.3,.8,'#ff9a3a',{glow:1}); bx(s,6,1.4,-5,.12,2.8,.12,'#5a4030'); bx(s,6,2,-4.9,.8,1.6,.05,'#e8e8e0');
+  const tent = (x, z, ry) => { const t = new TH.Group(); t.position.set(x,.5,z); t.rotation.y = ry; for (let k=0;k<3;k++) bx(t,0,.4+k*.5,0,3-k*.9,.5,3.2,'white_wool'); s.add(t); };
+  tent(-5,-8,.5); tent(4,-11,-.4); W.blk(s,'campfire',0,1,-9); bx(s,6,1.4,-5,.12,2.8,.12,'dark_oak_planks',{flat:1}); bx(s,6,2,-4.9,.8,1.6,.05,'white_wool');
   const pils = [[-3,-5],[2,-7],[-6,-11],[5,-3],[1,-12]].map(([x,z],i) => { const p = person(i === 4 ? '#3a3a40' : '#5a6470'); p.position.set(x,.5,z); s.add(p); return p; });
   const ins = [[-4,17.5],[3,26]].map(([x,z]) => { const p = person('#5a6470'); p.position.set(x,F+.5,z); s.add(p); return p; });
-  const lect = [[-3,24],[2,28]].map(([x,z]) => { bx(s,x,F+1,z,.7,.9,.5,OAK); return bx(s,x,F+1.55,z,.6,.06,.45,'#efe6c8'); });
-  const chest = new TH.Group(); bx(chest,0,0,0,.9,.8,.9,'#8a5a34'); bx(chest,0,.42,0,.92,.1,.92,'#6b4a2e'); chest.position.set(0,F+.9,34); s.add(chest);
-  bx(s,2.5,F+.95,35,.85,.9,.85,'#9a7444'); bx(s,-2.5,F+.95,33,.85,.9,.85,'#9a7444');
-  bx(s,4,F+1.5,39,1,1,1,'#2a2a30');   // the silverfish spawner
+  const lect = [[-3,24],[2,28]].map(([x,z]) => { W.blk(s,'lectern',x,F+1,z); return bx(s,x,F+1.53,z,.5,.04,.4,'#efe6c8'); });
+  const chest = new TH.Group(); bx(chest,0,0,0,.9,.8,.9,'oak_planks'); bx(chest,0,.42,0,.92,.1,.92,'spruce_planks'); chest.position.set(0,F+.9,34); s.add(chest);
+  W.blk(s,'barrel',2.5,F+1,35); W.blk(s,'barrel',-2.5,F+1,33);
+  W.blk(s,'spawner',4,F+1,39);   // the silverfish spawner
   const pl = holder(); s.add(pl);
   const eye = itemModel('eye',.05); s.add(eye);
   const chart = itemModel('chart',.05), surv = itemModel('chart',.05); s.add(chart, surv);
@@ -620,32 +634,33 @@ SC.struct_ruin = () => {
 SC.struct_eyrie = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:56, y0:-6, h:44, seed:74});
   const vb = new VB(), HT = 9, SZ = -30, r = rng(75);
-  island(vb,0,-1,-6,40,(x,z,n) => Math.hypot(x,z) < 11 ? (n > .5 ? '#6e655c' : '#8a8070') : Math.hypot(x,z) < 14 ? '#e6e0c4' : n > .95 ? '#38d9c0' : C.es, 75);
+  // the mod's EyrieArenaPiece ground: scorched and crusted end stone in the breath zone, worn end stone round it, void slate tors
+  island(vb,0,-1,-6,40,(x,z,n) => Math.hypot(x,z) < 11 ? (n > .5 ? 'scorched_end_stone' : 'crusted_end_stone') : Math.hypot(x,z) < 14 ? 'worn_end_stone' : n > .95 ? 'cobbled_void_slate' : C.es, 75);
   // the nest hill: terraced, lobed, with a sub-peak; the hollow three deep on top
   for (let x=-15;x<=15;x++) for (let z=-15;z<=15;z++){ const d = Math.hypot(x*1.1, z*.9) + (hn(x,z,5) - .5)*3, sub = Math.hypot(x-5,z-4) < 4 ? 2 : 0;
     let h = Math.min(HT + sub, Math.round(HT + 1 - Math.max(0, d - 4)*.9)); if (Math.hypot(x,z) <= 3.2) h = Math.min(h, HT-3); if (h <= 0) continue; h -= h % 2 === 1 && d > 7 ? 1 : 0;
-    for (let y=0;y<h;y++) vb.add(x,y,z, y === h-1 ? (hn(x,z,8) > .75 ? '#4a4256' : C.es) : (y % 3 === 0 ? '#4a4256' : C.es2)); }
-  for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++){ const d = Math.hypot(x,z); if (d > 3.2) continue; vb.add(x,HT-3,z, !x && !z ? '#2a2a2a' : hn(x,z,2) > .7 ? '#7a6f62' : '#5e554c'); }
-  for (const [x,z,h] of [[3,2,3],[-3,1,2],[1,-3,3],[-2,3,2]]) for (let y=0;y<h;y++) vb.add(x,HT+y,z,'#3b3346');   // slate fangs round the lip
+    for (let y=0;y<h;y++) vb.add(x,y,z, y === h-1 ? (hn(x,z,8) > .75 ? 'void_slate' : C.es) : (y % 3 === 0 ? 'void_slate' : C.es2)); }
+  for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++){ const d = Math.hypot(x,z); if (d > 3.2) continue; vb.add(x,HT-3,z, !x && !z ? 'bedrock' : hn(x,z,2) > .7 ? 'crusted_end_stone' : 'scorched_end_stone'); }
+  for (const [x,z,h] of [[3,2,3],[-3,1,2],[1,-3,3],[-2,3,2]]) for (let y=0;y<h;y++) vb.add(x,HT+y,z,(x+y)&1 ? 'cobbled_void_slate' : 'void_slate');   // slate fangs round the lip
   // the pillars, scattered 14 to 34 out, nearer likelier, none toward the Spire (north)
   const PIL = []; for (let i=0;i<10;i++){ const a = -Math.PI/2 + .8 + (i + .5)/10*(Math.PI*2 - 1.6), R = 16 + Math.pow(r(), 1.6)*18, px = Math.round(Math.cos(a)*R), pz = Math.round(Math.sin(a)*R), h = 12 + (i*7 % 5)*3, cg = i === 2 || i === 7; PIL.push([px,h,pz,cg]);
-    for (let y=0;y<h;y++) for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) if (Math.abs(dx)+Math.abs(dz) < 2 || y % 3) vb.add(px+dx,y,pz+dz, y % 5 === 4 ? '#3b3346' : C.obs); vb.add(px,h,pz,'#3a3a3a'); }
+    for (let y=0;y<h;y++) for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) if (Math.abs(dx)+Math.abs(dz) < 2 || y % 3) vb.add(px+dx,y,pz+dz, y % 5 === 4 ? P.cry : C.obs); vb.add(px,h,pz,'bedrock'); }
   // the Spire: a slate root, a gap, the upper tower floating on its keel, a horn; its forecourt and the 3×3 portal
-  for (let x=-3;x<=3;x++) for (let z=SZ-3;z<=SZ+3;z++){ if (Math.hypot(x,z-SZ) > 3.4) continue; const top = 9 + Math.round(hn(x,z,6)*3); for (let y=0;y<top;y++) vb.add(x,y,z, y < 2 ? '#3b3346' : hn(x,y,z) > .3 ? '#4a4256' : '#3b3346'); }
-  for (let x=-3;x<=3;x++) for (let z=SZ-3;z<=SZ+3;z++){ if (Math.hypot(x,z-SZ) > 3.4) continue; for (let y=15;y<=23;y++) vb.add(x,y,z, y === 15 ? '#3b3346' : hn(x,y,z) > .5 ? P.pur : P.pur2); }
-  for (let y=24;y<=29;y++) vb.add(Math.round((y-24)*.3),y,SZ, y > 27 ? P.obs : '#3b3346');
-  for (let x=-5;x<=5;x++) for (let z=SZ-12;z<=SZ-5;z++) vb.add(x,0,z, (x+z)&1 ? P.esb : '#4a4256');
+  for (let x=-3;x<=3;x++) for (let z=SZ-3;z<=SZ+3;z++){ if (Math.hypot(x,z-SZ) > 3.4) continue; const top = 9 + Math.round(hn(x,z,6)*3); for (let y=0;y<top;y++) vb.add(x,y,z, y < 2 ? 'cobbled_void_slate' : hn(x,y,z) > .3 ? 'void_slate' : 'cobbled_void_slate'); }
+  for (let x=-3;x<=3;x++) for (let z=SZ-3;z<=SZ+3;z++){ if (Math.hypot(x,z-SZ) > 3.4) continue; for (let y=15;y<=23;y++) vb.add(x,y,z, y === 15 ? 'void_slate_bricks' : hn(x,y,z) > .5 ? P.pur : 'void_slate_bricks'); }
+  for (let y=24;y<=29;y++) vb.add(Math.round((y-24)*.3),y,SZ, y > 27 ? P.obs : 'polished_void_slate');
+  for (let x=-5;x<=5;x++) for (let z=SZ-12;z<=SZ-5;z++) vb.add(x,0,z, (x+z)&1 ? P.esb : 'polished_void_slate');
   vb.build(s);
   const portal = []; for (let x=-1;x<=1;x++) for (let z=-1;z<=1;z++) portal.push(bx(s,x,.6,SZ-8.5+z,1,.1,1,'#6a3fd0',{glow:1}));
   const pstar = Array.from({length:18}, () => bx(s,0,0,0,.12,.12,.12,'#b7a0ff',{glow:1}));
   const keel = bx(s,0,13.5,SZ,1.4,3,1.4,'#c8a0ff',{glow:1, op:.5});   // the lift column through the gap
-  const pod = new TH.Group(); pod.position.set(4.6,18,SZ); s.add(pod); bx(pod,0,0,0,3.4,2.4,4,'#2c2636'); bx(pod,0,-1.6,0,2,.8,2.6,'#3b3346');
-  const cr = PIL.map(([x,h,z,cg]) => { const g = new TH.Group(); g.position.set(x,h+1.4,z); s.add(g); const c = bx(g,0,0,0,.9,.9,.9,'#ff7ad9',{glow:1}); const f = bx(g,0,0,0,1.4,1.4,1.4,'#ffffff',{op:.25}); if (cg) for (const [a,b,c2,w,hh,d] of [[-.9,0,0,.08,2.2,2],[.9,0,0,.08,2.2,2],[0,0,-.9,2,2.2,.08],[0,0,.9,2,2.2,.08],[0,1.1,0,2,.08,2]]) bx(g,a,b,c2,w,hh,d,'#8f8f96'); return {g,c,f}; });
+  const pod = new TH.Group(); pod.position.set(4.6,18,SZ); s.add(pod); bx(pod,0,0,0,3.4,2.4,4,'void_slate_bricks'); bx(pod,0,-1.6,0,2,.8,2.6,'polished_void_slate');
+  const cr = PIL.map(([x,h,z,cg]) => { const g = new TH.Group(); g.position.set(x,h+1.4,z); s.add(g); const c = bx(g,0,0,0,.9,.9,.9,'#ff7ad9',{glow:1}); const f = bx(g,0,0,0,1.4,1.4,1.4,'#ffffff',{op:.25}); if (cg) for (const [a,b,c2,w,hh,d] of [[-.9,0,0,.08,2.2,2],[.9,0,0,.08,2.2,2],[0,0,-.9,2,2.2,.08],[0,0,.9,2,2.2,.08],[0,1.1,0,2,.08,2]]) bx(g,a,b,c2,w,hh,d,'iron_bars'); return {g,c,f}; });
   const dr = dragonModel(); dr.scale.setScalar(1.3); s.add(dr);
   const heart = itemModel('dragon-heart',.07); s.add(heart);
   const loot = ['dragon-scale','wing','dragon-head','dragon-scale'].map(n => { const m = itemModel(n,.06); s.add(m); return m; });
   const fog = new TH.Mesh(new TH.SphereGeometry(40,20,12), new TH.MeshBasicMaterial({color:'#b07ae0', transparent:true, opacity:0, side:TH.BackSide, depthWrite:false})); fog.position.y = 12; s.add(fog);
-  const vlt = vaultObj(pod,0,1.7,-1,0); const pl = holder(); s.add(pl); const sc = itemModel('dragon-scale',.045); s.add(sc);
+  const vlt = vaultObj(pod,0,1.7,-1,0,'eyrie_vault'); const pl = holder(); s.add(pl); const sc = itemModel('dragon-scale',.045); s.add(sc);
   const boom = burst(s,'#e07cf5'), beams = PIL.map(() => beamMesh(s,'#ff9ae8',.08));
   const L = L5(6), H = hudL('');
   return filmOf(s, [...L, H], 46, [
@@ -688,10 +703,10 @@ SC.struct_more = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-4, h:18, n:110, seed:76});
   const defs = {
     arrival:{name:'Arrival room', build(g){ const vb = new VB(); island(vb,0,-1,0,9,C.es,31);
-        for (let x=-4;x<=4;x++) for (let z=-4;z<=4;z++){ vb.add(x,0,z, (x+z)&1 ? C.es : C.es2); const e = Math.max(Math.abs(x),Math.abs(z)); if (e === 4 && !(z === 4 && Math.abs(x) < 2) && !(x === 4)) for (let y=1;y<=4;y++) if (hn(x,y,z) > .12 || y < 3) vb.add(x,y,z, y === 4 ? C.pur2 : C.pur); }
-        for (const [x,z] of [[-2,-1],[-1,-1],[-2,0],[-1,0]]) vb.add(x,.6,z,C.frame); for (const [x,z] of [[2,-2],[3,-2]]) vb.add(x,1,z,'#6b6474'); vb.add(2,2,-2,'#6b6474'); vb.build(g);
+        for (let x=-4;x<=4;x++) for (let z=-4;z<=4;z++){ vb.add(x,0,z, P.esb); const e = Math.max(Math.abs(x),Math.abs(z)); if (e === 4 && !(z === 4 && Math.abs(x) < 2) && !(x === 4)) for (let y=1;y<=4;y++) if (hn(x,y,z) > .12 || y < 3) vb.add(x,y,z, (x+z)%3 === 0 ? C.pur2 : P.esb); }
+        for (const [x,z] of [[-2,-1],[-1,-1],[-2,0],[-1,0]]) vb.add(x,.6,z,'threshold_frame'); for (const [x,z] of [[2,-2],[3,-2]]) vb.add(x,1,z,'threshold_frame'); vb.add(2,1,-1,'end_stone_brick_slab'); vb.build(g);
         this.rf = [[-2,-1],[-1,-1],[-2,0],[-1,0]].map(([x,z]) => bx(g,x,.75,z,.9,.04,.9,'#1c0f3a',{glow:1}));
-        this.half = new TH.Group(); bx(this.half,0,0,0,1.6,1.6,.3,C.pur); this.pane = bx(this.half,0,0,.02,1.2,1.2,.32,'#1a1622'); this.ch = new TH.Group(); this.half.add(this.ch); for (const r of [.78,-.78]){ const c = bx(this.ch,0,0,.2,1.9,.1,.05,'#9a9aa6'); c.rotation.z = r; }
+        this.half = new TH.Group(); W.blk(this.half,'rift_gate',0,0,0,{s:1.2}); this.pane = bx(this.half,0,0,.02,1.26,1.26,1.26,'#1a1622',{op:.01}); this.ch = new TH.Group(); this.half.add(this.ch); for (const r of [.78,-.78]){ const c = W.blk(this.ch,'chain',0,0,.7,{s:1.9}); c.rotation.z = r + Math.PI/2; }
         this.half.position.set(1.5,1.9,-3.4); g.add(this.half); this.pl = holder(); g.add(this.pl); this.k = itemModel('trial-key',.04); g.add(this.k); this.fl = burst(g,'#c58cff'); this.bm = beamMesh(g,'#b77dff',.15); },
       film:{dur:20, steps:[[0,'A frame lands you at 8× its position, in the middle of the satellite island, in an open ruined room: no roof, so you always arrive inside it.'],[4,'The lit 2×2 frame you came through is the way home. No hostile mob spawns in the room.'],[8,'A broken frame lies in the corner: a hint that frames, and portals, are objects that can move.'],[11,'The island’s Rift Gate half (drawn chained, as before Dec 20; it is lit now and takes you out to the Eyrie with no key). The chain is on the Eyrie’s side: a Trial Key frees it.'],[15,'Its partner on the Eyrie lets you back from then on. One key frees one link; killing the dragon frees them all.']],
         cam:t => ({p:kf([[0,9,8,11],[11,5,5,5],[20,9,8,11]],t), t:kf([[0,0,1,0],[11,1,2,-3],[20,0,2,-1]],t)})},
@@ -699,17 +714,17 @@ SC.struct_more = () => {
         const p = kf([[0,-1.5,.6,-.5],[1,-1.5,.6,-.5],[3,-.5,.5,1.5],[10,-.5,.5,1.5],[12,1.5,.5,-1.6],[20,1.5,.5,-1.6]],t); this.pl.position.copy(p); this.pl.rotation.y = t < 11 ? 0 : Math.PI; this.pl.userData.walk(T,(t>1&&t<3)||(t>10&&t<12)); this.pl.visible = t > .5;
         showBurst(this.fl, V3(-1.5,1.2,-.5), t/.8);
         this.k.visible = t > 12 && t < 13.2; this.k.position.copy(vlerp(V3(1.5,1.8,-1.2), V3(1.5,1.9,-3.2), cl((t-12)/1)));
-        const op = t > 13.2; this.ch.visible = !op || t < 14; this.ch.position.y = op ? -cl((t-13.2)/.8)*1.5 : 0; this.pane.material = M(op ? '#b77dff' : '#1a1622', op ? {glow:1} : {});
+        const op = t > 13.2; this.ch.visible = !op || t < 14; this.ch.position.y = op ? -cl((t-13.2)/.8)*1.5 : 0; this.pane.material = M(op ? '#b77dff' : '#1a1622', op ? {glow:1, op:.35, add:1} : {op:.01});
         this.bm.visible = t > 15; beamBetween(this.bm, V3(1.5,2.6,-3.4), V3(30,40,-60));
         lab(L,0,'Return frame home',-1.5,2.2,-.5); lab(L,1, op ? 'Rift Gate half: lit' : 'Chained Rift Gate half',1.5,3.4,-3.4); lab(L,2,'A broken frame',2.5,3.2,-2); if (t > 15) lab(L,3,'Its partner on the Eyrie: the way back, freed',12,14,-24); else L[3].hide = true; }},
     court:{name:'The arrival court', build(g){ const vb = new VB(); island(vb,0,-1,0,12,C.es,77);
-        for (let x=-7;x<=7;x++) for (let z=-7;z<=7;z++){ const d = Math.hypot(x,z); if (d > 7.4) continue; vb.add(x,0,z, d < 2.6 ? '#4a4256' : d < 4.6 ? ((x+z)&1 ? P.esb : '#d2cb98') : d < 5.6 ? P.pur : (hn(x,z,4) > .3 ? P.esb : C.es)); }
-        for (let x=-12;x<=-8;x++) for (let z=-1;z<=1;z++) vb.add(x,0,z, (x&1) ? P.esb : '#4a4256');             // the avenue back to the room
-        for (const [x,z] of [[-1,-1],[0,-1],[1,-1],[-1,1],[0,1],[1,1],[-1,0],[1,0]]) vb.add(x,.55,z,C.frame);  // the old frame, lying flat
-        for (const xx of [-3,3]) for (let y=1;y<=6;y++) vb.add(xx,y,-5,P.pur); for (let x=-3;x<=3;x++) vb.add(x,7,-5,P.pur2); for (const x of [-3,0,3]) vb.add(x,8,-5,'#d9a046');   // the arch
+        for (let x=-7;x<=7;x++) for (let z=-7;z<=7;z++){ const d = Math.hypot(x,z); if (d > 7.4) continue; vb.add(x,0,z, d < 2.6 ? 'polished_void_slate' : d < 4.6 ? ((x+z)&1 ? P.esb : 'worn_end_stone') : d < 5.6 ? P.pur : (hn(x,z,4) > .3 ? P.esb : C.es)); }
+        for (let x=-12;x<=-8;x++) for (let z=-1;z<=1;z++) vb.add(x,0,z, (x&1) ? P.esb : 'void_slate_bricks');             // the avenue back to the room
+        for (const [x,z] of [[-1,-1],[0,-1],[1,-1],[-1,1],[0,1],[1,1],[-1,0],[1,0]]) vb.add(x,.55,z,'threshold_frame');  // the old frame, lying flat
+        for (const xx of [-3,3]) for (let y=1;y<=6;y++) vb.add(xx,y,-5,P.pil); for (let x=-3;x<=3;x++) vb.add(x,7,-5,P.pur); for (const x of [-3,0,3]) vb.add(x,8,-5,'ochre_froglight');   // the arch
         for (let y=1;y<=2;y++) vb.add(-13,y,0,P.obs); vb.add(-13,3,0,P.cry);                                       // the Wayfinder stone
         vb.build(g);
-        this.rod = new TH.Group(); this.rod.position.set(-13,3.55,0); bx(this.rod,0,.4,0,.14,.9,.14,P.rod,{glow:1}); g.add(this.rod);
+        this.rod = new TH.Group(); this.rod.position.set(-13,3.55,0); W.blk(this.rod,P.rod,0,.45,0,{s:.9}); g.add(this.rod);
         this.urn = new TH.Group(); bx(this.urn,0,.35,0,.7,.7,.7,'#b0603a'); bx(this.urn,0,.8,0,.45,.2,.45,'#8a4a2a'); this.urn.position.set(-12,.5,1.6); g.add(this.urn);
         this.fr = itemModel('ct-fragment',.04); g.add(this.fr); this.pl = holder(); g.add(this.pl); this.lt = [-3,0,3].map(x => bx(g,x,8,-5,1.05,1.05,1.05,'#f0b648',{glow:1, op:.4})); },
       film:{dur:22, steps:[[0,'About 30 blocks from the arrival room, on ground near its height, stands the court where the First once arrived. Its stones are the cut Lattice Gates’.'],[5,'Rings of void slate, end stone bricks and purpur, an avenue back toward the room, and over it an arch of purpur pylons crowned in ochre light. Others have a henge, or the ruin of an arch.'],[10,'The old frame lies flat in the paving, where it fell. Nothing in the court takes anyone anywhere.'],[14,'At the avenue’s end, the Wayfinder stone: obsidian and crying obsidian with an End Rod already turned toward the nearest First well.'],[18,'At its foot a builders’ urn: two to four Architectural Fragments, often pearls or chorus.']],
@@ -727,22 +742,22 @@ SC.struct_small = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:20, y0:-4, h:16, n:90, seed:78});
   const grass = (g, R) => { const vb = new VB(); for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ if (Math.hypot(x,z) > R + .3) continue; vb.add(x,-1,z,GR); vb.add(x,-2,z,DI); } vb.build(g); };
   const defs = {
-    altar:{name:'XP Altar', build(g){ grass(g,9); const vb = new VB(); for (let x=-4;x<=4;x++) for (let z=-4;z<=4;z++) vb.add(x,-.9,z,(x+z)&1 ? '#3a3a42' : '#2e2e36'); vb.build(g);
-        this.a = new TH.Group(); bx(this.a,0,.4,0,1,.8,1,'#3b5a3a'); bx(this.a,0,.85,0,.7,.1,.7,'#6a8a5a'); this.core = bx(this.a,0,1,0,.3,.2,.3,'#9ee35a',{glow:1}); g.add(this.a); this.a.position.y = -.5;
-        this.sk = []; const r = rng(4); for (let i=0;i<12;i++){ const a = i/12*Math.PI*2 + r()*.3, d = 2.2 + r()*3.4; this.sk.push(bx(g,Math.round(Math.cos(a)*d),-.4,Math.round(Math.sin(a)*d),1.01,.2,1.01,P.sculk)); }
+    altar:{name:'XP Altar', build(g){ grass(g,9); const vb = new VB(); for (let x=-4;x<=4;x++) for (let z=-4;z<=4;z++) vb.add(x,-.9,z,(x+z)&1 ? 'deepslate_tiles' : 'polished_deepslate'); vb.build(g);
+        this.a = new TH.Group(); W.blk(this.a,'xp_altar',0,.5,0); this.core = bx(this.a,0,1.06,0,.3,.12,.3,'#9ee35a',{glow:1, op:.6}); g.add(this.a); this.a.position.y = -.5;
+        this.sk = []; const r = rng(4); for (let i=0;i<12;i++){ const a = i/12*Math.PI*2 + r()*.3, d = 2.2 + r()*3.4; this.sk.push(bx(g,Math.round(Math.cos(a)*d),-.4,Math.round(Math.sin(a)*d),1.01,.2,1.01,'sculk')); }
         this.orbs = this.sk.map(() => bx(g,0,0,0,.2,.2,.2,'#c6ff6a',{glow:1})); this.bp = itemModel('broken-portal',.05); g.add(this.bp); this.pl = holder(); this.pl.position.set(2,-.5,2.4); this.pl.rotation.y = -2.4; g.add(this.pl);
         this.fl = itemModel('first-liquid',.045); g.add(this.fl); },
       film:{dur:22, steps:[[0,'The XP Altar, crafted from Architectural Fragments round a Sculk Catalyst on Polished Void Slate, here set on deepslate tiles with sculk round it. Since Dec 18 none generate in the Overworld.'],[3,'A Rift Gate that has been moved six times breaks. Use the Broken Rift Gate on the altar.'],[6,'It burns 8 sculk blocks within 6 blocks of it, nearest first, and the gate’s wear is gone. Burnt sculk turns to sculk-scarred deepslate.'],[12,'Short of fuel, it says so: “The altar needs more sculk nearby (5 of 8)”. No screen.'],[15,'Bring a bottle of First Liquid from the End and pour it near the altar: it seeps into the ground and grows 8 Seeped Sculk, the altar’s own fuel.']],
         cam:t => ({p:kf([[0,8,7,10],[12,-6,6,9],[22,8,7,10]],t), t:V3(0,0,0)})},
       upd(t,T,L){ this.pl.userData.walk(T,false); this.bp.visible = t > 3 && t < 12; this.bp.position.copy(t < 4.5 ? vlerp(V3(1.6,1.4,2), V3(0,1.6,0), cl((t-3)/1.4)) : V3(0,1.6 + Math.sin(T)*.1,0)); this.bp.rotation.y = T;
-        this.sk.forEach((m,i) => { const burnt = t > 6 + i*.45 && i < 8, grown = t > 16 + (i-8)*.5 && i >= 8; m.material = M(burnt ? '#3a3f48' : P.sculk); m.visible = i < 8 || grown || t < 15; });
+        this.sk.forEach((m,i) => { const burnt = t > 6 + i*.45 && i < 8, grown = t > 16 + (i-8)*.5 && i >= 8; m.material = W.tiledBox(burnt ? 'deepslate' : 'sculk',1.01,.2,1.01).mat; m.visible = i < 8 || grown || t < 15; });
         this.orbs.forEach((o,i) => { const u = cl((t - 6 - i*.45)/.6); o.visible = i < 8 && u > 0 && u < 1; o.position.copy(vlerp(this.sk[i].position.clone().add(V3(0,.3,0)), V3(0,1.2,0), u)); });
         this.core.scale.setScalar(1 + (t > 6 && t < 10 ? Math.sin(T*8)*.3 : 0));
         this.fl.visible = t > 15 && t < 16.5; this.fl.position.set(-2.5,.6 + (16.5-t)*.4,-2.5);
         lab(L,0, t < 10 ? 'XP Altar' : t < 15 ? 'Repaired: the gate’s wear is gone' : 'Seeped Sculk grows from First Liquid',0,2.6,0); lab(L,1,'Sculk: the fuel',this.sk[3].position.clone().add(V3(0,1,0))); }},
     anchor:{name:'End Respawn Anchor', build(g){ const vb = new VB(); island(vb,0,-1,0,7,C.es,79); vb.build(g);
-        const b = new TH.Group(); bx(b,0,0,0,1.2,1.2,1.2,'#2a2238'); this.fc = [0,1,2,3].map(i => bx(b,-.42+i*.28,.62,0,.2,.06,.2,'#2fa38f',{glow:1})); bx(b,0,0,.61,.8,.8,.02,'#0f2b2a'); this.core = bx(b,0,0,.63,.5,.5,.02,'#2fa38f',{glow:1}); b.position.set(0,.6,0); g.add(b);
-        this.pl = holder(); g.add(this.pl); this.items = ['sword','pickaxe','pearl','dragon-scale','first-liquid'].map(n => { const m = itemModel(n,.04); g.add(m); return m; }); this.f = [itemModel('first-liquid',.04), itemModel('mote',.04)]; this.f.forEach(m => g.add(m)); this.boom = burst(g,'#ff6b6b'); this.sk = bx(g,0,0,0,.5,.5,.5,P.sculk); },
+        const b = new TH.Group(); W.blk(b,'end_respawn_anchor',0,0,0,{s:1.2}); this.fc = [0,1,2,3].map(i => bx(b,-.42+i*.28,.62,0,.2,.06,.2,'#2fa38f',{glow:1})); this.core = bx(b,0,0,.61,.5,.5,.02,'#2fa38f',{glow:1, op:.55}); b.position.set(0,.6,0); g.add(b);
+        this.pl = holder(); g.add(this.pl); this.items = ['sword','pickaxe','pearl','dragon-scale','first-liquid'].map(n => { const m = itemModel(n,.04); g.add(m); return m; }); this.f = [itemModel('first-liquid',.04), itemModel('mote',.04)]; this.f.forEach(m => g.add(m)); this.boom = burst(g,'#ff6b6b'); this.sk = bx(g,0,0,0,.5,.5,.5,'sculk'); },
       film:{dur:24, steps:[[0,'The End Respawn Anchor: a First-made respawn point that works in any dimension and never explodes. Use it to wake here.'],[3,'Charge it: a block of sculk is one charge, four bottles of First Liquid or Bottled Void Motes are one, or crouch with an empty hand to pour in 100 XP points for one. Up to 4.'],[11,'Its charges do not pay for respawning. They pay for a death: charged, it pulls everything you carried back to itself when you die.'],[17,'That death spends every charge. Uncharged, it is only a place to wake. It never touches the sleep timer, so phantoms still come.'],[21,'Craft one, or get one now and then from a Void Well or a Decaying City vault. ']],
         cam:t => ({p:kf([[0,5,4,8],[11,0,5,10],[24,5,4,8]],t), t:V3(0,1,0)})},
       upd(t,T,L){ const ch = t < 4 ? 0 : t < 6 ? 1 : t < 8 ? 2 : t < 10 ? 3 : t < 17.5 ? 4 : 0; this.fc.forEach((f,i) => f.visible = i < ch); this.core.scale.setScalar(.4 + ch*.15);
@@ -752,14 +767,14 @@ SC.struct_small = () => {
         showBurst(this.boom, V3(6,1.2,-1), (t-12)/.8);
         this.items.forEach((m,i) => { const u = cl((t - 13 - i*.3)/1.6); m.visible = t > 12.6 && t < 19; m.position.copy(t < 13 ? V3(6,1,-1) : arc(V3(6 + i*.2,1,-1), V3(-.6 + i*.3,1.6,1.1), u, 3)); m.rotation.y = T; });
         lab(L,0,`End Respawn Anchor · charges ${ch} of 4`,0,2.4,0); if (t > 12 && t < 17) lab(L,1,'You die out here…',6,3,-1); else L[1].hide = true; if (t > 14 && t < 19) lab(L,2,'…everything comes back',-.5,3,1.3); else L[2].hide = true; }},
-    dead:{name:'The Dead Lattice frame', build(g){ const vb = new VB(); for (let x=-6;x<=8;x++) for (let z=-6;z<=6;z++) vb.add(x,0,z,(x+z)&1 ? '#2d3036' : '#262a30');
-        for (let y=1;y<=12;y++) for (let z=-6;z<=6;z++) if (z % 6 || y > 9) vb.add(-6,y,z,'#262a30');
-        for (let y=1;y<=8;y++){ vb.add(-5,y,-3,'#3a3d44'); vb.add(-5,y,3,'#3a3d44'); } for (let z=-3;z<=3;z++) vb.add(-5,9,z,'#3a3d44');
-        for (let y=1;y<=5;y++) for (let z=-1;z<=1;z++) if (z || y > 3) vb.add(6,y,z,'#30343a'); for (let y=1;y<=3;y++) vb.add(7,y,0,'#30343a');
-        for (let i=0;i<10;i++) vb.add(Math.round(hn(i,1,2)*12-4),.6,Math.round(hn(i,2,3)*12-6),P.sculk);
-        vb.build(g); this.door = []; for (let y=1;y<=2;y++) this.door.push(bx(g,6,y,0,.15,1,1,'#1f6d73',{glow:1}));
-        this.pl = holder(); g.add(this.pl); this.cold = new TH.Group(); g.add(this.cold); const cb = new VB(); for (let x=12;x<=18;x++) for (let z=-3;z<=3;z++){ cb.add(x,0,z,'#1a1d22'); if (Math.abs(z) === 3 || x === 18) for (let y=1;y<=4;y++) cb.add(x,y,z,'#22262c'); } cb.build(this.cold);
-        this.pot = itemModel('potion-phase',.05); this.pot.position.set(17,1.6,-2); this.cold.add(this.pot); this.can = bx(this.cold,15,.8,2,.2,.6,.2,'#e8e2c8'); this.fl = bx(this.cold,15,1.2,2,.12,.2,.12,'#ffd27a',{glow:1}); },
+    dead:{name:'The Dead Lattice frame', build(g){ const vb = new VB(); for (let x=-6;x<=8;x++) for (let z=-6;z<=6;z++) vb.add(x,0,z,(x+z)&1 ? 'deepslate_tiles' : 'polished_deepslate');
+        for (let y=1;y<=12;y++) for (let z=-6;z<=6;z++) if (z % 6 || y > 9) vb.add(-6,y,z,'deepslate_bricks');
+        for (let y=1;y<=8;y++){ vb.add(-5,y,-3,'reinforced_deepslate'); vb.add(-5,y,3,'reinforced_deepslate'); } for (let z=-3;z<=3;z++) vb.add(-5,9,z,'reinforced_deepslate');
+        for (let y=1;y<=5;y++) for (let z=-1;z<=1;z++) if (z || y > 3) vb.add(6,y,z,'polished_deepslate'); for (let y=1;y<=3;y++) vb.add(7,y,0,'deepslate_bricks');
+        vb.build(g); for (let i=0;i<10;i++) vein(g,Math.round(hn(i,1,2)*12-4),.5,Math.round(hn(i,2,3)*12-6));
+        this.door = []; for (let y=1;y<=2;y++) this.door.push(W.blk(g,'dead_portal',6,y,0,{ry:Math.PI/2}));
+        this.pl = holder(); g.add(this.pl); this.cold = new TH.Group(); g.add(this.cold); const cb = new VB(); for (let x=12;x<=18;x++) for (let z=-3;z<=3;z++){ cb.add(x,0,z,'polished_deepslate'); if (Math.abs(z) === 3 || x === 18) for (let y=1;y<=4;y++) cb.add(x,y,z,'deepslate_bricks'); } cb.build(this.cold);
+        this.pot = itemModel('potion-phase',.05); this.pot.position.set(17,1.6,-2); this.cold.add(this.pot); this.can = W.blk(this.cold,'candle',15,1,2); this.fl = bx(this.cold,15,.98,2,.08,.14,.08,'#ffd27a',{glow:1}); },
       film:{dur:20, steps:[[0,'Every Ancient City generated with the mod has one more frame: the First’s small one, in the lower hall behind vanilla’s great frame, never inside it.'],[5,'It stands against the back wall of a side bay, one block wide and two tall. Vanilla’s frame and the bay’s lamp post are left alone.'],[9,'It is a Cold Doorway, the Dead Lattice’s door. Step through and you are in the city’s own cold room.'],[13,'Candles, bones, sculk and once in a while an echo shard; three times in ten some chorus, a bottle of Void Tears or nether wart; about one room in eight a ready Potion of Dimensional Phase.'],[17,'Its door back leads into the city. No constellations, no Eye: the Dead Lattice is a dead end, and Rift Gates tuned with an Echo Shard make private rooms of their own.']],
         cam:t => ({p:kf([[0,0,10,18],[8,12,6,8],[10,14,6,9],[20,14,8,12]],t), t:kf([[0,-2,5,0],[8,6,2,0],[10,15,1.5,0],[20,15,1.5,0]],t)})},
       upd(t,T,L){ this.door.forEach(d => d.material.opacity = 1); const p = kf([[0,0,.5,4],[8,4.6,.5,0],[9.5,6,.5,0],[9.6,13,.5,0],[13,15,.5,0],[20,15,.5,0]],t); this.pl.position.copy(p); this.pl.rotation.y = t < 9.5 ? (p.x > 0 ? 1.57 : 1) : 1.57; this.pl.userData.walk(T, t < 9.5 || (t > 9.6 && t < 13));
