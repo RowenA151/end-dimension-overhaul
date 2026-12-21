@@ -141,7 +141,7 @@ ${tb(['','Value (config peeled.*)'],[
 <li><b>Where to find one:</b> deep in the Wastes at least 128 blocks from any well, rarely in a living domain, and as a stand-in for 2% of the Overworld’s Endermen. Hold its eyes 60 ticks and it looks back, then attacks.</li>
 </ul>
 <h3>The Custodian’s road</h3>
-${steps([['dragon-heart','Kill the dragon','the domain dies'],['debris','Ten days','its plates fall away'],['eye','A Peeled','walks out of the tower'],['first-liquid','A Void Well','a First steps out']])}
+${steps([['dragon-heart','Kill the dragon','the domain dies'],['debris','Ten days','its plates fall away'],['mob-peeled','A Peeled','walks out of the tower'],['void-well','A Void Well','a First steps out']])}
 <p class="small">Like a Hollow steadied and led to a well, it is something a player can take the whole way home, and it has further to come than anything else in the End.</p>`},
 
 {title:'First-sight in motion', html:`
@@ -462,17 +462,17 @@ ${pfilm('compat_mods','Optional mods, each in a short film: Aileron, Curios and 
 <h2>What Jade tells you</h2>
 <p>Look at anything new and Jade names it, with the line that matters right now. These are the mod’s own lines.</p>
 <div>
-${jade('End Brewer',['Brewing: 62%','Clumps: 3'],'potion-shifting')}
-${jade('Breath Grazer',['Orbs: 2 / 3','Next orb in 140 s'],'breath')}
+${jade('End Brewer',['Brewing: 62%','Clumps: 3'],'mob-end-brewer')}
+${jade('Breath Grazer',['Orbs: 2 / 3','Next orb in 140 s'],'mob-grazer')}
 ${jade('Rift Gate',['Cracks: 2/6'],'portal')}
 ${jade('Rift Gate',['Chained on the dragon’s side: it lets you in, not out. A Threshold Key frees it; the dragon’s death frees all'],'portal')}${jade('Rift Gate',['Leads to the dragon’s Eyrie. Sealed: a key from the dungeons opens it'],'portal')}
 ${jade('Rift Gate',['Reaches toward a Threshold Keeper’s hall (it holds a Threshold Key)'],'portal')}
 ${jade('Breathbloom',['Holding 12 XP'],'breathbloom')}
-${jade('The First',['Wellkeeper: judges the well’s offerings'],'first-liquid')}
-${jade('Vaulter',['Wild: feed it Driftberries where it can’t see you looking'],'driftberries')}
-${jade('Elder Wyrm',['No breath here: it will not fly'],'coral-dust')}
-${jade('Onlooker',['Sneak and hold its gaze to pay XP in; stand and hold it to draw XP out','Holds 40 stray XP'],'xp-orb')}
-${jade('Aberrant Enderman',['About to shriek: hold an Echo Shard or back off'],'echo-shard')}
+${jade('The First',['Wellkeeper: judges the well’s offerings'],'mob-first')}
+${jade('Vaulter',['Wild: feed it Driftberries where it can’t see you looking'],'mob-vaulter')}
+${jade('Elder Wyrm',['No breath here: it will not fly'],'mob-elder-wyrm')}
+${jade('Onlooker',['Sneak and hold its gaze to pay XP in; stand and hold it to draw XP out','Holds 40 stray XP'],'mob-onlooker')}
+${jade('Aberrant Enderman',['About to shriek: hold an Echo Shard or back off'],'mob-aberrant')}
 ${jade('Hoard Crystal',['Mined: 8 to 16 XP (Silk Touch keeps it)'],'hoard-crystal')}
 ${jade('Shelf Crystal Bud',['Growing slowly: a placed Drift field, paid in its XP'],'shelf-bud')}
 ${jade('Threshold Keeper',['Toughened for 2 players'],'trial-key')}
@@ -510,11 +510,11 @@ ${tb(['Input','Tool','Output'],[
 [I('chorus-bale','Chorus Bale'),'Knife','9 Chorus Litter'],
 [I('chorus-pith','Chorus Pith'),'Axe (strips)','Stripped Chorus Pith and Tree Bark'],
 ['Chorus wood, doors, trapdoors','Axe','Planks, as with any wood set'],
-[I('coral-fan','Domain Coral Block'),'Pickaxe','4 Domain Coral']])}
+[I('coral-block','Domain Coral Block'),'Pickaxe','4 Domain Coral']])}
 <h3>Create</h3>
 ${tb(['Machine','Input','Output','Time'],[
-['Millstone',I('coral-fan','Domain Coral'),'1 Coral Dust, plus 1 at 50%','100'],
-['Millstone',I('bleached-fan','Bleached Domain Coral'),'1 Bone Meal, plus 1 at 25%','100'],
+['Millstone',I('coral','Domain Coral'),'1 Coral Dust, plus 1 at 50%','100'],
+['Millstone',I('bleached-coral','Bleached Domain Coral'),'1 Bone Meal, plus 1 at 25%','100'],
 ['Millstone',I('chorus-bale','Chorus Bale'),'9 Chorus Litter','150'],
 ['Crushing wheels','Domain Coral Block','3 Coral Dust, plus 1 at 50%','150'],
 ['Saw','Chorus Pith','Stripped Chorus Pith','50']])}
