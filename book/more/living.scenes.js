@@ -3,12 +3,15 @@
 {
 const W = window.WK;
 const {TH, C, rng, hn, M, bx, VB, island, lights, V3, SC, ss, seg, kf, person, burst, showBurst, atmos, chorusPlant, itemModel, lab, pickScene, clock, ntex, BG} = W;
+const {isBlk, blk, bgeo, btex, tiledBox} = W;
 
 // ---------- local kit ----------
-// Colours read off the mod's own textures (averaged), so the book matches the game.
-const CL = {moss:'#4a2266', mossG:'#b47ae6', sprout:'#5b3b7b', coral:'#7a3aa8', coralG:'#dba6ff', bleach:'#d8d4dc', shelf:'#9cc6d0', shelfG:'#c8eef2', drift:'#d4fbff',
-  tendril:'#124046', tendrilG:'#3fd0b0', pod:'#3fd0b0', mat:'#14403f', pith:'#b89dbb', strip:'#e3d2e6', planks:'#948098', litter:'#99799a', bale:'#947595',
-  hive:'#8c7994', nest:'#a68eb5', sculk:'#0d3a3f', worn:'#e1e4a0', stab:'#5d8a6e', ame:'#b48ee8', obs:'#1b1426', red:'#ff3b2f', redO:'#5a1410', grass:'#5f9a45'};
+// The mod's own blocks (and vanilla ones) by id, drawn with their real models and textures. Plain colours are left only
+// for glows, tints and lit indicators (coralG, bleach, pod, red, redO).
+const CL = {moss:'breath_moss', mossG:'#b47ae6', sprout:'grove_sprout', coral:'domain_coral', coralB:'bleached_domain_coral', fan:'domain_coral_fan', fanB:'bleached_domain_coral_fan',
+  coralG:'#dba6ff', bleach:'#d8d4dc', shelf:'shelf_crystal', shelfG:'shelf_crystal', drift:'drift_crystal',
+  tendril:'void_tendril', tendrilG:'#3fd0b0', pod:'#3fd0b0', mat:'tendril_mat', pith:'chorus_pith', joint:'pith_joint', strip:'stripped_chorus_pith', planks:'chorus_planks', litter:'chorus_litter', bale:'chorus_bale',
+  hive:'chorus_hive', nest:'chorus_nest', sculk:'sculk', worn:'worn_end_stone', stab:'stabilised_chorus_plant', chorus:'chorus_plant', ame:'amethyst_block', obs:'obsidian', red:'#ff3b2f', redO:'#5a1410', grass:'#5f9a45'};
 // A material of its own (never shared through the core cache), for anything whose colour or opacity animates.
 function own(c, o={}){
   const m = o.glow ? new TH.MeshBasicMaterial({color:c}) : new TH.MeshLambertMaterial({color:c, map:ntex(o.j ?? .16)});
@@ -17,7 +20,34 @@ function own(c, o={}){
   if (o.side) m.side = TH.DoubleSide;
   m.userData.base = new TH.Color(c); return m;
 }
-function obx(g,x,y,z,w,h,d,c,o){ const m = new TH.Mesh(BG, own(c,o)); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
+function obx(g,x,y,z,w,h,d,c,o){
+  // a block id: its real model (a cube of any size) or its texture tiled (any other box), on a material of its own
+  if (isBlk(c) && !(o && (o.glow || o.flat))){ const m = bx(g,x,y,z,w,h,d,c,o && o.op ? {op:o.op} : {}); m.material = m.material.clone(); m.material.userData.base = m.material.color.clone(); return m; }
+  const m = new TH.Mesh(BG, own(c,o)); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
+// turn a block mesh into another block of the same shape (coral into bleached coral, chorus into stabilised chorus)
+function setBlk(m, name){ if (m.userData.blk === name) return; m.userData.blk = name; const b = bgeo(name); m.geometry = b.geo; m.material = b.mat; }
+// a box wearing one block's texture tiled (for a recolourable or swappable texture on a non-model box)
+function tbox(g, name, x, y, z, w, h, d){ const {geo, mat} = tiledBox(name, w, h, d), m = new TH.Mesh(geo, mat); m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m; }
+// Void Tears as the game draws them (EndOverhaulClient): the still-water texture tinted with the biome's water colour,
+// on blocks 14/16 deep, lit faintly from within. pts: [[x,y,z], ...]
+function tears(g, pts, col='#1f7a80'){
+  if (!pts.length) return null;
+  const t = btex('v:water_still', true), geo = new TH.BoxGeometry(1,.875,1); geo.translate(0,-.0625,0);
+  const im = new TH.InstancedMesh(geo, new TH.MeshLambertMaterial({map:t, color:col, emissive:new TH.Color(col), emissiveMap:t, emissiveIntensity:.55, transparent:true, opacity:.92}), pts.length), Mx = new TH.Matrix4();
+  pts.forEach((p,i) => { Mx.makeTranslation(p[0], p[1], p[2]); im.setMatrixAt(i, Mx); }); im.frustumCulled = false; g.add(im); return im;
+}
+// a breath-storm cloud as the mod draws it (BreathSky): a see-through box lined up with the world, every face the
+// soft square of its storm_puff sprite, so the edges are soft and overlaps build up density
+let CHIP = null;
+function puff(g, x, y, z, w, h, d, col, op){
+  if (!CHIP){ CHIP = new TH.BoxGeometry(1,1,1); const uv = CHIP.attributes.uv; for (let i=0;i<uv.count;i++) uv.setX(i, .5 + uv.getX(i)*.5); }
+  const m = new TH.Mesh(CHIP, new TH.MeshBasicMaterial({map:btex('m:env/storm_puff'), color:col, transparent:true, opacity:Math.min(1, op*1.5), depthWrite:false}));
+  m.position.set(x,y,z); m.scale.set(w,h,d); g.add(m); return m;
+}
+// one real particle sprite (heart, end_rod, portal, ...), tinted col
+function spr(g, kind, size, col='#ffffff'){ const ks = window.BLK.particles[kind] || window.BLK.particles.end_rod; const m = new TH.Sprite(new TH.SpriteMaterial({map:btex(ks[Math.min(ks.length-1, 2)]), color:col, transparent:true, depthWrite:false})); m.scale.setScalar(size); g.add(m); return m; }
+// a Wyrm Egg (the mod's block) sitting on the surface whose old egg box was centred at y
+const wyrmEgg = (g, x, y, z) => blk(g, 'wyrm_egg', x, y + .2, z);
 const grp = (p, x=0, y=0, z=0) => { const g = new TH.Group(); g.position.set(x,y,z); p.add(g); return g; };
 const fadeIn = (m, k) => { m.visible = k > .001; m.scale.setScalar(Math.max(.001, ss(k))); };
 const tint = (m, c, k) => m.material.color.copy(m.material.userData.base).lerp(new TH.Color(c), k);
@@ -30,8 +60,8 @@ function voidSea(g, y, w, d, cx=0, cz=0, kind='portal', seed=19){
   const t = new TH.CanvasTexture(c); t.wrapS = t.wrapT = TH.RepeatWrapping; t.repeat.set(w/16, d/16); t.magFilter = TH.NearestFilter;
   const m = new TH.Mesh(new TH.PlaneGeometry(w, d), new TH.MeshBasicMaterial(kind === 'portal' ? {map:t} : {map:t, transparent:true, opacity:.5, depthWrite:false}));
   m.rotation.x = -Math.PI/2; m.position.set(cx, y, cz); g.add(m);
-  if (kind === 'clear'){ const fl = new TH.Mesh(new TH.PlaneGeometry(w, d), new TH.MeshLambertMaterial({color:'#2a2035'})); fl.rotation.x = -Math.PI/2; fl.position.set(cx, y-14, cz); g.add(fl);
-    const r2 = rng(seed+1); for (let i=0;i<w*d/40;i++) bx(g, cx+(r2()-.5)*w, y-13.6, cz+(r2()-.5)*d, .8, .8, .8, r2() > .7 ? CL.ame : '#3a2f48'); }
+  if (kind === 'clear'){ bx(g, cx, y-14.1, cz, w, .2, d, 'void_slate'); // the floor under clear tears: the deep layer's Void Slate
+    const r2 = rng(seed+1), fv = new VB(); for (let i=0;i<w*d/40;i++) fv.add(Math.round(cx+(r2()-.5)*w), y-13.5, Math.round(cz+(r2()-.5)*d), r2() > .7 ? CL.ame : 'void_slate'); fv.build(g); }
   return t;
 }
 // The mod's own GeckoLib creature, posed by animation name and time (so films can seek). Empty until its model loads.
@@ -78,17 +108,19 @@ function craft(g, x, y, z, cells, out){
 }
 // Stars of light that drift up from something (breath, XP, a sparkle): returns tick(T, on).
 function motes(g, n, c, at, spread=1, rise=1.6, size=.16){
-  const ms = Array.from({length:n}, (_,i) => obx(g,0,0,0,size,size,size,c,{glow:1}));
-  return (T, on=true, p=at) => ms.forEach((m,i) => { const u = ((T*.5 + i/n) % 1); m.visible = on; m.position.set(p.x + Math.sin(i*2.4 + T*.7)*spread*(.4+u*.6), p.y + u*rise, p.z + Math.cos(i*1.7 + T*.6)*spread*(.4+u*.6)); m.scale.setScalar(size*(1-u)+.02); });
+  // the game's own particle sprites (end_rod for pale light, portal for violet, dragon_breath for pink)
+  const ms = Array.from({length:n}, (_,i) => spr(g, W.burstKind(c), size, c));
+  ms.forEach(m => m.material.blending = TH.AdditiveBlending);
+  return (T, on=true, p=at) => ms.forEach((m,i) => { const u = ((T*.5 + i/n) % 1); m.visible = on; m.position.set(p.x + Math.sin(i*2.4 + T*.7)*spread*(.4+u*.6), p.y + u*rise, p.z + Math.cos(i*1.7 + T*.6)*spread*(.4+u*.6)); m.scale.setScalar((size*(1-u)+.02)*3); });
 }
-// A Breathbloom: a scaly bud that opens into four petals round a glowing core. set(f): 0 shut, 1 open.
+// A Breathbloom: shut, the mod's own block model; open, its petals (the bloom's own texture) round a glowing core. set(f): 0 shut, 1 open.
 // (Drawn here rather than with the core bloomObj, whose core grows to a block and a half when open.)
 function bloomObj(g, x, y, z){
   const b = grp(g, x, y, z);
-  bx(b,0,.2,0,.08,.4,.08,'#3a2a4a'); const bud = bx(b,0,.5,0,.28,.34,.28,'#4a2a5e');
-  const pet = [0,1,2,3].map(i => { const p = new TH.Group(); p.position.y = .48; p.rotation.y = i*Math.PI/2 + Math.PI/4; b.add(p); bx(p,0,0,.26,.2,.05,.52,'#6a3a8a'); return p; });
+  const stem = bx(b,0,.2,0,.08,.4,.08,'breathbloom'); const bud = blk(b,'breathbloom',0,.5,0);
+  const pet = [0,1,2,3].map(i => { const p = new TH.Group(); p.position.y = .48; p.rotation.y = i*Math.PI/2 + Math.PI/4; b.add(p); bx(p,0,0,.26,.2,.05,.52,'breathbloom'); return p; });
   const core = bx(b,0,.52,0,.16,.16,.16,'#c050f0',{glow:1});
-  b.userData.set = f => { pet.forEach(p => { p.rotation.x = -1.3*(1-f); p.visible = f > .02; }); bud.visible = f < .5; core.visible = f > .3; core.scale.setScalar(.12 + f*.12); };
+  b.userData.set = f => { pet.forEach(p => { p.rotation.x = -1.3*(1-f); p.visible = f > .02; }); bud.visible = f < .5; stem.visible = f >= .5; core.visible = f > .3; core.scale.setScalar(.12 + f*.12); };
   b.userData.set(0); return b;
 }
 // The bloom power maths, as DomainLife.bloomPower and withTide in the mod.
@@ -97,16 +129,18 @@ const withTide = (p, tide, bonus=2) => p <= 0 ? 0 : Math.min(15, p + Math.round(
 const lushness = (f, edge=.35) => f < 0 || f > 1 ? 0 : 1 - (1 - edge)*f;
 // A grove floor patch of Breath Moss (flat glowing carpet) and Grove Sprouts (small forked shoots).
 function moss(g, x, y, z, k=1){ return bx(g, x, y+.52, z, 1, .06*k, 1, CL.moss); }
-function sprout(g, x, y, z){ const s = grp(g, x, y+.5, z); bx(s,0,.18,0,.08,.36,.08,CL.sprout); bx(s,.1,.34,0,.16,.06,.06,CL.sprout); bx(s,-.08,.3,.04,.06,.06,.14,CL.sprout); bx(s,.17,.38,0,.07,.07,.07,'#d8b8e8',{glow:1}); return s; }
-function coralTuft(g, x, y, z, c=CL.coral, glow=true){ const t = grp(g, x, y+.5, z), o = glow ? {glow:1} : undefined; bx(t,0,.25,0,.22,.5,.22,c); bx(t,.16,.42,0,.14,.3,.14,c); bx(t,-.12,.36,.1,.12,.26,.12,c); bx(t,0,.55,0,.12,.12,.12,glow ? CL.coralG : c,o); bx(t,.16,.6,0,.08,.08,.08,glow ? CL.coralG : c,o); return t; }
-function fan(g, x, y, z, c='#8d49c0', glow=true){ const t = grp(g, x, y+.5, z); bx(t,0,.3,0,.6,.5,.04,c).rotation.z = .25; bx(t,0,.3,0,.04,.5,.6,c).rotation.x = -.25; if (glow) bx(t,0,.56,0,.1,.08,.1,CL.coralG,{glow:1}); return t; }
-// A Void Tendril strand: a thin vine with glowing nodes (drawn as meshes, not blocks: it is a vine-like block in the game).
-function tendril(g, x, y, z, len){ bx(g, x, y-len/2, z, .32, len, .32, CL.tendril); for (let q=3;q<len;q+=4) bx(g, x, y-q, z, .42, .3, .42, CL.tendrilG, {glow:1}); }
-function well(vb, x, y, z, live=true){ for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++){ const d = Math.hypot(dx,dz); if (d < 2.6 && d > 1.6) vb.add(x+dx, y, z+dz, '#2a2238'); else if (d <= 1.6) vb.add(x+dx, y-.4, z+dz, live ? '#0f2b2a' : '#1a0f30', {glow:1}); } }
+function sprout(g, x, y, z){ const s = grp(g, x, y+.5, z); blk(s, CL.sprout, 0, .5, 0); return s; }
+// Domain Coral (or, with glow false, Bleached Domain Coral) and its fans: the mod's blocks
+function coralTuft(g, x, y, z, c=CL.coral, glow=true){ const t = grp(g, x, y+.5, z); blk(t, glow ? CL.coral : CL.coralB, 0, .5, 0); return t; }
+function fan(g, x, y, z, c, glow=true){ const t = grp(g, x, y+.5, z); blk(t, glow ? CL.fan : CL.fanB, 0, .5, 0, {ry:(x*7+z*3)%3}); return t; }
+// A Void Tendril strand: a column of the mod's Void Tendril blocks hanging from y.
+function tendril(g, x, y, z, len){ const v = new VB(); for (let q=0;q<len;q++) v.add(x, y-.5-q, z, CL.tendril); v.build(g); }
+// a First well as FirstWellPiece builds it: Void Well blocks round the Heart's place, in a rim of End Stone Bricks
+function well(vb, x, y, z, live=true){ for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++){ const d = Math.hypot(dx,dz); if (d < 2.6 && d > 1.6) vb.add(x+dx, y, z+dz, hn(dx,dz,x) < .3 ? 'cracked_end_stone_bricks' : 'end_stone_bricks'); else if (d <= 1.6) vb.add(x+dx, y, z+dz, live ? 'void_well' : C.obs); } }
 
 // ---------- Biomes: the flyover film ----------
 SC.living_flyover = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:150, y0:-14, h:46, n:320, seed:71}); s.children[s.children.length-1].position.x = 125;
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:150, y0:-14, h:46, n:320, seed:71, biome:'end_wastes'}); s.children[s.children.length-1].position.x = 125;
   s.fog = new TH.Fog('#160b26', 55, 140);
   const vb = new VB(), r = rng(5), sea1 = voidSea(s, -16, 236, 90, 74, 0, 'portal', 23), sea2 = voidSea(s, -16, 110, 90, 247, 0, 'clear', 29);
   // the Eyrie
@@ -125,12 +159,12 @@ SC.living_flyover = () => {
   });
   candelabra(s, 29, .5, 7, {h:17});
   const clouds = [];
-  for (let i=0;i<70;i++){ const m = obx(s, -8 + r()*92, 13 + r()*3, (r()-.5)*40, 3+r()*5, .7+r()*.7, 3+r()*5, '#d78fcf', {op:.17}); m.userData.v = .3 + r()*.5; clouds.push(m); }
+  for (let i=0;i<70;i++){ const m = puff(s, -8 + r()*92, 13 + r()*3, (r()-.5)*40, 3+r()*5, .7+r()*.7, 3+r()*5, '#d78fcf', .17); m.userData.v = .3 + r()*.5; clouds.push(m); }
   for (let i=0;i<4;i++){ const m = W.grazerModel(); m.userData.c = V3(18 + i*12, 9 + (i%2)*1.5, (i%2 ? 5 : -5)); s.add(m); grz.push(m); }
   const wy = W.wyrmModel(); s.add(wy);
   const dr = W.dragonModel(); dr.scale.setScalar(.6); s.add(dr);
   // the First Margin, astride the domain's edge
-  island(vb,99,-1,0,7,(a,b,n) => n > .72 ? C.sculk : n > .5 ? '#3a6a5e' : C.es,40); well(vb,99,-.6,0);
+  island(vb,99,-1,0,7,(a,b,n) => Math.hypot(a,b) < 2.6 ? null : n > .72 ? C.sculk : C.es,40); well(vb,99,-1,0);
   const edge = new TH.Mesh(new TH.PlaneGeometry(70, 44), new TH.MeshBasicMaterial({color:'#e07fc2', transparent:true, opacity:.07, side:TH.DoubleSide, depthWrite:false})); edge.rotation.y = Math.PI/2; edge.position.set(84, 4, 0); s.add(edge);
   const fi = W.firstModel(); fi.scale.setScalar(.7); s.add(fi); edge.material.opacity = .09;
   const mt = [0,1,2].map(i => { const m = W.moteModel(); m.scale.setScalar(1.2); s.add(m); return m; });
@@ -138,23 +172,23 @@ SC.living_flyover = () => {
   const WI = [[111,2,-8,4.5],[119,-6,9,2.5],[129,0,-2,4.5],[138,-3,8,3],[145,-1,-6,3]];
   WI.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,C.es,50+i); for (let k=0;k<3;k++){ const dx = Math.round((r()-.5)*rr), dz = Math.round((r()-.5)*rr), h = 1 + (r()*3|0); for (let q=1;q<=h;q++) vb.add(x+dx,y+q,z+dz, q===h ? C.es2 : C.es); } });
   for (let y=1;y<=6;y++) for (const [dx,dz] of [[0,0],[1,0],[0,1],[1,1]]) if (y < 6 - (dx+dz)*2) vb.add(110+dx,2+y,-9+dz, y%3 ? C.pur : C.pur2);
-  for (const [x,y,z] of [[119,-6,9],[138,-3,8]]) for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) vb.add(x+dx, y, z+dz, CL.worn);
+  for (const [x,y,z] of [[119,-6,9],[138,-3,8]]){ for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) vb.add(x+dx, y, z+dz, CL.worn); vb.add(x, y, z, 'lodestone'); }
   // a Ribbon: a long strip of End Stone snaking through the outer Wastes
   for (let x=104;x<=148;x++){ const zc = -17 + Math.sin(x*.16)*2.4, yc = Math.round(-4 + Math.sin(x*.09)*1.5); for (let dz=-2;dz<=2;dz++) vb.add(x, yc, Math.round(zc)+dz, Math.abs(dz) === 2 && hn(x,dz,7) > .5 ? C.es2 : C.es); }
   const li = W.lithModel(); li.scale.setScalar(.7); s.add(li);
   const dfs = [0,1,2].map(() => { const m = W.drifterModel(); s.add(m); return m; });
   // the Crystal Shelf: crusted islands, spires, hanging teeth, a Drift field
   const SI = [[151,-1,-5,6],[165,1,6,7],[179,-2,-4,6]];
-  SI.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n) => n > .55 ? CL.shelf : '#d6d0a8',60+i);
-    for (let k=0;k<4;k++){ const dx = Math.round((r()-.5)*rr*1.2), dz = Math.round((r()-.5)*rr*1.2), h = 3 + (r()*6|0), lean = r() > .5 ? 1 : -1; for (let q=1;q<=h;q++) vb.add(x+dx+(q>h/2?lean:0), y+q, z+dz, q > h-2 ? CL.shelfG : CL.shelf, q > h-2 ? {glow:1} : undefined); }
+  SI.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n) => n > .55 ? CL.shelf : C.es,60+i);
+    for (let k=0;k<4;k++){ const dx = Math.round((r()-.5)*rr*1.2), dz = Math.round((r()-.5)*rr*1.2), h = 3 + (r()*6|0), lean = r() > .5 ? 1 : -1; for (let q=1;q<=h;q++) vb.add(x+dx+(q>h/2?lean:0), y+q, z+dz, CL.shelf); }
     for (let k=0;k<6;k++){ const dx = Math.round((r()-.5)*rr), dz = Math.round((r()-.5)*rr), h = 1 + (r()*3|0); for (let q=1;q<=h;q++) vb.add(x+dx, y-rr-q+1, z+dz, CL.shelf); } });
-  for (let q=1;q<=9;q++) vb.add(165, 1+q, 6, CL.shelf); const dc = bx(s,165,11,6,1,1,1,CL.drift,{glow:1});
+  for (let q=1;q<=9;q++) vb.add(165, 1+q, 6, CL.shelf); const dc = blk(s,CL.drift,165,11,6);
   const field = sphere(s, 7, '#8ff0ff', .07, 165, 8, 6);
-  const sus = Array.from({length:7}, (_,i) => { const m = bx(s, 165 + (r()-.5)*9, 6 + r()*6, 6 + (r()-.5)*9, 1, 1, 1, '#c9d39f'); m.userData.y = m.position.y; return m; });
+  const sus = Array.from({length:7}, (_,i) => { const m = bx(s, 165 + (r()-.5)*9, 6 + r()*6, 6 + (r()-.5)*9, 1, 1, 1, 'suspended_end_stone'); m.userData.y = m.position.y; return m; });
   const cube = W.tearCubeModel(.8); cube.position.set(179,-1.5,-4); s.add(cube);
   // the Void Kelp Forest: the deep Wastes, roughest, with craters and long tendrils
   const KI = [[201,2,-6,7],[219,4,6,8],[237,1,-5,7],[254,3,5,6]];
-  KI.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n,d) => d < 2 && i%2 ? null : n > .6 ? CL.mat : '#2a2440',70+i);
+  KI.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n,d) => d < 2 && i%2 ? null : n > .6 ? CL.mat : C.es,70+i);
     for (let k=0;k<16;k++){ const dx = Math.round((r()-.5)*rr*1.5), dz = Math.round((r()-.5)*rr*1.5); if (Math.hypot(dx,dz) > rr-1) continue; tendril(s, x+dx, y-rr*.6, z+dz, 6 + (r()*10|0)); } });
   vb.build(s);
   const pods = Array.from({length:14}, (_,i) => { const [x,y,z,rr] = KI[i%4]; return bx(s, x + (r()-.5)*rr*1.2, y - rr - 2 - r()*6, z + (r()-.5)*rr*1.2, .35, .35, .35, CL.pod, {glow:1}); });
@@ -203,10 +237,10 @@ SC.living_flyover = () => {
 
 // ---------- Biomes: lushness, a slider from the Eyrie to the edge ----------
 SC.living_lush = () => {
-  const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:16, y0:-2, h:16, n:120, seed:73, col:'#c9a0ff'});
+  const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:16, y0:-2, h:16, n:120, seed:73, col:'#c9a0ff', biome:'chorus_grove'});
   const vb = new VB(); for (let x=-11;x<=11;x++) for (let z=-11;z<=11;z++){ vb.add(x,0,z, hn(x,z,3) > .5 ? C.es : C.es2); vb.add(x,-1,z,C.es); if (hn(x,z,5) > .3) vb.add(x,-2,z,C.es2); if (hn(x,z,6) > .7) vb.add(x,-3,z,C.es); }
   // the comparator and its 15 blocks of redstone dust, along the front edge
-  for (let i=0;i<16;i++) vb.add(-8+i, .5, 10, '#9a9a9a'); vb.build(s);
+  for (let i=0;i<16;i++) vb.add(-8+i, .5, 10, 'smooth_stone'); vb.build(s);
   const r = rng(77), P = (rr=10) => [Math.round((r()-.5)*2*rr), Math.round((r()-.5)*2*rr)];
   // Breath Moss is a full block set into the End Stone, in small patches (0.6 a chunk at the centre, 10 tries each); this floor is about two chunks
   const mossP = Array.from({length:2}, (_,i) => { const [cx,cz] = P(7), g = grp(s); for (let k=0;k<10;k++){ const x = Math.max(-11,Math.min(11,cx + Math.round((r()-.5)*4))), z = Math.max(-11,Math.min(9,cz + Math.round((r()-.5)*4))); obx(g,x,0,z,1.02,1.02,1.02,CL.moss); } return g; });
@@ -217,8 +251,9 @@ SC.living_lush = () => {
   // blooms and sprouts root only in Breath Moss: each brings its own block of it
   [...spr, ...blo].forEach(o => obx(o, 0, -.49, 0, 1.02, 1.02, 1.02, CL.moss));
   const tree = candelabra(s,-6,.5,-6,{h:16}).G;
-  const bloom = bloomObj(s,-9,.5,9); const cmp = grp(s,-9,.5,10); obx(cmp,0,.1,0,1,.2,1,'#a8a8a8'); const tor = obx(cmp,0,.35,.3,.16,.3,.16,CL.red,{glow:1});
-  const dust = Array.from({length:15}, (_,i) => obx(s,-7.5+i+.5,1.03,10,.9,.06,.4,CL.redO));
+  const bloom = bloomObj(s,-9,.5,9); const cmp = grp(s,-9,.5,10); blk(cmp,'comparator',0,.5,0,{ry:Math.PI/2}); const tor = obx(cmp,0,.35,.3,.16,.3,.16,CL.red,{glow:1});
+  // redstone dust: the real wire, its tinted texture darkened when unpowered (each its own material)
+  const dust = Array.from({length:15}, (_,i) => { const d = blk(s,'redstone_wire',-7.5+i+.5,1.5,10); d.material = d.material.clone(); d.material.userData.base = d.material.color.clone(); return d; });
   const st = {d:0, moon:50};
   const hud = {t:'', hud:true};
   const L = [hud, {t:'', p:V3(-6,13,-6)}, {t:'', p:V3(-9,2.4,9)}, {t:'', p:V3(4,1.2,10)}, {t:'', p:V3(3,2.6,0)}, {t:'', p:V3(-1,1.4,-1)}];
@@ -250,13 +285,13 @@ SC.living_lush = () => {
 
 // ---------- Biomes: five dioramas, each with its life moving ----------
 SC.living_grove = () => {
-  const s = new TH.Scene(); s.fog = new TH.Fog('#2a1838', 50, 120); lights(s,.78,.8); atmos(s,{R:20, y0:-4, h:22, n:160, seed:81, col:'#e7a8ff', top:'#3a1a4a', bot:'#120a1c'});
+  const s = new TH.Scene(); s.fog = new TH.Fog('#2a1838', 50, 120); lights(s,.78,.8); atmos(s,{R:20, y0:-4, h:22, n:160, seed:81, col:'#e7a8ff', biome:'chorus_grove'});
   const vb = new VB(), r = rng(83);
   island(vb,0,0,0,13,(x,z,n,d) => n < .16 ? CL.moss : C.es,82); // End Stone stays the ground; moss only in patches
   for (let i=0;i<10;i++){ const a = r()*6.28, d = 3 + r()*9; coralTuft(s, Math.round(Math.cos(a)*d), 0, Math.round(Math.sin(a)*d)); }
   vb.build(s);
   voidSea(s, -18, 120, 120, 0, 0, 'portal', 41);
-  const tree = candelabra(s, -3, .5, -2, {h:16}); const egg = obx(s, -3, 15.3, -1, .5, .6, .5, '#3d2650'); const eggG = obx(s, -3, 15.35, -.73, .18, .18, .05, '#d86bf0', {glow:1});
+  const tree = candelabra(s, -3, .5, -2, {h:16}); const egg = wyrmEgg(s, -3, 15.3, -1); const eggG = obx(s, -3, 15.35, -.73, .18, .18, .05, '#d86bf0', {glow:1});
   for (let i=0;i<16;i++){ const a = r()*6.28, d = 3 + r()*9; chorusPlant(s, Math.cos(a)*d, .5, Math.sin(a)*d, .45 + r()*.35); }
   for (let i=0;i<8;i++){ const a = r()*6.28, d = 4 + r()*8; obx(sprout(s, Math.round(Math.cos(a)*d), 0, Math.round(Math.sin(a)*d)), 0, -.49, 0, 1.02, 1.02, 1.02, CL.moss); }
   const blooms = Array.from({length:10}, () => { const a = r()*6.28, d = 4 + r()*8; const b = bloomObj(s, Math.round(Math.cos(a)*d), .5, Math.round(Math.sin(a)*d)); obx(b, 0, -.49, 0, 1.02, 1.02, 1.02, CL.moss); return b; });
@@ -265,7 +300,7 @@ SC.living_grove = () => {
   const cr = [0,1,2].map(() => { const m = mob('chorus-crawler'); s.add(m); return m; });
   const gz = [0,1,2].map(() => { const m = mob('breath-grazer', .8); s.add(m); return m; });
   const wy = mob('wyrm', .9); s.add(wy);
-  const clouds = Array.from({length:40}, () => { const m = obx(s, (r()-.5)*34, 15 + r()*3, (r()-.5)*34, 3+r()*5, .7+r()*.6, 3+r()*5, '#d78fcf', {op:.16}); m.userData.v = .2 + r()*.4; return m; });
+  const clouds = Array.from({length:40}, () => { const m = puff(s, (r()-.5)*34, 15 + r()*3, (r()-.5)*34, 3+r()*5, .7+r()*.6, 3+r()*5, '#d78fcf', .16); m.userData.v = .2 + r()*.4; return m; });
   const L = [{t:'Wyrm egg on a candelabra’s perch', p:V3(-3,16.6,-1)}, {t:'Chorus Nest', p:V3(6.9,4.2,4)}, {t:'Chorus Crawler', p:V3()},
     {t:'Breath Grazers', p:V3()}, {t:'Breathblooms, moss, sprouts', p:V3(4,1.6,-8)}, {t:'Wyrm', p:V3()}, {t:'The breath storm', p:V3(0,19,-8)}];
   const hops = [[6,3,4],[3,4,7],[9,4,0],[4,3,1]].map(a => V3(...a));
@@ -282,13 +317,13 @@ SC.living_grove = () => {
     }};
 };
 SC.living_margin = () => {
-  const s = new TH.Scene(); lights(s,.72,.8); atmos(s,{R:20, y0:-4, h:20, n:120, seed:85, col:'#8fe0d0'});
+  const s = new TH.Scene(); lights(s,.72,.8); atmos(s,{R:20, y0:-4, h:20, n:120, seed:85, col:'#8fe0d0', biome:'first_margin'});
   const vb = new VB();
-  island(vb,0,0,0,12,(x,z,n) => n > .86 ? '#a9a68e' : C.es,84); well(vb,-4,0,1); vb.build(s);
+  island(vb,0,0,0,12,(x,z,n) => Math.hypot(x+4,z-1) < 2.6 ? null : n > .86 ? CL.worn : C.es,84); well(vb,-4,0,1); vb.build(s);
   voidSea(s, -18, 120, 120, 0, 0, 'portal', 43);
   const r = rng(86);
   // the sculk the First leave, and the vein front that moves both ways
-  const veins = []; for (let x=-11;x<=11;x++) for (let z=-11;z<=11;z++){ if (Math.hypot(x,z) > 11.3 || r() > .55) continue; const m = obx(s,x,.52,z,1,.04,1, r() > .3 ? CL.sculk : '#1f6d63'); m.userData.x = x + r()*1.5; veins.push(m); }
+  const veins = []; for (let x=-11;x<=11;x++) for (let z=-11;z<=11;z++){ if (Math.hypot(x,z) > 11.3 || r() > .55) continue; const m = obx(s,x,.52,z,1,.04,1, CL.sculk); r(); m.userData.x = x + r()*1.5; veins.push(m); }
   for (let i=0;i<6;i++){ const a = r()*6.28, d = 3 + r()*7; if (Math.cos(a) > 0) chorusPlant(s, 2 + Math.cos(a)*d*.8, .5, Math.sin(a)*d, .35 + r()*.2); }
   const bl = Array.from({length:6}, (_,i) => coralTuft(s, 4 + (i%3)*2, 0, -6 + (i/3|0)*3, CL.bleach, false));
   const fi = [0,1].map(() => { const m = mob('the-first', .75); s.add(m); return m; });
@@ -309,13 +344,14 @@ SC.living_margin = () => {
     }};
 };
 SC.living_wastes = () => {
-  const s = new TH.Scene(); s.fog = new TH.Fog('#0e0818', 50, 120); lights(s,.7,.8); atmos(s,{R:40, y0:-10, h:30, n:120, seed:87, col:'#bcb0d8'});
+  const s = new TH.Scene(); s.fog = new TH.Fog('#0e0818', 50, 120); lights(s,.7,.8); atmos(s,{R:40, y0:-10, h:30, n:120, seed:87, col:'#bcb0d8', biome:'end_wastes'});
   const vb = new VB(), r = rng(88);
   const IS = [[-14,0,0,6],[14,1,2,6],[0,-6,-14,3.5],[4,4,13,3],[-6,-9,12,2.5],[22,-5,-12,3]];
   IS.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,C.es,90+i); for (let k=0;k<4;k++){ const dx = Math.round((r()-.5)*rr*1.2), dz = Math.round((r()-.5)*rr*1.2), h = 1 + (r()*4|0); for (let q=1;q<=h;q++) vb.add(x+dx,y+q,z+dz, q === h ? C.es2 : C.es); } });
   for (let y=1;y<=7;y++) for (const [dx,dz] of [[0,0],[1,0],[0,1],[1,1]]) if (y < 7 - (dx+dz)*2) vb.add(14+dx,1+y,3+dz, y%3 ? C.pur : C.pur2);
-  for (const [x,y,z] of [[-14,0,0],[14,1,2]]){ for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) vb.add(x+dx-3*Math.sign(x)*-1, y, z+dz, CL.worn); vb.add(x+3*Math.sign(-x), y, z, '#7a7a86'); }
-  for (let q=1;q<=15;q++) for (const [dx,dz] of q < 9 ? [[0,0],[1,0],[0,1]] : [[0,0]]) vb.add(-7 + dx + (q>10?1:0), -19+q, -11 + dz, q%3 ? '#2a1d3b' : '#4a2a6a'); // a tear spire rising from the sea
+  for (const [x,y,z] of [[-14,0,0],[14,1,2]]){ for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) vb.add(x+dx-3*Math.sign(x)*-1, y, z+dz, CL.worn); vb.add(x+3*Math.sign(-x), y, z, 'lodestone'); }
+  for (let q=1;q<=15;q++) for (const [dx,dz] of q < 9 ? [[0,0],[1,0],[0,1]] : [[0,0]]) vb.add(-7 + dx + (q>10?1:0), -19+q, -11 + dz, q > 13 ? 'amethyst_block' : q%3 ? (hn(q,dx,dz) > .8 ? 'crying_obsidian' : C.obs) : 'amethyst_block'); // a tear spire (TearSpireFeature): obsidian banded with amethyst
+  blk(s, 'amethyst_cluster', -6, -3, -11); // its crown
   vb.build(s);
   const sea = voidSea(s, -18, 140, 140, 0, 0, 'portal', 47);
   const li = mob('lith', .8); s.add(li);
@@ -334,14 +370,14 @@ SC.living_wastes = () => {
     }};
 };
 SC.living_kelp = () => {
-  const s = new TH.Scene(); lights(s,.68,.75); atmos(s,{R:30, y0:-20, h:30, n:160, seed:89, col:'#6ff0d8', top:'#0f1a2a', bot:'#04060c'});
+  const s = new TH.Scene(); lights(s,.68,.75); atmos(s,{R:30, y0:-20, h:30, n:160, seed:89, col:'#6ff0d8', biome:'void_kelp_forest'});
   const vb = new VB(), r = rng(90);
   const IS = [[0,4,0,8],[16,6,-6,6],[-15,5,7,6],[6,8,15,4]];
-  IS.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n,d) => (i===0 && Math.hypot(a-2,b+1) < 2.2) ? null : n > .55 ? CL.mat : '#2a2440',100+i);
-    if (i === 0) for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.2) vb.add(2+dx, y-1, -1+dz, '#1e1a30');
+  IS.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n,d) => (i===0 && Math.hypot(a-2,b+1) < 2.2) || (i===2 && Math.hypot(a,b) < 2.4) ? null : n > .55 ? CL.mat : C.es,100+i);
+    if (i === 0) for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.2) vb.add(2+dx, y-1, -1+dz, C.es2);
     for (let k=0;k<20;k++){ const dx = Math.round((r()-.5)*rr*1.6), dz = Math.round((r()-.5)*rr*1.6); if (Math.hypot(dx,dz) > rr-1) continue; tendril(s, x+dx, y-rr*.5, z+dz, 8 + (r()*14|0)); } });
-  for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.4) vb.add(-15+dx, 5.6, 7+dz, '#26173f', {glow:1}); // a void-tear pool
-  vb.build(s);
+  const tp = []; for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.4) tp.push([-15+dx, 5, 7+dz]); // a void-tear pool
+  vb.build(s); tears(s, tp, '#0e2a3a');
   const sea = voidSea(s, -20, 150, 150, 0, 0, 'clear', 51);
   const pods = Array.from({length:24}, () => { const [x,y,z,rr] = IS[(r()*4)|0]; return obx(s, x + (r()-.5)*rr*1.3, y - rr - 3 - r()*7, z + (r()-.5)*rr*1.3, .38, .38, .38, CL.pod, {glow:1}); });
   const dl = [0,1,2,3,4].map(i => { const m = mob('void-drifter', i < 2 ? 1.6 : .8); s.add(m); return m; });
@@ -359,19 +395,19 @@ SC.living_kelp = () => {
     }};
 };
 SC.living_shelf = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-6, h:24, n:160, seed:91, col:'#bff6ff'});
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-6, h:24, n:160, seed:91, col:'#bff6ff', biome:'crystal_shelf'});
   const vb = new VB(), r = rng(92);
   const IS = [[0,0,0,9],[17,3,-4,5],[-14,-2,8,4]];
-  IS.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n,d) => n > (i ? .3 : .6) ? CL.shelf : '#d6d0a8',110+i);
+  IS.forEach(([x,y,z,rr],i) => { island(vb,x,y,z,rr,(a,b,n,d) => n > (i ? .3 : .6) ? CL.shelf : C.es,110+i);
     for (let k=0;k<rr*1.2;k++){ const dx = Math.round((r()-.5)*rr*1.2), dz = Math.round((r()-.5)*rr*1.2), h = 1 + (r()*3|0); for (let q=1;q<=h;q++) vb.add(x+dx, y-q-1-(rr>6?3:1), z+dz, CL.shelf); } });
-  const spire = (x,y,z,h,lean) => { for (let q=1;q<=h;q++) vb.add(x+(q>h/2?lean:0), y+q, z, q > h-2 ? CL.shelfG : CL.shelf, q > h-2 ? {glow:1} : undefined); };
+  const spire = (x,y,z,h,lean) => { for (let q=1;q<=h;q++) vb.add(x+(q>h/2?lean:0), y+q, z, CL.shelf); };
   spire(-4,0,-3,7,1); spire(3,0,4,5,-1); spire(5,0,-4,6,0); spire(17,3,-4,5,1);
   for (let q=1;q<=10;q++) vb.add(0,q,0,CL.shelf);
   vb.build(s);
   voidSea(s, -18, 120, 120, 0, 0, 'portal', 53);
-  const dc = bx(s,0,11,0,1,1,1,CL.drift,{glow:1}); const field = sphere(s, 12, '#8ff0ff', .06, 0, 8, 0); const fieldW = new TH.LineSegments(new TH.EdgesGeometry(new TH.IcosahedronGeometry(12,1)), new TH.LineBasicMaterial({color:'#8ff0ff', transparent:true, opacity:.18})); fieldW.position.set(0,8,0); s.add(fieldW);
-  const sus = Array.from({length:10}, (_,i) => { const m = bx(s, (r()-.5)*14, 4 + r()*8, (r()-.5)*14, 1, 1, 1, '#c9d39f'); m.userData.y = m.position.y; return m; });
-  const buds = [[-1,4,0],[1,6,0],[0,8,-1],[0,3,1],[-1,9,0]].map(([x,y,z],i) => { const b = grp(s, x*.9, y, z*.9); obx(b,0,0,0,.4,.5,.4,CL.shelfG,{glow:1}); obx(b,0,.35,0,.2,.3,.2,'#ffffff',{glow:1}); return b; });
+  const dc = blk(s,CL.drift,0,11,0); const field = sphere(s, 12, '#8ff0ff', .06, 0, 8, 0); const fieldW = new TH.LineSegments(new TH.EdgesGeometry(new TH.IcosahedronGeometry(12,1)), new TH.LineBasicMaterial({color:'#8ff0ff', transparent:true, opacity:.18})); fieldW.position.set(0,8,0); s.add(fieldW);
+  const sus = Array.from({length:10}, (_,i) => { const m = bx(s, (r()-.5)*14, 4 + r()*8, (r()-.5)*14, 1, 1, 1, 'suspended_end_stone'); m.userData.y = m.position.y; return m; });
+  const buds = [[-1,4,0],[1,6,0],[0,8,-1],[0,3,1],[-1,9,0]].map(([x,y,z],i) => { const b = grp(s, x*.9, y, z*.9); blk(b,'large_shelf_crystal_bud',0,0,0); return b; });
   const cb = [mob('tear-cube', 1.6), mob('tear-cube', .9)]; cb.forEach(m => s.add(m));
   const pl = person('#c0503d'); s.add(pl); const ar = obx(s,0,0,0,.08,.08,.7,'#c9a27a');
   const L = [{t:'Drift Crystal', p:V3(0,12.6,0)}, {t:'Field: 12 blocks, ¼ gravity', p:V3(0,20.5,0)}, {t:'Suspended End Stone', p:V3()}, {t:'Shelf buds', p:V3(1,7,1)}, {t:'Tear Cube bounces high', p:V3()}, {t:'A floating jump', p:V3()}, {t:'A flat arrow', p:V3()}, {t:'Crust and hanging teeth', p:V3(17,-1,-4)}];
@@ -388,7 +424,7 @@ SC.living_shelf = () => {
 
 // ---------- Ecology: three biospheres over one domain's life (film) ----------
 SC.living_life = () => {
-  const s = new TH.Scene(); lights(s,.78,.85); atmos(s,{R:30, y0:-6, h:26, n:160, seed:121});
+  const s = new TH.Scene(); lights(s,.78,.85); atmos(s,{R:30, y0:-6, h:26, n:160, seed:121, biome:'end_wastes'});
   const vb = new VB(), r = rng(122);
   island(vb,0,0,0,9,C.es,123); island(vb,15,0,-6,6,C.es,124); island(vb,-14,2,7,5.5,C.es,125); island(vb,4,-1,16,6,C.es,126);
   for (let y=1;y<=3;y++) vb.add(0,y,0,C.obs);
@@ -397,10 +433,10 @@ SC.living_life = () => {
   vb.build(s);
   voidSea(s, -16, 140, 140, 0, 0, 'portal', 127);
   const cry = pil.map(p => obx(s,p.x,p.y,p.z,.8,.8,.8,'#ff7ad9',{glow:1}));
-  const heart = obx(s,0,4.3,0,.7,.7,.7,'#d14fc8',{glow:1});
-  const tree = candelabra(s,15,.5,-7,{h:16}).G; const egg = obx(s,15,15.3,-6,.5,.6,.5,'#3d2650');
+  const heart = blk(s,'dragon_heart',0,4.5,0);
+  const tree = candelabra(s,15,.5,-7,{h:16}).G; const egg = wyrmEgg(s, 15, 15.3, -6);
   // coral and blooms on every island, ordered by distance from the Eyrie so bleaching can run outward
-  const coral = []; [[0,0,7],[15,-6,5],[-14,7,4],[4,16,5]].forEach(([cx,cz,rr],k) => { for (let i=0;i<(k?9:7);i++){ const a = r()*6.28, d = 2 + r()*(rr-1.5); const x = Math.round(cx+Math.cos(a)*d), z = Math.round(cz+Math.sin(a)*d); const t = grp(s,x,k===2?2.5:k===3?-.5:.5,z); const m = obx(t,0,.25,0,.3,.5,.3,CL.coral); const tip = obx(t,0,.56,0,.16,.16,.16,CL.coralG,{glow:1}); coral.push({t,m,tip,d:Math.hypot(x,z)}); } });
+  const coral = []; [[0,0,7],[15,-6,5],[-14,7,4],[4,16,5]].forEach(([cx,cz,rr],k) => { for (let i=0;i<(k?9:7);i++){ const a = r()*6.28, d = 2 + r()*(rr-1.5); const x = Math.round(cx+Math.cos(a)*d), z = Math.round(cz+Math.sin(a)*d); const t = grp(s,x,k===2?2.5:k===3?-.5:.5,z); const m = blk(t,CL.coral,0,.5,0); const tip = obx(t,0,.86,0,.1,.1,.1,CL.coralG,{glow:1}); coral.push({t,m,tip,d:Math.hypot(x,z)}); } });
   const blooms = Array.from({length:8}, (_,i) => { const a = i*.8, d = 3 + (i%3); return bloomObj(s, Math.round(15 + Math.cos(a)*d*.8), .5, Math.round(-6 + Math.sin(a)*d*.8)); });
   const gz = Array.from({length:6}, (_,i) => { const m = W.grazerModel(); m.scale.setScalar(.8); s.add(m); return m; });
   const wy = [0,1,2].map(() => { const m = W.wyrmModel(); s.add(m); return m; });
@@ -408,9 +444,9 @@ SC.living_life = () => {
   const shul = W.shulkerModel(); shul.position.set(-13.5,8,6.5); shul.scale.setScalar(.8); s.add(shul); const shl = W.shelllessModel(); shl.position.set(-13.5,8,6.5); shl.scale.setScalar(.8); s.add(shl);
   const fi = [0,1,2,3].map(() => { const m = W.firstModel(); m.scale.setScalar(.55); s.add(m); return m; });
   const ab = [0,1,2,3].map(() => { const m = W.endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'}); m.scale.setScalar(.5); s.add(m); return m; });
-  const sculk = []; for (let i=0;i<70;i++){ const a = r()*6.28, d = Math.sqrt(r())*5.5, x = Math.round(4 + Math.cos(a)*d), z = Math.round(16 + Math.sin(a)*d); const m = obx(s,x,-.47,z,1,.06,1, r() > .3 ? CL.sculk : '#1f6d63'); m.userData.k = r(); sculk.push(m); }
-  for (let i=0;i<40;i++){ const a = r()*6.28, d = Math.sqrt(r())*7, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); const m = obx(s,x,.53,z,1,.06,1, r() > .3 ? CL.sculk : '#1f6d63'); m.userData.k = 1 + r(); sculk.push(m); }
-  const clouds = Array.from({length:40}, () => obx(s,(r()-.5)*40,12 + r()*2,(r()-.5)*40,3+r()*4,.6,3+r()*4,'#d78fcf',{op:.16}));
+  const sculk = []; for (let i=0;i<70;i++){ const a = r()*6.28, d = Math.sqrt(r())*5.5, x = Math.round(4 + Math.cos(a)*d), z = Math.round(16 + Math.sin(a)*d); const m = obx(s,x,-.47,z,1,.06,1, CL.sculk); r(); m.userData.k = r(); sculk.push(m); }
+  for (let i=0;i<40;i++){ const a = r()*6.28, d = Math.sqrt(r())*7, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); const m = obx(s,x,.53,z,1,.06,1, CL.sculk); r(); m.userData.k = 1 + r(); sculk.push(m); }
+  const clouds = Array.from({length:40}, () => puff(s,(r()-.5)*40,12 + r()*2,(r()-.5)*40,3+r()*4,.6,3+r()*4,'#d78fcf',.16));
   // three gauges at the back: how strong each sphere is
   const GA = [['#2fa38f','Sphere 1 · The Origin'],['#7b4f8c','Sphere 2 · The Corruption'],['#e07fc2','Sphere 3 · The Domain']].map(([c,t],i) => { const g = grp(s,-22 + i*2.4,-4,-12); obx(g,0,-.1,0,1.8,.2,1.8,'#2a2238'); const b = obx(g,0,0,0,1.4,1,1.4,c,{glow:1}); return {b, t, g}; });
   const DAY = [[0,0],[9,6],[13,6.004],[17,7],[25,9],[36,12],[40,13],[44,15],[52,15.6],[62,18]];
@@ -456,7 +492,7 @@ SC.living_life = () => {
       blooms.forEach((b,i) => b.userData.set(d < D || d >= R + .2 ? .9 + Math.sin(T*1.4+i)*.1 : 0));
       // coral: bleach starts at the Eyrie 2 days after the kill and reaches the edge a day later; regrows slowly after
       coral.forEach(c => { const reach = (since - 2)*22, b = dead ? (c.d < reach ? 1 : 0) : 0; const wake = d >= R ? (hn(c.d,1,3) < (after/3.5) ? 1 : 0) : 0, k = Math.max(0, b - wake) || (d >= R ? 1 - wake : 0);
-        c.m.material.color.copy(c.m.material.userData.base).lerp(new TH.Color(CL.bleach), k); c.tip.material.color.set(k > .5 ? CL.bleach : CL.coralG); });
+        setBlk(c.m, k > .5 ? CL.coralB : CL.coral); c.tip.material.color.set(k > .5 ? CL.bleach : CL.coralG); c.tip.visible = k <= .5; });
       // the First: colonists from day 3 after the kill; Aberrant if caught by the resummon
       const nf = dead && since >= 3 ? Math.min(4, Math.floor(1 + (since - 3))) : 0;
       fi.forEach((f,i) => { f.visible = i < nf && d < R + .05; const q = T*.15 + i*1.6; f.position.set(4 + Math.cos(q)*3.5, -.5, 16 + Math.sin(q)*3.5); f.rotation.y = -q; f.userData.anim && f.userData.anim(T); });
@@ -481,11 +517,11 @@ SC.living_life = () => {
 
 // ---------- Ecology: the census, by the domain's age (slider) ----------
 SC.living_census = () => {
-  const s = new TH.Scene(); lights(s,.78,.85); atmos(s,{R:26, y0:-4, h:24, n:140, seed:131});
+  const s = new TH.Scene(); lights(s,.78,.85); atmos(s,{R:26, y0:-4, h:24, n:140, seed:131, biome:'chorus_grove'});
   const vb = new VB(), r = rng(132); island(vb,0,0,0,12,(x,z,n) => n < .25 ? CL.moss : C.es,133); vb.build(s);
   voidSea(s, -16, 120, 120, 0, 0, 'portal', 134);
   const tree = candelabra(s,-2,.5,-2,{h:16}).G; for (let i=0;i<10;i++){ const a = r()*6.28, d = 4 + r()*7; chorusPlant(s, Math.cos(a)*d, .5, Math.sin(a)*d, .45 + r()*.3); }
-  const egg = obx(s,-2,15.3,-1,.5,.6,.5,'#3d2650'); const eggG = obx(s,-2,15.35,-.73,.18,.18,.05,'#d86bf0',{glow:1});
+  const egg = wyrmEgg(s, -2, 15.3, -1); const eggG = obx(s,-2,15.35,-.73,.18,.18,.05,'#d86bf0',{glow:1});
   const elder = mob('elder-wyrm', 1); s.add(elder);
   const hat = [0,1].map(() => { const m = W.wyrmModel(); m.scale.setScalar(.4); s.add(m); return m; });
   const gz = Array.from({length:8}, () => { const m = W.grazerModel(); m.scale.setScalar(.75); s.add(m); return m; });
@@ -511,10 +547,11 @@ SC.living_census = () => {
 
 // ---------- Ecology: the ethereal rule (film) ----------
 SC.living_ethereal = () => {
-  const s = new TH.Scene(); lights(s,.78,.85); atmos(s,{R:40, y0:-4, h:24, n:140, seed:141});
-  const vb = new VB(); island(vb,-14,0,0,9,C.es,142); island(vb,6,0,2,8,C.es,143); island(vb,26,0,-1,9,C.es,144);
-  const pools = [[-14,-3],[8,4],[27,2]]; pools.forEach(([x,z]) => { for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.3) vb.add(x+dx,.1,z+dz,'#26173f',{glow:1}); });
-  vb.build(s); voidSea(s, -14, 160, 120, 6, 0, 'portal', 145);
+  const s = new TH.Scene(); lights(s,.78,.85); atmos(s,{R:40, y0:-4, h:24, n:140, seed:141, biome:'end_wastes'});
+  const pools = [[-14,-3],[8,4],[27,2]], inPool = (x,z) => pools.some(([a,b]) => Math.hypot(x-a,z-b) < 2.3);
+  const vb = new VB(); [[-14,0,9,142],[6,2,8,143],[26,-1,9,144]].forEach(([cx,cz,rr,sd]) => island(vb,cx,0,cz,rr,(x,z) => inPool(cx+x,cz+z) ? null : C.es,sd));
+  const tp = []; pools.forEach(([x,z]) => { for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.3) tp.push([x+dx,0,z+dz]); });
+  vb.build(s); tears(s, tp, '#0e2a3a'); voidSea(s, -14, 160, 120, 6, 0, 'portal', 145);
   const R = 14, IN = R/4;
   const pl = person(); s.add(pl); const lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); s.add(lead);
   const pet = W.grazerModel(); pet.scale.setScalar(.6); s.add(pet);
@@ -612,9 +649,9 @@ SC.living_fates = () => {
       upd(T,L){ const u = (T % 8)/8, c = seg(u,.4,.5); this.sh.visible = u < .45; this.sl.visible = u >= .45; this.sh.userData.anim && this.sh.userData.anim(T); this.sl.userData.anim && this.sl.userData.anim(T);
         this.bits.forEach((b,i) => { const a = i/8*6.28; b.visible = u > .45 && u < .9; const k = seg(u,.45,.8); b.position.set(Math.cos(a)*k*3, 1.5 + Math.sin(k*Math.PI)*2 - k*1.2, Math.sin(a)*k*3); b.rotation.set(k*5+i, k*3, 0); });
         lab(L,0, u < .45 ? 'A city shulker: 7 days of grace' : 'Its shell cracks off: a Shellless Shulker, which looks for a Lith’s pit',0,4,0); }},
-    coral:{name:'Coral: bleaches outward', cam:{t:V3(-1,1,0), d:30, el:.6}, build(g){ const r = rng(164); this.c = []; for (let i=0;i<40;i++){ const a = r()*6.28, d = 1 + Math.sqrt(r())*4.6, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); const t = grp(g,x,.5,z); const m = obx(t,0,.25,0,.3,.5,.3,CL.coral), tip = obx(t,0,.56,0,.16,.16,.16,CL.coralG,{glow:1}); this.c.push({m,tip,d:Math.hypot(x+6,z)}); }
+    coral:{name:'Coral: bleaches outward', cam:{t:V3(-1,1,0), d:30, el:.6}, build(g){ const r = rng(164); this.c = []; for (let i=0;i<40;i++){ const a = r()*6.28, d = 1 + Math.sqrt(r())*4.6, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); const t = grp(g,x,.5,z); const m = blk(t,CL.coral,0,.5,0), tip = obx(t,0,.86,0,.1,.1,.1,CL.coralG,{glow:1}); this.c.push({m,tip,d:Math.hypot(x+6,z)}); }
         for (let y=1;y<=4;y++) bx(g,-6,y,0,1,1,1,C.obs); this.e = bx(g,-6,5.2,0,.8,.8,.8,'#ff7ad9',{glow:1}); },
-      upd(T,L){ const u = (T % 10)/10, front = u < .3 ? -1 : (u-.3)/.5*12; this.e.visible = u < .1; this.c.forEach(c => { const k = c.d < front ? 1 : 0; c.m.material.color.copy(c.m.material.userData.base).lerp(new TH.Color(CL.bleach), k); c.tip.material.color.set(k ? CL.bleach : CL.coralG); });
+      upd(T,L){ const u = (T % 10)/10, front = u < .3 ? -1 : (u-.3)/.5*12; this.e.visible = u < .1; this.c.forEach(c => { const k = c.d < front ? 1 : 0; setBlk(c.m, k ? CL.coralB : CL.coral); c.tip.material.color.set(k ? CL.bleach : CL.coralG); c.tip.visible = !k; });
         lab(L,0, u < .1 ? 'The dragon dies' : u < .3 ? 'Two days of nothing' : u < .8 ? 'Bleaching spreads from the Eyrie, reaching the edge in a day' : 'Bleached: no light, but grinds to bone meal',0,5,0); lab(L,1,'Toward the Eyrie',-6,6.6,0); }}
   };
   const S = pickScene(s, defs, 'grazer'); S.cam = {target:V3(0,4,0), dist:26, el:.25, az:.6, min:8, max:70};
@@ -627,10 +664,10 @@ SC.living_fates = () => {
 SC.living_synergy = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:16, y0:-4, h:18, n:110, seed:171});
   const defs = {
-    frog:{name:'Frog and cube', cam:{t:V3(0,1,0), d:14}, build(g){ const vb = new VB(); island(vb,0,0,0,6,(x,z,n,d) => d < 2.5 ? null : C.es,172); for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++) if (Math.hypot(x,z) < 2.5) vb.add(x,-.3,z,'#26173f',{glow:1}); vb.build(g);
+    frog:{name:'Frog and cube', cam:{t:V3(0,1,0), d:14}, build(g){ const vb = new VB(); island(vb,0,0,0,6,(x,z,n,d) => d < 2.5 ? null : C.es,172); const tp = []; for (let x=-2;x<=2;x++) for (let z=-2;z<=2;z++) if (Math.hypot(x,z) < 2.5) tp.push([x,-.3,z]); vb.build(g); tears(g, tp);
         this.f = mob('tear-frog', 1.4); this.f.position.set(-3.6,.5,0); this.f.rotation.y = Math.PI/2; g.add(this.f); this.v = W.tearFrogModel('#6a8a3a'); this.v.position.set(3.6,.5,0); this.v.rotation.y = -Math.PI/2; g.add(this.v);
         this.c1 = mob('tear-cube', 1); g.add(this.c1); this.c2 = mob('tear-cube', 1); g.add(this.c2);
-        this.l1 = bx(g,-3.6,1,2.2,1,1,1,'#b48ee8',{glow:1}); this.l2 = bx(g,3.6,1,2.2,1,1,1,'#e6e6f2',{glow:1}); },
+        this.l1 = blk(g,'violet_void_froglight',-3.6,1,2.2); this.l2 = blk(g,'pale_void_froglight',3.6,1,2.2); },
       upd(T,L){ const u = (T % 6)/6, eat = seg(u,.4,.5);
         [[this.c1,-1,this.l1],[this.c2,1,this.l2]].forEach(([c,sx,l]) => { c.visible = u < .48; c.position.set(sx*(1 - eat*1.6), .2 + Math.abs(Math.sin(T*3))*.5, 0); c.userData.set('idle', T); fadeIn(l, seg(u,.55,.7)); });
         this.f.userData.set(u > .38 && u < .5 ? 'tongue' : 'idle', u > .38 && u < .5 ? (u-.38)*4 : T); const tg = this.v.userData.tongue; tg.scale.z = u > .38 && u < .5 ? 1 + Math.sin((u-.38)/.12*Math.PI)*25 : 1; tg.position.z = .7 + (tg.scale.z-1)*.05;
@@ -674,16 +711,16 @@ function candelabra(g, x, y, z, o={}){
   const budAt = o.buds || [[0,1],[1,0]];
   for (let dy=0; dy<TR; dy++) for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++){
     const mid = dx === 0 && dz === 0, wall = !mid && (dx === 0 || dz === 0), inGeode = dy >= 1 && dy <= CORE;
-    if (inGeode && mid){ if (dy === 1 || dy === CORE) add('geode', 0, dy, 0, CL.ame); else if (dy === 2){ const c = bx(G, 0, dy-.2, 0, .45, .6, .45, '#e6d2ff', {glow:1}); c.userData.y = dy; P.cluster.push(c); } continue; }
-    if (inGeode && wall && dy > 1 && dy < CORE && budAt.some(([a,b]) => a === dx && b === dz) && dy === 3){ add('buds', dx, dy, dz, '#c9a8ff', {glow:1}); continue; }
+    if (inGeode && mid){ if (dy === 1 || dy === CORE) add('geode', 0, dy, 0, CL.ame); else if (dy === 2){ const c = blk(G, 'amethyst_cluster', 0, dy-.2, 0); c.userData.y = dy; P.cluster.push(c); } continue; }
+    if (inGeode && wall && dy > 1 && dy < CORE && budAt.some(([a,b]) => a === dx && b === dz) && dy === 3){ add('buds', dx, dy, dz, 'budding_amethyst'); continue; }
     add('trunk', dx, dy, dz, CL.pith);
   }
   for (const [dx,dz] of [[2,-1],[2,0],[2,1],[-2,-1],[-2,0],[-2,1],[-1,2],[0,2],[1,2],[-1,-2],[0,-2],[1,-2]]) add('flare', dx, 0, dz, CL.pith);
   for (let dy=TR; dy<H; dy++) add('leader', 0, dy, 0, CL.pith);
-  const tip = (k, dx, dy, dz, s) => { add('joints', dx, dy, dz, '#d9c2dc'); const c = chorusPlant(G, dx, dy + .5, dz, s); c.userData.y = dy + 1; P.chorus.push(c); };
+  const tip = (k, dx, dy, dz, s) => { add('joints', dx, dy, dz, CL.joint); const c = chorusPlant(G, dx, dy + .5, dz, s); c.userData.y = dy + 1; P.chorus.push(c); };
   tip('joints', 0, H, 0, .62);
   (o.legs || [[1,0,H-5],[-1,0,H-7],[0,-1,H-9]]).forEach(([ax,az,top]) => {
-    for (let k=2;k<=3;k++){ add('legs', ax*k, TR-1, az*k, CL.pith); if (k === 3 || ax) { const v = obx(G, ax*k, TR-2.1, az*k, .5, 1.2, .5, '#5fa06a'); v.userData.y = TR-1; P.vines.push(v); } }
+    for (let k=2;k<=3;k++){ add('legs', ax*k, TR-1, az*k, CL.pith); if (k === 3 || ax) { const v = blk(G, 'driftvine', ax*k, TR-2, az*k); v.userData.y = TR-1; P.vines.push(v); } }
     for (let dy=TR; dy<top; dy++) add('legs', ax*3, dy, az*3, CL.pith);
     tip('joints', ax*3, top, az*3, .5);
   });
@@ -697,18 +734,18 @@ function pithStalk(g, x, y, z, o={}){
   const add = (k, dx, dy, dz, c, op) => { const m = obx(G, dx, dy, dz, 1, 1, 1, c, op); m.userData.y = dy; P[k].push(m); return m; };
   for (let dy=0; dy<H; dy++) add('trunk', 0, dy, 0, CL.pith);
   for (const [dx,dz] of [[1,0],[0,-1]]) add('knees', dx, 0, dz, CL.pith);
-  const tip = (dx, dy, dz, s) => { add('joints', dx, dy, dz, '#d9c2dc'); const c = chorusPlant(G, dx, dy + .5, dz, s); c.userData.y = dy + 1; P.chorus.push(c); };
-  for (const [ax,az,dy] of (o.stubs || [[-1,0,H-5],[0,1,H-3]])){ add('stubs', ax, dy, az, CL.pith); add('stubs', ax*2, dy, az*2, CL.pith); tip(ax*2, dy+1, az*2, .38); const v = obx(G, ax*2, dy-1.1, az*2, .5, 1.2, .5, '#5fa06a'); v.userData.y = dy; P.vines.push(v); }
+  const tip = (dx, dy, dz, s) => { add('joints', dx, dy, dz, CL.joint); const c = chorusPlant(G, dx, dy + .5, dz, s); c.userData.y = dy + 1; P.chorus.push(c); };
+  for (const [ax,az,dy] of (o.stubs || [[-1,0,H-5],[0,1,H-3]])){ add('stubs', ax, dy, az, CL.pith); add('stubs', ax*2, dy, az*2, CL.pith); tip(ax*2, dy+1, az*2, .38); const v = blk(G, 'driftvine', ax*2, dy-1, az*2); v.userData.y = dy; P.vines.push(v); }
   tip(0, H, 0, .66);
   return {G, P, H};
 }
 SC.living_tree = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:22, y0:-4, h:30, n:150, seed:201});
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:22, y0:-4, h:30, n:150, seed:201, biome:'chorus_grove'});
   const vb = new VB(); island(vb,0,0,0,12,(x,z,n) => n < .16 ? CL.moss : C.es,202); vb.build(s); voidSea(s,-16,130,130,0,0,'portal',203);
   const T1 = candelabra(s, -2, .5, 0, {h:19}), T2 = pithStalk(s, 7, .5, -4, {h:13}), T3 = pithStalk(s, 6, .5, 6, {h:11, stubs:[[1,0,7]]}), r = rng(204);
-  const litter = Array.from({length:14}, () => { const a = r()*6.28, d = 3.5 + r()*4.5; return bx(s, -2 + Math.round(Math.cos(a)*d), .54, Math.round(Math.sin(a)*d), .9, .08, .9, r() > .5 ? '#8a6e9a' : '#a98fbf'); });
+  const litter = Array.from({length:14}, () => { const a = r()*6.28, d = 3.5 + r()*4.5; r(); return blk(s, CL.litter, -2 + Math.round(Math.cos(a)*d), 1, Math.round(Math.sin(a)*d)); });
   const sprouts = [[5,5],[6,5],[5,6],[6,6]].map(([x,z]) => { const m = sprout(s, x, 0, z); return m; }); const sMoss = [[5,5],[6,5],[5,6],[6,6]].map(([x,z]) => obx(s, x, .52, z, 1, .06, 1, CL.moss));
-  const egg = obx(s, -2, .5 + T1.H - 1.1, 1, .5, .6, .5, '#3d2650'); const eggG = obx(s, -2, .5 + T1.H - 1.05, 1.27, .18, .18, .05, '#d86bf0', {glow:1});
+  const egg = wyrmEgg(s, -2, .5 + T1.H - 1.1, 1); const eggG = obx(s, -2, .5 + T1.H - 1.05, 1.27, .18, .18, .05, '#d86bf0', {glow:1});
   const wy = mob('wyrm', .9); s.add(wy);
   const pl = person(); s.add(pl); const axe = bx(pl,.45,1.2,.35,.12,.7,.12,'#6b3d2a'); bx(axe,0,.3,.2,.1,.2,.5,'#9a9aa6');
   const plank = popItem(s,'chorus-planks', V3(-3,1.2,3), V3(-1.6,1.3,4.6), .05);
@@ -754,18 +791,18 @@ SC.living_tree = () => {
 };
 
 SC.living_litter = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:18, y0:-4, h:20, n:120, seed:211});
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:18, y0:-4, h:20, n:120, seed:211, biome:'chorus_grove'});
   const vb = new VB(); island(vb,0,0,0,9,C.es,212); vb.build(s); voidSea(s,-14,100,100,0,0,'portal',213);
   const plants = [[-4,0,-2],[-1,0,-4],[-6,0,1]].map(([x,y,z]) => chorusPlant(s,x,.5,z,.8));
   const cr = mob('chorus-crawler'); s.add(cr);
   const pl = person(); s.add(pl);
   const drops = Array.from({length:9}, (_,i) => popItem(s,'chorus-litter', V3(-4 + (i%3)-1, 2.5, -2 + ((i/3)|0)-1), V3(-2 + (i%3)*.6, .7, -1 + ((i/3)|0)*.6), .035));
-  const carpet = Array.from({length:6}, (_,i) => bx(s, -5 + i*.9, .54, 2 + (i%2), .9, .08, .9, i%2 ? '#8a6e9a' : '#a98fbf'));
+  const carpet = Array.from({length:6}, (_,i) => blk(s, CL.litter, -5 + i, 1, 2 + (i%2)));
   const b1 = craft(s, 3, 4, 0, Array(9).fill('chorus-litter'), 'chorus-bale');
   const bale = obx(s, 3, 1, 3, 1, 1, 1, CL.bale);
   const b2 = craft(s, 3, 4, 0, ['chorus-bale',null,null,null,null,null,null,null,null], 'chorus-planks');
-  const fur = grp(s, 6.5, .5, -2); obx(fur,0,.5,0,1,1,1,'#6e6e78'); const fire = obx(fur,0,.35,.51,.5,.3,.02,'#ff9a3a',{glow:1}); const coal = popItem(s,'chorus-litter', V3(4,1.4,-1), V3(6.5,1.2,-1.4), .035);
-  const comp = grp(s, 6.5, .5, 2.5); obx(comp,0,.45,0,1,.9,1,'#7a5a3a'); const fill = obx(comp,0,.2,0,.8,.1,.8,'#5a7a3a');
+  const fur = grp(s, 6.5, .5, -2); blk(fur,'furnace',0,.5,0); const fire = obx(fur,0,.35,.51,.5,.3,.02,'#ff9a3a',{glow:1}); const coal = popItem(s,'chorus-litter', V3(4,1.4,-1), V3(6.5,1.2,-1.4), .035);
+  const comp = grp(s, 6.5, .5, 2.5); blk(comp,'composter',0,.5,0); const fill = obx(comp,0,.2,0,.8,.1,.8,'#5a7a3a');
   const hud = {t:'', hud:true};
   const L = [hud, {t:'', p:V3()}, {t:'', p:V3()}, {t:'', p:V3()}];
   return {scene:s, labels:L, cam:{fov:48},
@@ -795,17 +832,17 @@ SC.living_litter = () => {
 };
 
 SC.living_hive = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:20, y0:-4, h:20, n:120, seed:221});
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:20, y0:-4, h:20, n:120, seed:221, biome:'chorus_grove'});
   const vb = new VB(); island(vb,0,0,0,11,C.es,222); vb.build(s); voidSea(s,-14,120,120,0,0,'portal',223);
   // two stems: a wild nest hanging beside one, and the player's hive
   chorusPlant(s,-7,.5,-3,1); const nest = grp(s,-6.2,3.3,-3); obx(nest,0,0,0,.9,.9,.9,CL.nest); const nEyes = [0,1,2].map(k => obx(nest,-.25+k*.25,.05,.46,.1,.1,.02,'#ffe27a',{glow:1})); obx(nest,-.4,.6,0,.1,.5,.1,CL.chorus);
   chorusPlant(s,1,.5,-1,1); const hive = grp(s,1.85,3,-1); const hb = obx(hive,0,0,0,.9,.9,.9,CL.hive); const hEyes = [0,1,2].map(k => obx(hive,.46,.05,-.25+k*.25,.02,.1,.1,'#ffe27a',{glow:1}));
   const pips = [0,1,2,3,4].map(k => obx(hive,.46,-.35+k*.0,-.36+k*.18,.02,.12,.12,'#3a2a4a')); obx(hive,-.42,.55,0,.1,.3,.1,CL.chorus);
-  const camp = grp(s,1.85,.5,-1); obx(camp,0,.1,0,.9,.2,.9,'#5a3a2a'); const flame = obx(camp,0,.45,0,.4,.5,.4,'#ff9a3a',{glow:1});
+  const camp = grp(s,1.85,.5,-1); blk(camp,'campfire',0,.5,0); const flame = obx(camp,0,.45,0,.4,.5,.4,'#ff9a3a',{glow:1});
   // the chorus the colony tends; the lowest block of the near one settles into Stabilised Chorus
-  const field = [[5,0,3],[-2,0,5],[6,0,-4]].map(([x,y,z]) => chorusPlant(s,x,.5,z,.7)); const stabB = [1,2,3].map(k => obx(s,5,.5 + k*.7,3,.72,.72,.72,C.chorus));
+  const field = [[5,0,3],[-2,0,5],[6,0,-4]].map(([x,y,z]) => chorusPlant(s,x,.5,z,.7)); const stabB = [1,2,3].map(k => tbox(s,C.chorus,5,.5 + k*.7,3,.72,.72,.721));
   const cr = [0,1,2].map(() => { const m = mob('chorus-crawler'); s.add(m); return m; }); const ny = mob('chorus-crawler', .6); s.add(ny);
-  const cloud = Array.from({length:8}, (_,i) => obx(s,0,0,0,2+i%3,.6,2+(i*7)%3,'#d78fcf',{op:.2}));
+  const cloud = Array.from({length:8}, (_,i) => puff(s,0,0,0,2+i%3,.6,2+(i*7)%3,'#d78fcf',.2));
   const fruit = [0,1,2].map(i => popItem(s, i === 2 ? 'stabilised-chorus' : 'chorus', V3(1.85,3,-1), V3(3 + i*.6,.7,0), .04));
   const board = craft(s, -4, 4.5, 4, ['chorus-planks','chorus-planks','chorus-planks','popped-chorus','popped-chorus','popped-chorus','chorus-planks','chorus-planks','chorus-planks'], 'chorus-hive');
   const pl = person(); s.add(pl); const shears = bx(pl,.45,1.15,.4,.3,.08,.3,'#c9d6e8');
@@ -844,8 +881,8 @@ SC.living_hive = () => {
       const inHive = t < 9.5 ? 0 : t < 13 ? Math.min(3, Math.floor((t-9.5)/1 + .01)) : 1; hEyes.forEach((e,i) => e.visible = i < inHive || (t > 37 && t < 44));
       cr.forEach((m,i) => { const q = at(i, t, T); m.visible = q.vis && !(t > 44 && t < 47 && i > 0); const pv = m.userData.pv || q.p.clone(); if (q.a === 'walk') face(m, pv, q.p); else if (q.a === 'chew' || q.a === 'climb') m.rotation.y = Math.PI/2; m.userData.pv = q.p.clone(); m.position.copy(q.p); m.userData.set(q.a, q.at); if (t > 44 && t < 47){ m.position.add(V3((i-1)*seg(t,44,46)*8, seg(t,44,46)*3, 0)); } });
       const lvl = t < 13 ? 0 : Math.min(5, Math.floor((t - 13)/4.4) + (t > 26 ? 1 : 0)); pips.forEach((p,i) => p.material.color.set(i < lvl ? '#ffd27a' : '#3a2a4a'));
-      hb.material.color.set(lvl >= 5 ? '#a98fbf' : CL.hive);
-      stabB.forEach((b,i) => b.material.color.set(t > 20 + i*2.2 ? CL.stab : W.bcol(C.chorus)));
+      hb.material.color.set(lvl >= 5 ? '#e2cdf2' : '#ffffff');
+      stabB.forEach((b,i) => b.material = tiledBox(t > 20 + i*2.2 ? CL.stab : C.chorus, .72, .72, .721).mat);
       cloud.forEach((c,i) => { const k = seg(t,25,31); c.visible = t > 25 && t < 32; c.position.set(-8 + k*14 + (i%3)*1.5, 5.5 + (i%2)*.5, -2 + ((i*5)%4)); });
       camp.visible = t > 36; flame.visible = t > 36.5 && t < 44; flame.scale.y = .5 + Math.abs(Math.sin(T*9))*.4;
       fruit.forEach((f,i) => f(t > 40 && t < 44 ? seg(t, 40 + i*.4, 41.2 + i*.4) : 0, T));
@@ -858,19 +895,19 @@ SC.living_hive = () => {
 };
 
 SC.living_bloom = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-4, h:18, n:120, seed:231});
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-4, h:18, n:120, seed:231, biome:'chorus_grove'});
   const vb = new VB(); for (let x=-17;x<=17;x++) for (let z=-3;z<=5;z++){ vb.add(x,0,z, hn(x,z,2) < .2 ? CL.moss : (hn(x,z,1) > .5 ? C.es : C.es2)); vb.add(x,-1,z,C.es); if (hn(x,z,4) > .5) vb.add(x,-2,z,C.es2); }
   for (let y=1;y<=7;y++) vb.add(-19,y-1,0,C.obs); for (let x=-19;x<=-18;x++) for (let z=-1;z<=1;z++) vb.add(x,-1,z,C.es); vb.build(s);
   voidSea(s,-14,120,120,0,0,'portal',232);
   const eyr = bx(s,-19,6.8,0,.8,.8,.8,'#ff7ad9',{glow:1});
   const edge = new TH.Mesh(new TH.PlaneGeometry(14, 14), new TH.MeshBasicMaterial({color:'#e07fc2', transparent:true, opacity:.1, side:TH.DoubleSide, depthWrite:false})); edge.rotation.y = Math.PI/2; edge.position.set(17.5,5,1); s.add(edge);
   const N = 8, ST = Array.from({length:N}, (_,i) => { const x = -14 + i*4, f = i/(N-1); const b = bloomObj(s,x,.5,0); b.scale.setScalar(1.6);
-    const c = grp(s,x,.5,1.2); obx(c,0,.1,0,.9,.2,.9,'#a8a8a8'); const torch = obx(c,0,.32,.3,.14,.24,.14,CL.redO,{glow:1});
+    const c = grp(s,x,.5,1.2); blk(c,'comparator',0,.5,0); const torch = obx(c,0,.32,.3,.14,.24,.14,CL.redO,{glow:1});
     const dust = Array.from({length:15}, (_,k) => obx(s, x, .54, 2 + k*.2, .5, .04, .18, CL.redO, {glow:1}));
     const orb = obx(s, x, 2.6, 0, .32, .32, .32, '#9cff5a', {glow:1, op:.85}); orb.visible = false;
     return {x, f, b, torch, dust, k:1, spent:0, xp:0, orb, out:-1e9}; });
   const gz = W.grazerModel(); gz.scale.setScalar(.7); s.add(gz);
-  const heart = obx(s, 10, 1, -2, .8, .8, .8, '#d14fc8', {glow:1}); const hz = sphere(s, 4.2, '#d14fc8', .06, 10, 1, -1);
+  const heart = blk(s, 'dragon_heart', 10, 1, -2); const hz = sphere(s, 4.2, '#d14fc8', .06, 10, 1, -1);
   const st = {moon:50, alive:true, heart:false, graze:-1e9, rel:false}; let T0 = 0, acc = 0;
   const hud = {t:'', hud:true};
   const L = [hud, ...ST.map(q => ({t:'', p:V3(q.x, 3.2, 0)})), {t:'The Eyrie', p:V3(-19,8.4,0)}, {t:'Domain edge', p:V3(17.5,11,1)}, {t:'', p:V3()}];
@@ -896,21 +933,21 @@ SC.living_bloom = () => {
 };
 
 SC.living_coral = () => {
-  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-4, h:20, n:130, seed:241});
+  const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:24, y0:-4, h:20, n:130, seed:241, biome:'chorus_grove'});
   const vb = new VB(); island(vb,-4,0,0,10,C.es,242); island(vb,16,-1,2,5,C.es,243); vb.build(s); voidSea(s,-14,130,110,4,0,'portal',244);
   const edge = new TH.Mesh(new TH.PlaneGeometry(26, 18), new TH.MeshBasicMaterial({color:'#e07fc2', transparent:true, opacity:.09, side:TH.DoubleSide, depthWrite:false})); edge.rotation.y = Math.PI/2; edge.position.set(9.5,4,1); s.add(edge);
   // a Grazer pen: fence posts round two leashed Grazers that breathe out clouds
-  for (let i=0;i<16;i++){ const a = i/16*6.28; bx(s, -7 + Math.cos(a)*4, 1, -2 + Math.sin(a)*4, .25, 1.2, .25, '#5a4030'); }
+  for (let i=0;i<16;i++){ const a = i/16*6.28; blk(s, 'chorus_fence', -7 + Math.cos(a)*4, 1, -2 + Math.sin(a)*4); }
   const gz = [0,1].map(() => { const m = W.grazerModel(); m.scale.setScalar(.7); s.add(m); return m; });
-  const cl = Array.from({length:10}, (_,i) => obx(s, -7 + (i%4) - 1.5, 4 + (i%2)*.5, -2 + ((i*3)%4) - 1.5, 2 + (i%3), .6, 2, '#d78fcf', {op:.2}));
+  const cl = Array.from({length:10}, (_,i) => puff(s, -7 + (i%4) - 1.5, 4 + (i%2)*.5, -2 + ((i*3)%4) - 1.5, 2 + (i%3), .6, 2, '#d78fcf', .2));
   // coral grows outward from three seed tufts, faster toward the breath, in patches (never more than 8 in 3 blocks)
   const r = rng(245), C0 = [V3(-3,0,3), V3(0,0,-1), V3(-8,0,4)], cells = [];
   for (let x=-12;x<=4;x++) for (let z=-8;z<=8;z++){ if (Math.hypot(x+4,z) > 9) continue; if (Math.hypot(x+7, z+2) < 4.6) continue; const dSeed = Math.min(...C0.map(c => Math.hypot(x-c.x, z-c.z))), dPen = Math.hypot(x+7, z+2);
     if (dSeed > 4.2 || r() > .55) continue; const time = dSeed*2.2*(dPen < 8 ? .45 : 1) + r()*2; const fanQ = r() < .25; const g = grp(s,x,.5,z);
-    const m = obx(g,0,fanQ ? .25 : .25,0,fanQ ? .6 : .3,fanQ ? .5 : .5,fanQ ? .05 : .3,CL.coral); if (fanQ) m.rotation.y = r()*3; const tip = obx(g,0,.56,0,.14,.14,.14,CL.coralG,{glow:1}); cells.push({g, m, tip, time, fan:fanQ}); }
+    const m = blk(g,fanQ ? CL.fan : CL.coral,0,.5,0); if (fanQ) m.rotation.y = r()*3; const tip = obx(g,0,.86,0,.1,.1,.1,CL.coralG,{glow:1}); cells.push({g, m, tip, time, fan:fanQ}); }
   const pl = person(); s.add(pl); const held = grp(pl, .45, 1.2, .35); const bottle = itemModel('breath', .035); held.add(bottle); const mem = itemModel('phantom-membrane', .035); held.add(mem); const fanI = itemModel('coral-fan', .035); held.add(fanI);
   const surge = burst(s, '#dba6ff'), surge2 = burst(s, '#dba6ff');
-  const placed = grp(s, 15, .5, 2); const pm = obx(placed,0,.25,0,.6,.5,.05,'#8d49c0'); const ptip = obx(placed,0,.56,0,.14,.14,.14,CL.coralG,{glow:1});
+  const placed = grp(s, 15, .5, 2); const pm = blk(placed,CL.fan,0,.5,0); const ptip = obx(placed,0,.86,0,.1,.1,.1,CL.coralG,{glow:1});
   const b1 = craft(s, 4, 4.5, 6, ['coral-fan',null,null,null,null,null,null,null,null], 'coral-dust'); const b2 = craft(s, 15, 4.5, 6, ['bleached-fan',null,null,null,null,null,null,null,null], 'bone-meal');
   const hud = {t:'', hud:true};
   const L = [hud, {t:'Grazer pen', p:V3(-7,7,-2)}, {t:'', p:V3()}, {t:'Outside the domain', p:V3(16,4,2)}];
@@ -934,7 +971,7 @@ SC.living_coral = () => {
       showBurst(surge, V3(-3,1.4,3), (t-15.5)/.8); showBurst(surge2, V3(-1,1.4,2), (t-18.5)/.8);
       pl.position.copy(kf([[0,0,.5,6],[14,0,.5,6],[15,-2,.5,4.5],[22,0,.5,2],[24,0,.5,2],[28,13,.5,3.5],[46,13,.5,3.5]],t)); pl.rotation.y = t < 24 ? Math.PI : Math.PI/2; pl.userData.walk(T, (t>14&&t<15)||(t>21&&t<22)||(t>24&&t<28));
       bottle.visible = t > 15 && t < 18; mem.visible = t > 18 && t < 21.5; fanI.visible = t > 22.5 && t < 29;
-      placed.visible = t > 29; const bl = seg(t, 30, 33); pm.material.color.copy(pm.material.userData.base).lerp(new TH.Color(CL.bleach), bl); ptip.material.color.set(bl > .5 ? CL.bleach : CL.coralG);
+      placed.visible = t > 29; const bl = seg(t, 30, 33); setBlk(pm, bl > .5 ? CL.fanB : CL.fan); ptip.material.color.set(bl > .5 ? CL.bleach : CL.coralG); ptip.visible = bl <= .5;
       b1.visible = t > 23 && t < 28; b1.userData.set(seg(t,23.5,26)); faceCam(b1, v); b2.visible = t > 35 && t < 42; b2.userData.set(seg(t,35.5,38)); faceCam(b2, v);
       hud.t = t < 22 ? `Coral ${n} · fans ${nf}` : t < 28 ? 'Fan → Coral Dust' : t < 35 ? 'Carried out: it bleaches' : 'Bleached fan → 3 Bone Meal';
       LL[2].hide = !(t > 15 && t < 22); LL[2].t = t < 18.5 ? 'Bottle of breath: +1' : 'Phantom Membrane: +3'; LL[2].p.set(-2,3,3);
@@ -942,10 +979,10 @@ SC.living_coral = () => {
 };
 
 SC.living_pods = () => {
-  const s = new TH.Scene(); lights(s,.72,.8); atmos(s,{R:24, y0:-16, h:28, n:140, seed:251, col:'#6ff0d8', top:'#0f1a2a', bot:'#04060c'});
-  const vb = new VB(); island(vb,0,8,0,7,(x,z,n) => n > .45 ? CL.mat : '#2a2440',252); island(vb,9,-14.5,6,3,'#2a2440',253);
-  for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.4) vb.add(-9+dx,-15.4,-5+dz,'#26173f',{glow:1});
-  island(vb,-9,-15,-5,4,(x,z,n,d) => d < 2.5 ? null : '#2a2440',254); vb.build(s);
+  const s = new TH.Scene(); lights(s,.72,.8); atmos(s,{R:24, y0:-16, h:28, n:140, seed:251, col:'#6ff0d8', biome:'void_kelp_forest'});
+  const vb = new VB(); island(vb,0,8,0,7,(x,z,n) => n > .45 ? CL.mat : C.es,252); island(vb,9,-14.5,6,3,C.es,253);
+  const tp = []; for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) if (Math.hypot(dx,dz) < 2.4) tp.push([-9+dx,-15.4,-5+dz]);
+  island(vb,-9,-15,-5,4,(x,z,n,d) => d < 2.5 ? null : C.es,254); vb.build(s); tears(s, tp, '#0e2a3a');
   voidSea(s,-16,120,120,0,0,'clear',255);
   const r = rng(256); for (let k=0;k<16;k++){ const dx = Math.round((r()-.5)*9), dz = Math.round((r()-.5)*9); if (Math.hypot(dx,dz) > 5.5 || (dx === 2 && dz === 0)) continue; tendril(s, dx, 5, dz, 8 + (r()*10|0)); }
   tendril(s, 2, 5, 0, 19);
@@ -953,8 +990,8 @@ SC.living_pods = () => {
   const pl = person(); s.add(pl); const hp = obx(pl,.45,1.15,.35,.25,.25,.25,CL.pod,{glow:1});
   const dr = [0,1].map(() => { const m = mob('void-drifter', 1.4); s.add(m); return m; }); const baby = mob('void-drifter', .6); s.add(baby);
   const fr = [0,1].map(() => { const m = mob('tear-frog', 1.1); s.add(m); return m; });
-  const hearts = Array.from({length:10}, () => obx(s,0,0,0,.25,.25,.08,'#ff5a7a',{glow:1}));
-  const hang = grp(s, 9, -13.5, 6); obx(hang,0,-.6,0,.3,1.2,.3,CL.tendril); obx(hang,.15,-1,0,.35,.35,.35,CL.pod,{glow:1});
+  const hearts = Array.from({length:10}, () => spr(s,'heart',.4));
+  const hang = grp(s, 9, -13.5, 6); blk(hang,CL.tendril,0,-.5,0); obx(hang,.15,-1,0,.35,.35,.35,CL.pod,{glow:1});
   const fallP = person('#c0503d'); s.add(fallP);
   const hud = {t:'', hud:true}; const L = [hud, {t:'', p:V3()}, {t:'', p:V3()}, {t:'Tendril Mat', p:V3(-3,9.6,-3)}];
   const ring10 = ring(s, 6, '#3fd0b0', .35, -15.6);
