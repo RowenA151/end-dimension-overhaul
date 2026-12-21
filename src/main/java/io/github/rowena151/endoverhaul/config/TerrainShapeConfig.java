@@ -24,6 +24,8 @@ public final class TerrainShapeConfig {
             R_TOP_CAP, R_REGION_RAMP, R_STACK_RAMP, R_MERGE, R_CROWN_SHAPE, R_KEEL_SHAPE, R_CRUMBLE, R_CRUMBLE_FULL, R_NOTCH_DEPTH, R_NOTCH_ABOVE, R_OVERHANG_ABOVE, R_OVERHANG_REACH,
             R_OVERHANG_THICK, R_CHUNK_CHANCE, R_CHUNK_MIN_R, R_CHUNK_MAX_R, R_CHUNK_GAP_MIN, R_CHUNK_GAP_MAX, R_CHUNK_DROP, R_CHUNK_FLAT, R_CHUNK_STRENGTH,
             R_KEEL_EDGE_SLOPE, R_MIN_HALF_WIDTH, R_CHUNK_JAG, R_CHUNK_TILT, R_CHUNK_DEPTH, R_CHUNK_TAPER, R_CHUNK_ROUGH, R_CHUNK_TOP_SHAPE;
+    private static ModConfigSpec.DoubleValue R_CORE_SHARE, R_CORE_EXTENT;
+    private static ModConfigSpec.IntValue R_CORE_MIN, R_CORE_MAX;
     private static ModConfigSpec.IntValue R_REGION, R_RIDGE, R_WSCALE, R_RISE_SCALE, R_CRUMBLE_SCALE, R_NOTCH_SCALE, R_OVERHANG_SCALE, R_CHUNK_CELL, R_CHUNK_LOBES;
 
     /** Defines the two sections; called inside {@code terrain} while the STARTUP spec is built. */
@@ -171,6 +173,12 @@ public final class TerrainShapeConfig {
                 "a face about the crown's thickness, not a cut through the whole keel.").defineInRange("keelEdgeSlope", r.keelEdgeSlope(), 0.1, 10.0);
         R_MIN_HALF_WIDTH = b.comment("Narrowest half width a ribbon keeps, blocks: where a ribbon breaks it ends bluntly here instead of trailing off",
                 "in a dotted line of single blocks.").defineInRange("minHalfWidth", r.minHalfWidth(), 0.0, 8.0);
+        R_CORE_SHARE = b.comment("Share of the big loose lumps beside a ribbon that hold a core of Fragment Rubble (Dec 21: a reason to hop out to them).")
+                .defineInRange("fragmentCoreShare", 0.1, 0.0, 1.0);
+        R_CORE_EXTENT = b.comment("Least reach of a lump's rock from its middle, blocks, for it to count as big (about the larger half of them) (and maybe hold a Fragment core).")
+                .defineInRange("fragmentCoreMinExtent", 5.5, 0.0, 16.0);
+        R_CORE_MIN = b.comment("Fewest Fragment Rubble blocks in a core.").defineInRange("fragmentCoreMin", 2, 1, 27);
+        R_CORE_MAX = b.comment("Most Fragment Rubble blocks in a core.").defineInRange("fragmentCoreMax", 5, 1, 27);
         b.pop();
     }
 
@@ -196,6 +204,11 @@ public final class TerrainShapeConfig {
     }
 
     /** The Ribbons' settings (read once the STARTUP spec has loaded; defaults before). */
+    public static double ribbonCoreShare() { return v(R_CORE_SHARE, 0.1); }
+    public static double ribbonCoreMinExtent() { return v(R_CORE_EXTENT, 5.5); }
+    public static int ribbonCoreMin() { return Math.min(i(R_CORE_MIN, 2), i(R_CORE_MAX, 5)); }
+    public static int ribbonCoreMax() { return i(R_CORE_MAX, 5); }
+
     public static Ribbons.Settings ribbons() {
         var c = ribbonCache;
         if (c != null) return c;
