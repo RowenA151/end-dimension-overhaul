@@ -1,0 +1,100 @@
+{
+ "variants": {
+  "axis=x,beat=false,natural=false,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=x,beat=false,natural=true,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=x,beat=true,natural=false,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=x,beat=true,natural=true,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=x,beat=false,natural=false,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=x,beat=false,natural=true,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=x,beat=true,natural=false,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=x,beat=true,natural=true,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=y,beat=false,natural=false,spent=false": {
+   "model": "endoverhaul:block/heartvein"
+  },
+  "axis=y,beat=false,natural=true,spent=false": {
+   "model": "endoverhaul:block/heartvein"
+  },
+  "axis=y,beat=true,natural=false,spent=false": {
+   "model": "endoverhaul:block/heartvein"
+  },
+  "axis=y,beat=true,natural=true,spent=false": {
+   "model": "endoverhaul:block/heartvein"
+  },
+  "axis=y,beat=false,natural=false,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent"
+  },
+  "axis=y,beat=false,natural=true,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent"
+  },
+  "axis=y,beat=true,natural=false,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent"
+  },
+  "axis=y,beat=true,natural=true,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent"
+  },
+  "axis=z,beat=false,natural=false,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90
+  },
+  "axis=z,beat=false,natural=true,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90
+  },
+  "axis=z,beat=true,natural=false,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90
+  },
+  "axis=z,beat=true,natural=true,spent=false": {
+   "model": "endoverhaul:block/heartvein_horizontal",
+   "x": 90
+  },
+  "axis=z,beat=false,natural=false,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90
+  },
+  "axis=z,beat=false,natural=true,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90
+  },
+  "axis=z,beat=true,natural=false,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90
+  },
+  "axis=z,beat=true,natural=true,spent=true": {
+   "model": "endoverhaul:block/heartvein_spent_horizontal",
+   "x": 90
+  }
+ }
+}

@@ -519,6 +519,14 @@
         },
         {
           "page": "breathing_slate"
+        },
+        {
+          "page": "heart_hollow",
+          "icon": "endoverhaul:dragon_heart",
+          "title": "guide.endoverhaul.title.heart_hollow"
+        },
+        {
+          "page": "heartvein"
         }
       ]
     },

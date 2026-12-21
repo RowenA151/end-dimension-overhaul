@@ -187,6 +187,7 @@ public final class EndInfo {
             "moth_roost",
             "chime_nest",
             "breathing_slate",
+            "heartvein",
             "chime_crawler_spawn_egg",
             "wyrm_egg",
             "unstable_chorus_plant",

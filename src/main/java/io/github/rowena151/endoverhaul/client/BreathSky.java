@@ -730,6 +730,12 @@ public final class BreathSky {
                 EndOverhaulConfig.heartCloudDensity());
     }
 
+    /** The top of the ground over a Heart (its own y where the chunk isn't loaded). */
+    private static int surfaceOver(Minecraft mc, net.minecraft.core.BlockPos h) {
+        if (mc.level == null || !mc.level.hasChunk(h.getX() >> 4, h.getZ() >> 4)) return h.getY();
+        return mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, h.getX(), h.getZ());
+    }
+
     /** The placed Hearts breathing within {@code reach} of the camera (V1-F, from {@link HeartSync}); none with Clouds off. */
     private static java.util.List<net.minecraft.core.BlockPos> heartsNear(Minecraft mc, Vec3 cam, double reach) {
         HeartSync.Hearts h = HeartSync.clientHearts;
@@ -787,7 +793,8 @@ public final class BreathSky {
         for (net.minecraft.core.BlockPos h : hearts) {
             long hs = HeartClouds.seed(h.getX(), h.getY(), h.getZ());
             boolean onDeck = deck && Math.hypot(h.getX() + 0.5 - cx, h.getZ() + 0.5 - cz) < radius;
-            double hb = onDeck ? base : h.getY() + EndOverhaulConfig.heartCloudHeight();
+            // a buried Heart (a Heart Hollow's) breathes over the surface above it, not over itself
+            double hb = onDeck ? base : Math.max(h.getY(), surfaceOver(mc, h)) + EndOverhaulConfig.heartCloudHeight();
             // On the deck a Heart's breath is the deck's storm made heavier; elsewhere as thick as its density.
             double st = onDeck ? Math.min(1.0, strength + feed) : 0.3 + 0.6 * hp.density();
             double up = (hb - cam.y) * (hb - cam.y) * 0.25;

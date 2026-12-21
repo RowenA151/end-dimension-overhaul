@@ -156,3 +156,36 @@ def breathing_slate():
         img.save(OUT + name + ".png")
 
 breathing_slate()
+
+def heartvein():
+    """Heartvein (Heart Hollow): plum bark with violet-magenta vessels (never red); spent: grey and dark. Side and end."""
+    for spent in (False, True):
+        rnd = random.Random("heartvein")
+        bark = ((60, 60, 66), (84, 84, 90)) if spent else ((43, 29, 63), (66, 40, 92))
+        vessel = ((120, 118, 126), (150, 148, 156)) if spent else ((176, 70, 214), (232, 150, 246))
+        suf = "_spent" if spent else ""
+        side = Image.new("RGBA", (16, 16))
+        lanes = [rnd.randrange(16) for _ in range(4)]
+        for y in range(16):
+            for x in range(16):
+                c = lerp(bark[0], bark[1], rnd.random() * 0.8)
+                for i, lx in enumerate(lanes):
+                    if x == (lx + (y // 5 + i) % 2) % 16:
+                        c = lerp(vessel[0], vessel[1], 0.5 + 0.5 * ((y + i * 3) % 6) / 6)
+                side.putpixel((x, y), c + (255,))
+        side.save(OUT + "heartvein" + suf + ".png")
+        top = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+                c = lerp(bark[0], bark[1], rnd.random() * 0.6)
+                if 2.5 < d < 3.6 or 5.2 < d < 6.0:
+                    c = lerp(vessel[0], vessel[1], rnd.random())
+                if d < 1.5:
+                    c = vessel[1]
+                if d > 7.2:
+                    c = bark[0]
+                top.putpixel((x, y), c + (255,))
+        top.save(OUT + "heartvein" + suf + "_top.png")
+
+heartvein()

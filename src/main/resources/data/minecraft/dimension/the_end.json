@@ -33,6 +33,10 @@
           "biome": "endoverhaul:deep_breach"
         },
         {
+          "rule": "endoverhaul:heart_hollow",
+          "biome": "endoverhaul:heart_hollow"
+        },
+        {
           "rule": "endoverhaul:deep_shelf",
           "biome": "endoverhaul:deep_shelf"
         }

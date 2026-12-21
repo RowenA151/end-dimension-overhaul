@@ -53,6 +53,8 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
             int e = l.settings().endScale();
             Cluster cl = EndZones.domainCluster(l, x / (double) e, z / (double) e);
             if (cl != null && cl.domainRadius() > 0 && cl.distance(x / (double) e, z / (double) e) < cl.domainRadius() * UnderConfig.caveDomainInnerShare()) return 0;
+            if (cl != null && cl.domainRadius() > 0) c *= UnderConfig.caveRimWeight(kind.id(), cl.distance(x / (double) e, z / (double) e) / cl.domainRadius());
+            if (kind.id().equals(UnderConfig.HEART.id()) && TallTerrainDensity.wellDistance(l, x, z, UnderConfig.heartWellClearance()) < UnderConfig.heartWellClearance()) return 0;
             double need = EndOverhaulConfig.cavesMinIslandHeight() + UnderConfig.caveHostHeightExtra();
             if (EndCaveDensity.mask(l, x, z) < need) return 0;
             for (int k = 0; k < 4; k++) {

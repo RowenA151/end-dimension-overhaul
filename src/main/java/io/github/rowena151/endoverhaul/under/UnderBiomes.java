@@ -51,6 +51,7 @@ public final class UnderBiomes {
     public static final String LANTERN_HOLLOW = "endoverhaul:lantern_hollow";
     public static final String CRYSTAL_HOLLOW = "endoverhaul:crystal_hollow";
     public static final String DEEP_BREACH = "endoverhaul:deep_breach";
+    public static final String HEART_HOLLOW = "endoverhaul:heart_hollow";
 
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> DEEP_BREACH_KEY = net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(DEEP_BREACH));
@@ -63,6 +64,7 @@ public final class UnderBiomes {
         VerticalBiomeRules.GLOBAL.register(cave(LANTERN_HOLLOW, -40));
         VerticalBiomeRules.GLOBAL.register(cave(CRYSTAL_HOLLOW, -40));
         VerticalBiomeRules.GLOBAL.register(cave(DEEP_BREACH, -40));
+        VerticalBiomeRules.GLOBAL.register(cave(HEART_HOLLOW, -40));
         VerticalBiomeRules.GLOBAL.register(DEEP);
     }
 }

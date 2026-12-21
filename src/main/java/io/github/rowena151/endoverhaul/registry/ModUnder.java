@@ -79,6 +79,16 @@ public final class ModUnder {
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.DeepBreachFeature> DEEP_BREACH = FEATURES.register("deep_breach",
             io.github.rowena151.endoverhaul.under.DeepBreachFeature::new);
 
+    public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, EndOverhaul.MODID);
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> HEART_BEAT = SOUNDS.register("heart_hollow.beat",
+            () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(EndOverhaul.id("heart_hollow.beat")));
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.under.HeartveinBlock> HEARTVEIN = BLOCKS.register("heartvein",
+            () -> new io.github.rowena151.endoverhaul.under.HeartveinBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.MANGROVE_LOG)
+                    .mapColor(MapColor.COLOR_MAGENTA).randomTicks().lightLevel(io.github.rowena151.endoverhaul.under.HeartveinBlock::light)));
+    public static final DeferredItem<BlockItem> HEARTVEIN_ITEM = ITEMS.register("heartvein", () -> new TooltipBlockItem(HEARTVEIN.get(), new Item.Properties()));
+    public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.HeartHollowFeature> HEART_HOLLOW = FEATURES.register("heart_hollow",
+            io.github.rowena151.endoverhaul.under.HeartHollowFeature::new);
+
     public static final DeferredHolder<Feature<?>, DeepLayerFeature> DEEP_LAYER = FEATURES.register("deep_layer", DeepLayerFeature::new);
 
     static {
@@ -93,6 +103,8 @@ public final class ModUnder {
         FEATURES.register(bus);
         ENTITIES.register(bus);
         DENSITY_TYPES.register(bus);
+        SOUNDS.register(bus);
+        io.github.rowena151.endoverhaul.under.HeartHollows.register();
         bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
                 e.put(CHIME_CRAWLER.get(), io.github.rowena151.endoverhaul.under.ChimeCrawler.createAttributes().build()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onUse);

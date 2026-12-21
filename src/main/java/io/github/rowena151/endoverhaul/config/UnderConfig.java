@@ -90,6 +90,7 @@ public final class UnderConfig {
         lantern(b);
         crystal(b);
         breach(b);
+        heart(b);
     }
 
     // ---- small cave biomes ----
@@ -493,6 +494,94 @@ public final class UnderConfig {
     public static double ventDrift() { return get(B_DRIFT, 0.06); }
     public static double ventAcceleration() { return get(B_ACCEL, 0.08); }
 
+    // ---- Heart Hollow ----
+    public static final CaveSites.Kind HEART = new CaveSites.Kind("endoverhaul:heart_hollow", 0x4B8D2E6F19A3C705L, 512, 16, 19, 0.9, 22, 26, 22, 28,
+            2.0, 0.15, 3.5, 3);
+    static final Map<EndZones.Zone, Double> HEART_CHANCE = Map.of(EndZones.Zone.WASTES, 0.25, EndZones.Zone.GROVE, 0.15, EndZones.Zone.FEN, 0.15,
+            EndZones.Zone.MUSHROOM, 0.15, EndZones.Zone.OBSIDIAN, 0.15);
+    private static ModConfigSpec.IntValue H_LIFE_R, H_CRADLE_R, H_WELL_CLEAR, H_VEIN_REACH, H_DIE_TICKS, H_BEAT, H_BEAT_LEN, H_VEIN_LIGHT, H_BEAT_LIGHT,
+            H_ROOTS, H_ROOT_MIN, H_ROOT_MAX, H_BRANCHES, H_POOL, H_FROGS_MIN, H_FROGS_MAX, H_BLOOMS_MIN, H_BLOOMS_MAX, H_VINES_MIN, H_VINES_MAX, H_ARCHES,
+            H_CRADLE_REFRESH;
+    private static ModConfigSpec.DoubleValue H_LIFE, H_CRADLE_LIFE, H_FADE_DAYS, H_RETURN_DAYS, H_RIM_WEIGHT, H_RIM_FROM, H_RIM_TO, H_BEAT_VOLUME, H_TRUNK;
+
+    private static void heart(ModConfigSpec.Builder b) {
+        b.comment("Heart Hollow (plan Dec 21): a chamber in a big island holding the Heart Tree of Heartvein and a natural Dragon Heart in its",
+                "cradle. A cradled Heart is a life source (fixed radius, no spread); take the Heart and the hollow fades, set any Heart back and it",
+                "relights. Player-built cradles: a Heart on a 3x3 plate of living Heartvein (spent veins woken with a Dragon Scale each).").push("heartHollow");
+        kind(b, HEART, HEART_CHANCE, "hollow");
+        H_RIM_WEIGHT = b.comment("A hollow's chance inside a domain's outer rim, as a share (none in its inner half: caveBiomes.domainInnerShare).").defineInRange("domainRimWeight", 0.3, 0.0, 1.0);
+        H_RIM_FROM = b.comment("The outer rim starts at this share of a domain's radius.").defineInRange("domainRimFrom", 0.5, 0.0, 2.0);
+        H_RIM_TO = b.comment("The outer rim ends at this share of a domain's radius (beyond it: full chance).").defineInRange("domainRimTo", 1.05, 0.0, 2.0);
+        H_WELL_CLEAR = b.comment("Blocks a hollow keeps from a First well.").defineInRange("wellClearance", 64, 0, 512);
+        H_LIFE = b.comment("Life a natural cradled Heart gives (life sums cap at 1).").defineInRange("lifeStrength", 0.5, 0.0, 1.0);
+        H_LIFE_R = b.comment("Radius of a natural cradled Heart's life, blocks, flat in x and z (the domain shape: full to 70%, halving every 5%, none past 105%).")
+                .defineInRange("lifeRadius", 40, 1, 256);
+        H_CRADLE_LIFE = b.comment("Life a player-built cradle gives.").defineInRange("cradleLifeStrength", 0.5, 0.0, 1.0);
+        H_CRADLE_R = b.comment("Radius of a player-built cradle's life, blocks.").defineInRange("cradleLifeRadius", 24, 1, 256);
+        H_FADE_DAYS = b.comment("Days a hollow's life takes to fade once its Heart is taken (as a killed dragon's).").defineInRange("fadeDays", 3.0, 0.0, 100.0);
+        H_RETURN_DAYS = b.comment("Days a hollow's life takes to come back once any Heart is set in its cradle.").defineInRange("returnDays", 2.0, 0.0, 100.0);
+        H_VEIN_REACH = b.comment("Heartvein lives within this many blocks of a Dragon Heart.").defineInRange("veinReach", 8, 1, 48);
+        H_DIE_TICKS = b.comment("Ticks (about) a living Heartvein lasts out of a Heart's reach before it goes spent.").defineInRange("veinDieTicks", 24000, 1, 10000000);
+        H_VEIN_LIGHT = b.comment("Light of living Heartvein.").defineInRange("veinLight", 4, 0, 15);
+        H_BEAT_LIGHT = b.comment("Light of a cradle's veins on the beat.").defineInRange("beatLight", 9, 0, 15);
+        H_BEAT = b.comment("Ticks between a cradled Heart's beats (a light pulse and a low thump).").defineInRange("beatTicks", 40, 10, 12000);
+        H_BEAT_LEN = b.comment("Ticks the beat's light lasts.").defineInRange("beatLength", 6, 1, 100);
+        H_BEAT_VOLUME = b.comment("Volume of the beat (1.5 is heard about 24 blocks out).").defineInRange("beatVolume", 1.5, 0.0, 8.0);
+        H_CRADLE_REFRESH = b.comment("Ticks between checks of which placed Hearts are cradled.").defineInRange("cradleRefreshTicks", 100, 1, 12000);
+        H_TRUNK = b.comment("The Heart Tree's trunk radius at its middle (thicker at foot and crown).").defineInRange("trunkRadius", 1.6, 1.0, 4.0);
+        H_ROOTS = b.comment("Roots fanning over the floor.").defineInRange("roots", 6, 0, 16);
+        H_ROOT_MIN = b.comment("Shortest root or branch.").defineInRange("rootLengthMin", 8, 1, 24);
+        H_ROOT_MAX = b.comment("Longest root or branch.").defineInRange("rootLengthMax", 12, 1, 24);
+        H_BRANCHES = b.comment("Branches spreading across the roof.").defineInRange("branches", 6, 0, 16);
+        H_POOL = b.comment("Width of the tear pool on the floor (sealed, one deep).").defineInRange("poolWidth", 8, 0, 16);
+        H_FROGS_MIN = b.comment("Fewest Tear Frogs at the pool.").defineInRange("frogsMin", 2, 0, 8);
+        H_FROGS_MAX = b.comment("Most Tear Frogs at the pool.").defineInRange("frogsMax", 3, 0, 8);
+        H_BLOOMS_MIN = b.comment("Fewest Breathblooms on the floor.").defineInRange("bloomsMin", 6, 0, 32);
+        H_BLOOMS_MAX = b.comment("Most Breathblooms on the floor.").defineInRange("bloomsMax", 10, 0, 32);
+        H_VINES_MIN = b.comment("Fewest Driftvine strands from the roof.").defineInRange("vinesMin", 4, 0, 32);
+        H_VINES_MAX = b.comment("Most Driftvine strands from the roof.").defineInRange("vinesMax", 6, 0, 32);
+        H_ARCHES = b.comment("Heartvein arches round the vent's mouth on the island top.").defineInRange("crownArches", 5, 0, 16);
+        b.pop();
+    }
+
+    public static double heartRimWeight() { return get(H_RIM_WEIGHT, 0.3); }
+    public static double heartRimFrom() { return get(H_RIM_FROM, 0.5); }
+    public static double heartRimTo() { return get(H_RIM_TO, 1.05); }
+    public static int heartWellClearance() { return get(H_WELL_CLEAR, 64); }
+    public static double hollowLife() { return get(H_LIFE, 0.5); }
+    public static int hollowLifeRadius() { return get(H_LIFE_R, 40); }
+    public static double cradleLife() { return get(H_CRADLE_LIFE, 0.5); }
+    public static int cradleLifeRadius() { return get(H_CRADLE_R, 24); }
+    public static double hollowFadeDays() { return get(H_FADE_DAYS, 3.0); }
+    public static double hollowReturnDays() { return get(H_RETURN_DAYS, 2.0); }
+    public static int veinReach() { return get(H_VEIN_REACH, 8); }
+    public static int veinDieTicks() { return get(H_DIE_TICKS, 24000); }
+    public static int veinLight() { return get(H_VEIN_LIGHT, 4); }
+    public static int beatLight() { return get(H_BEAT_LIGHT, 9); }
+    public static int beatTicks() { return get(H_BEAT, 40); }
+    public static int beatLength() { return get(H_BEAT_LEN, 6); }
+    public static double beatVolume() { return get(H_BEAT_VOLUME, 1.5); }
+    public static int cradleRefreshTicks() { return get(H_CRADLE_REFRESH, 100); }
+    public static double heartTrunkRadius() { return get(H_TRUNK, 1.6); }
+    public static int heartRoots() { return get(H_ROOTS, 6); }
+    public static int heartRootMin() { return get(H_ROOT_MIN, 8); }
+    public static int heartRootMax() { return Math.max(heartRootMin(), get(H_ROOT_MAX, 12)); }
+    public static int heartBranches() { return get(H_BRANCHES, 6); }
+    public static int heartPoolWidth() { return get(H_POOL, 8); }
+    public static int heartFrogsMin() { return get(H_FROGS_MIN, 2); }
+    public static int heartFrogsMax() { return Math.max(heartFrogsMin(), get(H_FROGS_MAX, 3)); }
+    public static int heartBloomsMin() { return get(H_BLOOMS_MIN, 6); }
+    public static int heartBloomsMax() { return Math.max(heartBloomsMin(), get(H_BLOOMS_MAX, 10)); }
+    public static int heartVinesMin() { return get(H_VINES_MIN, 4); }
+    public static int heartVinesMax() { return Math.max(heartVinesMin(), get(H_VINES_MAX, 6)); }
+    public static int heartArches() { return get(H_ARCHES, 5); }
+
+    /** A cave kind's chance inside a domain's outer rim, as a share of its own (1: no change; the Heart Hollow's domainRimWeight). */
+    public static double caveRimWeight(String id, double share) {
+        if (!HEART.id().equals(id)) return 1;
+        return share >= heartRimFrom() && share < heartRimTo() ? heartRimWeight() : 1;
+    }
+
     private static <T> T get(ModConfigSpec.ConfigValue<T> v, T fallback) {
         try {
             return v == null ? fallback : v.get();
@@ -557,5 +646,7 @@ public final class UnderConfig {
         DEFAULT_CHANCES.put(CRYSTAL.id(), CRYSTAL_CHANCE);
         DEFAULT_KINDS.add(BREACH);
         DEFAULT_CHANCES.put(BREACH.id(), BREACH_CHANCE);
+        DEFAULT_KINDS.add(HEART);
+        DEFAULT_CHANCES.put(HEART.id(), HEART_CHANCE);
     }
 }
