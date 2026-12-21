@@ -38,12 +38,15 @@ public class WyrmEggBlock extends Block {
     /** Set down by a player (not laid by Wyrms): its hatchlings are tended. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty TENDED =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("tended");
+    /** Generated in a Wyrm Clutch: it never hatches; while it lies there the clutch gives life round it ({@link io.github.rowena151.endoverhaul.chorus.WyrmClutches}). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty BROOD =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("brood");
     public static final int MAX_HATCH = 2;
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 2.0, 15.0, 16.0, 14.0);
 
     public WyrmEggBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(HATCH, 0).setValue(TENDED, false));
+        registerDefaultState(stateDefinition.any().setValue(HATCH, 0).setValue(TENDED, false).setValue(BROOD, false));
     }
 
     @Override
@@ -53,7 +56,7 @@ public class WyrmEggBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(HATCH, TENDED);
+        b.add(HATCH, TENDED, BROOD);
     }
 
     /** Set down by hand: tended. */
@@ -80,7 +83,14 @@ public class WyrmEggBlock extends Block {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
-        if (!level.isClientSide) level.scheduleTick(pos, this, stage());
+        if (!level.isClientSide && !state.getValue(BROOD)) level.scheduleTick(pos, this, stage());
+    }
+
+    /** A brood egg taken or broken: its clutch counts its eggs again at once. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        if (state.getValue(BROOD) && !now.is(this) && level instanceof ServerLevel sl) io.github.rowena151.endoverhaul.chorus.WyrmClutches.forget(sl, pos);
+        super.onRemove(state, level, pos, now, moved);
     }
 
     @Override
@@ -101,7 +111,7 @@ public class WyrmEggBlock extends Block {
     /** One stage on, if the egg is warm: a crack, or at the last stage the hatching. False if it stayed cold. Public for tests. */
     public static boolean advance(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof WyrmEggBlock) || !warm(level, pos)) return false;
+        if (!(state.getBlock() instanceof WyrmEggBlock) || state.getValue(BROOD) || !warm(level, pos)) return false;
         int h = state.getValue(HATCH);
         if (h < MAX_HATCH) {
             level.playSound(null, pos, SoundEvents.SNIFFER_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 1.3F + level.random.nextFloat() * 0.2F);

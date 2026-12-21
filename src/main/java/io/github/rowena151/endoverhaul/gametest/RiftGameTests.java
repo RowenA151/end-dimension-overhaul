@@ -412,8 +412,18 @@ public final class RiftGameTests {
         BlockPos sat = new BlockPos(-300, 90, 420), eyrie = new BlockPos(-290, 90, 420);
         UUID id = latticePairInTheEnd(end, sat, eyrie);
         RiftNetwork n = RiftRegistry.network(end.getServer());
+        h.assertTrue(end.getBlockState(sat).getValue(RiftGateBlock.BOUND), "the satellite half is not bound: " + end.getBlockState(sat));
+        // The arrival room's seal (dragonPortal.lock, on by default): the way out to the dragon waits for a dragon portal key.
+        ServerPlayer early = player(h, new BlockPos(2, 1, 2));
+        if (io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock()) {
+            h.assertTrue(end.getBlockState(sat).getValue(RiftGateBlock.CHAINED), "the sealed satellite half does not show its seal");
+            h.assertFalse(RiftGates.travel(end, sat, early), "the sealed gate to the dragon let a player through");
+            h.assertTrue(RiftGates.openDragonPortal(end, sat, early, new ItemStack(Items.STICK)), "a dragon portal key did not open the seal");
+        }
+        h.getLevel().getServer().getPlayerList().remove(early);
         h.assertTrue(!end.getBlockState(sat).getValue(RiftGateBlock.CHAINED) && end.getBlockState(sat).getValue(RiftGateBlock.BOUND),
                 "the satellite half does not read open and bound: " + end.getBlockState(sat));
+        h.assertFalse(end.getBlockState(sat.above()).is(Blocks.CHAIN), "the seal's chains stayed over the opened half");
         h.assertTrue(end.getBlockState(eyrie).getValue(RiftGateBlock.CHAINED), "the Eyrie half does not show its chains");
         ServerPlayer p = player(h, new BlockPos(2, 1, 2));
         h.assertTrue(p.getInventory().countItem(ModItems.TRIAL_KEY.get()) == 0, "the player has a key");
@@ -443,6 +453,42 @@ public final class RiftGameTests {
         h.assertTrue(p.blockPosition().distManhattan(sat) <= 2, "player at " + p.blockPosition() + " after crossing back");
         h.assertTrue(n.pair(id).orElseThrow().permanent(), "travelled both ways but not permanent");
         clearPair(end, sat, eyrie);
+        done(h, p);
+    }
+
+    /**
+     * The arrival room's gate to the dragon (change plan 2026-12-20): sealed until a dragon portal key opens it, the key
+     * spent; a second key does nothing; and once a link has been lit (the dragon's death) a resummon never seals it again.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void theGateToTheDragonIsSealedUntilAPortalKey(GameTestHelper h) {
+        floor(h);
+        if (!io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock()) {
+            h.succeed();
+            return;
+        }
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        BlockPos sat = new BlockPos(-300, 90, 500), eyrie = new BlockPos(-290, 90, 500);
+        UUID id = latticePairInTheEnd(end, sat, eyrie);
+        RiftNetwork n = RiftRegistry.network(end.getServer());
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        h.assertTrue(RiftGates.sealed(n.pair(id).orElseThrow(), RiftNetwork.SATELLITE_SIDE), "a fresh link's satellite half is not sealed");
+        h.assertFalse(RiftGates.sealed(n.pair(id).orElseThrow(), RiftNetwork.EYRIE_SIDE), "the Eyrie half reads sealed");
+        h.assertFalse(RiftGates.travel(end, sat, p), "the sealed gate let a player through");
+        ItemStack key = new ItemStack(Items.STICK, 2);
+        p.setItemInHand(InteractionHand.MAIN_HAND, key);
+        h.assertTrue(RiftGates.openDragonPortal(end, sat, p, key), "the key did not open the seal");
+        h.assertTrue(key.getCount() == 1, "the key was not spent: " + key.getCount());
+        h.assertFalse(RiftGates.openDragonPortal(end, sat, p, key), "a second key opened it again");
+        h.assertTrue(key.getCount() == 1, "a key spent on an open gate");
+        h.assertTrue(n.pair(id).orElseThrow().chained(), "the key freed the dragon's chains too");
+        // Lit by the dragon's death, then re-chained by a resummon: the seal stays broken.
+        UUID id2 = latticePairInTheEnd(end, sat.south(4), eyrie.south(4));
+        RiftRegistry.edit(end.getServer(), net -> net.unchain(id2));
+        RiftRegistry.edit(end.getServer(), net -> net.chain(id2));
+        h.assertTrue(n.pair(id2).orElseThrow().chained(), "the resummon did not re-chain");
+        h.assertFalse(RiftGates.sealed(n.pair(id2).orElseThrow(), RiftNetwork.SATELLITE_SIDE), "a resummon sealed a lit link again");
+        clearPair(end, sat, eyrie, sat.south(4), eyrie.south(4));
         done(h, p);
     }
 

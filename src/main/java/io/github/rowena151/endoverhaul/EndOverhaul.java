@@ -32,10 +32,12 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModEntities.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragon.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDomain.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModChains.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCities.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEnchanting.register(modBus);
         io.github.rowena151.endoverhaul.firstsight.FirstSight.register(modBus);
         io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.register(modBus);
+        io.github.rowena151.endoverhaul.first.WaymastLamps.register(modBus); // Dec 21: the Waymast lamps
         io.github.rowena151.endoverhaul.registry.ModOvercharge.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRelay.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModQuarry.register(modBus);
@@ -84,6 +86,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModMaterials.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModFoods.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModChorusWood.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModGrove.register(modBus); // change plan Dec 20: the Chorus Grove rework
         io.github.rowena151.endoverhaul.registry.ModBloom.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
@@ -104,6 +107,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.sound.VoidEcho.register();
         io.github.rowena151.endoverhaul.sound.EyrieAmbience.register();
         io.github.rowena151.endoverhaul.dragon.BreathZoneLife.register();
+        io.github.rowena151.endoverhaul.domain.DomainSpawnLight.register();
         io.github.rowena151.endoverhaul.first.VillageSculk.register();
         io.github.rowena151.endoverhaul.first.WellListening.register(); // ticket A: horns, music, an Aberrant laid to rest
         io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.register();

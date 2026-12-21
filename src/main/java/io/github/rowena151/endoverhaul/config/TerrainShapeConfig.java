@@ -13,6 +13,9 @@ public final class TerrainShapeConfig {
     private TerrainShapeConfig() {}
 
     private static ModConfigSpec.BooleanValue TALL, RIBBONS;
+    private static ModConfigSpec.DoubleValue WAYMARK_CHANCE, WAYMARK_LAND, WAYMARK_FOOT_LAND;
+    private static ModConfigSpec.IntValue WAYMARK_RISE_MIN, WAYMARK_RISE_MAX, WAYMARK_RANGE, WAYMARK_TRIES, WORN_SCALE;
+    private static ModConfigSpec.DoubleValue WORN_BAND, WORN_COVER;
     private static ModConfigSpec.DoubleValue LIFT_MAX, LIFT_COVER, CLIFF_F, TIER_F, TIER_SHARE, OVERHANG, FLARE, KEEL_MAX, KEEL_COVER, KEEL_F,
             KEEL_FLOOR, DOMAIN_SHARE, EYRIE_CLEAR, SAT_CLEAR, PATH_CLEAR, CLEAR_RAMP, STACK_CHANCE, ARCH_CHANCE, LIFT_MIN_R, LIFT_FULL_R, ORIGIN_CLEAR;
     private static ModConfigSpec.IntValue LIFT_SCALE, WOBBLE_SCALE, KEEL_SCALE, STRUCT_CLEAR, FEATURE_CELL, STACK_MIN_R, STACK_MAX_R, STACK_MIN_GAP,
@@ -24,6 +27,8 @@ public final class TerrainShapeConfig {
             R_TOP_CAP, R_REGION_RAMP, R_STACK_RAMP, R_MERGE, R_CROWN_SHAPE, R_KEEL_SHAPE, R_CRUMBLE, R_CRUMBLE_FULL, R_NOTCH_DEPTH, R_NOTCH_ABOVE, R_OVERHANG_ABOVE, R_OVERHANG_REACH,
             R_OVERHANG_THICK, R_CHUNK_CHANCE, R_CHUNK_MIN_R, R_CHUNK_MAX_R, R_CHUNK_GAP_MIN, R_CHUNK_GAP_MAX, R_CHUNK_DROP, R_CHUNK_FLAT, R_CHUNK_STRENGTH,
             R_KEEL_EDGE_SLOPE, R_MIN_HALF_WIDTH, R_CHUNK_JAG, R_CHUNK_TILT, R_CHUNK_DEPTH, R_CHUNK_TAPER, R_CHUNK_ROUGH, R_CHUNK_TOP_SHAPE;
+    private static ModConfigSpec.DoubleValue R_CORE_SHARE, R_CORE_EXTENT;
+    private static ModConfigSpec.IntValue R_CORE_MIN, R_CORE_MAX;
     private static ModConfigSpec.IntValue R_REGION, R_RIDGE, R_WSCALE, R_RISE_SCALE, R_CRUMBLE_SCALE, R_NOTCH_SCALE, R_OVERHANG_SCALE, R_CHUNK_CELL, R_CHUNK_LOBES;
 
     /** Defines the two sections; called inside {@code terrain} while the STARTUP spec is built. */
@@ -83,6 +88,20 @@ public final class TerrainShapeConfig {
         STACK_CAP = b.comment("No stacked island's crown stands above this y (a big one shrinks to fit).").defineInRange("stackedIslandCap", ft.stackCap(), 64.0, 124.0);
         STACK_MIN_FIT = b.comment("A stacked island shrunk under the cap to less than this radius is dropped.").defineInRange("stackedIslandMinFit", ft.stackMinFit(), 1.0, 40.0);
         ARCH_CHANCE = b.comment("Chance per cell (without a stacked island) of a stone arch standing on the land.").defineInRange("archChance", ft.archChance(), 0.0, 1.0);
+        WAYMARK_CHANCE = b.comment("Waymark Arches (Dec 21): chance per cell of an arch where the cell's middle is End Wastes (archChance elsewhere).",
+                "Its opening faces the nearest First well within waymarkWellRange, with a lamp and an arrow on its crown.").defineInRange("waymarkChance", 0.8, 0.0, 1.0);
+        WAYMARK_RISE_MIN = b.comment("Least rise of a Waymark Arch over its feet.").defineInRange("waymarkRiseMin", 18, 6, 60);
+        WAYMARK_RISE_MAX = b.comment("Greatest rise of a Waymark Arch over its feet.").defineInRange("waymarkRiseMax", 26, 6, 60);
+        WAYMARK_LAND = b.comment("Island height a Waymark Arch's middle needs (as archLand; lower, so the Wastes' smaller islands carry them).").defineInRange("waymarkLand", 12.0, 0.0, 256.0);
+        WAYMARK_FOOT_LAND = b.comment("Island height each of a Waymark Arch's feet needs.").defineInRange("waymarkFootLand", 10.0, 0.0, 256.0);
+        WAYMARK_TRIES = b.comment("Spots a Waymark Arch cell tries before it gives up (the Wastes' islands are small, so one spot's feet often miss).",
+                "More tries, more arches: about one per 1,000-1,300 blocks of End Wastes at the defaults (one try: one per 4,000).").defineInRange("waymarkTries", 24, 1, 64);
+        WAYMARK_RANGE = b.comment("End blocks within which a Waymark Arch faces the nearest standing First well (farther: a random way, no arrow).")
+                .defineInRange("waymarkWellRange", 600, 0, 4096);
+        WORN_SCALE = b.comment("End Wastes worn crests (Dec 21): rough size of the ridge noise whose crests are Worn End Stone, where fed Scutters dig best.")
+                .defineInRange("wornCrestScale", 48, 8, 1024);
+        WORN_BAND = b.comment("How near a ridge line counts as its crest (0..1 of the noise; 0 turns worn crests off).").defineInRange("wornCrestBand", 0.08, 0.0, 1.0);
+        WORN_COVER = b.comment("Share of the ridges that are worn.").defineInRange("wornCrestCover", 0.5, 0.0, 1.0);
         ARCH_LAND = b.comment("Island height an arch's middle needs under it.").defineInRange("archLand", ft.archLand(), 0.0, 80.0);
         ARCH_FOOT_LAND = b.comment("Island height each of an arch's feet needs under it.").defineInRange("archFootLand", ft.archFootLand(), 0.0, 80.0);
         ARCH_MIN_HALF = b.comment("Least half-span of an arch (foot to middle).").defineInRange("archMinHalfSpan", ft.archMinHalf(), 6, 60);
@@ -171,6 +190,12 @@ public final class TerrainShapeConfig {
                 "a face about the crown's thickness, not a cut through the whole keel.").defineInRange("keelEdgeSlope", r.keelEdgeSlope(), 0.1, 10.0);
         R_MIN_HALF_WIDTH = b.comment("Narrowest half width a ribbon keeps, blocks: where a ribbon breaks it ends bluntly here instead of trailing off",
                 "in a dotted line of single blocks.").defineInRange("minHalfWidth", r.minHalfWidth(), 0.0, 8.0);
+        R_CORE_SHARE = b.comment("Share of the big loose lumps beside a ribbon that hold a core of Fragment Rubble (Dec 21: a reason to hop out to them).")
+                .defineInRange("fragmentCoreShare", 0.1, 0.0, 1.0);
+        R_CORE_EXTENT = b.comment("Least reach of a lump's rock from its middle, blocks, for it to count as big (about the larger half of them) (and maybe hold a Fragment core).")
+                .defineInRange("fragmentCoreMinExtent", 5.5, 0.0, 16.0);
+        R_CORE_MIN = b.comment("Fewest Fragment Rubble blocks in a core.").defineInRange("fragmentCoreMin", 2, 1, 27);
+        R_CORE_MAX = b.comment("Most Fragment Rubble blocks in a core.").defineInRange("fragmentCoreMax", 5, 1, 27);
         b.pop();
     }
 
@@ -196,6 +221,11 @@ public final class TerrainShapeConfig {
     }
 
     /** The Ribbons' settings (read once the STARTUP spec has loaded; defaults before). */
+    public static double ribbonCoreShare() { return v(R_CORE_SHARE, 0.1); }
+    public static double ribbonCoreMinExtent() { return v(R_CORE_EXTENT, 5.5); }
+    public static int ribbonCoreMin() { return Math.min(i(R_CORE_MIN, 2), i(R_CORE_MAX, 5)); }
+    public static int ribbonCoreMax() { return i(R_CORE_MAX, 5); }
+
     public static Ribbons.Settings ribbons() {
         var c = ribbonCache;
         if (c != null) return c;
@@ -219,7 +249,20 @@ public final class TerrainShapeConfig {
         return c;
     }
 
+    /** The End Wastes' Waymark Arches and worn crests (Dec 21). */
+    public static double waymarkChance() { return v(WAYMARK_CHANCE, 0.8); }
+    public static int waymarkRiseMin() { return Math.min(i(WAYMARK_RISE_MIN, 18), i(WAYMARK_RISE_MAX, 26)); }
+    public static int waymarkRiseMax() { return i(WAYMARK_RISE_MAX, 26); }
+    public static int waymarkTries() { return i(WAYMARK_TRIES, 24); }
+    public static int waymarkWellRange() { return i(WAYMARK_RANGE, 600); }
+    public static double waymarkLand() { return v(WAYMARK_LAND, 12.0); }
+    public static double waymarkFootLand() { return v(WAYMARK_FOOT_LAND, 10.0); }
+    public static int wornCrestScale() { return i(WORN_SCALE, 48); }
+    public static double wornCrestBand() { return v(WORN_BAND, 0.08); }
+    public static double wornCrestCover() { return v(WORN_COVER, 0.5); }
+
     /** The stacked islands', arches' and structure clearance's settings (read once the STARTUP spec has loaded; defaults before). */
+
     public static TallTerrain.Features features() {
         var c = featureCache;
         if (c != null) return c;

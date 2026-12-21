@@ -17,7 +17,7 @@ public final class QuarryConfig {
     private static ModConfigSpec.BooleanValue ON, GUARD;
     private static ModConfigSpec.IntValue SPACING, SEPARATION, SEARCH, TRIES, MAX_STEP, WELL_CLEAR, EYRIE_CLEAR, RADIUS, TIERS_MIN, TIERS_MAX, STEP,
             STACKS, RUBBLE, SCULK, PEELED_RANGE;
-    private static ModConfigSpec.DoubleValue PEELED_FACTOR, SPOIL;
+    private static ModConfigSpec.DoubleValue PEELED_FACTOR, SPOIL, LIFT_PAD;
     private static ModConfigSpec.ConfigValue<String> LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -49,6 +49,8 @@ public final class QuarryConfig {
         SCULK = b.comment("Radius of the sculk scar on the pit's floor where the First worked, in blocks (0: none).").defineInRange("sculkRadius", 3, 0, 6);
         SPOIL = b.comment("Share of the rim's ground strewn with spoil (loose obsidian and void slate chips) round the pit.")
                 .defineInRange("spoilShare", 0.18, 0.0, 1.0);
+        LIFT_PAD = b.comment("Chance a quarry has a dormant Lift Pad set in its floor under the lift frame's chains (feed it XP to ride out, or mine it and take it home).")
+                .defineInRange("liftPadChance", 0.25, 0.0, 1.0);
         GUARD = b.comment("Whether one Peeled (persistent) stands in each quarry when it generates.").define("guard", true);
         PEELED_RANGE = b.comment("Blocks round a quarry within which natural Peeled spawns roll at peeledFactor times their usual chance.")
                 .defineInRange("peeledRange", 32, 0, 256);
@@ -84,6 +86,7 @@ public final class QuarryConfig {
     public static int rubble() { return get(RUBBLE, 2); }
     public static int sculkRadius() { return get(SCULK, 3); }
     public static double spoilShare() { return get(SPOIL, 0.18); }
+    public static double liftPadChance() { return get(LIFT_PAD, 0.25); }
     public static boolean guard() { return get(GUARD, true); }
     public static int peeledRange() { return get(PEELED_RANGE, 32); }
     public static double peeledFactor() { return get(PEELED_FACTOR, 3.0); }

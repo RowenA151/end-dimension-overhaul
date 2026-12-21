@@ -86,7 +86,8 @@ public final class LithManager {
     public static LithLanes.Lane findLane(ServerLevel end, BlockPos near, RandomSource r, boolean tickingOnly) {
         LithLanes lanes = LithLanes.get(end);
         int cell = EndOverhaulConfig.lithRegion();
-        if (lanes.countInCell(near.getX(), near.getZ(), cell) >= EndOverhaulConfig.lithPerRegion()) return null;
+        long seed = end.getSeed();
+        if (lanes.countInCell(near.getX(), near.getZ(), cell) >= regionCap(seed, near.getX(), near.getZ(), cell)) return null;
         var lattice = EndLattice.get(end.getServer());
         int range = 96;
         int x0 = near.getX() + r.nextInt(2 * range + 1) - range, z0 = near.getZ() + r.nextInt(2 * range + 1) - range;
@@ -94,7 +95,8 @@ public final class LithManager {
         if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.inDomain(lattice, x0, z0)) return null;
         if (!loaded(end, x0, z0, tickingOnly) || surface(end, x0, z0) < LAND) return null;
         double angle = r.nextDouble() * Math.PI * 2, dx = Math.cos(angle), dz = Math.sin(angle);
-        int minGap = EndOverhaulConfig.lithMinGap(), maxGap = EndOverhaulConfig.lithMaxGap();
+        int minGap = LithRegions.minGap(seed, x0, z0, cell, EndOverhaulConfig.lithMinGap(), EndOverhaulConfig.lithRichShare(), EndOverhaulConfig.lithRichMinGap()),
+                maxGap = Math.max(minGap, EndOverhaulConfig.lithMaxGap());
         // Out to this island's shore: the first open column.
         int i = 0, shore1 = -1, top1 = 0;
         for (; i < 160; i++) {
@@ -130,11 +132,16 @@ public final class LithManager {
         for (LithLanes.Lane other : lanes.near(a.x, a.z, 32))
             if (other.a.distanceTo(a) < 24 || other.b.distanceTo(a) < 24 || other.a.distanceTo(b) < 24 || other.b.distanceTo(b) < 24) return null;
         Vec3 home = a.add(b).scale(0.5);
-        if (lanes.countInCell(home.x, home.z, cell) >= EndOverhaulConfig.lithPerRegion()) return null;
+        if (lanes.countInCell(home.x, home.z, cell) >= regionCap(seed, home.x, home.z, cell)) return null;
         LithVariant variant = variantFor(end, lattice, a, b, r);
         LithLanes.Lane lane = lanes.add(a, b, variant, (float) EndOverhaulConfig.lithHealth(), end.getGameTime() - Lith.GROW_TICKS);
         lane.held = r.nextInt((int) Math.min(Integer.MAX_VALUE, LithPath.period(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause())));
         return lane;
+    }
+
+    /** Most lanes the region holding (x, z) may have: more in a seeded Lith-rich region ({@link LithRegions}). */
+    static int regionCap(long seed, double x, double z, int cell) {
+        return LithRegions.cap(seed, x, z, cell, EndOverhaulConfig.lithPerRegion(), EndOverhaulConfig.lithRichShare(), EndOverhaulConfig.lithRichPerRegion());
     }
 
     /** The straight way between the ends is clear of blocks for the Lith's whole body (5 wide, its height tall). */

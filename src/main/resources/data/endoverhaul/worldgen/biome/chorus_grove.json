@@ -46,7 +46,8 @@
     [],
     [
       "endoverhaul:chorus_tree",
-      "endoverhaul:chorus_grove_plant"
+      "endoverhaul:chorus_grove_plant",
+      "endoverhaul:wyrm_clutch"
     ]
   ],
   "has_precipitation": false,

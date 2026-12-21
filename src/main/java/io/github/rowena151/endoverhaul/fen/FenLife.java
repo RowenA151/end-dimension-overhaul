@@ -54,11 +54,13 @@ public final class FenLife {
 
     static void onPositionCheck(MobSpawnEvent.PositionCheck e) {
         if (!wild(e.getSpawnType()) || e.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL) return;
+        if (e.getEntity() instanceof io.github.rowena151.endoverhaul.peeled.Peeled) return; // a dead fen's own Peeled (BiomeSpawns.Kind.DEAD_FEN_PEELED)
         if (refused(e.getLevel().getLevel(), BlockPos.containing(e.getX(), e.getY(), e.getZ()))) e.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
     }
 
     static void onPlacementCheck(MobSpawnEvent.SpawnPlacementCheck e) {
         if (!wild(e.getSpawnType()) || e.getResult() == MobSpawnEvent.SpawnPlacementCheck.Result.FAIL) return;
+        if (e.getEntityType() == io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get()) return;
         if (refused(e.getLevel().getLevel(), e.getPos())) e.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
     }
 

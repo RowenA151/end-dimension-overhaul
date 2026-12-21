@@ -681,7 +681,9 @@ public final class SmokeTest {
                 BlockPos a = riftHalf(end, sat[0], sat[1], id), b = riftHalf(end, eyr[0], eyr[1], id);
                 if (a == null) bad.add("satellite " + s.index() + " half at " + sat[0] + "," + sat[1]);
                 else {
-                    if (end.getBlockState(a).getValue(chained) || !end.getBlockState(a).getValue(bound)) bad.add("satellite " + s.index() + " half " + end.getBlockState(a));
+                    // Sealed (shows chains) until a dragon portal key opens it, with dragonPortal.lock on.
+                    if (end.getBlockState(a).getValue(chained) != io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock()
+                            || !end.getBlockState(a).getValue(bound)) bad.add("satellite " + s.index() + " half " + end.getBlockState(a));
                     if (end.getBlockState(a.above()).is(net.minecraft.world.level.block.Blocks.CHAIN)) bad.add("chains over satellite " + s.index() + "'s half");
                 }
                 if (b == null) bad.add("Eyrie half for satellite " + s.index() + " at " + eyr[0] + "," + eyr[1]);
@@ -698,7 +700,14 @@ public final class SmokeTest {
             require(a != null && b != null, "halves not found");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(a.getX() + 1.5, a.getY(), a.getZ() + 0.5);
-            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "a keyless player could not cross out to the Eyrie");
+            if (io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock()) {
+                // The arrival room's seal: the way to the dragon waits for a dragon portal key (from the dungeons).
+                require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the sealed gate to the dragon let a player through");
+                require(io.github.rowena151.endoverhaul.rift.RiftGates.openDragonPortal(end, a, player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)),
+                        "a dragon portal key did not open the seal");
+                require(!end.getBlockState(a).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED), "the opened gate still shows its seal");
+            }
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "a player with the seal open could not cross out to the Eyrie");
             var links = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
             var pair = links.pair(id).orElseThrow();
             // A fake player's network handler ignores teleports, so check the journey the gate recorded and where it lands.
@@ -2629,6 +2638,53 @@ public final class SmokeTest {
             require(found != null, "no large chorus tree in the first " + looked + " dry tree chunks round the Eyrie");
             EndOverhaul.LOGGER.info("SMOKE Large chorus tree with its geode at {} ({} tree chunks looked at)", found, looked);
         }));
+        add.accept(new Check("Chorus Grove rework: an Elder Pith stands over a pocket, and a Wyrm Clutch's brood eggs hold life on a domain's rim", () -> {
+            var gc = l.cluster(0, 0);
+            int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
+            BlockPos elder = null;
+            int sites = 0;
+            search:
+            for (int ring = 0; ring <= 96; ring++)
+                for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
+                    int[] site = io.github.rowena151.endoverhaul.chorus.ElderPith.site(l, (x0 >> 4) + cx, (z0 >> 4) + cz);
+                    if (site == null) continue;
+                    if (sites++ >= 8) break search;
+                    var ch = end.getChunk(site[0] >> 4, site[1] >> 4);
+                    int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site[0] & 15, site[1] & 15);
+                    for (int y = top; y > top - 12; y--) {
+                        BlockPos at = new BlockPos(site[0], y, site[1]);
+                        if (io.github.rowena151.endoverhaul.entity.WyrmNests.isCrown(end, at) && io.github.rowena151.endoverhaul.entity.WyrmNests.isElderCrown(end, at)) {
+                            elder = at;
+                            break search;
+                        }
+                    }
+                }
+            require(elder != null, "no Elder Pith grew at any of the first " + sites + " Elder sites round the Eyrie");
+            EndOverhaul.LOGGER.info("SMOKE Elder Pith crown at {} ({} sites looked at)", elder, sites);
+            var cs = io.github.rowena151.endoverhaul.config.GroveConfig.clutchSites();
+            int looked = 0;
+            io.github.rowena151.endoverhaul.lattice.ClutchSites.Site clutch = null;
+            int ci0 = io.github.rowena151.endoverhaul.lattice.ClutchSites.cell(x0, cs.spacing()), cj0 = io.github.rowena151.endoverhaul.lattice.ClutchSites.cell(z0, cs.spacing());
+            search2:
+            for (int ring = 0; ring <= 12; ring++)
+                for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                    var site = io.github.rowena151.endoverhaul.lattice.ClutchSites.inCell(l, ci0 + i, cj0 + j, cs);
+                    if (site == null) continue;
+                    if (looked++ >= 30) break search2;
+                    end.getChunk(site.x() >> 4, site.z() >> 4);
+                    io.github.rowena151.endoverhaul.chorus.WyrmClutches.clear();
+                    if (io.github.rowena151.endoverhaul.chorus.WyrmClutches.eggs(end, site) > 0) {
+                        clutch = site;
+                        break search2;
+                    }
+                }
+            require(clutch != null, "no Wyrm Clutch with brood eggs at the first " + looked + " clutch sites");
+            double life = io.github.rowena151.endoverhaul.domain.Domains.life(end, clutch.x() + 10.5, clutch.z() + 0.5);
+            require(life >= io.github.rowena151.endoverhaul.config.GroveConfig.clutchLife() - 1e-9, "a clutch's ground has life " + life);
+            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutch with brood eggs at {}, {} ({} sites looked at)", clutch.x(), clutch.z(), looked);
+        }));
         add.accept(new Check("Chorus Nests with Crawlers inside hang on chorus in the living domain's Chorus Grove", () -> {
             var gc = l.cluster(0, 0);
             int x0 = gc.centerX() * e, z0 = gc.centerZ() * e;
@@ -3062,6 +3118,49 @@ public final class SmokeTest {
             require(caps > 0 && stems > 0, "no Duskcaps (" + caps + " caps, " + stems + " stems) on the Duskcap Forest island chunks at " + java.util.Arrays.toString(mush));
             require(mycelium > 0, "no mycelium patches in the Duskcap Forest at " + java.util.Arrays.toString(mush));
         }));
+        add.accept(new Check("Duskcap Forest rework: an Elder Duskcap with its urn stands in the patch, and Spore Puffs grow on its mycelium", () -> {
+            var c0 = l.cluster(0, 0);
+            int es = l.settings().endScale();
+            int[] mush = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, c0.centerX() * es, c0.centerZ() * es,
+                    io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MUSHROOM, 24000, 20, (x, z) -> BiomeLifeSmoke.dryLand(end, x, z));
+            require(mush != null, "no Duskcap Forest island within 24000 End blocks of the spawn Eyrie");
+            int holders = 0, elders = 0, puffs = 0;
+            double deepest = -1;
+            int mcx = mush[0] >> 4, mcz = mush[1] >> 4, reach = 16;
+            for (int cdx = -reach; cdx <= reach; cdx++)
+                for (int cdz = -reach; cdz <= reach; cdz++) {
+                    int cx = mcx + cdx, cz = mcz + cdz;
+                    deepest = Math.max(deepest, io.github.rowena151.endoverhaul.worldgen.EndBiomes.patchDepth(l, cx * 16 + 8.0, cz * 16 + 8.0,
+                            io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MUSHROOM));
+                    boolean holds = io.github.rowena151.endoverhaul.patchbiome.ElderDuskcap.holdsElder(l, cx, cz);
+                    boolean near = Math.abs(cdx) <= 2 && Math.abs(cdz) <= 2;
+                    if (!holds && !near) continue;
+                    var ch = end.getChunk(cx, cz);
+                    if (holds) holders++;
+                    boolean found = false;
+                    for (int bx = 0; bx < 16; bx++)
+                        for (int bz = 0; bz < 16; bz++) {
+                            int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                            if (top < 8) continue;
+                            int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
+                            for (int y = top; y > top - 40 && y > 8; y--) {
+                                var st = ch.getBlockState(new BlockPos(wx, y, wz));
+                                if (st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get())) puffs++;
+                                if (holds && !found && st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                                        && ch.getBlockState(new BlockPos(wx, y - 1, wz)).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP.get())) {
+                                    found = true;
+                                    EndOverhaul.LOGGER.info("SMOKE Elder Duskcap urn at {} {} {}", wx, y, wz);
+                                }
+                            }
+                        }
+                    if (found) elders++;
+                }
+            EndOverhaul.LOGGER.info("SMOKE Duskcap Forest at {}: {} Elders built of {} Elder chunks, {} Spore Puffs within 2 chunks, deepest chunk middle {}", java.util.Arrays.toString(mush), elders, holders,
+                    puffs, deepest);
+            require(holders > 0, "no Elder chunk within 16 chunks of the Duskcap Forest at " + java.util.Arrays.toString(mush));
+            require(elders > 0, "no Elder Duskcap stood in any of " + holders + " Elder chunks near " + java.util.Arrays.toString(mush));
+            require(puffs > 0, "no Spore Puffs within 2 chunks of the Duskcap Forest at " + java.util.Arrays.toString(mush));
+        }));
         add.accept(new Check("The Crystal Shelf grows crystal spires, and a Drift Crystal there holds a low-gravity field", () -> {
             var rnd = new java.util.Random(17);
             int crystals = 0, tried = 0;
@@ -3371,6 +3470,7 @@ public final class SmokeTest {
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
+        add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
             // fresh chunks beside (not on) the spots the checks above generated

@@ -135,6 +135,24 @@ class RiftNetworkTest {
     }
 
     @Test
+    void theArrivalRoomSealHoldsOnlyAChainedLinksSatelliteHalfUntilAPortalKey() {
+        RiftNetwork n = new RiftNetwork(6);
+        n.ensureLattice(id(8), "0,0,3");
+        RiftNetwork.Pair p = n.pair(id(8)).orElseThrow();
+        assertTrue(p.sealedOut(RiftNetwork.SATELLITE_SIDE));
+        assertFalse(p.sealedOut(RiftNetwork.EYRIE_SIDE));
+        assertTrue(n.openWithPortalKey(id(8)));
+        assertFalse(p.sealedOut(RiftNetwork.SATELLITE_SIDE));
+        assertFalse(n.openWithPortalKey(id(8)), "a second key opens nothing");
+        assertTrue(p.chained(), "the portal key leaves the dragon's chains");
+        // Lit once (the dragon's death or a Trial Key): a resummon never seals it again.
+        n.ensureLattice(id(9), "0,0,4");
+        assertTrue(n.unchain(id(9)));
+        assertTrue(n.chain(id(9)));
+        assertFalse(n.pair(id(9)).orElseThrow().sealedOut(RiftNetwork.SATELLITE_SIDE));
+    }
+
+    @Test
     void aChainedPairThatIsNoLatticeLinkIsLockedBothWays() {
         RiftNetwork n = new RiftNetwork(6);
         Loose t = n.create(id(7), A);

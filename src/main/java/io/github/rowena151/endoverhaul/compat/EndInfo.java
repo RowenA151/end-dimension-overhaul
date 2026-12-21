@@ -95,6 +95,7 @@ public final class EndInfo {
             "tendril_pods",
             "tendril_mat",
             "duskcap",
+            "spore_puff",
             "breathbloom",
             "breath_moss",
             "ashen_moss",

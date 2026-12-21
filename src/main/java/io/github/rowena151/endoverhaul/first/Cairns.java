@@ -365,6 +365,30 @@ public final class Cairns extends SavedData {
         return true;
     }
 
+    /** The well's totem, if it has one. */
+    @Nullable
+    public Stack totem(BlockPos heart) {
+        Well w = wellIfAny(heart);
+        if (w == null) return null;
+        for (Stack s : w.stacks) if (s.kind == FirstWellSites.TOTEM) return s;
+        return null;
+    }
+
+    /** Whether the well's totem stands at its full height (an answered ask there rolls {@code margin.totemBonusRolls} more). */
+    public boolean totemGrown(BlockPos heart) {
+        Stack t = totem(heart);
+        return t != null && t.grown() && t.target >= targetHeight(FirstWellSites.TOTEM);
+    }
+
+    /**
+     * An ask answered at the well (Dec 21): the First set a block on its totem for it, by {@code builder} (the Wellkeeper;
+     * mobGriefing and claims as for any block they set). Not counted against the day's allowance. True if one was set.
+     */
+    public boolean answered(ServerLevel level, BlockPos heart, @Nullable Entity builder) {
+        Stack t = totem(heart);
+        return t != null && !t.grown() && place(level, heart, t, builder);
+    }
+
     /**
      * Sets {@code state} at {@code at} as {@code by} would (null: unchecked, for tests and commands): a claim mod (or
      * anything else) that cancels the place event has the last word, and the block is put back. True if it stands.

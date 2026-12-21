@@ -26,6 +26,7 @@ public final class DrifterSpawner {
     private DrifterSpawner() {}
 
     public static final ResourceKey<Biome> KELP_FOREST = ResourceKey.create(Registries.BIOME, EndOverhaul.id("void_kelp_forest"));
+    public static final ResourceKey<Biome> RIBBONS = ResourceKey.create(Registries.BIOME, EndOverhaul.id("ribbons"));
 
     public static void onLevelTick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
@@ -46,20 +47,27 @@ public final class DrifterSpawner {
     @Nullable
     public static VoidDrifter trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
         int range = EndOverhaulConfig.drifterRange();
-        int cap = EndOverhaulConfig.drifterCap(), kelp = EndOverhaulConfig.drifterKelpCap();
+        int cap = EndOverhaulConfig.drifterCap(), kelp = EndOverhaulConfig.drifterKelpCap(), ribbon = EndOverhaulConfig.drifterRibbonCap();
         int near = level.getEntitiesOfClass(VoidDrifter.class, new AABB(p.blockPosition()).inflate(range, 128, range)).size();
-        if (near >= Math.max(cap, kelp)) return null;
+        if (near >= Math.max(cap, Math.max(kelp, ribbon))) return null;
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 4.0 + r.nextDouble() * range * 0.75;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
+        // The Kelp Forest's Bells draw them: some tries are made in the hollow of a Bell in range.
+        int[] inBell = bellSpot(level, p, range, r);
+        if (inBell != null) {
+            x = inBell[0];
+            z = inBell[1];
+        }
         BlockPos column = new BlockPos(x, 0, z);
         if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return null; // loaded border chunks would freeze it
         BlockPos surface = surface(level, x, z);
         if (surface == null) return null;
-        // Denser in the Void Kelp Forest: the cap is the spawn spot's.
-        // the 2D zone, not the biome at the sea (the deep layer claims that height: docs/21)
-        boolean kelpZone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer()), x, z) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP;
-        if (near >= (kelpZone ? kelp : cap)) return null;
+        // Denser in the Void Kelp Forest and under the Ribbons' strips: the cap is the spawn spot's. Read from the 2D zone,
+        // not the biome at the sea (the deep layer claims that height: docs/21).
+        var zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer()), x, z);
+        if (near >= (zone == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.DEEP ? kelp
+                : zone == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.RIBBON ? ribbon : cap)) return null;
         VoidDrifter d = ModDrifters.VOID_DRIFTER.get().create(level);
         if (d == null) return null;
         d.setLarge(r.nextDouble() < EndOverhaulConfig.drifterLargeShare());
@@ -70,6 +78,30 @@ public final class DrifterSpawner {
         if (d.isSpawnCancelled()) return null;
         level.addFreshEntity(d);
         return d;
+    }
+
+    /**
+     * A column in the hollow of a Void Kelp Forest Bell within {@code range} of {@code p}, on a {@code kelpBell.drifterPull}
+     * chance; null otherwise (or with no Bell near).
+     */
+    @Nullable
+    static int[] bellSpot(ServerLevel level, ServerPlayer p, int range, RandomSource r) {
+        double pull = io.github.rowena151.endoverhaul.config.KelpBellConfig.drifterPull();
+        if (pull <= 0 || r.nextDouble() >= pull) return null;
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
+        if (l == null) return null;
+        int cell = io.github.rowena151.endoverhaul.config.KelpBellConfig.cell();
+        int ci = Math.floorDiv(p.getBlockX(), cell), cj = Math.floorDiv(p.getBlockZ(), cell);
+        java.util.List<io.github.rowena151.endoverhaul.worldgen.KelpBells.Bell> bells = new java.util.ArrayList<>();
+        for (int a = -1; a <= 1; a++)
+            for (int b = -1; b <= 1; b++)
+                io.github.rowena151.endoverhaul.worldgen.KelpBells.bell(l, ci + a, cj + b).ifPresent(bl -> {
+                    if (Math.hypot(bl.x() - p.getX(), bl.z() - p.getZ()) <= range + bl.radius()) bells.add(bl);
+                });
+        if (bells.isEmpty()) return null;
+        var bl = bells.get(r.nextInt(bells.size()));
+        double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * bl.radius() * io.github.rowena151.endoverhaul.config.KelpBellConfig.ringInner() * 0.85;
+        return new int[] {Mth.floor(bl.x() + Math.cos(a) * d), Mth.floor(bl.z() + Math.sin(a) * d)};
     }
 
     /** The top void-tear block of a column with at least two blocks of tears and room above; null if none. */

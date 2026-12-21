@@ -36,6 +36,10 @@ import org.jetbrains.annotations.Nullable;
  * is bound but not chained, lit and open out to the Eyrie (w3-portals, 2026-12-20).
  */
 public class RiftGateBlock extends BaseEntityBlock {
+    /** What opens the arrival room's sealed gate to the dragon ({@code dragonPortal.lock}); the dungeons add the key. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> DRAGON_PORTAL_KEYS =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                    io.github.rowena151.endoverhaul.EndOverhaul.id("dragon_portal_keys"));
     public static final MapCodec<RiftGateBlock> CODEC = simpleCodec(RiftGateBlock::new);
     public static final IntegerProperty CRACKS = IntegerProperty.create("cracks", 0, 3);
     public static final BooleanProperty CHAINED = BooleanProperty.create("chained");
@@ -90,6 +94,10 @@ public class RiftGateBlock extends BaseEntityBlock {
             InteractionHand hand, BlockHitResult hit) {
         if (stack.is(ModItems.TRIAL_KEY.get())) {
             if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) RiftGates.unlock(sl, pos, sp, stack);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (stack.is(DRAGON_PORTAL_KEYS)) {
+            if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) RiftGates.openDragonPortal(sl, pos, sp, stack);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (stack.is(net.minecraft.world.item.Items.ENDER_PEARL)) {

@@ -40,6 +40,12 @@ public final class ModPatchBiomes {
             () -> new DuskcapBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).instrument(NoteBlockInstrument.BASS)
                     .strength(0.2F).sound(SoundType.WOOD).ignitedByLava().lightLevel(s -> s.getValue(DuskcapBlock.LIT) ? 11 : 0)));
     public static final DeferredItem<TooltipBlockItem> DUSKCAP_ITEM = ITEMS.register("duskcap", () -> new TooltipBlockItem(DUSKCAP.get(), new Item.Properties()));
+    /** The Spore Puff (change plan Dec 20): a pod on Duskcap mycelium that bursts to lift you, then lets you down slowly. */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock> SPORE_PUFF = BLOCKS.register("spore_puff",
+            () -> new io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(0.5F).sound(SoundType.FUNGUS) /* not instant: a hit bursts it (attack) rather than breaking it */.noCollission().noOcclusion().lightLevel(s -> 3)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final DeferredItem<TooltipBlockItem> SPORE_PUFF_ITEM = ITEMS.register("spore_puff", () -> new TooltipBlockItem(SPORE_PUFF.get(), new Item.Properties()));
 
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> OBSIDIAN_OUTCROPS = FEATURES.register("obsidian_outcrops", ObsidianOutcropFeature::new);
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> DUSKCAPS = FEATURES.register("duskcaps", DuskcapFeature::new);

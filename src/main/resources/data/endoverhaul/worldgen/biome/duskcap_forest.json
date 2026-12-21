@@ -42,7 +42,8 @@
     [
       "endoverhaul:duskcaps",
       "endoverhaul:dimensional_tear",
-      "endoverhaul:wayfarer_urn"
+      "endoverhaul:wayfarer_urn",
+      "endoverhaul:wyrm_clutch"
     ]
   ],
   "has_precipitation": false,

@@ -124,6 +124,9 @@
           "chapter": "the_dragon"
         },
         {
+          "chapter": "dragon_fight"
+        },
+        {
           "page": "chain_post"
         },
         {
@@ -416,6 +419,9 @@
         },
         {
           "page": "duskcap"
+        },
+        {
+          "page": "spore_puff"
         },
         {
           "page": "domain_coral"

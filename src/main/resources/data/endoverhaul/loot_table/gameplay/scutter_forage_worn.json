@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:popped_chorus_fruit",
+          "weight": 30,
+          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]
+        },
+        {"type": "minecraft:item", "name": "minecraft:ender_pearl", "weight": 15},
+        {"type": "minecraft:item", "name": "endoverhaul:pebbled_loam", "weight": 15},
+        {"type": "minecraft:item", "name": "endoverhaul:small_shelf_crystal_bud", "weight": 10},
+        {"type": "minecraft:item", "name": "endoverhaul:pinstone", "weight": 3},
+        {"type": "minecraft:empty", "weight": 25}
+      ]
+    }
+  ],
+  "random_sequence": "endoverhaul:gameplay/scutter_forage_worn"
+}

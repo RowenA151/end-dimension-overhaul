@@ -102,7 +102,7 @@ public final class RiftGates {
         if (!st.is(ModRift.RIFT_GATE.get()) || !(level.getBlockEntity(pos) instanceof RiftGateBlockEntity be)) return false;
         RiftNetwork.Pair p = RiftRegistry.network(level.getServer()).pair(pair).orElse(null);
         if (p == null) return false;
-        boolean chained = p.lockedFrom(be.side()), bound = p.chained(), was = st.getValue(RiftGateBlock.CHAINED);
+        boolean chained = shut(p, be.side()), bound = p.chained(), was = st.getValue(RiftGateBlock.CHAINED);
         if (was == chained && st.getValue(RiftGateBlock.BOUND) == bound) return false;
         level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, chained).setValue(RiftGateBlock.BOUND, bound), Block.UPDATE_ALL);
         if (chained && !was) hangChains(level, pos);
@@ -112,8 +112,21 @@ public final class RiftGates {
 
     /** Whether the half at {@code pos} shows what its pair says (its chains and its binding); false if it is no gate or pair. */
     public static boolean showsChains(BlockState st, RiftNetwork.Pair p, int side) {
-        return st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED) == p.lockedFrom(side)
+        return st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED) == shut(p, side)
                 && st.getValue(RiftGateBlock.BOUND) == p.chained();
+    }
+
+    /**
+     * Whether the arrival room's lock holds this half (change plan 2026-12-20): a chained lattice link's satellite half,
+     * the way out to the dragon, until a dragon portal key opens it. Off with {@code dragonPortal.lock}.
+     */
+    public static boolean sealed(RiftNetwork.Pair p, int side) {
+        return io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock() && p.sealedOut(side);
+    }
+
+    /** Whether the half on {@code side} shows chains: held by its link's chains, or sealed by the arrival room's lock. */
+    public static boolean shut(RiftNetwork.Pair p, int side) {
+        return p.lockedFrom(side) || sealed(p, side);
     }
 
     /** Height of the chain column over a chained lattice half (as world generation hangs it). */
@@ -195,7 +208,7 @@ public final class RiftGates {
      * {@code chained}: the pair is chained (bound); the half shows chains only on a side they hold.
      */
     public static void setHalf(ServerLevel level, BlockPos pos, UUID pair, int side, int moves, boolean chained) {
-        boolean locked = chained && RiftRegistry.network(level.getServer()).pair(pair).map(p -> p.lockedFrom(side)).orElse(true);
+        boolean locked = chained && RiftRegistry.network(level.getServer()).pair(pair).map(p -> shut(p, side)).orElse(true);
         BlockState state = ModRift.RIFT_GATE.get().defaultBlockState()
                 .setValue(RiftGateBlock.CRACKS, RiftNetwork.crackStage(moves, EndOverhaulConfig.riftMoveLimit()))
                 .setValue(RiftGateBlock.CHAINED, locked).setValue(RiftGateBlock.BOUND, chained);
@@ -266,6 +279,11 @@ public final class RiftGates {
     public static void describe(ServerLevel level, BlockPos pos, ServerPlayer player) {
         Optional<Ref> ref = resolve(level, pos);
         if (ref.isEmpty()) return;
+        RiftNetwork.Pair pair = RiftRegistry.network(level.getServer()).pair(ref.get().pair()).orElse(null);
+        if (pair != null && sealed(pair, ref.get().side())) {
+            say(player, "sealed");
+            return;
+        }
         Refusal r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
         if (r == Refusal.PARTNER_MISSING && RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(RiftNetwork.Pair::generated).orElse(false)) {
             ServerLevel[] out = new ServerLevel[1];
@@ -310,12 +328,42 @@ public final class RiftGates {
         return side == 0 ? x.kind().name().toLowerCase(java.util.Locale.ROOT) : "back";
     }
 
+    /**
+     * A dragon portal key ({@code #endoverhaul:dragon_portal_keys}) used on the arrival room's sealed gate to the dragon:
+     * opens it out to the Eyrie (the way back stays chained, as ever) and spends the key. Returns whether it opened.
+     */
+    public static boolean openDragonPortal(ServerLevel level, BlockPos pos, ServerPlayer player, ItemStack key) {
+        Optional<Ref> ref = resolve(level, pos);
+        if (ref.isEmpty()) return false;
+        MinecraftServer server = level.getServer();
+        RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElse(null);
+        if (p == null || !sealed(p, ref.get().side())) {
+            say(player, "not_sealed");
+            return false;
+        }
+        RiftRegistry.edit(server, n -> n.openWithPortalKey(ref.get().pair()));
+        key.consume(1, player);
+        syncChains(level, pos, ref.get().pair());
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 0.8F);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
+        say(player, "dragon_opened");
+        return true;
+    }
+
     public static void unlock(ServerLevel level, BlockPos pos, ServerPlayer player, ItemStack key) {
         Optional<Ref> ref = resolve(level, pos);
         if (ref.isEmpty()) return;
         MinecraftServer server = level.getServer();
         String bound = key.get(ModRift.KEY_SATELLITE.get());
         if (bound != null && !bound.equals(RiftRegistry.network(server).pair(ref.get().pair()).map(RiftNetwork.Pair::lattice).orElse(null))) {
+            // A key for another satellite still breaks the arrival room's seal on the way to the dragon, if it is a dragon
+            // portal key (the dungeons tag theirs): it is the key the lock asks for, wherever it was won.
+            if (key.is(io.github.rowena151.endoverhaul.block.RiftGateBlock.DRAGON_PORTAL_KEYS)
+                    && RiftRegistry.network(server).pair(ref.get().pair()).map(p -> sealed(p, ref.get().side())).orElse(false)) {
+                openDragonPortal(level, pos, player, key);
+                return;
+            }
             say(player, "wrong_key");
             return;
         }
@@ -392,6 +440,10 @@ public final class RiftGates {
         // Tuned with an Echo Shard: the pair's own pocket of the Dead Lattice, not its partner.
         if (io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(pair.tuning()))
             return io.github.rowena151.endoverhaul.deadlattice.DeadLattice.enter(level, pos, player, pair, ref.get().side());
+        if (sealed(pair, ref.get().side())) {
+            say(player, "sealed");
+            return false;
+        }
         ServerLevel[] out = new ServerLevel[1];
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
         Refusal r = n.canTravel(ref.get().pair(), ref.get().side());

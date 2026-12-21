@@ -55,6 +55,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class CoverageGameTests {
     /** Blocks that are deliberately never dropped as themselves: technical or world-only blocks without a loot table. */
     static final Set<String> NO_LOOT = Set.of(
+            "chain_anchor", // a crystal tower's top once its crystal is broken: unbreakable, part of the tower
             // Portals, fluids and world features: never an item.
             "threshold_frame", "threshold_portal", "dead_portal", "dimensional_tear", "void_tears",
             // Unbreakable or vanilla-vault-like: they never drop (vanilla's vault has no loot table either), and like

@@ -84,6 +84,16 @@ docs/20: one biome that exists everywhere, the dragon's life decides how alive i
 - Terrain: Obsidian ground is roughened like the Wastes and Duskcap ground like the Margin (gentler), and big spires use the same roughness; this only applies where the world's End biome source actually places the patch biomes (checked at server start from the End's level stem, `EndBiomes.patches()`); a data pack whose `cluster_biomes` source leaves them out gets End Wastes terrain there too. Old worlds are out of scope: placement seams existing ones.
 - Tests: `EndZonesTest` (patches only over Wastes, Obsidian never in a domain's heart, Mushroom rarer, patches coherent), `PatchBiomeGameTests` (a cap dims with no life, small and giant Duskcap shapes), smoke check (both within reach of spawn on seed 20261214, biome ids right, obsidian and Duskcaps grown, End Stone still the commoner top). Tour: `scripts/tour.sh v1i` (alive, then the domain abandoned and quiet).
 
+## Duskcap Forest rework (change plan Dec 20)
+
+- Config section `duskcapForest` (`config/DuskcapConfig`, STARTUP). New chunks only; old worlds are out of scope.
+- Bouncy caps (`DuskcapBlock.fallOn` / `updateEntityAfterFallOn`): a lit cap takes the whole fall and turns it back up (`capBounceFactor` 0.85 of the speed, landings slower than `capBounceMinSpeed` 0.2 just land; crouch to land). A dim cap, so a dead forest, is a plain block (`capBounce`). The biome itself gives nothing.
+- Elder Duskcap (`patchbiome/ElderDuskcap`): one per patch, in the chunk whose patch depth (at chunk middles, cached) is the deepest within `elderSpacingChunks` 4 and at least `elderMinDepth` 0.015 (patch-rank units, about 18 blocks in; a patch peaks at `mushroom.cover` 0.045). A 3x3 stem 26-30 tall (`elderHeightMin/Max`) on a flared 5x5 foot, `elderBrackets` 2 bracket caps (radius `bracketRadiusMin/Max` 3-4) at a third and two thirds of the height on opposite sides (lit, they are the bounce steps up), a radius-10 cap (`elderCapRadius`), and on its crown a Wayfarer's urn (`pots/wayfarer_duskcap_forest`) with an End Rod beside it. The Elder's chunk grows no other giants.
+- Groves (`DuskcapFeature.grove`): deeper than `groveMinDepth` 0.005 into a patch (about 6 blocks), `groveGiants` 2 more giant rolls a chunk at `groveGiantChance` 0.6, each foot `groveSpacing` 7 from any other, heights staggered `groveHeightMin..Max` 10-22 so caps step up and down. No new mycelium block.
+- Spore Puff (`patchbiome/SporePuffBlock`, the one new block): `puffsMin..Max` 2-4 tries a chunk on open mycelium. Walk into it or hit it: everything within `puffReach` 1 gets Levitation `puffLiftAmplifier` 7 for `puffLiftTicks` 17 (about 9 blocks) then Slow Falling for `puffSlowFallTicks` 60 more. A burst puff regrows after `puffRegrowTicks` 600 where the spot is alive (life over `mushroom.glowLife`, or a placed Heart's zone); anywhere else Breath Gel gives it `puffGelCharges` 8 regrowths (the home puff). Silk Touch only.
+- Duskcaps join the Wellkeeper's asks (`first.asks.table`: `endoverhaul:duskcap*12=2`).
+- Tests: `DuskcapGameTests` (Elder shape and urn, lit caps bounce and dim do not, puff lift, gel regrowth, no drop without Silk Touch); smoke check "Duskcap Forest rework" (an Elder with its urn near the nearest patch; Spore Puffs grown).
+
 ## Something to find and something to fear (w3-biomes, 2026-12-20)
 
 The combat audit (audit 2b) found that the open End had almost no threat: in all ten biomes the only natural monster was the vanilla Enderman. Several biomes also had nothing to take home. This change gives every thin biome at least one find and one threat. It adds no new mob or model: each threat is a mob the End already has, given a natural spawn where its story already puts it. Config section `biomeLife` (`config/BiomeLifeConfig`), STARTUP.
@@ -116,3 +126,25 @@ The Wastes were void with rocks in it, and every well floated alone about 230 bl
 - **Census** (`WellCausewaysTest`, seeds 20261214, 1, 42): the longest void run along a link's line falls from a median of about 225 blocks to 26 (p90 37; a run that long is a left-out stone). Wastes land share near wells rises from about 5.8% to 6.5%.
 - **Look** (tour `scripts/tour.sh causeway`): from elytra height behind a well the chain reads as a bowed line of small islands of mixed size and height running on to the next well, among the Margin's floating islets. Old chunks keep their void (old worlds are out of scope).
 - Smoke: the standing well nearest the origin has a causeway with End Stone at a stone's centre within `firstWells.isletY` ± 12.
+
+## Chorus Grove rework (change plan, Dec 20-21)
+
+Rowen's Grove decisions, built (config `chorusGrove.*`, STARTUP):
+
+- **Pith Canopy**: deeper than `canopyMinDepth` (10 blocks) into a pocket, one pith tree per `canopyCell` (8) cell, 12-16 tall, so the crowns join into one roof; `canopyGapShare` (22%) of cells stay open as Vaulter leap gaps where light reaches the moss. Nearer a pocket's edge the old sparse single trees stand.
+- **Elder Pith**: one per pocket, in the chunk whose pocket depth is the deepest within `elderSpacingChunks` (4) chunks and at least `elderMinDepth` (20). 26-30 tall, 3x3 Chorus Pith trunk on a 5x5 flared foot round the geode hollow (always there), four arms out 4-5 that rise 10-12 into chorus crowns, the centre leader over them. A nesting Wyrm counts an Elder's crown as `elderEggPreference` (4x) nearer than a plain tree's.
+- **Wyrm Clutches**: at most one per `clutchSpacing` (320) cell, kept where its seeded spot falls in a domain's rim band (0.45-1.2 of the radius) and its chunk has land: a ring of Pith logs on Breath Moss round 3-5 brood Wyrm Eggs (block state `brood=true`, never hatch). While one brood egg lies there the clutch holds life `clutchLife` (0.5) out to `clutchRadius` (40) blocks through `domain/LifeSpots` (a provider list `Domains.life` takes the max of; the Heart Hollow's cradled Heart can register its own). So a slain domain keeps green patches round its clutches. Taking the eggs ends it. Client-side life (particles) does not see clutches.
+- **Slain groves wither**: every `witherInterval` ticks, `witherTries` columns round each player in the End; a Chorus Grove column under `witherLife` (0.1) live life turns its first plain or stabilised chorus plant Unstable, the whole joined plant at once, and its litter and sprouts. One way only.
+- **Wyrm Eggs are food**: 10 hunger, 1.0 saturation; eaten by using it in the air (on a block it is set down).
+- Not built yet: the Hollow Pith dungeon's fewer blink traps and pushing beams (they belong to the repeatable dungeon system, which had not landed).
+
+## Breath Fen rework (change plan, Dec 20-21)
+
+Rowen's Fen decisions, built (config `breathFen.*`):
+
+- **Terraces**: a hollow is cut to `terraceSteps` (4) whole steps of `terraceHeight` (2) blocks (`hollowDepth` now 8), so it reads as rings stepping down; a terrace's lip (a column beside a deeper one) is always moss. Up to `terracePools` (2) tear pools per chunk, each on its own terrace.
+- **Rookery Stack, one per fen**: in the chunk where the hollow the fen would sink is the deepest within `rookerySpacingChunks` (4). An End Stone pillar 18-24 tall from the deepest hollow column, radius 3 to 2, 3-5 mossy ledges (Ashen Moss in a dead fen) where Grazers nest, a 3x3 pool on Fen Silt on top. Built by FenFeature inside its own chunk.
+- **Tear-fall**: where the fen generates alive, a one-wide column of still Void Tears runs from the top pool down one side into a sealed pool at the foot. Tears are *sealed* when their column ends on solid ground above the tear sea (`fen/VoidTearsLift`): sealed tears never carry you home, and a sealed column at least `tearLiftColumn` (3) tall lifts what is in it at `tearLiftSpeed` (0.3; crouch to sink). The lift comes from the block, not the biome.
+- **Home tear pond**: `homePondMin` (4) or more joined Fen Silt set down by hand, with tears poured over some of it, fills the rest now and then (`homePondRefillChance`) only where the fen's life is alive (a living domain or a Heart's zone).
+- **Dead fens spawn a few Peeled** (`deadPeeledChance`, `deadPeeledCap`, `deadPeeledGroup`, through BiomeSpawns); every other natural spawn stays refused in a dead fen.
+- Not built: a Grazer spawn bias toward the Stack's ledges (they spawn on moss as before).

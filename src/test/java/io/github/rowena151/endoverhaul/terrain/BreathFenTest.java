@@ -58,4 +58,21 @@ class BreathFenTest {
         assertTrue(crumble > 3200 && crumble < 3800, "crumble share " + crumble);
         assertFalse(BreathFen.crumbles(0.5, 0.35));
     }
+
+    @Test
+    void terracesAreWholeStepsThatNeverGetShallowerInward() {
+        assertEquals(0, BreathFen.terraced(0, 8, 4, 2));
+        assertEquals(8, BreathFen.terraced(8, 8, 4, 2));
+        assertEquals(3, BreathFen.terraced(2.6, 8, 0, 2), "no steps: the plain rounded depth");
+        java.util.Set<Integer> seen = new java.util.TreeSet<>();
+        int last = 0;
+        for (double h = 0; h <= 8; h += 0.01) {
+            int t = BreathFen.terraced(h, 8, 4, 2);
+            assertEquals(0, t % 2, "a terrace is a whole step");
+            assertTrue(t >= last, "a deeper hollow made a shallower terrace");
+            last = t;
+            seen.add(t);
+        }
+        assertEquals(java.util.Set.of(0, 2, 4, 6, 8), seen, "four rings down to the floor");
+    }
 }
