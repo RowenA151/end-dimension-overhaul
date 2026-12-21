@@ -2231,6 +2231,7 @@ public final class EndOverhaulConfig {
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
+        ChainConfig.define(b); // change plan Dec 21 (dragon track): chains
         STARTUP_SPEC = b.build();
     }
 

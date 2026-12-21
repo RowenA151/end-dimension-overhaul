@@ -195,6 +195,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(AGE, -1);
         builder.define(TUCKED, false);
         builder.define(STAGGERED, false);
+        builder.define(BOUND, false);
     }
 
     @Override
@@ -228,7 +229,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
     private CellPos cell = new CellPos(0, 0);
     private int crystals;
-    private long crystalsCountedAt = Long.MIN_VALUE;
+    /** Never counted yet: far enough back that now minus it cannot overflow (Long.MIN_VALUE did, so it never counted). */
+    private long crystalsCountedAt = Long.MIN_VALUE / 2;
 
     public ClusterDragon(EntityType<? extends EnderDragon> type, Level level) {
         super(type, level);
@@ -1621,6 +1623,86 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return Mth.lerp(partialTick, tuckO, tuck);
     }
 
+    // ---- chained down by a Chain Anchor (change plan Dec 21: chains.*; chain.ChainAnchorBlock) ----
+
+    /** Held low by an anchor's chain (synced). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> BOUND =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Server: ticks left chained, where it is held, and the game time any anchor may chain it again. */
+    private int bindLeft;
+    @org.jetbrains.annotations.Nullable private Vec3 boundAt;
+    private long bindAgainAt;
+
+    /**
+     * Whether a Chain Anchor may chain it down now: alive, not chained already or lately ({@code chains.globalBindCooldown}),
+     * and its towers' crystals all broken (the anchors are the late fight's tool).
+     */
+    public boolean canBeAnchored() {
+        return !level().isClientSide && isAlive() && !isDeadOrDying() && dragonDeathTime == 0 && bindLeft == 0
+                && level().getGameTime() >= bindAgainAt && crystalsAlive() == 0;
+    }
+
+    public boolean isBound() {
+        return entityData.get(BOUND);
+    }
+
+    /** Tests: when any anchor may chain it again. */
+    public void anchorCooldownOverForTests() {
+        bindAgainAt = 0;
+    }
+
+    /**
+     * An anchor's chain caught it: for {@code ticks} it is held {@code chains.boundHeight} over the anchor, a little out
+     * toward where it was, hanging in the air where the players can reach it.
+     */
+    public void bindTo(BlockPos anchor, int ticks) {
+        if (level().isClientSide || ticks <= 0) return;
+        if (staggerLeft > 0) endStagger();
+        endWindup();
+        Vec3 a = Vec3.atCenterOf(anchor);
+        Vec3 out = new Vec3(getX() - a.x, 0, getZ() - a.z);
+        double reach = 8.0 * renderScale();
+        out = out.lengthSqr() > 1.0E-4 ? out.normalize().scale(reach) : new Vec3(reach, 0, 0);
+        boundAt = a.add(out).add(0, io.github.rowena151.endoverhaul.config.ChainConfig.boundHeight(), 0);
+        bindLeft = ticks;
+        entityData.set(BOUND, true);
+        holdBound();
+        playAction("hurt");
+        if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.5F);
+    }
+
+    private void holdBound() {
+        var phases = getPhaseManager();
+        if (phases.getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING)
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+        if (boundAt != null && phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
+            hover.endoverhaul$setTargetLocation(boundAt);
+    }
+
+    private void bindTick() {
+        if (bindLeft <= 0) return;
+        if (isDeadOrDying()) {
+            bindLeft = 0;
+            entityData.set(BOUND, false);
+            return;
+        }
+        holdBound();
+        if (bindLeft % 4 == 0 && level() instanceof ServerLevel server)
+            server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.4F), head.getX(), head.getY(0.5), head.getZ(), 4, 0.5, 0.3, 0.5, 0.0);
+        if (--bindLeft == 0) {
+            entityData.set(BOUND, false);
+            boundAt = null;
+            bindAgainAt = level().getGameTime() + io.github.rowena151.endoverhaul.config.ChainConfig.globalBindCooldown();
+            getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+            if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.CHAIN_BREAK, 6.0F, 0.5F);
+        }
+    }
+
+    /** Ticks it stays chained (server). */
+    public int bindLeft() {
+        return bindLeft;
+    }
+
     /** Each tick, both sides: the stagger runs out, a tuck eases, a slip ends. */
     private void bodyTick() {
         if (level().isClientSide) {
@@ -1630,6 +1712,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         }
         if (slipLeft > 0) slipLeft--;
         if (tuckLeft > 0 && --tuckLeft == 0) setTucked(false);
+        bindTick();
         if (staggerLeft <= 0) return;
         var phases = getPhaseManager();
         if (isDeadOrDying() || phases.getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) {
