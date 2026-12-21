@@ -57,6 +57,7 @@
     "TearFrogMiteTongueMixin",
     "DragonStrafeTelegraphMixin",
     "DragonHoverAccessor",
+    "DragonSolidBodyMixin",
     "DriftProjectileGravityMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",

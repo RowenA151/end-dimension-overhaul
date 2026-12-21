@@ -193,6 +193,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(WILD, false);
         builder.define(SCALE, 1.0F);
         builder.define(AGE, -1);
+        builder.define(TUCKED, false);
+        builder.define(STAGGERED, false);
     }
 
     @Override
@@ -626,6 +628,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return;
         }
         if (level() instanceof ServerLevel server && dragonDeathTime == 0 && tickCount % EndOverhaulConfig.xpTrailInterval() == 0) trailXp(server);
+        bodyTick();
         if (level().isClientSide) {
             if (resting && !entityData.get(RESTING)) wakeTicks = WAKE_TICKS;
             else if (wakeTicks > 0) wakeTicks--;
@@ -790,6 +793,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      */
     @Override
     public boolean hurt(net.minecraft.world.entity.boss.EnderDragonPart part, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        // dazed after flying into a wall: every blow lands harder (dragonCollision.staggerDamageMultiplier)
+        if (isStaggered()) amount *= (float) io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerDamageMultiplier();
         // a machine's fake player is treated as no player: its blow is blamed on the nearest real one and, with no one
         // near, does nothing (unless hurtWithNoOneNear), so a machine far from anyone cannot wear a dragon down
         net.minecraft.world.entity.player.Player by = source.getEntity() instanceof net.minecraft.world.entity.player.Player pl
@@ -1497,6 +1502,146 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             server.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(server, at.x, at.y, at.z, share));
         }
         return true;
+    }
+
+    // ---- its solid body (change plan Dec 21: dragonCollision; DragonCollision, DragonHull) ----
+
+    /** Wings tucked in to slip past something a wing probe hit (synced; the client folds them back). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> TUCKED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Dazed after ramming a wall (synced; the client shows it). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> STAGGERED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Abyss cyan (#3FE6D2): the dazed glow round its head. */
+    private static final org.joml.Vector3f CYAN = new org.joml.Vector3f(0x3F / 255F, 0xE6 / 255F, 0xD2 / 255F);
+    /** Ticks a tuck is held after the last probe that wanted it, so the wings do not flicker. */
+    private static final int TUCK_HOLD = 10;
+    /** Server: the heading its hull last stood at (NaN before its first move); ticks left of a stagger, of a tuck, of
+     *  slipping through blocks; ticks it has been wedged. */
+    private float hullYaw = Float.NaN;
+    private int staggerLeft, tuckLeft, slipLeft, stuckTicks;
+    /** Client: how far its wings are tucked (0..1), eased. */
+    private float tuck, tuckO;
+
+    /** Every move it makes goes through its hull first: it cannot pass through blocks (dragonCollision.enabled). */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, Vec3 delta) {
+        if (DragonCollision.active(this)) delta = DragonCollision.collide(this, delta);
+        else if (!level().isClientSide) hullYaw = getYRot(); // a ghost for now (perch, switch off): its hull follows its heading
+        super.move(type, delta);
+    }
+
+    /** Server: the heading its hull stood at after its last move (its heading now before the first). */
+    public float hullYaw() {
+        return Float.isNaN(hullYaw) ? getYRot() : hullYaw;
+    }
+
+    public void setHullYaw(float yaw) {
+        hullYaw = yaw;
+    }
+
+    /** Whether it is ramming (a charge; later a dive): its probes do not steer it off walls, and a hard hit staggers it. */
+    public boolean isRamming() {
+        return staggerLeft == 0
+                && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER;
+    }
+
+    /** Whether it is dazed after ramming a wall (both sides). */
+    public boolean isStaggered() {
+        return entityData.get(STAGGERED);
+    }
+
+    /**
+     * It rammed a wall flying {@code heading}: dazed for {@code dragonCollision.staggerTicks}, it recoils, sinks
+     * {@code staggerDrop} and takes {@code staggerDamageMultiplier} damage, its head glowing cyan. The players' window.
+     */
+    public void stagger(Vec3 heading) {
+        if (level().isClientSide || staggerLeft > 0) return;
+        int ticks = io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerTicks();
+        if (ticks <= 0) return;
+        staggerLeft = ticks;
+        entityData.set(STAGGERED, true);
+        var phases = getPhaseManager();
+        phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+        if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
+            hover.endoverhaul$setTargetLocation(new Vec3(getX(), getY() - io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerDrop(), getZ()));
+        Vec3 back = heading.lengthSqr() > 1.0E-6 ? heading.normalize().scale(-0.4) : Vec3.ZERO;
+        setDeltaMovement(back.x, -0.1, back.z);
+        playAction("hurt");
+        if (!isSilent()) {
+            playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_HURT, 6.0F, 0.6F);
+            playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
+        }
+        if (level() instanceof ServerLevel server) {
+            server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 2.0F), head.getX(), head.getY(0.5), head.getZ(), 30, 1.0, 0.6, 1.0, 0.0);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, head.getX(), head.getY(0.5), head.getZ(), 20, 1.2, 0.8, 1.2, 0.3);
+        }
+    }
+
+    /** Ticks of stagger left (server). */
+    public int staggerLeft() {
+        return staggerLeft;
+    }
+
+    private void endStagger() {
+        staggerLeft = 0;
+        entityData.set(STAGGERED, false);
+    }
+
+    public int stuckTicks() {
+        return stuckTicks;
+    }
+
+    public void setStuckTicks(int ticks) {
+        stuckTicks = ticks;
+    }
+
+    /** Wedged too long: for {@code ticks} it slips through blocks, so it is never trapped for good. */
+    public void slipThrough(int ticks) {
+        slipLeft = Math.max(slipLeft, ticks);
+    }
+
+    public boolean slippingThrough() {
+        return slipLeft > 0;
+    }
+
+    /** Server: a probe wants its wings tucked this tick (held {@link #TUCK_HOLD} ticks after the last). */
+    public void setTucked(boolean wanted) {
+        if (wanted) tuckLeft = TUCK_HOLD;
+        boolean on = tuckLeft > 0;
+        if (on != entityData.get(TUCKED)) entityData.set(TUCKED, on);
+    }
+
+    public boolean isTucked() {
+        return entityData.get(TUCKED);
+    }
+
+    /** Client: how far its wings are tucked now (0 spread .. 1 tucked). */
+    public float tuck(float partialTick) {
+        return Mth.lerp(partialTick, tuckO, tuck);
+    }
+
+    /** Each tick, both sides: the stagger runs out, a tuck eases, a slip ends. */
+    private void bodyTick() {
+        if (level().isClientSide) {
+            tuckO = tuck;
+            tuck += ((isTucked() ? 1.0F : 0.0F) - tuck) * 0.25F;
+            return;
+        }
+        if (slipLeft > 0) slipLeft--;
+        if (tuckLeft > 0 && --tuckLeft == 0) setTucked(false);
+        if (staggerLeft <= 0) return;
+        var phases = getPhaseManager();
+        if (isDeadOrDying() || phases.getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) {
+            endStagger(); // knocked out of it (died, landed, a test set its phase)
+            return;
+        }
+        if (staggerLeft % 4 == 0 && level() instanceof ServerLevel server)
+            server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.6F), head.getX(), head.getY(0.5), head.getZ(), 6, 0.6, 0.4, 0.6, 0.0);
+        if (--staggerLeft == 0) {
+            endStagger();
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        }
     }
 
     @Override
