@@ -120,6 +120,9 @@ public final class VerticalTerrainSmoke {
                 // a broad top, not a peak: the noise's 8-block cells smooth a peaked lift several blocks under its maths
                 // (Dec 21: tops 4-5 under the prediction on two seeds), so the spot's neighbours must agree with it
                 double c = col.top1;
+                // the check calls a top lifted once it clears the vanilla top of an 80-tall island by 10 and allows the
+                // cells' smoothing 4 under the maths, so a spot must be predicted past both (Dec 21, seed 1: predicted 75, stood 71)
+                if (c < TallTerrain.vanillaTop(80) + 14) continue;
                 boolean flat = true;
                 for (int[] d : new int[][] {{4, 0}, {-4, 0}, {0, 4}, {0, -4}}) {
                     double fn = ClusterIslandsDensity.height(l, x + d[0], z + d[1], rad);
