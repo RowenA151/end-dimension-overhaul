@@ -681,7 +681,9 @@ public final class SmokeTest {
                 BlockPos a = riftHalf(end, sat[0], sat[1], id), b = riftHalf(end, eyr[0], eyr[1], id);
                 if (a == null) bad.add("satellite " + s.index() + " half at " + sat[0] + "," + sat[1]);
                 else {
-                    if (end.getBlockState(a).getValue(chained) || !end.getBlockState(a).getValue(bound)) bad.add("satellite " + s.index() + " half " + end.getBlockState(a));
+                    // Sealed (shows chains) until a dragon portal key opens it, with dragonPortal.lock on.
+                    if (end.getBlockState(a).getValue(chained) != io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock()
+                            || !end.getBlockState(a).getValue(bound)) bad.add("satellite " + s.index() + " half " + end.getBlockState(a));
                     if (end.getBlockState(a.above()).is(net.minecraft.world.level.block.Blocks.CHAIN)) bad.add("chains over satellite " + s.index() + "'s half");
                 }
                 if (b == null) bad.add("Eyrie half for satellite " + s.index() + " at " + eyr[0] + "," + eyr[1]);
@@ -698,7 +700,14 @@ public final class SmokeTest {
             require(a != null && b != null, "halves not found");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(a.getX() + 1.5, a.getY(), a.getZ() + 0.5);
-            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "a keyless player could not cross out to the Eyrie");
+            if (io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock()) {
+                // The arrival room's seal: the way to the dragon waits for a dragon portal key (from the dungeons).
+                require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the sealed gate to the dragon let a player through");
+                require(io.github.rowena151.endoverhaul.rift.RiftGates.openDragonPortal(end, a, player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)),
+                        "a dragon portal key did not open the seal");
+                require(!end.getBlockState(a).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.CHAINED), "the opened gate still shows its seal");
+            }
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "a player with the seal open could not cross out to the Eyrie");
             var links = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server);
             var pair = links.pair(id).orElseThrow();
             // A fake player's network handler ignores teleports, so check the journey the gate recorded and where it lands.

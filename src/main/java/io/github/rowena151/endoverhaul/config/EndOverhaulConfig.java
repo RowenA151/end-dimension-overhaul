@@ -2233,6 +2233,7 @@ public final class EndOverhaulConfig {
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
         ChainConfig.define(b); // change plan Dec 21 (dragon track): chains
         DragonAttackConfig.define(b); // change plan Dec 21 (dragon track): dragonAttacks
+        DragonPortalConfig.define(b); // change plan 2026-12-20 (dragon track): dragonPortal
         STARTUP_SPEC = b.build();
     }
 
