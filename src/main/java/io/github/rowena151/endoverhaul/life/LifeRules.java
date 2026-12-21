@@ -15,9 +15,14 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.BreathingSlateBlock;
 import io.github.rowena151.endoverhaul.under.TearspoutBlock;
+import io.github.rowena151.endoverhaul.patchbiome.DuskcapBlock;
+import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
+import java.util.ArrayDeque;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
@@ -33,9 +38,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * Each rule is idempotent: a block already showing its look is left alone (0 changes). Server thread only, except
  * {@link #layDeadFenFloor}, which only touches the level it is given.
  *
- * <p>Left to their own systems: Duskcap caps ({@link io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow} switches
- * whole caps on chunk load and every {@code glowCheckInterval}), crying obsidian's share (light updates; its weeping
- * follows life instead) and Breathbloom power (the bloom's own scheduled tick, which a catch-up only wakes).
+ * <p>Duskcap caps switch a whole cap at once ({@link #settleCap}), by the live look at the cap's middle, so a cap
+ * never shows half lit. Left to their own systems: crying obsidian's share (the design keeps it as placed, docs/11
+ * Obsidian Wastes; its weeping follows life instead) and Breathbloom power (the bloom's own scheduled tick, which a
+ * catch-up only wakes).
  */
 public final class LifeRules {
     private LifeRules() {}
@@ -46,6 +52,10 @@ public final class LifeRules {
         public boolean end;
         public long now;
         public long redoAt = Long.MAX_VALUE;
+        /** The live look at any spot (a Duskcap cap's middle, which may lie outside this column); null: this column's look. */
+        public ToIntFunction<BlockPos> lookAt;
+        /** Cap blocks already settled in this catch-up (a cap is settled once, whole, not once per block); null: none kept. */
+        public Set<BlockPos> capsDone;
     }
 
     /** Where in the world a block is, as the rules ask it: the biome flags. */
@@ -81,6 +91,7 @@ public final class LifeRules {
         s.add(ModUnder.TEARSPOUT.get());
         s.add(ModUnder.BREATHING_SLATE.get());
         s.add(ModBloom.BREATHBLOOM.get());
+        s.add(ModPatchBiomes.DUSKCAP.get());
         cares = s;
         return s;
     }
@@ -208,6 +219,14 @@ public final class LifeRules {
             level.setBlock(pos, s.setValue(BreathingSlateBlock.QUIET, quiet), Block.UPDATE_CLIENTS);
             return 1;
         }
+        // Duskcap caps: the whole cap at once, by the look at its middle.
+        if (b == ModPatchBiomes.DUSKCAP.get()) {
+            if (spot.capsDone != null && spot.capsDone.contains(pos)) return 0;
+            int[] changed = {0};
+            Set<BlockPos> cluster = settleCap(level, pos, spot.lookAt != null ? spot.lookAt : p -> spot.look, changed);
+            if (spot.capsDone != null) spot.capsDone.addAll(cluster);
+            return changed[0];
+        }
         // A Breathbloom re-reads its domain on its own tick: wake that tick when it shows the wrong state.
         if (b == ModBloom.BREATHBLOOM.get()) {
             if (s.getValue(BreathbloomBlock.SPENT) || s.getValue(BreathbloomBlock.OPEN) == fed || level.getBlockTicks().hasScheduledTick(pos, b)) return 0;
@@ -215,6 +234,48 @@ public final class LifeRules {
             return 1;
         }
         return 0;
+    }
+
+    /** Most cap blocks one cap may hold (a giant's cap is a few hundred, the Elder's about a thousand). */
+    private static final int MAX_CAP = 4096;
+
+    /**
+     * The Duskcap cap (cap blocks joined face, edge or corner, in loaded chunks) holding {@code start} takes the glow the
+     * look at its middle asks for ({@link LifeLook#glow}), all of it at once. {@code changed[0]} gains the blocks turned.
+     * Returns the cap's blocks. Server thread only.
+     */
+    public static Set<BlockPos> settleCap(ServerLevel level, BlockPos start, ToIntFunction<BlockPos> lookAt, int[] changed) {
+        Block cap = ModPatchBiomes.DUSKCAP.get();
+        Set<BlockPos> cluster = new HashSet<>();
+        ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        open.add(start);
+        cluster.add(start);
+        long sx = 0, sy = 0, sz = 0;
+        while (!open.isEmpty()) {
+            BlockPos p = open.poll();
+            sx += p.getX();
+            sy += p.getY();
+            sz += p.getZ();
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (cluster.size() >= MAX_CAP) break;
+                        BlockPos q = p.offset(dx, dy, dz);
+                        if (cluster.contains(q) || !level.isLoaded(q) || !level.getBlockState(q).is(cap)) continue;
+                        cluster.add(q);
+                        open.add(q);
+                    }
+        }
+        int n = cluster.size();
+        boolean want = LifeLook.glow(lookAt.applyAsInt(BlockPos.containing((double) sx / n + 0.5, (double) sy / n, (double) sz / n + 0.5)));
+        for (BlockPos q : cluster) {
+            BlockState st = level.getBlockState(q);
+            if (st.is(cap) && st.getValue(DuskcapBlock.LIT) != want) {
+                level.setBlock(q, st.setValue(DuskcapBlock.LIT, want), Block.UPDATE_CLIENTS);
+                changed[0]++;
+            }
+        }
+        return cluster;
     }
 
     private static int coralTurn(ServerLevel level, BlockPos pos, boolean living, BlockState other, boolean fed, Spot spot) {

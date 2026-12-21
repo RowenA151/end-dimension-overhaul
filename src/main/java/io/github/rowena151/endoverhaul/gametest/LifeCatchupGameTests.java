@@ -14,6 +14,8 @@ import io.github.rowena151.endoverhaul.life.LifeLook;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModFen;
 import io.github.rowena151.endoverhaul.registry.ModLife;
+import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
+import io.github.rowena151.endoverhaul.patchbiome.DuskcapBlock;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -354,6 +356,44 @@ public final class LifeCatchupGameTests {
             h.assertTrue(level.getBlockState(litter).is(ChorusType.PLAIN.litter()), "the litter did not recover");
             h.assertTrue(level.getBlockState(base.above(1)).getValue(ChorusPlantBlock.UP), "the stem lost its joins");
             done(h, p, base, 4, 4);
+        });
+    }
+
+    /** A Duskcap cap dims whole where life dies and lights whole where it comes back (one rule, the whole cap at once, never half lit). */
+    @GameTest(template = "empty27", timeoutTicks = 300, batch = "lifeCatchupDuskcap")
+    public static void aDuskcapDimsAndLightsWhole(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, 4, Blocks.AIR.defaultBlockState(), 1);
+        BlockState lit = ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, true);
+        List<BlockPos> cap = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-3, 2, -3), base.offset(3, 2, 3))) cap.add(q.immutable());
+        cap.add(base.offset(4, 1, 0)); // a drooping rim block, joined by an edge
+        for (BlockPos q : cap) level.setBlock(q, lit, Block.UPDATE_CLIENTS);
+        Patch p = new Patch(base, 4, 1, 1, false, false);
+        p.dieMinutes = 60 / 1200.0;
+        p.reviveMinutes = 60 / 1200.0;
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        h.runAfterDelay(10, () -> {
+            for (BlockPos q : cap) h.assertTrue(level.getBlockState(q).getValue(DuskcapBlock.LIT), "a cap went dim while its dragon lived");
+            p.life = 0;
+        });
+        h.onEachTick(() -> {
+            int on = 0;
+            for (BlockPos q : cap) if (level.getBlockState(q).getValue(DuskcapBlock.LIT)) on++;
+            h.assertTrue(on == 0 || on == cap.size(), on + " of " + cap.size() + " cap blocks lit: the cap switched block by block");
+        });
+        boolean[] dimmed = {false};
+        h.runAfterDelay(120, () -> {
+            for (BlockPos q : cap) h.assertFalse(level.getBlockState(q).getValue(DuskcapBlock.LIT), "a cap stayed lit with no life");
+            dimmed[0] = true;
+            p.life = 1;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(dimmed[0], "not dimmed yet");
+            for (BlockPos q : cap) h.assertTrue(level.getBlockState(q).getValue(DuskcapBlock.LIT), "a cap stayed dim with life back");
+            h.assertTrue(settled(level, p), "still catching up");
+            for (BlockPos q : cap) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            done(h, p, base, 4, 1);
         });
     }
 }

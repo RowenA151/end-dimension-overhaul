@@ -112,7 +112,6 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.domain.DomainSpawnLight.register();
         io.github.rowena151.endoverhaul.first.VillageSculk.register();
         io.github.rowena151.endoverhaul.first.WellListening.register(); // ticket A: horns, music, an Aberrant laid to rest
-        io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.register();
         io.github.rowena151.endoverhaul.fen.FenLife.register(); // docs/20: no spawns in a dead Breath Fen
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);

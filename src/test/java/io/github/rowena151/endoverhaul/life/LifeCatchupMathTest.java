@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 /** Life catch-up's pure parts: looks and signatures, the column shuffle, the pace and the budget. */
 class LifeCatchupMathTest {
-    private static final LifeLook.Thresholds T = new LifeLook.Thresholds(0.1, 0.3, 0.1, 0.3, 0.3, 0.2);
+    private static final LifeLook.Thresholds T = new LifeLook.Thresholds(0.1, 0.3, 0.1, 0.3, 0.3, 0.2, 0.2);
 
     private static long all(int look) {
         int[] a = new int[LifeLook.SAMPLES];

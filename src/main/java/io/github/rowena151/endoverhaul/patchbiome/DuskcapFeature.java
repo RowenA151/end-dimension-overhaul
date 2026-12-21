@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * The Duskcap Forest's growth (docs/11, V1-I): now and then a giant Duskcap (a pale stalk 15..28 blocks high, leaning
  * as it rises, under a broad shallow cap with a drooping rim), a few small Duskcap stalks, and mycelium in patches over
- * the End Stone ({@code mushroom.groundShare}). Every cap grows dim; {@link DuskcapGlow} lights a whole cap at once by
+ * the End Stone ({@code mushroom.groundShare}). Every cap grows lit or dim by the seeded life; life catch-up ({@link DuskcapGlow}) switches a whole cap at once by
  * the live life once its chunk loads (world gen never reads the live state). A giant's stalk roots at least
  * 5 blocks inside the chunk and its cap reaches at most 8 past it, inside the area a feature may write. Leaves chunks
  * with a structure on or by them alone.
@@ -36,6 +36,17 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        ClusterLattice l = EndLattice.forSeed(ctx.level().getSeed());
+        int x = (ctx.origin().getX() & ~15) + 8, z = (ctx.origin().getZ() & ~15) + 8;
+        LIT_NOW.set(io.github.rowena151.endoverhaul.life.LifeLook.glows(EndBiomes.potential(l, x, z), EndOverhaulConfig.mushroomGlowLife()));
+        try {
+            return grow(ctx);
+        } finally {
+            LIT_NOW.set(Boolean.FALSE);
+        }
+    }
+
+    private boolean grow(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
@@ -188,9 +199,16 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         return changed;
     }
 
-    /** A cap as world gen grows it: dim, until {@link DuskcapGlow} sets it by the live life. */
+    /**
+     * Whether the caps this thread is growing now are lit: set by {@link #place} from the seeded life over the chunk (every
+     * dragon alive, as life catch-up's gen look reads it), so a forest is born with the glow the live life will ask of it
+     * and new chunks need no catch-up. Per thread, as C2ME grows chunks in parallel; off (dim) outside {@link #place}.
+     */
+    private static final ThreadLocal<Boolean> LIT_NOW = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** A cap as world gen grows it: lit or dim by the seeded life ({@link #LIT_NOW}); life catch-up keeps it with the live life after. */
     static BlockState cap() {
-        return ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, false);
+        return ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, LIT_NOW.get());
     }
 
     static BlockState stem() {

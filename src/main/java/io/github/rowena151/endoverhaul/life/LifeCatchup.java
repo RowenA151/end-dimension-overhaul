@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import io.github.rowena151.endoverhaul.coral.DomainCoralBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -66,6 +68,8 @@ public final class LifeCatchup {
         final long mask;
         int progress;
         long redoAt = Long.MAX_VALUE;
+        /** Duskcap cap blocks this job already settled (a cap is switched whole, once). */
+        final Set<BlockPos> capsDone = new HashSet<>();
 
         /** The game time its next column falls due (a paced job not yet due costs the tick a map look-up and no more). */
         long nextAt() {
@@ -113,6 +117,8 @@ public final class LifeCatchup {
     private static final Map<ResourceKey<Level>, LevelState> STATES = new ConcurrentHashMap<>();
     /** Chunk events, drained on the server thread: {pos, 1 load / 2 new load / 0 unload}. */
     private static final ConcurrentLinkedQueue<long[]> EVENTS = new ConcurrentLinkedQueue<>();
+    /** Single End blocks to bring to the live look soon (a Duskcap set down by hand), drained in the tick's budget. */
+    private static final ConcurrentLinkedQueue<Long> SOON = new ConcurrentLinkedQueue<>();
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e) -> {
@@ -125,11 +131,50 @@ public final class LifeCatchup {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level) tick(level);
         });
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
+            ServerLevel end = e.getServer().getLevel(Level.END);
+            if (end != null && LifeCatchupConfig.enabled()) warm(end);
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             STATES.clear();
             EVENTS.clear();
+            SOON.clear();
             paceScale = 1;
         });
+    }
+
+    /**
+     * Runs every path a check and a column take once, at server start, before the first tick: the classes load, the saved
+     * registries (domains, Hearts, life spots) are read from disk and the lattice's caches fill here rather than inside
+     * the first catch-up tick (which, cold, took about 20 ms against a 0.5 ms budget). Reads only; changes nothing.
+     */
+    static void warm(ServerLevel end) {
+        long t0 = System.nanoTime();
+        try {
+            LifeLook.Thresholds t = LifeEnv.thresholds();
+            LifeRules.cares(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            CatchupPace.order(0);
+            BlockPos spawn = end.getSharedSpawnPos();
+            ChunkPos c = new ChunkPos(spawn);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    ChunkPos q = new ChunkPos(c.x + dx * 8, c.z + dz * 8);
+                    LifeEnv.END.key(end, q);
+                    int x = q.getMiddleBlockX(), z = q.getMiddleBlockZ();
+                    LifeEnv.END.look(end, new BlockPos(x, 64, z), t);
+                    LifeEnv.END.genLook(end, x, z, t);
+                    LifeEnv.where(end, LifeEnv.END).inFen(new BlockPos(x, 64, z));
+                    DomainCoralBlock.bleachAt(end, new BlockPos(x, 64, z));
+                }
+        } catch (RuntimeException ex) {
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.warn("Life catch-up warm-up failed (harmless: the first ticks run cold)", ex);
+        }
+        io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.debug("Life catch-up warmed in {} us", (System.nanoTime() - t0) / 1000);
+    }
+
+    /** Brings the block at {@code pos} (End) to the live look soon, within the catch-up budget (a Duskcap set down by hand). */
+    public static void settleSoon(ServerLevel level, BlockPos pos) {
+        if (level.dimension() == Level.END) SOON.add(pos.asLong());
     }
 
     private static LevelState state(ServerLevel level) {
@@ -169,13 +214,32 @@ public final class LifeCatchup {
             }
         }
         LevelState st = STATES.get(level.dimension());
-        if (st == null || st.loaded.isEmpty()) return;
+        if (st == null || st.loaded.isEmpty() && (!end || SOON.isEmpty())) return;
         long t0 = System.nanoTime();
         st.maxDrainNanos = Math.max(st.maxDrainNanos, t0 - d0);
         CatchupPace.Budget b = new CatchupPace.Budget(LifeCatchupConfig.budgetMicros() * 1000L, LifeCatchupConfig.blocksPerTick(),
                 LifeCatchupConfig.readsPerTick(), System::nanoTime);
         LifeLook.Thresholds t = LifeEnv.thresholds();
         long now = level.getGameTime();
+        // 0. Single blocks set down by hand (Duskcaps): the live look at once.
+        if (end) for (int n = SOON.size(); n > 0 && !b.spent(); n--) {
+            BlockPos p = BlockPos.of(SOON.poll());
+            LevelChunk chunk = level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+            if (chunk == null) continue; // gone: its chunk is checked when it loads again
+            if (!neighboursLoaded(level, chunk.getPos())) {
+                SOON.add(p.asLong());
+                continue;
+            }
+            BlockState s = chunk.getBlockState(p);
+            if (!LifeRules.cares(s)) continue;
+            LifeRules.Spot spot = new LifeRules.Spot();
+            spot.look = LifeEnv.END.look(level, p, t);
+            spot.lookAt = q -> LifeEnv.END.look(level, q, t);
+            spot.end = true;
+            spot.now = now;
+            b.changed(LifeRules.settle(level, p, s, spot, LifeEnv.where(level, LifeEnv.END)));
+            b.read(1);
+        }
         // 1. Checks (chunks just loaded, or whose key changed).
         for (int n = 0, max = LifeCatchupConfig.checksPerTick(); n < max && !st.checks.isEmpty() && !b.spent(); n++) {
             long pos = st.checks.poll();
@@ -267,7 +331,11 @@ public final class LifeCatchup {
             chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(shown, key, shown, 0, fresh ? -1 : data.redoAt()));
             return;
         }
-        if (job != null && job.target == target) return; // already on its way there
+        if (job != null && job.target == target) {
+            // Already on its way there: take the new key, so the sweep does not check it again every pass.
+            if (!fresh && data.key() != key) chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(data.shown(), key, data.target(), data.progress(), data.redoAt()));
+            return;
+        }
         long mask = mask(chunk);
         if (mask == 0) {
             // Nothing here follows life: it shows the target at once.
@@ -344,6 +412,8 @@ public final class LifeCatchup {
         BlockState slowBlock = null;
         spot.end = env.end();
         spot.now = now;
+        spot.lookAt = q -> env.look(level, q, t);
+        spot.capsDone = job.capsDone;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         LevelChunkSection[] sections = chunk.getSections();
         for (int i = Math.min(sections.length - 1, chunk.getSectionIndex(top)); i >= 0; i--) {

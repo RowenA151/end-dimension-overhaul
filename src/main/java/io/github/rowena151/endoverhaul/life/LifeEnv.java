@@ -50,7 +50,8 @@ public interface LifeEnv extends LifeRules.Where {
     /** The thresholds the config gives. */
     static LifeLook.Thresholds thresholds() {
         return new LifeLook.Thresholds(FenConfig.deadLife(), FenConfig.aliveLife(), GroveConfig.witherLife(),
-                Math.max(GroveConfig.witherLife(), LifeCatchupConfig.groveReviveLife()), UnderConfig.aliveLife(), FenConfig.aliveGenLife());
+                Math.max(GroveConfig.witherLife(), LifeCatchupConfig.groveReviveLife()), UnderConfig.aliveLife(), FenConfig.aliveGenLife(),
+                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.mushroomGlowLife());
     }
 
     static long mix(long h, long v) {
