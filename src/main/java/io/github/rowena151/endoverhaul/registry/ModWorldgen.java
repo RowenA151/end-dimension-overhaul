@@ -59,6 +59,9 @@ public final class ModWorldgen {
     /** Rough terrain outside the domains: shears, steps, spires and tear-pool craters (once per chunk, before anything else). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature> ROUGH_WASTES =
             FEATURES.register("rough_wastes", () -> new io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    /** The End Wastes' Waymark Arch keystones and worn crests (Dec 21). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature> WASTES_WAYMARKS =
+            FEATURES.register("wastes_waymarks", io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature::new);
     /** Small standalone void-tear pools on island tops outside the deep Wastes (T11): where Grove and Wastes Tear Frogs spawn. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.TearPoolFeature> TEAR_POOL =
             FEATURES.register("tear_pool", io.github.rowena151.endoverhaul.worldgen.TearPoolFeature::new);

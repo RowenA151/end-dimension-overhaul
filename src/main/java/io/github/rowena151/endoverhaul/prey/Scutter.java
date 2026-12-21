@@ -74,6 +74,10 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FORAGE_MOSS_LOOT =
             net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
                     io.github.rowena151.endoverhaul.EndOverhaul.id("gameplay/scutter_forage_moss"));
+    /** Worn End Stone (the End Wastes' worn crests, Dec 21): its richest haul, pearls and buds. */
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FORAGE_WORN_LOOT =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    io.github.rowena151.endoverhaul.EndOverhaul.id("gameplay/scutter_forage_worn"));
     /** Ground it digs in: End Stone ground, and the moss it finds a different haul in. */
     public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> DIGS_IN =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("scutter_digs_in"));
@@ -242,7 +246,8 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
             ground = level.getBlockState(under);
             if (!ground.is(DIGS_IN)) return java.util.List.of();
         }
-        var table = level.getServer().reloadableRegistries().getLootTable(ground.is(MOSS) ? FORAGE_MOSS_LOOT : FORAGE_LOOT);
+        var table = level.getServer().reloadableRegistries().getLootTable(ground.is(MOSS) ? FORAGE_MOSS_LOOT
+                : ground.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) ? FORAGE_WORN_LOOT : FORAGE_LOOT);
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
