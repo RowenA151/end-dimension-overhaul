@@ -157,6 +157,22 @@ public final class FirstSightTrip {
                 SAID.remove(p.getUUID());
             }
         });
+        // Whatever way a traveller leaves the Lattice (a landing, a crouch home, no trip left, a command), what they carry
+        // comes out with them, so a stash never lingers to hijack a later trip.
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> {
+            if (e.getFrom() == io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE && e.getEntity() instanceof ServerPlayer p) arrived(p);
+        });
+        // A death (only what bypasses the Lattice's invulnerability) keeps the cooldown and the stash on the new player,
+        // and the mount and creatures come back at the respawn point: never lost, never doubled.
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone e) -> {
+            var from = e.getOriginal().getPersistentData();
+            var to = e.getEntity().getPersistentData();
+            if (from.contains(COOLDOWN)) to.putLong(COOLDOWN, from.getLong(COOLDOWN));
+            if (from.contains(STASH, Tag.TAG_COMPOUND)) to.put(STASH, from.getCompound(STASH).copy());
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) arrived(p);
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             LOCKS.clear();
             CANCELLED.clear();
@@ -208,10 +224,14 @@ public final class FirstSightTrip {
         }
         for (SkyGraph.Node n : SkySync.shown()) {
             if (Math.hypot(n.x() - at[0], n.z() - at[1]) > range) continue;
-            out.add(new Target(n.id(), n.kind() == SkyGraph.Kind.EYRIE ? Kind.EYRIE : Kind.GATE, n.x(), n.z(), SkySync.linksAt(n.x(), n.z())));
+            out.add(new Target(n.id(), n.kind() == SkyGraph.Kind.EYRIE ? Kind.EYRIE : Kind.GATE, n.x(), n.z(), -1));
         }
         out.sort(java.util.Comparator.comparingDouble(t -> Math.hypot(t.x() - at[0], t.z() - at[1])));
-        return out.size() > max ? List.copyOf(out.subList(0, max)) : List.copyOf(out);
+        // Link counts only for the targets sent (each is a scan of the sky's stars).
+        List<Target> kept = new ArrayList<>(Math.min(max, out.size()));
+        for (Target t : out.size() > max ? out.subList(0, max) : out)
+            kept.add(t.kind() == Kind.WELL ? t : new Target(t.id(), t.kind(), t.x(), t.z(), SkySync.linksAt(t.x(), t.z())));
+        return List.copyOf(kept);
     }
 
     private static void sendTargets(MinecraftServer server) {
@@ -326,7 +346,8 @@ public final class FirstSightTrip {
     @Nullable
     private static Entity mount(ServerPlayer p) {
         Entity v = p.getVehicle();
-        return v == null || v instanceof Player || !v.isAlive() ? null : v;
+        // Never another player's ride: a vehicle carrying anyone else stays (and so do they).
+        return v == null || v instanceof Player || !v.isAlive() || v.countPlayerPassengers() > 1 ? null : v;
     }
 
     private static List<Entity> leashed(ServerPlayer p) {
@@ -334,7 +355,9 @@ public final class FirstSightTrip {
         if (max <= 0) return List.of();
         double r = TripConfig.leashRadius();
         List<Entity> out = new ArrayList<>(p.serverLevel().getEntities((Entity) null, p.getBoundingBox().inflate(r),
-                e -> e instanceof Leashable l && l.getLeashHolder() == p && e.isAlive() && e != p.getVehicle()));
+                e -> e instanceof Leashable l && l.getLeashHolder() == p && e.isAlive() && e != p.getVehicle()
+                        // A creature riding something (the mount it would come with anyway) or carrying a player stays: no double stash.
+                        && !e.isPassenger() && e.countPlayerPassengers() == 0));
         out.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p)));
         return out.size() > max ? out.subList(0, max) : out;
     }
@@ -473,6 +496,13 @@ public final class FirstSightTrip {
         if (f != null) dropFriend(p, f, why);
     }
 
+    /** Takes up to {@code levels} levels from {@code p}; returns how many it really took (a bar spent mid-charge pays less). */
+    private static int take(ServerPlayer p, int levels) {
+        int before = p.experienceLevel;
+        p.giveExperienceLevels(-levels);
+        return Math.max(0, before - p.experienceLevel);
+    }
+
     private static void refund(ServerPlayer p, int levels) {
         if (levels > 0 && TripConfig.refundOnCancel()) p.giveExperienceLevels(levels);
     }
@@ -539,19 +569,19 @@ public final class FirstSightTrip {
             friends(server, p, c, t);
             int want = TripCost.drainedBy(c.cost, t, total);
             if (want > c.drained) {
-                p.giveExperienceLevels(-(want - c.drained));
-                c.drained = want;
+                // Only what was really taken is ever given back: levels spent elsewhere mid-charge cancel it.
+                int need = want - c.drained, took = take(p, need);
+                c.drained += took;
+                if (took < need) {
+                    cancel(server, c, "poor");
+                    continue;
+                }
                 p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, 0.8F + 1.0F * want / Math.max(1, c.cost));
             }
-            for (int i = 0; i < c.friends.size(); i++) {
-                Friend f = c.friends.get(i);
+            for (Friend f : List.copyOf(c.friends)) {
                 ServerPlayer fp = server.getPlayerList().getPlayer(f.id());
                 if (fp == null) continue;
-                int fw = TripCost.drainedBy(f.cost(), t - f.joinedAt(), Math.max(1, total - f.joinedAt()));
-                if (fw > f.drained()) {
-                    fp.giveExperienceLevels(-(fw - f.drained()));
-                    c.friends.set(i, f.drain(fw));
-                }
+                drainFriend(c, f, fp, TripCost.drainedBy(f.cost(), t - f.joinedAt(), Math.max(1, total - f.joinedAt())));
             }
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, 2, false, false, false));
             if (t % 3 == 0) {
@@ -562,6 +592,18 @@ public final class FirstSightTrip {
             state(p, c.lock, null, c);
             if (t >= total) launch(server, p, c);
         }
+    }
+
+    /** Drains friend {@code f} up to {@code want} levels; one who cannot pay it is dropped (refunded what they paid). False if dropped. */
+    private static boolean drainFriend(Charge c, Friend f, ServerPlayer fp, int want) {
+        if (want <= f.drained()) return true;
+        int need = want - f.drained(), took = take(fp, need);
+        c.friends.set(c.friends.indexOf(f), f.drain(f.drained() + took));
+        if (took < need) {
+            dropFriend(fp, c, "poor");
+            return false;
+        }
+        return true;
     }
 
     /** Friends crouching near the leader join (if they can pay); those who stop crouching, wander or leave drop out. */
@@ -612,11 +654,12 @@ public final class FirstSightTrip {
         List<Integer> paid = new ArrayList<>();
         travellers.add(p);
         paid.add(c.drained);
-        for (Friend f : c.friends) {
+        // A friend who joined late (even on the last tick) pays their whole share before they go, or stays.
+        for (Friend f : List.copyOf(c.friends)) {
             ServerPlayer fp = server.getPlayerList().getPlayer(f.id());
-            if (fp != null) {
+            if (fp != null && drainFriend(c, f, fp, f.cost())) {
                 travellers.add(fp);
-                paid.add(f.drained());
+                paid.add(f.cost());
             }
         }
         int tx = (int) Math.floor(c.lock.landX()), tz = (int) Math.floor(c.lock.landZ());

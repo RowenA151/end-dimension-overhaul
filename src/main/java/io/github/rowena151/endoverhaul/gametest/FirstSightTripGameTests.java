@@ -287,4 +287,52 @@ public final class FirstSightTripGameTests {
             h.succeed();
         });
     }
+
+    /** Levels spent elsewhere mid-charge cancel it, and only the levels really taken come back (never more than was paid). */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void levelsSpentMidChargeRefundOnlyWhatWasTaken(GameTestHelper h) {
+        ServerPlayer p = traveller(h, 3_800.5, 3_000.5, 30);
+        FirstSightTrip.Lock l = lockWell(p, 3240);
+        h.assertTrue(FirstSightTrip.quote(p, l).cost() >= 4, "the price is too small to test");
+        h.assertTrue(FirstSightTrip.hold(p, l.target().id(), false) == FirstSightTrip.Start.STARTED, "the charge did not start");
+        h.onEachTick(() -> {
+            if (FirstSightTrip.charging(p)) FirstSightTrip.hold(p, l.target().id(), false);
+        });
+        int[] taken = new int[1];
+        h.runAfterDelay(TripConfig.chargeTicks() / 4, () -> {
+            taken[0] = 30 - p.experienceLevel;
+            p.setExperienceLevels(0); // spent at an anvil, say
+        });
+        h.runAfterDelay(TripConfig.chargeTicks() / 4 + 6, () -> {
+            h.assertFalse(FirstSightTrip.charging(p), "a charge with no levels left ran on");
+            h.assertTrue(p.experienceLevel == taken[0], "refunded " + p.experienceLevel + " levels, but only " + taken[0] + " were taken");
+            gone(h, p);
+            h.succeed();
+        });
+    }
+
+    /** A leashed creature riding the mount comes with the mount only: it is not priced or stashed a second time. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLeashedPassengerIsNotCountedTwice(GameTestHelper h) {
+        ServerPlayer p = traveller(h, 3_900.5, 3_000.5, 30);
+        ServerLevel end = p.serverLevel();
+        var boat = net.minecraft.world.entity.EntityType.BOAT.create(end);
+        var pig = net.minecraft.world.entity.EntityType.PIG.create(end);
+        h.assertTrue(boat != null && pig != null, "no boat or pig");
+        boat.moveTo(p.getX(), p.getY(), p.getZ());
+        boat.setNoGravity(true);
+        end.addFreshEntity(boat);
+        pig.moveTo(p.getX(), p.getY(), p.getZ());
+        pig.setNoAi(true);
+        end.addFreshEntity(pig);
+        h.assertTrue(p.startRiding(boat, true) && pig.startRiding(boat, true), "could not seat the rider and the pig");
+        pig.setLeashedTo(p, true);
+        FirstSightTrip.Quote q = FirstSightTrip.quote(p, lockWell(p, 3000));
+        h.assertTrue(q.mount() && q.leashed() == 0, "the leashed passenger was counted on its own: " + q);
+        p.stopRiding();
+        pig.discard();
+        boat.discard();
+        gone(h, p);
+        h.succeed();
+    }
 }

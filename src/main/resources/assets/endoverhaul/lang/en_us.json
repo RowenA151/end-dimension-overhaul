@@ -896,6 +896,7 @@
   "trip.endoverhaul.cancelled.moved": "You moved: the charge falls away",
   "trip.endoverhaul.cancelled.hurt": "Hurt: the charge falls away",
   "trip.endoverhaul.cancelled.lost": "The light slipped from the glass: the charge falls away",
+  "trip.endoverhaul.cancelled.poor": "Your levels ran short: the charge falls away",
   "trip.endoverhaul.friend.joined": "Joining %s's trip: %s levels",
   "trip.endoverhaul.friend.with": "%s joins your trip",
   "trip.endoverhaul.friend.full": "This trip is full",
