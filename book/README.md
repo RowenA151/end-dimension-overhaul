@@ -24,3 +24,14 @@ Republish it with every file in this folder, `creatures/` included.
 - `shots/`: in-game screenshots (JPEG, cut from the client tour's contact sheets and research/ shots), shown with the
   `shots([[file, caption], ...])` helper in `content.js`. Regenerating `creatures/` also copies the variant textures the
   pages use: `breath-grazer-rose_gold.png`, `breath-grazer-lavender.png`, `tear-frog-teal.png`, `tear-frog-pale.png`.
+- The book is a living description of the mod as it plays today: no release history, version numbers, PR numbers,
+  dates or "Built" labels on its pages (`st('Built')` renders nothing). When the game changes, change the page.
+- `more/abyss.pages.js`: pages for the Dec 20-21 change plan, written as the game plays. A `TO` map sends each page to
+  the chapter it belongs in, spliced at the front of that chapter (pages marked `nu:1`). Its design sheets are
+  `shots/plan-*.jpg`, shown with its `sheet()` helper (whole image, no crop).
+- `more/zz.arrange.js`: loads last of the page files. Drops the history chapters (`v1`, `state`, `build`, `open`) and
+  history pages, moves the few that still describe the game, renames chapters and retitles older pages whose titles
+  a newer page took. Edit its lists rather than deleting old page code.
+- `zoom.js`: the zoom viewer. Tapping any picture on a page, or the magnifier in the top bar (a copy of the open pages,
+  3D views left out), opens it full screen with pinch, double-tap, drag, wheel and + / − zoom. Phones need it: inside the
+  artifact frame the browser's own pinch-zoom doesn't reach the page.

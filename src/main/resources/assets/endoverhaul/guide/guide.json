@@ -55,6 +55,9 @@
           "chapter": "far_travel"
         },
         {
+          "chapter": "first_sight_trip"
+        },
+        {
           "chapter": "dungeons"
         },
         {
@@ -83,6 +86,9 @@
         },
         {
           "page": "lift_pad"
+        },
+        {
+          "page": "swingline"
         },
         {
           "page": "suspended_end_stone"
@@ -137,6 +143,9 @@
       "entries": [
         {
           "chapter": "the_first"
+        },
+        {
+          "chapter": "ender_chest"
         },
         {
           "page": "void_well"

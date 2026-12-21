@@ -87,29 +87,36 @@ class SkyStarsTest {
         assertEquals(counts, stars.stream().map(SkyGraph.Node::count).toList());
     }
 
+    /**
+     * Rowen (2026-12-21): one line per real pair. Two clusters of six satellites, each paired with its own Eyrie half
+     * (the Eyrie halves of one cluster merge into one star), and two satellites that stand close but are not paired:
+     * every satellite joins its Eyrie and nothing else, the Eyrie holds six links, and no line joins two satellites.
+     */
     @Test
-    void nearStarsFormConstellationsAndFarOnesStandAlone() {
-        // Two clusters' worth of stars 30,000 apart, each a ring round its middle.
+    void oneLinePerRealPairEachSatelliteToItsOwnEyrie() {
         List<SkyGraph.Node> gates = new ArrayList<>();
+        long id = 1;
         for (int c = 0; c < 2; c++)
             for (int i = 0; i < 6; i++) {
                 double a = i * Math.PI / 3;
-                gates.add(gate(c * 30_000 + Math.cos(a) * 3000, Math.sin(a) * 3000));
+                long sat = id++, eyr = id++;
+                gates.add(SkyGraph.Node.paired(c * 30_000 + Math.cos(a) * 3000, Math.sin(a) * 3000, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, sat, eyr));
+                gates.add(SkyGraph.Node.paired(c * 30_000 + i * 10, 0, SkyGraph.Kind.EYRIE, SkyGraph.Tint.NONE, false, eyr, sat));
             }
         SkyStars.Sky sky = SkyStars.of(gates, 256, 6000);
-        assertEquals(12, sky.stars().size());
-        int roots = 0;
-        for (int i = 0; i < 12; i++) {
-            int j = sky.links()[i];
-            if (j < 0) {
-                roots++;
-                continue;
-            }
-            assertTrue(Math.hypot(sky.stars().get(i).x() - sky.stars().get(j).x(), sky.stars().get(i).z() - sky.stars().get(j).z()) <= 6000);
-            assertEquals(sky.stars().get(i).x() > 15_000, sky.stars().get(j).x() > 15_000, "a line never joins two clusters");
+        assertEquals(14, sky.stars().size(), "12 satellites and 2 Eyries");
+        assertEquals(12, sky.lines().length, "one line per pair");
+        for (int[] l : sky.lines()) {
+            SkyGraph.Node a = sky.stars().get(l[0]), b = sky.stars().get(l[1]);
+            assertNotEquals(a.kind(), b.kind(), "a satellite joins its Eyrie, never another satellite");
+            assertEquals(a.x() > 15_000, b.x() > 15_000, "a line never joins two clusters");
         }
-        assertEquals(2, roots, "one figure per cluster");
-        assertTrue(java.util.Arrays.stream(SkyStars.of(gates, 256, 0).links()).allMatch(x -> x < 0), "0: no lines");
+        for (int i = 0; i < sky.stars().size(); i++)
+            assertEquals(sky.stars().get(i).kind() == SkyGraph.Kind.EYRIE ? 6 : 1, sky.linkCount(i), "the link count is the real one");
+        assertEquals(0, SkyStars.of(gates, 256, 0).lines().length, "0: no lines");
+        assertEquals(6, SkyStars.of(gates, 256, 0).linkCount(0), "links still count with lines off");
+        // Unpaired gates near each other draw nothing.
+        assertEquals(0, SkyStars.of(List.of(gate(0, 0), gate(1000, 0), gate(2000, 0)), 256, 6000).lines().length);
     }
 
     @Test

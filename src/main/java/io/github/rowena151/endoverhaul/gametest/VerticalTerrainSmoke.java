@@ -57,7 +57,7 @@ public final class VerticalTerrainSmoke {
         ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
         BlockPos p = new BlockPos(at[0], at[2], at[1]);
         int top = -999;
-        for (int y = 127; y > -40; y--)
+        for (int y = 127; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--)
             if (chunk.getBlockState(p.atY(y)).is(Blocks.END_STONE)) { // over any chorus growing on it
                 top = y;
                 break;
@@ -125,7 +125,7 @@ public final class VerticalTerrainSmoke {
         if (at == null) throw new AssertionError("no lifted island found round the spawn cluster");
         ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
         int top = -999, any = -999;
-        for (int y = 127; y > -40; y--) {
+        for (int y = 127; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--) {
             var st = chunk.getBlockState(new BlockPos(at[0], y, at[1]));
             if (any == -999 && !st.isAir()) any = y;
             // the ground, not what grows or stands on it (a Grove's chorus tree can tower over the lift; which tree

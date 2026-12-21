@@ -37,7 +37,7 @@ public final class TallTerrain {
      * @param keelScale    rough size of the patches of deep-hanging islands
      * @param keelCover    share of the land with deep undersides
      * @param keelF        island height where the keel starts (thinner rims hang nothing)
-     * @param keelFloor    no keel hangs below this height (the void-tear sea is at -40)
+     * @param keelFloor    no keel hangs below this height (the void-tear sea is at -56)
      * @param domainShare  the lift's strength inside a domain, as a share of the Wastes'
      * @param eyrieClear   blocks past the Eyrie's radius kept at today's profile
      * @param satClear     share of a satellite's or wild nest's island radius kept at today's profile
