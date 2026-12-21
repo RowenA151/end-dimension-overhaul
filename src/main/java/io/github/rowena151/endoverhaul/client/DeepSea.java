@@ -31,6 +31,14 @@ public final class DeepSea {
     /** Just over VoidSurface's plane, so the two never fight where both draw. */
     private static final float Y = VoidSurface.Y + 0.01F;
     private static final int RINGS = 24, SPOKES = 48;
+    private static final float[] COS = new float[SPOKES + 1], SIN = new float[SPOKES + 1];
+
+    static {
+        for (int k = 0; k <= SPOKES; k++) {
+            COS[k] = (float) Math.cos(k * Math.PI * 2 / SPOKES);
+            SIN[k] = (float) Math.sin(k * Math.PI * 2 / SPOKES);
+        }
+    }
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(DeepSea::render);
@@ -38,7 +46,7 @@ public final class DeepSea {
     }
 
     private static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || PackPass.deferred()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !UnderConfig.deepSea() || PackPass.deferred()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         float deep = DeepVeil.depth(e.getCamera());
@@ -67,11 +75,11 @@ public final class DeepSea {
             for (int k = 0; k < SPOKES; k++)
                 for (int v = 0; v < 4; v++) {
                     float d = v == 0 || v == 3 ? r0 : r1;
-                    double a = (v < 2 ? k : k + 1) * Math.PI * 2 / SPOKES;
+                    int a = v < 2 ? k : k + 1;
                     float f = Mth.clamp(((float) Math.sqrt(d * d + y * y) - fogStart) / (fogEnd - fogStart), 0, 1);
                     // after a shader pack the far sea is left to the pack's own fog (as VoidSurface does)
                     float al = deep * (PackPass.replaying() ? alpha * (1 - f) : Mth.lerp(f, alpha, 1));
-                    b.addVertex(pose, (float) Math.cos(a) * d, y, (float) Math.sin(a) * d)
+                    b.addVertex(pose, COS[a] * d, y, SIN[a] * d)
                             .setColor(Mth.lerp(f, r, fog[0]), Mth.lerp(f, g, fog[1]), Mth.lerp(f, bl, fog[2]), al);
                 }
         }
@@ -88,7 +96,7 @@ public final class DeepSea {
             double time = (mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false)) * UnderConfig.deepSeaRippleSpeed();
             b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             for (int layer = 0; layer < 2; layer++) {
-                double size = layer == 0 ? 40 : 67, su = layer == 0 ? time : -time * 0.7, sv = layer == 0 ? time * 0.6 : time;
+                double size = UnderConfig.deepSeaRippleSize() * (layer == 0 ? 1 : 1.7), su = layer == 0 ? time : -time * 0.7, sv = layer == 0 ? time * 0.6 : time;
                 // the camera's own offset wrapped to one tile, so the texture stays sharp far from the origin
                 double ou = Mth.positiveModulo((cam.x + su) / size, 1.0), ov = Mth.positiveModulo((cam.z + sv) / size, 1.0);
                 for (int i = 0; i < RINGS; i++) {
@@ -96,10 +104,11 @@ public final class DeepSea {
                     for (int k = 0; k < SPOKES; k++)
                         for (int v = 0; v < 4; v++) {
                             float d = v == 0 || v == 3 ? r0 : r1;
-                            double a = (v < 2 ? k : k + 1) * Math.PI * 2 / SPOKES;
-                            float x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d;
-                            float f = Mth.clamp((float) Math.sqrt(d * d + y * y) / fogEnd, 0, 1);
-                            float lit = glow * (1 - f) * (1 - f);
+                            int a = v < 2 ? k : k + 1;
+                            float x = COS[a] * d, z = SIN[a] * d;
+                            float dist = (float) Math.sqrt(d * d + y * y), f = Mth.clamp(dist / fogEnd, 0, 1);
+                            // seen almost edge-on the thin lines would only shimmer: fade them there
+                            float lit = glow * (1 - f) * (1 - f) * Math.min(1, -y / dist * 5);
                             b.addVertex(pose, x, y + 0.01F, z).setUv((float) (ou + x / size), (float) (ov + z / size))
                                     .setColor(lit, lit, lit, 1);
                         }

@@ -57,8 +57,9 @@ public final class DeepVeil {
     /** The camera in the End's open air under the veil. */
     private static boolean below(net.minecraft.client.Camera camera) {
         var level = Minecraft.getInstance().level;
-        return level != null && level.dimension() == Level.END && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
-                && camera.getPosition().y < UnderConfig.veilBottom();
+        // the height first: the fluid is the costly one, and the lightmap asks 256 times a tick
+        return level != null && level.dimension() == Level.END && camera.getPosition().y < UnderConfig.veilBottom() && UnderConfig.deepOn()
+                && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE;
     }
 
     /**
