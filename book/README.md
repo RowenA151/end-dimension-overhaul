@@ -24,3 +24,6 @@ Republish it with every file in this folder, `creatures/` included.
 - `shots/`: in-game screenshots (JPEG, cut from the client tour's contact sheets and research/ shots), shown with the
   `shots([[file, caption], ...])` helper in `content.js`. Regenerating `creatures/` also copies the variant textures the
   pages use: `breath-grazer-rose_gold.png`, `breath-grazer-lavender.png`, `tear-frog-teal.png`, `tear-frog-pale.png`.
+- `more/abyss.pages.js`: the chapter "What's new: the abyss round" (the Dec 20-21 change plan, written as built), spliced in
+  right after Contents. Its design sheets are `shots/plan-*.jpg`, cut down from the project's `change-plan-2026-12-20/`
+  mock-ups and shown with the chapter's own `sheet()` helper (whole image, no crop; click opens it full size).

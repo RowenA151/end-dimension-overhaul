@@ -26,7 +26,7 @@ window.BOOK.add('biomes', [
 ${tb(['From the Eyrie','What the rules make','Config'],[
 ['0 to 128','End Wastes round every Eyrie: you land in the vanilla look','<code>eyrieWastesRadius</code> 128'],
 ['128 to 8,000',BI('grove')+' Chorus Grove pockets, noise patches about 224 across, at most 45% of the land where the dragon’s life would be full, and End Wastes between','<code>grovePocketScale</code>, <code>groveCover</code>'],
-['from 4,000',BI('inverted')+' Inverted Shelf patches may start (half the radius)','<code>invertedShelf.*</code>'],
+['from 4,000',BI('inverted')+' Inverted Shelf ranges may hang under islands (half the radius); the Shelf is the band under them','<code>invertedShelf.*</code>'],
 ['from 5,200',BI('wastes')+' Obsidian Wastes patches may start (0.65 of the radius)','<code>obsidianInner</code>'],
 ['8,000','The domain’s edge: no Grove pocket crosses it','lattice'],
 ['8,000 and out',BI('margin')+' First Margins, about 112 round each well (ragged by 30%). Wells stand only out here, at most one to a 256-block square, in 55% of squares','<code>firstMarginRadius</code>, <code>firstWells.*</code>'],

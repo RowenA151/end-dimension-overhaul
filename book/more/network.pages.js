@@ -156,7 +156,7 @@ ${tb(['A star','Looks','When'],[
 <p>Stars within 6,000 blocks of each other are joined by faint lines along their shortest tree, so a cluster’s satellites draw a constellation round its Eyrie.</p>
 <p class="small">Tints rank orphan over Overworld over domain, so a merged star takes the strongest. The Sift’s pink is reserved; nothing in the game makes Sift lights yet. ${st('Planned')}</p>`},
 {title:'A sky filling in', html:`
-${film('network_skyfill','A season of play in one night: dormant links showing grey from the start, a Trial Key waking one, the kill lighting the cluster, the Eyrie as one swollen star, a pair tuned home, a carried half flickering, and an orphan turning red.')}`},
+${film('network_skyfill','A season of play in one night: dormant links showing grey from the start, a Threshold Key waking one, the kill lighting the cluster, the Eyrie as one swollen star, a pair tuned home, a carried half flickering, and an orphan turning red.')}`},
 {title:'Reading the sky', html:`
 <h2>Eye, spyglass, First-sight ${st('Built')}</h2>
 <p>By eye the lights are faint, at about a fifth of their full brightness, and reach about one cluster out: 32,000 End blocks from where you stand (your position × 8). A spyglass shows them clearly and further, out to 40,000, and the <b>Amethyst Spyglass</b> further still, 56,000. Every light fades over the last 30% of the range, so the horizon thins out instead of ending on a ring. Lights never move or swell when you zoom.</p>
@@ -426,7 +426,7 @@ window.BOOK.add('void', [
 ${pfilm('network_dead','Pick one: an Ancient City’s small frame and its room, mural and Cracked Vault; an Echo-tuned pair’s private room joining its two halves; and a Potion of Dimensional Phase drunk inside a pocket.')}`},
 {title:'The void-tear ocean', html:`
 <h2>An ocean, not a death ${st('Built')}</h2>
-<p>Below the islands lies the void-tear sea, its surface at Y −40. Step off an edge and you fall into it. It is not a death: the tears carry you to the Overworld at your End position divided by eight, and you come up on the surface. Your items come with you and nothing is spent.</p>
+<p>Below the islands lies the void-tear sea, its surface at Y −56. Step off an edge and you fall into it. It is not a death: the tears carry you to the Overworld at your End position divided by eight, and you come up on the surface. Your items come with you and nothing is spent.</p>
 <p>That landing is the whole price. From End 48,000, −16,000 you arrive at Overworld 6,000, −2,000, a long way from a base at 200, 150, and the walk back is what you lose.</p>
 <h3>Who crosses it</h3>
 <ul><li>A rider on a <b>large Void Drifter</b> is carried over the tears untouched, as long as their head stays above the surface.</li>
