@@ -70,5 +70,7 @@ public final class ModCaves {
         FEATURES.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(SEAM_CRAWLER.get(), SeamCrawler.createAttributes().build()));
         NeoForge.EVENT_BUS.addListener(SeamCrawlerSpawner::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, io.github.rowena151.endoverhaul.crawler.SeamCaches::onBreak);
+        NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.crawler.SeamCaches::onUse);
     }
 }

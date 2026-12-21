@@ -28,7 +28,7 @@ public final class CaveGameTests {
     private CaveGameTests() {}
 
     /** A dark cave in the 5x5 template: stone floor (y 0), walls round the edge and a roof at y 3; inside is 3x3x2 of air. */
-    private static void cave(GameTestHelper h) {
+    static void cave(GameTestHelper h) {
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++)
                 for (int y = 0; y <= 3; y++) {
@@ -56,7 +56,7 @@ public final class CaveGameTests {
      * test), then {@code check} each tick after, with {@link #SETUP} plus the ticks since setup, throwing an assert until
      * it passes.
      */
-    private static void stepped(GameTestHelper h, java.util.function.BooleanSupplier settled, Runnable setup, java.util.function.IntConsumer check) {
+    static void stepped(GameTestHelper h, java.util.function.BooleanSupplier settled, Runnable setup, java.util.function.IntConsumer check) {
         int[] tick = {0}, setupAt = {-1};
         String[] broken = {null};
         // The light engine applies queued block changes on its own thread, up to 1000 a run, publishing each run's
@@ -87,14 +87,14 @@ public final class CaveGameTests {
     }
 
     /** Whether the light engine has caught up with {@code pos} being bright ({@code bright}) or dark. */
-    private static boolean lit(GameTestHelper h, BlockPos pos, boolean bright) {
+    static boolean lit(GameTestHelper h, BlockPos pos, boolean bright) {
         return SeamCrawler.isBright(h.getLevel(), h.absolutePos(pos)) == bright;
     }
 
-    private static final int SETUP = 10;
+    static final int SETUP = 10;
 
     /** {@link CrawlerSacBlock#hatch} with doMobSpawning on for the call (the test server has it off). */
-    private static SeamCrawler hatch(GameTestHelper h, BlockPos absolute) {
+    static SeamCrawler hatch(GameTestHelper h, BlockPos absolute) {
         var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
         boolean was = rule.get();
         rule.set(true, h.getLevel().getServer());
