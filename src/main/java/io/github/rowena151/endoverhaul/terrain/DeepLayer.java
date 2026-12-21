@@ -96,6 +96,11 @@ public final class DeepLayer {
         default double underTop(int x, int z, double fallback) {
             return fallback;
         }
+
+        /** Whether rock within {@code r} of End block (x, z) would crowd something else down there (a Deep Breach's Throat and landing). */
+        default boolean keepOut(int x, int z, double r) {
+            return false;
+        }
     }
 
     /**
@@ -292,6 +297,7 @@ public final class DeepLayer {
         }
         lr[0] = 1;
         if (roll >= probe.cover((int) x, (int) z)) return NONE;
+        if (probe.keepOut((int) x, (int) z, width / 2 * (great ? f.greatShoalScale() : 1) * (f.lobeSpread() + 0.85) * (1 + s.rimWobble()))) return NONE;
         if (great) {
             width *= f.greatShoalScale();
             thick *= f.greatShoalScale();
@@ -394,7 +400,7 @@ public final class DeepLayer {
         double ph = r.nextDouble() * Math.PI * 2;
         // shards keep to open void: never under an island's keels, and never resting on a shoal (they float clear of it)
         if (under(x, z, rad * 1.3)) return NO_SHARD;
-        if (probe.cover((int) x, (int) z) <= 0) return NO_SHARD;
+        if (probe.cover((int) x, (int) z) <= 0 || probe.keepOut((int) x, (int) z, rad * 1.3 + 2)) return NO_SHARD;
         Column below = new Column();
         for (int k = 0; k < 5; k++) {
             double a = k * Math.PI / 2;
@@ -436,7 +442,7 @@ public final class DeepLayer {
         double top = f.stackTopMin() + r.nextDouble() * Math.max(0, f.stackTopMax() - f.stackTopMin());
         boolean tetherRoll = r.nextDouble() < f.tetherChance();
         double ph1 = r.nextDouble() * Math.PI * 2, ph2 = r.nextDouble() * Math.PI * 2;
-        if (probe.cover((int) x, (int) z) <= 0) return NO_STACK;
+        if (probe.cover((int) x, (int) z) <= 0 || probe.keepOut((int) x, (int) z, rad * STACK_REACH + 2)) return NO_STACK;
         // nothing stands in a spout's column
         double keep = rad * 2.6 + s.spoutRadius() + 3;
         if (nearSpout(x, z, keep)) return NO_STACK;
