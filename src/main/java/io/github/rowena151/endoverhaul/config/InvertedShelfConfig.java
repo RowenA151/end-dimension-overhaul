@@ -14,15 +14,15 @@ public final class InvertedShelfConfig {
 
     // defaults of the values outside the settings records (each used by the spec and by its getter's fallback)
     static final double VINE_QUIET_DEFAULT = 0.003, VINE_ALIVE_DEFAULT = 0.012, BERRY_DEFAULT = 0.3, ROD_QUIET_DEFAULT = 0.1, ROD_ALIVE_DEFAULT = 0.6,
-            BUD_CHANCE_DEFAULT = 0.004, MEDIUM_BUD_DEFAULT = 0.33, MOTES_DEFAULT = 3.0, DUST_DEFAULT = 1.5, SLATE_GAP_DEFAULT = 2.0;
+            MOTES_DEFAULT = 3.0, DUST_DEFAULT = 1.5, SLATE_GAP_DEFAULT = 2.0;
     static final int VINE_MAX_DEFAULT = 9, VINE_MIN_DEFAULT = 2, VINE_AGE_MIN_DEFAULT = 14, VINE_AGE_MAX_DEFAULT = 21, MOTE_RANGE_DEFAULT = 24;
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
+    private static ModConfigSpec.IntValue BIOME_FLOOR, BIOME_ABOVE, CLUSTER_MIN_RADIUS, PRISMS_MIN, PRISMS_MAX, PRISM_MIN_LEN, PRISM_MAX_LEN, VINES_PER, VINE_REACH, CHANDELIER_CELL, SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
     private static ModConfigSpec.DoubleValue COVER_INNER, COVER_OUTER, COVER_RAMP, INNER_LIMIT, INNER_RAMP, CLEAR_RAMP, COVER_DOMAIN, DOMAIN_BAND, EDGE_RAMP, MIN_R, FULL_R, RIM_F, BASE_MAX, BASE_STEP,
             SPIRE_CHANCE, SPIRE_MIN_R, SPIRE_MAX_R, SPIRE_MIN_LEN, SPIRE_MAX_LEN, TIER_H, SHELF_CHANCE, SHELF_OUT, SHELF_THICK, FLOOR,
             THICK_EXP, THIN_DEPTH, JAG_SHARE, THIN_SPIRE, FADE_RADIUS, REACH_UP, SHELF_TAPER,
-            VINE_QUIET, VINE_ALIVE, BERRY, ROD_QUIET, ROD_ALIVE, BUD_CHANCE, MEDIUM_BUD, MOTES, DUST, SLATE_GAP;
+            CLUSTER_CHANCE, VINE_QUIET, VINE_ALIVE, BERRY, ROD_QUIET, ROD_ALIVE, MOTES, DUST, SLATE_GAP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -91,8 +91,20 @@ public final class InvertedShelfConfig {
         BERRY = b.comment("Share of Driftvine segments grown ripe (with Driftberries) where life is full; none where it is 0.").defineInRange("berryShare", BERRY_DEFAULT, 0.0, 1.0);
         ROD_QUIET = b.comment("Chance a spire's needle tip hangs an End Rod lantern where no dragon gives life.").defineInRange("lanternQuiet", ROD_QUIET_DEFAULT, 0.0, 1.0);
         ROD_ALIVE = b.comment("Chance a spire's needle tip hangs an End Rod lantern where a dragon's life is full.").defineInRange("lanternAlive", ROD_ALIVE_DEFAULT, 0.0, 1.0);
-        BUD_CHANCE = b.comment("Chance an underside block carries a small Shelf Crystal Bud pointing down (rare accents).").defineInRange("crystalChance", BUD_CHANCE_DEFAULT, 0.0, 1.0);
-        MEDIUM_BUD = b.comment("Share of those buds grown medium rather than small.").defineInRange("mediumCrystalShare", MEDIUM_BUD_DEFAULT, 0.0, 1.0);
+        BIOME_FLOOR = b.comment("Change plan 2026-12-20: the Shelf is a vertical biome under other biomes' islands (VerticalBiomeRule endoverhaul:inverted_shelf).",
+                "Lowest block y it claims under a hanging range (the deep layer's biomes own what lies below).").defineInRange("biomeFloor", -14, -64, 120);
+        BIOME_ABOVE = b.comment("Blocks below the island's underside top (where the hanging rock meets the island) the biome starts, so the island's own top keeps its biome.")
+                .defineInRange("biomeBelowIsland", 2, 0, 64);
+        CLUSTER_CHANCE = b.comment("Chance an underside block grows an Upfall Cluster (a flip field; gravity.clusterField*), grown with at least vinesPerCluster Driftvine near.")
+                .defineInRange("upfallClusterChance", 0.006, 0.0, 1.0);
+        VINES_PER = b.comment("Driftvine grown within vineReach of every Upfall Cluster and chandelier (a break never leaves you without one to grab).").defineInRange("vinesPerCluster", 2, 0, 16);
+        VINE_REACH = b.comment("Blocks round a cluster its guaranteed Driftvine hang within.").defineInRange("vineReach", 4, 1, 8);
+        CHANDELIER_CELL = b.comment("Grid, blocks, that may hold one Upfall Chandelier (its centre is the deepest underside near the cell's pick).").defineInRange("chandelierCell", 96, 32, 1024);
+        CLUSTER_MIN_RADIUS = b.comment("Islands smaller than this (radius, blocks) hang no Upfall Chandelier.").defineInRange("chandelierMinIslandRadius", 40, 0, 500);
+        PRISMS_MIN = b.comment("Fewest pearl prisms in an Upfall Chandelier (with a 2x2 core prism).").defineInRange("chandelierPrismsMin", 6, 1, 16);
+        PRISMS_MAX = b.comment("Most pearl prisms in an Upfall Chandelier.").defineInRange("chandelierPrismsMax", 9, 1, 16);
+        PRISM_MIN_LEN = b.comment("Shortest chandelier prism, blocks.").defineInRange("prismMinLength", 10, 1, 48);
+        PRISM_MAX_LEN = b.comment("Longest chandelier prism (the core), blocks.").defineInRange("prismMaxLength", 24, 1, 48);
         MOTES = b.comment("Glowing motes falling upward toward the undersides made round you per tick at full live life in the biome (client).").defineInRange("upfallMotes", MOTES_DEFAULT, 0.0, 50.0);
         DUST = b.comment("Grey dust drifting slowly up toward the undersides round you per tick where life is 0 (client); it gives way to motes as life rises.")
                 .defineInRange("upfallDust", DUST_DEFAULT, 0.0, 50.0);
@@ -130,6 +142,18 @@ public final class InvertedShelfConfig {
         return c;
     }
 
+    public static int biomeFloor() { return i(BIOME_FLOOR, -14); }
+    public static int biomeBelowIsland() { return i(BIOME_ABOVE, 2); }
+    public static double upfallClusterChance() { return v(CLUSTER_CHANCE, 0.006); }
+    public static int vinesPerCluster() { return i(VINES_PER, 2); }
+    public static int vineReach() { return i(VINE_REACH, 4); }
+    public static int chandelierCell() { return i(CHANDELIER_CELL, 96); }
+    public static int chandelierMinIslandRadius() { return i(CLUSTER_MIN_RADIUS, 40); }
+    public static int chandelierPrismsMin() { return i(PRISMS_MIN, 6); }
+    public static int chandelierPrismsMax() { return Math.max(chandelierPrismsMin(), i(PRISMS_MAX, 9)); }
+    public static int prismMinLength() { return i(PRISM_MIN_LEN, 10); }
+    public static int prismMaxLength() { return Math.max(prismMinLength(), i(PRISM_MAX_LEN, 24)); }
+
     public static double vineQuiet() { return v(VINE_QUIET, VINE_QUIET_DEFAULT); }
     public static double vineAlive() { return v(VINE_ALIVE, VINE_ALIVE_DEFAULT); }
     public static int vineMaxLength() { return i(VINE_MAX, VINE_MAX_DEFAULT); }
@@ -139,8 +163,6 @@ public final class InvertedShelfConfig {
     public static double berryShare() { return v(BERRY, BERRY_DEFAULT); }
     public static double lanternQuiet() { return v(ROD_QUIET, ROD_QUIET_DEFAULT); }
     public static double lanternAlive() { return v(ROD_ALIVE, ROD_ALIVE_DEFAULT); }
-    public static double crystalChance() { return v(BUD_CHANCE, BUD_CHANCE_DEFAULT); }
-    public static double mediumCrystalShare() { return v(MEDIUM_BUD, MEDIUM_BUD_DEFAULT); }
     public static double slateGap() { return v(SLATE_GAP, SLATE_GAP_DEFAULT); }
     public static double upfallMotes() { return v(MOTES, MOTES_DEFAULT); }
     public static double upfallDust() { return v(DUST, DUST_DEFAULT); }

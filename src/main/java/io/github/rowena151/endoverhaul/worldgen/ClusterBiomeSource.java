@@ -105,7 +105,7 @@ public class ClusterBiomeSource extends BiomeSource {
 
     /** Whether this source places the Inverted Shelf (1.0.0): without it the rules never make one (EndBiomes.setInvertedShelf). */
     public boolean hasInvertedShelf() {
-        return inverted != null;
+        return inverted != null || vertical.containsKey(InvertedShelfRule.ID);
     }
 
     /** Whether this source places the Breath Fen (docs/20): without it the rules never make one (EndBiomes.setFen). */

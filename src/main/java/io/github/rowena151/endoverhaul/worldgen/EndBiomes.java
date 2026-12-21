@@ -15,7 +15,7 @@ public final class EndBiomes {
 
     /** The biome zone of End block (x, z). */
     public static EndZones.Zone zone(ClusterLattice l, double x, double z) {
-        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), ribbons(l), inverted(), fen());
+        return EndZones.zone(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), ribbons(l), EndZones.Inverted.NONE, fen());
     }
 
     /** Whether the running world's End biome source places the Breath Fen (docs/20); set at server start, as {@link #setInvertedShelf}. */
@@ -32,7 +32,7 @@ public final class EndBiomes {
 
     /** How far into a Breath Fen patch End (x, z) lies, patch-rank units (positive inside): what its hollows deepen by. Ignores the Ribbons. */
     public static double fenDepth(ClusterLattice l, double x, double z) {
-        return EndZones.fenDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), inverted(), fen());
+        return EndZones.fenDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), EndZones.Inverted.NONE, fen());
     }
 
     /**
@@ -41,7 +41,7 @@ public final class EndBiomes {
      * Ignores the Ribbons. Pure seed and position maths, safe on any world-gen thread.
      */
     public static double patchDepth(ClusterLattice l, double x, double z, EndZones.Zone which) {
-        return EndZones.patchDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), inverted(), fen(), which);
+        return EndZones.patchDepth(l, x, z, EndOverhaulConfig.biomeRules(), FirstSites.of(l), patches(), EndZones.Inverted.NONE, fen(), which);
     }
 
     /** Whether the running world's End biome source places the Inverted Shelf (1.0.0); set at server start, as {@link #setPatchBiomes}. */
@@ -51,7 +51,11 @@ public final class EndBiomes {
         invertedBiome = on;
     }
 
-    /** The Inverted Shelf's patches as this world uses them: the config's, or none where its biome source has no Inverted Shelf. */
+    /**
+     * Where the Inverted Shelf's hanging ranges grow in this world: the config's patches, or none where its biome source has
+     * no Inverted Shelf. Since the change plan of 2026-12-20 these patches never take the surface (the 2D zone asks with
+     * {@link EndZones.Inverted#NONE}): the Shelf is a vertical biome under other biomes' islands ({@link InvertedShelfRule}).
+     */
     public static EndZones.Inverted inverted() {
         return invertedBiome ? io.github.rowena151.endoverhaul.config.InvertedShelfConfig.placement() : EndZones.Inverted.NONE;
     }
@@ -96,7 +100,7 @@ public final class EndBiomes {
 
     /** The zone of quart column (qx, qz) (its centre block), through the thread's block cache: what the biome source asks. */
     public static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz) {
-        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice), patches(), inverted(), fen());
+        return quartZone(lattice, qx, qz, EndOverhaulConfig.biomeRules(), FirstSites.of(lattice), patches(), EndZones.Inverted.NONE, fen());
     }
 
     static EndZones.Zone quartZone(ClusterLattice lattice, int qx, int qz, EndZones.Rules rules, EndZones.Sites sites) {
