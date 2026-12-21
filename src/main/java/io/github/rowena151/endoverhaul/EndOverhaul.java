@@ -102,6 +102,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.sound.VoidEcho.register();
         io.github.rowena151.endoverhaul.sound.EyrieAmbience.register();
         io.github.rowena151.endoverhaul.dragon.BreathZoneLife.register();
+        io.github.rowena151.endoverhaul.domain.DomainSpawnLight.register();
         io.github.rowena151.endoverhaul.first.VillageSculk.register();
         io.github.rowena151.endoverhaul.first.WellListening.register(); // ticket A: horns, music, an Aberrant laid to rest
         io.github.rowena151.endoverhaul.patchbiome.DuskcapGlow.register();

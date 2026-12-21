@@ -1940,6 +1940,7 @@ public final class EndOverhaulConfig {
         BREATH_ZONE_MAX = b.comment("The breath zone's radius never passes this many blocks.").defineInRange("breathZoneMaxRadius", 96, 0, 256);
         BREATH_ZONE_EDGE = b.comment("Blocks of loose, ragged fringe at the breath zone's edge, where life thins in and the scorched ground thins out.").defineInRange("breathZoneEdge", 12, 0, 64);
         BREATH_ZONE_SPAWNS = b.comment("Whether natural spawns (vanilla and the mod's own spawners) are refused in the breath zone.").define("breathZoneNoSpawns", true);
+        DOMAIN_ENDERMAN_LIGHT = b.comment("Inside a dragon domain (living or quiet), Endermen spawn naturally at block light up to this (the End's own limit is 0), so the domain's glowing ground (Breath Moss, Breathblooms, coral) does not keep them out. A torch-lit base still does, closer in. 0 = the End's own rule.").defineInRange("domainEndermanLight", 7, 0, 15);
         BURN_CORE = b.comment("Share of the breath zone's radius round the perch that is a solid core of Scorched End Stone (world gen).").defineInRange("burnCore", 0.40, 0.0, 1.0);
         BURN_FANS = b.comment("Burn fans the dragon's breath throws out round each perch, streaked away from it (world gen).").defineInRange("burnFans", 11, 0, 32);
         BURN_REACH = b.comment("How far the longest burn fans run, as a share of the breath zone's radius (world gen).").defineInRange("burnReach", 1.15, 0.0, 2.0);
@@ -3689,6 +3690,7 @@ public final class EndOverhaulConfig {
     public static int nestClearRadius() { return safe(NEST_RADIUS, 26); }
     private static final ModConfigSpec.IntValue BREATH_ZONE_MIN, BREATH_ZONE_AVG, BREATH_ZONE_MAX, BREATH_ZONE_EDGE, BREATH_ZONE_HAZE;
     private static final ModConfigSpec.BooleanValue BREATH_ZONE_SPAWNS;
+    private static final ModConfigSpec.IntValue DOMAIN_ENDERMAN_LIGHT;
     private static final ModConfigSpec.DoubleValue BURN_CORE, BURN_REACH, BURN_RIM;
     private static final ModConfigSpec.IntValue BURN_FANS, BURN_STREAKS;
     public static io.github.rowena151.endoverhaul.dragon.BurnPattern.Params burnParams() {
@@ -3701,6 +3703,7 @@ public final class EndOverhaulConfig {
     public static int breathZoneAverageRadius() { return Math.max(breathZoneMinRadius(), Math.min(breathZoneMaxRadius(), safe(BREATH_ZONE_AVG, 64))); }
     public static int breathZoneEdge() { return safe(BREATH_ZONE_EDGE, 12); }
     public static boolean breathZoneNoSpawns() { return safeB(BREATH_ZONE_SPAWNS, true); }
+    public static int domainEndermanLight() { return safe(DOMAIN_ENDERMAN_LIGHT, 7); }
     public static int breathZoneHaze() { return safe(BREATH_ZONE_HAZE, 6); }
     public static double pillarGapDegrees() { return safeD(PILLAR_GAP, 80.0); }
     public static int nestPillarShards() { return safe(NEST_SHARDS, 4); }
