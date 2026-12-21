@@ -2244,6 +2244,7 @@ public final class EndOverhaulConfig {
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
+        KelpBellConfig.define(b); // Dec 21 biomes: kelpBell
         GuideConfig.define(b); // the guide book: guide
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry

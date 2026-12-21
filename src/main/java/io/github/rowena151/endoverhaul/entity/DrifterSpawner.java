@@ -53,6 +53,12 @@ public final class DrifterSpawner {
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 4.0 + r.nextDouble() * range * 0.75;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
+        // The Kelp Forest's Bells draw them: some tries are made in the hollow of a Bell in range.
+        int[] inBell = bellSpot(level, p, range, r);
+        if (inBell != null) {
+            x = inBell[0];
+            z = inBell[1];
+        }
         BlockPos column = new BlockPos(x, 0, z);
         if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) return null; // loaded border chunks would freeze it
         BlockPos surface = surface(level, x, z);
@@ -70,6 +76,30 @@ public final class DrifterSpawner {
         if (d.isSpawnCancelled()) return null;
         level.addFreshEntity(d);
         return d;
+    }
+
+    /**
+     * A column in the hollow of a Void Kelp Forest Bell within {@code range} of {@code p}, on a {@code kelpBell.drifterPull}
+     * chance; null otherwise (or with no Bell near).
+     */
+    @Nullable
+    static int[] bellSpot(ServerLevel level, ServerPlayer p, int range, RandomSource r) {
+        double pull = io.github.rowena151.endoverhaul.config.KelpBellConfig.drifterPull();
+        if (pull <= 0 || r.nextDouble() >= pull) return null;
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
+        if (l == null) return null;
+        int cell = io.github.rowena151.endoverhaul.config.KelpBellConfig.cell();
+        int ci = Math.floorDiv(p.getBlockX(), cell), cj = Math.floorDiv(p.getBlockZ(), cell);
+        java.util.List<io.github.rowena151.endoverhaul.worldgen.KelpBells.Bell> bells = new java.util.ArrayList<>();
+        for (int a = -1; a <= 1; a++)
+            for (int b = -1; b <= 1; b++)
+                io.github.rowena151.endoverhaul.worldgen.KelpBells.bell(l, ci + a, cj + b).ifPresent(bl -> {
+                    if (Math.hypot(bl.x() - p.getX(), bl.z() - p.getZ()) <= range + bl.radius()) bells.add(bl);
+                });
+        if (bells.isEmpty()) return null;
+        var bl = bells.get(r.nextInt(bells.size()));
+        double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * bl.radius() * io.github.rowena151.endoverhaul.config.KelpBellConfig.ringInner() * 0.85;
+        return new int[] {Mth.floor(bl.x() + Math.cos(a) * d), Mth.floor(bl.z() + Math.sin(a) * d)};
     }
 
     /** The top void-tear block of a column with at least two blocks of tears and room above; null if none. */
