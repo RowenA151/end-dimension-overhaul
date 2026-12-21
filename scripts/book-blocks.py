@@ -50,7 +50,8 @@ copper_bulb exposed_copper weathered_copper cut_copper waxed_copper_block hay_bl
 pearlescent_froglight sculk_vein sculk_catalyst tripwire_hook tripwire redstone_torch repeater comparator
 note_block jukebox cartography_table fletching_table loom stonecutter grindstone composter beehive bee_nest
 tall_grass short_grass fern dead_bush azalea flowering_azalea big_dripleaf_stem twisting_vines_plant weeping_vines_plant
-glow_item_frame item_frame'''.split()
+glow_item_frame item_frame
+azalea_leaves'''.split()
 
 PARTICLES = '''portal end_rod reverse_portal dragon_breath witch effect enchant glow squid_ink sculk_soul sculk_charge
 sonic_boom flash flame soul_fire_flame smoke large_smoke cloud poof explosion crit enchanted_hit 
