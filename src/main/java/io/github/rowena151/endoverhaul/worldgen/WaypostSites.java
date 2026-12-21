@@ -102,7 +102,14 @@ public final class WaypostSites {
         Ribbons r = Ribbons.of(l.seed(), TerrainShapeConfig.ribbons());
         double e = l.settings().endScale();
         Params p = Params.config();
-        s = Optional.ofNullable(find(l.seed(), r, (x, z) -> l.pastAnyEdge(x / e, z / e), (x, z, out) -> TallTerrainDensity.ribbonColumn(l, x, z, out), p, i, j));
+        // Only in the Ribbon biome (the structure's biome tag, asked at the quart the tower's middle is in): biomes follow
+        // noise, so a Grove patch or a well's Margin can lie over the strips, and a site there was refused by its biome
+        // and never built while /locate and the eyes still led to it (Dec 21, seed 123456789).
+        Columns cols = (x, z, out) -> {
+            if (EndBiomes.zone(l, (x & ~3) + 2, (z & ~3) + 2) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.RIBBON) out.clear();
+            else TallTerrainDensity.ribbonColumn(l, x, z, out);
+        };
+        s = Optional.ofNullable(find(l.seed(), r, (x, z) -> l.pastAnyEdge(x / e, z / e), cols, p, i, j));
         if (s.isPresent() && WaypostConfig.wellRange() > 0) {
             Site t = s.get();
             Optional<FirstWellSites.Site> w = FirstSites.nearestSite(l, t.x(), t.z(), WaypostConfig.wellRange());

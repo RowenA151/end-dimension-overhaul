@@ -2530,7 +2530,27 @@ public final class SmokeTest {
             for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }));
         add.accept(new Check("an Anchored item dropped in the End never despawns, rises through void tears, and comes back from the void", () -> {
-            int x = 8000, z = 8000; // out over the void-tear sea, far from any island
+            // out over the void-tear sea, far from any island: the first open sea column out from (8000, 8000) (the deep
+            // layer's slabs and the islands may stand at that very spot on some seeds)
+            int x = 8000, z = 8000;
+            var seaTears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_TYPE.get();
+            find:
+            for (int ring = 0; ring <= 40; ring++)
+                for (int i = -ring; i <= ring; i++)
+                    for (int j = -ring; j <= ring; j++) {
+                        if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                        int qx = 8000 + i * 32, qz = 8000 + j * 32;
+                        end.getChunk(qx >> 4, qz >> 4);
+                        boolean open = true;
+                        for (int y = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 3; y <= io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 1 && open; y++)
+                            open = end.getFluidState(new BlockPos(qx, y, qz)).getFluidType() == seaTears;
+                        for (int y = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y < 120 && open; y += 4) open = end.getBlockState(new BlockPos(qx, y, qz)).isAir();
+                        if (open) {
+                            x = qx;
+                            z = qz;
+                            break find;
+                        }
+                    }
             end.getChunk(x >> 4, z >> 4);
             var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
             stack.set(io.github.rowena151.endoverhaul.registry.ModAnchored.ANCHORED.get(), net.minecraft.util.Unit.INSTANCE);
