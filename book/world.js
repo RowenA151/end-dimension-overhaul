@@ -1086,7 +1086,7 @@ SC.film_entry = () => {
       [4,'Take the Cluster Chart from the storeroom chest and go down to the portal room.'],
       [8,'The 2×2 frame takes two to four Eyes. Step in.'],
       [11.5,'You land at 8× your Overworld position, in a quiet arrival room on the matching island.'],
-      [15,'The room’s portal half is chained. A waystone outside, an extra Rift Gate, hops you to the Keeper’s dungeon under an End island; beat the Keeper and use its Trial Key on the chain.'],
+      [15,'The room’s portal half is chained. A waystone outside, an extra Rift Gate, hops you to the Keeper’s dungeon under an End island; beat the Keeper (or clear an offshoot dungeon) and use the Threshold Key on the chain; the dragon’s death frees it too.'],
       [18,'Its partner on the Eyrie lights. Throw a pearl through.'],
       [22,'You’re on the Eyrie, under the dragon. Kill it later and every link on the island lights.']],
       cam(t){ return {p:kf([[0,-10,14,26],[9,-4,10,16],[11,-4,30,22],[13,-6,48,18],[17,8,50,16],[20,24,54,6],[30,50,56,4]],t), t:kf([[0,-3,1,0],[9,-1,1,0],[12,0,41,0],[17,4,42,0],[20,30,44,-18],[30,40,45,-24]],t)}; }},
@@ -1767,7 +1767,7 @@ SC.struct = () => {
       vb.add(2,1,-3,'crumbled_purpur'); vb.add(3,1,-3,'crumbled_purpur_slab'); vb.add(2,2,-3,'crumbled_purpur_pillar');
       vb.build(g);
       const p = new TH.Group(); blk(p,'rift_gate',0,0,0,{s:1.2}); bx(p,0,0,.61,.8,.8,.02,'#b77dff',{glow:1}); p.position.set(-2.5,1.1,-3.4); g.add(p); },
-      upd(T,L){ L[0].hide = false; L[0].t = 'Return frame home'; L[0].p.set(-.5,2,-.5); L[1].hide = false; L[1].t = 'Rift Gate half: lit, one way out to the Eyrie'; L[1].p.set(-2.5,3.4,-3.4); L[2].hide = false; L[2].t = 'A broken frame: portals can be moved'; L[2].p.set(2.5,3.2,-3); }},
+      upd(T,L){ L[0].hide = false; L[0].t = 'Return frame home'; L[0].p.set(-.5,2,-.5); L[1].hide = false; L[1].t = 'Rift Gate half: chained until a Threshold Key'; L[1].p.set(-2.5,3.4,-3.4); L[2].hide = false; L[2].t = 'A broken frame: portals can be moved'; L[2].p.set(2.5,3.2,-3); }},
     hub:{name:'First well', cam:{t:V3(0,2,0), d:30}, build(g){ const vb = new VB();
       island(vb,0,0,0,9,(x,z) => { const w = wellTop(x,z,{seed:41, old:true}); return w !== undefined ? w : C.es; },41);
       for (const [x,z] of [[-6,2],[5,-5],[6,4]]) for (let y=1;y<=2+(x>0?1:0);y++) vb.add(x,y,z, y%2 ? C.obs : C.pur);

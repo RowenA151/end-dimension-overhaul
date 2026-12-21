@@ -1,0 +1,12 @@
+{
+  "placement": {
+    "type": "endoverhaul:waypost",
+    "salt": 38104729
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:waypost",
+      "weight": 1
+    }
+  ]
+}

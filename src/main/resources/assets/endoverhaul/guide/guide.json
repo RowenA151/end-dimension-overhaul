@@ -481,6 +481,11 @@
           "title": "guide.endoverhaul.title.waymast"
         },
         {
+          "page": "waypost",
+          "icon": "endoverhaul:end_respawn_anchor",
+          "title": "guide.endoverhaul.title.waypost"
+        },
+        {
           "page": "inverted_shelf",
           "icon": "endoverhaul:upfall_crystal",
           "title": "guide.endoverhaul.title.inverted_shelf"

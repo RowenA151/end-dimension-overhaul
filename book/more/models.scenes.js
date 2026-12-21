@@ -566,7 +566,7 @@ SC.models_keeper = () => filmScene({dur:34, labels:5, atmos:{R:20, y0:0, h:10, n
     [12,'Sweep: it stands and rattles for 24 ticks, then swings its chains round, 10 damage within 4.5 blocks.'],
     [14.6,'Then it is vulnerable for 60 ticks and takes double damage: strike now.'],
     [19,'Below 60% health it sheds its chains: a double sweep and the Chain Slam. Below 25% its Eye is bared: faster, the Glare, longer openings.'],
-    [26,'Beaten, it sinks into the floor and leaves a Trial Key for each fighter. It has 120 health and 8 armour, half again for each extra player.']],
+    [26,'Beaten, it sinks into the floor and leaves a Threshold Key for each fighter. It has 120 health and 8 armour, half again for each extra player.']],
   cam:(t, X) => oc(X.f, kf([[0,.4,.3,12],[3,.5,.25,10],[7,.8,.3,11],[9,.6,.35,14],[12,.4,.25,11],[15,-.3,.25,9],[19,.6,.3,12],[26,.5,.25,9],[34,.4,.3,12]], t)),
   build(X){
     const {s} = X, vb = new VB();
