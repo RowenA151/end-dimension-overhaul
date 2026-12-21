@@ -41,7 +41,7 @@ final class DeepLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("deepx"));
-        for (String part : List.of("vista", "shoal", "keel", "stack", "shard", "nv")) {
+        for (String part : List.of("vista", "shoal", "keel", "stack", "shard", "rel", "nv")) {
             String p = "deepx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
@@ -50,6 +50,7 @@ final class DeepLayerTour {
                 case "keel" -> keel(sink);
                 case "stack" -> stack(sink);
                 case "shard" -> shard(sink);
+                case "rel" -> reliquary(sink);
                 case "nv" -> nightVision(sink);
                 default -> {}
             }
@@ -180,6 +181,45 @@ final class DeepLayerTour {
             if (shardAt == null) return;
             load(shardAt.x(), shardAt.z(), 48);
             eye(shardAt.x() + shardAt.r() * 2.6, shardAt.top() - 2, shardAt.z() + shardAt.r() * 1.4, shardAt.x(), shardAt.top() - shardAt.point() * 0.5, shardAt.z());
+        });
+    }
+
+    /** The Drowned Reliquary at the nearest Deep Breach's landing: from the catch pool through its door, inside, overhead, the dais. */
+    private static void reliquary(VisualPassTour.Sink sink) {
+        sink.add("deepx-rel-door", List.of(), 320, () -> {
+            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
+            if (s == null) return;
+            int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
+            int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
+            load(c[0], c[1], R + 24);
+            double door = s.ph(), d = R + 9;
+            eye(c[0] + 0.5 + Math.cos(door) * d, c[2] + 6, c[1] + 0.5 + Math.sin(door) * d, c[0] + 0.5, c[2] + 1, c[1] + 0.5);
+        });
+        sink.add("deepx-rel-inside", List.of(), 140, () -> {
+            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
+            if (s == null) return;
+            int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
+            int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
+            double door = s.ph(), d = R - 2;
+            eye(c[0] + 0.5 + Math.cos(door) * d, c[2] + 3, c[1] + 0.5 + Math.sin(door) * d, c[0] + 0.5, c[2] + 1, c[1] + 0.5);
+        });
+        sink.add("deepx-rel-high", List.of(), 140, () -> {
+            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
+            if (s == null) return;
+            int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
+            int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
+            load(c[0], c[1], R + 24);
+            double side = s.ph() + Math.PI / 2;
+            // kept under the fog veil's lower face, which would wash the view out
+            eye(c[0] + 0.5 + Math.cos(side) * R * 0.45, Math.min(c[2] + R + 6, io.github.rowena151.endoverhaul.config.UnderConfig.veilBottom() - 4), c[1] + 0.5 + Math.sin(side) * R * 0.45, c[0] + 0.5, c[2], c[1] + 0.5);
+        });
+        sink.add("deepx-rel-dais", List.of(), 140, () -> {
+            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
+            if (s == null) return;
+            var core = io.github.rowena151.endoverhaul.under.DrownedReliquary.core(s);
+            double door = s.ph();
+            eye(core.getX() + 0.5 + Math.cos(door) * 5, core.getY() + 2.5, core.getZ() + 0.5 + Math.sin(door) * 5, core.getX() + 0.5, core.getY() + 0.5,
+                    core.getZ() + 0.5);
         });
     }
 
