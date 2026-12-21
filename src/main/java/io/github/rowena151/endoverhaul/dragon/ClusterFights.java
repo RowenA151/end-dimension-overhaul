@@ -629,8 +629,11 @@ public final class ClusterFights {
      * its pair's state on the next tick.
      */
     private static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
-        // The event can come from a chunk worker thread: look at the chunk on the server thread.
-        level.getServer().execute(() -> syncLoadedGates(level, chunk));
+        // Between ticks, never inside the event: execute() runs at once on the server thread, while the chunk is still being
+        // promoted, and a chain block's neighbour updates then wait for ever on the chunk next door (the server froze when a
+        // slain domain's gate loaded: smoke seed 77, Dec 21).
+        var server = level.getServer();
+        server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> syncLoadedGates(level, chunk)));
     }
 
     /** Drops or shows chains on every lattice half in a loaded chunk whose block disagrees with its pair (what a chunk load queues). */
