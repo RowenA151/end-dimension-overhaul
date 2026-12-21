@@ -418,13 +418,15 @@ public final class SmokeTest {
             if (campPiece.get().atSea() && !campPiece.get().moved()) {
                 // the piece's survey is the noise's: the world itself must be water there too
                 int wet = 0, columns = 0;
+                var dryTops = new java.util.TreeMap<String, Integer>();
                 for (int wx = campBox.minX(); wx <= campBox.maxX(); wx += 3)
                     for (int wz = campBox.minZ(); wz <= campBox.maxZ(); wz += 3) {
                         columns++;
                         int floorY = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, wx, wz);
                         if (!ow.getFluidState(new BlockPos(wx, floorY, wz)).isEmpty()) wet++;
+                        else dryTops.merge(ow.getBlockState(new BlockPos(wx, floorY - 1, wz)).getBlock().builtInRegistryHolder().key().location().getPath() + "@" + (floorY - 1), 1, Integer::sum);
                     }
-                require(wet * 2 > columns, "the camp's survey says sea, but only " + wet + " of " + columns + " columns are under water: " + campPiece.get().describe());
+                require(wet * 2 > columns, "the camp's survey says sea, but only " + wet + " of " + columns + " columns are under water (dry tops " + dryTops + "): " + campPiece.get().describe());
                 require(pillagers.isEmpty(), pillagers.size() + " pillagers at a camp with no dry ground: " + campPiece.get().describe());
                 require(ow.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.ThresholdKeeper.class, camp.minmax(new net.minecraft.world.phys.AABB(ox - 8, oy - 10, oz - 28, ox + 30, oy + 80, oz + 4)).inflate(0, 0, 60)).isEmpty(), "a Keeper in the Overworld stronghold");
                 EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {} is at sea, no dry ground in reach: {}", ox, oy, oz, campPiece.get().describe());
