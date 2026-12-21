@@ -124,6 +124,29 @@ public final class StructureLootGameTests {
         h.succeed();
     }
 
+    /** Change plan 2026-12-21: the ender chest's origin (survey volume 5) is a found note in End City vaults. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void cityVaultsHoldTheEnderChestNote(GameTestHelper h) {
+        for (String id : new String[] {"vault/end_city", "vault/decaying_city"}) {
+            var table = h.getLevel().getServer().reloadableRegistries().getLootTable(
+                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, EndOverhaul.id(id)));
+            boolean found = false;
+            for (int i = 0; i < 300 && !found; i++) {
+                var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(net.minecraft.core.BlockPos.ZERO)))
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT);
+                for (ItemStack s : table.getRandomItems(params)) {
+                    var c = s.get(DataComponents.WRITTEN_BOOK_CONTENT);
+                    if (c == null) continue;
+                    h.assertTrue("The First Ender Chest".equals(c.title().raw()), id + " gave the wrong survey book: " + c.title().raw());
+                    found = true;
+                }
+            }
+            h.assertTrue(found, id + " never gave the ender chest note in 300 rolls");
+        }
+        h.succeed();
+    }
+
     /** Four Architectural Fragments and four Shelf Crystals round an Eye of Ender craft a Drifting Ender Eye (a Fragment sink). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void fragmentsCraftADriftingEye(GameTestHelper h) {

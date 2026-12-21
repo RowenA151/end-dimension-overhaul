@@ -1,10 +1,7 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "equipment",
-  "pattern": [" A ", "ASA", " A "],
-  "key": {
-    "A": { "item": "minecraft:amethyst_shard" },
-    "S": { "item": "minecraft:spyglass" }
-  },
+  "type": "minecraft:smithing_transform",
+  "template": { "item": "minecraft:amethyst_shard" },
+  "base": { "item": "minecraft:spyglass" },
+  "addition": { "item": "minecraft:amethyst_block" },
   "result": { "count": 1, "id": "endoverhaul:amethyst_spyglass" }
 }
