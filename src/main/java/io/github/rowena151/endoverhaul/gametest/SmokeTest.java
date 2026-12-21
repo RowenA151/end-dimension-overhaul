@@ -3154,6 +3154,9 @@ public final class SmokeTest {
                             }
                         }
                     if (found) elders++;
+                    else if (holds) EndOverhaul.LOGGER.info("SMOKE Elder chunk {} {} has no Elder: biome {}, top {}", cx, cz,
+                            end.getBiome(new BlockPos(cx * 16 + 8, 64, cz * 16 + 8)).unwrapKey().map(k -> k.location().getPath()).orElse("?"),
+                            ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 8, 8));
                 }
             EndOverhaul.LOGGER.info("SMOKE Duskcap Forest at {}: {} Elders built of {} Elder chunks, {} Spore Puffs within 2 chunks, deepest chunk middle {}", java.util.Arrays.toString(mush), elders, holders,
                     puffs, deepest);

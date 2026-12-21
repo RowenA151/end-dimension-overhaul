@@ -2232,7 +2232,7 @@ public final class EndOverhaulConfig {
                 "light motes. Alive (living dragons near) the caps glow and spores drift; quiet, they are dim and still. Placement changes seam existing worlds.")
                 .push("mushroom");
         MUSH_SCALE = b.comment("Rough size of a Mushroom patch, End blocks.").defineInRange("patchScale", 448, 16, 4096);
-        MUSH_COVER = b.comment("Share of the End Wastes, Crystal Shelf and Void Kelp Forest in Mushroom patches (rare). Mushroom wins where an Obsidian, Shelf or Kelp patch would also be.").defineInRange("cover", 0.055, 0.0, 1.0);
+        MUSH_COVER = b.comment("Share of the End Wastes, Crystal Shelf and Void Kelp Forest in Mushroom patches (rare). Mushroom wins where an Obsidian, Shelf or Kelp patch would also be.").defineInRange("cover", 0.06, 0.0, 1.0);
         MUSH_GROUND = b.comment("Share of a Mushroom patch's island tops turned to mycelium ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.2, 0.0, 1.0);
         MUSH_EDGE_RAMP = b.comment("How far in from a patch's edge its mycelium, stalks and giants ramp up to full, patch-rank units (0.025 is about 30 blocks at patchScale 448; 0: a hard edge).").defineInRange("edgeRamp", 0.025, 0.0, 1.0);
         MUSH_EDGE_SPILL = b.comment("How far out past a patch's edge a little mycelium spills onto the End Wastes next door as scattered specks, patch-rank units (0.015 is about 19 blocks at patchScale 448).").defineInRange("edgeSpill", 0.015, 0.0, 1.0);
@@ -2295,7 +2295,7 @@ public final class EndOverhaulConfig {
         var p = biomePatchesCache;
         if (p != null) return p;
         p = new io.github.rowena151.endoverhaul.lattice.EndZones.Patches(safe(OBS_SCALE, 192), safeD(OBS_COVER, 0.14), safeD(OBS_INNER, 0.0),
-                safe(MUSH_SCALE, 448), safeD(MUSH_COVER, 0.055));
+                safe(MUSH_SCALE, 448), safeD(MUSH_COVER, 0.06));
         if (STARTUP_SPEC.isLoaded()) biomePatchesCache = p;
         return p;
     }

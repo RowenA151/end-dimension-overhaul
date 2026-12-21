@@ -89,7 +89,7 @@ final class DomainSpawnSmoke {
             if (r == null) {
                 pass++;
                 if (onMoss) mossPass++;
-            } else why.merge(r, 1, Integer::sum);
+            } else why.merge(r + "@" + end.getBiome(p).unwrapKey().map(k -> k.location().getPath()).orElse("?"), 1, Integer::sum);
         }
         EndOverhaul.LOGGER.info("SMOKE Endermen in a {} domain: {} of {} land spots pass ({} of {} on Breath Moss); refused: {}", label, pass, spots.size(),
                 mossPass, moss, why);

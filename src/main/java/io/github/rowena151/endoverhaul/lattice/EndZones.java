@@ -73,7 +73,7 @@ public final class EndZones {
      */
     public record Patches(int obsidianScale, double obsidianCover, double obsidianInner, int mushroomScale, double mushroomCover) {
         // Dec 21 (biomes anywhere): no inner limit, so Obsidian patches lie in a domain's heart too (past the Eyrie's clearing)
-        public static final Patches DEFAULT = new Patches(192, 0.14, 0, 448, 0.055);
+        public static final Patches DEFAULT = new Patches(192, 0.14, 0, 448, 0.06);
         public static final Patches NONE = new Patches(192, 0, 0, 448, 0);
     }
 
