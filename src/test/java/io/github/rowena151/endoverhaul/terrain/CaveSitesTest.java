@@ -121,4 +121,31 @@ class CaveSitesTest {
         }
         assertTrue(BREACH.reach() > BREACH.rMax());
     }
+
+    /** BreachRockDensity skips every y outside this band before looking any site up: no rock may lie there. */
+    @Test
+    void noBreachRockLiesOutsideItsKindsBand() {
+        CaveSites.Breach b = BREACH_SHAPE;
+        // the shipped shape, and one whose slab reaches over its floor and whose thickness is no whole number
+        CaveSites.Breach high = new CaveSites.Breach(b.wander(), b.ledgeArc(), b.ledgeWidth(), b.mouthFromY(), b.keelWall(), b.keelSlope(), 0, -12, 0,
+                b.slabRMin(), b.slabRMax(), 6.5);
+        CaveSites.Kind k = BREACH, odd = new CaveSites.Kind(k.id(), k.salt(), k.cell(), k.rMin(), k.rMax(), k.zScale(), k.hMin(), k.hMax(), -10, -4,
+                k.shaftR(), k.flare(), k.mouthR(), k.ledgeStep(), high);
+        for (CaveSites.Kind kind : List.of(k, odd)) {
+            CaveSites cs = new CaveSites(11L, List.of(kind), (q, x, z, r) -> 1);
+            int rock = 0;
+            for (int c = 0; c < 12; c++) {
+                CaveSites.Site s = cs.site(0, c, -c);
+                int reach = (int) kind.reach() + 2;
+                for (int x = s.x() - reach; x <= s.x() + reach; x += 2)
+                    for (int z = s.z() - reach; z <= s.z() + reach; z += 2)
+                        for (int y = -64; y < 128; y++) {
+                            if (!CaveSites.inKeel(s, x, y, z) && !CaveSites.inSlab(s, x, y, z)) continue;
+                            rock++;
+                            assertTrue(y >= kind.breachMinY() && y <= kind.breachMaxY(), "breach rock at y " + y + " outside " + kind.breachMinY() + ".." + kind.breachMaxY());
+                        }
+            }
+            assertTrue(rock > 0);
+        }
+    }
 }

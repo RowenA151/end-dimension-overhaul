@@ -1346,10 +1346,6 @@ public final class ClientTour {
     }
 
     /**
-     * The arrival court (the old gate ruins' stones, moved beside a spawn-cluster arrival room): from the room's side,
-     * from beyond it looking back, from the side, close at the Wayfinder stone and urn, and from above.
-     */
-    /**
      * Dev (perf pass 2026-12-21): {@code ENDOVERHAUL_TOUR_ONLY=perf} stands in a domain for 30 s, then flies out over
      * fresh land for 30 s, logging the integrated server's mean and worst tick and the client's frames ({@code TOUR PERF}
      * lines). Run it with JFR (JAVA_TOOL_OPTIONS=-XX:StartFlightRecording=...) for where the time goes.
@@ -1400,6 +1396,10 @@ public final class ClientTour {
                 String.format("%.1f", secs * 1000 / Math.max(1, frames)));
     }
 
+    /**
+     * The arrival court (the old gate ruins' stones, moved beside a spawn-cluster arrival room): from the room's side,
+     * from beyond it looking back, from the side, close at the Wayfinder stone and urn, and from above.
+     */
     private static void courtStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, Cluster c, String end) {
         ServerLevel the = server.getLevel(Level.END);
         int e = l.settings().endScale();

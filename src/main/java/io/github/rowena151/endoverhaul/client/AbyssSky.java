@@ -46,11 +46,13 @@ public final class AbyssSky {
     private static float life = Float.NaN;
     private static long lastNanos;
 
-    /** Stars: direction xyz, size, brightness, gold (1) or pale (0), phase; rebuilt when the count changes. */
+    /** Stars: direction xyz, size, brightness, gold (1) or pale (0), phase; rebuilt when the count, size or gold share changes. */
     private static float[] stars = new float[0];
     private static int starsFor = -1;
+    private static float starsSize = Float.NaN, starsGold = Float.NaN;
 
     public static void register() {
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> release());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (ViewportEvent.ComputeFogColor e) -> {
             if (!applies(e.getCamera())) return;
             float[] c = shift(e.getRed(), e.getGreen(), e.getBlue(), lifeAt(e.getCamera()));
@@ -143,8 +145,12 @@ public final class AbyssSky {
         // The stars, added: faint, pale cyan and star-gold, fading into the haze toward the horizon.
         int n = LookConfig.STARS.i();
         if (n > 0) {
-            if (starsFor != n) build(n);
-            if (starMeshFor != n || starMeshUp != up) buildStarMeshes(up);
+            float size = (float) LookConfig.STAR_SIZE.get(), gold = (float) LookConfig.STAR_GOLD.get();
+            if (starsFor != n || starsSize != size || starsGold != gold) {
+                build(n, size, gold);
+                starMeshUp = Float.NaN;
+            }
+            if (starMeshUp != up) buildStarMeshes(up);
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO,
                     GlStateManager.DestFactor.ONE);
@@ -179,9 +185,23 @@ public final class AbyssSky {
      * is set per frame by the shader colour. A star's phase moves by at most half a group's width (pi / 32).
      */
     private static final int PHASES = 32;
-    private static VertexBuffer[] starMeshes = new VertexBuffer[PHASES];
-    private static int starMeshFor = -1;
+    private static final VertexBuffer[] starMeshes = new VertexBuffer[PHASES];
+    /** The haze height the meshes were built for; NaN: they must be built. */
     private static float starMeshUp = Float.NaN;
+
+    /** Frees the stars' buffers on the graphics card (leaving a world); the next End sky builds them again. */
+    static void release() {
+        if (RenderSystem.isOnRenderThread()) closeStarMeshes();
+        else RenderSystem.recordRenderCall(AbyssSky::closeStarMeshes);
+    }
+
+    private static void closeStarMeshes() {
+        starMeshUp = Float.NaN;
+        for (int g = 0; g < PHASES; g++) {
+            if (starMeshes[g] != null) starMeshes[g].close();
+            starMeshes[g] = null;
+        }
+    }
 
     private static float phase(int g) {
         return (g + 0.5F) * 6.283F / PHASES;
@@ -219,14 +239,12 @@ public final class AbyssSky {
             starMeshes[g].upload(mesh);
         }
         VertexBuffer.unbind();
-        starMeshFor = starsFor;
         starMeshUp = up;
     }
 
-    private static void build(int n) {
+    private static void build(int n, float size, float gold) {
         RandomSource r = RandomSource.create(0x3FE6D2L);
         stars = new float[n * 7];
-        float gold = (float) LookConfig.STAR_GOLD.get(), size = (float) LookConfig.STAR_SIZE.get();
         for (int i = 0; i < n; i++) {
             // uniform over the upper half of the sphere
             double y = r.nextDouble() * 0.98 + 0.02, a = r.nextDouble() * Math.PI * 2, h = Math.sqrt(1 - y * y);
@@ -241,6 +259,8 @@ public final class AbyssSky {
             stars[o + 6] = r.nextFloat() * 6.283F;
         }
         starsFor = n;
+        starsSize = size;
+        starsGold = gold;
     }
 
     private static final int GRID = 8;

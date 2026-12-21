@@ -32,20 +32,22 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
     /** The cave biome sites of a lattice (the active world's, as world gen and the biome source see them). */
     public static CaveSites sites(ClusterLattice l) {
-        Last c = last;
-        if (c != null && c.lattice == l) return c.sites;
-        if (SITES.size() > 8) SITES.clear();
-        CaveSites s = SITES.computeIfAbsent(l, CaveBiomeDensity::make);
-        last = new Last(l, s, kindIndex(s, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH));
-        return s;
+        return of(l).sites;
     }
 
     /** The Deep Breach's kind index in {@link #sites}{@code (l)}, or -1 (looked up once, not by name per block). */
     public static int breachIndex(ClusterLattice l) {
+        return of(l).breach;
+    }
+
+    /** {@code l}'s own entry, never re-read from {@link #last}: another thread may have asked for another lattice since. */
+    private static Last of(ClusterLattice l) {
         Last c = last;
-        if (c != null && c.lattice == l) return c.breach;
-        sites(l);
-        return last.breach;
+        if (c != null && c.lattice == l) return c;
+        if (SITES.size() > 8) SITES.clear();
+        CaveSites s = SITES.computeIfAbsent(l, CaveBiomeDensity::make);
+        last = c = new Last(l, s, kindIndex(s, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH));
+        return c;
     }
 
     /** The last lattice asked for and its sites (perf pass: one volatile read per block instead of a map look-up). */
