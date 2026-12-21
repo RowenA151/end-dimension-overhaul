@@ -112,7 +112,7 @@ ${sheet('plan-satellite-dungeons-loop','The loop: from the satellite’s wayston
 <p>A dungeon has no fixed theme: when a run starts it looks at the biome under the core and at the dragon life there, and picks from a data table (<code>dungeon_themes/*.json</code>). The same island plays differently after its dragon dies.</p>
 ${tb(['Biome','Alive','Quiet'],[
 ['Chorus Grove','Hollow Pith: Seam Crawlers and endermites, then Aberrants and a Shellward','Hollow Pith, quiet: endermite swarms, Aberrants, then Peeled'],
-['Breath Fen','Drowned Cistern','Drained Cistern'],
+['Breath Fen','Drowned Cistern','Drowned Cistern (drained)'],
 ['Duskcap Forest','Sporehall','Dim Sporehall'],
 ['End Wastes','Fallen Spire','Fallen Spire, quiet'],
 ['Obsidian Wastes','Keeper Chain-Forge','Cold Forge'],
@@ -259,7 +259,7 @@ ${blk('upfall-cluster','Upfall Crystal','Built','The chandelier prisms, 10 to 24
 <p>Falling “up” counts, but a flipped fall never does more than 6 blocks’ worth. At least 2 Driftvine hang within 4 blocks of every grown cluster, long enough to grab past its field, so breaking a crystal is never instant death.</p>`},
 {title:'The gravity set', html:`
 ${blk('gravity-crystal','Gravity Crystal','Built','Upfall Shard + Drift Crystal + Ender Pearl. Use it under a ceiling within 24 blocks to flip yourself: 1 level, then 1 XP every 2 s. Use it again, run out of XP or leave the End and you drop back with 3 s of Slow Falling. End only.')}
-${blk('lift-pad','Lift Pads, six ways','Built','Use an Upfall Shard on a Lift Pad (the shard is used up) to turn it to face the side you clicked. Sideways beams carry you along and hold you up, then ease you to a stop; down beams mirror up. End Rods still add reach. Chain pads to turn corners.')}
+${blk('lift-pad','Lift Pads, six ways','Built','Use an Upfall Shard on a Lift Pad (the shard is used up) to turn it to face the side you clicked. Sideways beams carry you along and hold you up, then ease you to a stop; down beams mirror up. End Rods add reach. Chain pads to turn corners.')}
 ${blk('driftberries','Void Drifter: fed, leaping, gliding','Built','A Drifter has 3 Fed pips, shown as sparkles in its core. Hand-feed it Driftberries or Tendril Pods, or steer it under ripe Driftvine to graze. A full charged breach spends a pip and leaps about 20 blocks higher, and past the top its fins spread into a glide on their own: 1 down for 4 forward, up to 40 blocks, steered by where it faces. A fed Drifter stranded on land spends a pip to hop off it (about 20 blocks up) and glides the same way. It never flips, and neither does its rider.')}
 ${sheet('plan-gravity-set-gravity-tools','Lift Pads in every direction, the held Gravity Crystal, and the Drifter’s graze, leap and glide.')}`},
 {title:'The Inverted Shelf', html:`
@@ -317,7 +317,7 @@ ${tb(['Find','Its job'],[
 [I('void-tears')+' Void Tears, Tear Cubes, Tear Frogs','Bottles, froglights, the frog loop'],
 [I('grazer-flank')+' The biggest Grazer herd','Flank and Breath Gel for the Wellkeeper’s asks'],
 ['Fen Silt','A renewable home tear pond, but only in a living domain or a Heart’s zone']])}
-<p>A dead fen goes grey (Ashen Moss, dry Fen Silt pools, falling ash) and a few Peeled wander in. Dungeon: the Drowned Cistern (Drained when quiet).</p>
+<p>A dead fen goes grey (Ashen Moss, dry Fen Silt pools, falling ash) and a few Peeled wander in. Dungeon: the Drowned Cistern (drained when quiet).</p>
 ${sheet('plan-biomes-breath-fen','Breath Fen: terraced pools round the Rookery Stack.')}`},
 {title:'Duskcap Forest', html:`
 <h2>Duskcap Forest</h2>

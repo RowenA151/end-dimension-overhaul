@@ -314,7 +314,7 @@ ${tb(['Method','Cost','Best for'],[
 [I('drifting-eye','The Lattice'),'Step into a full First well (it runs dry for a day), or drink a Sealed First Liquid anywhere in the End','Crossing the world in seconds to a star you aimed at; unaimed, a road of 768 to 3,072 blocks to a well the way you face']])}
 <p class="small">Elytra are grounded by Chain Posts below a domain’s clouds; the Dragonwing Elytra ignores them but wears out fast there.</p>`},
 {ch:'travel', title:'Crossing the world', html:`
-${film('film_cross','The long trip as first designed: Overworld to End by potion, into the Lattice, then Spatial Anchoring back down at the true coordinates. The film steps into a First well.')}`},
+${film('film_cross','The long trip: Overworld to End by potion, into the Lattice, then Spatial Anchoring back down at the true coordinates. The film steps into a First well.')}`},
 {ch:'travel', title:'Your first way in', html:`
 <h2>Your first way in</h2>
 <ol class="steps">
@@ -629,7 +629,7 @@ ${film('film_offer','An offering: Ancient Debris thrown into the Void Well, the 
 <p>Implementation: the player doesn’t move. They are parked in a tiny void dimension, in a barrier cell 3 blocks high so a jump has room; a virtual position drives a skybox of constellations, and they are teleported once on arrival. Other travellers are not rendered.</p>`},
 
 {ch:'first', title:'The Lattice', html:`
-${fig('lattice','Inside the Lattice, as first drawn with the cut gates’ constellations. Drag to look. A guided trip draws the constellation you are carried toward and, The wells you pass as small teal figures.','', 'tall')}`},
+${fig('lattice','Inside the Lattice, as first drawn with the cut gates’ constellations. Drag to look. A guided trip draws the constellation you are carried toward and the wells you pass as small teal figures.','', 'tall')}`},
 
 {ch:'first', title:'The Lattice shows the road', html:`
 <h2>The wells you pass ${st('Built')}</h2>
@@ -708,7 +708,7 @@ ${fig('cities','One structure, two states. Drag the slider from a living Domain 
 {ch:'structures', title:'Structures', html:`
 <h2>Structures</h2>
 <p>Nine of the mod’s structures, from the stronghold you start in to the First’s infrastructure out in the void.</p>
-<p><b>Satellite</b> (a Threshold Stronghold) and the <b>stronghold portal room</b> are where you enter. The <b>Eyrie</b> is the dragon’s perch on its hill (the model here predates the Eyrie Spire and the scorched nest, which are on the Spire page in the dragon chapter). The <b>arrival room</b> is where a frame lands you. The <b>First well</b> is where the First live and, The way into the Lattice. The <b>XP Altar</b>, <b>Ender Relay</b> and <b>End Respawn Anchor</b> are First-origin pieces you can find, use, mine or build. The <b>Dead Lattice</b> is the half-working portal beside an Ancient City.</p>
+<p><b>Satellite</b> (a Threshold Stronghold) and the <b>stronghold portal room</b> are where you enter. The <b>Eyrie</b> is the dragon’s perch on its hill (the model here predates the Eyrie Spire and the scorched nest, which are on the Spire page in the dragon chapter). The <b>arrival room</b> is where a frame lands you. The <b>First well</b> is where the First live and the way into the Lattice. The <b>XP Altar</b>, <b>Ender Relay</b> and <b>End Respawn Anchor</b> are First-origin pieces you can find, use, mine or build. The <b>Dead Lattice</b> is the half-working portal beside an Ancient City.</p>
 <p class="small">Not in the picker: End Cities (next chapter), the Eyrie Spire and nest, Rift Gate shrines, waystones and crypts, the arrival court, the First’s quarries (Obsidian Wastes, in Biomes), the Threshold Stronghold and the Keeper’s dungeon (Stronghold clusters chapter), Lith Moorings, tear pools and tear spires, and the End caves. No End structure holds Overworld furniture: no chests, barrels, lecterns, bookshelves, carpets or beds, checked by the smoke test on every seed.</p>
 <p class="small">Pick a structure under the model. Drag to turn it, scroll to zoom.</p>`},
 {ch:'structures', title:'Structures', html:`
@@ -732,7 +732,7 @@ ${tb(['','Biome','Where'],[
 
 {ch:'biomes', title:'A biome map', html:`
 <h3>How the rules lay out a world</h3>
-${shots([['v1-biome-map','48,000 End blocks of a 1.0.0 world: Grove pockets (violet) round each nest, the Wastes between, Shelf and Kelp Forest deep out']],1)}
+${shots([['v1-biome-map','48,000 End blocks of a world: Grove pockets (violet) round each nest, the Wastes between, Shelf and Kelp Forest deep out']],1)}
 <ul>
 <li>The Eyrie and its arrival stay <b>End Wastes</b> for 128 blocks round, so you land in the vanilla look.</li>
 <li><b>Grove pockets</b> clear a noise bar that drops as the dragon’s life would rise, so they cluster toward a nest and never spill past a domain’s edge.</li>
@@ -747,7 +747,7 @@ ${shots([['v1-biome-map','48,000 End blocks of a 1.0.0 world: Grove pockets (vio
 <p>End Stone is still most of the ground. Obsidian comes up through it in ground patches, outcrops, ridges, leaning shards and the odd stump of a spike; the more life there would be, the more of it is crying obsidian. Where a dragon lives the crying obsidian weeps up to four times as much; faint reverse-portal motes drift in both looks.</p>
 <p>${st('Built')} <b>The First’s quarries</b>: old terraced pits the First cut into these islands for their blocks. A rounded, ragged pit two or three terraces deep, obsidian faces streaked with weeping crying obsidian, chipped void slate floors, a polished haul stair to the bottom and a purpur lift frame on the rim with its fallen fellow on a terrace. A Cracked Vault framed in void slate bricks sits in the bottom face: crying obsidian, obsidian, Architectural Fragments, and sometimes an Echo Shard, a Sealed First Liquid or a Void Enchantment. One Peeled keeps it, and more Peeled come within 32 blocks. They are rare: at most one per 32 × 32 chunks, and only where a patch has room, kept 128 blocks from wells and 320 from Eyries.</p>
 <h3>Duskcap Forest ${st('Built')}</h3>
-<p>The mushroom biome, meant to feel mystical rather than whimsical: giant mushrooms 15 to 28 blocks tall on stem stalks, with broad violet caps of a new block, <b>Duskcap</b>, plus small stalks and mycelium patches. A lilac ground mist hangs in both looks. Where dragons live the caps glow, spores fall and motes rise; where none live the caps go dark and the air is still. Patches run about 120 blocks, the nearest often within 1,000 blocks of spawn, and <b>Seam Crawlers</b> come up under dark caps: a glowing cap keeps them off, so a living dragon’s forest is safe and a dead one is not. A wayfarer’s urn turns up in about 4% of its chunks.</p>
+<p>The mushroom biome, meant to feel mystical rather than whimsical: giant mushrooms 15 to 28 blocks tall on stem stalks, with broad violet caps of <b>Duskcap</b>, plus small stalks and mycelium patches. A lilac ground mist hangs in both looks. Where dragons live the caps glow, spores fall and motes rise; where none live the caps go dark and the air is still. Patches run about 120 blocks, the nearest often within 1,000 blocks of spawn, and <b>Seam Crawlers</b> come up under dark caps: a glowing cap keeps them off, so a living dragon’s forest is safe and a dead one is not. A wayfarer’s urn turns up in about 4% of its chunks.</p>
 ${shots([['v1-obsidian-alive','Obsidian Wastes, alive'],['v1-obsidian-quiet','The same spot, quiet'],['v1-duskcap-alive','Duskcap Forest, alive'],['v1-duskcap-quiet','Duskcap Forest, quiet'],['v1-duskcap-under','Under a glowing Duskcap']])}`},
 {ch:'biomes', title:'The Ribbons and taller islands', html:`
 <h3>The Ribbons ${st('Built')}</h3>
@@ -1055,7 +1055,7 @@ ${pfig('vaults','Pick one: a Guarded Vault opening as its guards fall, the Custo
 <li>mining speed or attack damage +20%.</li>
 </ul>
 <p>${tip('Diamond Pickaxe',['eEfficiency VI','eFortune III','oOvercharged 412/500 · enchantments +1, 20% stronger'])} It shimmers with violet and gold bands in place of the enchantment glint, in hand, in frames and as worn armour, sheds gold and violet motes, and shows a thin charge bar. When the charge runs out it is the same item as before.</p>
-<p class="small">One Overcharged item per player. Charge counts uses, not minutes. A Decaying City’s altar gives half the uses. Spent altars stand in places: a spent city altar, every Threshold Stronghold’s storeroom and in the Spire’s forecourt.</p>
+<p class="small">One Overcharged item per player. Charge counts uses, not minutes. A Decaying City’s altar gives half the uses. A city’s altar stays, spent, once used; spent altars also stand in every Threshold Stronghold’s storeroom and in the Spire’s forecourt.</p>
 ${tb(['Config (voidAltars)','Default','What it does'],[
 ['overchargeDepth','1 (0–3)','Levels every enchantment counts above its own while charged'],
 ['overchargeMode','TEMPORARY','PERMANENT: a charge taken at the cap and used up leaves +1 on one enchantment'],
