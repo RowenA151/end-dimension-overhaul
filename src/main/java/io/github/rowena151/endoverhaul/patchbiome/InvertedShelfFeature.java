@@ -71,7 +71,7 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
             for (int y = minY; y <= top; y++) {
                 BlockState st = level.getBlockState(m.set(x, y, z));
                 boolean air = st.isAir();
-                if (!air && airBelow && rock(st) && level.getBiome(n.set(x, y - 1, z)).is(ModPatchBiomes.INVERTED_SHELF))
+                if (!air && airBelow && rock(st) && shelfAt(level, l, n, x, y - 1, z))
                     changed |= dress(level, r, m.immutable(), n, g);
                 airBelow = air;
             }
@@ -116,6 +116,16 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Whether the air at (x, y, z) under an underside belongs to the Shelf: its biome there, or, below the biome's floor
+     * ({@code invertedShelf.biomeFloor}, where the deep layer's biome takes over), the hanging range's own column (the
+     * spires and deep terraces reach far below -14 and keep their lanterns, vines and crystals).
+     */
+    private static boolean shelfAt(WorldGenLevel level, io.github.rowena151.endoverhaul.lattice.ClusterLattice l, BlockPos.MutableBlockPos n, int x, int y, int z) {
+        if (level.getBiome(n.set(x, y, z)).is(ModPatchBiomes.INVERTED_SHELF)) return true;
+        return y < InvertedShelfConfig.biomeFloor() && y <= InvertedShelfRule.top(l, x, z);
     }
 
     private static BlockState upfall() {
@@ -200,7 +210,7 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
                 rock = y;
                 break;
             }
-        if (rock == Integer.MIN_VALUE || rock <= floor || !level.getBiome(m.set(x, rock - 1, z)).is(ModPatchBiomes.INVERTED_SHELF)) return 0;
+        if (rock == Integer.MIN_VALUE || rock <= floor || !shelfAt(level, EndLattice.forSeed(level.getSeed()), m, x, rock - 1, z)) return 0;
         int k = 0;
         BlockState crystal = ModGravity.UPFALL_CRYSTAL.get().defaultBlockState();
         while (k < len && rock - k - 1 > floor && level.isEmptyBlock(m.set(x, rock - k - 1, z))) {
