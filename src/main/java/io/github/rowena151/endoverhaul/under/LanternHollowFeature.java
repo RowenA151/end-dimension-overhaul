@@ -169,6 +169,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             if (y <= s.floor() + 4 || level.getBlockState(m.set(x, y + 1, z)).isAir()) continue;
             int moths = alive ? cap : quietOne ? 1 : 0;
             level.setBlock(m.set(x, y, z), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, moths), Block.UPDATE_CLIENTS);
+            // World gen never calls onPlace, which starts a placed roost's clock: start it here, or a grown roost never
+            // lets its moths up the flue at night nor hatches (the tick is saved with the chunk).
+            level.scheduleTick(m.immutable(), ModUnder.MOTH_ROOST.get(), 1 + rr.nextInt(Math.max(1, UnderConfig.roostTickInterval())));
             any = true;
             if (!alive && moths == 0 && crawlers < UnderConfig.lanternQuietCrawlers()) {
                 var c = ModCaves.SEAM_CRAWLER.get().create(level.getLevel());
