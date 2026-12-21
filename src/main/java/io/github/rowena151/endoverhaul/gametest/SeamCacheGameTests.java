@@ -184,7 +184,10 @@ public final class SeamCacheGameTests {
                     }
                 }
             h.assertTrue(open >= 4 && open <= 9, "the mouth is " + open + " columns wide (2x2 to 3x3)");
-            h.assertTrue(level.canSeeSky(spot.above()), "the chamber under the mouth can't see the sky");
+            // Open to the sky: nothing over the chamber spot up to the build limit. Read from the blocks (the heightmap moves
+            // with every setBlock), not from canSeeSky, whose sky light the light engine catches up on a tick or more later.
+            int sky = level.getChunkAt(spot).getHeight(Heightmap.Types.WORLD_SURFACE, spot.getX() & 15, spot.getZ() & 15);
+            h.assertTrue(sky <= spot.getY(), "the chamber under the mouth can't see the sky: the column's first open block is y " + sky + ", the chamber's " + spot.getY());
             h.succeed();
         } finally {
             for (int x = 2; x <= 13; x++)

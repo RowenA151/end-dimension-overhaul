@@ -160,24 +160,41 @@ public final class FirstWellAgeGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 100)
+    /**
+     * A border well stands all its planned tears, its rubble and its basin. Its layout is seeded by its seed and its
+     * position, so it is built with several seeds at the test's spot: a tear landing on a fallen pillar, the crop patch or
+     * a sculk vein (2026-12-21: about one border well in twenty) shows whatever the batch's position.
+     */
+    @GameTest(template = "empty27", timeoutTicks = 200)
     public static void aBorderWellHasTearsAndRubbleAndItsBasin(GameTestHelper h) {
-        ground(h);
         BlockPos heart = h.absolutePos(CENTRE);
         var level = h.getLevel();
-        var piece = build(level, heart, FirstWellSites.Age.BORDER);
-        assertBasin(h, level, heart, FirstWellSites.Age.BORDER);
-        int tears = count(level, heart, ModTear.DIMENSIONAL_TEAR.get()) / 3, rubble = count(level, heart, ModCities.FRAGMENT_RUBBLE.get());
-        h.assertTrue(tears >= WellAgeConfig.borderTearsMin() && tears == piece.layout().tears().size(), "a border well has " + tears + " tears (" + piece.layout().tears().size() + " planned)");
-        h.assertTrue(rubble >= WellAgeConfig.borderRubbleMin() && rubble <= WellAgeConfig.borderRubbleMax(), "a border well has " + rubble + " heaps of rubble");
-        h.assertTrue(count(level, heart, ModEnchanting.CRACKED_VAULT.get()) == 0, "a border well has a vault");
-        int rim = 0;
-        for (int x = -2; x <= 2; x++)
-            for (int z = -2; z <= 2; z++)
-                if (Math.max(Math.abs(x), Math.abs(z)) == 2 && level.getBlockState(heart.offset(x, 0, z)).isSolid()) rim++;
-        h.assertTrue(WellAgeConfig.borderRimLoss() <= 0 || rim < 16, "a border well's rim is whole");
+        for (long k = 0; k < BORDER_SEEDS; k++) {
+            long seed = level.getSeed() + k;
+            for (int x = 0; x < 27; x++)
+                for (int z = 0; z < 27; z++)
+                    for (int y = 1; y < 14; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            ground(h);
+            var piece = new FirstWellPiece(heart, seed, false, FirstWellSites.Age.BORDER);
+            piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), piece.getBoundingBox(), new ChunkPos(heart), heart);
+            assertBasin(h, level, heart, FirstWellSites.Age.BORDER);
+            int tearBlocks = count(level, heart, ModTear.DIMENSIONAL_TEAR.get()), rubble = count(level, heart, ModCities.FRAGMENT_RUBBLE.get());
+            int planned = piece.layout().tears().size();
+            h.assertTrue(planned >= WellAgeConfig.borderTearsMin() && tearBlocks == planned * 3,
+                    "a border well has " + tearBlocks + " tear blocks for " + planned + " planned tears of three (seed " + seed + ")");
+            h.assertTrue(rubble >= WellAgeConfig.borderRubbleMin() && rubble <= WellAgeConfig.borderRubbleMax(), "a border well has " + rubble + " heaps of rubble (seed " + seed + ")");
+            h.assertTrue(count(level, heart, ModEnchanting.CRACKED_VAULT.get()) == 0, "a border well has a vault (seed " + seed + ")");
+            int rim = 0;
+            for (int x = -2; x <= 2; x++)
+                for (int z = -2; z <= 2; z++)
+                    if (Math.max(Math.abs(x), Math.abs(z)) == 2 && level.getBlockState(heart.offset(x, 0, z)).isSolid()) rim++;
+            h.assertTrue(WellAgeConfig.borderRimLoss() <= 0 || rim < 16, "a border well's rim is whole (seed " + seed + ")");
+        }
         h.succeed();
     }
+
+    /** Seeds {@link #aBorderWellHasTearsAndRubbleAndItsBasin} builds a border well with. */
+    private static final int BORDER_SEEDS = 64;
 
     /** A border well, half-ruined, still takes a player in: built in the End, a player in its basin sinks. */
     @SuppressWarnings("removal")

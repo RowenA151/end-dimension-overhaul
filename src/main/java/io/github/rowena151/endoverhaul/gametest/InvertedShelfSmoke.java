@@ -170,6 +170,35 @@ public final class InvertedShelfSmoke {
      * the picked chunks in the cells round it, nearest first, one of the first three carries at least
      * {@code chandelierPrismsMin} prisms (a picked chunk by a structure is left bare, so it may take the next).
      */
+    /**
+     * Logs why a planned chandelier chunk is bare: the column maths at its middle, the first rock over the floor, the
+     * biomes in the chunk and any structure on or by it (the feature leaves a chunk alone where one reaches down there).
+     */
+    static void diag(ServerLevel end, ClusterLattice l, int[] p) {
+        int x = p[0] + 7, z = p[1] + 7;
+        InvertedShelf.Column col = new InvertedShelf.Column();
+        double f = TallTerrainDensity.hangingColumn(l, x, z, col);
+        int ruleTop = io.github.rowena151.endoverhaul.worldgen.InvertedShelfRule.top(l, x, z);
+        ChunkAccess ch = end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        int floor = (int) Math.floor(io.github.rowena151.endoverhaul.config.InvertedShelfConfig.shape().floor()) - 1;
+        int rock = Integer.MIN_VALUE;
+        for (int y = floor; y < 200; y++) if (!ch.getBlockState(new BlockPos(x, y, z)).isAir()) { rock = y; break; }
+        boolean structs = false;
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            var c = end.getChunk((x >> 4) + i, (z >> 4) + j, ChunkStatus.FULL, true);
+            if (!c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) { structs = true; EndOverhaul.LOGGER.info("SMOKE chandelier diag: structure refs in chunk {} {}: {} {}", (x>>4)+i, (z>>4)+j, c.getAllReferences().keySet(), c.getAllStarts().keySet()); }
+        }
+        java.util.Set<String> biomes = new java.util.TreeSet<>();
+        for (int y = end.getMinBuildHeight(); y < end.getMaxBuildHeight(); y += 4)
+            for (int dx = 0; dx < 16; dx += 4) for (int dz = 0; dz < 16; dz += 4)
+                biomes.add(end.getBiome(new BlockPos(p[0] + dx, y, p[1] + dz)).unwrapKey().map(k -> k.location().getPath() + "").orElse("?"));
+        EndOverhaul.LOGGER.info("SMOKE chandelier diag: pick {} {}: f {} ruleTop {} col top {} bottom {} minY {} shelves {} strength {} vanillaBottom {}; floor {} first rock {} ({}), biome under it {}; structures near {}; biomes in chunk {}; dump {}",
+                p[0], p[1], f, ruleTop, col.top, col.bottom, col.minY(), col.shelves, col.strength, TallTerrain.vanillaBottom(f), floor, rock,
+                rock == Integer.MIN_VALUE ? "-" : ch.getBlockState(new BlockPos(x, rock, z)),
+                rock == Integer.MIN_VALUE ? "-" : end.getBiome(new BlockPos(x, rock - 1, z)).unwrapKey().map(k -> k.location().getPath()).orElse("?"),
+                structs, biomes, dump(ch, x, z, floor - 4, 80));
+    }
+
     static void chandelier(ServerLevel end, ClusterLattice l, int[] at) {
         int cell = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.chandelierCell();
         int cx = Math.floorDiv(at[0], cell), cz = Math.floorDiv(at[1], cell);
@@ -201,6 +230,7 @@ public final class InvertedShelfSmoke {
                     if (prism) columns++;
                 }
             seen.append(" [").append(p[0]).append(',').append(p[1]).append(": ").append(columns).append(" prisms, ").append(blocks).append(" blocks]");
+            if (columns < io.github.rowena151.endoverhaul.config.InvertedShelfConfig.chandelierPrismsMin()) diag(end, l, p);
             if (columns >= io.github.rowena151.endoverhaul.config.InvertedShelfConfig.chandelierPrismsMin()) {
                 EndOverhaul.LOGGER.info("SMOKE Upfall Chandelier at {} {}: {} prism columns, {} crystal blocks, {} clusters ({} planned within 3 cells)",
                         p[0] + 7, p[1] + 7, columns, blocks, clusters, picks.size());
