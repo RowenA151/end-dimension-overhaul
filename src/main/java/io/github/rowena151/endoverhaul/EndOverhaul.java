@@ -143,6 +143,7 @@ public final class EndOverhaul {
             io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
         });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
+        io.github.rowena151.endoverhaul.gametest.GameTestFilter.registerIfEnabled();
     }
 
     public static net.minecraft.resources.ResourceLocation id(String path) {

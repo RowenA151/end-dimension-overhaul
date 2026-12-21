@@ -1,0 +1,73 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
+import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.gametest.framework.TestFunction;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+
+/**
+ * Runs a subset of the game tests on the game-test server (CI shards, quick local reruns). Off unless one of:
+ * <ul>
+ *   <li>{@code -Dendoverhaul.gameTestShard=i/n} (Gradle: {@code -PgameTestShard=i/n}, 1-based): only the tests whose
+ *   name hashes to shard i of n. Every test lands in exactly one shard, so the n shards together run the whole suite.</li>
+ *   <li>{@code -Dendoverhaul.gameTestOnly=a,b} (Gradle: {@code -PgameTestOnly=a,b}): only the tests whose name or batch
+ *   contains one of the texts (case ignored), e.g. {@code -PgameTestOnly=aborderwell}.</li>
+ * </ul>
+ * The server copies the registered tests at construction and batches them in {@code initServer} after
+ * ServerAboutToStartEvent, so trimming its copy there is enough. Dev runs only (the game-test server never runs in
+ * production), so reflection on the Mojang-named field is safe.
+ */
+public final class GameTestFilter {
+    private GameTestFilter() {}
+
+    public static void registerIfEnabled() {
+        Predicate<TestFunction> keep = predicate(System.getProperty("endoverhaul.gameTestShard", ""),
+                System.getProperty("endoverhaul.gameTestOnly", ""));
+        if (keep == null) return;
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+            if (!(e.getServer() instanceof GameTestServer server)) return;
+            try {
+                Field f = GameTestServer.class.getDeclaredField("testFunctions");
+                f.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                List<TestFunction> tests = (List<TestFunction>) f.get(server);
+                int before = tests.size();
+                tests.removeIf(keep.negate());
+                EndOverhaul.LOGGER.info("Game-test filter kept {} of {} tests", tests.size(), before);
+                // An empty run would pass without testing anything: a typo in -PgameTestOnly must fail.
+                if (tests.isEmpty()) throw new IllegalStateException("The game-test filter matched no tests");
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException("Could not filter the game tests", ex);
+            }
+        });
+    }
+
+    /** Null when no filter is set. */
+    static Predicate<TestFunction> predicate(String shard, String only) {
+        Predicate<TestFunction> keep = null;
+        if (!shard.isBlank()) {
+            String[] parts = shard.trim().split("/");
+            int i = Integer.parseInt(parts[0]), n = Integer.parseInt(parts[1]);
+            if (n < 1 || i < 1 || i > n) throw new IllegalArgumentException("gameTestShard must be i/n with 1 <= i <= n: " + shard);
+            keep = t -> inShard(t.testName(), i, n);
+        }
+        if (!only.isBlank()) {
+            List<String> texts = List.of(only.toLowerCase(Locale.ROOT).split(",")).stream().map(String::trim)
+                    .filter(s -> !s.isEmpty()).toList();
+            Predicate<TestFunction> match = t -> texts.stream().anyMatch(s ->
+                    t.testName().toLowerCase(Locale.ROOT).contains(s) || t.batchName().toLowerCase(Locale.ROOT).contains(s));
+            keep = keep == null ? match : keep.and(match);
+        }
+        return keep;
+    }
+
+    /** Shard i of n (1-based) by the test name's hash: String.hashCode is fixed by the spec, so stable across JVMs. */
+    public static boolean inShard(String testName, int i, int n) {
+        return Math.floorMod(testName.hashCode(), n) == i - 1;
+    }
+}

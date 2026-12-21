@@ -526,9 +526,22 @@ public class FirstWellPiece extends BuildPiece {
 
     // ---- ages (w5 ticket C) ----
 
-    /** Whether a border well's rim stone at (x, z) is gone ({@code wellAges.borderRimLoss} of them). */
+    /**
+     * Whether a border well's rim stone at (x, z) is gone ({@code wellAges.borderRimLoss} of them). With any loss at
+     * all, at least one is: if no stone's roll falls under the share, the lowest roll's stone goes (2026-12-21: sixteen
+     * independent rolls left one border well in 65536 whole; the game test's 64 seeds met one in CI, seed 31).
+     */
     private boolean brokenRim(int x, int z) {
-        return rand(150 + x * 7 + z) < WellAgeConfig.borderRimLoss();
+        double loss = WellAgeConfig.borderRimLoss(), r = rand(150 + x * 7 + z);
+        if (r < loss) return true;
+        if (loss <= 0) return false;
+        for (int i = -2; i <= 2; i++)
+            for (int k = -2; k <= 2; k++) {
+                if (Math.max(Math.abs(i), Math.abs(k)) != 2) continue;
+                double o = rand(150 + i * 7 + k);
+                if (o < loss || o < r) return false;
+            }
+        return true;
     }
 
     /** Whether nothing in {@code taken} stands within a block of (x, z) and it lies inside the court. */
@@ -663,6 +676,21 @@ public class FirstWellPiece extends BuildPiece {
                 out.add(new int[] {x, z, Math.abs(x) < Math.abs(z) ? 1 : 0});
                 break;
             }
+        // Too crowded for the seeded tries (2026-12-21: about one border well in 3000 planned none): walk the ring from
+        // the seeded angle so the well keeps at least borderTearsMin tears where there is any room.
+        walk:
+        while (out.size() < lo) {
+            for (int k = 0; k < 36; k++)
+                for (int r = rMin; r <= rMax; r++) {
+                    double a = a0 + k * Math.PI * 2 / 36;
+                    int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
+                    if (!clearOf(taken, x, z) || !clearOf(built, x, z) || !onIslet(x, z)) continue;
+                    taken.add(new int[] {x, z});
+                    out.add(new int[] {x, z, Math.abs(x) < Math.abs(z) ? 1 : 0});
+                    continue walk;
+                }
+            break;
+        }
         return out;
     }
 

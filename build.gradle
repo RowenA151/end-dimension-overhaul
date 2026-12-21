@@ -84,6 +84,9 @@ neoForge {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'java.awt.headless', 'true'
+            // CI shards (-PgameTestShard=i/n) and quick reruns (-PgameTestOnly=text,text): see gametest/GameTestFilter.
+            systemProperty 'endoverhaul.gameTestShard', (project.findProperty('gameTestShard') ?: '').toString()
+            systemProperty 'endoverhaul.gameTestOnly', (project.findProperty('gameTestOnly') ?: '').toString()
             gameDirectory = project.file('run-gametest')
         }
 
