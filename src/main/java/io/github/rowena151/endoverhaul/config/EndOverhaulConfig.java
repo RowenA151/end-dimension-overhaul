@@ -2227,12 +2227,17 @@ public final class EndOverhaulConfig {
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
+        DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         GuideConfig.define(b); // the guide book: guide
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
+        CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
+        ChainConfig.define(b); // change plan Dec 21 (dragon track): chains
+        DragonAttackConfig.define(b); // change plan Dec 21 (dragon track): dragonAttacks
+        DragonPortalConfig.define(b); // change plan 2026-12-20 (dragon track): dragonPortal
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         STARTUP_SPEC = b.build();

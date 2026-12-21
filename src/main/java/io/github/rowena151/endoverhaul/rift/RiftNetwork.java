@@ -74,6 +74,8 @@ public final class RiftNetwork {
         boolean taken;
         /** A lattice pair lit with a Trial Key: the key's reward, which a resummon leaves lit. */
         boolean keyed;
+        /** A lattice link whose satellite half a dragon portal key has opened (the arrival room's lock, change plan 2026-12-20). */
+        boolean portalKeyed;
         /** For a satellite's extra gates ({@link RiftExtras}): "i,j,k,n", else null. Never chained. */
         String extra;
 
@@ -113,6 +115,19 @@ public final class RiftNetwork {
 
         public String lattice() {
             return lattice;
+        }
+
+        /**
+         * Whether the arrival room's lock holds the satellite half of this link (change plan 2026-12-20: the way to the
+         * dragon waits for a key from an offshoot dungeon). Only while the link is chained: a Trial Key or the dragon's
+         * death opens it as before. Whether the lock is on at all is the caller's (config).
+         */
+        public boolean sealedOut(int side) {
+            return chained && lattice != null && side == SATELLITE_SIDE && !portalKeyed;
+        }
+
+        public boolean portalKeyed() {
+            return portalKeyed;
         }
 
         public boolean travelled(int side) {
@@ -375,10 +390,21 @@ public final class RiftNetwork {
         return true;
     }
 
+    /** A dragon portal key opens a chained lattice link's satellite half (out to the Eyrie); false if it was not sealed. */
+    public boolean openWithPortalKey(UUID id) {
+        Pair p = pairs.get(id);
+        if (p == null || !p.sealedOut(SATELLITE_SIDE)) return false;
+        p.portalKeyed = true;
+        return true;
+    }
+
     public boolean unchain(UUID id) {
         Pair p = pairs.get(id);
         if (p == null || !p.chained) return false;
         p.chained = false;
+        // Once a link has been lit (a Trial Key, the dragon's death) the arrival room's lock never comes back, even when a
+        // resummon chains it again.
+        p.portalKeyed = true;
         return true;
     }
 
@@ -476,6 +502,10 @@ public final class RiftNetwork {
         h.moves = moves;
         h.everPlaced = everPlaced;
         h.broken = broken;
+    }
+
+    public static void restorePortalKeyed(Pair p, boolean portalKeyed) {
+        p.portalKeyed = portalKeyed;
     }
 
     public static void restoreExtra(Pair p, String extra) {

@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": { "model": "endoverhaul:block/chain_anchor_spent" },
+    "lit=true": { "model": "endoverhaul:block/chain_anchor" }
+  }
+}

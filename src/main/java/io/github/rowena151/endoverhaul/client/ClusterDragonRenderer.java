@@ -92,6 +92,22 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         public void setCustomAnimations(ClusterDragon e, long instanceId, software.bernie.geckolib.animation.AnimationState<ClusterDragon> state) {
             super.setCustomAnimations(e, instanceId, state);
             LifeLayer.apply(this, e, instanceId, state, e.isWild() ? "wild_dragon" : "cluster_dragon");
+            // Its wings sweep back and fold toward the perch pose while a probe has them tucked (dragonCollision.wingTuckSpan).
+            float t = e.tuck(state.getPartialTick());
+            if (t > 0.001F) {
+                tuck("wing_arm_left", 25.0F * t, 45.0F * t, 0.0F);
+                tuck("wing_arm_right", 25.0F * t, -45.0F * t, 0.0F);
+                tuck("wing_fore_left", 0.0F, 0.0F, 90.0F * t);
+                tuck("wing_fore_right", 0.0F, 0.0F, -90.0F * t);
+            }
+        }
+
+        /** Adds a turn (degrees) to a bone on top of what its clips posed this frame (cleared next frame, as LifeLayer). */
+        private void tuck(String bone, float x, float y, float z) {
+            getBone(bone).ifPresent(b -> {
+                b.updateRotation(b.getRotX() + x * Mth.DEG_TO_RAD, b.getRotY() + y * Mth.DEG_TO_RAD, b.getRotZ() + z * Mth.DEG_TO_RAD);
+                b.resetStateChanges();
+            });
         }
     }
 }

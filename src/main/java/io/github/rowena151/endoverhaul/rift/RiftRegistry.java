@@ -80,6 +80,7 @@ public final class RiftRegistry extends SavedData {
             t.putBoolean("travelled1", p.travelled(1));
             t.putBoolean("taken", p.taken());
             t.putBoolean("keyed", p.keyed());
+            if (p.portalKeyed()) t.putBoolean("portalKeyed", true);
             if (p.lattice() != null) t.putString("lattice", p.lattice());
             if (p.extra() != null) t.putString("extra", p.extra());
             for (int s = 0; s < 2; s++) {
@@ -126,6 +127,7 @@ public final class RiftRegistry extends SavedData {
                     t.getBoolean("travelled0"), t.getBoolean("travelled1"), t.contains("lattice") ? t.getString("lattice") : null,
                     t.getBoolean("taken"), t.getBoolean("keyed"));
             if (t.contains("extra")) RiftNetwork.restoreExtra(p, t.getString("extra"));
+            RiftNetwork.restorePortalKeyed(p, t.getBoolean("portalKeyed"));
             for (int s = 0; s < 2; s++) {
                 CompoundTag ht = t.getCompound("half" + s);
                 RiftNetwork.Place at = ht.contains("dim")

@@ -33,23 +33,28 @@ public class EyriePillarStructure extends Structure {
         if (here.isEmpty()) return Optional.empty();
         int e = EndLattice.forSeed(ctx.seed()).settings().endScale();
         long seed = ctx.seed();
-        record Planned(BlockPos at, int index, DragonArena.Pillar pillar, int base) {}
+        record Planned(BlockPos at, int index, DragonArena.Pillar pillar, int base, io.github.rowena151.endoverhaul.dragon.CrystalTowers.Kind kind) {}
         List<Planned> planned = new java.util.ArrayList<>();
         for (EyriePillarPlacement.Hit hit : here) {
             int[] perch = DragonArena.perch(hit.cluster(), e, EndOverhaulConfig.perchOffset());
             int floor = EyrieArenaStructure.floorY(ctx, perch);
             if (floor == Integer.MIN_VALUE) continue; // no perch (void): no arena, no pillars
-            DragonArena.Pillar p = EyriePillars.of(seed, hit.cluster()).get(hit.index());
+            List<DragonArena.Pillar> all = EyriePillars.of(seed, hit.cluster());
+            DragonArena.Pillar p = all.get(hit.index());
+            int[] heights = all.stream().mapToInt(DragonArena.Pillar::height).toArray();
+            var kind = io.github.rowena151.endoverhaul.dragon.CrystalTowers.kinds(seed, hit.cluster().cell().key(), heights,
+                    io.github.rowena151.endoverhaul.config.CrystalTowerConfig.keystones(),
+                    io.github.rowena151.endoverhaul.config.CrystalTowerConfig.ruinedShare()).get(hit.index());
             int x = perch[0] + p.dx(), z = perch[1] + p.dz();
             int g = EyrieArenaStructure.height(ctx, x, z);
             // The shaft is sunk four blocks into the ground at its foot (over void it would hang: sites are on land), and
             // keeps at least a dozen blocks of shaft under its top however high the ground stands.
             int base = g < 10 ? EyriePillarPiece.UNGROUNDED : Math.max(EyriePillarPiece.UNGROUNDED + 1, Math.min(p.height() - 12, g - floor - 4));
-            planned.add(new Planned(new BlockPos(x, floor, z), hit.index(), p, base));
+            planned.add(new Planned(new BlockPos(x, floor, z), hit.index(), p, base, kind));
         }
         if (planned.isEmpty()) return Optional.empty();
         return Optional.of(new GenerationStub(planned.get(0).at(), b -> {
-            for (Planned q : planned) b.addPiece(new EyriePillarPiece(q.at(), seed, q.index(), q.pillar(), q.base()));
+            for (Planned q : planned) b.addPiece(new EyriePillarPiece(q.at(), seed, q.index(), q.pillar(), q.base(), q.kind()));
         }));
     }
 
