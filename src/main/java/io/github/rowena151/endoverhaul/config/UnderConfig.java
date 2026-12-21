@@ -89,6 +89,8 @@ public final class UnderConfig {
         grotto(b);
         lantern(b);
         crystal(b);
+        breach(b);
+        heart(b);
     }
 
     // ---- small cave biomes ----
@@ -99,12 +101,13 @@ public final class UnderConfig {
     private record KindSpec(ModConfigSpec.IntValue cell, ModConfigSpec.IntValue rMin, ModConfigSpec.IntValue rMax, ModConfigSpec.DoubleValue zScale,
             ModConfigSpec.IntValue hMin, ModConfigSpec.IntValue hMax, ModConfigSpec.IntValue floorMin, ModConfigSpec.IntValue floorMax,
             ModConfigSpec.DoubleValue shaftR, ModConfigSpec.DoubleValue flare, ModConfigSpec.DoubleValue mouthR, ModConfigSpec.IntValue ledgeStep,
-            Map<EndZones.Zone, ModConfigSpec.DoubleValue> chance, CaveSites.Kind dflt, Map<EndZones.Zone, Double> dfltChance) {
+            Map<EndZones.Zone, ModConfigSpec.DoubleValue> chance, CaveSites.Kind dflt, Map<EndZones.Zone, Double> dfltChance,
+            java.util.function.Supplier<CaveSites.Breach> breach) {
         CaveSites.Kind kind() {
             int a = get(rMin, dflt.rMin()), hl = get(hMin, dflt.hMin()), fl = get(floorMin, dflt.floorMin());
             return new CaveSites.Kind(dflt.id(), dflt.salt(), get(cell, dflt.cell()), a, Math.max(a, get(rMax, dflt.rMax())), get(zScale, dflt.zScale()), hl,
                     Math.max(hl, get(hMax, dflt.hMax())), fl, Math.max(fl, get(floorMax, dflt.floorMax())), get(shaftR, dflt.shaftR()), get(flare, dflt.flare()),
-                    get(mouthR, dflt.mouthR()), get(ledgeStep, dflt.ledgeStep()));
+                    get(mouthR, dflt.mouthR()), get(ledgeStep, dflt.ledgeStep()), breach == null ? dflt.breach() : breach.get());
         }
 
         double chance(EndZones.Zone z) {
@@ -117,6 +120,11 @@ public final class UnderConfig {
     private static final Map<String, KindSpec> BY_ID = new java.util.HashMap<>();
 
     private static KindSpec kind(ModConfigSpec.Builder b, CaveSites.Kind d, Map<EndZones.Zone, Double> chances, String what) {
+        return kind(b, d, chances, what, null);
+    }
+
+    private static KindSpec kind(ModConfigSpec.Builder b, CaveSites.Kind d, Map<EndZones.Zone, Double> chances, String what,
+            java.util.function.Supplier<CaveSites.Breach> breach) {
         var cell = b.comment("Grid that may hold one " + what + " per cell, blocks (about one per island that fits).").defineInRange("cellSize", d.cell(), 64, 4096);
         var rMin = b.comment("Least chamber half-width, blocks.").defineInRange("chamberRadiusMin", d.rMin(), 4, 40);
         var rMax = b.comment("Greatest chamber half-width, blocks.").defineInRange("chamberRadiusMax", d.rMax(), 4, 40);
@@ -133,7 +141,7 @@ public final class UnderConfig {
         for (var e : chances.entrySet())
             ch.put(e.getKey(), b.comment("Chance per cell of one where the host is " + e.getKey().name().toLowerCase(java.util.Locale.ROOT) + ".")
                     .defineInRange("chance" + cap(e.getKey().name()), e.getValue(), 0.0, 1.0));
-        KindSpec k = new KindSpec(cell, rMin, rMax, zs, hMin, hMax, fMin, fMax, sr, fl, mr, ls, ch, d, chances);
+        KindSpec k = new KindSpec(cell, rMin, rMax, zs, hMin, hMax, fMin, fMax, sr, fl, mr, ls, ch, d, chances, breach);
         KINDS.add(k);
         BY_ID.put(d.id(), k);
         return k;
@@ -385,6 +393,195 @@ public final class UnderConfig {
     public static double chimeSpeed() { return get(C_SPEED, 0.28); }
     public static int chimeXp() { return get(C_XP, 5); }
 
+    // ---- Deep Breach ----
+    public static final CaveSites.Breach BREACH_SHAPE = new CaveSites.Breach(3.0, 150, 2.0, 50, 5.0, 0.45, 6, -25, -15, 12, 20, 8.0);
+    public static final CaveSites.Kind BREACH = new CaveSites.Kind("endoverhaul:deep_breach", 0x2D7BE5A1C9F04E63L, 512, 10, 14, 1.0, 20, 28, 0, 6,
+            4.5, 0.25, 6.5, 8, BREACH_SHAPE);
+    static final Map<EndZones.Zone, Double> BREACH_CHANCE = Map.of(EndZones.Zone.WASTES, 0.5, EndZones.Zone.OBSIDIAN, 0.5, EndZones.Zone.MUSHROOM, 0.5,
+            EndZones.Zone.FEN, 0.5);
+    private static ModConfigSpec.IntValue B_MOUTH_FROM, B_KEEL_UP, B_SLAB_TOP_MIN, B_SLAB_TOP_MAX, B_SLAB_R_MIN, B_SLAB_R_MAX, B_CLEAR, B_RIM, B_SHARDS,
+            B_FANGS_MIN, B_FANGS_MAX, B_FANG_MIN, B_FANG_MAX, B_HOARD_TRIES, B_VINES, B_VINE_MIN, B_VINE_MAX, B_MOSS_BELOW, B_POOL_R, B_POOL_DEPTH,
+            B_SLATE_STRATA, B_SLATE_SOLID, B_QUIET_SACS, B_FROGS, B_VENT_REACH, B_PLACED_REACH;
+    private static ModConfigSpec.DoubleValue B_WANDER, B_LEDGE_ARC, B_LEDGE_WIDTH, B_KEEL_WALL, B_KEEL_SLOPE, B_SLAB_THICK, B_HOARD_MULT, B_THROAT_MOSS,
+            B_ALIVE, B_LIFT, B_LIFT_QUIET, B_SINK, B_DRIFT, B_ACCEL;
+
+    private static void breach(ModConfigSpec.Builder b) {
+        b.comment("Deep Breach (plan Dec 21): the way down from big keeled islands of the End Wastes, Obsidian Wastes, Duskcap Forest and Breath Fen to",
+                "the deep layer: a ragged mouth open to the sky, a winding shaft with spiral rest ledges and Breathing Slate drafts, the Throat (a bell",
+                "hung with Void Slate fangs) and a landing slab with a Void Tears catch pool. Chamber keys here size the Throat (radius at its lip,",
+                "height, the lip's y).").push("deepBreach");
+        kind(b, BREACH, BREACH_CHANCE, "breach (cellSize 512 at chance 0.5: about one per 720x720 blocks)", UnderConfig::breachShape);
+        B_WANDER = b.comment("How far the shaft wanders off its axis, blocks (a sine with height).").defineInRange("wander", BREACH_SHAPE.wander(), 0.0, 8.0);
+        B_LEDGE_ARC = b.comment("Degrees of the shaft's wall each rest ledge covers.").defineInRange("ledgeArc", BREACH_SHAPE.ledgeArc(), 30.0, 360.0);
+        B_LEDGE_WIDTH = b.comment("How far a rest ledge stands out of the wall, blocks.").defineInRange("ledgeWidth", BREACH_SHAPE.ledgeWidth(), 1.0, 4.0);
+        B_MOUTH_FROM = b.comment("The shaft flares into its mouth (shaftFlare a block, up to mouthRadius) above this y.").defineInRange("mouthFromY", BREACH_SHAPE.mouthFromY(), 0, 200);
+        B_KEEL_WALL = b.comment("The forced keel's wall round the Throat's lip, blocks.").defineInRange("keelWall", BREACH_SHAPE.keelWall(), 1.0, 16.0);
+        B_KEEL_SLOPE = b.comment("How much thicker the forced keel grows each block up from the lip.").defineInRange("keelSlope", BREACH_SHAPE.keelSlope(), 0.0, 2.0);
+        B_KEEL_UP = b.comment("Blocks the forced keel reaches over the Throat's top into the island.").defineInRange("keelUp", BREACH_SHAPE.keelUp(), 0, 40);
+        B_SLAB_TOP_MIN = b.comment("Lowest top of the landing slab, y.").defineInRange("slabTopMin", BREACH_SHAPE.slabTopMin(), -40, 0);
+        B_SLAB_TOP_MAX = b.comment("Highest top of the landing slab, y.").defineInRange("slabTopMax", BREACH_SHAPE.slabTopMax(), -40, 0);
+        B_SLAB_R_MIN = b.comment("Least landing slab radius (24-40 across).").defineInRange("slabRadiusMin", BREACH_SHAPE.slabRMin(), 4, 40);
+        B_SLAB_R_MAX = b.comment("Greatest landing slab radius.").defineInRange("slabRadiusMax", BREACH_SHAPE.slabRMax(), 4, 40);
+        B_SLAB_THICK = b.comment("The landing slab's depth at its middle, blocks.").defineInRange("slabThickness", BREACH_SHAPE.slabThick(), 3.0, 20.0);
+        B_CLEAR = b.comment("Blocks a breach keeps from any structure (cities, relays, Keeper dungeons, rift outposts).").defineInRange("structureClearance", 24, 0, 256);
+        B_RIM = b.comment("Width of the mouth's Void Slate rim, blocks.").defineInRange("rimWidth", 2, 0, 8);
+        B_SHARDS = b.comment("Breathing Slate shards set in the mouth's rim.").defineInRange("rimShards", 4, 0, 16);
+        B_FANGS_MIN = b.comment("Fewest Void Slate fangs hanging round the Throat's lip.").defineInRange("fangsMin", 12, 0, 48);
+        B_FANGS_MAX = b.comment("Most fangs.").defineInRange("fangsMax", 16, 0, 48);
+        B_FANG_MIN = b.comment("Shortest fang, blocks (its tip is Abyss Moss).").defineInRange("fangLengthMin", 2, 1, 12);
+        B_FANG_MAX = b.comment("Longest fang.").defineInRange("fangLengthMax", 5, 1, 12);
+        B_HOARD_MULT = b.comment("Hoard Crystal veins in the shaft walls, as a multiple of the island cores' hoardCrystalChance.").defineInRange("hoardVeinMultiplier", 2.0, 0.0, 10.0);
+        B_HOARD_TRIES = b.comment("Spots per chunk of shaft wall tried for a Hoard Crystal vein.").defineInRange("hoardVeinTries", 4, 0, 64);
+        B_VINES = b.comment("Driftvines hanging from each ledge's lip.").defineInRange("vinesPerLedge", 2, 0, 8);
+        B_VINE_MIN = b.comment("Shortest ledge Driftvine.").defineInRange("vineLengthMin", 4, 1, 24);
+        B_VINE_MAX = b.comment("Longest ledge Driftvine.").defineInRange("vineLengthMax", 8, 1, 24);
+        B_MOSS_BELOW = b.comment("Abyss Moss carpets the ledges below this y.").defineInRange("mossBelowY", 0, -64, 200);
+        B_THROAT_MOSS = b.comment("Share of the Throat's open wall faces grown with Abyss Moss (it lights the bell cyan).").defineInRange("throatMoss", 0.25, 0.0, 1.0);
+        B_SLATE_STRATA = b.comment("The shaft's walls turn to Void Slate strata below this y.").defineInRange("slateStrataBelowY", 30, -64, 200);
+        B_SLATE_SOLID = b.comment("The shaft's and the Throat's walls are solid Void Slate below this y.").defineInRange("slateSolidBelowY", 16, -64, 200);
+        B_POOL_R = b.comment("The catch pool's radius on the landing slab (2: five across).").defineInRange("catchPoolRadius", 2, 1, 6);
+        B_POOL_DEPTH = b.comment("The catch pool's depth of Void Tears (keep it within weepingGrotto.sealedPoolDepth: a sealed pool never carries you home).")
+                .defineInRange("catchPoolDepth", 3, 1, 8);
+        B_QUIET_SACS = b.comment("Crawler Sacs set beside the midway cache of a quiet breach.").defineInRange("quietSacs", 2, 0, 8);
+        B_FROGS = b.comment("Most Tear Frogs at the catch pool of an alive breach.").defineInRange("aliveFrogs", 2, 0, 8);
+        B_ALIVE = b.comment("The world-gen life potential at or above which a breach is dressed alive.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
+        B_VENT_REACH = b.comment("Breathing Slate: how high a natural vent's draft reaches, blocks (the next ledge up + 2).").defineInRange("ventReach", 12, 1, 32);
+        B_PLACED_REACH = b.comment("Breathing Slate: how high a placed vent's draft reaches (it works only in the Deep Breach and the deep layer;",
+                "slate stacked on slate adds nothing).").defineInRange("placedReach", 10, 1, 32);
+        B_LIFT = b.comment("Breathing Slate: speed a draft lifts you while you hold jump, blocks a tick (players, mounts, items and Drifters).").defineInRange("ventLift", 0.35, 0.05, 2.0);
+        B_LIFT_QUIET = b.comment("The lift where the dragons above are gone (the drafts never stop).").defineInRange("ventLiftQuiet", 0.25, 0.05, 2.0);
+        B_SINK = b.comment("Speed you sink in a draft while crouching.").defineInRange("ventSink", 0.15, 0.01, 1.0);
+        B_DRIFT = b.comment("Speed you drift down in a draft holding neither jump nor crouch (no fall damage inside).").defineInRange("ventDrift", 0.06, 0.0, 1.0);
+        B_ACCEL = b.comment("How fast a draft brings you up to speed, blocks a tick per tick.").defineInRange("ventAcceleration", 0.08, 0.01, 1.0);
+        b.pop();
+    }
+
+    /** The breach's shape keys as the pure maths takes them. */
+    public static CaveSites.Breach breachShape() {
+        CaveSites.Breach d = BREACH_SHAPE;
+        int tMin = get(B_SLAB_TOP_MIN, d.slabTopMin()), rMin = get(B_SLAB_R_MIN, d.slabRMin());
+        return new CaveSites.Breach(get(B_WANDER, d.wander()), get(B_LEDGE_ARC, d.ledgeArc()), get(B_LEDGE_WIDTH, d.ledgeWidth()), get(B_MOUTH_FROM, d.mouthFromY()),
+                get(B_KEEL_WALL, d.keelWall()), get(B_KEEL_SLOPE, d.keelSlope()), get(B_KEEL_UP, d.keelUp()), tMin, Math.max(tMin, get(B_SLAB_TOP_MAX, d.slabTopMax())),
+                rMin, Math.max(rMin, get(B_SLAB_R_MAX, d.slabRMax())), get(B_SLAB_THICK, d.slabThick()));
+    }
+
+    public static int breachStructureClearance() { return get(B_CLEAR, 24); }
+    public static int breachRimWidth() { return get(B_RIM, 2); }
+    public static int breachRimShards() { return get(B_SHARDS, 4); }
+    public static int breachFangsMin() { return get(B_FANGS_MIN, 12); }
+    public static int breachFangsMax() { return Math.max(breachFangsMin(), get(B_FANGS_MAX, 16)); }
+    public static int breachFangLengthMin() { return get(B_FANG_MIN, 2); }
+    public static int breachFangLengthMax() { return Math.max(breachFangLengthMin(), get(B_FANG_MAX, 5)); }
+    public static double breachHoardMultiplier() { return get(B_HOARD_MULT, 2.0); }
+    public static int breachHoardTries() { return get(B_HOARD_TRIES, 4); }
+    public static int breachVinesPerLedge() { return get(B_VINES, 2); }
+    public static int breachVineMin() { return get(B_VINE_MIN, 4); }
+    public static int breachVineMax() { return Math.max(breachVineMin(), get(B_VINE_MAX, 8)); }
+    public static int breachMossBelowY() { return get(B_MOSS_BELOW, 0); }
+    public static double breachThroatMoss() { return get(B_THROAT_MOSS, 0.25); }
+    public static int breachStrataBelowY() { return get(B_SLATE_STRATA, 30); }
+    public static int breachSolidBelowY() { return get(B_SLATE_SOLID, 16); }
+    public static int breachPoolRadius() { return get(B_POOL_R, 2); }
+    public static int breachPoolDepth() { return get(B_POOL_DEPTH, 3); }
+    public static int breachQuietSacs() { return get(B_QUIET_SACS, 2); }
+    public static int breachAliveFrogs() { return get(B_FROGS, 2); }
+    public static double breachAlivePotential() { return get(B_ALIVE, 0.25); }
+    public static int ventReach() { return get(B_VENT_REACH, 12); }
+    public static int placedVentReach() { return get(B_PLACED_REACH, 10); }
+    public static double ventLift() { return get(B_LIFT, 0.35); }
+    public static double ventLiftQuiet() { return get(B_LIFT_QUIET, 0.25); }
+    public static double ventSink() { return get(B_SINK, 0.15); }
+    public static double ventDrift() { return get(B_DRIFT, 0.06); }
+    public static double ventAcceleration() { return get(B_ACCEL, 0.08); }
+
+    // ---- Heart Hollow ----
+    public static final CaveSites.Kind HEART = new CaveSites.Kind("endoverhaul:heart_hollow", 0x4B8D2E6F19A3C705L, 512, 16, 19, 0.9, 22, 26, 22, 28,
+            2.0, 0.15, 3.5, 3);
+    static final Map<EndZones.Zone, Double> HEART_CHANCE = Map.of(EndZones.Zone.WASTES, 0.25, EndZones.Zone.GROVE, 0.15, EndZones.Zone.FEN, 0.15,
+            EndZones.Zone.MUSHROOM, 0.15, EndZones.Zone.OBSIDIAN, 0.15);
+    private static ModConfigSpec.IntValue H_LIFE_R, H_CRADLE_R, H_WELL_CLEAR, H_VEIN_REACH, H_DIE_TICKS, H_BEAT, H_BEAT_LEN, H_VEIN_LIGHT, H_BEAT_LIGHT,
+            H_ROOTS, H_ROOT_MIN, H_ROOT_MAX, H_BRANCHES, H_POOL, H_FROGS_MIN, H_FROGS_MAX, H_BLOOMS_MIN, H_BLOOMS_MAX, H_VINES_MIN, H_VINES_MAX, H_ARCHES,
+            H_CRADLE_REFRESH;
+    private static ModConfigSpec.DoubleValue H_LIFE, H_CRADLE_LIFE, H_FADE_DAYS, H_RETURN_DAYS, H_RIM_WEIGHT, H_RIM_FROM, H_RIM_TO, H_BEAT_VOLUME, H_TRUNK;
+
+    private static void heart(ModConfigSpec.Builder b) {
+        b.comment("Heart Hollow (plan Dec 21): a chamber in a big island holding the Heart Tree of Heartvein and a natural Dragon Heart in its",
+                "cradle. A cradled Heart is a life source (fixed radius, no spread); take the Heart and the hollow fades, set any Heart back and it",
+                "relights. Player-built cradles: a Heart on a 3x3 plate of living Heartvein (spent veins woken with a Dragon Scale each).").push("heartHollow");
+        kind(b, HEART, HEART_CHANCE, "hollow");
+        H_RIM_WEIGHT = b.comment("A hollow's chance inside a domain's outer rim, as a share (none in its inner half: caveBiomes.domainInnerShare).").defineInRange("domainRimWeight", 0.3, 0.0, 1.0);
+        H_RIM_FROM = b.comment("The outer rim starts at this share of a domain's radius.").defineInRange("domainRimFrom", 0.5, 0.0, 2.0);
+        H_RIM_TO = b.comment("The outer rim ends at this share of a domain's radius (beyond it: full chance).").defineInRange("domainRimTo", 1.05, 0.0, 2.0);
+        H_WELL_CLEAR = b.comment("Blocks a hollow keeps from a First well.").defineInRange("wellClearance", 64, 0, 512);
+        H_LIFE = b.comment("Life a natural cradled Heart gives (life sums cap at 1).").defineInRange("lifeStrength", 0.5, 0.0, 1.0);
+        H_LIFE_R = b.comment("Radius of a natural cradled Heart's life, blocks, flat in x and z (the domain shape: full to 70%, halving every 5%, none past 105%).")
+                .defineInRange("lifeRadius", 40, 1, 256);
+        H_CRADLE_LIFE = b.comment("Life a player-built cradle gives.").defineInRange("cradleLifeStrength", 0.5, 0.0, 1.0);
+        H_CRADLE_R = b.comment("Radius of a player-built cradle's life, blocks.").defineInRange("cradleLifeRadius", 24, 1, 256);
+        H_FADE_DAYS = b.comment("Days a hollow's life takes to fade once its Heart is taken (as a killed dragon's).").defineInRange("fadeDays", 3.0, 0.0, 100.0);
+        H_RETURN_DAYS = b.comment("Days a hollow's life takes to come back once any Heart is set in its cradle.").defineInRange("returnDays", 2.0, 0.0, 100.0);
+        H_VEIN_REACH = b.comment("Heartvein lives within this many blocks of a Dragon Heart.").defineInRange("veinReach", 8, 1, 48);
+        H_DIE_TICKS = b.comment("Ticks (about) a living Heartvein lasts out of a Heart's reach before it goes spent.").defineInRange("veinDieTicks", 24000, 1, 10000000);
+        H_VEIN_LIGHT = b.comment("Light of living Heartvein.").defineInRange("veinLight", 4, 0, 15);
+        H_BEAT_LIGHT = b.comment("Light of a cradle's veins on the beat.").defineInRange("beatLight", 9, 0, 15);
+        H_BEAT = b.comment("Ticks between a cradled Heart's beats (a light pulse and a low thump).").defineInRange("beatTicks", 40, 10, 12000);
+        H_BEAT_LEN = b.comment("Ticks the beat's light lasts.").defineInRange("beatLength", 6, 1, 100);
+        H_BEAT_VOLUME = b.comment("Volume of the beat (1.5 is heard about 24 blocks out).").defineInRange("beatVolume", 1.5, 0.0, 8.0);
+        H_CRADLE_REFRESH = b.comment("Ticks between checks of which placed Hearts are cradled.").defineInRange("cradleRefreshTicks", 100, 1, 12000);
+        H_TRUNK = b.comment("The Heart Tree's trunk radius at its middle (thicker at foot and crown).").defineInRange("trunkRadius", 1.6, 1.0, 4.0);
+        H_ROOTS = b.comment("Roots fanning over the floor.").defineInRange("roots", 6, 0, 16);
+        H_ROOT_MIN = b.comment("Shortest root or branch.").defineInRange("rootLengthMin", 8, 1, 24);
+        H_ROOT_MAX = b.comment("Longest root or branch.").defineInRange("rootLengthMax", 12, 1, 24);
+        H_BRANCHES = b.comment("Branches spreading across the roof.").defineInRange("branches", 6, 0, 16);
+        H_POOL = b.comment("Width of the tear pool on the floor (sealed, one deep).").defineInRange("poolWidth", 8, 0, 16);
+        H_FROGS_MIN = b.comment("Fewest Tear Frogs at the pool.").defineInRange("frogsMin", 2, 0, 8);
+        H_FROGS_MAX = b.comment("Most Tear Frogs at the pool.").defineInRange("frogsMax", 3, 0, 8);
+        H_BLOOMS_MIN = b.comment("Fewest Breathblooms on the floor.").defineInRange("bloomsMin", 6, 0, 32);
+        H_BLOOMS_MAX = b.comment("Most Breathblooms on the floor.").defineInRange("bloomsMax", 10, 0, 32);
+        H_VINES_MIN = b.comment("Fewest Driftvine strands from the roof.").defineInRange("vinesMin", 4, 0, 32);
+        H_VINES_MAX = b.comment("Most Driftvine strands from the roof.").defineInRange("vinesMax", 6, 0, 32);
+        H_ARCHES = b.comment("Heartvein arches round the vent's mouth on the island top.").defineInRange("crownArches", 5, 0, 16);
+        b.pop();
+    }
+
+    public static double heartRimWeight() { return get(H_RIM_WEIGHT, 0.3); }
+    public static double heartRimFrom() { return get(H_RIM_FROM, 0.5); }
+    public static double heartRimTo() { return get(H_RIM_TO, 1.05); }
+    public static int heartWellClearance() { return get(H_WELL_CLEAR, 64); }
+    public static double hollowLife() { return get(H_LIFE, 0.5); }
+    public static int hollowLifeRadius() { return get(H_LIFE_R, 40); }
+    public static double cradleLife() { return get(H_CRADLE_LIFE, 0.5); }
+    public static int cradleLifeRadius() { return get(H_CRADLE_R, 24); }
+    public static double hollowFadeDays() { return get(H_FADE_DAYS, 3.0); }
+    public static double hollowReturnDays() { return get(H_RETURN_DAYS, 2.0); }
+    public static int veinReach() { return get(H_VEIN_REACH, 8); }
+    public static int veinDieTicks() { return get(H_DIE_TICKS, 24000); }
+    public static int veinLight() { return get(H_VEIN_LIGHT, 4); }
+    public static int beatLight() { return get(H_BEAT_LIGHT, 9); }
+    public static int beatTicks() { return get(H_BEAT, 40); }
+    public static int beatLength() { return get(H_BEAT_LEN, 6); }
+    public static double beatVolume() { return get(H_BEAT_VOLUME, 1.5); }
+    public static int cradleRefreshTicks() { return get(H_CRADLE_REFRESH, 100); }
+    public static double heartTrunkRadius() { return get(H_TRUNK, 1.6); }
+    public static int heartRoots() { return get(H_ROOTS, 6); }
+    public static int heartRootMin() { return get(H_ROOT_MIN, 8); }
+    public static int heartRootMax() { return Math.max(heartRootMin(), get(H_ROOT_MAX, 12)); }
+    public static int heartBranches() { return get(H_BRANCHES, 6); }
+    public static int heartPoolWidth() { return get(H_POOL, 8); }
+    public static int heartFrogsMin() { return get(H_FROGS_MIN, 2); }
+    public static int heartFrogsMax() { return Math.max(heartFrogsMin(), get(H_FROGS_MAX, 3)); }
+    public static int heartBloomsMin() { return get(H_BLOOMS_MIN, 6); }
+    public static int heartBloomsMax() { return Math.max(heartBloomsMin(), get(H_BLOOMS_MAX, 10)); }
+    public static int heartVinesMin() { return get(H_VINES_MIN, 4); }
+    public static int heartVinesMax() { return Math.max(heartVinesMin(), get(H_VINES_MAX, 6)); }
+    public static int heartArches() { return get(H_ARCHES, 5); }
+
+    /** A cave kind's chance inside a domain's outer rim, as a share of its own (1: no change; the Heart Hollow's domainRimWeight). */
+    public static double caveRimWeight(String id, double share) {
+        if (!HEART.id().equals(id)) return 1;
+        return share >= heartRimFrom() && share < heartRimTo() ? heartRimWeight() : 1;
+    }
+
     private static <T> T get(ModConfigSpec.ConfigValue<T> v, T fallback) {
         try {
             return v == null ? fallback : v.get();
@@ -447,5 +644,9 @@ public final class UnderConfig {
         DEFAULT_CHANCES.put(LANTERN.id(), LANTERN_CHANCE);
         DEFAULT_KINDS.add(CRYSTAL);
         DEFAULT_CHANCES.put(CRYSTAL.id(), CRYSTAL_CHANCE);
+        DEFAULT_KINDS.add(BREACH);
+        DEFAULT_CHANCES.put(BREACH.id(), BREACH_CHANCE);
+        DEFAULT_KINDS.add(HEART);
+        DEFAULT_CHANCES.put(HEART.id(), HEART_CHANCE);
     }
 }

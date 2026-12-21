@@ -520,6 +520,22 @@
         },
         {
           "page": "chime_crawler_spawn_egg"
+        },
+        {
+          "page": "deep_breach",
+          "icon": "endoverhaul:breathing_slate",
+          "title": "guide.endoverhaul.title.deep_breach"
+        },
+        {
+          "page": "breathing_slate"
+        },
+        {
+          "page": "heart_hollow",
+          "icon": "endoverhaul:dragon_heart",
+          "title": "guide.endoverhaul.title.heart_hollow"
+        },
+        {
+          "page": "heartvein"
         }
       ]
     },

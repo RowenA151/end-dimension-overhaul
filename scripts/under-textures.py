@@ -139,3 +139,53 @@ def chime_nest():
 
 chime_crawler()
 chime_nest()
+
+def breathing_slate():
+    """Void Slate with cyan cracks (Deep Breach): the side and the top, cracks brighter at the top where the draft leaves."""
+    rnd = random.Random("breathing_slate")
+    for src, name in (("void_slate", "breathing_slate"), ("void_slate_top", "breathing_slate_top")):
+        img = Image.open(OUT + src + ".png").convert("RGBA")
+        x, y = rnd.randrange(16), 15 if src == "void_slate" else rnd.randrange(16)
+        for _ in range(3):
+            x, y = rnd.randrange(16), rnd.randrange(16)
+            for k in range(rnd.randint(6, 11)):
+                t = k / 10
+                img.putpixel((x, y), lerp((63, 230, 210), (200, 255, 246), t) + (255,))
+                x = max(0, min(15, x + rnd.choice((-1, 0, 1))))
+                y = max(0, min(15, y + rnd.choice((-1, -1, 0, 1))))
+        img.save(OUT + name + ".png")
+
+breathing_slate()
+
+def heartvein():
+    """Heartvein (Heart Hollow): plum bark with violet-magenta vessels (never red); spent: grey and dark. Side and end."""
+    for spent in (False, True):
+        rnd = random.Random("heartvein")
+        bark = ((60, 60, 66), (84, 84, 90)) if spent else ((43, 29, 63), (66, 40, 92))
+        vessel = ((120, 118, 126), (150, 148, 156)) if spent else ((176, 70, 214), (232, 150, 246))
+        suf = "_spent" if spent else ""
+        side = Image.new("RGBA", (16, 16))
+        lanes = [rnd.randrange(16) for _ in range(4)]
+        for y in range(16):
+            for x in range(16):
+                c = lerp(bark[0], bark[1], rnd.random() * 0.8)
+                for i, lx in enumerate(lanes):
+                    if x == (lx + (y // 5 + i) % 2) % 16:
+                        c = lerp(vessel[0], vessel[1], 0.5 + 0.5 * ((y + i * 3) % 6) / 6)
+                side.putpixel((x, y), c + (255,))
+        side.save(OUT + "heartvein" + suf + ".png")
+        top = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+                c = lerp(bark[0], bark[1], rnd.random() * 0.6)
+                if 2.5 < d < 3.6 or 5.2 < d < 6.0:
+                    c = lerp(vessel[0], vessel[1], rnd.random())
+                if d < 1.5:
+                    c = vessel[1]
+                if d > 7.2:
+                    c = bark[0]
+                top.putpixel((x, y), c + (255,))
+        top.save(OUT + "heartvein" + suf + "_top.png")
+
+heartvein()

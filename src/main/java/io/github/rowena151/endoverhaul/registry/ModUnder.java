@@ -72,11 +72,29 @@ public final class ModUnder {
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.WeepingGrottoFeature> WEEPING_GROTTO = FEATURES.register("weeping_grotto",
             io.github.rowena151.endoverhaul.under.WeepingGrottoFeature::new);
 
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.under.BreathingSlateBlock> BREATHING_SLATE = BLOCKS.register("breathing_slate",
+            () -> new io.github.rowena151.endoverhaul.under.BreathingSlateBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.DEEPSLATE)
+                    .mapColor(MapColor.COLOR_CYAN).sound(ModSounds.VOID_SLATE).lightLevel(s -> 3)));
+    public static final DeferredItem<BlockItem> BREATHING_SLATE_ITEM = ITEMS.register("breathing_slate", () -> new TooltipBlockItem(BREATHING_SLATE.get(), new Item.Properties()));
+    public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.DeepBreachFeature> DEEP_BREACH = FEATURES.register("deep_breach",
+            io.github.rowena151.endoverhaul.under.DeepBreachFeature::new);
+
+    public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, EndOverhaul.MODID);
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> HEART_BEAT = SOUNDS.register("heart_hollow.beat",
+            () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(EndOverhaul.id("heart_hollow.beat")));
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.under.HeartveinBlock> HEARTVEIN = BLOCKS.register("heartvein",
+            () -> new io.github.rowena151.endoverhaul.under.HeartveinBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.MANGROVE_LOG)
+                    .mapColor(MapColor.COLOR_MAGENTA).randomTicks().lightLevel(io.github.rowena151.endoverhaul.under.HeartveinBlock::light)));
+    public static final DeferredItem<BlockItem> HEARTVEIN_ITEM = ITEMS.register("heartvein", () -> new TooltipBlockItem(HEARTVEIN.get(), new Item.Properties()));
+    public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.HeartHollowFeature> HEART_HOLLOW = FEATURES.register("heart_hollow",
+            io.github.rowena151.endoverhaul.under.HeartHollowFeature::new);
+
     public static final DeferredHolder<Feature<?>, DeepLayerFeature> DEEP_LAYER = FEATURES.register("deep_layer", DeepLayerFeature::new);
 
     static {
         DENSITY_TYPES.register("deep_layer", () -> io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity.MAP_CODEC);
         DENSITY_TYPES.register("cave_biomes", () -> io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.MAP_CODEC);
+        DENSITY_TYPES.register("deep_breach", () -> io.github.rowena151.endoverhaul.worldgen.BreachRockDensity.MAP_CODEC);
     }
 
     public static void register(IEventBus bus) {
@@ -85,10 +103,13 @@ public final class ModUnder {
         FEATURES.register(bus);
         ENTITIES.register(bus);
         DENSITY_TYPES.register(bus);
+        SOUNDS.register(bus);
+        io.github.rowena151.endoverhaul.under.HeartHollows.register();
         bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
                 e.put(CHIME_CRAWLER.get(), io.github.rowena151.endoverhaul.under.ChimeCrawler.createAttributes().build()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onUse);
         UnderBiomes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.SpoutBottles::onUse);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.BreathingSlateBlock::onTick);
     }
 }

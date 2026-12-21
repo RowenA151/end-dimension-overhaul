@@ -27,11 +27,36 @@ public final class CaveSites {
      * @param ledgeStep  blocks between ledges in the shaft (0: none)
      */
     public record Kind(String id, long salt, int cell, int rMin, int rMax, double zScale, int hMin, int hMax, int floorMin, int floorMax,
-            double shaftR, double flare, double mouthR, int ledgeStep) {
+            double shaftR, double flare, double mouthR, int ledgeStep, Breach breach) {
+        /** A domed chamber (no breach). */
+        public Kind(String id, long salt, int cell, int rMin, int rMax, double zScale, int hMin, int hMax, int floorMin, int floorMax,
+                double shaftR, double flare, double mouthR, int ledgeStep) {
+            this(id, salt, cell, rMin, rMax, zScale, hMin, hMax, floorMin, floorMax, shaftR, flare, mouthR, ledgeStep, null);
+        }
+
         public int maxY() {
             return 200;
         }
+
+        /** Blocks from a site's centre its shapes may reach sideways (the cell keeps this clear of its edge). */
+        public double reach() {
+            if (breach == null) return rMax;
+            Breach b = breach;
+            return Math.max(rMax + b.keelWall() + hMax * b.keelSlope(), b.slabRMax() * 1.2) + b.wander() + 4;
+        }
     }
+
+    /**
+     * A Deep Breach's shape (plan "Deep Breach", Dec 21): the site's chamber is the Throat, a bell open at its lip
+     * ({@code floor}, the bell's bottom) that narrows up into the shaft ({@code rx} the lip's radius, {@code h} its
+     * height); the shaft winds ({@code wander}) up through the island and flares into a ragged mouth from
+     * {@code mouthFromY}; ledges cover {@code ledgeArc} degrees, {@code ledgeWidth} deep. A forced keel (a cone of rock
+     * {@code keelWall} thick at the lip, thickening {@code keelSlope} a block upward, up to {@code keelUp} over the
+     * Throat's top) holds the bell, and a landing slab (top {@code slabTopMin..Max}, radius {@code slabRMin..Max},
+     * {@code slabThick} deep at its middle) lies under it.
+     */
+    public record Breach(double wander, double ledgeArc, double ledgeWidth, int mouthFromY, double keelWall, double keelSlope, int keelUp,
+            int slabTopMin, int slabTopMax, int slabRMin, int slabRMax, double slabThick) {}
 
     /** A site: its kind, centre, floor y, radii, dome height, wall phase and the shaft's foot. */
     public record Site(Kind kind, int x, int z, int floor, double rx, double rz, int h, double ph, int sx, int sz, long seed) {
@@ -100,7 +125,7 @@ public final class CaveSites {
         // up to `tries` spots in the cell: the first the probe allows is the cell's one candidate, kept at its chance
         for (int t = 0; t < tries; t++) {
             double rx = kind.rMin() + r.nextDouble() * Math.max(0, kind.rMax() - kind.rMin());
-            double margin = rx + 8;
+            double margin = (kind.breach() != null ? kind.reach() : rx) + 8;
             int x = (int) (cx * (long) kind.cell() + margin + r.nextDouble() * Math.max(1, kind.cell() - 2 * margin));
             int z = (int) (cz * (long) kind.cell() + margin + r.nextDouble() * Math.max(1, kind.cell() - 2 * margin));
             int h = kind.hMin() + r.nextInt(Math.max(1, kind.hMax() - kind.hMin() + 1));
@@ -138,11 +163,11 @@ public final class CaveSites {
         return s;
     }
 
-    /** Any site (of any kind) whose chamber or shaft holds End block (x, y, z), grown by {@code grow} blocks, or null. */
+    /** Any site (of any kind) whose chamber or shaft (or a breach's landing slab) holds End block (x, y, z), grown by {@code grow} blocks, or null. */
     public Site at(int x, int y, int z, double grow) {
         for (int k = 0; k < kinds.size(); k++) {
             Site s = near(k, x, z);
-            if (s != null && (inChamber(s, x, y, z, grow) || inShaft(s, x, y, z, grow))) return s;
+            if (s != null && (inChamber(s, x, y, z, grow) || inShaft(s, x, y, z, grow) || s.kind().breach() != null && inSlab(s, x, y, z))) return s;
         }
         return null;
     }
@@ -154,6 +179,7 @@ public final class CaveSites {
 
     /** Whether End block (x, y, z) is inside the site's chamber (flat floor at {@code floor}), grown by {@code grow}. */
     public static boolean inChamber(Site s, int x, int y, int z, double grow) {
+        if (s.kind().breach() != null) return inThroat(s, x, y, z, grow) || inFall(s, x, y, z, grow);
         if (y < s.floor() - grow || y > s.top() + grow) return false;
         double dx = x + 0.5 - s.x(), dz = z + 0.5 - s.z();
         double w = wobble(s, Math.atan2(dz, dx));
@@ -173,14 +199,16 @@ public final class CaveSites {
 
     /** The shaft's axis at height y (it wanders a little). */
     public static double[] axis(Site s, int y) {
-        return new double[] {s.sx() + 0.5 + 1.5 * Math.sin(y * 0.15 + s.ph()), s.sz() + 0.5 + 1.5 * Math.cos(y * 0.12 + s.ph())};
+        double w = s.kind().breach() != null ? s.kind().breach().wander() : 1.5;
+        return new double[] {s.sx() + 0.5 + w * Math.sin(y * 0.15 + s.ph()), s.sz() + 0.5 + w * Math.cos(y * 0.12 + s.ph())};
     }
 
     /** The shaft's radius at height y and angle t: its base, flaring above the dome's top + 4, ragged. */
     public static double shaftRadius(Site s, int y, double t) {
         Kind k = s.kind();
         double r = k.shaftR();
-        if (k.flare() > 0) r += Math.max(0, Math.min(k.mouthR() - k.shaftR(), (y - (s.top() + 4)) * k.flare()));
+        int from = k.breach() != null ? k.breach().mouthFromY() : s.top() + 4;
+        if (k.flare() > 0) r += Math.max(0, Math.min(k.mouthR() - k.shaftR(), (y - from) * k.flare()));
         return r * (1 + 0.18 * Math.sin(5 * t + y * 0.3 + s.ph()) + 0.08 * Math.sin(11 * t + s.ph()));
     }
 
@@ -198,9 +226,87 @@ public final class CaveSites {
     /** A ledge: every {@code ledgeStep} blocks a 120-degree shelf on the shaft's rim, turning as it rises. */
     public static boolean ledge(Site s, int y, double t, double d, double r) {
         int step = s.kind().ledgeStep();
-        if (step <= 0 || Math.floorMod(y - s.top(), step) != 0 || d < r - 1.6) return false;
-        double centre = (y - s.top()) / step * 2.1 + s.ph();
-        double diff = Math.abs(Math.atan2(Math.sin(t - centre), Math.cos(t - centre)));
-        return diff < Math.PI / 3;
+        Breach b = s.kind().breach();
+        double width = b != null ? b.ledgeWidth() : 1.6, half = b != null ? Math.toRadians(b.ledgeArc()) / 2 : Math.PI / 3;
+        if (step <= 0 || Math.floorMod(y - s.top(), step) != 0 || d < r - width) return false;
+        double diff = Math.abs(Math.atan2(Math.sin(t - ledgeAngle(s, y)), Math.cos(t - ledgeAngle(s, y))));
+        return diff < half;
+    }
+
+    /** The bearing of the middle of the ledge at height y (a ledge every {@code ledgeStep}, turning as it rises). */
+    public static double ledgeAngle(Site s, int y) {
+        int step = Math.max(1, s.kind().ledgeStep());
+        return (y - s.top()) / step * 2.1 + s.ph();
+    }
+
+    // ---- the Deep Breach (plan Dec 21) ----
+
+    private static double clamp01(double v) {
+        return Math.max(0, Math.min(1, v));
+    }
+
+    /** The Throat's radius at height y: the lip's {@code rx} at its bottom, narrowing up like a bell to the shaft's. */
+    public static double throatRadius(Site s, int y) {
+        double t = clamp01((y - s.floor()) / (double) Math.max(1, s.h()));
+        return s.kind().shaftR() + (s.rx() - s.kind().shaftR()) * Math.pow(1 - t, 1.6);
+    }
+
+    /** Whether End block (x, y, z) is open in a breach's Throat (lip to top), grown by {@code grow}. */
+    public static boolean inThroat(Site s, int x, int y, int z, double grow) {
+        if (y < s.floor() - grow || y > s.top() + grow) return false;
+        double[] a = axis(s, y);
+        double dx = x + 0.5 - a[0], dz = z + 0.5 - a[1];
+        double r = throatRadius(s, y) * wobble(s, Math.atan2(dz, dx)) + grow;
+        return dx * dx + dz * dz <= r * r;
+    }
+
+    /** Whether End block (x, y, z) is in the open drop under a breach's lip, down to its landing slab's top, grown by {@code grow}. */
+    public static boolean inFall(Site s, int x, int y, int z, double grow) {
+        if (y >= s.floor() || y <= slabTop(s) - grow) return false;
+        double[] a = axis(s, s.floor());
+        double dx = x + 0.5 - a[0], dz = z + 0.5 - a[1], r = s.rx() + grow;
+        return dx * dx + dz * dz <= r * r;
+    }
+
+    /** The top y of a breach's landing slab. */
+    public static int slabTop(Site s) {
+        Breach b = s.kind().breach();
+        return b.slabTopMin() + (int) Math.floorMod(s.seed() >>> 7, (long) Math.max(1, b.slabTopMax() - b.slabTopMin() + 1));
+    }
+
+    /** The radius of a breach's landing slab. */
+    public static double slabRadius(Site s) {
+        Breach b = s.kind().breach();
+        return b.slabRMin() + Math.floorMod(s.seed() >>> 19, (long) Math.max(1, b.slabRMax() - b.slabRMin() + 1));
+    }
+
+    /** The landing slab's middle: under the lip, where a fall from the Throat lands. */
+    public static double[] slabCentre(Site s) {
+        return axis(s, s.floor());
+    }
+
+    /** Whether End block (x, y, z) is rock of a breach's landing slab: a lens, flat on top, ragged at its rim. */
+    public static boolean inSlab(Site s, int x, int y, int z) {
+        int top = slabTop(s);
+        Breach b = s.kind().breach();
+        if (y > top || y < top - b.slabThick() - 1) return false;
+        double[] c = slabCentre(s);
+        double dx = x + 0.5 - c[0], dz = z + 0.5 - c[1];
+        double t = Math.atan2(dz, dx), R = slabRadius(s) * (1 + 0.12 * Math.sin(4 * t + 1.7 * s.ph()) + 0.07 * Math.sin(9 * t + s.ph()));
+        double q = (dx * dx + dz * dz) / (R * R);
+        if (q > 1) return false;
+        return y >= top - b.slabThick() * Math.sqrt(1 - q);
+    }
+
+    /** Whether End block (x, y, z) is rock of a breach's forced keel: a cone round the Throat and the shaft's foot, never inside either. */
+    public static boolean inKeel(Site s, int x, int y, int z) {
+        Breach b = s.kind().breach();
+        if (y < s.floor() || y > s.top() + b.keelUp()) return false;
+        double[] a = axis(s, y);
+        double dx = x + 0.5 - a[0], dz = z + 0.5 - a[1];
+        double t = Math.atan2(dz, dx);
+        double outer = s.rx() * wobble(s, t) + b.keelWall() * (1 + 0.2 * Math.sin(5 * t + 0.4 * y + s.ph())) + (y - s.floor()) * b.keelSlope();
+        if (dx * dx + dz * dz > outer * outer) return false;
+        return !inThroat(s, x, y, z, 0) && !inShaft(s, x, y, z, 0);
     }
 }

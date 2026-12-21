@@ -3260,6 +3260,8 @@ public final class SmokeTest {
                     if (dx * dx + dz * dz < 32 * 32) continue;
                     int x = cx + dx + 3, z = cz + dz + 5;
                     if (top(end, x, z) < 40) continue;
+                    // a Deep Breach holes the surface on purpose (plan Dec 21): its shaft and the rock round it are not caves
+                    if (breachNear(l, x, z)) continue;
                     var chunk = end.getChunk(x >> 4, z >> 4);
                     BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, 0, z);
                     int hi = Integer.MIN_VALUE, lo = Integer.MAX_VALUE;
@@ -3363,6 +3365,8 @@ public final class SmokeTest {
         add.accept(new Check("Weeping Grotto (plan Dec 21): the nearest grotto is hollow, in its biome, with sealed tear pools on Void Slate", () -> WeepingGrottoSmoke.check(end, l)));
         add.accept(new Check("Lantern Hollow (plan Dec 21): the nearest hollow is a dome in its biome, with Moth Roosts, a chorus garden and an open flue", () -> LanternHollowSmoke.check(end, l)));
         add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
+        add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
+        add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
@@ -3518,6 +3522,15 @@ public final class SmokeTest {
 
     /** Cluster c's Eyrie Vault: in the Eyrie Spire's pod (searched round the Spire's centre), or null. */
     /** A spent Void Altar at {@code at} that Overcharges at full strength (a point-of-interest altar, T16). */
+    /** Whether End column (x, z) lies within a Deep Breach's reach (its shaft, Throat and forced keel). */
+    private static boolean breachNear(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int z) {
+        var sites = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l);
+        int k = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.kindIndex(sites, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH);
+        if (k < 0) return false;
+        var s = sites.near(k, x, z);
+        return s != null && Math.hypot(x - s.x(), z - s.z()) < s.kind().reach();
+    }
+
     private static boolean spentWholeAltar(ServerLevel level, BlockPos at) {
         var st = level.getBlockState(at);
         return st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) && st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
