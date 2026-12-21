@@ -1221,6 +1221,7 @@ public final class ClientTour {
         if (has(onlys, "young")) YoungDragonTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: young dragons, ages
         if (has(onlys, "home")) HomeFieldTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // gameplay audit C: Drift field at home
         if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "gal-fight")) GalleryTourFight.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 gallery, fight
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (all || has(onlys, "dead")) deadStops(mc, server);
