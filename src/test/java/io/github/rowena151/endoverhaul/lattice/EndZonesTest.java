@@ -29,51 +29,42 @@ class EndZonesTest {
         }
     }
 
+    /**
+     * Dec 21 (biomes anywhere): Chorus Grove pockets lie in a domain (main or wild) and out past it at about the same
+     * share, and never cover a whole domain. How alive one looks is the live life value's business, not placement's.
+     */
     @Test
-    void groveIsPocketsNearNestsNeverAWholeDomain() {
-        for (long seed = 0; seed < 10; seed++) {
+    void groveIsPocketsAnywhereNeverAWholeDomain() {
+        int in = 0, inGrove = 0, out = 0, outGrove = 0;
+        for (long seed = 0; seed < 6; seed++) {
             ClusterLattice l = new ClusterLattice(seed, S);
-            Cluster c = l.cluster(0, 0);
-            Random r = new Random(seed);
-            int inner = 0, innerGrove = 0, outer = 0, outerGrove = 0;
-            for (int i = 0; i < 3000; i++) {
-                double a = r.nextDouble() * Math.PI * 2, f = 0.1 + r.nextDouble() * 1.4;
-                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
+            Random r = new Random(seed * 13 + 5);
+            for (int i = 0; i < 20000; i++) {
+                double ox = r.nextInt(40000) - 20000, oz = r.nextInt(40000) - 20000;
+                if (EndZones.nearEyrie(l, ox * E, oz * E, R.eyrieClear())) continue;
                 boolean grove = zone(l, ox, oz) == EndZones.Zone.GROVE;
-                double p = EndZones.potential(l, ox, oz, R.shape());
-                if (p <= 0) assertFalse(grove, "seed " + seed + ": Grove where no dragon's life reaches");
-                if (f < 0.6 && l.domainsAround(ox, oz).stream().noneMatch(d -> d.isWild() && d.contains(ox, oz))) {
-                    inner++;
-                    if (grove) innerGrove++;
-                } else if (f > 0.9 && f < 1.05 && p < 0.5) {
-                    outer++;
-                    if (grove) outerGrove++;
+                if (l.domainAt(ox, oz).isPresent()) {
+                    in++;
+                    if (grove) inGrove++;
+                } else {
+                    out++;
+                    if (grove) outGrove++;
                 }
             }
-            double in = innerGrove / (double) inner, out = outerGrove / (double) Math.max(1, outer);
-            assertTrue(in > 0.2 && in < 0.75, "seed " + seed + ": the Grove covers " + in + " of the domain's heart");
-            assertTrue(in > out, "seed " + seed + ": no thicker near the nest (" + in + " vs " + out + ")");
-        }
-    }
-
-    @Test
-    void wildNestsGrowGrovePockets() {
-        int nests = 0;
-        for (long seed = 0; seed < 30 && nests < 5; seed++) {
-            ClusterLattice l = new ClusterLattice(seed, S);
-            for (Domain w : l.cluster(0, 0).domains()) {
-                if (!w.isWild()) continue;
-                nests++;
-                int grove = 0;
-                Random r = new Random(seed);
-                for (int i = 0; i < 800; i++) {
-                    double a = r.nextDouble() * Math.PI * 2, f = r.nextDouble() * 0.7;
-                    if (zone(l, w.centerX() + Math.cos(a) * f * w.radius(), w.centerZ() + Math.sin(a) * f * w.radius()) == EndZones.Zone.GROVE) grove++;
-                }
-                assertTrue(grove > 40 && grove < 700, "seed " + seed + " " + w + ": " + grove + " of 800 Grove");
+            // never a whole domain: the spawn domain's heart is mostly something else
+            Cluster c = l.cluster(0, 0);
+            int heart = 0, heartGrove = 0;
+            for (int i = 0; i < 2000; i++) {
+                double a = r.nextDouble() * Math.PI * 2, f = 0.2 + r.nextDouble() * 0.6;
+                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
+                heart++;
+                if (zone(l, ox, oz) == EndZones.Zone.GROVE) heartGrove++;
             }
+            assertTrue(heartGrove < heart * 0.5, "seed " + seed + ": the Grove covers " + heartGrove + " of " + heart + " of the spawn domain's heart");
         }
-        assertTrue(nests > 0, "no wild nest in 30 seeds");
+        double a = inGrove / (double) in, b = outGrove / (double) out;
+        assertTrue(a > 0.03 && b > 0.03, "Grove share " + a + " in domains, " + b + " outside");
+        assertTrue(a < 1.6 * b && b < 1.6 * a, "the Grove is not about as common in a domain (" + a + ") as outside (" + b + ")");
     }
 
     @Test
@@ -114,25 +105,6 @@ class EndZonesTest {
         assertEquals(EndZones.Zone.WASTES, EndZones.zone(l, c.centerX() * E, c.centerZ() * E, R, one));
         assertEquals(EndZones.Zone.WASTES, EndZones.zone(l, sx, sz, R, one));
         assertEquals(EndZones.Zone.MARGIN, EndZones.zone(l, sx + 75, sz, R, one)); // past the clearing, inside the Margin
-    }
-
-    @Test
-    void groveStaysInsideTheDomains() {
-        for (long seed = 0; seed < 6; seed++) {
-            ClusterLattice l = new ClusterLattice(seed, S);
-            Cluster c = l.cluster(0, 0);
-            Random r = new Random(seed);
-            int strip = 0;
-            for (int i = 0; i < 6000; i++) {
-                double a = r.nextDouble() * Math.PI * 2, f = 0.9 + r.nextDouble() * 0.2;
-                double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
-                if (l.domainAt(ox, oz).isPresent()) continue;
-                strip++;
-                assertNotEquals(EndZones.Zone.GROVE, zone(l, ox, oz), "seed " + seed + ": Grove past the domain's edge at " + f);
-                assertTrue(EndZones.groveDepth(l, ox * E, oz * E, R, EndZones.Sites.NONE) <= 0);
-            }
-            assertTrue(strip > 0);
-        }
     }
 
     /** Dec 21 (biomes anywhere): the Shelf and the Kelp Forest are patches in a domain as well as out past it, at about the same share. */

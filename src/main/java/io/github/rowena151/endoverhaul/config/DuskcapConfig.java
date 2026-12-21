@@ -13,7 +13,7 @@ public final class DuskcapConfig {
     private static ModConfigSpec.BooleanValue BOUNCE, ELDER;
     private static ModConfigSpec.IntValue ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H, ELDER_CAP, ELDER_BRACKETS, BRACKET_MIN, BRACKET_MAX, GROVE_GIANTS, GROVE_SPACING,
             GROVE_MIN_H, GROVE_MAX_H, PUFFS_MIN, PUFFS_MAX, PUFF_LIFT_AMP, PUFF_LIFT_TICKS, PUFF_FALL_TICKS, PUFF_REGROW, PUFF_GEL;
-    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, BOUNCE_MIN, ELDER_DEPTH, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
+    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -30,6 +30,8 @@ public final class DuskcapConfig {
                 .defineInRange("elderSpacingChunks", 4, 1, 16);
         ELDER_DEPTH = b.comment("Least patch depth for an Elder, in patch-rank units (mushroom.edgeRamp 0.025 is about 30 blocks): patches shallower get none.")
                 .defineInRange("elderMinDepth", 0.015, 0.0, 1.0);
+        ELDER_LAND = b.comment("Least island height value (vanilla's units: positive is land, 80 a full plateau) under a chunk's middle for it to hold the",
+                "Elder: a chunk over the void or a thin rim doesn't, so the deepest chunk with land takes it.").defineInRange("elderMinLand", 20.0, 0.0, 128.0);
         ELDER_MIN_H = b.comment("Shortest Elder Duskcap stem, ground to the cap's underside, blocks.").defineInRange("elderHeightMin", 26, 16, 40);
         ELDER_MAX_H = b.comment("Tallest Elder Duskcap stem, blocks.").defineInRange("elderHeightMax", 30, 16, 40);
         ELDER_CAP = b.comment("Radius of an Elder's cap, blocks.").defineInRange("elderCapRadius", 10, 5, 12);
@@ -69,6 +71,7 @@ public final class DuskcapConfig {
     public static boolean elder() { return get(ELDER, true); }
     public static int elderSpacing() { return get(ELDER_SPACING, 4); }
     public static double elderMinDepth() { return get(ELDER_DEPTH, 0.015); }
+    public static double elderMinLand() { return get(ELDER_LAND, 20.0); }
     public static int elderHeightMin() { return Math.min(get(ELDER_MIN_H, 26), get(ELDER_MAX_H, 30)); }
     public static int elderHeightMax() { return Math.max(get(ELDER_MIN_H, 26), get(ELDER_MAX_H, 30)); }
     public static int elderCapRadius() { return get(ELDER_CAP, 10); }

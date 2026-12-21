@@ -117,12 +117,10 @@ public final class KelpBells {
         return KelpBellConfig.innerMin() + (int) (v * (KelpBellConfig.innerMax() - KelpBellConfig.innerMin() + 1));
     }
 
-    /** Whether End column (x, z) lies in a deep-tendril patch: far enough past every domain, and in a patch of the cover. */
+    /** Whether End column (x, z) lies in a deep-tendril patch, anywhere in the Kelp Forest (Dec 21: no distance from a domain). */
     public static boolean deepPatch(ClusterLattice l, int x, int z) {
         double cover = KelpBellConfig.deepCover();
         if (cover <= 0) return false;
-        double s = l.settings().endScale();
-        if (EndZones.pastAnyEdge(l, (x + 0.5) / s, (z + 0.5) / s) < KelpBellConfig.deepPast()) return false;
         return io.github.rowena151.endoverhaul.ground.GroundMath.patchRank(l.seed() ^ SALT, x, z, 48) >= 1 - cover;
     }
 

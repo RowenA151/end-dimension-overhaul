@@ -148,6 +148,7 @@ public final class SmokeTest {
             var tops0 = new java.util.TreeMap<String, Integer>();
             String[] outsideAt = {""};
             int[] deepGrove = {0}; // land columns near the centre deep in a Grove pocket (V1-D: the soil lies in pockets)
+            int[] pocket = new int[3]; // land columns in a Grove pocket, per ring (Dec 21: pockets lie anywhere, the moss only in them)
             for (int ring = 0; ring < 3; ring++)
                 for (int k = 0; k < 10; k++) {
                     double a = k * Math.PI / 5 + 0.2;
@@ -160,6 +161,7 @@ public final class SmokeTest {
                             // Just past a big domain's edge can lie inside its neighbour's (seed 1): outside means outside every domain.
                             if (ring == 2 && io.github.rowena151.endoverhaul.lattice.EndZones.pastAnyEdge(l, wx / (double) e, wz / (double) e) <= 0) continue;
                             land[ring]++;
+                            if (io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, wx, wz) > 0) pocket[ring]++;
                             if (ring == 0 && io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.inside(l, wx, wz)
                                     > io.github.rowena151.endoverhaul.config.EndOverhaulConfig.groveSoilRamp()) deepGrove[0]++;
                             if (ring == 0) tops0.merge(ch.getBlockState(new BlockPos(wx, top, wz)).getBlock().getDescriptionId(), 1, Integer::sum);
@@ -170,8 +172,10 @@ public final class SmokeTest {
                                     if (ring == 2 && outsideAt[0].isEmpty()) outsideAt[0] = wx + "," + y + "," + wz + " " + st.getBlock().getDescriptionId();
                                 }
                                 if (st.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)) chorus[ring]++;
-                                if (st.is(io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get())
-                                        || st.is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get())) soil[ring]++;
+                                if ((st.is(io.github.rowena151.endoverhaul.registry.ModGround.CHORUS_LOAM.get()) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.PEBBLED_LOAM.get())
+                                        || st.is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()))
+                                        // Dec 21 (biomes anywhere): out past the domain, soil belongs only to a Grove pocket there
+                                        && (ring < 2 || !nearPocket(l, wx, wz))) soil[ring]++;
                             }
                             for (int y = top - 4; y > top - 40 && y > end.getMinBuildHeight(); y--)
                                 if (ch.getBlockState(new BlockPos(wx, y, wz)).is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get())) { slate[ring]++; break; }
@@ -185,14 +189,18 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE domain life: land {} {} {}, cover {} {} {}, chorus flowers {} {} {} (centre, edge, outside)",
                     land[0], land[1], land[2], cover[0], cover[1], cover[2], chorus[0], chorus[1], chorus[2]);
             EndOverhaul.LOGGER.info("SMOKE domain life: tops near the centre {}", tops0);
-            require(land[0] > 200 && cover[0] > 0, "no Breath Moss or Grove Sprouts near the Eyrie (" + land[0] + " land columns)");
+            EndOverhaul.LOGGER.info("SMOKE domain life: Grove pocket land {} {} {}", pocket[0], pocket[1], pocket[2]);
+            require(land[0] > 200, "only " + land[0] + " land columns near the Eyrie");
+            // The moss and sprouts lie in the Grove's pockets, which lie anywhere now (Dec 21): only pocket land must carry them.
+            require(pocket[0] < 128 || cover[0] > 0, "no Breath Moss or Grove Sprouts in " + pocket[0] + " Grove pocket columns near the Eyrie");
             require(cover[2] == 0, cover[2] + " Breath Moss or Grove Sprouts outside the domain, e.g. at " + outsideAt[0]);
-            if (land[1] > 200) require(cover[0] / (double) land[0] > cover[1] / (double) Math.max(1, land[1]), "the domain is no lusher near its Eyrie than at its edge");
+            if (pocket[0] > 200 && pocket[1] > 200)
+                require(cover[0] / (double) pocket[0] > cover[1] / (double) pocket[1], "the domain's Grove pockets are no lusher near its Eyrie than at its edge");
             EndOverhaul.LOGGER.info("SMOKE ground: grove soil {} {} {}, void slate columns {} {} {}", soil[0], soil[1], soil[2], slate[0], slate[1], slate[2]);
             // The soil lies in small patches inside the Grove's pockets (the pocket walk below checks them); a chunk or two
             // of pocket here can miss every patch, so only a lot of pocket land with none is a fault.
             if (deepGrove[0] > 1500) require(soil[0] > 0, "no Chorus Loam, Pebbled Loam or Crusted End Stone near the Eyrie (" + deepGrove[0] + " land columns deep in a Grove pocket)");
-            require(soil[2] == 0, soil[2] + " grove soil columns outside the domain");
+            require(soil[2] == 0, soil[2] + " grove soil columns outside the domain, away from every Grove pocket");
             require(slate[0] + slate[1] + slate[2] > 0, "no Void Slate under any island looked at");
             EndOverhaul.LOGGER.info("SMOKE ground: hoard crystal blocks {} {} {}", hoard[0], hoard[1], hoard[2]);
             EndOverhaul.LOGGER.info("SMOKE ground: pinstone blocks {} {} {} (centre, edge, outside); {} placed by world gen so far in all chunks",
@@ -2908,7 +2916,7 @@ public final class SmokeTest {
                 server.getPlayerList().remove(fp);
             }
         }));
-        add.accept(new Check("End biomes follow noise and rules: Wastes most, Grove pockets near nests (never a whole domain), Margin round First sites, Shelf and Kelp Forest far out", () -> {
+        add.accept(new Check("End biomes follow noise and rules: Wastes most, Grove, Shelf and Kelp Forest patches anywhere (never a whole domain), Margin round First sites", () -> {
             int es = l.settings().endScale();
             // The biome source agrees with the rules wherever it is asked (away from a zone's edges).
             var gen = end.getChunkSource().getGenerator();
@@ -2948,42 +2956,26 @@ public final class SmokeTest {
                     require(io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, c.centerX() * es + 20, c.centerZ() * es - 30) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES,
                             "the Eyrie of cluster " + i + "," + j + " is not End Wastes");
                 }
-            // Grove pockets: part of the spawn domain, never all of it, thicker toward the nest; none where no dragon reaches.
+            // Grove pockets (Dec 21: biomes anywhere): part of the spawn domain, never all of it, and out past it too.
             var c = l.cluster(0, 0);
-            int inner = 0, innerGrove = 0, outer = 0, outerGrove = 0, beyond = 0;
+            int inner = 0, innerGrove = 0, beyond = 0, beyondGrove = 0;
             for (int i = 0; i < 3000; i++) {
-                double a = rnd0.nextDouble() * Math.PI * 2, f = 0.1 + rnd0.nextDouble() * 1.3;
+                double a = rnd0.nextDouble() * Math.PI * 2, f = 0.1 + rnd0.nextDouble() * 2.9;
                 double ox = c.centerX() + Math.cos(a) * f * c.domainRadius(), oz = c.centerZ() + Math.sin(a) * f * c.domainRadius();
+                if (io.github.rowena151.endoverhaul.lattice.EndZones.nearEyrie(l, ox * es, oz * es, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.biomeRules().eyrieClear())) continue;
                 boolean grove = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, ox * es, oz * es) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE;
-                double pot = io.github.rowena151.endoverhaul.lattice.EndZones.potential(l, ox, oz, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeShape());
-                if (pot <= 0) {
-                    if (grove) beyond++;
-                } else if (f < 0.6) {
+                if (l.domainAt(ox, oz).isPresent()) {
                     inner++;
                     if (grove) innerGrove++;
-                } else if (f > 0.85 && f < 1.05) {
-                    outer++;
-                    if (grove) outerGrove++;
+                } else {
+                    beyond++;
+                    if (grove) beyondGrove++;
                 }
             }
-            double innerShare = innerGrove / (double) Math.max(1, inner), outerShare = outerGrove / (double) Math.max(1, outer);
-            EndOverhaul.LOGGER.info("SMOKE Grove share of the spawn domain: {} inner, {} near the edge", innerShare, outerShare);
-            require(beyond == 0, beyond + " Grove columns where no dragon's life would reach");
-            require(innerShare > 0.1 && innerShare < 0.8, "the Grove covers " + innerShare + " of the spawn domain's heart (pockets, never the whole)");
-            require(innerShare > outerShare, "Grove pockets are no commoner near the nest (" + innerShare + ") than at the edge (" + outerShare + ")");
-            // Wild nests get their Grove pockets too.
-            var wild = l.domainsAround(c.centerX(), c.centerZ()).stream().filter(io.github.rowena151.endoverhaul.lattice.Domain::isWild).findFirst();
-            if (wild.isPresent()) {
-                var w = wild.get();
-                int wg = 0;
-                for (int i = 0; i < 600; i++) {
-                    double a = rnd0.nextDouble() * Math.PI * 2, f = rnd0.nextDouble() * 0.7;
-                    double ox = w.centerX() + Math.cos(a) * f * w.radius(), oz = w.centerZ() + Math.sin(a) * f * w.radius();
-                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, ox * es, oz * es) == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE) wg++;
-                }
-                EndOverhaul.LOGGER.info("SMOKE Grove round wild nest {}: {} of 600", w, wg);
-                require(wg > 0, "no Grove pocket round the wild nest " + w);
-            }
+            double innerShare = innerGrove / (double) Math.max(1, inner), beyondShare = beyondGrove / (double) Math.max(1, beyond);
+            EndOverhaul.LOGGER.info("SMOKE Grove share round the spawn cluster: {} in a domain, {} out past it", innerShare, beyondShare);
+            require(innerGrove > 0 && beyondGrove > 0, "Grove pockets lie only " + (innerGrove > 0 ? "in" : "out past") + " the domains (" + innerShare + " in, " + beyondShare + " out)");
+            require(innerShare < 0.5, "the Grove covers " + innerShare + " of the spawn domain (pockets, never the whole)");
             // The First Margin rings every standing First well, and the pure stand test agrees with the well set's own.
             int ringed = 0, sites = 0, kept = 0;
             for (int i = 0; i <= 120 && sites < 20; i += 3) // out toward the Wastes between clusters, where the First live
@@ -3187,7 +3179,9 @@ public final class SmokeTest {
                         ch.getPos().getMaxBlockX(), 160, ch.getPos().getMaxBlockZ())) {
                     var st = ch.getBlockState(q);
                     if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) crystals++;
-                    else if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get())) drift = q.immutable();
+                    // Shelf patches lie in domains too (Dec 21), where a grown crystal holds no field: look for one out past them
+                    else if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get())
+                            && io.github.rowena151.endoverhaul.shelf.DriftFields.activeAt(end, q)) drift = q.immutable();
                 }
             }
             require(tried > 0, "found no Crystal Shelf island");
@@ -3754,6 +3748,14 @@ public final class SmokeTest {
      * The Grove ground at End (x, z), through chorus, sprouts and moss to the soil: 0 End Stone, 1 Crusted, 2 Pebbled,
      * 3 Chorus Loam, 4 anything else; -1 where there is no land.
      */
+    /** Whether End column (x, z) lies in or beside a Chorus Grove pocket as the soil pass reads it (one 16-block grid step round). */
+    private static boolean nearPocket(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int z) {
+        for (int dx = -16; dx <= 16; dx += 16)
+            for (int dz = -16; dz <= 16; dz += 16)
+                if (io.github.rowena151.endoverhaul.bloom.GroveCoverFeature.soilDepth(l, x + dx, z + dz) > 0) return true;
+        return false;
+    }
+
     private static int groveGround(ServerLevel end, int x, int z, net.minecraft.world.level.block.Block moss, net.minecraft.world.level.block.Block crust,
             net.minecraft.world.level.block.Block pebble, net.minecraft.world.level.block.Block loam) {
         var ch = end.getChunk(x >> 4, z >> 4);

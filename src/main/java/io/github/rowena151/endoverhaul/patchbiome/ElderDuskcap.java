@@ -41,7 +41,8 @@ public final class ElderDuskcap {
         if (d == null) {
             d = EndBiomes.patchDepth(l, cx * 16 + 8.0, cz * 16 + 8.0, EndZones.Zone.MUSHROOM);
             // a chunk over the void can't hold the Elder (it would be lost), so the deepest chunk with land takes it
-            if (d > 0 && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, cx * 16 + 8, cz * 16 + 8) < 20) d = -1.0;
+            if (d > 0 && io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, cx * 16 + 8, cz * 16 + 8)
+                    < io.github.rowena151.endoverhaul.config.DuskcapConfig.elderMinLand()) d = -1.0;
             DEPTH.put(k, d);
         }
         return d;

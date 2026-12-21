@@ -8,9 +8,9 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
  *
  * <ul>
  *   <li>End Wastes: the default, most of the End, and always the Eyrie's own island and arrival.</li>
- *   <li>Chorus Grove: noise-shaped pockets inside a dragon's domain (main or wild; never past its edge), commoner the more life the dragon's
- *       domain would give the spot ({@link DomainLife.Shape} on the seeded nests, never the live state); never a whole
- *       domain.</li>
+ *   <li>Chorus Grove: noise-shaped pockets anywhere past the Eyrie's clearing, the same in a domain and out past it
+ *       (Rowen, Dec 21: "most biomes can be anywhere"). Whether a pocket looks alive or quiet is the live life value's
+ *       business (Grove withering, quiet spawn share), never the biome's.</li>
  *   <li>First Margin: round the First's sites (whatever {@link Sites} says, with a ragged edge).</li>
  *   <li>Crystal Shelf: noise patches anywhere past the Eyrie's clearing (Rowen, Dec 21: "most biomes can be anywhere");
  *       it ignores the dragons' life on purpose.</li>
@@ -115,7 +115,7 @@ public final class EndZones {
      *
      * @param eyrieClear   round every Eyrie (a cluster's centre) the biome stays End Wastes, the vanilla look
      * @param groveScale   rough size of a Chorus Grove pocket (the noise grid)
-     * @param groveCover   share of the land a Grove pocket covers where a dragon's life would be full (below 1: never a whole domain)
+     * @param groveCover   share of the eligible land in Chorus Grove pockets, the same anywhere (no distance from a domain)
      * @param marginRadius the First Margin's radius round a First site
      * @param marginWobble how ragged the Margin's edge is, as a share of its radius
      * @param shelfScale   rough size of a Crystal Shelf patch
@@ -129,11 +129,11 @@ public final class EndZones {
         // Dec 21 (biome balance): the Wastes trio (End Wastes, Obsidian Wastes, Ribbons) comes to 40-50% of the End
         // (WastesShareTest). Dec 21 (biomes anywhere): the Shelf and the Kelp Forest are patches anywhere, not bands by
         // distance from a domain.
-        public static final Rules DEFAULT = new Rules(128, 224, 0.6, 112, 0.3, 320, SHELF_COVER_DEFAULT, 384, KELP_COVER_DEFAULT, DomainLife.Shape.DEFAULT);
+        public static final Rules DEFAULT = new Rules(128, 224, GROVE_COVER_DEFAULT, 112, 0.3, 320, SHELF_COVER_DEFAULT, 384, KELP_COVER_DEFAULT, DomainLife.Shape.DEFAULT);
     }
 
-    /** The default Crystal Shelf and Void Kelp Forest covers (config defaults too). */
-    public static final double SHELF_COVER_DEFAULT = 0.16, KELP_COVER_DEFAULT = 0.1;
+    /** The default Chorus Grove, Crystal Shelf and Void Kelp Forest covers (config defaults too). */
+    public static final double GROVE_COVER_DEFAULT = 0.1, SHELF_COVER_DEFAULT = 0.16, KELP_COVER_DEFAULT = 0.12;
 
     /**
      * The Crystal Shelf patch rank's margin over its bar at End (x, z): positive in a Shelf patch (before the Eyrie's
@@ -508,11 +508,9 @@ public final class EndZones {
     }
 
     /**
-     * How far into a Grove pocket End (x, z) lies, in noise-rank units: positive inside, 0 or less outside. The pocket
-     * noise must clear a bar that drops as the seeded life rises, so pockets are commoner and bigger toward the nests.
-     * Only inside a domain (main or wild): the life's tail past the edge (to the shape's cutoff) grows no pocket, so
-     * a Grove never spills into the strip where the domain's flora, coral and rough ground read "outside". Ignores
-     * the Eyrie's clearing and the Margin ({@link #groveDepth} doesn't).
+     * How far into a Grove pocket End (x, z) lies, in noise-rank units: positive inside, 0 or less outside. One cover
+     * everywhere (Dec 21: biomes anywhere), so a pocket lies in a domain or out in the Wastes alike; how alive it looks
+     * comes from the live life value at runtime. Ignores the Eyrie's clearing and the Margin ({@link #groveDepth} doesn't).
      */
     public static double groveStrength(ClusterLattice lattice, double x, double z, Rules r) {
         double e = lattice.settings().endScale();
@@ -520,18 +518,15 @@ public final class EndZones {
     }
 
     private static double groveStrength(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r) {
-        double cover = groveCover(lattice, around, x, z, r);
+        double cover = groveCover(r);
         if (cover <= 0) return -1;
         double rank = GroundMath.patchRank(lattice.seed() ^ GROVE_SALT, (int) Math.floor(x), (int) Math.floor(z), r.groveScale());
         return rank - (1 - cover);
     }
 
-    /** The share of land a Grove pocket would cover at End (x, z): groveCover times the seeded life, 0 outside every domain. */
-    private static double groveCover(ClusterLattice lattice, java.util.List<Domain> around, double x, double z, Rules r) {
-        double e = lattice.settings().endScale();
-        double ox = x / e, oz = z / e;
-        if (pastAnyEdge(around, ox, oz) > 0) return 0;
-        return Math.min(0.95, Math.max(0, r.groveCover())) * potential(around, ox, oz, r.shape());
+    /** The share of land in Grove pockets: groveCover, the same in a domain and out past it (Dec 21: biomes anywhere). */
+    private static double groveCover(Rules r) {
+        return Math.min(0.95, Math.max(0, r.groveCover()));
     }
 
     /**
@@ -539,9 +534,7 @@ public final class EndZones {
      * about half {@code groveScale} at its heart. The Grove's soil patches ramp up with it.
      */
     public static double groveDepth(ClusterLattice lattice, double x, double z, Rules r, Sites sites) {
-        double e = lattice.settings().endScale();
-        java.util.List<Domain> around = lattice.domainsAround(x / e, z / e);
-        double cover = groveCover(lattice, around, x, z, r);
+        double cover = groveCover(r);
         if (cover <= 0) return -1;
         double s = GroundMath.patchRank(lattice.seed() ^ GROVE_SALT, (int) Math.floor(x), (int) Math.floor(z), r.groveScale()) - (1 - cover);
         if (s <= 0) return -1;

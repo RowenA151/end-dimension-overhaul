@@ -1316,15 +1316,16 @@ public final class EndOverhaulConfig {
         ANCHOR_VILLAGE = b.comment("Chance a First village has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
         b.pop();
         b.comment("The biome layer (docs/11, V1-D): biomes by seeded noise and rules, fixed at world gen. End Wastes is the default;",
-                "Chorus Grove pockets lie where a dragon's domain gives life (main and wild nests), the First Margin round the First's sites,",
-                "Crystal Shelf and Void Kelp Forest patches anywhere past the Eyrie's clearing. Changing any of these seams existing worlds.")
+                "the First Margin round the First's sites, Chorus Grove, Crystal Shelf and Void Kelp Forest patches anywhere past the Eyrie's clearing",
+                "(alive or quiet by the live life value, never by placement). Changing any of these seams existing worlds.")
                 .push("biomes");
         BIOME_MARGIN = b.comment("Radius of the First Margin round a First site, End blocks.").defineInRange("firstMarginRadius", 112, 0, 4096);
         MARGIN_WOBBLE = b.comment("How ragged the First Margin's edge is, as a share of its radius.").defineInRange("firstMarginWobble", 0.3, 0.0, 0.9);
         BIOME_EYRIE_CLEAR = b.comment("Round every Eyrie (a cluster's centre) the biome stays End Wastes, the vanilla look: radius in End blocks.").defineInRange("eyrieWastesRadius", 128, 0, 4096);
         GROVE_SCALE = b.comment("Rough size of a Chorus Grove pocket, End blocks (the pocket noise's grid).").defineInRange("grovePocketScale", 224, 16, 4096);
-        GROVE_COVER = b.comment("Share of the land in Chorus Grove pockets where a dragon's life would be full; it falls with the life shape toward a domain's edge. Below 1, so never a whole domain.")
-                .defineInRange("groveCover", 0.6, 0.0, 0.95);
+        GROVE_COVER = b.comment("Share of the land (past the Eyrie's clearing and the Margins) in Chorus Grove pockets, the same in a domain and out past it",
+                "(Dec 21: biomes anywhere; a pocket's look follows the live life value).")
+                .defineInRange("groveCover", io.github.rowena151.endoverhaul.lattice.EndZones.GROVE_COVER_DEFAULT, 0.0, 0.95);
         SHELF_SCALE = b.comment("Rough size of a Crystal Shelf patch, End blocks.").defineInRange("shelfPatchScale", 320, 16, 4096);
         SHELF_COVER = b.comment("Share of the land (past the Eyrie's clearing, Margins, Grove pockets, Ribbons, Inverted Shelf and Fen patches) in Crystal Shelf patches,",
                 "the same in a domain and out past it.").defineInRange("shelfCover", io.github.rowena151.endoverhaul.lattice.EndZones.SHELF_COVER_DEFAULT, 0.0, 0.95);
@@ -3117,7 +3118,7 @@ public final class EndOverhaulConfig {
     private static volatile io.github.rowena151.endoverhaul.lattice.EndZones.Rules biomeRulesCache;
 
     private static io.github.rowena151.endoverhaul.lattice.EndZones.Rules readBiomeRules() {
-        return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, 0.6),
+        return new io.github.rowena151.endoverhaul.lattice.EndZones.Rules(safe(BIOME_EYRIE_CLEAR, 128), safe(GROVE_SCALE, 224), safeD(GROVE_COVER, io.github.rowena151.endoverhaul.lattice.EndZones.GROVE_COVER_DEFAULT),
                 biomeMargin(), safeD(MARGIN_WOBBLE, 0.3), safe(SHELF_SCALE, 320),
                 safeD(SHELF_COVER, io.github.rowena151.endoverhaul.lattice.EndZones.SHELF_COVER_DEFAULT), safe(KELP_SCALE, 384),
                 safeD(KELP_COVER, io.github.rowena151.endoverhaul.lattice.EndZones.KELP_COVER_DEFAULT), lifeShape());

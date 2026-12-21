@@ -58,7 +58,13 @@ final class DomainSpawnSmoke {
         return null;
     }
 
-    /** Land spots (the air over the top block) across a domain, outside the breath zone; at most {@code max}. */
+    /**
+     * Land spots across a domain, outside the breath zone; at most {@code max}. Each is the highest place in its column a
+     * mob could stand, as vanilla's natural spawner finds one (it tries every height up to the surface): a sturdy top
+     * with three blocks clear over it. So under a Chorus Grove's Pith Canopy the spot is the grove floor (or an open
+     * branch), not the top of a pith trunk whose chorus crown leaves no room (Dec 21: the canopy's tops were counted as
+     * refusals, though the floor under them spawns).
+     */
     static java.util.List<BlockPos> spots(ServerLevel end, ClusterLattice l, Cluster c, int max) {
         int e = l.settings().endScale();
         int cx = c.centerX() * e, cz = c.centerZ() * e;
@@ -70,12 +76,34 @@ final class DomainSpawnSmoke {
                 int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
                 if (BreathZoneLife.refused(end, x + 0.5, z + 0.5) || Domains.at(end, x + 0.5, z + 0.5) == null) continue;
                 end.getChunk(x >> 4, z >> 4);
-                int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                if (y <= end.getMinBuildHeight() + 2 || !end.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) continue;
-                out.add(new BlockPos(x, y, z));
+                BlockPos at = standable(end, x, z);
+                if (at == null) continue;
+                out.add(at);
             }
         }
         return out;
+    }
+
+    /** Blocks down from the surface a spot is looked for (deeper is a cave, not the island's top). */
+    static final int SPOT_DEPTH = 40;
+
+    /** The highest spot in column (x, z) a mob could stand on: sturdy, dry ground with three blocks clear over it; null if none near the top. */
+    static BlockPos standable(ServerLevel end, int x, int z) {
+        int top = end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        if (top <= end.getMinBuildHeight() + 2) return null;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = top; y > top - SPOT_DEPTH && y > end.getMinBuildHeight() + 2; y--) {
+            BlockPos below = new BlockPos(x, y - 1, z);
+            if (!end.getFluidState(below).isEmpty()) return null; // the void-tear sea: not land
+            if (!end.getBlockState(below).isFaceSturdy(end, below, net.minecraft.core.Direction.UP)) continue;
+            boolean clear = true;
+            for (int k = 0; k < 3 && clear; k++) {
+                p.set(x, y + k, z);
+                clear = end.getBlockState(p).getCollisionShape(end, p).isEmpty() && end.getFluidState(p).isEmpty();
+            }
+            if (clear) return new BlockPos(x, y, z);
+        }
+        return null;
     }
 
     /** Endermen over the spots: passes, Breath Moss spots, Breath Moss passes, and the reasons refused (logged). */
