@@ -3290,6 +3290,7 @@ public final class SmokeTest {
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
+        add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in deep_shelf, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("world-gen timing (logged only)", () -> {

@@ -468,6 +468,14 @@
         },
         {
           "page": "fen_silt"
+        },
+        {
+          "page": "deep_layer",
+          "icon": "endoverhaul:abyss_moss",
+          "title": "guide.endoverhaul.title.deep_layer"
+        },
+        {
+          "page": "abyss_moss"
         }
       ]
     },

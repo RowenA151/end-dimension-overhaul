@@ -167,6 +167,7 @@ public final class EndOverhaulClient {
         // and the dome wall must draw over them.
         PackPass.register();
         VoidSurface.register();
+        DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         BreathSky.register();
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();

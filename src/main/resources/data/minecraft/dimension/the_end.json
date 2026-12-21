@@ -14,7 +14,13 @@
       "obsidian": "endoverhaul:obsidian_wastes",
       "mushroom": "endoverhaul:duskcap_forest",
       "inverted": "endoverhaul:inverted_shelf",
-      "fen": "endoverhaul:breath_fen"
+      "fen": "endoverhaul:breath_fen",
+      "vertical": [
+        {
+          "rule": "endoverhaul:deep_shelf",
+          "biome": "endoverhaul:deep_shelf"
+        }
+      ]
     }
   }
 }
