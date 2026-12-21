@@ -2278,6 +2278,7 @@ public final class EndOverhaulConfig {
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
+        LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest

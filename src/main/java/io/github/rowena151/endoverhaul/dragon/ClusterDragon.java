@@ -732,7 +732,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 if (windupLeft <= io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i() && windupLeft % 3 == 0
                         && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget);
                 if (windupLeft % 7 == 0 && level() instanceof ServerLevel server)
-                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 12, 0.6, 0.4, 0.6, 0.01);
+                    server.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), head.getX(), head.getY(0.5), head.getZ(), 12, 0.6, 0.4, 0.6, 0.01);
                 if (--windupLeft == 0) {
                     net.minecraft.world.phys.Vec3 at = windupTarget;
                     endWindup();
@@ -808,7 +808,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (!(level() instanceof ServerLevel server)) return;
         if (newLine && !isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 1.6F);
         if (charge % 3 == 0)
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 6, 0.4, 0.3, 0.4, 0.005);
+            server.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), head.getX(), head.getY(0.5), head.getZ(), 6, 0.4, 0.3, 0.4, 0.005);
     }
 
     /** Sits and curls up now, where it is (tests and the client tour); it stays down while no player is near. */
@@ -874,7 +874,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             if (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH && calm() && entityData.get(RESTING)
                     && ++hushHits < EndOverhaulConfig.hushProvokeHits()) {
                 if (level() instanceof ServerLevel server)
-                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, head.getX(), head.getY(0.5), head.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+                    server.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), head.getX(), head.getY(0.5), head.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
             } else provoke();
         }
         if (!(source.getEntity() instanceof net.neoforged.neoforge.common.util.FakePlayer) || by == null) return super.hurt(part, source, amount);
@@ -1474,9 +1474,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             if (p.distanceToSqr(to) > 160 * 160) continue;
             for (int i = 0; i <= steps; i++) {
                 Vec3 at = from.lerp(to, i / (double) steps);
-                end.sendParticles(p, net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, true, at.x, at.y, at.z, 2, 0.15, 0.15, 0.15, 0.0);
+                end.sendParticles(p, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), true, at.x, at.y, at.z, 2, 0.15, 0.15, 0.15, 0.0);
             }
-            end.sendParticles(p, net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, true, to.x, to.y, to.z, 24, 0.5, 0.8, 0.5, 0.02);
+            end.sendParticles(p, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), true, to.x, to.y, to.z, 24, 0.5, 0.8, 0.5, 0.02);
         }
         end.playSound(null, post, net.minecraft.sounds.SoundEvents.ANVIL_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 0.6F, 0.5F);
         end.playSound(null, post, net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 0.5F);

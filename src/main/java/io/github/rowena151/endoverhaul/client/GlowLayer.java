@@ -1,0 +1,61 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.LookConfig;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.DoubleSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import software.bernie.geckolib.animatable.GeoAnimatable;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.renderer.GeoRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+
+/**
+ * A glow over a dark creature so it reads in the End's dark (polish, Dec 21): the model drawn again, full-bright and
+ * added to itself, with {@code textures/entity/glow/<texture's name>.png} (scripts/glow-textures.py: abyss cyan, pale
+ * and star-gold where it glows, black elsewhere). Not GeckoLib's _glowmask, which glows in the base texture's own
+ * colour and cuts those texels out of the base. Breathes slowly ({@code look.glow.pulse}); strength by config.
+ */
+public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
+    private static final Map<ResourceLocation, ResourceLocation> GLOWS = new ConcurrentHashMap<>();
+    private final DoubleSupplier strength;
+
+    public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength) {
+        super(renderer);
+        this.strength = strength;
+    }
+
+    /** The glow texture for a base texture: the same file name under textures/entity/glow/. */
+    static ResourceLocation glowOf(ResourceLocation base) {
+        return GLOWS.computeIfAbsent(base, b -> {
+            String p = b.getPath();
+            return EndOverhaul.id("textures/entity/glow/" + p.substring(p.lastIndexOf('/') + 1));
+        });
+    }
+
+    @Override
+    public void render(PoseStack pose, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
+            float partialTick, int light, int overlay) {
+        if (!LookConfig.glowLayers() || animatable instanceof Entity e && e.isInvisible()) return;
+        float s = (float) strength.getAsDouble();
+        if (s <= 0.001F) return;
+        var mc = Minecraft.getInstance();
+        if (mc.level != null && animatable instanceof Entity e) {
+            float pulse = LookConfig.GLOW_PULSE.f();
+            double t = mc.level.getGameTime() + partialTick + (e.getId() * 37 % 200);
+            s *= 1.0F - pulse * 0.5F + pulse * 0.5F * (float) Math.sin(t * 0.06);
+        }
+        int c = Math.min(255, Math.round(255 * Math.min(1.0F, s)));
+        RenderType glow = RenderType.eyes(glowOf(getTextureResource(animatable)));
+        getRenderer().reRender(model, pose, buffers, animatable, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, overlay,
+                0xFF000000 | c << 16 | c << 8 | c);
+    }
+}

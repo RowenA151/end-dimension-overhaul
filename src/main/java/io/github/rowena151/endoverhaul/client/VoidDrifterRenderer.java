@@ -11,6 +11,7 @@ public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> {
     public VoidDrifterRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("void_drifter", "void_drifter", true));
         addRenderLayer(new SaddleLayer<>(this, "void_drifter"));
+        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRIFTER_GLOW::get)); // its markings, over its dark pool
     }
 
     @Override
