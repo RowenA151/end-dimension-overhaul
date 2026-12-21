@@ -2237,6 +2237,7 @@ public final class EndOverhaulConfig {
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
+        DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         STARTUP_SPEC = b.build();
     }
 
