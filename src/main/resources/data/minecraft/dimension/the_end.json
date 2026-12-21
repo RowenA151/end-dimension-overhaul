@@ -13,8 +13,37 @@
       "ribbon": "endoverhaul:ribbons",
       "obsidian": "endoverhaul:obsidian_wastes",
       "mushroom": "endoverhaul:duskcap_forest",
-      "inverted": "endoverhaul:inverted_shelf",
-      "fen": "endoverhaul:breath_fen"
+      "fen": "endoverhaul:breath_fen",
+      "vertical": [
+        {
+          "rule": "endoverhaul:weeping_grotto",
+          "biome": "endoverhaul:weeping_grotto"
+        },
+        {
+          "rule": "endoverhaul:lantern_hollow",
+          "biome": "endoverhaul:lantern_hollow"
+        },
+        {
+          "rule": "endoverhaul:crystal_hollow",
+          "biome": "endoverhaul:crystal_hollow"
+        },
+        {
+          "rule": "endoverhaul:deep_breach",
+          "biome": "endoverhaul:deep_breach"
+        },
+        {
+          "rule": "endoverhaul:heart_hollow",
+          "biome": "endoverhaul:heart_hollow"
+        },
+        {
+          "rule": "endoverhaul:inverted_shelf",
+          "biome": "endoverhaul:inverted_shelf"
+        },
+        {
+          "rule": "endoverhaul:deep_shelf",
+          "biome": "endoverhaul:deep_shelf"
+        }
+      ]
     }
   }
 }

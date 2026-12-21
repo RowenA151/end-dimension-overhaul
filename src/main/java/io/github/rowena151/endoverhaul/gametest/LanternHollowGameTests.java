@@ -1,0 +1,144 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.prey.ChorusMoth;
+import io.github.rowena151.endoverhaul.registry.ModPrey;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.under.MothFlights;
+import io.github.rowena151.endoverhaul.under.MothRoostBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Lantern Hollow's Moth Roost (plan Dec 21): light by moths, going home with dust, hatching, shearing and Silk Touch. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class LanternHollowGameTests {
+    private LanternHollowGameTests() {}
+
+    private static final BlockPos ROOST = new BlockPos(2, 4, 2);
+
+    private static BlockState roost(int moths, int dust) {
+        return ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, moths).setValue(MothRoostBlock.DUST, dust);
+    }
+
+    @GameTest(template = "empty5")
+    public static void aFullRoostIsLightTen(GameTestHelper h) {
+        h.assertTrue(MothRoostBlock.light(roost(0, 0)) == 4, "an empty roost is not light 4");
+        h.assertTrue(MothRoostBlock.light(roost(3, 0)) == 10, "a full roost is not light 10");
+        h.assertTrue(roost(3, 0).getLightEmission() == 10, "the block's light does not follow its moths");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aMothGoesInWithItsDust(GameTestHelper h) {
+        h.setBlock(ROOST, roost(1, 4));
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 2.5, 2.5));
+        MothFlights.giveDust(m);
+        h.assertTrue(MothRoostBlock.enter(h.getLevel(), h.absolutePos(ROOST), m), "the moth did not go in");
+        h.assertFalse(m.isAlive(), "the moth is still out");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 2, "no moth counted in");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.DUST) == 5, "its dust was not added");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aFullRoostTakesNoMore(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 0));
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 2.5, 2.5));
+        h.assertFalse(MothRoostBlock.enter(h.getLevel(), h.absolutePos(ROOST), m), "a full roost took a fourth moth");
+        h.assertTrue(m.isAlive(), "the moth was lost");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aRoostWithTwoMothsAndAFlowerHatches(GameTestHelper h) {
+        h.setBlock(ROOST, roost(2, 0));
+        h.setBlock(new BlockPos(1, 1, 1), Blocks.END_STONE);
+        h.setBlock(new BlockPos(1, 2, 1), Blocks.CHORUS_FLOWER);
+        h.assertTrue(MothRoostBlock.hatch(h.getLevel(), h.absolutePos(ROOST)), "no hatching");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 3, "the hatchling is not inside");
+        h.setBlock(new BlockPos(1, 2, 1), Blocks.AIR);
+        h.setBlock(ROOST, roost(2, 0));
+        h.assertFalse(MothRoostBlock.hatch(h.getLevel(), h.absolutePos(ROOST)), "a roost with no flower near hatched");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aRoostLetsItsMothsOut(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 2));
+        int n = MothRoostBlock.release(h.getLevel(), h.absolutePos(ROOST), false);
+        h.assertTrue(n == 3, "let out " + n);
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 0, "the roost still counts moths");
+        var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(h.absolutePos(ROOST)).inflate(3));
+        h.assertTrue(out.size() == 3, out.size() + " moths out");
+        h.assertTrue(h.absolutePos(ROOST).equals(MothFlights.home(out.get(0))), "a moth forgot its roost");
+        h.succeed();
+    }
+
+    private static void shear(GameTestHelper h) {
+        @SuppressWarnings("removal")
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+        BlockPos abs = h.absolutePos(ROOST);
+        h.getBlockState(ROOST).useItemOn(p.getMainHandItem(), h.getLevel(), p, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(abs), Direction.DOWN, abs, false));
+    }
+
+    @GameTest(template = "empty5")
+    public static void shearingACalmRoostGivesDust(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 5));
+        h.setBlock(new BlockPos(2, 2, 2), Blocks.END_ROD);
+        shear(h);
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.DUST) == 0, "the dust was not taken");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 3, "the moths left a calm roost");
+        int dust = 0;
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(ROOST)).inflate(4)))
+            if (e.getItem().is(ModPrey.MOTH_DUST.get())) dust += e.getItem().getCount();
+        h.assertTrue(dust == 3, "sheared " + dust + " Moth Dust");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void shearingAnUncalmRoostScattersTheMoths(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 5));
+        shear(h);
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.DUST) == 0, "the dust is still there");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 0, "the moths did not scatter");
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(ROOST)).inflate(4)))
+            h.assertFalse(e.getItem().is(ModPrey.MOTH_DUST.get()), "an uncalm roost gave dust");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void silkTouchKeepsTheMothsInside(GameTestHelper h) {
+        h.setBlock(ROOST, roost(2, 3));
+        ItemStack pick = new ItemStack(Items.DIAMOND_AXE);
+        pick.enchant(h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+        var drops = Block.getDrops(h.getBlockState(ROOST), h.getLevel(), h.absolutePos(ROOST), null, null, pick);
+        h.assertTrue(drops.size() == 1 && drops.get(0).is(ModUnder.MOTH_ROOST_ITEM.get()), "silk touch dropped " + drops);
+        var bs = drops.get(0).get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        h.assertTrue(bs != null && "2".equals(bs.properties().get("moths")), "the item lost its moths: " + bs);
+        h.assertTrue(Block.getDrops(h.getBlockState(ROOST), h.getLevel(), h.absolutePos(ROOST), null, null, new ItemStack(Items.DIAMOND_AXE)).isEmpty(),
+                "a roost broken without Silk Touch dropped something");
+        h.succeed();
+    }
+}

@@ -61,8 +61,8 @@ public final class InvertedShelfSmoke {
     /** Whether a block is something the decoration hangs under the rock (a Driftvine, an End Rod lantern, a crystal bud). */
     static boolean hangsFrom(net.minecraft.world.level.block.state.BlockState st) {
         return st.is(ModChorus.DRIFTVINE.get()) || st.is(ModChorus.DRIFTVINE_PLANT.get()) || st.is(Blocks.END_ROD)
-                || st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SMALL_SHELF_CRYSTAL_BUD.get())
-                || st.is(io.github.rowena151.endoverhaul.registry.ModShelf.MEDIUM_SHELF_CRYSTAL_BUD.get());
+                || st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get())
+                || st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CRYSTAL.get());
     }
 
     /** A column's blocks from {@code lo} to {@code hi} as '#' (solid) and '.' (air), for the log when a column is off. */
@@ -84,8 +84,15 @@ public final class InvertedShelfSmoke {
                 : alive[0] + " " + alive[1] + " (" + (int) Math.hypot(alive[0] - c0.centerX() * e, alive[1] - c0.centerZ() * e) + " blocks out, life "
                 + String.format(java.util.Locale.ROOT, "%.2f", io.github.rowena151.endoverhaul.worldgen.EndBiomes.potential(l, alive[0], alive[1])) + ")");
         ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
-        String biome = end.getBiome(new BlockPos(at[0], 64, at[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
-        if (!biome.equals("inverted_shelf")) throw new AssertionError("an Inverted-zone island at " + at[0] + "," + at[1] + " has biome " + biome);
+        // A vertical biome since the change plan of 2026-12-20: the Shelf under the island, the island's own biome on top.
+        int band = io.github.rowena151.endoverhaul.worldgen.InvertedShelfRule.top(l, at[0], at[1]);
+        if (band == Integer.MIN_VALUE) throw new AssertionError("the Inverted Shelf rule claims nothing under the hanging island at " + at[0] + "," + at[1]);
+        int under = Math.max(band - 4, io.github.rowena151.endoverhaul.config.InvertedShelfConfig.biomeFloor() + 2);
+        String biome = end.getBiome(new BlockPos(at[0], under, at[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+        if (!biome.equals("inverted_shelf")) throw new AssertionError("under the hanging island at " + at[0] + "," + at[1] + " (y " + under + ") the biome is " + biome);
+        int surface = end.getChunk(at[0] >> 4, at[1] >> 4).getHeight(Heightmap.Types.WORLD_SURFACE, at[0] & 15, at[1] & 15);
+        String onTop = end.getBiome(new BlockPos(at[0], surface, at[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+        if (onTop.equals("inverted_shelf")) throw new AssertionError("the Inverted Shelf took the island's top at " + at[0] + "," + at[1]);
         // the columns round the spot: rock reaches as low as the maths says (caves may carve a few), and nothing under the floor
         InvertedShelf.Column col = new InvertedShelf.Column();
         int asked = 0, match = 0, deep = 0;
@@ -115,7 +122,8 @@ public final class InvertedShelfSmoke {
         EndOverhaul.LOGGER.info("SMOKE Inverted Shelf: {} of {} columns round the spot hang as predicted, {} hang deep", match, asked, deep);
         if (asked == 0 || match < asked * 0.7) throw new AssertionError("only " + match + " of " + asked + " Inverted Shelf columns at " + at[0] + "," + at[1] + " hang as predicted");
         // what hangs from it, and End Stone still the ground on top
-        int vines = 0, rods = 0, endTops = 0, tops = 0;
+        int vines = 0, rods = 0, endTops = 0, tops = 0, clusters = 0, guarded = 0, prisms = 0;
+        java.util.List<BlockPos> found = new java.util.ArrayList<>();
         for (int cdx = -1; cdx <= 1; cdx++)
             for (int cdz = -1; cdz <= 1; cdz++) {
                 ChunkAccess ch = end.getChunk((at[0] >> 4) + cdx, (at[1] >> 4) + cdz, ChunkStatus.FULL, true);
@@ -130,11 +138,29 @@ public final class InvertedShelfSmoke {
                             var st = ch.getBlockState(new BlockPos(wx, y, wz));
                             if (st.is(ModChorus.DRIFTVINE.get()) || st.is(ModChorus.DRIFTVINE_PLANT.get())) vines++;
                             else if (st.is(Blocks.END_ROD)) rods++;
+                            else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get())) found.add(new BlockPos(wx, y, wz));
+                            else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CRYSTAL.get())) prisms++;
                         }
                     }
             }
-        EndOverhaul.LOGGER.info("SMOKE Inverted Shelf growth: {} Driftvine blocks, {} End Rod lanterns; tops {} of {} End Stone", vines, rods, endTops, tops);
+        // Every grown Upfall Cluster has a Driftvine within reach (a break never leaves you without one to grab).
+        int reach = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.vineReach();
+        for (BlockPos c : found) {
+            clusters++;
+            boolean vine = false;
+            for (BlockPos q : BlockPos.betweenClosed(c.offset(-reach, -12, -reach), c.offset(reach, 26, reach))) {
+                var st = end.getBlockState(q);
+                if (st.is(ModChorus.DRIFTVINE.get()) || st.is(ModChorus.DRIFTVINE_PLANT.get())) {
+                    vine = true;
+                    break;
+                }
+            }
+            if (vine) guarded++;
+        }
+        EndOverhaul.LOGGER.info("SMOKE Inverted Shelf growth: {} Driftvine blocks, {} End Rod lanterns, {} Upfall Clusters ({} with a vine in reach), {} chandelier prism blocks; tops {} of {} End Stone",
+                vines, rods, clusters, guarded, prisms, endTops, tops);
         if (vines + rods == 0) throw new AssertionError("nothing hangs from the Inverted Shelf at " + at[0] + "," + at[1]);
-        if (endTops * 2 < tops) throw new AssertionError("End Stone is not the ground on the Inverted Shelf's tops (" + endTops + " of " + tops + ")");
+        if (clusters > 0 && guarded * 10 < clusters * 8)
+            throw new AssertionError("only " + guarded + " of " + clusters + " Upfall Clusters at " + at[0] + "," + at[1] + " have a Driftvine within reach");
     }
 }

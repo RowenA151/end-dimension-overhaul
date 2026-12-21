@@ -60,6 +60,8 @@
     "DragonHoverAccessor",
     "DragonSolidBodyMixin",
     "DriftProjectileGravityMixin",
+    "UpfallMoveMixin",
+    "UpfallJumpMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",
@@ -71,6 +73,7 @@
     "defaultRequire": 1
   },
   "client": [
+    "UpfallMouseMixin",
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
     "SpyglassImprovementsHotkeyMixin",

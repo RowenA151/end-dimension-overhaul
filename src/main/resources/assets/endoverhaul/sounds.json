@@ -2635,5 +2635,16 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.entity.custodian.loosen"
+  },
+  "heart_hollow.beat": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.heart_hollow.beat"
   }
 }

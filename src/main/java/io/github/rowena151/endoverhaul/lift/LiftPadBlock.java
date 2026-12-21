@@ -38,10 +38,13 @@ public class LiftPadBlock extends BaseEntityBlock {
     public static final BooleanProperty POWERED = BooleanProperty.create("powered");
     /** Out of XP with riders still aloft: the column stays lit but lets them down. */
     public static final BooleanProperty SINKING = BooleanProperty.create("sinking");
+    /** Which way the column runs: up, unless an Upfall Shard turned the pad (change plan 2026-12-20: Lift Pads in six directions). */
+    public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
 
     public LiftPadBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(SINKING, false));
+        registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(SINKING, false).setValue(FACING, net.minecraft.core.Direction.UP));
     }
 
     @Override
@@ -51,7 +54,7 @@ public class LiftPadBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(POWERED, SINKING);
+        b.add(POWERED, SINKING, FACING);
     }
 
     @Override
@@ -67,6 +70,24 @@ public class LiftPadBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return createTickerHelper(type, ModLift.LIFT_PAD_BE.get(), LiftPadBlockEntity::tick);
+    }
+
+    /** An Upfall Shard used on a pad turns its column to face out of the clicked side (up, down or sideways). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_SHARD.get()))
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        net.minecraft.core.Direction to = hit.getDirection();
+        if (state.getValue(FACING) == to) return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (level.isClientSide) return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        level.setBlock(pos, state.setValue(FACING, to), 3);
+        if (level.getBlockEntity(pos) instanceof LiftPadBlockEntity pad) pad.rescan(level);
+        if (!player.getAbilities().instabuild && io.github.rowena151.endoverhaul.config.GravityConfig.turnUsesShard()) stack.shrink(1);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8F, 1.2F);
+        player.displayClientMessage(Component.translatable("message.endoverhaul.lift_pad.turned",
+                Component.translatable("message.endoverhaul.lift_pad.facing." + to.getSerializedName())), true);
+        return net.minecraft.world.ItemInteractionResult.CONSUME;
     }
 
     @Override

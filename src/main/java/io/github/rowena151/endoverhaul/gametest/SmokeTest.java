@@ -3359,6 +3359,10 @@ public final class SmokeTest {
                     if (dx * dx + dz * dz < 32 * 32) continue;
                     int x = cx + dx + 3, z = cz + dz + 5;
                     if (top(end, x, z) < 40) continue;
+                    // a Deep Breach holes the surface on purpose (plan Dec 21): its shaft, mouth and rim are not caves, nor
+                    // is its Throat or keel; above the keel, round the shaft, the island is checked as any other
+                    int breachUpTo = breachCeiling(l, x, z);
+                    if (breachUpTo == Integer.MAX_VALUE) continue;
                     var chunk = end.getChunk(x >> 4, z >> 4);
                     BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, 0, z);
                     int hi = Integer.MIN_VALUE, lo = Integer.MAX_VALUE;
@@ -3374,7 +3378,7 @@ public final class SmokeTest {
                     cols++;
                     boolean any = false;
                     for (int y = lo + 1; y < hi; y++) {
-                        if (!chunk.getBlockState(m.setY(y)).isAir()) continue;
+                        if (y <= breachUpTo || !chunk.getBlockState(m.setY(y)).isAir()) continue;
                         // a geode's hollow (amethyst and calcite round it) is the geode feature's, not a cave
                         int up = y, down = y;
                         while (chunk.getBlockState(m.setY(up)).isAir()) up++;
@@ -3406,9 +3410,64 @@ public final class SmokeTest {
             require(caveCols > 0 && caveAir > 0, "no cave air under any of " + cols + " Eyrie columns");
             require(nearTop[0] == null, String.valueOf(nearTop[0]));
         }));
+        add.accept(new Check("seams worth the dark (w6): a seam mouth opens a chamber to the sky and a sealed cache sits behind its void-slate mark near spawn", () -> {
+            // The caves check above generated the Eyrie's island; if it holds no mouth or cache yet, generate chunks
+            // outward from spawn (a ring at a time, at most seamSearch chunks) until both have turned up.
+            var st = io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.STATS;
+            int cx = (spawn.centerX() * e) >> 4, cz = (spawn.centerZ() * e) >> 4, loaded = 0;
+            for (int ring = 8; ring <= 40 && (st.get(0) == 0 || st.get(1) == 0) && loaded < 1200; ring += 2)
+                for (int i = -ring; i <= ring && (st.get(0) == 0 || st.get(1) == 0); i += 2)
+                    for (int j : new int[] {-ring, ring}) {
+                        end.getChunk(cx + i, cz + j);
+                        end.getChunk(cx + j, cz + i);
+                        loaded += 2;
+                    }
+            EndOverhaul.LOGGER.info("SMOKE seams: {} mouths and {} caches cut so far ({} extra chunks generated to find them)", st.get(0), st.get(1), loaded);
+            require(st.get(0) > 0, "no seam mouth within " + loaded + " chunks of spawn");
+            require(st.get(1) > 0, "no seam cache within " + loaded + " chunks of spawn");
+            String bad = null;
+            int mouthsOk = 0;
+            for (BlockPos m : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS) {
+                var chunk = end.getChunk(m.getX() >> 4, m.getZ() >> 4);
+                BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(m.getX(), m.getY(), m.getZ());
+                int shut = Integer.MIN_VALUE;
+                for (int y = m.getY(); y < end.getMaxBuildHeight() && shut == Integer.MIN_VALUE; y++) if (chunk.getBlockState(q.setY(y)).isSolidRender(chunk, q)) shut = y;
+                if (shut == Integer.MIN_VALUE) mouthsOk++;
+                else {
+                    String why = "the seam mouth at " + m.toShortString() + " is closed above its chamber by " + chunk.getBlockState(q.setY(shut)) + " at y " + shut
+                            + " (top " + top(end, m.getX(), m.getZ()) + ")";
+                    EndOverhaul.LOGGER.info("SMOKE seams: {}", why);
+                    if (bad == null) bad = why;
+                }
+            }
+            require(mouthsOk > 0, String.valueOf(bad));
+            int cachesOk = 0;
+            for (BlockPos c : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES) {
+                if (!end.getBlockState(c).is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                        || !io.github.rowena151.endoverhaul.crawler.SeamCaches.isCache(end.getBlockEntity(c))) {
+                    if (bad == null) bad = "no sealed pot at the cache " + c.toShortString() + ": " + end.getBlockState(c);
+                    continue;
+                }
+                boolean mark = false;
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                    mark |= end.getBlockState(c.relative(d)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get());
+                if (mark) cachesOk++;
+                else if (bad == null) bad = "the cache at " + c.toShortString() + " has no void-slate mark";
+            }
+            EndOverhaul.LOGGER.info("SMOKE seams: {} of {} recent mouths open to the sky, {} of {} recent caches sealed behind their mark; first mouth {}, first cache {}",
+                    mouthsOk, io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS.size(), cachesOk, io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES.size(),
+                    io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS.peekLast(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES.peekLast());
+            require(cachesOk > 0, String.valueOf(bad));
+        }));
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
+        add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in deep_shelf, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
+        add.accept(new Check("Weeping Grotto (plan Dec 21): the nearest grotto is hollow, in its biome, with sealed tear pools on Void Slate", () -> WeepingGrottoSmoke.check(end, l)));
+        add.accept(new Check("Lantern Hollow (plan Dec 21): the nearest hollow is a dome in its biome, with Moth Roosts, a chorus garden and an open flue", () -> LanternHollowSmoke.check(end, l)));
+        add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
+        add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
+        add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
@@ -3565,6 +3624,24 @@ public final class SmokeTest {
 
     /** Cluster c's Eyrie Vault: in the Eyrie Spire's pod (searched round the Spire's centre), or null. */
     /** A spent Void Altar at {@code at} that Overcharges at full strength (a point-of-interest altar, T16). */
+    /**
+     * How high a Deep Breach owns End column (x, z): {@link Integer#MAX_VALUE} in its shaft, mouth and rim (skip the
+     * column); its Throat and keel's top within its reach (air at or below it is the breach's); {@link Integer#MIN_VALUE}
+     * clear of any breach. Real roof holes round a breach, above its keel, are still caught.
+     */
+    private static int breachCeiling(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int z) {
+        var sites = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l);
+        int k = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.kindIndex(sites, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH);
+        if (k < 0) return Integer.MIN_VALUE;
+        var s = sites.near(k, x, z);
+        if (s == null || s.kind().breach() == null || Math.hypot(x - s.x(), z - s.z()) >= s.kind().reach()) return Integer.MIN_VALUE;
+        var b = s.kind().breach();
+        double shaft = Math.max(s.kind().shaftR(), s.kind().mouthR()) * 1.3 + b.wander() + b.ledgeWidth()
+                + io.github.rowena151.endoverhaul.config.UnderConfig.breachRimWidth() + 4;
+        if (Math.hypot(x + 0.5 - s.sx() - 0.5, z + 0.5 - s.sz() - 0.5) < shaft) return Integer.MAX_VALUE;
+        return s.top() + b.keelUp() + 1;
+    }
+
     private static boolean spentWholeAltar(ServerLevel level, BlockPos at) {
         var st = level.getBlockState(at);
         return st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) && st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)

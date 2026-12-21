@@ -91,11 +91,13 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHoard.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModUnder.register(modBus); // plan Dec 21: the deep layer and cave biomes
         io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLift.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModGravity.register(modBus); // change plan 2026-12-20 (E2): the gravity set
         io.github.rowena151.endoverhaul.registry.ModLoot.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDungeons.register(modBus); // change plan Dec 21: repeatable dungeons
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();

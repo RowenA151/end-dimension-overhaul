@@ -1,8 +1,108 @@
 {
   "variants": {
-    "powered=false,sinking=false": { "model": "endoverhaul:block/lift_pad" },
-    "powered=false,sinking=true": { "model": "endoverhaul:block/lift_pad" },
-    "powered=true,sinking=false": { "model": "endoverhaul:block/lift_pad_on" },
-    "powered=true,sinking=true": { "model": "endoverhaul:block/lift_pad_on" }
+    "facing=down,powered=false,sinking=false": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 180
+    },
+    "facing=down,powered=false,sinking=true": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 180
+    },
+    "facing=down,powered=true,sinking=false": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 180
+    },
+    "facing=down,powered=true,sinking=true": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 180
+    },
+    "facing=up,powered=false,sinking=false": {
+      "model": "endoverhaul:block/lift_pad"
+    },
+    "facing=up,powered=false,sinking=true": {
+      "model": "endoverhaul:block/lift_pad"
+    },
+    "facing=up,powered=true,sinking=false": {
+      "model": "endoverhaul:block/lift_pad_on"
+    },
+    "facing=up,powered=true,sinking=true": {
+      "model": "endoverhaul:block/lift_pad_on"
+    },
+    "facing=north,powered=false,sinking=false": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90
+    },
+    "facing=north,powered=false,sinking=true": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90
+    },
+    "facing=north,powered=true,sinking=false": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90
+    },
+    "facing=north,powered=true,sinking=true": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90
+    },
+    "facing=south,powered=false,sinking=false": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,powered=false,sinking=true": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,powered=true,sinking=false": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,powered=true,sinking=true": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,powered=false,sinking=false": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,powered=false,sinking=true": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,powered=true,sinking=false": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,powered=true,sinking=true": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,powered=false,sinking=false": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,powered=false,sinking=true": {
+      "model": "endoverhaul:block/lift_pad",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,powered=true,sinking=false": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,powered=true,sinking=true": {
+      "model": "endoverhaul:block/lift_pad_on",
+      "x": 90,
+      "y": 90
+    }
   }
 }

@@ -98,6 +98,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), ChorusCrawlerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), SeamCrawlerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), SeamCrawlerRenderer::chainbound);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), SeamCrawlerRenderer::chime);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), ShellwardRenderer::new);
     }
 
@@ -178,11 +179,13 @@ public final class EndOverhaulClient {
         SkyRenderer.register();
         FirstSightClient.register();
         TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
+        UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity
         WaymastLampsClient.register(); // Dec 21: the Waymast lamps
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
         // and the dome wall must draw over them.
         PackPass.register();
         VoidSurface.register();
+        DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         BreathSky.register();
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();

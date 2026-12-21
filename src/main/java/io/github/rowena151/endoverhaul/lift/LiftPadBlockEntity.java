@@ -102,10 +102,17 @@ public class LiftPadBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /** End Rods set on the pad's four sides, each pointing away from it. */
+    /** Which way the pad's column runs (up unless an Upfall Shard turned it). */
+    public static Direction facing(BlockState s) {
+        return s.hasProperty(LiftPadBlock.FACING) ? s.getValue(LiftPadBlock.FACING) : Direction.UP;
+    }
+
+    /** End Rods set on the pad's four sides (round its facing), each pointing away from it. */
     public static int rods(Level level, BlockPos pos) {
         int n = 0;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
+        Direction f = facing(level.getBlockState(pos));
+        for (Direction d : Direction.values()) {
+            if (d.getAxis() == f.getAxis()) continue;
             BlockState s = level.getBlockState(pos.relative(d));
             if (s.is(Blocks.END_ROD) && s.getValue(EndRodBlock.FACING) == d) n++;
         }
@@ -127,10 +134,11 @@ public class LiftPadBlockEntity extends BlockEntity {
         int blocked = reach + 1;
         boolean pad = false;
         BlockPos.MutableBlockPos p = worldPosition.mutable();
+        Direction f = facing(getBlockState());
         for (int i = 1; i <= reach + 1; i++) {
-            p.setY(worldPosition.getY() + i);
+            p.set(worldPosition.relative(f, i));
             if (level.isOutsideBuildHeight(p)) { blocked = i; break; }
-            if (level.getBlockState(p).getBlock() instanceof LiftPadBlock) { blocked = i; pad = i <= reach + 1; break; }
+            if (level.getBlockState(p).getBlock() instanceof LiftPadBlock) { blocked = i; pad = f == Direction.UP && i <= reach + 1; break; }
             if (!passable(level, p)) { blocked = i; break; }
         }
         int h = LiftMath.height(reach, blocked);
@@ -156,8 +164,9 @@ public class LiftPadBlockEntity extends BlockEntity {
         if (!(state.getBlock() instanceof LiftPadBlock) || !state.getValue(LiftPadBlock.POWERED)) return;
         if (level.isClientSide) be.sparkle(level, pos);
         if (be.height <= 0) return;
+        Direction f = facing(state);
         double top = pos.getY() + 1 + be.height;
-        AABB box = new AABB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, top, pos.getZ() + 1);
+        AABB box = new AABB(pos.relative(f)).minmax(new AABB(pos.relative(f, be.height)));
         List<LivingEntity> in = level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e.isAlive() && !e.isSpectator() && !e.isPassenger() && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
                         && !(e instanceof Player p && p.getAbilities().flying));
@@ -174,8 +183,9 @@ public class LiftPadBlockEntity extends BlockEntity {
             // Out of XP mid-ride, the column lets everyone down gently before it goes out.
             boolean crouching = e.isShiftKeyDown() || spent;
             double hover = LiftMath.hoverFeet(top, e.getBbHeight(), 0.05);
-            if (mine) carry(e, hover, crouching);
-            if (!level.isClientSide && be.topPad && !crouching && e.getY() >= hover - 0.35) hop(e, pos.getX() + 0.5, top + 1.0, pos.getZ() + 0.5);
+            if (mine && f == Direction.UP) carry(e, hover, crouching);
+            else if (mine) carryAlong(e, f, pos, be.height, crouching);
+            if (!level.isClientSide && f == Direction.UP && be.topPad && !crouching && e.getY() >= hover - 0.35) hop(e, pos.getX() + 0.5, top + 1.0, pos.getZ() + 0.5);
         }
         if (!level.isClientSide) be.riding = aloft;
         // Only players pay: a mob that wanders in rides free rather than draining a pad nobody is using.
@@ -196,6 +206,34 @@ public class LiftPadBlockEntity extends BlockEntity {
         double target = LiftMath.targetSpeed(e.getY(), hover, EndOverhaulConfig.liftRiseSpeed(), EndOverhaulConfig.liftSinkSpeed(),
                 EndOverhaulConfig.liftEaseBlocks(), crouching);
         e.setDeltaMovement(v.x, LiftMath.step(was, target, EndOverhaulConfig.liftAcceleration()), v.z);
+        e.hasImpulse = true;
+    }
+
+    /**
+     * One tick of a turned pad's push (Upfall Shard): along its facing at {@code lift.riseSpeed}, easing to a soft stop at
+     * the column's end (never a throw). A sideways beam holds you up as it carries you; crouching in it lets you drop out.
+     */
+    public static void carryAlong(LivingEntity e, Direction f, BlockPos pad, int height, boolean crouching) {
+        Vec3 v = e.getDeltaMovement();
+        Vec3 n = Vec3.atLowerCornerOf(f.getNormal());
+        double half = f.getAxis() == Direction.Axis.Y ? e.getBbHeight() / 2 : e.getBbWidth() / 2;
+        double lead = e.position().add(0, e.getBbHeight() / 2, 0).dot(n) + half;
+        double end = Vec3.atCenterOf(pad).dot(n) + 0.5 + height;
+        double rise = EndOverhaulConfig.liftRiseSpeed(), accel = EndOverhaulConfig.liftAcceleration();
+        if (f.getAxis() == Direction.Axis.Y) {
+            double sign = f.getAxisDirection().getStep();
+            double along = sign * v.y;
+            double was = e.isNoGravity() ? along : LiftMath.undoGravity(along, sign * e.getGravity(), 0.98);
+            double target = LiftMath.targetSpeed(lead, end - 0.05, rise, EndOverhaulConfig.liftSinkSpeed(), EndOverhaulConfig.liftEaseBlocks(), crouching);
+            e.setDeltaMovement(v.x, sign * LiftMath.step(was, target, accel), v.z);
+        } else {
+            double along = v.dot(n);
+            double target = crouching ? 0.0 : LiftMath.targetSpeed(lead, end - 0.05, rise, 0.0, EndOverhaulConfig.liftEaseBlocks(), false);
+            Vec3 side = v.subtract(n.scale(along));
+            Vec3 out = side.add(n.scale(LiftMath.step(along, target, accel)));
+            double vy = crouching || e.isNoGravity() ? out.y : LiftMath.step(LiftMath.undoGravity(v.y, e.getGravity(), 0.98), 0.0, accel);
+            e.setDeltaMovement(out.x, vy, out.z);
+        }
         e.hasImpulse = true;
     }
 
@@ -236,7 +274,7 @@ public class LiftPadBlockEntity extends BlockEntity {
             if (level.isOutsideBuildHeight(p)) return null;
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof LiftPadBlock) {
-                if (!s.getValue(LiftPadBlock.POWERED) || !(level.getBlockEntity(p) instanceof LiftPadBlockEntity be)) return null;
+                if (!s.getValue(LiftPadBlock.POWERED) || facing(s) != Direction.UP || !(level.getBlockEntity(p) instanceof LiftPadBlockEntity be)) return null;
                 be.rescan(level);
                 return be.topPad && be.height == i - 1 ? p.immutable() : null;
             }
@@ -265,9 +303,13 @@ public class LiftPadBlockEntity extends BlockEntity {
 
     private void sparkle(Level level, BlockPos pos) {
         if (height <= 0 || level.random.nextDouble() >= EndOverhaulConfig.liftParticleChance()) return;
-        double y = pos.getY() + 1 + level.random.nextDouble() * height;
-        level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.5, y,
-                pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * 0.5, 0.0, 0.03 + level.random.nextDouble() * 0.04, 0.0);
+        Direction f = facing(getBlockState());
+        Vec3 n = Vec3.atLowerCornerOf(f.getNormal());
+        Vec3 at = Vec3.atCenterOf(pos).add(n.scale(0.5 + level.random.nextDouble() * height))
+                .add((level.random.nextDouble() - 0.5) * 0.5 * (1 - Math.abs(n.x)), (level.random.nextDouble() - 0.5) * 0.5 * (1 - Math.abs(n.y)),
+                        (level.random.nextDouble() - 0.5) * 0.5 * (1 - Math.abs(n.z)));
+        Vec3 drift = n.scale(0.03 + level.random.nextDouble() * 0.04);
+        level.addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, drift.x, drift.y, drift.z);
     }
 
     @Override

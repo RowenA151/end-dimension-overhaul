@@ -63,4 +63,13 @@ public final class DrifterLeap {
         }
         return new Arc(peak, x, ticks);
     }
+
+    /**
+     * One tick of a glide with fins out (change plan 2026-12-20): forward at least {@code minSpeed}, sinking one block for
+     * every {@code ratio} forward. Returns {forward speed, vertical speed}.
+     */
+    public static double[] glide(double forward, double minSpeed, double ratio) {
+        double f = Math.max(forward, minSpeed);
+        return new double[] {f, -f / Math.max(1.0, ratio)};
+    }
 }

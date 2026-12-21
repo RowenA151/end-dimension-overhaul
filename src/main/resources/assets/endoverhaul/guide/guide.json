@@ -97,6 +97,18 @@
           "page": "drift_crystal"
         },
         {
+          "page": "upfall_cluster"
+        },
+        {
+          "page": "upfall_crystal"
+        },
+        {
+          "page": "upfall_shard"
+        },
+        {
+          "page": "gravity_crystal"
+        },
+        {
           "page": "shelf_crystal"
         }
       ]
@@ -296,6 +308,11 @@
           "page": "crawler_sac"
         },
         {
+          "page": "seam_cache",
+          "icon": "minecraft:decorated_pot",
+          "title": "guide.endoverhaul.seam_cache.title"
+        },
+        {
           "page": "aberrant_enderman_spawn_egg"
         },
         {
@@ -486,6 +503,57 @@
         },
         {
           "page": "fen_silt"
+        },
+        {
+          "page": "deep_layer",
+          "icon": "endoverhaul:abyss_moss",
+          "title": "guide.endoverhaul.title.deep_layer"
+        },
+        {
+          "page": "abyss_moss"
+        },
+        {
+          "page": "weeping_grotto",
+          "icon": "endoverhaul:weeping_stone",
+          "title": "guide.endoverhaul.title.weeping_grotto"
+        },
+        {
+          "page": "weeping_stone"
+        },
+        {
+          "page": "lantern_hollow",
+          "icon": "endoverhaul:moth_roost",
+          "title": "guide.endoverhaul.title.lantern_hollow"
+        },
+        {
+          "page": "moth_roost"
+        },
+        {
+          "page": "crystal_hollow",
+          "icon": "minecraft:amethyst_cluster",
+          "title": "guide.endoverhaul.title.crystal_hollow"
+        },
+        {
+          "page": "chime_nest"
+        },
+        {
+          "page": "chime_crawler_spawn_egg"
+        },
+        {
+          "page": "deep_breach",
+          "icon": "endoverhaul:breathing_slate",
+          "title": "guide.endoverhaul.title.deep_breach"
+        },
+        {
+          "page": "breathing_slate"
+        },
+        {
+          "page": "heart_hollow",
+          "icon": "endoverhaul:dragon_heart",
+          "title": "guide.endoverhaul.title.heart_hollow"
+        },
+        {
+          "page": "heartvein"
         }
       ]
     },

@@ -51,6 +51,8 @@ public class ClusterBiomeSource extends BiomeSource {
     /** The biomes chosen by height (docs/21), by rule id; empty keeps the source 2D. */
     private final java.util.List<Vertical> verticalList;
     private final java.util.Map<String, Holder<Biome>> vertical;
+    /** The rule ids in the JSON's order (first listed wins a quart two would claim). */
+    private final java.util.List<String> verticalOrder;
 
     public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
             java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom) {
@@ -86,6 +88,7 @@ public class ClusterBiomeSource extends BiomeSource {
         var byRule = new java.util.HashMap<String, Holder<Biome>>();
         for (Vertical v : vertical) byRule.put(v.rule(), v.biome()); // a repeated rule: the last entry wins
         this.vertical = java.util.Map.copyOf(byRule);
+        this.verticalOrder = vertical.stream().map(Vertical::rule).distinct().toList();
     }
 
     /** The biomes this source chooses by height, by rule id (docs/21). */
@@ -105,7 +108,7 @@ public class ClusterBiomeSource extends BiomeSource {
 
     /** Whether this source places the Inverted Shelf (1.0.0): without it the rules never make one (EndBiomes.setInvertedShelf). */
     public boolean hasInvertedShelf() {
-        return inverted != null;
+        return inverted != null || vertical.containsKey(InvertedShelfRule.ID);
     }
 
     /** Whether this source places the Breath Fen (docs/20): without it the rules never make one (EndBiomes.setFen). */
@@ -126,7 +129,8 @@ public class ClusterBiomeSource extends BiomeSource {
         EndZones.Zone zone = EndBiomes.quartZone(lattice, qx, qz);
         // A biome chosen by height (a cave biome, the deep layer) wins inside its band; the quart's centre decides.
         if (!vertical.isEmpty()) {
-            String rule = VerticalBiomeRules.GLOBAL.pick(lattice, zone, (qx << 2) + 2, (qy << 2) + 2, (qz << 2) + 2, vertical::containsKey);
+            // Asked in the JSON's "vertical" order: the first listed rule that claims the quart wins.
+            String rule = VerticalBiomeRules.GLOBAL.pickInOrder(lattice, zone, (qx << 2) + 2, (qy << 2) + 2, (qz << 2) + 2, verticalOrder);
             if (rule != null) return vertical.get(rule);
         }
         return switch (zone) {

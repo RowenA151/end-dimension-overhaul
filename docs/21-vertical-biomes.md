@@ -3,7 +3,7 @@
 The End's biome source (`worldgen/ClusterBiomeSource`) is 3D: before it gives a quart (a 4x4x4 block cell) the 2D
 biome of its column, it asks the registered vertical rules whether one claims that quart, like vanilla's Lush Caves.
 This is how cave biomes (Weeping Grotto, Lantern Hollow, Crystal Hollow, Deep Breach, Heart Hollow), the Inverted
-Shelf's vertical band and the deep layer's `deep_shelf` get their biome. No rule ships registered (Dec 21).
+Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registered rules: `under/UnderBiomes` (`deep_shelf`, every zone, y `deepLayer.biomeBottom` -60 to `biomeTop` -8; its floor quart is left to the 2D biome because features placed with no height ask the biome at y -64).
 
 ## The two halves
 1. **Java: a rule** (`lattice/VerticalBiomeRule`, pure: no Minecraft types). Register it during mod construction:
@@ -25,8 +25,11 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. No rule
 
 ## How a quart is decided
 - The column's 2D zone is worked out as before (`EndBiomes.quartZone`).
-- Rules are asked in registration order; the first rule whose hosts contain the zone, whose band holds the quart's
-  centre y (`(qy << 2) + 2`), whose id the JSON pairs with a biome, and whose predicate says yes, wins.
+- Rules are asked in the order the JSON's `"vertical"` list names them (not registration order); the first rule whose
+  hosts contain the zone, whose band holds the quart's centre y (`(qy << 2) + 2`) and whose predicate says yes, wins.
+  The End's list must run: the cave biomes (they win inside their own chambers), then `endoverhaul:inverted_shelf`
+  (it owns the band under a hanging range down to `invertedShelf.biomeFloor`, -14), then `endoverhaul:deep_shelf` last
+  (it lies under everything, up to `deepLayer.biomeTop`, -8). `TheEndVerticalOrderTest` checks this.
 - None: the 2D biome stands. With no `"vertical"` entries the source skips all of this.
 
 ## Rules for rule writers

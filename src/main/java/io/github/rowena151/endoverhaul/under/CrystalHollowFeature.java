@@ -1,0 +1,326 @@
+package io.github.rowena151.endoverhaul.under;
+
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.crawler.SeamCaches;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.pond.TearFrog;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.SplittableRandom;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.AmethystClusterBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+/**
+ * Dresses a Crystal Hollow (plan Dec 21) inside the chamber {@link CaveSites} cut: the Choir Tree (a 2x2 Amethyst Block
+ * trunk floor to roof on a Calcite root flare, a crown of branches along the roof hung with clusters, a sealed seam cache
+ * at its foot), small crystal trees, Calcite over part of the floor, nest pods (Calcite and amethyst shells holding two
+ * Chime Nests and cobwebs), maybe a small sealed tear pool (Tear Frogs when alive), and the Chime Vent: amethyst
+ * clusters on its lip, buds on its walls, cobwebs at its foot to catch the drop. Quiet hollows: cobwebs by the trunk.
+ * Crystals ignore life otherwise.
+ *
+ * <p>Every piece comes from the site's seed and each chunk writes only its own columns. Thread safe.
+ */
+public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
+    /** Hollows dressed so far (smoke diagnostics; never read by world gen). */
+    public static final java.util.concurrent.ConcurrentLinkedDeque<BlockPos> DRESSED = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
+    public CrystalHollowFeature() {
+        super(NoneFeatureConfiguration.CODEC);
+    }
+
+    private static long mix(long z) {
+        z = (z ^ (z >>> 33)) * 0xFF51AFD7ED558CCDL;
+        z = (z ^ (z >>> 33)) * 0xC4CEB9FE1A85EC53L;
+        return z ^ (z >>> 33);
+    }
+
+    private static boolean in(int x, int z, int x0, int z0) {
+        return x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
+    }
+
+    private static double frac(long h) {
+        return (h >>> 11) * 0x1.0p-53;
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return false;
+        WorldGenLevel level = ctx.level();
+        int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
+        CaveSites sites = CaveBiomeDensity.sites(l);
+        int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.CRYSTAL_HOLLOW);
+        if (k < 0) return false;
+        Set<CaveSites.Site> here = new LinkedHashSet<>();
+        for (int[] c : new int[][] {{x0, z0}, {x0 + 15, z0}, {x0, z0 + 15}, {x0 + 15, z0 + 15}}) {
+            CaveSites.Site s = sites.near(k, c[0], c[1]);
+            if (s != null) here.add(s);
+        }
+        boolean any = false;
+        for (CaveSites.Site s : here) any |= dress(level, l, s, x0, z0, ctx.random());
+        return any;
+    }
+
+    private static boolean dress(WorldGenLevel level, ClusterLattice l, CaveSites.Site s, int x0, int z0, RandomSource r) {
+        boolean alive = EndBiomes.potential(l, s.x(), s.z()) >= UnderConfig.crystalAlivePotential();
+        boolean any = vent(level, s, x0, z0);
+        double reach = Math.max(s.rx(), s.rz()) * 1.2 + 4;
+        if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        // the floor: Calcite over part of it
+        double calcite = UnderConfig.calciteCover();
+        for (int x = x0; x < x0 + 16; x++)
+            for (int z = z0; z < z0 + 16; z++) {
+                if (!CaveSites.inChamber(s, x, s.floor() + 1, z, 0) || !level.getBlockState(m.set(x, s.floor(), z)).isAir()) continue;
+                if (frac(mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL))) < calcite && !level.getBlockState(m.set(x, s.floor() - 1, z)).isAir())
+                    level.setBlock(m, Blocks.CALCITE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                any = true;
+            }
+        if (!any) return false;
+        choir(level, s, x0, z0, alive, m);
+        trees(level, s, x0, z0, m);
+        pods(level, s, x0, z0, m);
+        pool(level, s, x0, z0, alive, r, m);
+        if (in(s.x(), s.z(), x0, z0)) {
+            cache(level, s, r);
+            DRESSED.addFirst(new BlockPos(s.x(), s.floor(), s.z()));
+            while (DRESSED.size() > 16) DRESSED.pollLast();
+        }
+        return true;
+    }
+
+    private static BlockState cluster(Direction facing) {
+        return Blocks.AMETHYST_CLUSTER.defaultBlockState().setValue(AmethystClusterBlock.FACING, facing);
+    }
+
+    /** The top open y under the roof in column (x, z), from the floor up, or MIN_VALUE. */
+    private static int under(WorldGenLevel level, CaveSites.Site s, int x, int z, BlockPos.MutableBlockPos m) {
+        int y = s.floor();
+        if (!level.getBlockState(m.set(x, y, z)).isAir()) return Integer.MIN_VALUE;
+        while (y < s.top() + 2 && level.getBlockState(m.set(x, y + 1, z)).isAir()) y++;
+        return y >= s.top() + 2 ? Integer.MIN_VALUE : y;
+    }
+
+    /** The Choir Tree: a 2x2 trunk at the middle, a Calcite root flare, a crown along the roof hung with clusters. */
+    private static void choir(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, BlockPos.MutableBlockPos m) {
+        BlockState am = Blocks.AMETHYST_BLOCK.defaultBlockState(), calcite = Blocks.CALCITE.defaultBlockState();
+        for (int dx = -3; dx <= 4; dx++)
+            for (int dz = -3; dz <= 4; dz++) {
+                int x = s.x() + dx, z = s.z() + dz;
+                if (!in(x, z, x0, z0) || !level.getBlockState(m.set(x, s.floor(), z)).isAir()) continue;
+                boolean trunk = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+                double d = Math.hypot(dx - 0.5, dz - 0.5);
+                long h = mix(s.seed() ^ 0xC401L ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL));
+                if (trunk) {
+                    for (int y = s.floor(); y <= s.top() + 2 && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, am, Block.UPDATE_CLIENTS);
+                } else if (d < 2.6) {
+                    int hgt = 1 + (int) (h & 1) + (d < 1.8 ? 1 : 0);
+                    for (int y = s.floor(); y < s.floor() + hgt; y++) level.setBlock(m.set(x, y, z), calcite, Block.UPDATE_CLIENTS);
+                } else if (!alive) {
+                    int top = Math.min(s.floor() + 6, s.top());
+                    for (int y = s.floor(); y <= top; y++)
+                        if (level.getBlockState(m.set(x, y, z)).isAir() && frac(mix(h ^ y)) < UnderConfig.crystalQuietCobwebs() * 6)
+                            level.setBlock(m, Blocks.COBWEB.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xB4A7C4L));
+        int n = UnderConfig.choirBranches(), lo = UnderConfig.choirBranchMin();
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / Math.max(1, n) + s.ph(), len = lo + r.nextInt(UnderConfig.choirBranchMax() - lo + 1);
+            int hang = 1 + r.nextInt(3);
+            for (int k = 2; k <= len; k++) {
+                int x = s.x() + (int) Math.round(0.5 + Math.cos(a) * k), z = s.z() + (int) Math.round(0.5 + Math.sin(a) * k);
+                if (!in(x, z, x0, z0)) continue;
+                int y = under(level, s, x, z, m);
+                if (y == Integer.MIN_VALUE || y < s.floor() + 4) continue;
+                level.setBlock(m.set(x, y, z), am, Block.UPDATE_CLIENTS);
+                if (k == (int) len || k % 3 == 0) {
+                    int hl = k == (int) len ? hang : 1;
+                    for (int j = 1; j < hl && level.getBlockState(m.set(x, y - j, z)).isAir(); j++) level.setBlock(m, am, Block.UPDATE_CLIENTS);
+                    if (level.getBlockState(m.set(x, y - hl, z)).isAir()) level.setBlock(m, cluster(Direction.DOWN), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
+    /** {@code treesMin..Max} small crystal trees: 1x1 trunks with short arms and clusters at their ends. */
+    private static void trees(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x7EEE5L));
+        int lo = UnderConfig.crystalTreesMin(), n = lo + r.nextInt(UnderConfig.crystalTreesMax() - lo + 1);
+        int hlo = UnderConfig.crystalTreeHeightMin(), hhi = UnderConfig.crystalTreeHeightMax();
+        BlockState am = Blocks.AMETHYST_BLOCK.defaultBlockState();
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 0.3 + r.nextDouble() * 0.5;
+            int tx = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), tz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+            int h = hlo + r.nextInt(hhi - hlo + 1), arms = 2 + r.nextInt(2);
+            double armA = r.nextDouble() * Math.PI * 2;
+            long seed = r.nextLong();
+            if (Math.hypot(tx - s.x(), tz - s.z()) < 5) continue;
+            if (in(tx, tz, x0, z0) && level.getBlockState(m.set(tx, s.floor(), tz)).isAir()) {
+                int top = s.floor();
+                for (; top < s.floor() + h && level.getBlockState(m.set(tx, top + 1, tz)).isAir(); top++) level.setBlock(m.set(tx, top, tz), am, Block.UPDATE_CLIENTS);
+                if (level.getBlockState(m.set(tx, top, tz)).isAir()) level.setBlock(m, cluster(Direction.UP), Block.UPDATE_CLIENTS);
+            }
+            for (int j = 0; j < arms; j++) {
+                double aa = armA + j * Math.PI * 2 / arms;
+                int ay = s.floor() + Math.max(1, (int) (h * 0.75)), len = 2 + (int) ((seed >>> (j * 4)) & 1);
+                for (int k = 1; k <= len; k++) {
+                    int x = tx + (int) Math.round(Math.cos(aa) * k), z = tz + (int) Math.round(Math.sin(aa) * k), y = ay + k / 2;
+                    if (!in(x, z, x0, z0) || !level.getBlockState(m.set(x, y, z)).isAir() || !CaveSites.inChamber(s, x, y, z, 0)) break;
+                    level.setBlock(m, am, Block.UPDATE_CLIENTS);
+                    if (k == len && frac(mix(seed ^ j)) < 0.8 && level.getBlockState(m.set(x, y + 1, z)).isAir())
+                        level.setBlock(m, cluster(Direction.UP), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
+    /** {@code nestsMin..Max} nest pods on the floor: a Calcite and amethyst shell, a dark room with two Chime Nests and cobwebs, one way out. */
+    private static void pods(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x9E575L));
+        int lo = UnderConfig.crystalNestsMin(), n = lo + r.nextInt(UnderConfig.crystalNestsMax() - lo + 1);
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 0.45 + r.nextDouble() * 0.35;
+            int px = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+            Direction door = Direction.from2DDataValue(r.nextInt(4));
+            long seed = r.nextLong();
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++) {
+                    int x = px + dx, z = pz + dz;
+                    if (!in(x, z, x0, z0) || !CaveSites.inChamber(s, x, s.floor() + 3, z, 0)) continue;
+                    for (int dy = 0; dy <= 3; dy++) {
+                        double q = (dx * dx + dz * dz) / 6.25 + (dy - 1.0) * (dy - 1.0) / 6.25;
+                        if (q > 1) continue;
+                        boolean inside = Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && dy >= 0 && dy <= 1;
+                        boolean doorway = dy <= 1 && dx == door.getStepX() * 2 && dz == door.getStepZ() * 2 || dy <= 1 && dx == door.getStepX() && dz == door.getStepZ();
+                        long h = mix(seed ^ ((long) dx * 31 + dz) * 17 + dy);
+                        BlockState b;
+                        if (inside || doorway) {
+                            b = Blocks.AIR.defaultBlockState();
+                            if (inside && dy == 0 && (dx == -door.getStepX() && dz == -door.getStepZ() || dx == door.getStepZ() && dz == -door.getStepX()))
+                                b = ModUnder.CHIME_NEST.get().defaultBlockState();
+                            else if (inside && !doorway && (h & 3) == 0) b = Blocks.COBWEB.defaultBlockState();
+                        } else b = (h & 3) == 0 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : Blocks.CALCITE.defaultBlockState();
+                        level.setBlock(m.set(x, s.floor() + dy, z), b, Block.UPDATE_CLIENTS);
+                    }
+                }
+        }
+    }
+
+    /** Maybe one small tear pool, one deep, sealed on Void Slate; Tear Frogs come to it when the hollow is alive. */
+    private static void pool(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, RandomSource rr, BlockPos.MutableBlockPos m) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x9001L));
+        if (r.nextDouble() >= UnderConfig.crystalPoolChance()) return;
+        double a = r.nextDouble() * Math.PI * 2, d = 0.4 + r.nextDouble() * 0.3;
+        int px = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
+        for (int x = px - 3; x <= px + 3; x++)
+            for (int z = pz - 3; z <= pz + 3; z++) {
+                if (!in(x, z, x0, z0) || !level.getBlockState(m.set(x, s.floor(), z)).isAir() || !CaveSites.inChamber(s, x, s.floor() + 1, z, 0)) continue;
+                double dd = Math.hypot(x - px, z - pz);
+                if (dd > 3.2) continue;
+                level.setBlock(m.set(x, s.floor() - 2, z), slate, Block.UPDATE_CLIENTS);
+                level.setBlock(m.set(x, s.floor() - 1, z), dd <= 2.2 ? tears : slate, Block.UPDATE_CLIENTS);
+            }
+        if (alive && in(px, pz, x0, z0)) {
+            int n = 1 + rr.nextInt(2);
+            for (int i = 0; i < n; i++) {
+                TearFrog f = ModTearPond.TEAR_FROG.get().create(level.getLevel());
+                if (f == null) continue;
+                f.moveTo(px + 0.5, s.floor() + 0.2, pz + 0.5, rr.nextFloat() * 360, 0);
+                f.finalizeSpawn(level, level.getCurrentDifficultyAt(f.blockPosition()), MobSpawnType.STRUCTURE, null);
+                f.setColour(TearFrog.Colour.PALE);
+                f.setPersistenceRequired();
+                level.addFreshEntityWithPassengers(f);
+            }
+        }
+    }
+
+    /** The Choir Tree's sealed seam cache, set into the floor at the trunk's foot (breaking it rings the tree: the nests hatch). */
+    private static void cache(WorldGenLevel level, CaveSites.Site s, RandomSource r) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int[] o : new int[][] {{-1, 0}, {2, 1}, {0, -1}, {1, 2}}) {
+            int x = s.x() + o[0], z = s.z() + o[1];
+            if ((x >> 4) != (s.x() >> 4) || (z >> 4) != (s.z() >> 4)) continue;
+            BlockPos pot = new BlockPos(x, s.floor() - 1, z), mark = pot.above();
+            if (!level.getBlockState(mark).isAir() && !level.getBlockState(mark).is(Blocks.CALCITE)) continue;
+            level.setBlock(mark, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (!SeamCaches.sealable(level, pot, mark)) continue;
+            SeamCaches.seal(level, pot, Direction.NORTH, r);
+            return;
+        }
+    }
+
+    /** The Chime Vent: amethyst clusters on its lip, buds on its walls, cobwebs at its foot. */
+    private static boolean vent(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        double[] a = CaveSites.axis(s, s.top() + 10);
+        int ax = (int) Math.floor(a[0]), az = (int) Math.floor(a[1]);
+        if (x0 + 16 < ax - 6 || x0 > ax + 6 || z0 + 16 < az - 6 || z0 > az + 6) return false;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x7E47L));
+        int lo = UnderConfig.ventClustersMin(), n = lo + r.nextInt(UnderConfig.ventClustersMax() - lo + 1);
+        for (int i = 0; i < n; i++) {
+            double t = r.nextDouble() * Math.PI * 2, d = s.kind().shaftR() + 1 + r.nextDouble() * 2.5;
+            int x = ax + (int) Math.round(Math.cos(t) * d), z = az + (int) Math.round(Math.sin(t) * d);
+            if (!in(x, z, x0, z0)) continue;
+            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            if (top <= s.top() + 4 || !level.getBlockState(m.set(x, top - 1, z)).isSolidRender(level, m) || !level.getBlockState(m.set(x, top, z)).isAir()) continue;
+            level.setBlock(m, cluster(Direction.UP), Block.UPDATE_CLIENTS);
+            any = true;
+        }
+        // buds on the walls: open shaft cells next to rock
+        for (int x = Math.max(x0, ax - 4); x < Math.min(x0 + 16, ax + 5); x++)
+            for (int z = Math.max(z0, az - 4); z < Math.min(z0 + 16, az + 5); z++) {
+                int surf = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                for (int y = s.top(); y < Math.min(surf, s.top() + 40); y++) {
+                    if (!CaveSites.inShaft(s, x, y, z, 0) || !level.getBlockState(m.set(x, y, z)).isAir()) continue;
+                    long h = mix(s.seed() ^ ((long) x << 40) ^ ((long) y << 20) ^ z);
+                    if ((h & 15) != 0) continue;
+                    for (Direction d : Direction.Plane.HORIZONTAL) {
+                        BlockPos q = new BlockPos(x, y, z).relative(d);
+                        if (!level.getBlockState(q).isSolidRender(level, q)) continue;
+                        level.setBlock(m.set(x, y, z), ((h >>> 8 & 1) == 0 ? Blocks.SMALL_AMETHYST_BUD : Blocks.MEDIUM_AMETHYST_BUD).defaultBlockState()
+                                .setValue(AmethystClusterBlock.FACING, d.getOpposite()), Block.UPDATE_CLIENTS);
+                        any = true;
+                        break;
+                    }
+                }
+            }
+        // cobwebs at the foot to catch the drop
+        double[] f = CaveSites.axis(s, s.floor());
+        int fx = (int) Math.floor(f[0]), fz = (int) Math.floor(f[1]);
+        int wlo = UnderConfig.ventCobwebsMin(), webs = wlo + r.nextInt(UnderConfig.ventCobwebsMax() - wlo + 1);
+        int[][] spots = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+        for (int i = 0; i < Math.min(webs, spots.length); i++) {
+            int x = fx + spots[i][0], z = fz + spots[i][1];
+            if (!in(x, z, x0, z0)) continue;
+            for (int y = s.floor(); y < s.floor() + 4; y++)
+                if (level.getBlockState(m.set(x, y, z)).isAir() && !level.getBlockState(m.set(x, y - 1, z)).isAir()) {
+                    level.setBlock(m.set(x, y, z), Blocks.COBWEB.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    any = true;
+                    break;
+                }
+        }
+        return any;
+    }
+}

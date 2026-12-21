@@ -56,5 +56,7 @@ public final class ModPatchBiomes {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);
+        // The Inverted Shelf is chosen by height under other biomes' islands (change plan 2026-12-20, docs/21).
+        io.github.rowena151.endoverhaul.lattice.VerticalBiomeRules.GLOBAL.register(new io.github.rowena151.endoverhaul.worldgen.InvertedShelfRule());
     }
 }
