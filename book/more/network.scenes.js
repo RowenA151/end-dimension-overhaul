@@ -533,7 +533,7 @@ SC.network_skyfill = () => {
   return {scene:s, cam:{fov:62}, labels:L,
     film:{dur:38, steps:[
       [0,'Night in the Overworld. Every Rift Gate already shows, explored or not. Links not lit yet are dim, greyed points.'],
-      [4,'A Trial Key frees one satellite’s link. Its star wakes, and so does the Eyrie’s, but while the dragon lives both are tinted grey: inside a living domain.'],
+      [4,'A Threshold Key frees one satellite’s link. Its star wakes, and so does the Eyrie’s, but while the dragon lives both are tinted grey: inside a living domain.'],
       [9,'Kill the dragon and every link on the island lights in turn, and the grey lifts.'],
       [13,'The Eyrie holds six halves within 256 blocks of each other, so they are one star, larger and brighter for each doubling of what it holds.'],
       [17,'Stars within 6,000 blocks are joined by faint lines along their shortest tree, so a cluster draws a constellation round its Eyrie.'],
