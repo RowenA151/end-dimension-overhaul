@@ -81,4 +81,62 @@ class TrialRunTest {
         assertEquals(6, ThemeTable.keyedCount(4, 1.5));
         assertEquals(3, ThemeTable.keyedCount(3, 1.0));
     }
+
+    @Test
+    void caveThemesComeFromTheCavesRoundTheIslandForTheirShareOfRuns() {
+        var w = List.of(List.of(new ThemeTable.Spawn("minecraft:endermite", 2)));
+        var wastes = new ThemeTable.Theme("t:spire", List.of("x:wastes"), ThemeTable.Life.ANY, 10, w, "l");
+        var any = new ThemeTable.Theme("t:any", List.of(), ThemeTable.Life.ANY, 10, w, "l");
+        var warren = new ThemeTable.Theme("t:warren", List.of("x:crystal_hollow"), ThemeTable.Life.ANY, 10, w, "l");
+        var cryptAlive = new ThemeTable.Theme("t:crypt_alive", List.of("x:lantern_hollow"), ThemeTable.Life.ALIVE, 10, w, "l");
+        var cryptQuiet = new ThemeTable.Theme("t:crypt_quiet", List.of("x:lantern_hollow"), ThemeTable.Life.QUIET, 10, w, "l");
+        var all = List.of(wastes, any, warren, cryptAlive, cryptQuiet);
+        // No cave near: never a cave theme (the old behaviour).
+        for (double u = 0; u < 1; u += 0.01) assertEquals(wastes, ThemeTable.pick(all, "x:wastes", List.of(), true, 0.6, u));
+        // A Crystal Hollow under the island: about 60% of runs are the Chime Warren, the rest the biome's own.
+        int warrens = 0, n = 0;
+        for (double u = 0; u < 1; u += 0.001, n++) {
+            var t = ThemeTable.pick(all, "x:wastes", List.of("x:crystal_hollow"), true, 0.6, u);
+            assertTrue(t == warren || t == wastes, "picked " + t.id());
+            if (t == warren) warrens++;
+        }
+        assertEquals(0.6, warrens / (double) n, 0.01);
+        // Cave themes follow life like any other, and fallbacks never count as cave themes.
+        assertEquals(List.of(cryptQuiet), ThemeTable.caveCandidates(all, List.of("x:lantern_hollow"), false));
+        assertEquals(List.of(cryptAlive), ThemeTable.caveCandidates(all, List.of("x:lantern_hollow"), true));
+        assertEquals(List.of(), ThemeTable.caveCandidates(all, List.of("x:unknown"), true));
+        // A share of 0 turns them off; a share of 1 makes every run the cave's.
+        assertEquals(wastes, ThemeTable.pick(all, "x:wastes", List.of("x:crystal_hollow"), true, 0.0, 0.1));
+        assertEquals(warren, ThemeTable.pick(all, "x:wastes", List.of("x:crystal_hollow"), true, 1.0, 0.9));
+    }
+
+    @Test
+    void theCaveSearchFindsUndergroundBiomesNearestFirstAndOnlyThose() {
+        var under = Set.of("x:crystal_hollow", "x:lantern_hollow");
+        // A Lantern Hollow 40 below the core's column, a Crystal Hollow 60 out to the side and 20 below; wastes elsewhere.
+        DungeonCaves.Sampler at = (dx, y, dz) -> {
+            if (Math.abs(dx) <= 12 && Math.abs(dz) <= 12 && y <= 20 && y >= 0) return "x:lantern_hollow";
+            if (dx >= 54 && dx <= 66 && Math.abs(dz) <= 12 && y <= 40 && y >= 30) return "x:crystal_hollow";
+            return y > 55 ? "x:wastes" : "x:deep";
+        };
+        assertEquals(List.of("x:lantern_hollow", "x:crystal_hollow"), DungeonCaves.near(under, 96, 12, 60, -8, at));
+        assertEquals(List.of("x:lantern_hollow"), DungeonCaves.near(under, 40, 12, 60, -8, at), "a cave past the reach was found");
+        assertEquals(List.of(), DungeonCaves.near(under, 96, 12, 60, 25, at).stream().filter(s -> s.equals("x:lantern_hollow")).toList(),
+                "a cave below the depth was found");
+    }
+
+    @Test
+    void aPushingBeamShovesAwayFromTheCoreAndOnlyThoseOnItsLine() {
+        // A beam along x from (-10, 2) to (10, 2), core at the origin: a player on the line at (3, 2.5) goes +z (away from the core).
+        double[] p = DungeonHazards.push(-10, 2, 10, 2, 3, 2.5, 0, 0, 1.25);
+        assertTrue(p != null && Math.abs(p[0]) < 1e-9 && p[1] > 0.99, "pushed " + java.util.Arrays.toString(p));
+        // On the core's side of the line: still pushed away from the core (crossing the beam toward the rim).
+        p = DungeonHazards.push(-10, 2, 10, 2, 3, 1.5, 0, 0, 1.25);
+        assertTrue(p != null && p[1] > 0.99, "pushed " + java.util.Arrays.toString(p));
+        // A beam through the core pushes each player out to their own side.
+        p = DungeonHazards.push(-10, 0, 10, 0, 4, -1, 0, 0, 1.25);
+        assertTrue(p != null && p[1] < -0.99, "pushed " + java.util.Arrays.toString(p));
+        assertTrue(DungeonHazards.push(-10, 2, 10, 2, 3, 5, 0, 0, 1.25) == null, "a player off the line was caught");
+        assertTrue(DungeonHazards.push(-10, 2, 10, 2, 12, 2, 0, 0, 1.25) == null, "a player past the beam's end was caught");
+    }
 }

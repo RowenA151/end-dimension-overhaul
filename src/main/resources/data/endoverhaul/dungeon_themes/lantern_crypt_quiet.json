@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "endoverhaul:lantern_hollow"
+  ],
+  "life": "quiet",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/lantern_crypt_quiet",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 4
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2
+      }
+    ]
+  ]
+}

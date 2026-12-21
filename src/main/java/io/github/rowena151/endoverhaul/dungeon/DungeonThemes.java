@@ -26,8 +26,11 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * <pre>
  * { "biomes": ["endoverhaul:chorus_grove"], "life": "alive" | "quiet" | "any", "weight": 10,
  *   "loot": "endoverhaul:dungeon/hollow_pith",
- *   "waves": [ [ {"entity": "endoverhaul:seam_crawler", "count": 4} ], ... ] }
+ *   "waves": [ [ {"entity": "endoverhaul:seam_crawler", "count": 4} ], ... ],
+ *   "hazards": {"blinkTraps": 2, "beams": 1} }
  * </pre>
+ * {@code biomes} may name underground biomes (a cave theme, chosen where such a cave lies under or near the dungeon's
+ * island); {@code hazards} is optional (the arena's traps while a run is fought, {@link DungeonHazards}).
  */
 public final class DungeonThemes extends SimpleJsonResourceReloadListener {
     private static final Gson GSON = new GsonBuilder().create();
@@ -79,7 +82,12 @@ public final class DungeonThemes extends SimpleJsonResourceReloadListener {
             }
             if (!wave.isEmpty()) waves.add(wave);
         }
+        ThemeTable.Hazards hazards = ThemeTable.Hazards.NONE;
+        if (o.has("hazards")) {
+            JsonObject h = GsonHelper.getAsJsonObject(o, "hazards");
+            hazards = new ThemeTable.Hazards(GsonHelper.getAsInt(h, "blinkTraps", 0), GsonHelper.getAsInt(h, "beams", 0));
+        }
         return new ThemeTable.Theme(id, biomes, ThemeTable.Life.parse(GsonHelper.getAsString(o, "life", "any")), GsonHelper.getAsInt(o, "weight", 10), waves,
-                GsonHelper.getAsString(o, "loot", "endoverhaul:dungeon/common"));
+                GsonHelper.getAsString(o, "loot", "endoverhaul:dungeon/common"), hazards);
     }
 }

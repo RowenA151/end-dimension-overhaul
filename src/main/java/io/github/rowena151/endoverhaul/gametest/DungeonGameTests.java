@@ -44,9 +44,9 @@ public class DungeonGameTests {
 
     @GameTest(template = "empty5")
     public static void theThemeTableLoadsWithHooksForLaterBiomes(GameTestHelper h) {
-        h.assertTrue(DungeonThemes.all().size() >= 19, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
+        h.assertTrue(DungeonThemes.all().size() >= 23, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
         for (String id : new String[] {"hollow_pith_alive", "hollow_pith_quiet", "shulker_hive_spire", "sunken_reliquary", "chain_forge_alive", "fallen_spire_quiet",
-                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet"})
+                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned"})
             h.assertTrue(DungeonThemes.byId("endoverhaul:" + id).isPresent(), "no theme " + id);
         for (var t : DungeonThemes.all()) {
             h.assertTrue(t.waves().size() == 3, t.id() + " has " + t.waves().size() + " waves");
@@ -168,5 +168,244 @@ public class DungeonGameTests {
         for (Entity e : core.liveMobs()) e.discard();
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
+    }
+
+    /** Only players who hurt the waves fight: a bystander in the arena (an AFK player) is not owed, and gets no first-clear key. */
+    @GameTest(template = "empty27", batch = "dungeon_fighters", timeoutTicks = 1200)
+    public static void onlyPlayersWhoHurtTheWavesArePaid(GameTestHelper h) {
+        arena(h);
+        ServerPlayer starter = player(h), hitter = player(h), idle = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(starter, ItemStack.EMPTY), "the core did not start a run");
+        h.onEachTick(() -> {
+            if (core.run().phase() != TrialRun.Phase.ACTIVE) return;
+            for (Entity e : core.liveMobs()) {
+                e.hurt(h.getLevel().damageSources().playerAttack(hitter), 1.0F);
+                e.kill();
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(core.run().phase() == TrialRun.Phase.RESTING, "the run is " + core.run().phase());
+            TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+            h.assertTrue(vault.owes(starter.getUUID()), "the starter is not owed");
+            h.assertTrue(vault.owes(hitter.getUUID()), "the player who hurt the waves is not owed");
+            h.assertFalse(vault.owes(idle.getUUID()), "a bystander who never hurt a creature is owed");
+            h.assertFalse(core.run().onCooldown(idle.getUUID(), h.getLevel().getGameTime()), "a bystander's dungeon was spent");
+            for (ServerPlayer q : new ServerPlayer[] {starter, hitter, idle}) h.getLevel().getServer().getPlayerList().remove(q);
+        });
+    }
+
+    /** A wave creature its core no longer fights (its run failed while it was unloaded) is dropped when it loads back. */
+    @GameTest(template = "empty27", batch = "dungeon_strays", timeoutTicks = 100)
+    public static void aCreatureLeftBehindByItsRunIsDropped(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        Entity mob = core.liveMobs().get(0);
+        h.assertFalse(TrialCoreBlockEntity.strayCreature(mob), "a creature of the running wave counts as a stray");
+        core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
+        h.assertTrue(TrialCoreBlockEntity.strayCreature(mob), "a creature of a failed run is kept");
+        for (Entity e : core.liveMobs()) e.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /**
+     * Cave themes come up through the caves round a dungeon's island (every core stands on a surface island): the Chime
+     * Warren for a Crystal Hollow (and it sends Chime Crawlers, never plain Seam Crawlers), the Lantern Crypt for a Lantern
+     * Hollow, the Upturned for the Inverted Shelf, the Drowned Reliquary for a Deep Breach.
+     */
+    @GameTest(template = "empty27", batch = "dungeon_caves", timeoutTicks = 100)
+    public static void caveThemesComeFromTheCavesRoundTheIsland(GameTestHelper h) {
+        arena(h);
+        TrialCoreBlockEntity core = core(h);
+        var l = h.getLevel();
+        h.assertTrue(core.caves(l) != null, "the cave search returned nothing at all");
+        String[][] cases = {{"endoverhaul:crystal_hollow", "endoverhaul:chime_warren"}, {"endoverhaul:inverted_shelf", "endoverhaul:upturned"},
+                {"endoverhaul:deep_breach", "endoverhaul:drowned_reliquary"}, {"endoverhaul:lantern_hollow", "endoverhaul:lantern_crypt_"}};
+        for (String[] c : cases) {
+            boolean seen = false;
+            for (double u = 0; u < 1; u += 0.02) {
+                var t = core.pickTheme(l, u, java.util.List.of(c[0]));
+                h.assertTrue(t != null, "no theme at all with " + c[0] + " near");
+                seen |= t.id().startsWith(c[1]);
+            }
+            h.assertTrue(seen, "a dungeon with " + c[0] + " near never takes " + c[1]);
+        }
+        var warren = DungeonThemes.byId("endoverhaul:chime_warren").orElseThrow();
+        for (var w : warren.waves())
+            for (var sp : w) h.assertFalse(sp.entity().equals("endoverhaul:seam_crawler"), "the Chime Warren still sends Seam Crawlers");
+        ServerPlayer p = player(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, warren), "the core did not start a Chime Warren run");
+        h.assertTrue(core.liveMobs().stream().allMatch(e -> e instanceof io.github.rowena151.endoverhaul.under.ChimeCrawler),
+                "the Chime Warren's first wave is " + core.liveMobs());
+        for (Entity e : core.liveMobs()) e.discard();
+        core.run().fail(l.getGameTime(), DungeonConfig.rules());
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** The quiet Hollow Pith's floor hides blink traps: one stepped on throws its player away and goes dark a while. */
+    @GameTest(template = "empty27", batch = "dungeon_blink", timeoutTicks = 200)
+    public static void aQuietHollowPithsBlinkTrapThrowsItsPlayer(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = true;
+        TrialCoreBlockEntity core = core(h);
+        var pith = DungeonThemes.byId("endoverhaul:hollow_pith_quiet").orElseThrow();
+        h.assertTrue(pith.hazards().blinkTraps() > 0 && pith.hazards().beams() > 0, "the quiet Hollow Pith has no traps: " + pith.hazards());
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, pith), "the core did not start a quiet Hollow Pith run");
+        for (Entity e : core.liveMobs()) e.discard();
+        var traps = core.hazards().traps();
+        h.assertTrue(!traps.isEmpty(), "the run laid no blink traps");
+        var trap = traps.get(0);
+        Vec3 on = Vec3.atBottomCenterOf(trap.at);
+        p.teleportTo(on.x, on.y, on.z);
+        h.succeedWhen(() -> {
+            h.assertTrue(p.position().distanceTo(on) > 1.5, "the player still stands on the trap at " + p.position());
+            h.assertFalse(trap.armed(h.getLevel().getGameTime()), "the trap did not go dark after blinking");
+            for (Entity e : core.liveMobs()) e.discard();
+            core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    /** A pushing beam shoves a player on its line away from the core, toward the drop; one off its line stays put. */
+    @GameTest(template = "empty27", batch = "dungeon_beam", timeoutTicks = 100)
+    public static void aPushingBeamShovesPlayersOnItsLineAwayFromTheCore(GameTestHelper h) {
+        arena(h);
+        ServerPlayer on = player(h), off = player(h);
+        TrialCoreBlockEntity core = core(h);
+        var l = h.getLevel();
+        BlockPos c = h.absolutePos(CORE);
+        // A beam along x three blocks north of the core; one player on it, one five blocks off it.
+        on.teleportTo(c.getX() + 2.5, c.getY(), c.getZ() - 2.5);
+        off.teleportTo(c.getX() + 2.5, c.getY(), c.getZ() + 3.5);
+        on.setDeltaMovement(Vec3.ZERO);
+        off.setDeltaMovement(Vec3.ZERO);
+        var beam = core.hazards().aim(l, new Vec3(c.getX() - 8, c.getY(), c.getZ() - 2.5), new Vec3(c.getX() + 9, c.getY(), c.getZ() - 2.5), 0);
+        int hit = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(l, c, beam, java.util.List.of(on, off));
+        h.assertTrue(hit == 1, "the beam caught " + hit + " players");
+        Vec3 v = on.getDeltaMovement();
+        h.assertTrue(v.z < -0.5 && v.y > 0, "the caught player was pushed " + v + ", not away from the core");
+        h.assertTrue(off.getDeltaMovement().lengthSqr() < 1.0e-6, "a player off the beam's line was pushed " + off.getDeltaMovement());
+        for (ServerPlayer q : new ServerPlayer[] {on, off}) l.getServer().getPlayerList().remove(q);
+        h.succeed();
+    }
+
+    /** Only the themes that have traps lay them: an alive Hollow Pith run's floor is plain. */
+    @GameTest(template = "empty27", batch = "dungeon_no_traps", timeoutTicks = 100)
+    public static void aThemeWithoutHazardsLaysNoTraps(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:hollow_pith_alive").orElseThrow()), "no run");
+        h.assertTrue(core.hazards().traps().isEmpty() && !core.hazards().laid(), "an alive Hollow Pith laid traps");
+        for (Entity e : core.liveMobs()) e.discard();
+        core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** The Swingline is a rare find in the Trial Vault too: its common table (every theme rolls it) carries the roll. */
+    @GameTest(template = "empty27", batch = "dungeon_swingline", timeoutTicks = 100)
+    public static void theTrialVaultSometimesPaysASwingline(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.setData(ModDungeons.FIRST_KEY_GIVEN.get(), Boolean.TRUE);
+        int lines = 0;
+        for (int i = 0; i < 1500; i++)
+            for (ItemStack s : TrialVaultBlockEntity.rewards(h.getLevel(), h.absolutePos(VAULT), p, "endoverhaul:fallen_spire_quiet", false))
+                if (s.is(io.github.rowena151.endoverhaul.registry.ModSwingline.SWINGLINE.get())) lines++;
+        double want = io.github.rowena151.endoverhaul.config.SwinglineConfig.vaultChance() * 1500;
+        h.assertTrue(want <= 0 || (lines > 0 && lines < want * 3 + 5), "1500 Trial Vault openings paid " + lines + " Swinglines (about " + want + " expected)");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /**
+     * An arena is set into its island, not stamped on it: built over ground six blocks below its floor, its rim steps down
+     * in terraces to that ground (no sheer cut), its outline is ragged (not a circle), and its floor is worn in places.
+     * One quarter of a radius-12 arena is built, clipped to the template (its gate and the rest fall outside).
+     */
+    @GameTest(template = "empty27", batch = "dungeon_arena", timeoutTicks = 60)
+    public static void anArenaStepsDownIntoItsIslandWithARaggedRim(GameTestHelper h) {
+        // Several seeds: the arena's shape is random, and every one must hold.
+        for (long seed = 20261221L; seed < 20261221L + 6; seed++) arenaOver(h, seed);
+        h.succeed();
+    }
+
+    private static void arenaOver(GameTestHelper h, long seed) {
+        var l = h.getLevel();
+        int groundY = 3, floorY = 9;
+        for (int x = 1; x < 26; x++)
+            for (int z = 1; z < 26; z++)
+                for (int y = 1; y <= 13; y++) h.setBlock(new BlockPos(x, y, z), y <= groundY ? Blocks.END_STONE : Blocks.AIR);
+        BlockPos o = h.absolutePos(new BlockPos(3, floorY, 3));
+        var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.get(l.getServer());
+        var x = new io.github.rowena151.endoverhaul.rift.RiftExtras.Extra(lattice.nearestSatellite(0, 0), 9_999_001,
+                io.github.rowena151.endoverhaul.rift.RiftExtras.Kind.DUNGEON, o.getX(), o.getZ() - 58, o.getX(), o.getZ() - 10);
+        int r = 12;
+        int[] tops = new int[13 * 13];
+        java.util.Arrays.fill(tops, h.absolutePos(new BlockPos(0, groundY, 0)).getY());
+        var ground = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Ground(24, 4, tops);
+        var piece = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece(o, seed, x, r, 0, -10, false,
+                io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Palette.SLATE, ground);
+        BlockPos lo = h.absolutePos(new BlockPos(1, 1, 1)), hi = h.absolutePos(new BlockPos(25, 13, 25));
+        var clip = new net.minecraft.world.level.levelgen.structure.BoundingBox(lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ());
+        piece.postProcess(l, l.structureManager(), l.getChunkSource().getGenerator(), net.minecraft.util.RandomSource.create(1), clip,
+                new net.minecraft.world.level.ChunkPos(o), o);
+        // Each bearing across the quarter: where the floor ends, and the rim's tops beyond it (the ground's surface, under any
+        // pillar or rubble standing on it).
+        int terraced = 0, steps = 0;
+        double minEdge = Double.MAX_VALUE, maxEdge = 0;
+        for (int i = 1; i <= 8; i++) {
+            double a = i * (Math.PI / 2) / 9;
+            int last = floorY, edgeAt = -1;
+            for (double d = 2; d <= 20; d += 0.5) {
+                int lx = 3 + (int) Math.round(Math.cos(a) * d), lz = 3 + (int) Math.round(Math.sin(a) * d);
+                if (lx > 24 || lz > 24) break;
+                int top = groundY;
+                for (int y = floorY; y > groundY; y--) {
+                    BlockPos q = new BlockPos(lx, y, lz);
+                    var st = h.getBlockState(q);
+                    if (st.isCollisionShapeFullBlock(l, h.absolutePos(q))) {
+                        top = y;
+                        break;
+                    }
+                }
+                if (top == floorY && edgeAt < 0) continue;
+                if (edgeAt < 0) {
+                    edgeAt = (int) Math.round(d);
+                    minEdge = Math.min(minEdge, d);
+                    maxEdge = Math.max(maxEdge, d);
+                }
+                if (top > groundY && top < floorY) terraced++;
+                // A dithered terrace may step back up once, and a loose rubble block may sit on it.
+                h.assertTrue(top <= last + DungeonConfig.arenaTerraceStep() + 1, "the rim climbs back up at bearing " + i + ", " + d + " out: " + top + " after " + last + " (seed " + seed + ")");
+                h.assertTrue(last - top <= 6, "a sheer cut of " + (last - top) + " at bearing " + i + ", " + d + " out (seed " + seed + ")");
+                if (top < last) steps++;
+                last = top;
+            }
+            h.assertTrue(edgeAt > 0, "the floor never ends at bearing " + i + " (seed " + seed + ")");
+        }
+        h.assertTrue(terraced >= 8, "only " + terraced + " rim columns stand between the floor and the ground (a stamped disc; seed " + seed + ")");
+        h.assertTrue(steps >= 8, "only " + steps + " steps down across the rim (seed " + seed + ")");
+        h.assertTrue(maxEdge - minEdge >= 1.0, "the floor's outline is a circle (" + minEdge + " to " + maxEdge + ", seed " + seed + ")");
+        int worn = 0, floorBlocks = 0;
+        var tile = io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_TILES.get();
+        var polished = io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get();
+        for (int lx = 3; lx <= 3 + r + 3; lx++)
+            for (int lz = 3; lz <= 3 + r + 3; lz++) {
+                if (Math.hypot(lx - 3, lz - 3) < 4 || h.getBlockState(new BlockPos(lx, floorY + 1, lz)).isCollisionShapeFullBlock(l, h.absolutePos(new BlockPos(lx, floorY + 1, lz))))
+                    continue; // round the dais, or under a pillar
+                var st = h.getBlockState(new BlockPos(lx, floorY, lz));
+                if (!st.isCollisionShapeFullBlock(l, h.absolutePos(new BlockPos(lx, floorY, lz)))) continue; // past the floor's edge
+                floorBlocks++;
+                if (!st.is(tile) && !st.is(polished)) worn++;
+            }
+        h.assertTrue(worn > 0 && worn < floorBlocks, worn + " of " + floorBlocks + " floor blocks worn (seed " + seed + ")");
+        h.assertTrue(h.getBlockState(new BlockPos(3, floorY + 1, 3)).is(ModDungeons.TRIAL_CORE.get()), "no Trial Core on the dais (seed " + seed + ")");
     }
 }

@@ -9,8 +9,11 @@ import java.util.List;
  * look; a run picks among the themes for the biome under its Trial Core and the dragon life there. Themes come from data
  * ({@code data/<ns>/dungeon_themes/*.json}, {@link DungeonThemes}); this is the pure choosing, no Minecraft types.
  *
- * <p>A theme whose biomes are all missing from the world (the Drowned Reliquary's deep layer, the Chime Warren's Crystal
- * Hollow, before those biomes exist) is simply never chosen: that is its hook.
+ * <p>Cave themes (the Chime Warren's Crystal Hollow, the Lantern Crypt's Lantern Hollow, the Upturned's Inverted Shelf,
+ * the Drowned Reliquary's Deep Breach) name underground biomes, which no Trial Core stands in: every core stands on a
+ * surface island. They come up through the caves round the island instead ({@link #pick(List, String, List, boolean,
+ * double, double)}): where such a cave lies under or near the dungeon's island, a share of its runs take the cave's
+ * theme. A theme whose biomes are nowhere near any core is simply never chosen.
  */
 public final class ThemeTable {
     private ThemeTable() {}
@@ -36,6 +39,24 @@ public final class ThemeTable {
     public record Spawn(String entity, int count) {}
 
     /**
+     * The arena's traps while a run is fought (plan, Chorus Grove 23:51Z: the quiet Hollow Pith keeps a few blink traps,
+     * plus pushing beams that shove players toward the drop): how many blink traps lie on the floor, and how many
+     * pushing beams sweep it at once.
+     */
+    public record Hazards(int blinkTraps, int beams) {
+        public static final Hazards NONE = new Hazards(0, 0);
+
+        public Hazards {
+            blinkTraps = Math.max(0, blinkTraps);
+            beams = Math.max(0, beams);
+        }
+
+        public boolean any() {
+            return blinkTraps > 0 || beams > 0;
+        }
+    }
+
+    /**
      * One theme.
      *
      * @param id       its id ({@code endoverhaul:hollow_pith_alive})
@@ -44,11 +65,18 @@ public final class ThemeTable {
      * @param weight   its weight among the themes that fit
      * @param waves    its waves in order, each a list of creatures
      * @param loot     the loot table each fighter's vault opening rolls
+     * @param hazards  the arena's traps during a run ({@link Hazards#NONE}: none)
      */
-    public record Theme(String id, List<String> biomes, Life life, int weight, List<List<Spawn>> waves, String loot) {
+    public record Theme(String id, List<String> biomes, Life life, int weight, List<List<Spawn>> waves, String loot, Hazards hazards) {
         public Theme {
             biomes = List.copyOf(biomes);
             waves = waves.stream().map(List::copyOf).toList();
+            if (hazards == null) hazards = Hazards.NONE;
+        }
+
+        /** A theme with no traps. */
+        public Theme(String id, List<String> biomes, Life life, int weight, List<List<Spawn>> waves, String loot) {
+            this(id, biomes, life, weight, waves, loot, Hazards.NONE);
         }
 
         public boolean fallback() {
@@ -76,7 +104,39 @@ public final class ThemeTable {
 
     /** One of {@link #candidates} by weight, {@code u} in [0, 1); null when there is none. */
     public static Theme pick(List<Theme> all, String biome, boolean alive, double u) {
-        List<Theme> c = candidates(all, biome, alive);
+        return byWeight(candidates(all, biome, alive), u);
+    }
+
+    /**
+     * The themes of the caves round a dungeon: those naming any of {@code caves} (underground biomes found under or near
+     * the island) whose life fits; with none, those naming them whatever their life. Fallbacks never count here.
+     */
+    public static List<Theme> caveCandidates(List<Theme> all, List<String> caves, boolean alive) {
+        List<Theme> out = new ArrayList<>();
+        if (caves.isEmpty()) return out;
+        List<Theme> usable = all.stream().filter(t -> t.weight() > 0 && !t.waves().isEmpty() && !t.fallback()).toList();
+        for (Theme t : usable) if (t.life().fits(alive) && t.biomes().stream().anyMatch(caves::contains)) out.add(t);
+        if (!out.isEmpty()) return out;
+        for (Theme t : usable) if (t.biomes().stream().anyMatch(caves::contains)) out.add(t);
+        return out;
+    }
+
+    /**
+     * A run's theme where the core stands in {@code biome} with cave biomes {@code caves} under or near its island: with
+     * cave themes to hand, {@code caveShare} of the runs (by {@code u}) take one of them, the rest the biome's own; with
+     * none, as {@link #pick(List, String, boolean, double)}. {@code u} in [0, 1) weighs both the split and the pick.
+     */
+    public static Theme pick(List<Theme> all, String biome, List<String> caves, boolean alive, double caveShare, double u) {
+        List<Theme> cave = caveCandidates(all, caves, alive);
+        List<Theme> own = candidates(all, biome, alive);
+        double share = Math.max(0, Math.min(1, caveShare));
+        u = Math.max(0, Math.min(0.999999, u));
+        if (cave.isEmpty() || share <= 0) return byWeight(own, u);
+        if (own.isEmpty() || share >= 1) return byWeight(cave, u);
+        return u < share ? byWeight(cave, u / share) : byWeight(own, (u - share) / (1 - share));
+    }
+
+    private static Theme byWeight(List<Theme> c, double u) {
         if (c.isEmpty()) return null;
         int total = 0;
         for (Theme t : c) total += t.weight();
