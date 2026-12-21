@@ -499,8 +499,8 @@ public final class DragonAttacks {
         int sweep = BS_TICKS.i();
         Vec3 c = new Vec3(drive.x, groundY, drive.z);
         if (t < tele) {
-            if (t % 3 == 0) stream(level, c, angle0, blind, len, ParticleTypes.DRAGON_BREATH, 1);
-            send(level, ParticleTypes.DRAGON_BREATH, mouth().x, mouth().y, mouth().z, 3, 1.5, 1.0, 1.5, 0.0);
+            if (t % 3 == 0) stream(level, c, angle0, blind, len, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 1);
+            send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), mouth().x, mouth().y, mouth().z, 3, 1.5, 1.0, 1.5, 0.0);
             return;
         }
         int s = t - tele;
@@ -512,7 +512,7 @@ public final class DragonAttacks {
         double ang = DragonFightPlan.sweepAngle(angle0, BS_ARC.get(), s, sweep);
         look = c.add(dir(ang).scale(10));
         if (s % 2 == 0) {
-            stream(level, c, ang, blind, len, ParticleTypes.DRAGON_BREATH, 3);
+            stream(level, c, ang, blind, len, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 3);
             if (s % 10 == 0) sound(level, SoundEvents.ENDER_DRAGON_SHOOT, 4.0F, 0.6F);
         }
         for (ServerPlayer p : near(level, c, len + 2))
@@ -680,9 +680,9 @@ public final class DragonAttacks {
                     for (int k = 0; k <= Math.min(i, 8); k++)
                         send(level, mark(GOLD, 1.0F), s.x - 0.8 + k * 0.2, s.y + 0.3, s.z, 1, 0, 0, 0, 0);
                 }
-                if (land - t <= 6) send(level, ParticleTypes.DRAGON_BREATH, s.x, s.y + (land - t) * 3.0, s.z, 6, 0.3, 0.5, 0.3, 0.0);
+                if (land - t <= 6) send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), s.x, s.y + (land - t) * 3.0, s.z, 6, 0.3, 0.5, 0.3, 0.0);
             } else if (t == land) {
-                send(level, ParticleTypes.DRAGON_BREATH, s.x, s.y + 0.5, s.z, 40, r * 0.5, 0.4, r * 0.5, 0.02);
+                send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), s.x, s.y + 0.5, s.z, 40, r * 0.5, 0.4, r * 0.5, 0.02);
                 level.playSound(null, BlockPos.containing(s), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.HOSTILE, 3.0F, 0.9F);
                 for (ServerPlayer p : near(level, s, r + 1))
                     if (flatDist(p.position(), s) <= r && Math.abs(p.getY() - s.y) <= 3) strike(p, dmg(BAR_DAMAGE.get()), d.damageSources().dragonBreath());
@@ -708,7 +708,7 @@ public final class DragonAttacks {
                 ring(level, spot.add(0, 0.2, 0), clear, mark(PALE, 1.2F), 14);
             }
             if (t % 6 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 0.9F), 40);
-            if (t % 4 == 0) for (int i = 0; i < arms; i++) stream(level, spot, angle0 + 360.0 * i / arms, clear, r, ParticleTypes.DRAGON_BREATH, 1);
+            if (t % 4 == 0) for (int i = 0; i < arms; i++) stream(level, spot, angle0 + 360.0 * i / arms, clear, r, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 1);
             return;
         }
         int s = t - tele;
@@ -719,7 +719,7 @@ public final class DragonAttacks {
         double ang = angle0 + turn * SP_SPEED.get() * s / 20.0;
         look = spot.add(dir(ang).scale(10));
         if (s % 2 == 0) for (int i = 0; i < arms; i++) {
-            stream(level, spot, ang + 360.0 * i / arms, clear, r, ParticleTypes.DRAGON_BREATH, 2);
+            stream(level, spot, ang + 360.0 * i / arms, clear, r, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 2);
             armEdges(level, spot, ang + 360.0 * i / arms, clear, r, w / 2.0, mark(CYAN, 1.1F), LookConfig.SPIRAL_STEP.get() * 2); // where it burns now
         }
         if (s % 20 == 0) sound(level, SoundEvents.ENDER_DRAGON_SHOOT, 4.0F, 0.5F);
@@ -755,12 +755,12 @@ public final class DragonAttacks {
         pose(POSE_BREATH);
         sound(level, SoundEvents.ENDER_DRAGON_GROWL, 12.0F, 0.4F);
         Vec3 from = mouth();
-        send(level, ParticleTypes.DRAGON_BREATH, from.x, from.y, from.z, 120, 3, 2, 3, 0.1);
+        send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), from.x, from.y, from.z, 120, 3, 2, 3, 0.1);
         for (ServerPlayer p : near(level, from, LB_RANGE.get())) {
             Vec3 eye = p.getEyePosition();
             if (!DragonFightPlan.exposed(solidBetween(level, from, eye, LB_COVER.i()), LB_COVER.i())) continue;
             strike(p, dmg(LB_DAMAGE.get()), d.damageSources().dragonBreath());
-            line(level, from, eye, ParticleTypes.DRAGON_BREATH, 1.5);
+            line(level, from, eye, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 1.5);
         }
     }
 
@@ -786,7 +786,7 @@ public final class DragonAttacks {
         double r = rad(TH_RADIUS.get());
         Vec3 c = d.position();
         if (held < coil) {
-            if (held % 4 == 0) send(level, ParticleTypes.DRAGON_BREATH, c.x, c.y + 1, c.z, 6, 2, 1, 2, 0.0);
+            if (held % 4 == 0) send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), c.x, c.y + 1, c.z, 6, 2, 1, 2, 0.0);
             return;
         }
         int k = (held - coil) % every;
@@ -811,7 +811,7 @@ public final class DragonAttacks {
         long now = level.getGameTime();
         pools.removeIf(p -> now >= p.until);
         for (Pool p : pools) {
-            if (now % 5 == 0) send(level, ParticleTypes.DRAGON_BREATH, p.at.x, p.at.y + 0.3, p.at.z, 6, p.r * 0.5, 0.1, p.r * 0.5, 0.0);
+            if (now % 5 == 0) send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), p.at.x, p.at.y + 0.3, p.at.z, 6, p.r * 0.5, 0.1, p.r * 0.5, 0.0);
             if (now % 20 != 0) continue;
             for (ServerPlayer q : near(level, p.at, p.r + 1))
                 if (flatDist(q.position(), p.at) <= p.r && Math.abs(q.getY() - p.at.y) < 2) strike(q, (float) p.dps, d.damageSources().dragonBreath());

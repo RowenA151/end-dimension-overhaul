@@ -162,6 +162,19 @@ public final class EndOverhaulClient {
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
+        // The dragon's attack breath: vanilla's dragon breath particle, recoloured from magenta to the palette.
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), sprites -> {
+            var breath = new net.minecraft.client.particle.DragonBreathParticle.Provider(sprites);
+            return (o, level, x, y, z, vx, vy, vz) -> {
+                var p = breath.createParticle(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, level, x, y, z, vx, vy, vz);
+                if (p == null) return null;
+                int a = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_FROM.i(), b = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_TO.i();
+                float t = level.random.nextFloat();
+                p.setColor(net.minecraft.util.Mth.lerp(t, (a >> 16 & 255), (b >> 16 & 255)) / 255F, net.minecraft.util.Mth.lerp(t, (a >> 8 & 255), (b >> 8 & 255)) / 255F,
+                        net.minecraft.util.Mth.lerp(t, (a & 255), (b & 255)) / 255F);
+                return p;
+            };
+        });
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {

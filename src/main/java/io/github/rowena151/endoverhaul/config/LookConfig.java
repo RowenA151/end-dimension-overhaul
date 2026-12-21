@@ -99,6 +99,10 @@ public final class LookConfig {
     public static final Num SPIRAL_STEP = d("marks", "spiralStep", 1.0, 0.25, 4.0, "Spiral Breath: blocks between marks along an arm's edges.");
     public static final Num SPIRAL_ARROW = d("marks", "spiralArrowDeg", 24.0, 0.0, 90.0, "Spiral Breath: the gold arrow at each arm's tip spans this many degrees of the turn.");
 
+    // ---- the dragon's attack breath (client) ----
+    public static final Num BREATH_FROM = t("breath", "colourFrom", 0x3FE6D2, 0, 0xFFFFFF, "The dragon's attack breath: one end of its colour range.");
+    public static final Num BREATH_TO = t("breath", "colourTo", 0xC8FFF6, 0, 0xFFFFFF, "The dragon's attack breath: the other end of its colour range.");
+
     static void define(ModConfigSpec.Builder b) {
         b.comment("How the End looks: its abyss-cyan sky and fog, glows that let dark creatures read, and the dragon's ground marks.").push("look");
         SKY = b.comment("Client: draw the End's own sky (abyss cyan, stars, a horizon glow) instead of vanilla's.").define("customSky", true);
