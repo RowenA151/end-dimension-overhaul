@@ -75,7 +75,7 @@ class DeepLayerTest {
                 DeepLayer.Stack st = l.stack(cx, cz);
                 if (st == null) continue;
                 stacks++;
-                l.column((int) st.x(), (int) st.z(), col);
+                l.column((int) Math.floor(st.x()), (int) Math.floor(st.z()), col);
                 assertTrue(l.density(col, f.seaLevel()) > 0, "stack not solid at the sea");
                 assertTrue(l.density(col, f.seaLevel() + 4) > 0, "stack not rising out of the sea");
                 if (!st.tether()) continue;

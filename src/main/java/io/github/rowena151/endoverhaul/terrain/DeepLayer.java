@@ -449,7 +449,7 @@ public final class DeepLayer {
         if (under(x, z, rad)) top = Math.min(top, probe.underTop((int) x, (int) z, s.underTop()) - 4);
         // the rock above: a tether climbs into it, a free stack stops short of it
         Column above = new Column();
-        shoals(x + 0.5, z + 0.5, above, false);
+        shoals(Math.floor(x) + 0.5, Math.floor(z) + 0.5, above, false);
         double over = Double.NaN;
         for (int i = 0; i < above.n; i++) if (Double.isNaN(over) || above.lo[i] < over) over = above.lo[i];
         boolean tether = false;
