@@ -27,6 +27,8 @@ public final class ModDungeons {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> PIECES =
+            DeferredRegister.create(Registries.STRUCTURE_PIECE, EndOverhaul.MODID);
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
 
     public static final DeferredBlock<TrialCoreBlock> TRIAL_CORE = BLOCKS.register("trial_core",
@@ -47,6 +49,10 @@ public final class ModDungeons {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrialVaultBlockEntity>> TRIAL_VAULT_ENTITY =
             BLOCK_ENTITIES.register("trial_vault", () -> BlockEntityType.Builder.of(TrialVaultBlockEntity::new, TRIAL_VAULT.get()).build(null));
 
+    /** An offshoot dungeon's island, the far end of a satellite's dungeon gate. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> DUNGEON_ISLAND_PIECE =
+            PIECES.register("dungeon_island", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.DungeonIslandPiece::new);
+
     /** Whether a player has been given their first-clear Threshold Key (dungeons.firstClearKey); kept through death. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> FIRST_KEY_GIVEN = ATTACHMENTS.register("dungeon_first_key",
             () -> AttachmentType.builder(() -> Boolean.FALSE).serialize(com.mojang.serialization.Codec.BOOL).copyOnDeath().build());
@@ -55,6 +61,7 @@ public final class ModDungeons {
         BLOCKS.register(bus);
         BLOCK_ENTITIES.register(bus);
         ATTACHMENTS.register(bus);
+        PIECES.register(bus);
         io.github.rowena151.endoverhaul.dungeon.DungeonThemes.register();
     }
 }

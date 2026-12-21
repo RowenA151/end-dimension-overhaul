@@ -1566,5 +1566,7 @@
   "dungeon.endoverhaul.theme.wayfarer_ruin_quiet": "Wayfarer Ruin (quiet)",
   "dungeon.endoverhaul.theme.drowned_reliquary": "Drowned Reliquary",
   "dungeon.endoverhaul.theme.chime_warren": "Chime Warren",
-  "guide.endoverhaul.chapter.dungeons.title": "Dungeons"
+  "guide.endoverhaul.chapter.dungeons.title": "Dungeons",
+  "message.endoverhaul.rift.linked.dungeon": "The link is open to a dungeon island far out (a Trial Core waits there, not the dragon): throw an ender pearl",
+  "jade.endoverhaul.rift.leads.dungeon": "Leads to a dungeon island far out, not to the dragon"
 }

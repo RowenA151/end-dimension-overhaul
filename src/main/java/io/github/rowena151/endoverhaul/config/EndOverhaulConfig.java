@@ -298,7 +298,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue POST_REPLANT_INTERVAL, POST_REPLANT_CHUNKS, DRAGON_ROAR_RANGE;
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
     // V1-F: a satellite's extra Rift Gates, and Dragon Hearts breathing clouds.
-    private static final ModConfigSpec.BooleanValue EXTRA_GATES, HEART_CLOUDS;
+    private static final ModConfigSpec.BooleanValue EXTRA_GATES, HEART_CLOUDS, EXTRA_DUNGEONS;
     private static final ModConfigSpec.ConfigValue<List<? extends Double>> EXTRA_CHANCES;
     private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
             EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
@@ -356,7 +356,7 @@ public final class EndOverhaulConfig {
         DOMAIN_MARGIN = b.comment("Domain radius is the farthest satellite plus this.").defineInRange("domainMargin", d.domainMargin(), 0, 10_000);
         END_SCALE = b.comment("End blocks per Overworld block. The design is built on 8.").defineInRange("endScale", d.endScale(), 1, 64);
         SAT_PEAK = b.comment("The satellite count clusters are weighted toward.").defineInRange("satellitePeak", d.satellitePeak(), 0, 16);
-        SAT_PEAK_WIDTH = b.comment("Counts within this many of satellitePeak weigh fully (1: 5..7 around a peak of 6).")
+        SAT_PEAK_WIDTH = b.comment("Counts within this many of satellitePeak weigh fully (1: 3..5 around a peak of 4).")
                 .defineInRange("satellitePeakWidth", d.satellitePeakWidth(), 0, 16);
         SAT_FALLOFF = b.comment("Each satellite count further out than the peak band weighs this times the one inside it.")
                 .defineInRange("satelliteFalloff", d.satelliteFalloff(), 0.0, 1.0);
@@ -637,8 +637,10 @@ public final class EndOverhaulConfig {
         EXTRA_GATES = b.comment("Whether satellites send out extra gates at all (world gen).").define("enabled", true);
         EXTRA_CHANCES = b.comment("Chance of a satellite's 1st, 2nd, 3rd and 4th extra gate; each needs the one before it (world gen).")
                 .defineListAllowEmpty("chances", List.of(1.0, 0.55, 0.3, 0.15), () -> 0.5, o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 1);
-        EXTRA_DISTANCE = b.comment("End blocks from the satellite to its first extra gate's far end (world gen).").defineInRange("distance", 320, 64, 8192);
-        EXTRA_STEP = b.comment("End blocks further out for each extra gate after the first (world gen).").defineInRange("step", 256, 16, 8192);
+        EXTRA_DISTANCE = b.comment("End blocks from the satellite to its first extra gate's far end (world gen).").defineInRange("distance", 1000, 64, 8192);
+        EXTRA_STEP = b.comment("End blocks further out for each extra gate after the first (world gen).").defineInRange("step", 160, 16, 8192);
+        EXTRA_DUNGEONS = b.comment("Whether the extra gates that would reach a small shrine or crypt reach a repeatable dungeon island instead (change plan,",
+                "Dec 21: an arena with a Trial Core and a Trial Vault; see the dungeons section; world gen).").define("dungeons", true);
         EXTRA_SPREAD = b.comment("How far (radians, either way) a far end may stray from straight out from the Eyrie (world gen).").defineInRange("spread", 0.8, 0.0, 3.14);
         EXTRA_TARGET_CHANCE = b.comment("Chance that a satellite's farthest extra gate (a lone one too) leads to the nearest #endoverhaul:rift_gate_targets",
                 "structure (the Keeper's dungeon) instead of a shrine or crypt of its own; its waystone is the Keeper's, banded and lit blue.")
@@ -3921,7 +3923,7 @@ public final class EndOverhaulConfig {
         return new io.github.rowena151.endoverhaul.rift.RiftExtras.Settings(chances, safe(EXTRA_DISTANCE, d.distance()), safe(EXTRA_STEP, d.step()),
                 safeD(EXTRA_SPREAD, d.spread()), safeD(EXTRA_TARGET_CHANCE, d.targetChance()), safe(EXTRA_RING, d.ring()),
                 safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()), safe(EXTRA_TARGET_BEYOND, d.targetBeyond()),
-                safeD(EXTRA_WELL_CHANCE, d.wellChance()), safe(EXTRA_WELL_BEYOND, d.wellBeyond()));
+                safeD(EXTRA_WELL_CHANCE, d.wellChance()), safe(EXTRA_WELL_BEYOND, d.wellBeyond()), safeB(EXTRA_DUNGEONS, d.dungeons()));
     }
     public static int riftExtraWellSearch() { return safe(EXTRA_WELL_SEARCH, 3000); }
     public static int riftExtraTargetSearch() { return safe(EXTRA_TARGET_SEARCH, 8192); }

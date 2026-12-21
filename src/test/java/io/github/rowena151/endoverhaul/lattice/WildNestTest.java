@@ -10,31 +10,32 @@ class WildNestTest {
     private static final LatticeSettings S = LatticeSettings.DEFAULT;
 
     @Test
-    void satelliteCountsAreThreeToElevenAndPeakAtFiveToSeven() {
+    void satelliteCountsAreThreeToSevenAndMostlyThreeToFive() {
+        // Change plan, Dec 20 (Rowen): fewer satellites per Eyrie, 3 to 7, almost all 3 to 5.
         int[] hist = new int[17];
         for (long seed = 0; seed < 20; seed++) {
             ClusterLattice l = new ClusterLattice(seed, S);
             for (int i = -10; i <= 10; i++)
                 for (int j = -10; j <= 10; j++) hist[l.cluster(i, j).satellites().size()]++;
         }
-        int total = 0, peak = 0;
+        int total = 0, low = 0;
         for (int n = 0; n < hist.length; n++) {
-            if (n < 3 || n > 11) assertEquals(0, hist[n], "count " + n);
+            if (n < 3 || n > 7) assertEquals(0, hist[n], "count " + n);
             total += hist[n];
-            if (n >= 5 && n <= 7) peak += hist[n];
+            if (n >= 3 && n <= 5) low += hist[n];
         }
-        assertTrue(hist[3] > 0 && hist[11] > 0, "both ends occur");
-        assertTrue(peak > total * 0.55, "5..7 make most clusters: " + peak + "/" + total);
-        assertTrue(hist[6] > hist[9] && hist[9] > hist[11]);
+        assertTrue(hist[3] > 0 && hist[7] > 0, "both ends occur");
+        assertTrue(low > total * 0.9, "3..5 make almost all clusters: " + low + "/" + total);
+        assertTrue(hist[4] > hist[6] && hist[6] > hist[7]);
     }
 
     @Test
     void weightsFollowTheSettings() {
+        assertEquals(1.0, S.satelliteWeight(3));
         assertEquals(1.0, S.satelliteWeight(5));
-        assertEquals(1.0, S.satelliteWeight(7));
-        assertEquals(0.5, S.satelliteWeight(8));
-        assertEquals(0.25, S.satelliteWeight(3));
-        assertEquals(0.0, S.satelliteWeight(12));
+        assertEquals(0.15, S.satelliteWeight(6), 1e-9);
+        assertEquals(0.0225, S.satelliteWeight(7), 1e-9);
+        assertEquals(0.0, S.satelliteWeight(8));
     }
 
     @Test
