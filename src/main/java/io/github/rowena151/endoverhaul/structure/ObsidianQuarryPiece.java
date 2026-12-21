@@ -71,6 +71,11 @@ public class ObsidianQuarryPiece extends BuildPiece {
         return at(v.x(), -l.maxDepth + 1, v.z());
     }
 
+    /** Whether this quarry keeps a dormant Lift Pad in its floor under the lift frame's chains ({@code quarry.liftPadChance}, seeded). */
+    public boolean hasLiftPad() {
+        return rand(4200) < QuarryConfig.liftPadChance();
+    }
+
     /** The way the vault faces (toward the stair). */
     public Direction vaultFacing() {
         return facing(layout().dir);
@@ -208,6 +213,9 @@ public class ObsidianQuarryPiece extends BuildPiece {
             int cx = post.x() - px * 3, cz = post.z() - pz * 3;
             int bottom = Math.max(-l.depth(cx, cz) + 2, g + h - 7);
             for (int y = g + h; y >= bottom; y--) set(cx, y, cz, b(Blocks.CHAIN));
+            // Now and then the First's own Lift Pad is still set in the floor under the chains, dormant (unfed).
+            int dc = l.depth(cx, cz);
+            if (dc > 0 && hasLiftPad()) set(cx, -dc, cz, b(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD.get()));
         }
         // The fallen post: across the outermost terrace on the far side, its end crumbled, a broken chain beside it.
         int[] f = l.fallenSide();
