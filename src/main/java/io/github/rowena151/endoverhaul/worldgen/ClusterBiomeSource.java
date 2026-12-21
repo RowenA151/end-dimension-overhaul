@@ -4,13 +4,18 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.lattice.VerticalBiomeRule;
+import io.github.rowena151.endoverhaul.lattice.VerticalBiomeRules;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
-/** The End's biomes by seeded noise and rules (docs/11, V1-D): see {@link EndZones} and {@link EndBiomes} (cached per chunk-sized block of quart columns, {@link EndBiomes#quartZone}). Thread safe; reads the immutable lattice and the seed, never live state. */
+/**
+ * The End's biomes by seeded noise and rules (docs/11, V1-D): see {@link EndZones} and {@link EndBiomes} (cached per chunk-sized block of quart columns, {@link EndBiomes#quartZone}). Thread safe; reads the immutable lattice and the seed, never live state.
+ * Biomes chosen by height (cave biomes, the deep layer) come first where a {@link VerticalBiomeRule} claims the quart (docs/21).
+ */
 public class ClusterBiomeSource extends BiomeSource {
     public static final MapCodec<ClusterBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.fieldOf("grove").forGetter(s -> s.grove),
@@ -22,7 +27,19 @@ public class ClusterBiomeSource extends BiomeSource {
             Biome.CODEC.optionalFieldOf("obsidian").forGetter(s -> java.util.Optional.of(s.obsidian)),
             Biome.CODEC.optionalFieldOf("mushroom").forGetter(s -> java.util.Optional.of(s.mushroom)),
             Biome.CODEC.optionalFieldOf("inverted").forGetter(s -> java.util.Optional.ofNullable(s.inverted)),
-            Biome.CODEC.optionalFieldOf("fen").forGetter(s -> java.util.Optional.ofNullable(s.fen))).apply(i, ClusterBiomeSource::new));
+            Biome.CODEC.optionalFieldOf("fen").forGetter(s -> java.util.Optional.ofNullable(s.fen)),
+            Vertical.CODEC.listOf().optionalFieldOf("vertical", java.util.List.of()).forGetter(s -> s.verticalList)).apply(i, ClusterBiomeSource::new));
+
+    /**
+     * One biome chosen by height (docs/21): the {@link VerticalBiomeRule} registered under {@code rule} decides where,
+     * this biome is what stands there. The dimension JSON lists them under {@code "vertical"}; a rule no code registered
+     * is never asked, and a registered rule no entry names changes nothing.
+     */
+    public record Vertical(String rule, Holder<Biome> biome) {
+        public static final com.mojang.serialization.Codec<Vertical> CODEC = RecordCodecBuilder.create(i -> i.group(
+                com.mojang.serialization.Codec.STRING.fieldOf("rule").forGetter(Vertical::rule),
+                Biome.CODEC.fieldOf("biome").forGetter(Vertical::biome)).apply(i, Vertical::new));
+    }
 
     private final Holder<Biome> grove, margin, wastes, deep, shelf, ribbon;
     /** V1-I's patches over the Wastes; a data pack without them keeps End Wastes there. */
@@ -31,6 +48,9 @@ public class ClusterBiomeSource extends BiomeSource {
     private final Holder<Biome> inverted;
     /** The Breath Fen (docs/20); a data pack without it keeps whatever the rules give under it. */
     private final Holder<Biome> fen;
+    /** The biomes chosen by height (docs/21), by rule id; empty keeps the source 2D. */
+    private final java.util.List<Vertical> verticalList;
+    private final java.util.Map<String, Holder<Biome>> vertical;
 
     public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
             java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom) {
@@ -46,6 +66,12 @@ public class ClusterBiomeSource extends BiomeSource {
     public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
             java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom,
             java.util.Optional<Holder<Biome>> inverted, java.util.Optional<Holder<Biome>> fen) {
+        this(grove, margin, wastes, deep, shelf, ribbon, obsidian, mushroom, inverted, fen, java.util.List.of());
+    }
+
+    public ClusterBiomeSource(Holder<Biome> grove, Holder<Biome> margin, Holder<Biome> wastes, Holder<Biome> deep, java.util.Optional<Holder<Biome>> shelf,
+            java.util.Optional<Holder<Biome>> ribbon, java.util.Optional<Holder<Biome>> obsidian, java.util.Optional<Holder<Biome>> mushroom,
+            java.util.Optional<Holder<Biome>> inverted, java.util.Optional<Holder<Biome>> fen, java.util.List<Vertical> vertical) {
         this.grove = grove;
         this.margin = margin;
         this.wastes = wastes;
@@ -56,6 +82,15 @@ public class ClusterBiomeSource extends BiomeSource {
         this.mushroom = mushroom.orElse(wastes);
         this.inverted = inverted.orElse(null);
         this.fen = fen.orElse(null);
+        this.verticalList = java.util.List.copyOf(vertical);
+        var byRule = new java.util.HashMap<String, Holder<Biome>>();
+        for (Vertical v : vertical) byRule.put(v.rule(), v.biome()); // a repeated rule: the last entry wins
+        this.vertical = java.util.Map.copyOf(byRule);
+    }
+
+    /** The biomes this source chooses by height, by rule id (docs/21). */
+    public java.util.Map<String, Holder<Biome>> verticalBiomes() {
+        return vertical;
     }
 
     @Override
@@ -80,7 +115,8 @@ public class ClusterBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.of(grove, margin, wastes, shelf, deep, ribbon, obsidian, mushroom, inverted == null ? wastes : inverted, fen == null ? wastes : fen).distinct();
+        return Stream.concat(Stream.of(grove, margin, wastes, shelf, deep, ribbon, obsidian, mushroom, inverted == null ? wastes : inverted, fen == null ? wastes : fen),
+                verticalList.stream().map(Vertical::biome)).distinct();
     }
 
     @Override
@@ -88,6 +124,11 @@ public class ClusterBiomeSource extends BiomeSource {
         var lattice = EndLattice.activeOrNull();
         if (lattice == null) return wastes;
         EndZones.Zone zone = EndBiomes.quartZone(lattice, qx, qz);
+        // A biome chosen by height (a cave biome, the deep layer) wins inside its band; the quart's centre decides.
+        if (!vertical.isEmpty()) {
+            String rule = VerticalBiomeRules.GLOBAL.pick(lattice, zone, (qx << 2) + 2, (qy << 2) + 2, (qz << 2) + 2, vertical::containsKey);
+            if (rule != null) return vertical.get(rule);
+        }
         return switch (zone) {
             case GROVE -> grove;
             case MARGIN -> margin;

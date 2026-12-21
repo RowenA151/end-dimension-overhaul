@@ -70,6 +70,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModSwingline.register(modBus); // change plan 2026-12-21: the Swingline grapple
         io.github.rowena151.endoverhaul.registry.ModWeather.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
         io.github.rowena151.endoverhaul.mite.EndermitePearlLoot.register(modBus);

@@ -19,8 +19,8 @@ public final class ThresholdLore {
     private ThresholdLore() {}
 
     /** Each volume's title (a written book's title is a plain string) and its page count. */
-    private static final String[] TITLES = {"On the Frames", "The Chained Halves", "The Wells Beyond", "What the Builders Left"};
-    private static final int[] PAGES = {3, 3, 3, 3};
+    private static final String[] TITLES = {"On the Frames", "The Chained Halves", "The Wells Beyond", "What the Builders Left", "The First Ender Chest"};
+    private static final int[] PAGES = {3, 3, 3, 3, 3};
     public static final String AUTHOR = "A Threshold surveyor";
 
     public static int volumes() {

@@ -16,7 +16,7 @@ BOOK.add('wastes', [
 ${steps([['xp-bottle','Bottle o’ Enchanting','thrown into a Void Well'],['first-liquid','First Liquid','1 in 4, then a day’s rest'],['broken-portal','Mender','one bottle, one repair'],['seeped-sculk','Seeped Sculk','8 blocks at an altar'],['xp-altar','XP Altar','eats 8 sculk a repair']])}
 <p>The well is the bank. A thrown Bottle o’ Enchanting is usually just taken; one time in four the well answers with a bottle of First Liquid. After that answer it rests for a full day and floats any more bottles back out, so an XP farm can’t turn into a liquid farm.</p>
 <p>The Gatherer is the street sweeper. Orbs that lie unclaimed for 2,400 ticks within 32 blocks of its well, with no player within 8 blocks and never from a player’s death, are carried home in its hands and poured into the well in a green stream. A well with a Gatherer rests only half a day after a bottle.</p>
-<p>First Liquid is what you spend. One bottle buys a Mender’s repair of a Broken Rift Gate, or grows 8 Seeped Sculk beside an XP Altar, which is exactly one repair’s fuel. The altar is one you craft and set down yourself: since Dec 18 none generate. Four bottles also charge an End Respawn Anchor once, though 100 experience points poured straight in does the same far more cheaply.</p>
+<p>First Liquid is what you spend. One bottle buys a Mender’s repair of a Broken Rift Gate, or grows 8 Seeped Sculk beside an XP Altar, which is exactly one repair’s fuel. The altar is one you craft and set down yourself: None generate. Four bottles also charge an End Respawn Anchor once, though 100 experience points poured straight in does the same far more cheaply.</p>
 ${tb(['Number','Value','Config'],[['Bottle answers with First Liquid','25% (±15% with generosity)','first.bottleChance'],['Well rests after that answer','24,000 ticks','first.bottleCooldownTicks'],['Gatherer reach, orb age','32 blocks, 2,400 ticks','first.gathererRadius, gathererOrbAge'],['Seeped Sculk per bottle','8','rift.altarSeepedPerBottle'],['Sculk per altar repair, reach','8, within 6','rift.altarSculkCost, altarRadius']])}`},
 {title:'Watch the XP move', html:`
 ${film('wastes_xp','One well, one afternoon: a bottle goes in, First Liquid comes out, the Gatherer sweeps up stray orbs, and the liquid is spent at the Mender and at an XP Altar. Drag to turn the camera; the clock at the top left follows the well.')}`},
@@ -93,7 +93,7 @@ ${bars([['Even (0)',25,'25%'],['Night (+0.3)',29.5,'29.5%'],['Night, full moon (
 <p class="small">Bars: the chance a Bottle o’ Enchanting brings First Liquid. A well drained four times sits at −0.6, which puts the same bottle at 16%.</p>`},
 {title:'A well site, as built', html:`
 <h3>No houses, only a well ${st('Built')}</h3>
-<p>Since 1.0.0 the First have no villages. A First well site is the well itself and what the First have done round it. It reads as lived in, but it could never sustain anyone, and that is the point. The structure id stayed <code>endoverhaul:first_village</code>.</p>
+<p>The First have no villages. A First well site is the well itself and what the First have done round it. It reads as lived in, but it could never sustain anyone, and that is the point. The structure id stayed <code>endoverhaul:first_village</code>.</p>
 ${tb(['Part','What to look for'],[
 ['The well','A 3 by 3 Void Well round its Heart, on an obsidian floor, in a rim of end stone bricks with stones missing and a few stubs still standing'],
 ['The apron','Worn End Stone, cracked paving and a little void slate, fraying out to 5 blocks'],
@@ -103,17 +103,17 @@ ${tb(['Part','What to look for'],[
 ['Markers','Up to 3: a brick pile under a purpur slab, a bone-capped stone, an End Rod waymark'],
 ['Footpaths','Trodden stone and old paving from the rim out to everything (never over a cairn), and sculk where they have stood']])}
 <p>Where the site has ground, the well sits at the ground’s own height. Only over the void does it stand on a small ragged islet raised at Y 62. There is at most one well in each 256-block region, 55% of regions in the Wastes have one, and none is closer than 256 blocks to a domain. The First Margin’s chorus and floating islets keep 18 blocks from the Heart.</p>
-<p class="small">The old village plan (shelters, the Mender’s alcove, the Gatherer’s niche, an End Respawn Anchor at the edge, a Sculk Catalyst in the court) went with 1.0.0. The Wayfinder stone moved to the arrival court.</p>
+<p class="small">No shelters, no alcoves, no catalyst: the First build cairns and totems, nothing to live in. The Wayfinder stone stands at the arrival court.</p>
 <div class="strip">${I('worn-end-stone','Worn End Stone')}${I('first-liquid','First Liquid')}${I('seeped-sculk','Seeped Sculk')}</div>`},
 {title:'The well and its ages', html:`
 <h3>Wells of three ages ${st('Built')}</h3>
-<p>Since Dec 20 (PR 334) a well’s age tells how deep into the Wastes it stands: End blocks past every domain’s edge, plus a seeded jitter of 600 so the ages don’t lie in rings. Going deeper pays.</p>
+<p>A well’s age tells how deep into the Wastes it stands: End blocks past every domain’s edge, plus a seeded jitter of 600 so the ages don’t lie in rings. Going deeper pays.</p>
 ${tb(['Age','Where','What you find'],[
 ['Border: failing','Under 1,250 blocks out (about 12%)','Half the rim stones gone, 40% of the paving, half the sculk. One or two Dimensional Tears 6 to 10 blocks off; one to three heaps of Fragment Rubble in the broken rim'],
 ['Common','Between','As before'],
 ['Old: grand','5,500 blocks out or more (about 35%)','A stepped plinth: void slate paving and a slab curb. Four to six First columns (void slate, purpur, an End Rod) 11 to 12 blocks out. A void slate reliquary niche 10 blocks out with a Cracked Vault. On an islet, a wider islet']])}
 <p>Every age keeps the full 3 by 3 basin and its Heart, so every well can be entered and stays on the well roads. The old vault opens once per player: 1 to 3 fragments and 1 to 2 First Liquid, a Sealed First Liquid 25%, an Echo Shard 15%, a First Trinket 10%. Offerings at an old well are a step kinder (+0.1). Jade on the Heart says “An old well” or “A failing well”.</p>
-<p class="small">Config <code>wellAges</code> (a border well’s <code>borderRefillFactor</code> is 1, so it refills as fast as any). Wells made before Dec 20 read as common.</p>`},
+<p class="small">Config <code>wellAges</code> (a border well’s <code>borderRefillFactor</code> is 1, so it refills as fast as any). </p>`},
 {title:'Brewers in depth', html:`
 <h3>A living brewing stand ${st('Built')}</h3>
 <p>No base potion and no screen. Feed an End Brewer one ingredient and it brews for 400 ticks, 200 inside a living domain, then holds 3 sticky potion clumps. The End’s own potions start from a brewed vanilla one and need no base either.</p>
@@ -124,7 +124,7 @@ ${tb(['Age','Where','What you find'],[
 <li><b>Bud it</b> with its own Brewer Residue. It brews itself and a baby splits off, once every 24,000 ticks. The baby grows up in a day.</li>
 <li><b>Calm a feral one</b> from a Decaying City with a lead or a Chorus Fruit. Until then it runs from anyone within 8 blocks.</li>
 </ul>
-<p>Domain Cities keep Brewers caged in their brewing rooms, and the ship’s brewing stand is a caged Brewer now. Well sites don’t have them: the First have no potions.</p>
+<p>Domain Cities keep Brewers caged in their brewing rooms, and the ship’s brewing stand is a caged Brewer. Well sites don’t have them: the First have no potions.</p>
 ${hear(['End Brewer bubbles','End Brewer shatters'])}
 <p class="small">The next page films each of these, and the Ingestor that a Brewer can grow into.</p>`},
 {title:'Brewers and the Ingestor, filmed', html:`
@@ -132,7 +132,7 @@ ${pfilm('wastes_brew','Six films on the mod’s own Brewer and Ingestor models: 
 {title:'The Ingestor in depth', html:`
 <h3>A cultivator, not a brewer ${st('Built')}</h3>
 <p>A Brewer fed 16 bottles of Dragon’s Breath where breath hangs, in a living domain or a Dragon Heart’s zone, swells with each and on the last becomes an Ingestor. The last bottle needs room for what it grows into, and no cage round it. A few grow wild too: up to 2 near the Roost of a domain that has stood unbroken for 3 days.</p>
-<p>It no longer brews, so potion ingredients do nothing. Right-click it with a seed and it grows another of that seed every day, up to 8.</p>
+<p>It doesn’t brew, so potion ingredients do nothing. Right-click it with a seed and it grows another of that seed every day, up to 8.</p>
 <div class="strip">${I('phantom-membrane','Phantom Membrane')}${I('coral-dust','Coral Dust')}${I('chorus','Chorus Fruit')}${I('stabilised-chorus','Stabilised Chorus Fruit')}${I('void-tears','Void Tears')}${I('shelf-bud','Shelf Crystal')}</div>
 <ul>
 <li>Anything else it turns down, and says what it does take. Clicking with the seed it already grows never wipes the stock.</li>
@@ -186,7 +186,7 @@ ${pfig('wastes_rough','Six cross-sections, cut open so you can see the profile. 
 ${fig('wastes_roughdial','Six islands with the same dice rolls, multiplied by each zone’s roughness. In a domain nothing happens; out in the deep Wastes most of them are sheared, stepped or spired, and only there do craters open.', [0,1,2,3].map(i => btn('zone'+i, ['Domain','Margin','Wastes','Deep Wastes'][i])).join(''), 'tall')}`},
 {title:'Small life, and the eye above', html:`
 <h3>What the small creatures give ${st('Built')}</h3>
-<p>The Wastes’ small creatures each give something to a player who deals with them (PR 312). None of it needs a screen; you feed, watch or bottle.</p>
+<p>The Wastes’ small creatures each give something to a player who deals with them. None of it needs a screen; you feed, watch or bottle.</p>
 ${tb(['Creature','What it gives','Numbers (config smallLife, prey)'],[
 ['<b>Scutter</b>','A small plated forager in groups. Fed Chorus Fruit it stops shying from you, noses the ground and digs up finds: on End Stone, Popped Chorus Fruit, Pebbled Loam, Small Shelf Crystal Buds, now and then an Ender Pearl, rarely an Architectural Fragment or Pinstone; on Breath Moss, Driftberries, Tendril Pods, Duskcaps, Breath Gel or Fen Ash','Fed 6,000 ticks; 2 finds a meal, 600 ticks apart; a fragment 2% of finds, the only renewable one; rolled up when hurt, 80 ticks at 40% damage'],
 ['<b>Void Froglight</b>','Draws drifting Void Motes to it, and they linger in its light','Within 8 blocks; up to 2; they fade at a quarter of the usual rate'],
