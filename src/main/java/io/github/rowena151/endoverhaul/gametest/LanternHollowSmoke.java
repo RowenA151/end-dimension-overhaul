@@ -79,7 +79,9 @@ public final class LanternHollowSmoke {
         String missing = null;
         for (int[] spot : spots) {
             boolean hit = false;
-            for (int y = s.floor(); y <= s.top() + 8 && !hit; y++) hit = end.getBlockState(m.set(spot[0], y, spot[1])).is(ModUnder.MOTH_ROOST.get());
+            // at the spot or, where the dome is uncut over it, one of its candidates toward the middle (roostCandidates)
+            for (int[] c : LanternHollowFeature.roostCandidates(s, spot))
+                for (int y = s.floor(); y <= s.top() + 8 && !hit; y++) hit = end.getBlockState(m.set(c[0], y, c[1])).is(ModUnder.MOTH_ROOST.get());
             if (hit) found++;
             else if (missing == null) {
                 StringBuilder col = new StringBuilder();

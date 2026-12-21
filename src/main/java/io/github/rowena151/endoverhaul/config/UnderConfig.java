@@ -153,7 +153,6 @@ public final class UnderConfig {
         FLOOR_THICK = b.comment("Solid island a cave biome's chamber keeps under its floor (columns without it are left uncut).").defineInRange("floorThickness", 4, 1, 20);
         SITE_TRIES = b.comment("Spots tried in each grid cell for one that fits a cave biome (a host island is often smaller than a cell); the cell's chance is kept.").defineInRange("siteTries", 8, 1, 64);
         ROOF_THICK = b.comment("Solid island a chamber keeps over its roof (columns without it are left uncut); the shaft is the one opening.").defineInRange("roofThickness", 6, 2, 30);
-        BOTTOM_SLACK = b.comment("Blocks the island's real underside may lie over its vanilla estimate (vanilla's 3D noise adds a few): a Lantern Hollow's roosts are planned only where the estimate leaves that much more rock under the floor, so each hangs in the cut part of the dome.").defineInRange("bottomSlack", 3, 0, 30);
         b.pop();
         grotto(b);
         lantern(b);
@@ -164,7 +163,7 @@ public final class UnderConfig {
 
     // ---- small cave biomes ----
     private static ModConfigSpec.DoubleValue MIN_ISLAND_EXTRA, INNER_HALF;
-    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES, BOTTOM_SLACK;
+    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES;
 
     /** One kind's shape keys, defined in its own section. */
     private record KindSpec(ModConfigSpec.IntValue cell, ModConfigSpec.IntValue rMin, ModConfigSpec.IntValue rMax, ModConfigSpec.DoubleValue zScale,
@@ -245,7 +244,6 @@ public final class UnderConfig {
     public static int caveFloorThickness() { return get(FLOOR_THICK, 4); }
     public static int caveSiteTries() { return get(SITE_TRIES, 8); }
     public static int caveRoofThickness() { return get(ROOF_THICK, 6); }
-    public static int caveBottomSlack() { return get(BOTTOM_SLACK, 3); }
 
     // ---- Weeping Grotto ----
     public static final CaveSites.Kind GROTTO = new CaveSites.Kind("endoverhaul:weeping_grotto", 0x7E3A91C2D45B0E17L, 256, 15, 22, 0.8, 14, 20, 20, 24,
@@ -304,7 +302,7 @@ public final class UnderConfig {
     static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.15, EndZones.Zone.MUSHROOM, 0.10);
     private static ModConfigSpec.IntValue L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
-            L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING,
+            L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
             L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX;
     private static ModConfigSpec.DoubleValue L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
 
@@ -337,6 +335,7 @@ public final class UnderConfig {
         L_GARDEN_LEAVES = b.comment("Share of the garden's floor strewn with fallen Chorus Litter (twice this when quiet).").defineInRange("gardenLitterShare", 0.22, 0.0, 1.0);
         L_PLANT_SPACING = b.comment("Least blocks between two of the garden's chorus plants.").defineInRange("gardenPlantSpacing", 3, 1, 16);
         L_ROOST_SPACING = b.comment("Least blocks between two Moth Roosts on the ceiling.").defineInRange("roostSpacing", 4, 1, 16);
+        L_ROOST_PULL = b.comment("Where a roost's planned spot lies under an uncut part of the dome (the island's underside rises there), it moves this many times toward the hollow's middle, a quarter of the way each time, looking for the cut ceiling.").defineInRange("roostPullSteps", 3, 0, 3);
         L_MOUTH_RANGE = b.comment("Blocks round the flue's mouth the moths' extra chorus grows.").defineInRange("mouthChorusRange", 10, 0, 32);
         L_MOUTH_PLANTS = b.comment("Extra chorus plants round the mouth (the moths' work by day).").defineInRange("mouthChorusPlants", 5, 0, 32);
         L_MOUTH_LITTER = b.comment("Share of the mouth's lip edged with Chorus Litter (or Duskcaps in the Duskcap Forest): a ragged, overgrown rim.").defineInRange("mouthLitterShare", 0.7, 0.0, 1.0);
@@ -371,6 +370,7 @@ public final class UnderConfig {
     public static double gardenLitterShare() { return get(L_GARDEN_LEAVES, 0.22); }
     public static int gardenPlantSpacing() { return get(L_PLANT_SPACING, 3); }
     public static int roostSpacing() { return get(L_ROOST_SPACING, 4); }
+    public static int roostPullSteps() { return get(L_ROOST_PULL, 3); }
     public static int mouthChorusRange() { return get(L_MOUTH_RANGE, 10); }
     public static int mouthChorusPlants() { return get(L_MOUTH_PLANTS, 5); }
     public static double mouthLitterShare() { return get(L_MOUTH_LITTER, 0.7); }

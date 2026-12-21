@@ -207,13 +207,35 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             // hung (Dec 21: 2 of 9 on seed -42). The island's bottom by its height value, as the vanilla shape has it.
             if (l != null) {
                 double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z));
-                if (Double.isNaN(bottom) || bottom > s.floor() - UnderConfig.caveFloorThickness() - 1 - UnderConfig.caveBottomSlack()) continue;
+                if (Double.isNaN(bottom) || bottom > s.floor() - UnderConfig.caveFloorThickness() - 1) continue;
             }
             boolean clear = true;
             for (int[] q : out) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < gap * gap) clear = false;
             if (clear) out.add(new int[] {x, z});
         }
         return out;
+    }
+
+    /**
+     * Where the roost of planned spot {@code spot} may hang, in order: the spot, then {@code roostPullSteps} points a
+     * quarter of the way nearer the hollow's middle each.
+     */
+    public static java.util.List<int[]> roostCandidates(CaveSites.Site s, int[] spot) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        int steps = UnderConfig.roostPullSteps();
+        for (int k = 0; k <= steps; k++) {
+            double t = 1 - k * 0.25;
+            out.add(new int[] {s.x() + (int) Math.round((spot[0] - s.x()) * t), s.z() + (int) Math.round((spot[1] - s.z()) * t)});
+        }
+        return out;
+    }
+
+    /** The real ceiling over column (x, z): the lowest air with rock over it, looking down from a little over the dome's maths; MIN_VALUE where uncut. */
+    private static int ceiling(WorldGenLevel level, CaveSites.Site s, int x, int z, BlockPos.MutableBlockPos m) {
+        int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
+        for (int yy = Math.min(roof + 6, s.top() + 3); yy > s.floor() + 4; yy--)
+            if (level.getBlockState(m.set(x, yy, z)).isAir() && !level.getBlockState(m.set(x, yy + 1, z)).isAir()) return yy;
+        return Integer.MIN_VALUE;
     }
 
     /** The hollow's Moth Roosts ({@link #roostSpots}) in this chunk, each hung from the first ceiling over open air. */
@@ -225,17 +247,23 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         int crawlers = 0;
         for (int[] spot : roostSpots(EndLattice.activeOrNull(), s)) {
             boolean quietOne = r.nextDouble() < UnderConfig.lanternQuietShare();
-            int x = spot[0], z = spot[1];
-            if (!in(x, z, x0, z0)) continue;
-            int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
-            // the real ceiling: the lowest air with rock over it, looking down from a little over the dome's maths
-            int y = Integer.MIN_VALUE;
-            for (int yy = Math.min(roof + 6, s.top() + 3); yy > s.floor() + 4; yy--)
-                if (level.getBlockState(m.set(x, yy, z)).isAir() && !level.getBlockState(m.set(x, yy + 1, z)).isAir()) {
-                    y = yy;
-                    break;
-                }
-            if (y == Integer.MIN_VALUE) continue;
+            // The spot, or where the dome is left uncut over it (the island's real underside lies a few blocks over the
+            // estimate roostSpots plans by: Dec 21, seed -42), the first candidate toward the middle under a cut ceiling.
+            // An earlier candidate in a neighbouring chunk is read there (features see their neighbours' noise); the
+            // chunk holding the first cut candidate hangs it, so each roost is hung once.
+            int x = 0, z = 0, y = Integer.MIN_VALUE;
+            boolean mine = false;
+            for (int[] c : roostCandidates(s, spot)) {
+                if (Math.abs((c[0] >> 4) - (x0 >> 4)) > 1 || Math.abs((c[1] >> 4) - (z0 >> 4)) > 1) break; // out of sight: not this chunk's
+                int cy = ceiling(level, s, c[0], c[1], m);
+                if (cy == Integer.MIN_VALUE) continue;
+                mine = in(c[0], c[1], x0, z0);
+                x = c[0];
+                z = c[1];
+                y = cy;
+                break;
+            }
+            if (!mine) continue;
             int moths = alive ? cap : quietOne ? 1 : 0;
             level.setBlock(m.set(x, y, z), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, moths), Block.UPDATE_CLIENTS);
             // World gen never calls onPlace, which starts a placed roost's clock: start it here, or a grown roost never
