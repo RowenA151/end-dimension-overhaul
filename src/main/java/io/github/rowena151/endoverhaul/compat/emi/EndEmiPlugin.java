@@ -28,11 +28,35 @@ public final class EndEmiPlugin implements EmiPlugin {
             String path = p.key();
             r.addRecipe(new EmiInfoRecipe(List.of(EmiStack.of(p.item())), List.of(p.text()), EndOverhaul.id("/info/" + path)));
         }
+        // The Anchored Upgrade is a custom smithing recipe EMI can't draw: show it on a few examples in the Smithing tab.
+        for (var h : io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.viewerRecipes()) r.addRecipe(new SmithingExample(h));
         // The End Furnace smelts and burns fuel as vanilla's furnace does.
         EmiStack furnace = EmiStack.of(io.github.rowena151.endoverhaul.registry.ModEndStone.END_FURNACE.get());
         r.addWorkstation(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.SMELTING, furnace);
         r.addWorkstation(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.FUEL, furnace);
         r.addExclusionArea(ContainerScreen.class, (screen, out) ->
                 RelayPanel.area(screen).ifPresent(a -> out.accept(new Bounds(a.getX(), a.getY(), a.getWidth(), a.getHeight()))));
+    }
+
+    /** One Anchored Upgrade example laid out like EMI's own smithing recipes: template, base, addition, arrow, result. */
+    private static final class SmithingExample extends dev.emi.emi.api.recipe.BasicEmiRecipe {
+        SmithingExample(net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.SmithingRecipe> h) {
+            super(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.SMITHING, h.id().withPrefix("/"), 112, 18);
+            var t = (net.minecraft.world.item.crafting.SmithingTransformRecipe) h.value();
+            var reg = net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess();
+            net.minecraft.world.item.ItemStack result = t.getResultItem(reg);
+            inputs = List.of(EmiStack.of(io.github.rowena151.endoverhaul.registry.ModAnchored.TEMPLATE.get()),
+                    EmiStack.of(result.getItem()), EmiStack.of(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()));
+            outputs = List.of(EmiStack.of(result));
+        }
+
+        @Override
+        public void addWidgets(dev.emi.emi.api.widget.WidgetHolder w) {
+            w.addSlot(inputs.get(0), 0, 0);
+            w.addSlot(inputs.get(1), 18, 0);
+            w.addSlot(inputs.get(2), 36, 0);
+            w.addTexture(dev.emi.emi.api.render.EmiTexture.EMPTY_ARROW, 62, 1);
+            w.addSlot(outputs.get(0), 94, 0).recipeContext(this);
+        }
     }
 }
