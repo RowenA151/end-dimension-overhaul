@@ -34,6 +34,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModDomain.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModChains.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCities.register(modBus);
+        io.github.rowena151.endoverhaul.command.LocateJobs.register(); // /endoverhaul locate's sliced searches
         io.github.rowena151.endoverhaul.registry.ModEnchanting.register(modBus);
         io.github.rowena151.endoverhaul.firstsight.FirstSight.register(modBus);
         io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.register(modBus);

@@ -122,6 +122,20 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         return out;
     }
 
+    /**
+     * A camp round the stair at {@code origin}, its ground read from the live level's heightmaps: for
+     * {@code /endoverhaul spawn} only (server thread; it loads the chunks it reads). Never from world generation.
+     */
+    public static Site liveSite(BlockPos origin, int stairGround, net.minecraft.world.level.LevelReader level) {
+        int[] out = new int[SAMPLES.length];
+        for (int i = 0; i < SAMPLES.length; i++) {
+            int x = origin.getX() + SAMPLES[i][0], z = origin.getZ() + SAMPLES[i][1];
+            int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            out[i] = surface > floor ? Integer.MIN_VALUE : floor;
+        }
+        return new Site(origin, stairGround, out, false);
+    }
+
     /** The noise ground at sample {@code i} of a camp at {@code origin}, MIN_VALUE under water. Thread safe. */
     private static int groundOf(BlockPos origin, int i, net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
         int x = origin.getX() + SAMPLES[i][0], z = origin.getZ() + SAMPLES[i][1];
