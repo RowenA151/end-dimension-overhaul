@@ -55,6 +55,18 @@ public final class SwingMath {
         vel[2] += tz / t * accel;
     }
 
+    /**
+     * The most speed a pump may build: the speed that would carry the player back up to the anchor's height and no
+     * higher ({@code v^2 = 2 g h}, h how far below the anchor along gravity). So W/A/S/D never swing anyone above their
+     * anchor ("gains height only by climbing"). {@code gy} is gravity's pull along y (positive pulls down, negative up
+     * in a flipped field); returns 0 at or above the anchor, so no pump there.
+     */
+    public static double pumpCeiling(double[] pos, double ay, double gy) {
+        double below = gy >= 0 ? ay - pos[1] : pos[1] - ay;
+        if (below <= 0 || gy == 0) return 0;
+        return Math.sqrt(2.0 * Math.abs(gy) * below);
+    }
+
     /** Caps the speed of {@code vel} at {@code max}. */
     public static void cap(double[] vel, double max) {
         double s = Math.sqrt(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);

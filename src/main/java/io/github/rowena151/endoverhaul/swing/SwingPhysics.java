@@ -44,9 +44,15 @@ public final class SwingPhysics {
         double[] vel = {vx, vy, vz};
         SwingMath.constrain(pos, vel, anchor.x, anchor.y, anchor.z, length);
         if (air && SwingMath.taut(pos, anchor.x, anchor.y, anchor.z, length) && (p.xxa != 0 || p.zza != 0)) {
-            double yaw = Math.toRadians(p.getYRot());
-            double fx = -Math.sin(yaw), fz = Math.cos(yaw), lx = Math.cos(yaw), lz = Math.sin(yaw);
-            SwingMath.pump(vel, pos, anchor.x, anchor.y, anchor.z, fx * p.zza + lx * p.xxa, fz * p.zza + lz * p.xxa, SwinglineConfig.pumpAccel());
+            // A pump never builds more speed than would carry you back to the anchor's height: no pumping over the top.
+            double ceiling = SwingMath.pumpCeiling(pos, anchor.y, p.getGravity());
+            double speed = Math.sqrt(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);
+            if (speed < ceiling) {
+                double yaw = Math.toRadians(p.getYRot());
+                double fx = -Math.sin(yaw), fz = Math.cos(yaw), lx = Math.cos(yaw), lz = Math.sin(yaw);
+                SwingMath.pump(vel, pos, anchor.x, anchor.y, anchor.z, fx * p.zza + lx * p.xxa, fz * p.zza + lz * p.xxa, SwinglineConfig.pumpAccel());
+                SwingMath.cap(vel, ceiling);
+            }
         }
         SwingMath.cap(vel, SwinglineConfig.maxSwingSpeed());
         double dx = pos[0] - at.x, dy = pos[1] - at.y, dz = pos[2] - at.z;

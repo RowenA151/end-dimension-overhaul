@@ -27,6 +27,7 @@ public final class SwinglineClient {
     private static int fling;
     private static boolean wasLatched;
     private static byte sentReel;
+    private static int sentHook = -1;
 
     @SubscribeEvent
     static void pre(PlayerTickEvent.Pre e) {
@@ -55,10 +56,15 @@ public final class SwinglineClient {
             }
         }
         byte reel = hook == null ? 0 : mc.options.keyJump.isDown() ? (byte) -1 : mc.options.keyShift.isDown() ? (byte) 1 : 0;
-        if (reel != sentReel && mc.getConnection() != null) {
+        // Sent when the input changes, and again when a new hook bites (hand over hand: the new rope starts at "hold"
+        // on the server). Only to a server that has the channel.
+        int hookId = hook == null ? -1 : hook.getId();
+        if ((reel != sentReel || (hookId != sentHook && reel != 0)) && mc.getConnection() != null
+                && mc.getConnection().hasChannel(SwingNet.Reel.TYPE)) {
             PacketDistributor.sendToServer(new SwingNet.Reel(reel));
             sentReel = reel;
         }
+        sentHook = hookId;
     }
 
     @EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

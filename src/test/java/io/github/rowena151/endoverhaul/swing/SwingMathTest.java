@@ -59,4 +59,15 @@ class SwingMathTest {
         // 20 blocks at vanilla gravity: sqrt(3.2) = 1.79 b/t, three half-steps.
         assertEquals(3, SwingMath.catchWear(20, 0.08, 1));
     }
+
+    @Test
+    void aPumpNeverSwingsYouAboveTheAnchor() {
+        // 5 below the anchor at g 0.08: enough speed to climb back up 5 and no more.
+        assertEquals(Math.sqrt(2 * 0.08 * 5), SwingMath.pumpCeiling(new double[] {0, 5, 0}, 10, 0.08), 1e-9);
+        assertEquals(0, SwingMath.pumpCeiling(new double[] {0, 10, 0}, 10, 0.08));
+        assertEquals(0, SwingMath.pumpCeiling(new double[] {0, 12, 0}, 10, 0.08));
+        // Flipped gravity: "below" is above.
+        assertEquals(Math.sqrt(2 * 0.08 * 4), SwingMath.pumpCeiling(new double[] {0, 14, 0}, 10, -0.08), 1e-9);
+        assertEquals(0, SwingMath.pumpCeiling(new double[] {0, 6, 0}, 10, -0.08));
+    }
 }
