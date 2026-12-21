@@ -27,3 +27,6 @@ Republish it with every file in this folder, `creatures/` included.
 - `more/abyss.pages.js`: the chapter "What's new: the abyss round" (the Dec 20-21 change plan, written as built), spliced in
   right after Contents. Its design sheets are `shots/plan-*.jpg`, cut down from the project's `change-plan-2026-12-20/`
   mock-ups and shown with the chapter's own `sheet()` helper (whole image, no crop; click opens it full size).
+- `zoom.js`: the zoom viewer. Tapping any picture on a page, or the magnifier in the top bar (a copy of the open pages,
+  3D views left out), opens it full screen with pinch, double-tap, drag, wheel and + / − zoom. Phones need it: inside the
+  artifact frame the browser's own pinch-zoom doesn't reach the page.

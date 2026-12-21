@@ -19,6 +19,20 @@ body{background:var(--desk) radial-gradient(ellipse at 50% 0%,#231636 0%,var(--d
 #bar button:disabled{opacity:.35;cursor:default}
 #bar select{max-width:min(240px,46vw)}
 #cnt{color:#b9add0;font-size:14px;white-space:nowrap}
+#zoom{position:fixed;inset:0;z-index:100;background:#08050e;touch-action:none;overscroll-behavior:contain}
+#zoom[hidden]{display:none}
+#zoom .zv{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+#zoom .zc{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#zoom .zc>img{display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+#zoom .zpages{display:flex;flex-direction:column;gap:16px;padding:12px}
+#zoom .zpage.pg{position:relative;inset:auto;width:560px;height:auto;overflow:visible;container-type:inline-size;border-radius:6px;box-shadow:none}
+#zoom .zpage .pc{overflow:visible;flex:none}
+#zoom .zt{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;gap:8px}
+#zoom .zt button{font:inherit;font-size:18px;min-width:44px;min-height:44px;border-radius:8px;border:1px solid #4a3d66;background:#1c1430e6;color:#efe8ff;cursor:pointer;padding:0 12px}
+#zoom .zh{position:absolute;bottom:max(8px,env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;margin:0;font-size:13px;color:#b9add0;pointer-events:none}
+.pg img{cursor:zoom-in}
+#bar #zoompg{font-size:18px}
+
 :focus-visible{outline:3px solid #5ff2d6;outline-offset:2px}
 #stage{flex:1;display:grid;place-items:center;padding:8px 12px;overflow:hidden;position:relative}
 #book{position:relative;width:calc(var(--pw) * 2);height:var(--ph);perspective:2800px}
@@ -221,6 +235,7 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 <script src="more/lore.pages.js"></script>
 <script src="more/abyss.pages.js"></script>
 <script src="book.js"></script>
+<script src="zoom.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="world.js"></script>
 <script src="more/intro.scenes.js"></script>

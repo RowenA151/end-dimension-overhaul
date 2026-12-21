@@ -19,7 +19,7 @@ D('pulse-pod','pod',{T:'#3a1f4e',P:'#7a3a9a',p:'#f4c6ff',D:'#2a143a'});
 D('moth-dust','dust',{C:'#b8a86a',c:'#f6efc8'});
 D('tearspout','bottle',{L:'#3fe6d2',D:'#1f7a80',l:'#c8fff6'});
 
-const sheet = (f, c) => `<figure class="sheet"><a href="shots/${f}.jpg" target="_blank" rel="noopener"><img src="shots/${f}.jpg" alt="${c.replace(/<[^>]+>/g,'')}" loading="lazy"></a><figcaption>${c} <span class="small">Design sheet; open it full size.</span></figcaption></figure>`;
+const sheet = (f, c) => `<figure class="sheet"><a href="shots/${f}.jpg" target="_blank" rel="noopener"><img src="shots/${f}.jpg" alt="${c.replace(/<[^>]+>/g,'')}" loading="lazy"></a><figcaption>${c} <span class="small">Design sheet; tap it to zoom.</span></figcaption></figure>`;
 const B = st('Built');
 const sw = (hex, name) => `<span class="swatch" style="background:${hex}"></span><code>${hex}</code> ${name}`;
 
