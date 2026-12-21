@@ -83,21 +83,6 @@ public final class SkyRenderer {
         return cached;
     }
 
-    /** Index of each star by its id in the graph's star list, for the constellation lines (rebuilt with the graph). */
-    private static it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap starIndex = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
-    private static SkyStars.Sky starIndexOf;
-
-    private static it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap starIndex(SkyStars.Sky sky) {
-        if (sky != starIndexOf) {
-            var m = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap(sky.stars().size());
-            m.defaultReturnValue(-1);
-            for (int i = 0; i < sky.stars().size(); i++) m.put(sky.stars().get(i).id(), i);
-            starIndex = m;
-            starIndexOf = sky;
-        }
-        return starIndex;
-    }
-
     /**
      * Where each light stands in the cached list of lights, by id, for the constellation lines: rebuilt only when that
      * list is (not every frame).
@@ -226,17 +211,15 @@ public final class SkyRenderer {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         // The constellations: a faint line from each star to the one it is joined to, when both are up.
         SkyStars.Sky sky = SkySync.clientGraph.stars();
-        var index = starIndex(sky);
         // Position of each shown light by id: seen() keeps the order of the cached list, so it holds for this frame too.
         var shown = shown(base);
         float lineWidth = 0.045F * Mth.clamp(zoom * 3.3F, 0.35F, 1.0F);
         if (lines > 0)
-            for (SkyMath.Light l : lights) {
-                int i = index.get(l.id());
-                if (i < 0 || sky.links()[i] < 0) continue;
-                int k = shown.get(sky.stars().get(sky.links()[i]).id());
-                if (k < 0) continue;
-                SkyMath.Light t = lights.get(k);
+            for (int[] line : sky.lines()) {
+                // One line per real pair (each satellite to its own Eyrie), drawn when both its stars are up.
+                int j = shown.get(sky.stars().get(line[0]).id()), k = shown.get(sky.stars().get(line[1]).id());
+                if (j < 0 || k < 0) continue;
+                SkyMath.Light l = lights.get(j), t = lights.get(k);
                 float[] c = SkyMath.colour(l.kind(), l.tint());
                 boolean held = spied != null && (spied.id() == l.id() || spied.id() == t.id());
                 float a = bright * c[3] * Math.min(SkyMath.nearness(l.reach(), near), SkyMath.nearness(t.reach(), near)) * lines * (held ? 1.8F : 1.0F)

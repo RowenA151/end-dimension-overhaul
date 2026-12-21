@@ -246,7 +246,9 @@ public final class LatticeTravel {
         int[] wells = LatticeRoad.passing(p, trip, s.x(), s.z());
         LatticeRoad.Glimpse g = LatticeRoad.glimpse(p, aimed.x(), aimed.z());
         LatticeView v = new LatticeView(s.x(), s.z(), s.entryX(), s.entryZ(), true, aimed.x(), aimed.z(), gates, EndOverhaulConfig.latticeSky(),
-                wells, g.signs(), g.place(), g.toWell(), LatticeRoad.canDivert(trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook());
+                wells, g.signs(), g.place(), g.toWell(), LatticeRoad.canDivert(trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook(),
+                // A gate's figure shows its true links (1 + links stars); a well or a bare place keeps its seeded figure.
+                g.toWell() ? -1 : io.github.rowena151.endoverhaul.sky.SkySync.linksAt(aimed.x() + 0.5, aimed.z() + 0.5));
         LatticeView last = SENT.get(p);
         // Resent now and then even when still, so a client that came back from a reconnect or a dimension hop gets its sky.
         if (v.same(last) && p.tickCount % 40 != 0) return;

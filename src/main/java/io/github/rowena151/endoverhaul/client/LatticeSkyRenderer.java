@@ -83,7 +83,7 @@ public final class LatticeSkyRenderer {
         for (int i = 0; i + 1 < v.gates().length; i += 2) gates.add(new int[] {v.gates()[i], v.gates()[i + 1]});
         double time = mc.level.getGameTime() + partial;
         LatticeSky.Constellation named = null;
-        for (LatticeSky.Constellation c : LatticeSky.constellations(vx, vz, gates, v.entryX(), v.entryZ(), v.aimX(), v.aimZ(), v.hasAim(), v.sky())) {
+        for (LatticeSky.Constellation c : LatticeSky.constellations(vx, vz, gates, v.entryX(), v.entryZ(), v.aimX(), v.aimZ(), v.hasAim(), v.sky(), v.aimLinks())) {
             float[] col = c.entry() ? TEAL : AMBER;
             // With a lock the gate locked on glows and every other recedes a little, so what you are flying to is never in
             // doubt; no rings (Rowen: a circle looked unnatural), just stars and their threads.
