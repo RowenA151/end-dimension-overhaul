@@ -162,5 +162,51 @@ public final class InvertedShelfSmoke {
         if (vines + rods == 0) throw new AssertionError("nothing hangs from the Inverted Shelf at " + at[0] + "," + at[1]);
         if (clusters > 0 && guarded * 10 < clusters * 8)
             throw new AssertionError("only " + guarded + " of " + clusters + " Upfall Clusters at " + at[0] + "," + at[1] + " have a Driftvine within reach");
+        chandelier(end, l, alive != null ? alive : at);
+    }
+
+    /**
+     * An Upfall Chandelier hangs where the pure pick says, near {@code at} (the living-domain spot when there is one): of
+     * the picked chunks in the cells round it, nearest first, one of the first three carries at least
+     * {@code chandelierPrismsMin} prisms (a picked chunk by a structure is left bare, so it may take the next).
+     */
+    static void chandelier(ServerLevel end, ClusterLattice l, int[] at) {
+        int cell = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.chandelierCell();
+        int cx = Math.floorDiv(at[0], cell), cz = Math.floorDiv(at[1], cell);
+        java.util.List<int[]> picks = new java.util.ArrayList<>();
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++) {
+                int[] p = io.github.rowena151.endoverhaul.patchbiome.InvertedShelfFeature.chandelierChunk(l, cx + dx, cz + dz);
+                if (p != null) picks.add(p);
+            }
+        if (picks.isEmpty()) throw new AssertionError("no Upfall Chandelier is planned within 3 cells of " + at[0] + "," + at[1]);
+        picks.sort(java.util.Comparator.comparingDouble(p -> Math.hypot(p[0] + 8 - at[0], p[1] + 8 - at[1])));
+        int floor = (int) io.github.rowena151.endoverhaul.config.InvertedShelfConfig.shape().floor() - 2;
+        StringBuilder seen = new StringBuilder();
+        for (int i = 0; i < Math.min(3, picks.size()); i++) {
+            int[] p = picks.get(i);
+            ChunkAccess ch = end.getChunk(p[0] >> 4, p[1] >> 4, ChunkStatus.FULL, true);
+            int columns = 0, blocks = 0, clusters = 0;
+            for (int bx = 0; bx < 16; bx++)
+                for (int bz = 0; bz < 16; bz++) {
+                    boolean prism = false;
+                    int top = ch.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
+                    for (int y = floor; y < top; y++) {
+                        var st = ch.getBlockState(new BlockPos(p[0] + bx, y, p[1] + bz));
+                        if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CRYSTAL.get())) {
+                            blocks++;
+                            prism = true;
+                        } else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get())) clusters++;
+                    }
+                    if (prism) columns++;
+                }
+            seen.append(" [").append(p[0]).append(',').append(p[1]).append(": ").append(columns).append(" prisms, ").append(blocks).append(" blocks]");
+            if (columns >= io.github.rowena151.endoverhaul.config.InvertedShelfConfig.chandelierPrismsMin()) {
+                EndOverhaul.LOGGER.info("SMOKE Upfall Chandelier at {} {}: {} prism columns, {} crystal blocks, {} clusters ({} planned within 3 cells)",
+                        p[0] + 7, p[1] + 7, columns, blocks, clusters, picks.size());
+                return;
+            }
+        }
+        throw new AssertionError("no Upfall Chandelier at the nearest planned spots to " + at[0] + "," + at[1] + ":" + seen);
     }
 }

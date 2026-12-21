@@ -159,24 +159,59 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         return got;
     }
 
+    /** Each chandelier cell's pick ({x0, z0} of the chunk it hangs in, or none), per seed: pure, so cached and shared. */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, int[]> PICKS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int[] NONE = {};
+
     /**
-     * The Upfall Chandelier: one per {@code chandelierCell}, at a seeded spot snapped into the middle of its chunk (so its
-     * prisms stay in the chunk), under an island of radius {@code chandelierMinIslandRadius} or more whose range hangs
-     * there: a 2x2 core prism {@code prismMaxLength} long and a ring of shorter ones, each tipped with an Upfall Cluster
-     * (the chandelier's big field); the two shortest carry long Driftvine instead.
+     * Where cell (cellX, cellZ)'s Upfall Chandelier hangs: the chunk whose middle hangs deepest under the Shelf (the
+     * deepest terrace), of all the chunks whose middle is in the cell, under an island of radius
+     * {@code chandelierMinIslandRadius} or more; null when no range hangs in the cell. Pure seed and lattice maths, so
+     * every chunk (and the smoke test) finds the same spot.
+     */
+    public static int[] chandelierChunk(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int cellX, int cellZ) {
+        int cell = InvertedShelfConfig.chandelierCell();
+        long key = l.seed() * 31 + ((long) cellX << 32 ^ (cellZ & 0xFFFFFFFFL)) * 0x9E3779B97F4A7C15L + cell;
+        if (PICKS.size() > 4096) PICKS.clear();
+        int[] p = PICKS.computeIfAbsent(key, q -> {
+            io.github.rowena151.endoverhaul.terrain.InvertedShelf.Column col = new io.github.rowena151.endoverhaul.terrain.InvertedShelf.Column();
+            int[] best = NONE;
+            double deepest = Double.POSITIVE_INFINITY;
+            int min = InvertedShelfConfig.chandelierMinIslandRadius();
+            for (int cx = Math.floorDiv(cellX * cell, 16); cx * 16 + 8 < (cellX + 1) * cell; cx++)
+                for (int cz = Math.floorDiv(cellZ * cell, 16); cz * 16 + 8 < (cellZ + 1) * cell; cz++) {
+                    int mx = cx * 16 + 7, mz = cz * 16 + 7;
+                    if (mx < cellX * cell || mz < cellZ * cell) continue;
+                    if (InvertedShelfRule.top(l, mx, mz) == Integer.MIN_VALUE) continue;
+                    double[] rad = {0};
+                    TallTerrainDensity.quartHeight(l, mx, mz, rad);
+                    if (rad[0] < min) continue;
+                    TallTerrainDensity.hangingColumn(l, mx, mz, col);
+                    if (!col.any()) continue;
+                    double low = col.minY();
+                    if (low < deepest) {
+                        deepest = low;
+                        best = new int[] {cx * 16, cz * 16};
+                    }
+                }
+            return best;
+        });
+        return p.length == 0 ? null : p;
+    }
+
+    /**
+     * The Upfall Chandelier: one per {@code chandelierCell}, in the chunk {@link #chandelierChunk} picks (the deepest
+     * underside in the cell), its core at the chunk's middle so its prisms stay in the chunk: a 2x2 core prism
+     * {@code prismMaxLength} long and a ring of {@code chandelierPrismsMin..Max} shorter ones, each tipped with an Upfall
+     * Cluster (the chandelier's big field); the two shortest carry long Driftvine instead. A ring prism with no rock over
+     * its first spot tries others round the core, so the ring is always full where the underside is.
      */
     private static boolean chandelier(WorldGenLevel level, RandomSource unused, io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x0, int z0, Growth g) {
         int cell = InvertedShelfConfig.chandelierCell();
-        int cxCell = Math.floorDiv(x0 + 8, cell), czCell = Math.floorDiv(z0 + 8, cell);
-        long h = mix(level.getSeed() ^ 0x5DEECE66DL ^ (cxCell * 0x9E3779B97F4A7C15L) ^ (czCell * 0xC2B2AE3D27D4EB4FL));
-        int px = cxCell * cell + (int) Math.floorMod(h, (long) cell), pz = czCell * cell + (int) Math.floorMod(h >>> 20, (long) cell);
-        if ((px & ~15) != x0 || (pz & ~15) != z0) return false;
+        int[] pick = chandelierChunk(l, Math.floorDiv(x0 + 8, cell), Math.floorDiv(z0 + 8, cell));
+        if (pick == null || pick[0] != x0 || pick[1] != z0) return false;
         int cx = x0 + 7, cz = z0 + 7; // the core at the chunk's middle: a ring of radius 6 stays inside
-        double[] rad = {0};
-        TallTerrainDensity.quartHeight(l, cx, cz, rad);
-        if (rad[0] < InvertedShelfConfig.chandelierMinIslandRadius()) return false;
-        if (InvertedShelfRule.top(l, cx, cz) == Integer.MIN_VALUE) return false;
-        RandomSource r = RandomSource.create(h);
+        RandomSource r = RandomSource.create(mix(level.getSeed() ^ 0x5DEECE66DL ^ ((long) x0 << 20) ^ z0));
         int minLen = InvertedShelfConfig.prismMinLength(), maxLen = InvertedShelfConfig.prismMaxLength();
         int coreLen = Math.max(minLen, maxLen - r.nextInt(3));
         boolean any = false;
@@ -185,13 +220,22 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         if (!any) return false;
         int n = InvertedShelfConfig.chandelierPrismsMin() - 1 + r.nextInt(InvertedShelfConfig.chandelierPrismsMax() - InvertedShelfConfig.chandelierPrismsMin() + 1);
         int vines = 0;
+        java.util.Set<Long> used = new java.util.HashSet<>();
+        for (int dx = -1; dx <= 2; dx++)
+            for (int dz = -1; dz <= 2; dz++) used.add(BlockPos.asLong(cx + dx, 0, cz + dz)); // the core and a block round it
         for (int k = 0; k < n; k++) {
-            double a = (k + r.nextDouble() * 0.5) * 2 * Math.PI / Math.max(1, n);
-            double dist = 3 + r.nextDouble() * 3;
-            int x = cx + (int) Math.round(Math.cos(a) * dist), z = cz + (int) Math.round(Math.sin(a) * dist);
-            int len = minLen + r.nextInt(Math.max(1, coreLen - 4 - minLen + 1));
             boolean vine = vines < InvertedShelfConfig.vinesPerCluster() && k % Math.max(1, n / 2) == 0;
-            if (prism(level, x, z, len, true, g, r, vine) > 0 && vine) vines++;
+            int len = minLen + r.nextInt(Math.max(1, coreLen - 4 - minLen + 1));
+            for (int t = 0; t < 6; t++) {
+                double a = (k + r.nextDouble() * 0.5 + t * 0.37) * 2 * Math.PI / Math.max(1, n);
+                double dist = 3 + r.nextDouble() * 3 - (t > 2 ? 1 : 0);
+                int x = cx + (int) Math.round(Math.cos(a) * dist), z = cz + (int) Math.round(Math.sin(a) * dist);
+                if (!used.add(BlockPos.asLong(x, 0, z))) continue;
+                if (prism(level, x, z, len, true, g, r, vine) > 0) {
+                    if (vine) vines++;
+                    break;
+                }
+            }
         }
         return true;
     }

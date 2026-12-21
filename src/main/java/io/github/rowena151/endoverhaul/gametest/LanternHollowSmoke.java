@@ -72,8 +72,12 @@ public final class LanternHollowSmoke {
                 }
             }
         require(open > 100, "the hollow at " + mid + " is not hollow (" + open + " open columns)");
-        require(roosts > 0, "no Moth Roost in the hollow at " + mid);
-        require(garden > 0, "no chorus garden in the hollow at " + mid);
+        int planned = LanternHollowFeature.roostSpots(s).size();
+        require(roosts >= io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin(),
+                "only " + roosts + " Moth Roosts (" + planned + " planned) in the hollow at " + mid + ", fewer than roostsMin " + io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin());
+        // the garden spreads over the floor: at least a third of gardenFloorShare's disc is litter
+        double share = io.github.rowena151.endoverhaul.config.UnderConfig.gardenFloorShare() * Math.min(s.rx(), s.rz());
+        require(garden >= Math.PI * share * share / 3, "the chorus garden in the hollow at " + mid + " is sparse: " + garden + " litter blocks");
         double[] a = CaveSites.axis(s, s.top() + 6);
         BlockPos flue = BlockPos.containing(a[0], s.top() + 6, a[1]);
         require(end.getBlockState(flue).isAir() || end.getBlockState(flue).is(net.minecraft.world.level.block.Blocks.VINE), "the flue at " + flue + " is shut: " + end.getBlockState(flue));

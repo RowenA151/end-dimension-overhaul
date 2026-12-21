@@ -47,7 +47,7 @@ public final class DeepBreachSmoke {
     public static void check(ServerLevel end, ClusterLattice l) {
         CaveSites.Site s = nearest(l, 24);
         require(s != null, "no Deep Breach within 24 cells of the spawn Eyrie");
-        double reach = s.kind().reach();
+        double reach = s.kind().reach() + io.github.rowena151.endoverhaul.under.DrownedReliquary.extent() + 8; // the Reliquary reaches past the breach
         for (int cx = (int) (s.x() - reach) >> 4; cx <= (int) (s.x() + reach) >> 4; cx++)
             for (int cz = (int) (s.z() - reach) >> 4; cz <= (int) (s.z() + reach) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -85,5 +85,46 @@ public final class DeepBreachSmoke {
                 "the catch pool at " + pool + " is not sealed");
         EndOverhaul.LOGGER.info("SMOKE deep breach at {} {} (lip {} r {}, top {}, slab {}, surface {}): {} vents, {} dressed", s.x(), s.z(), s.floor(), (int) s.rx(),
                 s.top(), CaveSites.slabTop(s), surface, vents, DeepBreachFeature.DRESSED.size());
+        reliquary(end, s);
+    }
+
+    /**
+     * The Drowned Reliquary at the breach's landing: a Trial Core on its dais whose run takes the drowned_reliquary theme, a
+     * Trial Vault the core finds, an open hall round the core (the waves' ring has room) and a way in from the slab.
+     */
+    static void reliquary(ServerLevel end, CaveSites.Site s) {
+        BlockPos core = io.github.rowena151.endoverhaul.under.DrownedReliquary.core(s), vault = io.github.rowena151.endoverhaul.under.DrownedReliquary.vault(s);
+        require(end.getBlockState(core).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get()),
+                "no Trial Core in the Drowned Reliquary at " + core + ": " + end.getBlockState(core));
+        require(end.getBlockState(vault).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get()),
+                "no Trial Vault in the Drowned Reliquary at " + vault + ": " + end.getBlockState(vault));
+        var be = end.getBlockEntity(core);
+        require(be instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity, "the Reliquary's core at " + core + " has no block entity: " + be);
+        var core0 = (io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity) be;
+        var theme = core0.pickTheme(end, 0.5);
+        String biome = end.getBiome(core).unwrapKey().map(k -> k.location().toString()).orElse("?");
+        require(theme != null && theme.id().equals("endoverhaul:drowned_reliquary"),
+                "the Reliquary's core at " + core + " (biome " + biome + ") runs " + (theme == null ? "no theme" : theme.id()));
+        require(core0.nearestVault(end) != null, "the Reliquary's core at " + core + " finds no Trial Vault");
+        // the waves' ring: most of the spots 4-9 out have two blocks of air over a floor
+        int open = 0, asked = 0;
+        for (int a = 0; a < 24; a++) {
+            double t = a * Math.PI / 12;
+            for (int d = 4; d <= 9; d += 5) {
+                BlockPos q = core.offset((int) Math.round(Math.cos(t) * d), 0, (int) Math.round(Math.sin(t) * d));
+                asked++;
+                if (end.getBlockState(q).isAir() && end.getBlockState(q.above()).isAir()) open++;
+            }
+        }
+        require(open * 10 >= asked * 7, "the Reliquary at " + core + " is cluttered: " + open + " of " + asked + " ring spots open");
+        // the door: from the catch pool's side, the slab's top meets the hall's steps
+        double[] sc = CaveSites.slabCentre(s);
+        int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
+        double t = Math.atan2(sc[1] - c[1] - 0.5, sc[0] - c[0] - 0.5);
+        int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
+        BlockPos door = BlockPos.containing(c[0] + 0.5 + Math.cos(t) * (R + 1), CaveSites.slabTop(s) + 1, c[1] + 0.5 + Math.sin(t) * (R + 1));
+        require(end.getBlockState(door).isAir() && end.getBlockState(door.above()).isAir(), "the Reliquary's door at " + door + " is shut: " + end.getBlockState(door));
+        EndOverhaul.LOGGER.info("SMOKE Drowned Reliquary at {} (biome {}, theme {}): vault {}, {} of {} ring spots open, door {} ({} built)",
+                core, biome, theme.id(), vault, open, asked, door, DeepBreachFeature.RELIQUARIES.size());
     }
 }

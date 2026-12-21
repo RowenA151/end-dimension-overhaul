@@ -99,37 +99,71 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         return any;
     }
 
-    /** The chorus garden under the flue: a Chorus Litter patch with chorus plants (alive) or fallen litter (quiet). */
+    /**
+     * The chorus garden under the flue, spread over the floor: a ragged Chorus Litter bed out to {@code gardenFloorShare}
+     * of the dome (at least {@code gardenRadiusMin..Max}) with a broken fringe, fallen litter strewn over it, chorus plants
+     * spaced through it and a few small litter patches with a plant each out toward the walls (lit Duskcaps on the fringe
+     * in the Duskcap Forest). Quiet, the plants are gone and the litter lies thicker.
+     */
     private static boolean garden(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, EndZones.Zone host) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x6A7D3E11L));
-        int lo = UnderConfig.gardenRadiusMin(), gr = lo + r.nextInt(UnderConfig.gardenRadiusMax() - lo + 1);
+        int lo = UnderConfig.gardenRadiusMin(), roll = lo + r.nextInt(UnderConfig.gardenRadiusMax() - lo + 1);
+        double gr = Math.max(roll, UnderConfig.gardenFloorShare() * Math.min(s.rx(), s.rz()));
         double[] a = CaveSites.axis(s, s.floor());
         int gx = (int) Math.floor(a[0]), gz = (int) Math.floor(a[1]);
         BlockState litterBlock = ModChorus.PLAIN_LITTER_SET.block().get().defaultBlockState(), litter = ModChorusWood.CHORUS_LITTER.get().defaultBlockState();
+        double strew = UnderConfig.gardenLitterShare() * (alive ? 1 : 2);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
-        for (int x = Math.max(x0, gx - gr); x <= Math.min(x0 + 15, gx + gr); x++)
-            for (int z = Math.max(z0, gz - gr); z <= Math.min(z0 + 15, gz + gr); z++) {
-                double d = Math.hypot(x - gx, z - gz);
+        // the patches out on the floor: {x, z, radius}
+        int plo = UnderConfig.gardenPatchesMin(), np = plo + r.nextInt(UnderConfig.gardenPatchesMax() - plo + 1);
+        int[][] patches = new int[np][];
+        for (int i = 0; i < np; i++) {
+            double t = (i + 0.2 + r.nextDouble() * 0.6) * Math.PI * 2 / Math.max(1, np) + s.ph(), d = gr + 2.5 + r.nextDouble() * Math.max(1, s.rx() * 0.75 - gr - 2.5);
+            patches[i] = new int[] {s.x() + (int) Math.round(Math.cos(t) * d), s.z() + (int) Math.round(Math.sin(t) * d), 2 + r.nextInt(2)};
+        }
+        int reach = (int) Math.ceil(Math.max(s.rx(), s.rz()) * 1.1);
+        for (int x = Math.max(x0, s.x() - reach); x <= Math.min(x0 + 15, s.x() + reach); x++)
+            for (int z = Math.max(z0, s.z() - reach); z <= Math.min(z0 + 15, s.z() + reach); z++) {
                 long h = mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL));
-                if (d > gr - (h & 3) * 0.4) continue;
+                double t = Math.atan2(z - gz, x - gx);
+                double edge = gr * (1 + 0.16 * Math.sin(3 * t + s.ph()) + 0.09 * Math.sin(7 * t + 2 * s.ph())) - (h & 3) * 0.35;
+                double d = Math.hypot(x - gx, z - gz);
+                boolean bed = d <= edge, fringe = !bed && d <= edge + 2.2 && ((h >>> 4) & 3) < (d <= edge + 1.1 ? 2 : 1);
+                for (int[] p : patches)
+                    if (!bed && Math.hypot(x - p[0], z - p[1]) <= p[2] - ((h >>> 6) & 1) * 0.6) bed = true;
+                if (!bed && !fringe) continue;
                 int y = floorAt(level, m, x, s.floor(), z);
                 if (y == Integer.MIN_VALUE) continue;
                 level.setBlock(m.set(x, y, z), litterBlock, Block.UPDATE_CLIENTS);
-                if (!alive && (h >>> 8 & 3) == 0 && level.getBlockState(m.set(x, y + 1, z)).isAir() && litter.canSurvive(level, m))
-                    level.setBlock(m, litter, Block.UPDATE_CLIENTS);
                 any = true;
+                if (((h >>> 10) & 1023) / 1024.0 < strew && level.getBlockState(m.set(x, y + 1, z)).isAir() && litter.canSurvive(level, m))
+                    level.setBlock(m, litter, Block.UPDATE_CLIENTS);
+                else if (fringe && host == EndZones.Zone.MUSHROOM && ((h >>> 20) & 15) == 0 && level.getBlockState(m.set(x, y + 1, z)).isAir()) {
+                    BlockState cap = ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.patchbiome.DuskcapBlock.LIT, true);
+                    if (cap.canSurvive(level, m)) level.setBlock(m, cap, Block.UPDATE_CLIENTS);
+                }
             }
         if (!alive) return any;
-        int plo = UnderConfig.gardenPlantsMin(), n = plo + r.nextInt(UnderConfig.gardenPlantsMax() - plo + 1);
+        // chorus plants: spaced through the bed, then one on each patch
+        int lop = UnderConfig.gardenPlantsMin(), n = lop + r.nextInt(UnderConfig.gardenPlantsMax() - lop + 1), gap = UnderConfig.gardenPlantSpacing();
         RandomSource grow = RandomSource.create(mix(s.seed() ^ 0x1C0FFEEL));
-        for (int i = 0; i < n; i++) {
-            double t = r.nextDouble() * Math.PI * 2, d = 1.5 + r.nextDouble() * (gr - 2);
+        java.util.List<int[]> spots = new java.util.ArrayList<>();
+        for (int i = 0; i < n * 6 && spots.size() < n; i++) {
+            double t = r.nextDouble() * Math.PI * 2, d = 1.5 + Math.sqrt(r.nextDouble()) * Math.max(0.5, gr - 2);
             int x = gx + (int) Math.round(Math.cos(t) * d), z = gz + (int) Math.round(Math.sin(t) * d);
+            boolean clear = true;
+            for (int[] q : spots) if (Math.abs(q[0] - x) < gap && Math.abs(q[1] - z) < gap) clear = false;
+            if (clear) spots.add(new int[] {x, z});
+        }
+        for (int[] p : patches) spots.add(new int[] {p[0], p[1]});
+        for (int[] q : spots) {
+            int x = q[0], z = q[1];
             if (!in(x, z, x0, z0)) continue;
             int y = floorAt(level, m, x, s.floor(), z);
             if (y == Integer.MIN_VALUE) continue;
             level.setBlock(m.set(x, y, z), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (!level.getBlockState(m.set(x, y + 1, z)).isAir()) level.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             ChorusFlowerBlock.generatePlant(level, m.set(x, y + 1, z), grow, 6);
         }
         if (host == EndZones.Zone.GROVE && in(gx, gz, x0, z0)) {
@@ -150,23 +184,49 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         return Integer.MIN_VALUE;
     }
 
-    /** {@code roostsMin..Max} Moth Roosts hung under the ceiling, never over the flue. */
-    private static boolean roosts(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, RandomSource rr) {
+    /**
+     * Where a hollow's {@code roostsMin..Max} Moth Roosts hang ({x, z} columns): drawn from the site's seed and kept only
+     * where the pure dome says there is ceiling to hang from (never over the flue, at least 7 over the floor, inside the
+     * dome) and {@code roostSpacing} from the others, so every chunk agrees on the same full set without reading its
+     * neighbours.
+     */
+    public static java.util.List<int[]> roostSpots(CaveSites.Site s) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x2005751L));
-        int lo = UnderConfig.roostsMin(), n = lo + r.nextInt(UnderConfig.roostsMax() - lo + 1), cap = UnderConfig.roostCapacity();
+        int lo = UnderConfig.roostsMin(), n = lo + r.nextInt(UnderConfig.roostsMax() - lo + 1), gap = UnderConfig.roostSpacing();
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        for (int i = 0; i < n * 12 && out.size() < n; i++) {
+            double t = r.nextDouble() * Math.PI * 2, d = 0.15 + r.nextDouble() * 0.7;
+            int x = s.x() + (int) Math.round(Math.cos(t) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(t) * s.rz() * d);
+            int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
+            if (roof - s.floor() < 7 || !CaveSites.inChamber(s, x, roof - 1, z, 0)) continue;
+            if (CaveSites.inShaft(s, x, roof + 1, z, 2) || CaveSites.inShaft(s, x, s.top() - 2, z, 2)) continue;
+            boolean clear = true;
+            for (int[] q : out) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < gap * gap) clear = false;
+            if (clear) out.add(new int[] {x, z});
+        }
+        return out;
+    }
+
+    /** The hollow's Moth Roosts ({@link #roostSpots}) in this chunk, each hung from the first ceiling over open air. */
+    private static boolean roosts(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, RandomSource rr) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x2005752L));
+        int cap = UnderConfig.roostCapacity();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
         int crawlers = 0;
-        for (int i = 0; i < n; i++) {
-            double t = r.nextDouble() * Math.PI * 2, d = 0.2 + r.nextDouble() * 0.6;
-            int x = s.x() + (int) Math.round(Math.cos(t) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(t) * s.rz() * d);
+        for (int[] spot : roostSpots(s)) {
             boolean quietOne = r.nextDouble() < UnderConfig.lanternQuietShare();
+            int x = spot[0], z = spot[1];
             if (!in(x, z, x0, z0)) continue;
             int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
-            if (CaveSites.inShaft(s, x, roof + 1, z, 1)) continue;
-            int y = roof + 2;
-            while (y > s.floor() + 4 && !level.getBlockState(m.set(x, y, z)).isAir()) y--;
-            if (y <= s.floor() + 4 || level.getBlockState(m.set(x, y + 1, z)).isAir()) continue;
+            // the real ceiling: the lowest air with rock over it, looking down from a little over the dome's maths
+            int y = Integer.MIN_VALUE;
+            for (int yy = Math.min(roof + 6, s.top() + 3); yy > s.floor() + 4; yy--)
+                if (level.getBlockState(m.set(x, yy, z)).isAir() && !level.getBlockState(m.set(x, yy + 1, z)).isAir()) {
+                    y = yy;
+                    break;
+                }
+            if (y == Integer.MIN_VALUE) continue;
             int moths = alive ? cap : quietOne ? 1 : 0;
             level.setBlock(m.set(x, y, z), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, moths), Block.UPDATE_CLIENTS);
             // World gen never calls onPlace, which starts a placed roost's clock: start it here, or a grown roost never

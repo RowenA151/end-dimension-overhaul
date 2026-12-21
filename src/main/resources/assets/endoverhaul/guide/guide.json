@@ -61,6 +61,26 @@
           "chapter": "dungeons"
         },
         {
+          "page": "trial_core",
+          "icon": "minecraft:trial_spawner",
+          "title": "guide.endoverhaul.title.trial_core"
+        },
+        {
+          "page": "trial_vault",
+          "icon": "minecraft:vault",
+          "title": "guide.endoverhaul.title.trial_vault"
+        },
+        {
+          "page": "dungeon_themes",
+          "icon": "endoverhaul:trial_key",
+          "title": "guide.endoverhaul.title.dungeon_themes"
+        },
+        {
+          "page": "drowned_reliquary",
+          "icon": "endoverhaul:void_slate_tiles",
+          "title": "guide.endoverhaul.title.drowned_reliquary"
+        },
+        {
           "page": "rift_gate"
         },
         {
@@ -109,6 +129,11 @@
           "page": "gravity_crystal"
         },
         {
+          "page": "gravity_set",
+          "icon": "endoverhaul:drift_crystal",
+          "title": "guide.endoverhaul.title.gravity_set"
+        },
+        {
           "page": "shelf_crystal"
         }
       ]
@@ -125,6 +150,16 @@
         },
         {
           "chapter": "dragon_fight"
+        },
+        {
+          "page": "crystal_towers",
+          "icon": "minecraft:end_crystal",
+          "title": "guide.endoverhaul.title.crystal_towers"
+        },
+        {
+          "page": "chain_anchor",
+          "icon": "minecraft:chain",
+          "title": "guide.endoverhaul.title.chain_anchor"
         },
         {
           "page": "chain_post"
@@ -406,6 +441,56 @@
           "chapter": "biomes"
         },
         {
+          "page": "elder_pith",
+          "icon": "endoverhaul:chorus_pith",
+          "title": "guide.endoverhaul.title.elder_pith"
+        },
+        {
+          "page": "rookery_stack",
+          "icon": "endoverhaul:fen_silt",
+          "title": "guide.endoverhaul.title.rookery_stack"
+        },
+        {
+          "page": "elder_duskcap",
+          "icon": "endoverhaul:duskcap",
+          "title": "guide.endoverhaul.title.elder_duskcap"
+        },
+        {
+          "page": "waymark_arches",
+          "icon": "endoverhaul:pale_void_froglight",
+          "title": "guide.endoverhaul.title.waymark_arches"
+        },
+        {
+          "page": "shard_crown",
+          "icon": "minecraft:obsidian",
+          "title": "guide.endoverhaul.title.shard_crown"
+        },
+        {
+          "page": "crystal_cathedral",
+          "icon": "endoverhaul:shelf_crystal",
+          "title": "guide.endoverhaul.title.crystal_cathedral"
+        },
+        {
+          "page": "kelp_bell",
+          "icon": "endoverhaul:void_tendril",
+          "title": "guide.endoverhaul.title.kelp_bell"
+        },
+        {
+          "page": "waymast",
+          "icon": "endoverhaul:well_heart",
+          "title": "guide.endoverhaul.title.waymast"
+        },
+        {
+          "page": "inverted_shelf",
+          "icon": "endoverhaul:upfall_crystal",
+          "title": "guide.endoverhaul.title.inverted_shelf"
+        },
+        {
+          "page": "upfall_chandelier",
+          "icon": "endoverhaul:upfall_cluster",
+          "title": "guide.endoverhaul.title.upfall_chandelier"
+        },
+        {
           "page": "small_shelf_crystal_bud"
         },
         {
@@ -554,6 +639,9 @@
         },
         {
           "page": "heartvein"
+        },
+        {
+          "page": "pulse_pod"
         }
       ]
     },

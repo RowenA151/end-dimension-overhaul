@@ -223,7 +223,9 @@ public final class HeartHollows {
         }
     }
 
-    /** One beat: the cradle's veins flare and the Heart thumps. */
+    private static final org.joml.Vector3f BEAT_MOTE = new org.joml.Vector3f(0.85F, 0.35F, 0.95F);
+
+    /** One beat: the cradle's veins flare, the Heart thumps and gives off a puff of motes. */
     public static void beat(ServerLevel level, BlockPos heart) {
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++) {
@@ -234,6 +236,13 @@ public final class HeartHollows {
                 level.scheduleTick(v, b.getBlock(), UnderConfig.beatLength());
             }
         level.playSound(null, heart, ModUnder.HEART_BEAT.get(), SoundSource.BLOCKS, (float) UnderConfig.beatVolume(), 1.0F);
+        // the beat seen: a puff of violet motes off the Heart and a few pale sparks rising from its basket
+        int n = UnderConfig.beatMotes();
+        if (n > 0) {
+            double x = heart.getX() + 0.5, y = heart.getY() + 0.5, z = heart.getZ() + 0.5;
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(BEAT_MOTE, 1.4F), x, y, z, n, 0.55, 0.45, 0.55, 0.0);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, x, y + 0.4, z, Math.max(1, n / 5), 0.35, 0.2, 0.35, 0.02);
+        }
     }
 
     private static void loaded(ServerLevel level, LevelChunk chunk) {
