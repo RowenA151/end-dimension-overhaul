@@ -63,8 +63,9 @@ public final class DeepSea {
         RenderSystem.depthMask(false);
 
         // the water: rings out to the fog's end, then one flat ring to the far plane
+        // the alpha counts too: Fabulous lays this layer over the world by it, and the sea must reach the fog in full
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         int c = UnderConfig.deepSeaColor();
         float r = (c >> 16 & 255) / 255F, g = (c >> 8 & 255) / 255F, bl = (c & 255) / 255F, alpha = (float) UnderConfig.deepSeaOpacity();
         float far = Math.max(fogEnd + 16, mc.options.getEffectiveRenderDistance() * 64 - 16);

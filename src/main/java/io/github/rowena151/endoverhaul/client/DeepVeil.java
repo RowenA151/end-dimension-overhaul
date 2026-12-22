@@ -120,7 +120,9 @@ public final class DeepVeil {
 
     private static void render(RenderLevelStageEvent e) {
         ShaderInstance shader = veil;
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || shader == null || !UnderConfig.veil() || PackPass.deferred()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || shader == null || !UnderConfig.veil() || !UnderConfig.deepOn()) return;
+        // a pack's own pipeline would lose this shader: only the replay after it draws the veil
+        if (DeckMesh.shaderPackInUse() && !PackPass.replaying()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         double y = e.getCamera().getPosition().y;
@@ -130,17 +132,22 @@ public final class DeepVeil {
         double total = Math.min(0.999, UnderConfig.veilOpacity() * Mth.lerp(up, UnderConfig.veilFromBelow(), 1.0));
         if (total <= 0.001) return;
 
-        // the world's depth, copied: the frame's own can't be read while it is drawn on
-        RenderTarget main = mc.getMainRenderTarget();
-        int drawingOn = GlStateManager.getBoundFramebuffer();
-        if (depth == null) depth = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-        else if (depth.width != main.width || depth.height != main.height) depth.resize(main.width, main.height, Minecraft.ON_OSX);
-        if (main.isStencilEnabled() && !depth.isStencilEnabled()) depth.enableStencil(); // a blit of depth needs matching formats
-        depth.copyDepthFrom(main);
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, drawingOn);
-        GlStateManager._viewport(0, 0, main.width, main.height);
-
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
+        float reach = Math.min(fogEnd, mc.options.getEffectiveRenderDistance() * 16F);
+        if (y - hi > reach || lo - y > reach) return;
+
+        // The world's depth, copied: the frame's own can't be read while it is drawn on. Fabulous graphics draws this stage
+        // on the translucent layer's target, whose depth has the glass and water too.
+        RenderTarget from = mc.getMainRenderTarget(), layer = e.getLevelRenderer().getTranslucentTarget();
+        if (layer != null && Minecraft.useShaderTransparency() && !PackPass.replaying()) from = layer;
+        int drawingOn = GlStateManager.getBoundFramebuffer();
+        if (depth == null) depth = new TextureTarget(from.width, from.height, true, Minecraft.ON_OSX);
+        else if (depth.width != from.width || depth.height != from.height) depth.resize(from.width, from.height, Minecraft.ON_OSX);
+        if (from.isStencilEnabled() && !depth.isStencilEnabled()) depth.enableStencil(); // a blit of depth needs matching formats
+        depth.copyDepthFrom(from);
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, drawingOn);
+        GlStateManager._viewport(0, 0, from.width, from.height);
+
         float[] fog = RenderSystem.getShaderFogColor();
         shader.setSampler("DepthSampler", depth.getDepthTextureId());
         shader.safeGetUniform("InverseMat").set(new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert());
@@ -149,13 +156,14 @@ public final class DeepVeil {
         shader.safeGetUniform("Samples").set(UnderConfig.veilSamples());
         shader.safeGetUniform("VeilColor").set(NR, NG, NB);
         shader.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
-        shader.safeGetUniform("AirFog").set(fogStart, fogEnd, Math.min(fogEnd, mc.options.getEffectiveRenderDistance() * 16F));
+        shader.safeGetUniform("AirFog").set(fogStart, fogEnd, reach);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO,
-                GlStateManager.DestFactor.ONE);
+        // the alpha too: on Fabulous's translucent layer a pixel left at 0 is dropped, and with it the veil over plain rock
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.setShader(() -> shader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         b.addVertex(0, 0, 0);

@@ -1,7 +1,7 @@
 #version 150
 
 // The fog veil over the deep layer: a flat bank of navy fog between two heights, worked out per pixel from how much of
-// it lies between the camera and what the pixel shows. It thickens smoothly with depth, so it draws no line across a
+// its height lies between the camera and what the pixel shows (so a level view through it stays clear). It thickens smoothly with depth, so it draws no line across a
 // pillar that stands through it (the flat sheets it replaces each did).
 
 uniform sampler2D DepthSampler; // a copy of the frame's depth
