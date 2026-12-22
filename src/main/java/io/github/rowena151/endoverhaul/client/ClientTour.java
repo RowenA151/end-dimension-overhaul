@@ -989,6 +989,7 @@ public final class ClientTour {
                 }));
         }
         // Animation pass (fliers): AnimFlyTour.
+        if (has(onlys, "film")) FilmTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // living mobs, on film
         if (has(onlys, "anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "pilgrim")) {
             // A First visiting the Overworld at night (docs/07): a grass deck with sculk, the visitor looking up at the sky.

@@ -1,0 +1,262 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Dev-only films of living mobs (real AI, real walking, real hits), for judging animation as a player sees it: from
+ * eye height some blocks off, on an End Stone floor under the End's own light. The game runs at half speed while
+ * one JPEG is kept for every 1/30 s of game time, so the film plays smoothly however slowly this machine draws.
+ * Run with {@code scripts/film.sh <mob> ...} (tour stops {@code film-<mob>}); frames land in {@code run-tour/film/<mob>/}.
+ */
+final class FilmTour {
+    private FilmTour() {}
+
+    /** Where a mob is filmed: on the bare floor, or with a wall to climb, or with chorus to work. */
+    private enum Set { FLOOR, WALL, CHORUS }
+
+    /** One mob's film: what it hunts (null: nothing), camera distance in blocks and its height over the floor. */
+    private record Film(String mob, String type, Set set, String prey, double dist, double eye, String nbt) {}
+
+    private static final List<Film> FILMS = List.of(
+            new Film("spider", "minecraft:spider", Set.WALL, "minecraft:pig", 6, 1.6, ""),
+            new Film("seam", "endoverhaul:seam_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
+            new Film("chorus", "endoverhaul:chorus_crawler", Set.CHORUS, null, 4, 1.6, ""),
+            new Film("chainbound", "endoverhaul:chainbound_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
+            new Film("chime", "endoverhaul:chime_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
+            new Film("scutter", "endoverhaul:scutter", Set.FLOOR, null, 4, 1.6, ""),
+            new Film("shardmole", "endoverhaul:shardmole", Set.FLOOR, null, 4, 1.6, ""),
+            new Film("moth", "endoverhaul:chorus_moth", Set.CHORUS, null, 4, 1.6, ""),
+            new Film("shellward", "endoverhaul:shellward", Set.FLOOR, "minecraft:pig", 6, 1.6, ""),
+            new Film("shellless", "endoverhaul:shellless_shulker", Set.FLOOR, null, 4, 1.6, ""),
+            new Film("keeper", "endoverhaul:threshold_keeper", Set.FLOOR, "minecraft:iron_golem", 9, 1.6, ""),
+            new Film("grazer", "endoverhaul:breath_grazer", Set.FLOOR, null, 8, 1.6, ""),
+            new Film("brewer", "endoverhaul:end_brewer", Set.FLOOR, null, 5, 1.6, ""),
+            new Film("ingestor", "endoverhaul:ingestor", Set.FLOOR, null, 9, 1.6, ""),
+            new Film("frog", "endoverhaul:tear_frog", Set.FLOOR, null, 4, 1.6, ""),
+            new Film("cube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 5, 1.6, ",Size:1"),
+            new Film("lith", "endoverhaul:lith", Set.FLOOR, null, 14, 1.6, ""),
+            new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
+            new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
+            new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
+            new Film("custodian", "endoverhaul:custodian", Set.FLOOR, "minecraft:pig", 8, 1.6, ""),
+            new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
+            new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
+
+    private static final int FPS = 30, X = 1400, Y = 100, Z = 300;
+    private static final String END = "execute in minecraft:the_end run ";
+    private static boolean registered;
+
+    /** The film being shot: its folder (null: camera off), the mob's entity id, and the game time of its first frame. */
+    private static volatile File folder;
+    private static volatile int star = -1;
+    private static volatile Mob actor;
+    private static double firstFrame = Double.NaN;
+    private static int frames;
+    private static Vec3 aim;
+    private static ExecutorService writer;
+
+    static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
+        if (!registered) {
+            registered = true;
+            NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+            NeoForge.EVENT_BUS.addListener(FilmTour::look);
+        }
+        ServerLevel end = server.getLevel(Level.END);
+        sink.add("film-go", List.of("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamerule doMobLoot false", "gamemode spectator @s",
+                END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 8) + " 0 0"), 160, () -> onClient(() -> Minecraft.getInstance().options.hideGui = true));
+        for (Film f : FILMS)
+            if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
+        sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
+    }
+
+    private static void onClient(Runnable r) {
+        Minecraft.getInstance().execute(r);
+    }
+
+    /** One film: standing about, walking a loop, climbing or working if it can, hunting, then hit twice and killed. */
+    private static void shoot(MinecraftServer server, ServerLevel end, Film f, VisualPassTour.Sink sink) {
+        String n = "film-" + f.mob();
+        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + f.eye() - 1.62) + " " + (Z + 0.5 - f.dist()) + " 0 8"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, f.set());
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            actor = bring(end, f.type(), f.nbt(), X + 0.5, Z + 1.5, 200);
+            star = actor.getId();
+        });
+        sink.add(n + "-idle", List.of(), 140, () -> {
+            EndOverhaul.LOGGER.info("FILM {}: {} at {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
+            roll(f.mob());
+        });
+        // A loop of the floor, side on to the camera and toward and away from it.
+        double[][] way = {{4, 1}, {-4, 1.5}, {-3, 5}, {3, 4}, {0, -0.5}};
+        for (int i = 0; i < way.length; i++) {
+            double[] w = way[i];
+            sink.add(n + "-walk-" + i, List.of(), i == 1 ? 60 : 45, () -> go(w[0], w[1], 1.0));
+        }
+        if (f.set() != Set.FLOOR) sink.add(n + "-work", List.of(), 120, () -> {
+            if (f.set() == Set.WALL) {
+                actor.moveTo(X + 0.5, Y, Z + 6.2, 0, 0);
+                go(0, 9, 1.0);
+            }
+        });
+        if (f.prey() != null) {
+            sink.add(n + "-hunt", List.of(), 200, () -> {
+                actor.moveTo(X - 3.5, Y, Z + 1.5, -90, 0);
+                Mob prey = bring(end, f.prey(), ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 3.5, Z + 1.5, 90);
+                actor.setTarget(prey);
+            });
+            sink.add(n + "-hunt-2", List.of(), 60, () -> actor.setTarget(end.getEntities(actor, actor.getBoundingBox().inflate(16), e -> e.getTags().contains("film")).stream()
+                    .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).findFirst().orElse(null)));
+        }
+        sink.add(n + "-hurt", List.of(), 30, () -> actor.hurt(end.damageSources().generic(), 1));
+        sink.add(n + "-death", List.of(), 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
+            EndOverhaul.LOGGER.info("FILM {}: {} ended {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
+            cut();
+        });
+    }
+
+    private static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
+        EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type));
+        Mob m = (Mob) t.create(end);
+        try {
+            var tag = m.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.merge(net.minecraft.nbt.TagParser.parseTag("{PersistenceRequired:1b" + nbt + "}"));
+            m.load(tag);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        m.moveTo(x, Y, z, yaw, 0);
+        m.setYBodyRot(yaw);
+        m.setYHeadRot(yaw);
+        m.addTag("film");
+        end.addFreshEntity(m);
+        return m;
+    }
+
+    private static void go(double dx, double dz, double speed) {
+        actor.getNavigation().stop();
+        actor.getNavigation().moveTo(X + 0.5 + dx, Y, Z + 0.5 + dz, speed);
+    }
+
+    private static void strike(ServerLevel end) {
+        List<Entity> all = new ArrayList<>();
+        for (Entity e : end.getAllEntities()) if (!(e instanceof net.minecraft.world.entity.player.Player)) all.add(e);
+        all.forEach(Entity::discard);
+    }
+
+    private static void build(ServerLevel end, Set set) {
+        BlockState floor = Blocks.END_STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        for (BlockPos p : BlockPos.betweenClosed(X - 12, Y - 1, Z - 16, X + 12, Y + 14, Z + 12)) {
+            boolean wall = set == Set.WALL && p.getZ() >= Z + 7 && p.getY() < Y + 5;
+            end.setBlock(p, p.getY() < Y || wall ? floor : air, 2);
+        }
+        if (set == Set.CHORUS)
+            for (int[] at : new int[][] {{-3, 3}, {2, 4}}) net.minecraft.world.level.block.ChorusFlowerBlock.generatePlant(end, new BlockPos(X + at[0], Y, Z + at[1]), net.minecraft.util.RandomSource.create(7), 6);
+    }
+
+    // ---- camera (render thread) ----
+
+    private static void roll(String name) {
+        File dir = new File(Minecraft.getInstance().gameDirectory, "film/" + name);
+        dir.mkdirs();
+        File[] old = dir.listFiles((d, s) -> s.endsWith(".jpg"));
+        if (old != null) for (File o : old) o.delete();
+        onClient(() -> {
+            frames = 0;
+            firstFrame = Double.NaN;
+            aim = null;
+            writer = Executors.newFixedThreadPool(2);
+            folder = dir;
+        });
+    }
+
+    private static void cut() {
+        onClient(() -> {
+            if (folder == null) return;
+            EndOverhaul.LOGGER.info("FILM {}: {} frames", folder.getName(), frames);
+            folder = null;
+            writer.shutdown();
+            try {
+                writer.awaitTermination(60, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+    }
+
+    /** The camera stays where it stands and turns after the mob, a little late, as a person watching it would. */
+    private static void look(ViewportEvent.ComputeCameraAngles e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (star < 0 || mc.level == null) return;
+        Entity m = mc.level.getEntity(star);
+        if (m != null) {
+            Vec3 at = m.getPosition((float) e.getPartialTick()).add(0, m.getBbHeight() * 0.5, 0);
+            aim = aim == null ? at : aim.lerp(at, 0.08);
+        }
+        if (aim == null) return;
+        Vec3 d = aim.subtract(e.getCamera().getPosition());
+        e.setYaw((float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90);
+        e.setPitch((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
+    }
+
+    private static void frame(float partial) {
+        File dir = folder;
+        Minecraft mc = Minecraft.getInstance();
+        if (dir == null || mc.level == null) return;
+        double now = (mc.level.getGameTime() + partial) / 20.0;
+        if (Double.isNaN(firstFrame)) firstFrame = now;
+        int due = (int) Math.floor((now - firstFrame) * FPS);
+        if (due < frames) return;
+        NativeImage shot = Screenshot.takeScreenshot(mc.getMainRenderTarget());
+        int from = frames, to = due;
+        frames = due + 1;
+        writer.execute(() -> write(dir, shot, from, to));
+    }
+
+    /** Saves a frame, repeated for any the machine was too slow to draw. */
+    private static void write(File dir, NativeImage shot, int from, int to) {
+        try (shot) {
+            int w = shot.getWidth(), h = shot.getHeight();
+            BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+            int[] px = shot.getPixelsRGBA();
+            for (int i = 0; i < px.length; i++) px[i] = (px[i] & 0xFF) << 16 | px[i] & 0xFF00 | px[i] >> 16 & 0xFF;
+            img.setRGB(0, 0, w, h, px, 0, w);
+            for (int i = from; i <= to; i++) javax.imageio.ImageIO.write(img, "jpg", new File(dir, String.format("%05d.jpg", i)));
+        } catch (IOException e) {
+            EndOverhaul.LOGGER.warn("FILM frame {} not saved", from, e);
+        }
+    }
+}
