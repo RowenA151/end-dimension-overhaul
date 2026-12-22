@@ -36,11 +36,12 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The players a Trial Vault owes one opening each (handed over by its core on a clear) and what their run was: its
  * theme's loot table, the common one, the keyed one on top for a keyed run, and a player's first-ever clear's Threshold
- * Key ({@code dungeons.firstClearKey}).
+ * Key ({@code dungeons.firstClearKey}). A free-standing arena's vault pays no Threshold Key at all
+ * ({@code dungeons.wildPaysKeys}): the way to the dragon is earned past the satellites' gates.
  */
 public class TrialVaultBlockEntity extends BlockEntity {
     /** @param until the game tick the player's wait at this dungeon ends */
-    private record Owed(String theme, boolean keyed, long until) {}
+    private record Owed(String theme, boolean keyed, boolean keys, long until) {}
 
     private final Map<UUID, Owed> owed = new LinkedHashMap<>();
     /** Players who took their opening: the game tick their dungeon is no longer spent (the box stands empty for them until then). */
@@ -61,11 +62,11 @@ public class TrialVaultBlockEntity extends BlockEntity {
         return owed.containsKey(player);
     }
 
-    /** The vault owes each of {@code players} one opening for a run of {@code theme} (keyed or not). */
-    public void owe(Collection<UUID> players, String theme, boolean keyed) {
+    /** The vault owes each of {@code players} one opening for a run of {@code theme} (keyed or not); {@code keys}: Threshold Keys may be in it. */
+    public void owe(Collection<UUID> players, String theme, boolean keyed, boolean keys) {
         long until = (level == null ? 0 : level.getGameTime()) + DungeonConfig.cooldownTicks();
         for (UUID p : players) {
-            owed.put(p, new Owed(theme, keyed, until));
+            owed.put(p, new Owed(theme, keyed, keys, until));
             paid.remove(p);
         }
         update();
@@ -83,14 +84,14 @@ public class TrialVaultBlockEntity extends BlockEntity {
         paid.values().removeIf(until -> until <= sl.getGameTime());
         paid.put(player.getUUID(), o.until());
         Direction face = getBlockState().hasProperty(TrialVaultBlock.FACING) ? getBlockState().getValue(TrialVaultBlock.FACING) : Direction.NORTH;
-        eject(sl, worldPosition, face, rewards(sl, worldPosition, player, o.theme(), o.keyed()));
+        eject(sl, worldPosition, face, rewards(sl, worldPosition, player, o.theme(), o.keyed(), o.keys()));
         sl.playSound(null, worldPosition, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.0F, 1.0F);
         update();
         return true;
     }
 
-    /** What one opening pays {@code player}: the theme's table, the common one, the keyed one for a keyed run, a first-clear key. */
-    public static List<ItemStack> rewards(ServerLevel sl, BlockPos at, ServerPlayer player, String theme, boolean keyed) {
+    /** What one opening pays {@code player}: the theme's table, the common one, the keyed one for a keyed run, a first-clear key; without {@code keys}, no Threshold Key from any of them. */
+    public static List<ItemStack> rewards(ServerLevel sl, BlockPos at, ServerPlayer player, String theme, boolean keyed, boolean keys) {
         List<ItemStack> out = new ArrayList<>();
         LootParams params = new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(at))
                 .withParameter(LootContextParams.THIS_ENTITY, player).withLuck(player.getLuck()).create(LootContextParamSets.VAULT);
@@ -100,6 +101,10 @@ public class TrialVaultBlockEntity extends BlockEntity {
             if (id == null) continue;
             LootTable lt = sl.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
             out.addAll(lt.getRandomItems(params));
+        }
+        if (!keys) {
+            out.removeIf(DungeonKeys::opensDragonPortal);
+            return out;
         }
         if (DungeonConfig.firstClearKey() && !player.getData(ModDungeons.FIRST_KEY_GIVEN.get())) {
             player.setData(ModDungeons.FIRST_KEY_GIVEN.get(), Boolean.TRUE);
@@ -158,6 +163,7 @@ public class TrialVaultBlockEntity extends BlockEntity {
             e.putString("theme", o.theme());
             e.putBoolean("keyed", o.keyed());
             e.putLong("until", o.until());
+            e.putBoolean("keys", o.keys());
             list.add(e);
         });
         tag.put("owed", list);
@@ -177,7 +183,7 @@ public class TrialVaultBlockEntity extends BlockEntity {
         owed.clear();
         for (Tag t : tag.getList("owed", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
-            if (e.hasUUID("player")) owed.put(e.getUUID("player"), new Owed(e.getString("theme"), e.getBoolean("keyed"), e.getLong("until")));
+            if (e.hasUUID("player")) owed.put(e.getUUID("player"), new Owed(e.getString("theme"), e.getBoolean("keyed"), e.getBoolean("keys"), e.getLong("until")));
         }
         paid.clear();
         for (Tag t : tag.getList("paid", Tag.TAG_COMPOUND)) {

@@ -8,7 +8,7 @@
     "water_fog_color": 928314,
     "particle": {
       "options": {
-        "type": "minecraft:dripping_water"
+        "type": "endoverhaul:tear_drip"
       },
       "probability": 0.004
     }

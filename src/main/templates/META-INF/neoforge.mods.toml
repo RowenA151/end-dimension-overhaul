@@ -176,7 +176,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="AFTER"
     side="BOTH"
 
-# Optional: an empty bundle (Metal Bundles' Leather Bundle, or vanilla's) crafts into an Ender Bundle with an Echo Shard and a fragment.
+# Optional: any of Metal Bundles' empty bundles crafts into an Ender Bundle with an Echo Shard and a fragment.
 [[dependencies.${mod_id}]]
     modId="metalbundles"
     type="optional"

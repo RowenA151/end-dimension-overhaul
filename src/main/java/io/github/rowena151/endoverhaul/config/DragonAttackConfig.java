@@ -100,7 +100,7 @@ public final class DragonAttackConfig {
     public static final Num LANE_WIDTH = d("laneCharge", "laneWidth", 3.0, 1.0, 16.0, "Width of the cyan lane drawn on the ground before a charge.");
     public static final Num LANE_TICKS = t("laneCharge", "laneTicks", 20, 1, 200, "The lane shows for the wind-up's last this many ticks.");
     public static final Num LANE_CD = t("laneCharge", "cooldown", 200, 0, 12000, "Ticks before it is picked again.");
-    public static final Num BS_TELE = t("breathSweep", "telegraphTicks", 30, 1, 400, "The long inhale, purple mist on the arc's starting edge.");
+    public static final Num BS_TELE = t("breathSweep", "telegraphTicks", 30, 1, 400, "The long inhale, cyan mist on the arc's starting edge.");
     public static final Num BS_HEIGHT = d("breathSweep", "hoverHeight", 12.0, 2.0, 64.0, "It hovers this high over the ground while it sweeps.");
     public static final Num BS_DPS = d("breathSweep", "streamDps", 6.0, 0.0, 100.0, "Damage a second to anyone in the stream.");
     public static final Num BS_WIDTH = d("breathSweep", "streamWidth", 3.0, 0.5, 16.0, "The stream's width.");
@@ -139,7 +139,7 @@ public final class DragonAttackConfig {
 
     // ---- phase 3, Unbound ----
     public static final Num DIVE_CLIMB = d("starfallDive", "climb", 45.0, 8.0, 128.0, "It climbs this high over its target before it dives.");
-    public static final Num DIVE_TELE = t("starfallDive", "telegraphTicks", 40, 1, 400, "Eyes flare pale gold; a cyan ring at the target shrinks.");
+    public static final Num DIVE_TELE = t("starfallDive", "telegraphTicks", 40, 1, 400, "Eyes flare pale; a cyan ring at the target shrinks.");
     public static final Num DIVE_RING_FROM = d("starfallDive", "ringFrom", 12.0, 1.0, 64.0, "The ring's radius when it shows.");
     public static final Num DIVE_RING_TO = d("starfallDive", "ringTo", 6.0, 1.0, 64.0, "The ring's radius as it dives.");
     public static final Num DIVE_INNER = d("starfallDive", "innerDamage", 10.0, 0.0, 100.0, "Damage within innerRadius of where it lands.");
@@ -162,7 +162,7 @@ public final class DragonAttackConfig {
     public static final Num BAR_POOL_TICKS = t("abyssBarrage", "poolTicks", 80, 0, 1200, "How long an orb's pool lasts.");
     public static final Num BAR_CD = t("abyssBarrage", "cooldown", 300, 0, 12000, "Ticks before it is picked again.");
     public static final Num SP_HEIGHT = d("spiralBreath", "hoverHeight", 15.0, 4.0, 64.0, "It rises this high over its perch.");
-    public static final Num SP_TELE = t("spiralBreath", "telegraphTicks", 40, 1, 400, "The arms are painted in purple mist this long ahead, the turn shown in gold.");
+    public static final Num SP_TELE = t("spiralBreath", "telegraphTicks", 40, 1, 400, "The arms' lanes lie on the ground in cyan this long ahead, big arrows showing the turn.");
     public static final Num SP_DAMAGE = d("spiralBreath", "touchDamage", 4.0, 0.0, 100.0, "Damage of an arm's touch.");
     public static final Num SP_REHIT = t("spiralBreath", "rehitTicks", 10, 1, 200, "The same player is hurt again no sooner than this.");
     public static final Num SP_ARMS = t("spiralBreath", "arms", 2, 1, 8, "Arms.");
@@ -176,7 +176,7 @@ public final class DragonAttackConfig {
     public static final Num TH_DAMAGE = d("anchorThrash", "thrashDamage", 6.0, 0.0, 100.0, "Damage of a thrash to anyone within thrashRadius of its body.");
     public static final Num TH_RADIUS = d("anchorThrash", "thrashRadius", 8.0, 1.0, 32.0, "A thrash's reach.");
     public static final Num TH_EVERY = t("anchorThrash", "thrashEvery", 30, 5, 400, "Ticks between thrashes.");
-    public static final Num TH_FLASH = t("anchorThrash", "flashTicks", 10, 1, 100, "A purple ring flashes round its body this long before each thrash.");
+    public static final Num TH_FLASH = t("anchorThrash", "flashTicks", 10, 1, 100, "A cyan ring flashes round its body this long before each thrash.");
     public static final Num TH_PUSH = d("anchorThrash", "push", 1.5, 0.0, 8.0, "How hard a thrash throws.");
     public static final Num TH_HEAD = d("anchorThrash", "headMultiplier", 1.5, 1.0, 10.0, "While chained, blows to its glowing head do this much more.");
     public static final Num LB_FIRST = d("lastBreath", "firstAt", 0.15, 0.0, 1.0, "It first uses Last Breath at this share of its health, then whenever it is ready.");
@@ -190,7 +190,7 @@ public final class DragonAttackConfig {
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragon's fight: three phases (Tower Watch while a crystal stands, the Hunt, Unbound at phase3Health; no health floor;",
-                "in every phase it still lands on its perch now and then), fourteen attacks, each telegraphed (purple breath, cyan where a hit",
+                "in every phase it still lands on its perch now and then), fourteen attacks, each telegraphed (cyan: breath, or where a hit",
                 "lands, pale gold chains; never fire) with a counter. Wild dragons use a subset; young dragons never attack.")
                 .push("dragonAttacks");
         ENABLED = b.comment("Whether the dragon uses the new attacks at all (off: vanilla's strafes and charges only).").define("enabled", true);

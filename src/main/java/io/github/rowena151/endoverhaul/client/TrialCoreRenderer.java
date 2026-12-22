@@ -19,7 +19,7 @@ import net.minecraft.world.phys.AABB;
  * Draws a Trial Core's claws, crystal and lights as the local player should read them (see {@link TrialPose}): open and
  * cyan with a soft column of light when they can start it, blazing with its clock ringed round it while a trial runs,
  * shut over a gold crystal when they have won it (the ring fills back up as their wait runs out), dark after a failed run.
- * The lamps along the pedestal are its waves.
+ * The lamps along the pedestal are its waves. Its arena's traps are drawn with it ({@link DungeonHazardRenderer}).
  */
 public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEntity> {
     public TrialCoreRenderer(BlockEntityRendererProvider.Context ctx) {}
@@ -57,6 +57,8 @@ public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEnti
         TrialModels.crystalCage(buffers, pose, s, 8F, s.lift + bob, 8F, fighting ? 1.08F : 1F, beat, light);
         ring(be, look, s, viewer, now, time, pose, buffers);
         lamps(be, look, s, time, pose, buffers, light);
+
+        DungeonHazardRenderer.render(be, partialTick, pose, buffers);
 
         // The column of light over the open claws: soft-edged blades crossed on the crystal, a slim bright set inside.
         float top = 16F * (float) DungeonConfig.trialShaftHeight() * (0.4F + 0.6F * s.shaft);
@@ -117,12 +119,13 @@ public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEnti
 
     @Override
     public boolean shouldRenderOffScreen(TrialCoreBlockEntity be) {
-        return false;
+        return DungeonHazardRenderer.any(be); // its traps lie all over the arena
     }
 
     @Override
     public AABB getRenderBoundingBox(TrialCoreBlockEntity be) {
         BlockPos p = be.getBlockPos();
+        if (DungeonHazardRenderer.any(be)) return new AABB(p).inflate(DungeonConfig.arenaRadius() + 2, 6 + DungeonConfig.trialShaftHeight(), DungeonConfig.arenaRadius() + 2);
         return new AABB(p.getX() - 0.5, p.getY(), p.getZ() - 0.5, p.getX() + 1.5, p.getY() + 2 + DungeonConfig.trialShaftHeight(), p.getZ() + 1.5);
     }
 }

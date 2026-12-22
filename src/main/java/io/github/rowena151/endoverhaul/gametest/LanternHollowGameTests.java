@@ -40,10 +40,10 @@ public final class LanternHollowGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void aFullRoostIsLightTen(GameTestHelper h) {
-        h.assertTrue(MothRoostBlock.light(roost(0, 0)) == 4, "an empty roost is not light 4");
-        h.assertTrue(MothRoostBlock.light(roost(3, 0)) == 10, "a full roost is not light 10");
-        h.assertTrue(roost(3, 0).getLightEmission() == 10, "the block's light does not follow its moths");
+    public static void aFullRoostIsLightFourteen(GameTestHelper h) {
+        h.assertTrue(MothRoostBlock.light(roost(0, 0)) == 5, "an empty roost is not light 5");
+        h.assertTrue(MothRoostBlock.light(roost(3, 0)) == 14, "a full roost is not light 14");
+        h.assertTrue(roost(3, 0).getLightEmission() == 14, "the block's light does not follow its moths");
         h.succeed();
     }
 

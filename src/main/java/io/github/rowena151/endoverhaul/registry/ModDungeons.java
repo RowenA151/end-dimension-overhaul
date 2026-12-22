@@ -29,6 +29,9 @@ public final class ModDungeons {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
     public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> PIECES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, EndOverhaul.MODID);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, EndOverhaul.MODID);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS =
+            DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, EndOverhaul.MODID);
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
 
     public static final DeferredBlock<TrialCoreBlock> TRIAL_CORE = BLOCKS.register("trial_core",
@@ -54,6 +57,12 @@ public final class ModDungeons {
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> DUNGEON_ISLAND_PIECE =
             PIECES.register("dungeon_island", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.DungeonIslandPiece::new);
 
+    /** The free-standing arenas ({@code worldgen.WildDungeonSites}): structure type and placement. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.StructureType<?>, net.minecraft.world.level.levelgen.structure.StructureType<io.github.rowena151.endoverhaul.structure.WildDungeonStructure>> WILD_DUNGEON =
+            STRUCTURES.register("wild_dungeon", () -> () -> io.github.rowena151.endoverhaul.structure.WildDungeonStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>, net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<io.github.rowena151.endoverhaul.worldgen.WildDungeonPlacement>> WILD_PLACEMENT =
+            PLACEMENTS.register("wild_dungeon", () -> () -> io.github.rowena151.endoverhaul.worldgen.WildDungeonPlacement.CODEC);
+
     /** Whether a player has been given their first-clear Threshold Key (dungeons.firstClearKey); kept through death. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> FIRST_KEY_GIVEN = ATTACHMENTS.register("dungeon_first_key",
             () -> AttachmentType.builder(() -> Boolean.FALSE).serialize(com.mojang.serialization.Codec.BOOL).copyOnDeath().build());
@@ -63,6 +72,8 @@ public final class ModDungeons {
         BLOCK_ENTITIES.register(bus);
         ATTACHMENTS.register(bus);
         PIECES.register(bus);
+        STRUCTURES.register(bus);
+        PLACEMENTS.register(bus);
         io.github.rowena151.endoverhaul.dungeon.DungeonThemes.register();
         // A hit on a wave creature joins the hitter to its run; a creature its finished run left behind is dropped.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) ->

@@ -67,6 +67,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private final DungeonHazards hazards = new DungeonHazards();
     /** The underground biomes round the island (world gen is fixed, so found once), or null before the first look. */
     private List<String> caves;
+    /** The biome id of the ground world gen dressed this arena for ("": the wayfarers' ruin), or null for a core placed otherwise. */
+    private String ground;
+    /** Whether this is a free-standing arena's core, whose vault pays no Threshold Keys ({@code dungeons.wildPaysKeys}). */
+    private boolean wild;
 
     public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
@@ -155,14 +159,40 @@ public class TrialCoreBlockEntity extends BlockEntity {
      * and the dragon life there; {@code u} in [0, 1) weighs the pick.
      */
     public ThemeTable.Theme pickTheme(ServerLevel sl, double u) {
+        if (ground != null) return ThemeTable.pickFor(DungeonThemes.all(), ground, life(sl) >= DungeonConfig.aliveLife(), u);
         return pickTheme(sl, u, caves(sl));
     }
 
     /** As {@link #pickTheme(ServerLevel, double)} with the caves round the island given. */
     public ThemeTable.Theme pickTheme(ServerLevel sl, double u, List<String> caves) {
         String biome = sl.getBiome(worldPosition).unwrapKey().map(k -> k.location().toString()).orElse("");
-        double life = io.github.rowena151.endoverhaul.domain.Domains.life(sl, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5);
-        return ThemeTable.pick(DungeonThemes.all(), biome, caves, life >= DungeonConfig.aliveLife(), DungeonConfig.caveThemeShare(), u);
+        return ThemeTable.pick(DungeonThemes.all(), biome, caves, life(sl) >= DungeonConfig.aliveLife(), DungeonConfig.caveThemeShare(), u);
+    }
+
+    private double life(ServerLevel sl) {
+        return io.github.rowena151.endoverhaul.domain.Domains.life(sl, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5);
+    }
+
+    /** World gen: the ground (a biome id, or "" for the wayfarers' ruin) this arena was dressed for; its runs take only that ground's themes. */
+    public void setGround(String biome) {
+        ground = biome;
+        setChanged();
+    }
+
+    /** World gen: this arena stands free, with no satellite's gate to it. */
+    public void setWild() {
+        wild = true;
+        setChanged();
+    }
+
+    /** Whether a clear here may pay Threshold Keys. */
+    public boolean paysKeys() {
+        return !wild || DungeonConfig.wildPaysKeys();
+    }
+
+    /** The ground this arena was dressed for, or null. */
+    public String ground() {
+        return ground;
     }
 
     /** The underground biomes under or near this core's island, nearest first (looked up once: world gen never changes). */
@@ -194,6 +224,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     private void tick(ServerLevel sl) {
         long now = sl.getGameTime();
+        if (hazards.takeChanged()) sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         var rules = DungeonConfig.rules();
         TrialRun.Outcome o = run.tick(now, rules);
         if (o == TrialRun.Outcome.FAILED) {
@@ -268,7 +299,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
             pay(sl, owed);
             for (UUID f : run.fighters()) {
                 if (sl.getPlayerByUUID(f) instanceof ServerPlayer p)
-                    p.sendSystemMessage(Component.translatable(owed.contains(f) ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_cooldown"));
+                    p.sendSystemMessage(Component.translatable(!owed.contains(f) ? "message.endoverhaul.dungeon.cleared_cooldown"
+                            : paysKeys() ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_wild"));
             }
         } else if (o == TrialRun.Outcome.FAILED) {
             failed(sl);
@@ -302,7 +334,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (owed.isEmpty()) return;
         TrialVaultBlockEntity vault = nearestVault(sl);
         if (vault != null) {
-            vault.owe(owed, theme, run.keyed());
+            vault.owe(owed, theme, run.keyed(), paysKeys());
             // A line of light from the core to the vault: where the winners go next.
             net.minecraft.world.phys.Vec3 a = worldPosition.getCenter().add(0, 0.6, 0), d = vault.getBlockPos().getCenter().subtract(a);
             int steps = Math.max(1, (int) (d.length() * 2));
@@ -314,7 +346,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         for (UUID id : owed)
             if (sl.getPlayerByUUID(id) instanceof ServerPlayer p)
-                TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed()));
+                TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed(), paysKeys()));
     }
 
     /** The Trial Vault nearest the core within {@code dungeons.vaultSearch}, or null. */
@@ -482,7 +514,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (st.hasProperty(TrialCoreBlock.STATE) && st.getValue(TrialCoreBlock.STATE) != s) sl.setBlock(worldPosition, st.setValue(TrialCoreBlock.STATE, s), 3);
     }
 
-    // ---------------------------------------------------------------- saving
+    // ---------------------------------------------------------------- to clients
 
     /** Tells the clients round the block: what they draw follows this data ({@code client.TrialCoreRenderer}). */
     private void sync() {
@@ -495,6 +527,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         CompoundTag tag = saveCustomOnly(registries);
         tag.remove("mobs"); // the clients have no use for these
         tag.remove("fighters");
+        tag.put("hazards", hazards.write());
         return tag;
     }
 
@@ -502,6 +535,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
+
+    // ---------------------------------------------------------------- saving
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -514,6 +549,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.putBoolean("keyed", run.keyed());
         tag.putString("theme", theme);
         tag.putBoolean("cleared", cleared);
+        if (ground != null) tag.putString("ground", ground);
+        tag.putBoolean("wild", wild);
         tag.putLong("nextWaveAt", nextWaveAt);
         tag.putLong("lastFighterSeen", lastFighterSeen);
         ListTag f = new ListTag();
@@ -535,6 +572,9 @@ public class TrialCoreBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (tag.contains("hazards")) hazards.read(tag.getCompound("hazards")); // only in a client's update tag
+        ground = tag.contains("ground") ? tag.getString("ground") : null;
+        wild = tag.getBoolean("wild");
         TrialRun.Phase phase;
         try {
             phase = TrialRun.Phase.valueOf(tag.getString("phase"));

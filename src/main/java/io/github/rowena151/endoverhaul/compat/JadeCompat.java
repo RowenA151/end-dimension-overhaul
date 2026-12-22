@@ -265,7 +265,7 @@ public class JadeCompat implements IWailaPlugin {
         }
     }
 
-    /** A Breathbloom: open in its living domain (or for a Heart), shut, or spent after a Grazer ate it. All from its block state. */
+    /** A Breathbloom: open in its living domain (or for a Heart), shut, or spent after a Grazer ate it or a bottle drew it. All from its block state. */
     enum BloomInfo implements IBlockComponentProvider {
         INSTANCE;
 

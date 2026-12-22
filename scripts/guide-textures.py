@@ -59,6 +59,48 @@ for y in range(T - 1, B + 2):
 for cx, cy in [(7, 7), (W - 8, 7), (7, H - 8), (W - 8, H - 8)]:
     for dx, dy in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]:
         px[cx + dx, cy + dy] = (190, 160, 230, 255) if (dx, dy) == (0, 0) else (122, 88, 168, 255)
+
+# --- the picture plate at (296, 0), 116x56 (GuideScreen.PLATE_*): an abyss-navy ground, lit in the middle, in a thin frame ---
+PW, PH = 116, 56
+for y in range(PH):
+    for x in range(PW):
+        d = min(x, y, PW - 1 - x, PH - 1 - y)
+        if d == 0:
+            c = (122, 88, 168) if (x in (0, PW - 1)) != (y in (0, PH - 1)) else (238, 232, 208)
+        elif d == 1:
+            c = (58, 34, 88)
+        elif d == 2:
+            c = (10, 24, 36)
+        else:
+            r = min(1.0, (((x - PW / 2) / 58) ** 2 + ((y - PH / 2) / 30) ** 2) ** 0.5)
+            k = (1 - r) ** 1.3
+            c = tuple(int(a + (b - a) * k) for a, b in zip((16, 42, 58), (92, 178, 178)))
+        px[296 + x, y] = jitter(c, 2)
+
+# --- the page arrows at (296, 60), 24x13 each: right plain, right hovered, and the same mirrored below ---
+ARROW = [
+    "............##..........",
+    "............#o#.........",
+    "............#oo#........",
+    "..###########ooo#.......",
+    "..#oooooooooooooo#......",
+    "..#ollllllllllllllo#....",
+    "..#ooooooooooooooooo#...",
+    "..#oddddddddddddddo#....",
+    "..#oooooooooooooo#......",
+    "..###########ooo#.......",
+    "............#oo#........",
+    "............#o#.........",
+    "............##..........",
+]
+for hover in (0, 1):
+    pal = {"#": (43, 24, 66), "o": (122, 74, 176), "l": (164, 124, 214), "d": (96, 54, 146)} if not hover else \
+        {"#": (14, 42, 58), "o": (63, 230, 210), "l": (200, 255, 246), "d": (38, 168, 160)}
+    for y, row in enumerate(ARROW):
+        for x, ch in enumerate(row[:24]):
+            if ch in pal:
+                px[296 + 24 * hover + x, 60 + y] = pal[ch] + (255,)
+                px[296 + 24 * hover + 23 - x, 73 + y] = pal[ch] + (255,)
 img.save(ROOT + "gui/guide.png")
 
 # --- the item: a violet book with pale pages and an End-star on the cover ---

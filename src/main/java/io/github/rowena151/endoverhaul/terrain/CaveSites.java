@@ -26,7 +26,13 @@ public final class CaveSites {
      * @param ledgeStep  blocks between ledges in the shaft (0: none)
      */
     public record Kind(String id, long salt, int cell, int rMin, int rMax, double zScale, int hMin, int hMax, int floorMin, int floorMax,
-            double shaftR, double flare, double mouthR, int ledgeStep, Breach breach) {
+            double shaftR, double flare, double mouthR, int ledgeStep, Breach breach, Form form) {
+        /** The form its biome has ({@link Form#of}). */
+        public Kind(String id, long salt, int cell, int rMin, int rMax, double zScale, int hMin, int hMax, int floorMin, int floorMax,
+                double shaftR, double flare, double mouthR, int ledgeStep, Breach breach) {
+            this(id, salt, cell, rMin, rMax, zScale, hMin, hMax, floorMin, floorMax, shaftR, flare, mouthR, ledgeStep, breach, Form.of(id));
+        }
+
         /** A domed chamber (no breach). */
         public Kind(String id, long salt, int cell, int rMin, int rMax, double zScale, int hMin, int hMax, int floorMin, int floorMax,
                 double shaftR, double flare, double mouthR, int ledgeStep) {
@@ -72,6 +78,28 @@ public final class CaveSites {
         /** The dome's top y. */
         public int top() {
             return floor + h;
+        }
+    }
+
+    /**
+     * The room a kind cuts (gallery finding 20, Dec 21: every hollow was the same dome with the same flat floor).
+     * All keep the middle of their floor flat for what stands there; {@link #rise} is the rest.
+     */
+    public enum Form {
+        /** The plain dome (a Weeping Grotto builds its own stair in it). */
+        PLAIN,
+        /** A Heart Hollow: crescent ledges step up round one side, an amphitheatre facing the tree. */
+        BOWL,
+        /** A Lantern Hollow: five to seven deep alcoves between buttresses, a floor of low hummocks. */
+        LOBES,
+        /** A Crystal Hollow: flat faceted walls, a floor and roof of broken prisms. */
+        SHARDS;
+
+        /** Most blocks a floor of any form rises, and a roof hangs. */
+        public static final int MAX_RISE = 6, MAX_HANG = 3;
+
+        public static Form of(String id) {
+            return id.endsWith("heart_hollow") ? BOWL : id.endsWith("lantern_hollow") ? LOBES : id.endsWith("crystal_hollow") ? SHARDS : PLAIN;
         }
     }
 
@@ -184,10 +212,133 @@ public final class CaveSites {
 
     /** The wall's wobble at angle {@code t}: the chamber is not a perfect dome. */
     static double wobble(Site s, double t) {
+        switch (s.kind().form()) {
+            case LOBES -> { // alcoves between narrow buttresses
+                double c = Math.cos(lobes(s) * t + s.ph()), b = Math.max(0, -c);
+                return 1.10 - 0.05 * Math.sin(2 * t + s.ph()) - 0.34 * b * b * b;
+            }
+            case SHARDS -> { // a polygon of five to seven uneven facets
+                double q = Math.PI * 2 / facets(s), u = t + s.ph() + 0.18 * Math.sin(t + 2 * s.ph());
+                double in = u - q * Math.floor(u / q) - q / 2;
+                return 1.16 * Math.cos(q / 2) / Math.cos(in);
+            }
+            default -> { }
+        }
         return 1 + 0.12 * Math.sin(3 * t + s.ph()) + 0.06 * Math.sin(7 * t + 2 * s.ph());
     }
 
-    /** Whether End block (x, y, z) is inside the site's chamber (flat floor at {@code floor}), grown by {@code grow}. */
+    /** The hummocks of every {@link Form#LOBES} room, each read at its own offset. */
+    private static final Simplex ROLL = new Simplex(0x6D05503L);
+
+    /** The alcoves of a {@link Form#LOBES} room. */
+    public static int lobes(Site s) {
+        return 5 + (int) Math.floorMod(s.seed() >>> 11, 3L);
+    }
+
+    /** The walls of a {@link Form#SHARDS} room. */
+    public static int facets(Site s) {
+        return 5 + (int) Math.floorMod(s.seed() >>> 13, 3L);
+    }
+
+    /** How far out column (x, z) lies in the chamber: 0 its middle, 1 the foot of its wall. */
+    public static double out(Site s, int x, int z) {
+        double dx = x + 0.5 - s.x(), dz = z + 0.5 - s.z(), w = wobble(s, Math.atan2(dz, dx));
+        double ax = dx / (s.rx() * w), az = dz / (s.rz() * w);
+        return Math.sqrt(ax * ax + az * az);
+    }
+
+    /** The middle of a {@link Form#SHARDS} room's basin: a flat bed among the prisms, where its pool lies when it has one. */
+    public static int[] basin(Site s) {
+        double a = ((s.seed() >>> 37) & 0xFFFF) / 65536.0 * Math.PI * 2;
+        return new int[] {s.x() + (int) Math.round(Math.cos(a) * s.rx() * 0.55), s.z() + (int) Math.round(Math.sin(a) * s.rz() * 0.55)};
+    }
+
+    /** The prism of a {@link Form#SHARDS} room that holds column (x, z): its hash (jittered cells 4 blocks wide). */
+    public static long prism(Site s, int x, int z) {
+        int cx = Math.floorDiv(x, 4), cz = Math.floorDiv(z, 4);
+        double best = Double.MAX_VALUE;
+        long id = 0;
+        for (int i = cx - 1; i <= cx + 1; i++)
+            for (int j = cz - 1; j <= cz + 1; j++) {
+                long h = mix(s.seed() ^ mix(key(i, j)));
+                double px = i * 4 + (h & 255) / 64.0, pz = j * 4 + (h >>> 8 & 255) / 64.0;
+                double d = (px - x - 0.5) * (px - x - 0.5) + (pz - z - 0.5) * (pz - z - 0.5);
+                if (d < best) {
+                    best = d;
+                    id = h;
+                }
+            }
+        return id;
+    }
+
+    /** Blocks the floor of the chamber's form stands over {@code floor} in column (x, z): 0 round the middle, at most {@link Form#MAX_RISE}. */
+    public static int rise(Site s, int x, int z) {
+        Form form = s.kind().form();
+        if (form == Form.PLAIN || s.kind().breach() != null) return 0;
+        double q = out(s, x, z);
+        if (q < 0.4 || q >= 1) return 0;
+        double t = Math.atan2(z + 0.5 - s.z(), x + 0.5 - s.x());
+        int r = 0;
+        switch (form) {
+            case BOWL -> {
+                // three ledges two high, full on one side, thinning to nothing opposite (where the pool lies)
+                double full = 0.5 + 0.5 * Math.cos(t - bowlAngle(s));
+                double e = q + 0.05 * Math.sin(5 * t + s.ph()) + 0.03 * Math.sin(11 * t + 3 * s.ph()) - 0.34 * (1 - full) * (1 - full);
+                r = e > 0.86 ? 6 : e > 0.72 ? 4 : e > 0.58 ? 2 : 0;
+            }
+            case LOBES -> {
+                // hummocks, and a step up into each alcove
+                double o = s.seed() & 0xFFFF;
+                double n = ROLL.noise(x * 0.11 + o, z * 0.11) + 0.5 * ROLL.noise(x * 0.23 - o, z * 0.23);
+                r = (int) Math.floor(Math.max(0, n + 0.25) * 2.4 * Math.min(1, (q - 0.4) * 4));
+                if (q > 0.80 + 0.04 * Math.sin(9 * t + s.ph())) r += 1;
+            }
+            case SHARDS -> {
+                int[] b = basin(s);
+                if ((x - b[0]) * (x - b[0]) + (z - b[1]) * (z - b[1]) < 23) return 0; // the pool's bed
+                long h = prism(s, x, z);
+                r = (int) Math.floor((h >>> 20 & 255) / 256.0 * (1 + 8 * Math.max(0, q - 0.42)));
+                if (q > 0.78 && (h >>> 30 & 3) == 0) r += 2;
+            }
+            default -> { }
+        }
+        // never so high that the way under the roof closes
+        double head = s.h() * Math.sqrt(1 - q * q);
+        return Math.max(0, Math.min(Math.min(Form.MAX_RISE, r), (int) (head * 0.45)));
+    }
+
+    /**
+     * The first column (seeded bearings, {@code from}..{@code to} of the way out) whose {@code reach} blocks round are all
+     * planned flat and inside the chamber: where a sealed pool may lie. Null when 48 tries find none.
+     */
+    public static int[] flat(Site s, SplittableRandom r, double from, double to, int reach) {
+        for (int i = 0; i < 48; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = from + r.nextDouble() * (to - from);
+            int x = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+            boolean ok = true;
+            for (int dx = -reach; dx <= reach && ok; dx++)
+                for (int dz = -reach; dz <= reach && ok; dz++)
+                    if (dx * dx + dz * dz <= reach * reach + 1) ok = out(s, x + dx, z + dz) < 0.94 && rise(s, x + dx, z + dz) == 0;
+            if (ok) return new int[] {x, z};
+        }
+        return null;
+    }
+
+    /** Blocks the roof of a {@link Form#SHARDS} room hangs under its dome in column (x, z): the ends of its prisms. */
+    public static int hang(Site s, int x, int z) {
+        if (s.kind().form() != Form.SHARDS) return 0;
+        double q = out(s, x, z);
+        if (q >= 1) return 0;
+        int room = (int) (s.h() * Math.sqrt(1 - q * q)) - rise(s, x, z) - 4;
+        return Math.max(0, Math.min(room, (int) (prism(s, x, z) >>> 40 & 3)));
+    }
+
+    /** The bearing a {@link Form#BOWL} room's ledges stand highest at; its low side lies opposite. */
+    public static double bowlAngle(Site s) {
+        return ((s.seed() >>> 23) & 0xFFFF) / 65536.0 * Math.PI * 2;
+    }
+
+    /** Whether End block (x, y, z) is inside the site's chamber (its floor at {@code floor}, raised by its form's {@link #rise}), grown by {@code grow}. */
     public static boolean inChamber(Site s, int x, int y, int z, double grow) {
         if (s.kind().breach() != null) return inThroat(s, x, y, z, grow) || inFall(s, x, y, z, grow);
         if (y < s.floor() - grow || y > s.top() + grow) return false;
@@ -195,7 +346,12 @@ public final class CaveSites {
         double w = wobble(s, Math.atan2(dz, dx));
         double ax = dx / (s.rx() * w + grow), az = dz / (s.rz() * w + grow);
         double ay = Math.max(0, y + 0.5 - s.floor()) / (s.h() + grow);
-        return ax * ax + az * az + ay * ay <= 1;
+        if (ax * ax + az * az + ay * ay > 1) return false;
+        if (grow > 0 || s.kind().form() == Form.PLAIN) return true;
+        if (y < s.floor() + Form.MAX_RISE && y < s.floor() + rise(s, x, z)) return false;
+        if (s.kind().form() != Form.SHARDS) return true;
+        double dome = s.floor() + s.h() * Math.sqrt(Math.max(0, 1 - ax * ax - az * az));
+        return y + 0.5 <= dome - Form.MAX_HANG || y + 0.5 <= dome - hang(s, x, z);
     }
 
     /** The dome's roof y over column (x, z) (below the floor: outside the chamber). */
@@ -204,7 +360,7 @@ public final class CaveSites {
         double w = wobble(s, Math.atan2(dz, dx));
         double ax = dx / (s.rx() * w), az = dz / (s.rz() * w);
         double q = 1 - ax * ax - az * az;
-        return q <= 0 ? s.floor() - 1 : s.floor() + s.h() * Math.sqrt(q);
+        return q <= 0 ? s.floor() - 1 : s.floor() + s.h() * Math.sqrt(q) - hang(s, x, z);
     }
 
     /** The shaft's axis at height y (it wanders a little). */

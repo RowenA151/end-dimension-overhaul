@@ -86,14 +86,14 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         double reach = Math.max(s.rx(), s.rz()) * 1.2 + 4;
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        // the floor: Calcite over part of it
+        CaveWalls.paint(level, s, x0, z0);
+        // the floor: Calcite over part of it, whole prisms at a time
         double calcite = UnderConfig.calciteCover();
         for (int x = x0; x < x0 + 16; x++)
             for (int z = z0; z < z0 + 16; z++) {
-                if (!CaveSites.inChamber(s, x, s.floor() + 1, z, 0)) continue;
                 int f = CaveBiomeDensity.openFloor(level, s, x, z, m); // the floor rises where the island's underside does
                 if (f == Integer.MIN_VALUE) continue;
-                if (frac(mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL))) < calcite && !level.getBlockState(m.set(x, f - 1, z)).isAir())
+                if (frac(mix(CaveSites.prism(s, x, z) ^ 0xCA1C17EL)) < calcite && !level.getBlockState(m.set(x, f - 1, z)).isAir())
                     level.setBlock(m, Blocks.CALCITE.defaultBlockState(), Block.UPDATE_CLIENTS);
                 any = true;
             }
@@ -184,12 +184,12 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
             BlockState under = foot == Integer.MIN_VALUE ? null : level.getBlockState(m.set(tx, foot - 1, tz));
             if (under != null && !under.is(Blocks.AMETHYST_BLOCK) && !(under.getBlock() instanceof AmethystClusterBlock)) { // not on another tree
                 int top = foot;
-                for (; top < s.floor() + h && level.getBlockState(m.set(tx, top + 1, tz)).isAir(); top++) level.setBlock(m.set(tx, top, tz), am, Block.UPDATE_CLIENTS);
+                for (; top < s.floor() + CaveSites.rise(s, tx, tz) + h && level.getBlockState(m.set(tx, top + 1, tz)).isAir(); top++) level.setBlock(m.set(tx, top, tz), am, Block.UPDATE_CLIENTS);
                 if (level.getBlockState(m.set(tx, top, tz)).isAir()) level.setBlock(m, cluster(Direction.UP), Block.UPDATE_CLIENTS);
             }
             for (int j = 0; j < arms; j++) {
                 double aa = armA + j * Math.PI * 2 / arms;
-                int ay = s.floor() + Math.max(1, (int) (h * 0.75)), len = 2 + (int) ((seed >>> (j * 4)) & 1);
+                int ay = s.floor() + CaveSites.rise(s, tx, tz) + Math.max(1, (int) (h * 0.75)), len = 2 + (int) ((seed >>> (j * 4)) & 1);
                 for (int k = 1; k <= len; k++) {
                     int x = tx + (int) Math.round(Math.cos(aa) * k), z = tz + (int) Math.round(Math.sin(aa) * k), y = ay + k / 2;
                     if (!in(x, z, x0, z0) || !level.getBlockState(m.set(x, y, z)).isAir() || !CaveSites.inChamber(s, x, y, z, 0)) break;
@@ -210,10 +210,11 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
             int px = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
             Direction door = Direction.from2DDataValue(r.nextInt(4));
             long seed = r.nextLong();
+            int pf = s.floor() + CaveSites.rise(s, px, pz); // the pod stands on the prism at its middle
             for (int dx = -2; dx <= 2; dx++)
                 for (int dz = -2; dz <= 2; dz++) {
                     int x = px + dx, z = pz + dz;
-                    if (!in(x, z, x0, z0) || !CaveSites.inChamber(s, x, s.floor() + 3, z, 0)) continue;
+                    if (!in(x, z, x0, z0) || !CaveSites.inChamber(s, x, pf + 3, z, 0)) continue;
                     for (int dy = 0; dy <= 3; dy++) {
                         double q = (dx * dx + dz * dz) / 6.25 + (dy - 1.0) * (dy - 1.0) / 6.25;
                         if (q > 1) continue;
@@ -227,7 +228,7 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
                                 b = ModUnder.CHIME_NEST.get().defaultBlockState();
                             else if (inside && !doorway && (h & 3) == 0) b = Blocks.COBWEB.defaultBlockState();
                         } else b = (h & 3) == 0 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : Blocks.CALCITE.defaultBlockState();
-                        level.setBlock(m.set(x, s.floor() + dy, z), b, Block.UPDATE_CLIENTS);
+                        level.setBlock(m.set(x, pf + dy, z), b, Block.UPDATE_CLIENTS);
                     }
                 }
         }
@@ -237,8 +238,8 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
     private static void pool(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, RandomSource rr, BlockPos.MutableBlockPos m) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x9001L));
         if (r.nextDouble() >= UnderConfig.crystalPoolChance()) return;
-        double a = r.nextDouble() * Math.PI * 2, d = 0.4 + r.nextDouble() * 0.3;
-        int px = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+        int[] at = CaveSites.basin(s);
+        int px = at[0], pz = at[1];
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
         for (int x = px - 3; x <= px + 3; x++)
             for (int z = pz - 3; z <= pz + 3; z++) {

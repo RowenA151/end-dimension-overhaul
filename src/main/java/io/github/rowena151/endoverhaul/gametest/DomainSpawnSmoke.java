@@ -89,7 +89,7 @@ final class DomainSpawnSmoke {
 
     /** The highest spot in column (x, z) a mob could stand on: sturdy, dry ground with three blocks clear over it; null if none near the top. */
     static BlockPos standable(ServerLevel end, int x, int z) {
-        int top = end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
         if (top <= end.getMinBuildHeight() + 2) return null;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = top; y > top - SPOT_DEPTH && y > end.getMinBuildHeight() + 2; y--) {
@@ -194,7 +194,7 @@ final class DomainSpawnSmoke {
         BlockPos nest = new BlockPos(perch[0] + 30, 0, perch[1]);
         if (BreathZoneLife.refused(end, nest.getX() + 0.5, nest.getZ() + 0.5)) {
             end.getChunk(nest.getX() >> 4, nest.getZ() >> 4);
-            BlockPos at = nest.atY(end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nest.getX(), nest.getZ()));
+            BlockPos at = nest.atY(io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nest.getX(), nest.getZ()));
             String r = enderman(end, at);
             require(r != null, "an Enderman can spawn in the breath zone at " + at);
             EndOverhaul.LOGGER.info("SMOKE breath zone at {} refuses an Enderman ({})", at.toShortString(), r);
