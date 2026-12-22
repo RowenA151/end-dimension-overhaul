@@ -121,6 +121,7 @@ public final class Locate {
                 src -> src.getServer().registryAccess().registryOrThrow(Registries.ENTITY_TYPE).getTagNames().map(t -> t.location()),
                 (c, r, n) -> LocateLoaded.entities(c, null, r, n), (c, r, n) -> LocateLoaded.entities(c, result(c, "type", Registries.ENTITY_TYPE), r, n),
                 LocateConfig::entityNear, LocateConfig::entityFar, true));
+        root.then(Commands.literal("undercroft").executes(LocateUndercrofts::run));
         root.then(Commands.literal("migration").executes(LocateMigrations::run));
         root.then(Commands.literal("doorway").executes(LocateDoorways::run));
         root.then(withReach(Commands.literal("aerie"), LocateSky::aeries, LocateConfig::domainNear, LocateConfig::domainFar, true));
@@ -448,6 +449,7 @@ public final class Locate {
                 {"biome overworld", "Nearest of every Overworld biome"},
                 {"poi end", "Points of interest (wells, relays, beds, job sites) in generated chunks"},
                 {"entity", "Nearest loaded mob of each kind in your dimension"},
+                {"undercroft", "The nearest End Cities with a trial hall under them"},
                 {"migration", "The nearest skyfish migration routes"},
                 {"doorway", "The nearest stray doorways, in caves that hold one"},
                 {"domain", "Dragon domains: Eyries and wild nests, with their state"},
