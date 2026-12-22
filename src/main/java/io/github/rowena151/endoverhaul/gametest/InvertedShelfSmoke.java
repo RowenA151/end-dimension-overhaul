@@ -146,7 +146,10 @@ public final class InvertedShelfSmoke {
                             var st = ch.getBlockState(new BlockPos(wx, y, wz));
                             if (st.is(ModChorus.DRIFTVINE.get()) || st.is(ModChorus.DRIFTVINE_PLANT.get())) vines++;
                             else if (st.is(Blocks.END_ROD)) rods++;
-                            else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get())) found.add(new BlockPos(wx, y, wz));
+                            else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get())) {
+                                // one with a span is a beam built into a wild dungeon's arena, not a grown cluster
+                                if (st.getValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN) == 0) found.add(new BlockPos(wx, y, wz));
+                            }
                             else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CRYSTAL.get())) prisms++;
                         }
                     }

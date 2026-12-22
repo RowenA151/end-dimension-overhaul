@@ -132,7 +132,8 @@ public final class DeepVeil {
         double total = Math.min(0.999, UnderConfig.veilOpacity() * Mth.lerp(up, UnderConfig.veilFromBelow(), 1.0));
         if (total <= 0.001) return;
 
-        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
+        FogReach planes = FogReach.now();
+        float fogStart = planes.start(), fogEnd = planes.end();
         float reach = Math.min(fogEnd, mc.options.getEffectiveRenderDistance() * 16F);
         if (y - hi > reach || lo - y > reach) return;
 

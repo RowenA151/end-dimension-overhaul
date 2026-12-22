@@ -35,7 +35,7 @@ A dimension this size is only playable if the void is cheap. These are build tar
 | Ambient ecology | Spawned from registry state at observation, never saved, capped per player |
 | Sky graph | Sent raw, merged on the client, capped at 2,000 drawn nodes |
 | Void-tear and potion landings | Arrival search reads heightmaps in the target column only; no pregeneration required |
-| Distant Horizons | The End must render under DH 3.3.2 at default LOD settings without custom handling |
+| Distant Horizons | The End must render under DH 3.4.1 at default LOD settings without custom handling |
 | End terrain noise | A 2D term in the final density is worked out once per block column (`endoverhaul:column_cache`), never per block; a 2D term under `interpolated` sits in `cache_2d` |
 | Storm deck rebuild | At a big domain's heart only the cells the box budget draws get their growth, strength and glow worked out, taken nearest first from a heap |
 

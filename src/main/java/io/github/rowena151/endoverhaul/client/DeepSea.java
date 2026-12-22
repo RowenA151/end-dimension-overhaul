@@ -52,7 +52,8 @@ public final class DeepSea {
         float deep = DeepVeil.depth(e.getCamera());
         var cam = e.getCamera().getPosition();
         if (deep <= 0 || cam.y <= Y + 0.05) return;
-        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
+        FogReach planes = FogReach.now();
+        float fogStart = planes.start(), fogEnd = planes.end();
         float[] fog = RenderSystem.getShaderFogColor();
         float y = (float) (Y - cam.y);
         Matrix4f pose = new Matrix4f();

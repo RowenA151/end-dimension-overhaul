@@ -42,6 +42,38 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registe
   changes what `level.getBiome(pos)` says at that height, nothing else.
 - Unit tests: `VerticalBiomeRulesTest`; game test: `VerticalBiomeGameTests` (a test-only rule, removed afterwards).
 
+## How often the cave biomes turn up (2026-12-22, Rowen: "way too rare")
+Measured over six seeds, 9,000 blocks a side round the first Eyrie (`CaveCensusTest` guards a smaller count; median blocks from a random spot of land in the first dragon's domain to the
+nearest way in):
+
+| | Before | Now |
+|---|---|---|
+| Any cave biome | 1,310 | 210 |
+| Weeping Grotto | 2,560 | 430 |
+| Crystal Hollow | 1,890 | 490 |
+| Lantern Hollow | 5,220 | 530 |
+| Deep Breach | 2,920 | 720 |
+| Heart Hollow | 7,990 | 1,690 |
+
+Far out in the Wastes, where there is less than half as much land, the nearest of any kind is about 400 off (was 1,640).
+- **Why they were rare**: a site needs a big island, and those cover about 1% of the End. Each grid cell tried 8 spots
+  and gave up, so nearly every big island was missed. It now tries `caveBiomes.siteTries` 100, and the wall of a chamber
+  may stand on slightly lower ground than its middle (`hostRimHeightExtra` 6, `hostHeightExtra` 12).
+- **Anywhere in a domain**: the rule against a domain's inner half (some 3,300 blocks round the first nest) is gone.
+  They keep `eyrieClearance` 480 from an Eyrie, `satelliteClearance` 96 from an arrival room and `structureClearance` 12
+  from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
+- **The way in is easier to see**: Weeping Grottos and Crystal Hollows opened by a hole three blocks wide in flat ground.
+  All mouths but the Deep Breach's are wider, those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
+  clusters), and chorus trees and giant Duskcaps stand back so their crowns don't roof a mouth
+  (`mouthTreeClearance`; a pocket's one Elder keeps its place).
+- **They fit their island**: a site's floor and height are drawn, then moved to where the island's underside and top leave
+  room (`CaveBiomeDensity.room`, which reads the island's own noise through `IslandRock`; no site where there is none).
+  Where a dip between the points it reads still bites, the roof sinks with the ground over it and Void Slate foots the floor (`CaveWalls.footing`), so no tree or pool hangs over the void.
+- **No geode in the way**: End geodes keep `geodeClearance` 10 from every room and way in (`CaveClearFilter`); a geode's
+  shell fills open air, and one had plugged a Crystal Hollow's vent.
+- To change how common one is, set the `chance...` keys of its own config section.
+- The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
+
 ## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
 The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) is no longer flat lens slabs:
 - **Shoals**: two to five overlapping lobes strung along an axis, each with its own top, so tops step in terraces,

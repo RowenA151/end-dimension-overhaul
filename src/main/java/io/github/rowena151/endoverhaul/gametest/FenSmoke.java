@@ -50,6 +50,7 @@ public final class FenSmoke {
                 // clear of structures, perches, paths and wells (the fen's ground keeps off them)
                 if (io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.maskAt(l, io.github.rowena151.endoverhaul.config.TerrainShapeConfig.tallTerrain(), x, z) < 0.3)
                     continue;
+                if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(l, x, z, 4)) continue; // a cave biome's way in is its own biome
                 if (alive != null && (EndBiomes.potential(l, x, z) >= FenConfig.aliveGenLife()) != alive) continue;
                 return new int[] {x, z};
             }
@@ -130,6 +131,8 @@ public final class FenSmoke {
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
         for (int x = at[0] - 20; x <= at[0] + 20; x++)
             for (int z = at[1] - 20; z <= at[1] + 20; z++) {
+                // a cave biome's way in is not the fen's ground: its room's pool shows down the shaft
+                if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull(), x, z, 0)) continue;
                 ChunkAccess ch = end.getChunk(x >> 4, z >> 4);
                 // The column's real top, scanned down, then under a thin ash layer. (This once read the WORLD_SURFACE height and took
                 // 1 off it, but getHeight is already the top block: every top was one too low, so an ash-covered column read as Ashen

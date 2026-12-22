@@ -248,6 +248,25 @@ final class CaveFixTour {
 
     private static final java.util.Map<String, CaveSites.Site> SITES = new java.util.HashMap<>();
 
+    /** Looks at the way in of the nearest {@code kind} from {@code dist} blocks off, {@code up} over it, from the clearest side. */
+    private static void mouth(String kind, double dist, double up) {
+        CaveSites.Site s = nearest(kind, 64);
+        if (s == null) return;
+        load(s.x(), s.z(), 64);
+        double[] a = CaveSites.axis(s, s.top() + 20);
+        int ground = 0, n = 0;
+        for (int k = 0; k < 8; k++) {
+            double t = k * Math.PI / 4, d = s.kind().mouthR() * 1.3 + 8;
+            int y = end.getHeight(Heightmap.Types.WORLD_SURFACE, (int) (a[0] + Math.cos(t) * d), (int) (a[1] + Math.sin(t) * d));
+            if (y > s.top() && y < s.top() + 40) {
+                ground += y;
+                n++;
+            }
+        }
+        double fy = n == 0 ? s.top() + 16 : ground / (double) n;
+        if (!around(a[0], fy + 1.5, a[1], dist, up, 20)) eye(a[0] + dist, fy + up + 8, a[1], a[0], fy, a[1]);
+    }
+
     private static void cave(VisualPassTour.Sink sink, String kind, String n) {
         String p = "cvf-" + n;
         sink.add(p + "-wide", List.of(), 360, () -> {
@@ -267,6 +286,9 @@ final class CaveFixTour {
             if (s == null) return;
             if (!chamberWide(s, 0.7, 0.6, 0.2, 7)) around(s.x() + 0.5, s.floor() + s.h() * 0.25, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.75, 6, 160);
         });
+        // the way in as a player comes on it: from the ground beside it, and from a glide over it
+        sink.add(p + "-mouth", List.of(), 360, () -> mouth(kind, 22, 5));
+        sink.add(p + "-mouthfar", List.of(), 200, () -> mouth(kind, 44, 12));
         switch (n) {
             case "grotto" -> {
                 sink.add(p + "-weep", List.of(), 140, () -> {
