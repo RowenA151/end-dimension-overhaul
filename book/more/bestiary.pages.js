@@ -11,7 +11,7 @@ ${tb(['',''], facts, 'facts')}`});
 const WALL = [['Of the Origin',[['The First',0],['The Hollow',1],['Void Mote',2],['The Onlooker',3],['The Peeled',4],['Aberrant Enderman',5]]],
  ['Of the Wastes and the Shelf',[['Scutter',6],['The Lith',7],['End Brewer',8],['The Ingestor',9],['Shardmole',10],['Puffwisp',11]]],
  ['Of the groves and pools',[['Chorus Crawler',12],['Breath Grazer',13],['Chorus Moth',14],['The Vaulter',15],['Tear Frog',16],['Tear Cube',17],['Void Drifter',18]]],
- ['Of the dragons',[['Eyrie Dragon',19],['Wild Dragon',20],['Young Dragon',21],['Sky Dragon',22],['Wyrm',23],['Elder Wyrm',24],['Wyrm Shadow',25]]],
+ ['Of the dragons',[['Eyrie Sovereign',19],['Ragwing',20],['Eyas',21],['Veilwing',22],['Wyrm',23],['Elder Wyrm',24],['Wyrm Shadow',25]]],
  ['Of the sky',[['Skyray',26],['Moonfish',27]]],
  ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34]]]];
 const N = WALL.reduce((n, g) => n + g[1].length, 0), COLS = 8, ROWS = Math.ceil(N/COLS);
@@ -123,23 +123,23 @@ beast('void-drifter', 'Void Drifter', 'The tear seas', ['A great glass-bodied fi
  ['Drops','1 or 2 Drifter Fillets']]),
 
 // ---- Of the dragons ----
-beast('cluster-dragon', 'Eyrie Dragon', 'The Eyrie at the middle of every living domain', ['One dragon to an Eyrie. It rounds its towers, mends from any End Crystal still standing, and drops to its perch to breathe.', 'Its heart brightens before a charge, so get off its line. Break the crystals, chain it down, and fight it on the ground.'], [
+beast('cluster-dragon', 'Eyrie Sovereign', 'The Eyrie at the middle of every living domain', ['One to an Eyrie, crowned with horns, with spiked shoulders and a tail like a mace. It rounds its towers, mends from any End Crystal still standing, and drops to its perch to breathe.', 'Its heart brightens before a charge, so get off its line. Break the crystals, chain it down, and fight it on the ground.'], [
  ['Health','See the dragon chapter: it grows with its cluster'],
  ['Ages','Young adults wear a paler hide. An old one is darker, scarred, a little larger and slower, with longer, heavier breath.'],
  ['Its death','Opens the way to the sky, and ends the domain until it is woken again.']]),
-beast('wild-dragon', 'Wild Dragon', 'A nest of its own, out past a cluster’s domain', ['Hatched outside the Eyries and bound to none. Wiry and weathered, with torn wings, a ridge of bone spines and frills that say what it feels: flat in flight, flared when it roars.', 'It scans the ground as it flies and is never still on its nest. It has no heart plates, so it spits instead of mending.'], [
- ['Size','A little over half the Eyrie Dragon'],
- ['Ages','An old one goes dark and scarred. Only an old wild dragon raises young, one or two, on islets at the rim of its domain.'],
+beast('wild-dragon', 'Ragwing', 'A nest of its own, out past a cluster’s domain', ['Hatched outside the Eyries and bound to none. Lean and weathered, with a ram’s horns, a mane of quills and wings torn to rags.', 'It scans the ground as it flies and is never still on its nest. It has no heart plates, so it spits instead of mending.'], [
+ ['Size','A little over half the Eyrie Sovereign'],
+ ['Ages','An old one goes dark and scarred. Only an old Ragwing raises young, one or two, on islets at the rim of its domain.'],
  ['Drops','Dragon Scales, but no Dragon Heart']]),
-beast('wild-dragon@young', 'Young Dragon', 'Islets at the rim of an old wild nest', ['A quarter of an Eyrie Dragon’s size, big in the head and short in the wing. It keeps a small domain of its own, flees from players and never fights.', 'Hurt it, and its parent comes for you.'], [
+beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', ['A quarter of an Eyrie Sovereign’s size and all in down, with big eyes and stubs for wings. It keeps a small domain of its own, flees from players and never fights.', 'Hurt it, and its parent comes for you.'], [
  ['Health','12 hearts'],
  ['Feed it','Crouch with a Grazer Flank and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
- ['Drops','A Dragon Scale, and sometimes a Wing Membrane']], 'wild-dragon-young'),
-beast('wild-dragon@sky', 'Sky Dragon', 'Every sky biome', ['A grown dragon of the open sky, in a storm-blue hide with stars in its wings. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
+ ['Drops','A Dragon Scale, and sometimes a Wing Membrane']]),
+beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open sky, storm-blue and slender, with long wings, a second small pair behind them and a tail that ends in streamers. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
  ['Health','40 hearts'],
  ['Dive','4 hearts'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
- ['Drops','1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']], 'wild-dragon-sky'),
+ ['Drops','1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']]),
 beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights.'], [
  ['Health','12 hearts'],
  ['Shedding','Well fed, it sheds Wyrm Scales: one makes a Phantom Membrane, four make leather. One you raised from an egg sheds twice as often, and at once for Breath Gel.'],
@@ -171,7 +171,7 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
 beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
  ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and now and then a Cracked Shulker Shell']]),
-beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'Throw an Eye of Ender at it and it staggers. That is when it can really be hurt.'], [
+beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
  ['Slam','A ring marks the reach. Be out of it when the fist lands.'],
  ['Glare','Put a pillar between you before it fires.'],
  ['Helpers','Hurt the Keeper and every Chainbound Crawler near it attacks. When it dies the Shellwards break.'],
