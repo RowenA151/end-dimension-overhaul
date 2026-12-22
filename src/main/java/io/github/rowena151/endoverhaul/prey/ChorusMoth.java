@@ -129,6 +129,14 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         if (r) setDeltaMovement(Vec3.ZERO);
     }
 
+    /** Off its perch and up, away from {@code from}. */
+    public void takeFright(Vec3 from) {
+        setResting(false);
+        Vec3 away = position().subtract(from).multiply(1, 0, 1).normalize();
+        setDeltaMovement(away.x * 0.25, 0.4, away.z * 0.25);
+        triggerAnim(Anims.ACTION, "startle");
+    }
+
     @Override
     public boolean huntable() {
         return resting();

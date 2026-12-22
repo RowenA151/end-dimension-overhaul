@@ -196,13 +196,13 @@ class LifeLayerTest {
     }
 
     @Test
-    void aSleeperShutsItsEyesAndSinksItsHeadAndWakesQuickly() {
+    void aSleeperShutsItsEyesAndHoldsItsHeadAndWakesQuickly() {
         LifeProfile p = LifeProfile.of("x").look("head").breathe("chest", 3, 0.03F).blink(4, 0.18F, "eye").build();
         LifeState st = new LifeState(p);
         java.util.Map<String, float[]> o = null;
         int f = 0;
         for (; f < 300; f++) o = st.update(mood(f / 60F, LifeInput.DOZING), 1);
-        assertEquals(-LifeState.DOZE_DROOP, o.get("head")[0], 1, "the head did not sink");
+        assertEquals(0, o.get("head")[0], 1, "its doze clip lays its head down, not this");
         assertEquals(0, o.get("head")[1], 1, "a sleeper still looks about");
         assertTrue(o.get("eye")[7] < 0.2F, "its eyes are open");
         for (; f < 330; f++) o = st.update(mood(f / 60F, LifeInput.ALERT), 1);
