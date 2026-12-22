@@ -308,7 +308,7 @@ SC.living_grove = () => {
     update(T){
       blooms.forEach((b,i) => b.userData.set(.85 + Math.sin(T*1.3+i)*.15)); eggG.scale.setScalar(.8 + Math.sin(T*2)*.2);
       cr.forEach((m,i) => { const c = (T*.35 + i*.33) % 1, ph = c*hops.length, k = ph|0, u = ph - k, a = hops[k], b = hops[(k+1)%hops.length];
-        const hop = u > .8; const p = hop ? a.clone().lerp(b, (u-.8)/.2) : a.clone().add(V3(Math.sin(i)*.4,0,Math.cos(i)*.4)); if (hop) p.y += Math.sin((u-.8)/.2*Math.PI)*1.5; m.position.copy(p); m.userData.set(hop ? 'hop' : 'tend', hop ? (u-.8)*2 : T); face(m, a, b); });
+        const hop = u > .8; const p = hop ? a.clone().lerp(b, (u-.8)/.2) : a.clone().add(V3(Math.sin(i)*.4,0,Math.cos(i)*.4)); if (hop) p.y += Math.sin((u-.8)/.2*Math.PI)*1.5; m.position.copy(p); m.userData.set(hop ? 'hop' : 'chew', hop ? (u-.8)*2 : T); face(m, a, b); });
       L[2].p.copy(cr[1].position).add(V3(0,1.2,0));
       gz.forEach((m,i) => { const a = T*.12 + i*2.1, ph = (T*.05 + i*.2) % 1, up = ss(Math.min(1, ph*4)) * (1 - ss(Math.max(0,(ph-.7)/.3))); m.position.set(Math.cos(a)*(7+i*1.5), 5 + up*9 + Math.sin(T*.8+i)*.3, Math.sin(a)*(7+i*1.5)); m.rotation.y = -a; m.userData.set(up > .5 ? 'feed' : 'drift', T+i); });
       L[3].p.copy(gz[0].position).add(V3(0,2.4,0));
@@ -820,7 +820,7 @@ SC.living_litter = () => {
       pl.position.copy(kf([[0,-1,.5,3],[4,-2.5,.5,0],[11,-2.5,.5,0],[13,1,.5,2],[40,1,.5,2]],t)); pl.rotation.y = t < 11 ? Math.PI : Math.PI/2; pl.userData.walk(T, (t>3&&t<4.5)||(t>11&&t<13));
       const br = seg(t,5,10); plants[0].scale.setScalar(.8*(1 - br) + .001); plants[0].visible = br < 1;
       let n = 0; drops.forEach((d,i) => { const k = i < 4 ? seg(t, 5 + i*1.2, 6 + i*1.2) : seg(t, 11.5 + (i-4)*.8, 12.3 + (i-4)*.8); d(t < 16 ? k : 0, T); if (k >= 1) n++; });
-      const c = (T*.3) % 1; cr.position.set(-1 + Math.sin(T*.3)*.3, 1.6 + Math.sin(c*6.28)*.2, -4.4); cr.userData.set('tend', T); cr.visible = t > 10.5 && t < 16;
+      const c = (T*.3) % 1; cr.position.set(-1 + Math.sin(T*.3)*.3, 1.6 + Math.sin(c*6.28)*.2, -4.4); cr.userData.set('chew', T); cr.visible = t > 10.5 && t < 16;
       b1.visible = t > 16 && t < 22; b1.userData.set(seg(t,16.5,20)); faceCam(b1, v);
       b2.visible = t > 22 && t < 28; b2.userData.set(seg(t,22.5,25)); faceCam(b2, v);
       bale.visible = t > 20 && t < 22.5;

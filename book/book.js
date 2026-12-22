@@ -87,6 +87,7 @@ function go(d){
   }
 }
 function jump(i){ if (busy) return; p = Math.max(0, Math.min(pages.length-1, i)); draw(); }
+window.BOOKGO = jump;
 prev.onclick = () => go(-1); next.onclick = () => go(1);
 sel.onchange = () => jump(sel.value === 'cover' ? 0 : firstOf[sel.value]);
 document.addEventListener('keydown', e => {

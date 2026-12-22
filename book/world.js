@@ -2077,6 +2077,9 @@ function mobBuild(D, id, root){
   const rad = TH.MathUtils.degToRad, tex = skinTex(vr ? base + '-' + vr : base), GC = D.geo || (D.geo = []);
   const mat = new TH.MeshLambertMaterial({map:tex, alphaTest:.5, side:TH.DoubleSide});
   const matT = new TH.MeshLambertMaterial({map:tex, transparent:true, alphaTest:.02, depthWrite:false, side:TH.DoubleSide});
+  // what the game draws at full brightness (its glowmask), as light of its own: creatures/<id>-glow.png
+  const gn = [vr ? base + '-' + vr : base, base].find(n => (window.MOBGLOW || {})[n]);
+  if (gn) for (const m of [mat, matT]){ m.emissive = new TH.Color('#ffffff'); m.emissiveMap = skinTex(gn + '-glow'); }
   const bones = {}, rest = {}, at = {};
   for (const b of D.bones) at[b.n] = b.o;
   for (const b of D.bones){
@@ -2189,11 +2192,22 @@ SC.mob = id => {
 
 // ---------- renderer and views ----------
 const R = new TH.WebGLRenderer({antialias:true, alpha:true});
+R.shadowMap.enabled = true; R.shadowMap.type = TH.PCFSoftShadowMap; // only scenes with a shadow-casting light (the trailers) pay for it
 R.setPixelRatio(1);
 let RW = 0, RH = 0;
 const ensure = (w,h) => { if (w > RW || h > RH){ RW = Math.max(w,RW); RH = Math.max(h,RH); R.setSize(RW,RH,false); } };
 const scenes = {}, getS = id => scenes[id] || (scenes[id] = id.startsWith('mob:') ? SC.mob(id.slice(4)) : SC[id]());
 let views = [];
+// Light spilling off whatever glows: the frame shrunk, squared twice so only its brightest parts are left, laid back
+// over itself. Plain 2D canvas, so it costs little and works on a phone.
+const BL = [document.createElement('canvas'), document.createElement('canvas')];
+function bloom(x, cv, w, h, amt){
+  BL.forEach((b, i) => { const k = i ? 18 : 6, bw = Math.max(2, w/k|0), bh = Math.max(2, h/k|0); if (b.width !== bw || b.height !== bh){ b.width = bw; b.height = bh; }
+    const c = b.getContext('2d'); c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'copy'; c.drawImage(i ? BL[0] : cv, 0, 0, bw, bh);
+    if (!i){ c.globalCompositeOperation = 'multiply'; c.drawImage(b, 0, 0); c.drawImage(b, 0, 0); c.drawImage(b, 0, 0); } });
+  x.save(); x.globalCompositeOperation = 'lighter'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.globalAlpha = .55*amt; x.drawImage(BL[0], 0, 0, w, h); x.globalAlpha = .7*amt; x.drawImage(BL[1], 0, 0, w, h); x.restore();
+}
 class View {
   constructor(el){
     this.el = el; this.cv = el.querySelector('canvas'); this.ctx = this.cv.getContext('2d'); this.lbx = el.querySelector('.lb');
@@ -2212,6 +2226,7 @@ class View {
       this.mode = 'film'; this.fa = 0; const fig = el.closest('figure');
       this.pb = fig && fig.querySelector('[data-act=play]'); this.sk = fig && fig.querySelector('.seek'); this.tc = fig && fig.querySelector('.tc');
       this.cap = document.createElement('div'); this.cap.className = 'capt'; el.appendChild(this.cap); el.classList.add('film');
+      if (this.S.title){ this.ttl = document.createElement('div'); this.ttl.className = 'ttl'; this.ttl.textContent = this.S.title; el.appendChild(this.ttl); }
       if (this.S.ft === undefined){ this.S.ft = 0; this.S.playing = !RM; }
     }
     this.lbs = (el.classList.contains('nolab') ? [] : this.S.labels).map(l => { const d = document.createElement('div'); d.className = l.hud ? 'hud' : 'lab'; d.textContent = l.t; this.lbx.appendChild(d); return [d,l]; });
@@ -2239,7 +2254,9 @@ class View {
     if (this.mode === 'look'){ cam.position.set(0,0,0); cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); }
     else if (this.mode === 'film'){
       const F = this.S.film || {dur:1, steps:[], cam:() => ({p:V3(20,12,20), t:V3()})}, c = F.cam(this.S.ft), off = c.p.clone().sub(c.t).applyAxisAngle(V3(0,1,0), this.fa);
-      cam.position.copy(c.t).add(off); cam.lookAt(c.t);
+      cam.position.copy(c.t).add(off); cam.lookAt(c.t); if (c.roll) cam.rotateZ(c.roll);
+      if (c.fov && c.fov !== cam.fov){ cam.fov = c.fov; cam.updateProjectionMatrix(); }
+      if (this.ttl){ const on = this.S.ft > .5 && this.S.ft < 3.4; if (on !== this.ttlOn){ this.ttlOn = on; this.ttl.classList.toggle('on', on); } }
       let cap = ''; for (const [a,tx] of F.steps) if (this.S.ft >= a) cap = tx;
       if (this.cap.textContent !== cap) this.cap.textContent = cap;
       if (this.sk && document.activeElement !== this.sk) this.sk.value = Math.round(this.S.ft/F.dur*1000);
@@ -2250,6 +2267,8 @@ class View {
     cam.updateMatrixWorld();
     ensure(w,h); R.setViewport(0,0,w,h); R.setScissor(0,0,w,h); R.setScissorTest(true); R.render(this.S.scene, cam);
     this.ctx.clearRect(0,0,w,h); this.ctx.drawImage(R.domElement, 0, RH-h, w, h, 0, 0, w, h);
+    if (this.S.bloom) bloom(this.ctx, this.cv, w, h, this.S.bloom);
+    if (this.S.dark){ const k = this.S.dark(this.S.ft); if (k > .004){ this.ctx.fillStyle = `rgba(5,3,10,${k})`; this.ctx.fillRect(0,0,w,h); } }
     const v = V3();
     for (const [d,l] of this.lbs){
       if (l.hud){ d.textContent = l.t; continue; }
@@ -2312,6 +2331,7 @@ function loop(now){
 const kick = () => { if (!raf && views.length) { last = 0; raf = requestAnimationFrame(loop); } };
 document.addEventListener('visibilitychange', kick);
 window.WORLD = {
+  views: () => views,
   mount(root=document){
     views = views.filter(v => document.contains(v.el));
     for (const el of root.querySelectorAll('.v3d')){
@@ -2331,6 +2351,7 @@ window.WORLD = {
     if (a === 'pick' && v.S.picks){ v.S.pick(val); if (v.S.film) v.S.playing = !RM; views.forEach(x => x.dirty = true); if (RM) v.S.update && v.S.update(T + 5, 5, v.S.labels, v); kick(); return; }
     if (v.S.film){ const F = v.S.film;
       if (a === 'play'){ if (!v.S.playing && v.S.ft >= F.dur) v.S.ft = 0; v.S.playing = !v.S.playing; }
+      if (a === 'sound' && window.TRAILER) window.TRAILER.sound(v.S);
       if (a === 'seek'){ v.S.ft = +val/1000*F.dur; }
       v.dirty = true; kick(); return; }
     v.S.act(a, val); views.forEach(x => x.dirty = true); if (RM){ v.S.update && v.S.update(T + 5, 5, v.S.labels, v); }

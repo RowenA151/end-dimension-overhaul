@@ -3,7 +3,7 @@
 {
 const {I, tb, st, film, pfig, fig, bars} = window.CK;
 const MOBS = window.MOBS || {};
-const NAMES = {'breath-grazer':'Breath Grazer','chainbound-crawler':'Chainbound Crawler','chorus-crawler':'Chorus Crawler','chorus-moth':'Chorus Moth','cluster-dragon':'Eyrie Dragon','custodian':'Custodian','elder-wyrm':'Elder Wyrm','end-brewer':'End Brewer','hollow':'Hollow','ingestor':'Ingestor','lith':'Lith','moonfish':'Moonfish','onlooker':'Onlooker','peeled':'Peeled','puffwisp':'Puffwisp','scutter':'Scutter','seam-crawler':'Seam Crawler','shardmole':'Shardmole','shellless-shulker':'Shellless Shulker','shellward':'Shellward','skyray':'Skyray','tear-cube':'Tear Cube','tear-frog':'Tear Frog','the-first':'The First','threshold-keeper':'Threshold Keeper','vaulter':'Vaulter','void-drifter':'Void Drifter','void-mote':'Void Mote','wild-dragon':'Wild Dragon','wyrm':'Wyrm','wyrm-shadow':'Wyrm Shadow'};
+const NAMES = {'breath-grazer':'Breath Grazer','chainbound-crawler':'Chainbound Crawler','chime-crawler':'Chime Crawler','chorus-crawler':'Chorus Crawler','chorus-moth':'Chorus Moth','cluster-dragon':'Eyrie Dragon','custodian':'Custodian','elder-wyrm':'Elder Wyrm','end-brewer':'End Brewer','hollow':'Hollow','ingestor':'Ingestor','lith':'Lith','moonfish':'Moonfish','onlooker':'Onlooker','peeled':'Peeled','puffwisp':'Puffwisp','scutter':'Scutter','seam-crawler':'Seam Crawler','shardmole':'Shardmole','shellless-shulker':'Shellless Shulker','shellward':'Shellward','skyray':'Skyray','tear-cube':'Tear Cube','tear-frog':'Tear Frog','the-first':'The First','threshold-keeper':'Threshold Keeper','vaulter':'Vaulter','void-drifter':'Void Drifter','void-mote':'Void Mote','wild-dragon':'Wild Dragon','wyrm':'Wyrm','wyrm-shadow':'Wyrm Shadow'};
 const ids = Object.keys(NAMES).filter(k => MOBS[k]);
 const byCubes = ids.slice().sort((a,b) => MOBS[b].cubes - MOBS[a].cubes);
 const half = Math.ceil(byCubes.length/2);
@@ -29,7 +29,7 @@ ${film('models_frog','Tear Frogs at a void-tear pool: <i>croak</i> with the sacs
 {title:'A Seam Crawler in the caves', html:`
 ${film('models_seam','A Seam Crawler on a cave wall (<i>idle</i>, <i>spin</i>), moving in 16-tick bursts and 10-tick <i>freeze</i>s, then the drop on a player below (<i>leap</i>, <i>attack</i>, 3 damage). A torch goes down: light 10 or more and it runs for the dark.')}`},
 {title:'Chorus Crawlers at work', html:`
-${film('models_chorus','A Chorus Crawler leaves its nest, <i>climb</i>s a stalk, <i>tend</i>s a flower until its abdomen swells, <i>hop</i>s over a gap it can’t walk and goes home (<i>enter hive</i>). A nymph <i>hatch</i>es half size and pale.')}`},
+${film('models_chorus','A Chorus Crawler leaves its nest, <i>climb</i>s a stalk, <i>chew</i>s until it glows with its load, <i>hop</i>s over a gap it can’t walk and goes home (<i>enter hive</i>). A nymph <i>hatch</i>es half size and pale.')}`},
 {title:'An End Brewer brews', html:`
 ${film('models_brewer','A caged End Brewer in a Domain City ship: <i>feed</i> it one ingredient, watch <i>brewing</i> loop for 400 ticks (twice as fast in a living domain), and <i>take clump</i> three times. Then a feral one in a Decaying City walks away until a lead calms it (<i>demonstrate</i>).')}`},
 {title:'An Ingestor grows a seed', html:`

@@ -86,6 +86,8 @@ function actor(parent, id, o={}){
   return A;
 }
 
+W.actor = actor; // the trailers (trailers.js) drive the same actors
+
 // the breath storm as the mod draws it (BreathSky): each cloud box a see-through box whose every face is the soft
 // square of its storm_puff sprite, so edges are soft and overlaps build up density (position, scale and opacity animate as before)
 let CHIP = null;
@@ -375,7 +377,7 @@ SC.models_chorus = () => filmScene({dur:30, labels:6, atmos:{R:22, y0:-2, h:16, 
     else if (t < 16.4){ a.at(top1, .4 + Math.sin(t*.8)*.6); }
     else { a.at(door.clone().lerp(V3(1.5,.5,2.1), cl((t-18)/.8)), Math.PI); }
     showBurst(X.fx, top0, (t-11.1)/.5); showBurst(X.fx2, top1, (t-16.1)/.5); X.fx.scale.multiplyScalar(.4); X.fx2.scale.multiplyScalar(.4);
-    a.seq([[0,'idle'],[2,'walk'],[3.5,'climb'],[6.5,'tend'],[11,'hop'],[11.4,'tend'],[16,'hop'],[16.4,'idle'],[18,'enter_hive']], t);
+    a.seq([[0,'idle'],[2,'walk'],[3.5,'climb'],[6.5,'chew'],[11,'hop'],[11.4,'chew'],[16,'hop'],[16.4,'idle'],[18,'enter_hive']], t);
     a.g.visible = t < 18.8 && !(t > 11.1 && t < 11.4) && !(t > 16.1 && t < 16.4);
     if (a.ready) a.bone('abdomen_swell') && (a.bone('abdomen_swell').visible = t > 8);
     X.fill.scale.x = t > 18.6 ? 1 : .6; X.fill.position.x = t > 18.6 ? 0 : -.18;
@@ -1116,7 +1118,7 @@ const LINE = [
   ['tear-cube','Tear Cube',[-6.4,7],.3,{idle:'idle',move:'idle',act:'idle',hurt:'hurt',death:'death'}],
   ['shellless-shulker','Shellless Shulker',[-4.6,7],.3,{idle:'idle',move:'walk',act:'bite',hurt:'hurt',death:'death'}],
   ['tear-frog','Tear Frog',[-2.8,7],.3,{idle:'idle',move:'walk',act:'tongue',hurt:'hurt',death:'death'}],
-  ['chorus-crawler','Chorus Crawler',[-.8,7],.3,{idle:'idle',move:'walk',act:'tend',hurt:'hurt',death:'death'}],
+  ['chorus-crawler','Chorus Crawler',[-.8,7],.3,{idle:'idle',move:'walk',act:'chew',hurt:'hurt',death:'death'}],
   ['end-brewer','End Brewer',[1.2,7],.3,{idle:'idle',move:'walk',act:'brewing',hurt:'hurt',death:'death'}],
   ['seam-crawler','Seam Crawler',[4.4,7],.3,{idle:'idle',move:'walk',act:'spin',hurt:'hurt',death:'death'}],
   ['wyrm-shadow','Wyrm Shadow',[8.6,7],.3,{idle:'glide',move:'swoop',act:'bite',hurt:'hurt',death:'death'}],
