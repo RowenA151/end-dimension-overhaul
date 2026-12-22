@@ -137,6 +137,6 @@ is fed to it by `worldgen/HangingWatersSource`.
   cairn of the First and a chest (`chests/drowned_cairn`).
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.
-- **Look**: `client/WaterSheen` shades the open faces and runs slow light over them; under water the fog is `waterFogColor`.
+- **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
   (stirs every open face of a lake), tour `waters`.
