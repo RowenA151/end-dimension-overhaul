@@ -158,7 +158,8 @@ public final class FirstWellGameTests {
         return new int[] {paved, past, untrodden};
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 900)
+    // Its own batch: the Echo Shard test's well, on a plot nearby, would set this First mourning and break off its work.
+    @GameTest(template = "empty27", batch = "first_builds", timeoutTicks = 900)
     public static void aFirstGathersABlockAndSetsItOnACairn(GameTestHelper h) {
         ground(h);
         WellHeartBlockEntity be = well(h);
