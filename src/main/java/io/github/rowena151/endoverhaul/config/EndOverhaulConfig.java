@@ -112,7 +112,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue SKY_RENAME_VISIT;
     private static final ModConfigSpec.DoubleValue EO_QUIET_SPAWN, EO_LIFE_EDGE;
     private static final ModConfigSpec.BooleanValue EO_CALM, EO_SPARE_FIRST;
-    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
+    private static final ModConfigSpec.IntValue STARE_TICKS, STARE_NOTICE, STARE_RANGE, STARE_GRACE, SKY_MAX_NODES, SKY_HALFWAY, SKY_SPYGLASS_TICKS, SKY_AMETHYST_TICKS;
     private static final ModConfigSpec.DoubleValue SKY_EYE_RANGE, SKY_SPYGLASS_RANGE, SKY_AMETHYST_RANGE, SKY_RANGE_FADE, SKY_EYE_BRIGHTNESS, SKY_SPYGLASS, SKY_LIGHT_SCALE;
     private static final ModConfigSpec.IntValue SKY_STAR_GROWTH_MAX;
     private static final ModConfigSpec.DoubleValue SKY_STAR_MERGE, SKY_CONSTELLATION, SKY_STAR_GROWTH, SKY_FIGURE_LINES, SKY_FIGURE_SCOPED_LINES, SKY_FIGURE_NEAR;
@@ -290,7 +290,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
-    private static final ModConfigSpec.DoubleValue DRAGON_HEAD_VISIBILITY;
+    private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
     private static final List<String> DEFAULT_FATES = List.of("minecraft:shulker=168000:shed", "endoverhaul:breath_grazer=6000:die",
@@ -899,16 +899,18 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Endermen everywhere: eye contact is a threshold, and a dragon head hides you.").push("endermen");
-        STARE_TICKS = b.comment("Ticks of sustained eye contact before an Enderman takes offence (vanilla: at once).").defineInRange("stareTicks", 60, 1, 1200);
+        STARE_TICKS = b.comment("Ticks of eye contact before an Enderman takes offence (vanilla: at once).").defineInRange("stareHoldTicks", 30, 1, 1200);
+        STARE_NOTICE = b.comment("Ticks of eye contact before an Enderman stops and looks back at you, the warning before it takes offence.").defineInRange("stareNoticeTicks", 5, 1, 1200);
+        STARE_HOLD_WIDTH = b.comment("How many times wider than vanilla's narrow gaze a stare may drift once it has begun and still hold.").defineInRange("stareHoldWidth", 2.0, 1.0, 5.0);
         STARE_RANGE = b.comment("How far away a stare is tracked: match it to the Enderman follow range (vanilla 64) if a pack changes that.").defineInRange("stareRange", 64, 8, 256);
-        STARE_GRACE = b.comment("Ticks a stare may slip off an Enderman's eyes and still count as unbroken.").defineInRange("stareGraceTicks", 4, 0, 40);
+        STARE_GRACE = b.comment("Ticks a stare may slip off an Enderman's eyes and still count as unbroken.").defineInRange("stareSlipTicks", 10, 0, 40);
         DRAGON_HEAD_VISIBILITY = b.comment("How visible a player wearing or holding a dragon head is to Endermen (vanilla invisibility without armour: 0.07).")
                 .defineInRange("dragonHeadVisibility", 0.07, 0.0, 1.0);
         b.comment("Enderman Overhaul (optional): its End variants in our domains.").push("endermanOverhaul");
         EO_QUIET_SPAWN = b.comment("Share of its End variants' natural spawns kept where there is no life (the Wastes, a slain domain); full life keeps them all, and between the two it scales with how alive the spot is.")
                 .defineInRange("quietSpawnShare", 0.25, 0.0, 1.0);
         EO_LIFE_EDGE = b.comment("How alive a living domain's edge counts for those spawns (its centre is 1).").defineInRange("domainEdgeLife", 0.4, 0.0, 1.0);
-        EO_CALM = b.comment("Whether its always-hostile End variants keep the stare rule inside living domains: they turn on a player only after a held stare (stareTicks) or a blow.")
+        EO_CALM = b.comment("Whether its always-hostile End variants keep the stare rule inside living domains: they turn on a player only after a held stare (stareHoldTicks) or a blow.")
                 .define("calmInLivingDomains", true);
         EO_SPARE_FIRST = b.comment("Whether its Endermen never turn on the First.").define("spareTheFirst", true);
         b.pop();
@@ -3136,9 +3138,11 @@ public final class EndOverhaulConfig {
     public static int cityRuntimeChunks() { return safe(CITY_RUNTIME_CHUNKS, 2); }
     public static int cityRuntimeRadius() { return safe(CITY_RUNTIME_RADIUS, 4); }
     public static double cityTearPools() { return safeD(CITY_TEAR_POOLS, 0.12); }
-    public static int stareTicks() { return safe(STARE_TICKS, 60); }
+    public static int stareTicks() { return safe(STARE_TICKS, 30); }
+    public static int stareNoticeTicks() { return safe(STARE_NOTICE, 5); }
+    public static double stareHoldWidth() { return safeD(STARE_HOLD_WIDTH, 2.0); }
     public static int stareRange() { return safe(STARE_RANGE, 64); }
-    public static int stareGraceTicks() { return safe(STARE_GRACE, 4); }
+    public static int stareGraceTicks() { return safe(STARE_GRACE, 10); }
     public static double dragonHeadVisibility() { return safeD(DRAGON_HEAD_VISIBILITY, 0.07); }
     public static int ascentDuration() { return safe(ASCENT_DURATION, 1800); }
     public static int ascentAbove() { return safe(ASCENT_ABOVE, 40); }
