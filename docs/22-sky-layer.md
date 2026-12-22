@@ -131,9 +131,11 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Veil catch** (`veilCatch`): a fall through `veilY` faster than `veilCatchSpeed` 0.8 is held to `veilCatchFall` 1.0 b/t
   and lands with no fall damage. No effect is given (THEME: effects come from items and blocks).
 - **The sky chain** (`skyChain`, `chainFloor` 256): the journey guideline, as a light touch on the existing chain. A
-  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon) who glides above the floor is caught by
+  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon, or be one of its
+  fighters when it dies) who glides above the floor is caught by
   the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
-  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
+  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned. Nor is
+  anyone wearing a working Dragonwing Elytra, kill or no kill (Rowen 2026-12-22: guests in a shared world were pulled down on it).
 - **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, off the rim where no crag or causeway blocks the way up, 3 x 3 columns from
   `thermalBottom` 176 (the storm deck's top) to 4 over the crag. They look like a signal campfire's smoke (Rowen,
   2026-12-22: the first version, tall shafts of cyan light, looked bad and not vanilla): `ThermalSync` tells players within

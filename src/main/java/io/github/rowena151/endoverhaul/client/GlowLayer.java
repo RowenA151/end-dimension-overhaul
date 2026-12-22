@@ -74,6 +74,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
         if (animatable instanceof Entity e && e.isInvisible()) return;
         float s = LookConfig.glowLayers() ? (float) strength.getAsDouble() : 0.0F; // a flare is a warning: it shows with the glows off too
         float flares = flare.of(animatable, partialTick);
+        if (animatable instanceof io.github.rowena151.endoverhaul.dragon.ClusterDragon d) flares += (float) strength.getAsDouble() * LookConfig.GLOW_GATHER.f() * d.gathered(partialTick);
         if (s <= 0.001F && flares <= 0.001F) return;
         var mc = Minecraft.getInstance();
         if (mc.level != null && animatable instanceof Entity e) {

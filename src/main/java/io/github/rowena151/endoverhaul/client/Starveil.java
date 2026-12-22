@@ -160,7 +160,7 @@ public final class Starveil {
         float reach = Math.max(fogEnd * 1.15F, 64);
         float y = (float) (veil - cam.y);
         // a grid fixed in the world (so the cloud patches don't swim as you move), drawn round the camera
-        int cell = CELL, n = (int) Math.ceil(reach / cell) + 1;
+        int cell = CELL * Math.max(1, Mth.ceil(reach / 400)), n = (int) Math.ceil(reach / cell) + 1;
         int gx = Mth.floor(cam.x / cell), gz = Mth.floor(cam.z / cell);
         Matrix4f pose = new Matrix4f();
         RenderSystem.disableCull();
