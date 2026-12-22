@@ -3,7 +3,7 @@ package io.github.rowena151.endoverhaul.config;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The trial hall under some End Cities ({@code city.CityUndercroftPiece}, docs/10). In {@link EndOverhaulConfig}'s STARTUP
+ * The trial hall under some End Cities ({@code structure.CityUndercroftPiece}, docs/10). In {@link EndOverhaulConfig}'s STARTUP
  * spec under {@code undercroft} (world gen reads it). Its waves are the {@code city_undercroft_*} dungeon themes.
  */
 public final class UndercroftConfig {

@@ -48,7 +48,7 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
     public static final int FLOOR = -13;
     /** The core's middle, and how far from it creatures come in: the hall reaches {@link #HALF} each way. */
     public static final int CORE_Z = 12, HALF = 7, REACH = 6;
-    private static final int CEILING = FLOOR + 8, NEAR = CORE_Z - HALF, FAR = CORE_Z + HALF;
+    private static final int CEILING = FLOOR + 8, NEAR = CORE_Z - HALF, FAR = CORE_Z + HALF + 2; // the dais lies beyond where creatures come in
     /** The base floor's middle, where the stair comes up (local to its template). */
     private static final BlockPos STAIR_LOCAL = new BlockPos(4, 0, 4);
     /** Salts of the seed's rolls for this (CityState.roll). */
@@ -85,6 +85,7 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
 
     /** Adds the undercroft to a city being laid out at {@code start} if the seed gives it one and its island can hold it. */
     public static void plan(BlockPos start, Rotation rotation, CityState state, Structure.GenerationContext context, Consumer<StructurePiece> add) {
+        if (!(context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource)) return; // a city placed elsewhere stays vanilla
         long seed = context.seed();
         if (CityState.roll(seed, start.getX(), start.getY(), start.getZ(), CHANCE) >= UndercroftConfig.chance()) return;
         BlockPos origin = start.offset(STAIR_LOCAL.rotate(rotation));
@@ -97,17 +98,21 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
         }
     }
 
-    /** The share of solid ground round and in the hall's place, over a grid of columns, from under its floor to over its ceiling. */
+    /**
+     * The share of solid ground round and in the hall's place, over a grid of columns, from under its floor to over its
+     * ceiling; none if any one column is more than half open, or a corner of the hall would stand out of a cliff.
+     */
     private static double solid(BlockPos origin, Rotation turn, Structure.GenerationContext context) {
         int all = 0, solid = 0;
         for (int x = -HALF - 1; x <= HALF + 1; x += HALF + 1)
-            for (int z = NEAR - 1; z <= FAR + 1; z += HALF + 1) {
+            for (int z : new int[] {NEAR - 1, CORE_Z, FAR + 1}) {
                 BlockPos p = origin.offset(new BlockPos(x, 0, z).rotate(turn));
                 NoiseColumn column = context.chunkGenerator().getBaseColumn(p.getX(), p.getZ(), context.heightAccessor(), context.randomState());
-                for (int y = FLOOR - 1; y <= CEILING + 1; y++) {
-                    all++;
-                    if (column.getBlock(origin.getY() + y).isSolid()) solid++;
-                }
+                int here = 0, height = CEILING + 1 - (FLOOR - 1) + 1;
+                for (int y = FLOOR - 1; y <= CEILING + 1; y++) if (column.getBlock(origin.getY() + y).isSolid()) here++;
+                if (here * 2 < height) return 0;
+                all += height;
+                solid += here;
             }
         return solid / (double) all;
     }
@@ -126,7 +131,7 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
                 if (!level.hasChunk(cx + i, cz + j)) continue;
                 for (long ref : level.getChunk(cx + i, cz + j).getReferencesForStructure(city)) {
                     ChunkPos p = new ChunkPos(ref);
-                    if (Math.max(Math.abs(p.x - cx), Math.abs(p.z - cz)) > 8) continue; // farther than this step may read
+                    if (!level.hasChunk(p.x, p.z)) continue; // farther than this step may read
                     var start = level.getChunk(p.x, p.z, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(city);
                     if (start == null || !start.isValid()) continue;
                     for (StructurePiece piece : start.getPieces())
@@ -190,7 +195,7 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
 
     @Override
     protected List<BoundingBox> interiors() {
-        return List.of(new BoundingBox(-1, FLOOR + 1, -1, 1, 3, 1), new BoundingBox(-1, FLOOR + 1, 2, 1, FLOOR + 3, NEAR - 1),
+        return List.of(new BoundingBox(-1, FLOOR + 1, -1, 1, 3, 1), new BoundingBox(-1, FLOOR + 1, 2, 1, FLOOR + 5, NEAR - 1),
                 new BoundingBox(-HALF, FLOOR + 1, NEAR, HALF, CEILING - 1, FAR));
     }
 
@@ -263,7 +268,7 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
         shell(-HALF - 1, FLOOR, NEAR - 1, HALF + 1, CEILING, FAR + 1);
         for (int x = -HALF; x <= HALF; x++)
             for (int z = NEAR; z <= FAR; z++) {
-                int edge = Math.max(Math.abs(x), Math.abs(z - CORE_Z));
+                int edge = HALF - Math.min(HALF - Math.abs(x), Math.min(z - NEAR, FAR - z));
                 double d = Math.hypot(x, z - CORE_Z);
                 set(x, FLOOR, z, edge == HALF ? ModGround.VOID_SLATE_BRICKS.get().defaultBlockState()
                         : d > 2.6 && d < 3.7 || x == 0 && z < CORE_Z ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState()
@@ -329,19 +334,20 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
         return x == 0 && y == 1 && z == 0 && inClip(x, y, z) && level().getBlockState(at(x, y, z)).is(ModEnchanting.VOID_ALTAR.get());
     }
 
+    /** Five high, so that a wave's leader (a Stilled, bigger than its kind) can follow anyone who backs into it. */
     private void passage() {
         for (int z = 2; z < NEAR; z++)
             for (int x = -2; x <= 2; x++)
-                for (int y = FLOOR; y <= FLOOR + 4; y++) {
-                    boolean open = Math.abs(x) <= 1 && y > FLOOR && y < FLOOR + 4;
+                for (int y = FLOOR; y <= FLOOR + 6; y++) {
+                    boolean open = Math.abs(x) <= 1 && y > FLOOR && y < FLOOR + 6;
                     if (open) set(x, y, z, AIR);
                     else if (y == FLOOR && Math.abs(x) <= 1) set(x, y, z, ModGround.POLISHED_VOID_SLATE.get().defaultBlockState());
                     else set(x, y, z, wall(x, y, z));
                 }
         // Shoulders under the lintel, on the hall's side.
-        set(-1, FLOOR + 3, NEAR - 1, stair(Blocks.PURPUR_STAIRS, Direction.WEST, true));
-        set(1, FLOOR + 3, NEAR - 1, stair(Blocks.PURPUR_STAIRS, Direction.EAST, true));
-        set(0, FLOOR + 4, NEAR - 1, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+        set(-1, FLOOR + 5, NEAR - 1, stair(Blocks.PURPUR_STAIRS, Direction.WEST, true));
+        set(1, FLOOR + 5, NEAR - 1, stair(Blocks.PURPUR_STAIRS, Direction.EAST, true));
+        set(0, FLOOR + 6, NEAR - 1, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
     }
 
     private void arena() {

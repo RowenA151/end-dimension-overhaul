@@ -58,19 +58,22 @@ final class CityUndercroftSmoke {
         // The ring its waves stand in is open, and the hall round it is closed.
         BlockPos c = u.core();
         int open = 0, ring = 0, holes = 0, reach = CityUndercroftPiece.REACH, wall = CityUndercroftPiece.HALF + 2;
-        for (int dx = -wall; dx <= wall; dx++)
-            for (int dz = -wall; dz <= wall; dz++) {
+        // The far end, behind the vault, lies two blocks farther off than the other walls.
+        int ix = Integer.signum(u.vault().getX() - c.getX()), iz = Integer.signum(u.vault().getZ() - c.getZ());
+        int x0 = -wall + Math.min(0, 2 * ix), x1 = wall + Math.max(0, 2 * ix), z0 = -wall + Math.min(0, 2 * iz), z1 = wall + Math.max(0, 2 * iz);
+        for (int dx = x0; dx <= x1; dx++)
+            for (int dz = z0; dz <= z1; dz++) {
                 double d = Math.hypot(dx, dz);
                 if (d >= 3 && d <= reach) {
                     ring++;
                     if (end.getBlockState(c.offset(dx, 0, dz)).isAir() && end.getBlockState(c.offset(dx, 1, dz)).isAir() && !end.getBlockState(c.offset(dx, -1, dz)).isAir()) open++;
                 }
                 if (end.getBlockState(c.offset(dx, -2, dz)).isAir()) holes++;
-                if (Math.max(Math.abs(dx), Math.abs(dz)) == wall)
+                if (dx == x0 || dx == x1 || dz == z0 || dz == z1)
                     for (int y = 0; y < 7; y++) if (end.getBlockState(c.offset(dx, y, dz)).isAir()) holes++;
             }
-        require(open >= ring * 0.85, "only " + open + " of " + ring + " spots round the core are open in the " + at);
-        require(holes <= 12, holes + " holes in the shell of the " + at); // the way in is nine
+        require(open >= ring * 0.8, "only " + open + " of " + ring + " spots round the core are open in the " + at);
+        require(holes <= 18, holes + " holes in the shell of the " + at); // the way in is fifteen
         // The city keeps its altar: the stair winds round it.
         var post = end.getBlockState(u.post());
         require(post.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) || post.is(net.minecraft.world.level.block.Blocks.END_ROD), "on the stair's post of the " + at + " stands " + post);

@@ -49,6 +49,8 @@ public final class CityFolk {
         boolean stilled = CityState.roll(seed, x, y, z, CHANCE) < (decaying ? StilledConfig.decayedRoomChance() : StilledConfig.roomChance());
         if (!stilled && CityState.roll(seed, x, y, z, WICK) >= (decaying ? WickConfig.decayedRoomChance() : WickConfig.roomChance())) return;
         List<BlockPos> floor = FLOORS.computeIfAbsent(template, CityFolk::floor);
+        // The base floor's middle is the altar's, or a stair's down to an undercroft cut after this.
+        if ("base_floor".equals(name)) floor = floor.stream().filter(p -> Math.max(Math.abs(p.getX() - 4), Math.abs(p.getZ() - 4)) > 1).toList();
         if (floor.isEmpty()) return;
         BlockPos local = floor.get((int) (CityState.roll(seed, x, y, z, SPOT) * floor.size()));
         BlockPos spot = at.offset(StructureTemplate.calculateRelativePosition(settings, local));
