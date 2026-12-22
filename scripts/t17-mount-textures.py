@@ -1,4 +1,4 @@
-"""Mount textures (T17): the Tether Lead item (the Chorus Saddle's is in item-texture-pass.py), and the saddle overlays drawn over the Void Drifter
+"""Mount textures (T17; the Tether Lead and the Chorus Saddle are in item-texture-pass.py): the saddle overlays drawn over the Void Drifter
 and the Vaulter (painted onto the faces of their saddle bones, read from the geo models, so they follow the UVs).
 
 Usage: python3 scripts/t17-mount-textures.py   (from the repository root)
@@ -17,37 +17,6 @@ HUSK = (222, 206, 232, 255)
 HUSK_DARK = (176, 152, 194, 255)
 ROD = (244, 240, 255, 255)
 CLEAR = (0, 0, 0, 0)
-
-
-def tether_item():
-    im = Image.new("RGBA", (16, 16), CLEAR)
-    px = im.load()
-    rope = (150, 112, 176, 255)
-    rope_dark = (92, 64, 112, 255)
-    rope_light = (196, 166, 218, 255)
-    # A coil: a ring of rope, thicker on its lower side, as vanilla's lead.
-    cx, cy = 7.0, 7.0
-    for y in range(16):
-        for x in range(16):
-            dx, dy = (x - cx) / 5.2, (y - cy) / 4.2
-            r = math.hypot(dx, dy)
-            if 0.72 <= r <= 1.08:
-                px[x, y] = rope_light if dy < -0.2 and r < 0.9 else rope
-            elif 1.08 < r <= 1.24 or 0.6 <= r < 0.72:
-                px[x, y] = rope_dark
-    # The tail down to a set ender pearl (teal) at the end.
-    for i in range(4):
-        px[11 + i // 2, 11 + i] = rope
-        px[12 + i // 2, 11 + i] = rope_dark
-    pearl = [(13, 13, (40, 120, 110, 255)), (14, 13, (60, 160, 140, 255)), (13, 14, (28, 90, 84, 255)), (14, 14, (40, 120, 110, 255))]
-    for x, y, c in pearl:
-        px[x, y] = c
-    px[14, 13] = (150, 230, 210, 255)
-    # A pale wyrm-scale band where the coil is bound.
-    for y in (5, 6, 7, 8):
-        px[2, y] = HUSK
-        px[3, y] = HUSK_DARK
-    im.save(f"{ASSETS}/textures/item/tether_lead.png")
 
 
 def faces(model, picks):
@@ -113,7 +82,6 @@ def paint(model, picks):
     im.save(f"{ASSETS}/textures/entity/{model}_saddle.png")
 
 
-tether_item()
 # The Vaulter's rider sits on the plate of its middle segment (seg_mid cube 1); the girth runs down its sides.
 paint("vaulter", {
     ("seg_mid", 1, "up"): "seat",

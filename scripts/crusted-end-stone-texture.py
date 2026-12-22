@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Crusted End Stone textures, redrawn so the crust reads at a distance (2026-12-16 visual pass).
 
-The first crust (scripts/t6-ground-textures.py, candidate 5) was pale End Stone cells with hair-thin plum cracks; once
+The first crust (candidate 5 of the 2026-12-16 mock-ups) was pale End Stone cells with hair-thin plum cracks; once
 mipmapped it averaged out to a greyed End Stone and vanished between End Stone and Pebbled Loam at 20+ blocks.
 This one is a baked, glazed crust: a few large amber-tan plates, each bevelled (glazed lit edge up-left, shadowed lip
 down-right), split by wide plum seams. Its mean colour sits clearly below End Stone in value and warmer and more

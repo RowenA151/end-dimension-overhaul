@@ -7,11 +7,13 @@ import os
 import random
 
 import numpy as np
+from PIL import Image
 
 from texture_kit import CYAN, END_STONE, art, canvas, clumps, end_stone, mix, put, ramp, rgb, save
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources/assets/endoverhaul')
-SHELF = ['4d8791', '69a3ad', '93c7ce', 'c2e8ec', 'ffffff']
+TEXTURES = os.path.join(ASSETS, 'textures')
+SHELF = ['2f7f9f', '4dabc9', '7bcde2', 'b6ecf6', 'ffffff']  # the Shelf Crystal block's own ice
 PEARL = ['7a5bd6', '9c7bff', 'c0a9ff', 'e2d8ff', 'ffffff']
 PEARL_RIPE = ['9c7bff', 'c6b4ff', 'e0d5ff', 'f4f0ff', 'ffffff']
 GOLD = ['8a7440', 'b59c5c', 'd8c68a', 'e8dfae', 'fbf6d8']
@@ -824,6 +826,99 @@ def scale_pile():
     save(im, 'block/scale_pile')
 
 
+LOAM = ['4b3944', '594652', '685360', '776170', '867081']
+
+
+def loam_ground(seed):
+    return clumps(seed, 34, (1.1, 2.4), 1.5, -0.4, 1.0, 0.12)
+
+
+def loams():
+    """Chorus Loam: soft dark soil in crumbs, with chips of chorus rind in it. Pebbled Loam: the same soil round rounded
+    End Stone pebbles. The world turns the tops (blockstates), so a patch of either has no grid."""
+    chip = ['hl.', 'lmO', '.O.']
+    twig = ['.hl', 'lmO', 'O..']
+    for name, seed in (('chorus_loam_top', 31), ('chorus_loam', 46)):
+        im = ramp(loam_ground(seed), LOAM, [10, 24, 34, 24, 8])
+        key = {'h': 'a78aa9', 'l': '917394', 'm': '7a5d7e', 'O': LOAM[0]}
+        for x, y, rows in ((2, 3, chip), (10, 1, twig), (12, 9, chip), (5, 11, twig)):
+            art(im, rows, key, x, y, True)
+        save(im, 'block/' + name)
+    big = ['.hhl..', 'hhllm.', 'hllmmO', 'llmmdO', '.mddO.', '..OO..']
+    mid = ['.hl.', 'hlmO', 'lmdO', '.OO.']
+    flat = ['.hhl.', 'hlmmO', '.OOO.']
+    small = ['hl.', 'mdO', '.O.']
+    stone = {'h': 'ecf2b4', 'l': 'd9da9c', 'm': 'c3bd88', 'd': 'a39c70', 'O': LOAM[0]}
+    for name, seed, laid in (
+            ('pebbled_loam_top', 21, ((1, 1, big), (9, 0, flat), (8, 5, mid), (13, 6, small), (2, 9, flat), (10, 11, big), (6, 13, small))),
+            ('pebbled_loam', 27, ((9, 1, big), (1, 3, mid), (6, 7, small), (12, 9, mid), (2, 11, big), (9, 13, flat)))):
+        im = ramp(loam_ground(seed), LOAM, [14, 26, 34, 20, 6])
+        for x, y, rows in laid:
+            art(im, rows, stone, x, y, True)
+        save(im, 'block/' + name)
+    for name in ('chorus_loam', 'pebbled_loam'):
+        write_json('blockstates/' + name, {'variants': {'': [
+            {'model': 'endoverhaul:block/' + name, **({'y': y} if y else {})} for y in (0, 90, 180, 270)]}})
+
+
+def crack(im, points, colours):
+    """A glowing crack through these pixels, brightest in its middle, with a dark lip below and right of it."""
+    for x, y in points:
+        for dx, dy in ((1, 0), (0, 1), (-1, 0)):
+            put(im, x + dx, y + dy, SLATE[0], True)
+    n = len(points)
+    for i, (x, y) in enumerate(points):
+        put(im, x, y, colours[max(0, len(colours) - 1 - int(abs(i - n / 2) / (n / 2) * len(colours)))], True)
+
+
+def breathing_slate():
+    """Void Slate that has split: the breath glows in the cracks. It lies among Void Slate, so its stone is the same."""
+    glow = CYAN[2:6]
+    cracks = {  # two of each, and none reaches the edge: on a cliff they stay cracks and join into no line
+        'breathing_slate': ([(5, 2), (5, 3), (6, 4), (6, 5), (7, 6), (7, 7), (7, 8), (6, 9), (6, 10), (5, 11), (5, 12)],
+                            [(8, 8), (9, 9), (10, 9), (11, 10)], [(5, 6), (4, 7), (3, 7)]),
+        'breathing_slate_1': ([(11, 4), (10, 5), (10, 6), (9, 7), (9, 8), (9, 9), (10, 10), (10, 11), (11, 12), (11, 13)],
+                              [(8, 6), (7, 5), (6, 5), (5, 4)]),
+        'breathing_slate_top': ([(3, 5), (4, 5), (5, 6), (6, 7), (7, 7), (8, 8), (9, 8), (10, 9), (11, 9), (12, 10)],
+                                [(8, 9), (7, 10), (7, 11), (6, 12)], [(10, 7), (10, 6), (11, 5)])}
+    for name, (trunk, *forks) in cracks.items():
+        rock = 'void_slate_top_1' if name.endswith('top') else 'void_slate_2' if name.endswith('1') else 'void_slate_1'
+        im = Image.open(os.path.join(TEXTURES, 'block', rock + '.png')).convert('RGBA')
+        for points in forks:
+            crack(im, points, glow[:2])
+        crack(im, trunk, glow)
+        save(im, 'block/' + name)
+    for n in ('', '_1'):
+        write_json('models/block/breathing_slate' + n, {'parent': 'minecraft:block/cube_column', 'textures': {
+            'end': 'endoverhaul:block/breathing_slate_top', 'side': 'endoverhaul:block/breathing_slate' + n}})
+    write_json('blockstates/breathing_slate', {'variants': {'': [
+        {'model': 'endoverhaul:block/breathing_slate' + n, **({'y': y} if y else {})} for n in ('', '_1') for y in (0, 90, 180, 270)]}})
+
+
+def void_well_empty():
+    """The bed of a drained well: mud dried into curling plates, still damp with what it held down in the cracks."""
+    mud = ['0d2830', '1f2530', '2b323e', '38404c', '47505c']
+    rnd = random.Random('dry well')
+    cells = [(c * 5.3 + rnd.uniform(0, 3.4), r * 5.3 + rnd.uniform(0, 3.4)) for r in range(3) for c in range(3)]
+    d = np.zeros((9, 16, 16))
+    yy, xx = np.mgrid[0:16, 0:16].astype(float)
+    for i, (cx, cy) in enumerate(cells):
+        d[i] = np.hypot((xx - cx + 8) % 16 - 8, (yy - cy + 8) % 16 - 8)
+    own, near = d.argmin(0), np.sort(d, 0)
+    gap = near[1] - near[0] < 0.9
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            if gap[y, x]:
+                put(im, x, y, mud[0])
+                continue
+            k = 2 + (own[y, x] % 3 == 0)
+            k += 1 if gap[(y - 1) % 16, x] and not gap[y, (x + 1) % 16] else 0
+            k -= 1 if gap[(y + 1) % 16, x] or gap[y, (x + 1) % 16] else 0
+            put(im, x, y, mud[k])
+    save(im, 'block/void_well_empty')
+
+
 if __name__ == '__main__':
     crystal_set()
     shelf_crystal()
@@ -857,3 +952,6 @@ if __name__ == '__main__':
     slate_cut()
     cobbled_void_slate()
     scale_pile()
+    breathing_slate()
+    loams()
+    void_well_empty()

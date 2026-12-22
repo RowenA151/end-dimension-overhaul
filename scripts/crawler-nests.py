@@ -24,8 +24,10 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(ROOT, 'scripts/models'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 from crawler_kit import AMETHYST, CALCITE, EYE, IRON, PLATE, PLUM, STONE, VEIN, _blotches, ramp  # noqa: E402
 from mobgen import hexc  # noqa: E402
+from texture_kit import clumps  # noqa: E402
 
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/endoverhaul')
 SILK = ramp('6b6656', '8b866f', 'aaa58a', 'c7c2a6', 'dedabf')
@@ -47,19 +49,24 @@ def tone(tones, v):
 
 
 def webbing(name, back, silk, key):
-    """Matted silk: sheets of it over a dark ground, with a few long strands pulled tight across."""
-    blot = _blotches(key)
-    strands = [(3, 1, 4), (1, -2, 27), (2, 3, 39)]
+    """Matted silk: soft wads of it, a few dark gaps between them, and short slack threads lying over it every way, so
+    a wall of it has no stripes."""
+    field = clumps(key + ' silk', 34, (1.5, 2.6), 1.2, 0.8, 0.9, 0.04)
+    rnd, lines = random.Random(key), {}
+    for i in range(9):  # spread over a 3 by 3 grid, each a third of a turn from the last
+        x, y, turn = i % 3 * 5.3 + rnd.uniform(0, 3), i // 3 * 5.3 + rnd.uniform(0, 3), i * 1.05 + rnd.uniform(-.3, .3)
+        bend = rnd.choice((-.14, .14))
+        for step in range(rnd.randint(5, 7)):
+            lines[round(x) % 16, round(y) % 16] = silk[4] if step else silk[3]
+            x, y, turn = x + math.cos(turn), y + math.sin(turn), turn + bend
 
     def px(x, y):
-        v = .55 + blot(x, y) * .9
-        for a, b, c in strands:
-            d = abs(a * x + b * y - c) / (a * a + b * b) ** .5
-            if d < .55:
-                return silk[4]
-            if d < 1.3:
-                v -= .22
-        return tone(silk[:4], v) if v > .32 else tone(back, v + .3)
+        if (x, y) in lines:
+            return lines[x, y]
+        v = field[y, x]
+        if (x, (y - 1) % 16) in lines:
+            v = min(v, .3)  # a thread's shadow on the wad under it
+        return back[2] if v < .05 else tone(silk[:4], v * .95)
     paint(name, px)
 
 
@@ -179,8 +186,8 @@ def sac():
     eggs_texture('crawler_sac_egg', EGG, PLUM, {(3, 3), (4, 3)})
     eggs_texture('crawler_sac_egg_unripe', EGG[:4], [EGG[1], EGG[2], EGG[2]], set())
     # a hollow with torn threads across it, paler toward its rim (a husk shows the middle of this)
-    torn = _blotches('husk')
-    paint('crawler_sac_husk', lambda x, y: SILK[1] if (x + 2 * y) % 7 == 0 and torn(x, y) > 0 else SILK[0] if x in (4, 5) or y == 4
+    torn, threads = _blotches('husk'), {(4, 4), (5, 4), (6, 4), (4, 5), (5, 5), (4, 6), (7, 5), (8, 6), (5, 7), (6, 8)}
+    paint('crawler_sac_husk', lambda x, y: SILK[2] if (x, y) in threads else SILK[0] if x == 4 or y == 4
           else tone(PLUM[:3], .5 + torn(x, y)))
     slit = hexc(VEIN[3]) if isinstance(VEIN[3], str) else VEIN[3]
     paint('crawler_sac_slit', lambda x, y: slit)
