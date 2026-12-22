@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.terrain.CellCache;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -55,9 +56,40 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
     private static volatile Last last;
 
-    /** Whether a tree or giant cap at End block (x, z) would roof a cave biome's way in ({@code caveBiomes.mouthTreeClearance}). */
-    public static boolean roofsMouth(ClusterLattice l, int x, int z) {
-        return sites(l).nearMouth(x, z, UnderConfig.mouthTreeClearance());
+    /**
+     * A coarse look at where land lies, shared by every kind: heights on a {@link #STEP} grid, a tile at a time. Most
+     * spots a site tries are open void, and an exact height costs far more than this look-up, so /locate and the arena
+     * planner, which ask for many new cells, need it.
+     */
+    private static final class BigLand {
+        private static final int STEP = 32, TILE = 8;
+        /** Land this high at a corner may hold a host in its square: islands slope up to a host's height from here. */
+        private static final double SHORE = 0;
+        private final CellCache<boolean[]> tiles;
+
+        BigLand(ClusterLattice l) {
+            tiles = new CellCache<>(32768, (tx, tz) -> {
+                boolean[] t = new boolean[TILE * TILE];
+                for (int i = 0; i < TILE; i++)
+                    for (int j = 0; j < TILE; j++) t[i * TILE + j] = ClusterIslandsDensity.height(l, (tx * TILE + i) * STEP, (tz * TILE + j) * STEP) > SHORE;
+                return t;
+            });
+        }
+
+        private boolean corner(int i, int j) {
+            return tiles.get(Math.floorDiv(i, TILE), Math.floorDiv(j, TILE))[Math.floorMod(i, TILE) * TILE + Math.floorMod(j, TILE)];
+        }
+
+        /** Whether any corner of the square that holds End (x, z) is land. */
+        boolean near(int x, int z) {
+            int i = Math.floorDiv(x, STEP), j = Math.floorDiv(z, STEP);
+            return corner(i, j) || corner(i + 1, j) || corner(i, j + 1) || corner(i + 1, j + 1);
+        }
+    }
+
+    /** Whether a tree or giant cap at End block (x, z) that reaches {@code reach} sideways would roof a cave biome's way in. */
+    public static boolean roofsMouth(ClusterLattice l, int x, int z, int reach) {
+        return sites(l).nearMouth(x, z, reach + UnderConfig.mouthTreeClearance());
     }
 
     /** Index of a kind by its biome id in {@link #sites}, or -1. */
@@ -67,7 +99,9 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
     }
 
     private static CaveSites make(ClusterLattice l) {
+        BigLand land = new BigLand(l);
         return new CaveSites(l.seed(), UnderConfig.caveKinds(), (kind, x, z, r) -> {
+            if (!land.near(x, z)) return 0;
             // the island first: big ones cover about 1% of the End, so nearly every spot tried ends here
             double least = EndOverhaulConfig.cavesMinIslandHeight(), rim = least + UnderConfig.caveHostRimHeightExtra();
             if (ClusterIslandsDensity.height(l, x, z) < least + UnderConfig.caveHostHeightExtra()) return 0;
@@ -82,6 +116,8 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
             Cluster cl = l.nearestCluster(x / (double) e, z / (double) e);
             for (var sat : cl.satellites())
                 if (Math.hypot(sat.x() * (double) e - x, sat.z() * (double) e - z) < UnderConfig.caveSatelliteClearance() + r) return 0;
+            for (var d : l.domainsAround(x / (double) e, z / (double) e)) // a wild dragon's nest: its small island is its own
+                if (d.wild() != 0 && Math.hypot(d.centerX() * (double) e - x, d.centerZ() * (double) e - z) < UnderConfig.caveWildNestClearance() + r) return 0;
             Cluster dom = EndZones.domainCluster(l, x / (double) e, z / (double) e);
             if (dom != null && dom.domainRadius() > 0) c *= UnderConfig.caveRimWeight(kind.id(), dom.distance(x / (double) e, z / (double) e) / dom.domainRadius());
             if (c <= 0) return 0;

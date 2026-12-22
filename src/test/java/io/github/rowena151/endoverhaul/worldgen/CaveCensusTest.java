@@ -62,8 +62,16 @@ class CaveCensusTest {
             assertTrue(d < 900, k.id() + " is " + d + " blocks off");
         }
         assertTrue(breach < 1400, "a Deep Breach is " + breach + " blocks off");
-        // a living domain needs no Heart: its hollows start in the outer half
-        assertTrue(median(near.get(UnderConfig.HEART.id())) > breach, "Heart Hollows should be the rarest");
+        // a living domain needs no Heart, so none stands in this window: count them far out instead
+        int hearts = 0, cells = 0;
+        for (long seed : new long[] {20261214L, 1, 77}) {
+            CaveSites sites = CaveBiomeDensity.sites(new ClusterLattice(seed, LatticeSettings.DEFAULT));
+            int k = CaveBiomeDensity.kindIndex(sites, UnderConfig.HEART.id());
+            for (int i = 0; i < 16; i++)
+                for (int j = 0; j < 16; j++, cells++) if (sites.site(k, 80 + i, 40 + j) != null) hearts++;
+        }
+        System.out.println("CAVES heart hollows: " + hearts + " in " + cells + " cells");
+        assertTrue(hearts > 0 && hearts < cells / 10, hearts + " Heart Hollows in " + cells + " cells");
     }
 
     private static double median(List<Double> d) {

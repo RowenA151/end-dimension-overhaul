@@ -42,10 +42,8 @@ public final class CrystalHollowSmoke {
                     var zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x, z);
                     String w = zone.name();
                     if (zone == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES || zone == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.OBSIDIAN) {
-                        Cluster cl = io.github.rowena151.endoverhaul.lattice.EndZones.domainCluster(l, x / (double) e, z / (double) e);
-                        boolean inner = cl != null && cl.domainRadius() > 0 && cl.distance(x / (double) e, z / (double) e) < cl.domainRadius() * 0.5;
                         double mask = io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.mask(l, x, z);
-                        w += inner ? " inner" : mask < 36 ? " low(" + (int) (mask / 10) * 10 + ")" : " ok";
+                        w += mask < 36 ? " low(" + (int) (mask / 10) * 10 + ")" : " ok";
                     }
                     why.merge(w, 1, Integer::sum);
                 }

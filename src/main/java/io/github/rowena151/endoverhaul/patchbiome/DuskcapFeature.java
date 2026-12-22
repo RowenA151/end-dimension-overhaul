@@ -47,6 +47,9 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         }
     }
 
+    /** Blocks a giant's cap may reach from its foot, about: its lean and its cap. */
+    private static final int GIANT_REACH = 10;
+
     private boolean grow(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
@@ -78,7 +81,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 int min = EndOverhaulConfig.mushroomGiantMinHeight(), max = EndOverhaulConfig.mushroomGiantMaxHeight();
                 int h = min + r.nextInt(max - min + 1);
                 BlockPos foot = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
-                if (!elder && r.nextDouble() < EndZones.patchFade(depth[i], ramp) && !CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ())) {
+                if (!elder && r.nextDouble() < EndZones.patchFade(depth[i], ramp) && !CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ(), GIANT_REACH)) {
                     changed |= giant(level, r, foot, h);
                     feet.add(foot);
                 }
@@ -131,7 +134,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 BlockPos foot = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
                 boolean near = false;
                 for (BlockPos f : feet) near |= Math.abs(f.getX() - foot.getX()) < spacing && Math.abs(f.getZ() - foot.getZ()) < spacing;
-                if (near || CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ())) continue;
+                if (near || CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ(), GIANT_REACH)) continue;
                 changed |= giant(level, r, foot, hMin + r.nextInt(hMax - hMin + 1));
                 feet.add(foot);
                 break;

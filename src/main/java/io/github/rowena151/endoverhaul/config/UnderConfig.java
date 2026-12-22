@@ -164,8 +164,9 @@ public final class UnderConfig {
                 .defineInRange("hostRimHeightExtra", 6.0, 0.0, 80.0);
         EYRIE_CLEAR = b.comment("End blocks a cave biome keeps from an Eyrie (the dragon's nest and its pillars).").defineInRange("eyrieClearance", 480, 0, 8000);
         SATELLITE_CLEAR = b.comment("End blocks a cave biome keeps from a satellite's point (its arrival room and court).").defineInRange("satelliteClearance", 96, 0, 2048);
-        SITE_CLEAR = b.comment("Blocks a chamber's wall keeps from any structure, First well or Big Spire (a Deep Breach has its own structureClearance).").defineInRange("structureClearance", 12, 0, 256);
-        TREE_CLEAR = b.comment("Blocks round a cave biome's mouth kept free of chorus trees and giant Duskcaps, so nothing roofs the way in.").defineInRange("mouthTreeClearance", 8, 0, 64);
+        WILD_CLEAR = b.comment("End blocks a chamber's wall keeps from a wild dragon's nest.").defineInRange("wildNestClearance", 64, 0, 2048);
+        SITE_CLEAR = b.comment("Blocks a chamber's wall keeps from End cities, relays, Keeper dungeons, rift outposts, First wells and Big Spires (a Deep Breach has its own structureClearance).").defineInRange("structureClearance", 12, 0, 256);
+        TREE_CLEAR = b.comment("Blocks between a cave biome's mouth and the farthest a chorus tree's or giant Duskcap's crown may reach, so none roofs the way in.").defineInRange("mouthTreeClearance", 0, 0, 64);
         CRAGS_MIN = b.comment("Fewest crags standing round the mouth of a Weeping Grotto (Weeping Stone) or a Crystal Hollow (amethyst), so the way in shows from afar.").defineInRange("mouthCragsMin", 4, 0, 16);
         CRAGS_MAX = b.comment("Most crags round such a mouth.").defineInRange("mouthCragsMax", 6, 0, 16);
         CRAG_H_MIN = b.comment("Lowest crag, blocks.").defineInRange("mouthCragHeightMin", 2, 1, 16);
@@ -183,7 +184,7 @@ public final class UnderConfig {
 
     // ---- small cave biomes ----
     private static ModConfigSpec.DoubleValue MIN_ISLAND_EXTRA, RIM_ISLAND_EXTRA;
-    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES, EYRIE_CLEAR, SATELLITE_CLEAR, SITE_CLEAR, TREE_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_H_MIN, CRAG_H_MAX;
+    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES, EYRIE_CLEAR, SATELLITE_CLEAR, WILD_CLEAR, SITE_CLEAR, TREE_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_H_MIN, CRAG_H_MAX;
 
     /** One kind's shape keys, defined in its own section. */
     private record KindSpec(ModConfigSpec.IntValue cell, ModConfigSpec.IntValue rMin, ModConfigSpec.IntValue rMax, ModConfigSpec.DoubleValue zScale,
@@ -268,8 +269,9 @@ public final class UnderConfig {
     public static double caveHostRimHeightExtra() { return get(RIM_ISLAND_EXTRA, 6.0); }
     public static int caveEyrieClearance() { return get(EYRIE_CLEAR, 480); }
     public static int caveSatelliteClearance() { return get(SATELLITE_CLEAR, 96); }
+    public static int caveWildNestClearance() { return get(WILD_CLEAR, 64); }
     public static int caveStructureClearance() { return get(SITE_CLEAR, 12); }
-    public static int mouthTreeClearance() { return get(TREE_CLEAR, 8); }
+    public static int mouthTreeClearance() { return get(TREE_CLEAR, 0); }
     public static int mouthCragsMin() { return get(CRAGS_MIN, 4); }
     public static int mouthCragsMax() { return Math.max(mouthCragsMin(), get(CRAGS_MAX, 6)); }
     public static int mouthCragHeightMin() { return get(CRAG_H_MIN, 2); }

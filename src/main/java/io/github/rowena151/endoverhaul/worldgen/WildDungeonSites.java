@@ -77,7 +77,7 @@ public final class WildDungeonSites {
         Key k = new Key(l, i, j);
         Optional<Site> s = CACHE.get(k);
         // planned once: under parallel world gen a new square's first chunks all ask at the same moment, and the others wait
-        // for the one that plans it (find never comes back here) rather than each spending the same 11 ms
+        // for the one that plans it (find never comes back here) rather than each planning it again
         return s != null ? s : CACHE.computeIfAbsent(k, q -> Optional.ofNullable(find(l, i, j)));
     }
 

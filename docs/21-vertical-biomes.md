@@ -43,7 +43,7 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registe
 - Unit tests: `VerticalBiomeRulesTest`; game test: `VerticalBiomeGameTests` (a test-only rule, removed afterwards).
 
 ## How often the cave biomes turn up (2026-12-22, Rowen: "way too rare")
-Measured over six seeds (`CaveCensusTest`; median blocks from a random spot of land in the first dragon's domain to the
+Measured over six seeds, 9,000 blocks a side round the first Eyrie (`CaveCensusTest` guards a smaller count; median blocks from a random spot of land in the first dragon's domain to the
 nearest way in):
 
 | | Before | Now |
@@ -61,10 +61,11 @@ Far out in the Wastes, where there is less than half as much land, the nearest o
   may stand on slightly lower ground than its middle (`hostRimHeightExtra` 6, `hostHeightExtra` 12).
 - **Anywhere in a domain**: the rule against a domain's inner half (some 3,300 blocks round the first nest) is gone.
   They keep `eyrieClearance` 480 from an Eyrie, `satelliteClearance` 96 from an arrival room and `structureClearance` 12
-  from structures, wells and Big Spires. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
+  from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
 - **The way in is easier to see**: Weeping Grottos and Crystal Hollows opened by a hole three blocks wide in flat ground.
   All mouths but the Deep Breach's are wider, those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
-  clusters), and no chorus tree or giant Duskcap roofs a mouth (`mouthTreeClearance` 8).
+  clusters), and chorus trees and giant Duskcaps stand back so their crowns don't roof a mouth
+  (`mouthTreeClearance`; a pocket's one Elder keeps its place).
 - To change how common one is, set the `chance...` keys of its own config section.
 - The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
 
