@@ -1296,7 +1296,5 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     }
 
     @Override
-    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_STEP.get(), 0.5F, 1.0F);
-    }
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {} // its steps sound as its feet come down: sound/MotionSounds
 }
