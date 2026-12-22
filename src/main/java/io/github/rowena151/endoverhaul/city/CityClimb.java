@@ -117,8 +117,13 @@ public final class CityClimb {
         BoundingBox in = inside(made.getBoundingBox(settings, pos));
         for (Block b : new Block[] {Blocks.PURPUR_BLOCK, Blocks.PURPUR_STAIRS, Blocks.PURPUR_SLAB})
             for (var part : made.filterBlocks(pos, settings, b))
-                if (in.isInside(part.pos()) && (settings.getBoundingBox() == null || settings.getBoundingBox().isInside(part.pos())) && !CitySettle.built(level.getBlockState(part.pos())))
+                if (in.isInside(part.pos()) && (settings.getBoundingBox() == null || settings.getBoundingBox().isInside(part.pos())) && gone(level.getBlockState(part.pos())))
                     CityTops.set(level, part.pos(), settings, worn(part.state(), CityState.DECAYING));
+    }
+
+    /** Whether decay left nothing to stand on: not what it put in a floor's place on purpose (a pool, the First's stone, moss). */
+    private static boolean gone(BlockState s) {
+        return !s.blocksMotion() && s.getFluidState().isEmpty();
     }
 
     private static BlockState lamp(StructurePlaceSettings settings, Direction out) {
