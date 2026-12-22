@@ -134,7 +134,7 @@ public final class MigrationMap {
         for (int a = Math.floorDiv(i * cell, hc); a <= Math.floorDiv((i + 1) * cell - 1, hc); a++)
             for (int b = Math.floorDiv(j * cell, hc); b <= Math.floorDiv((j + 1) * cell - 1, hc); b++) {
                 SkyLayout.Halo h = SkyLayout.halo(lattice, sky, a, b);
-                if (h != null && Math.max(Math.abs(h.x() - mx), Math.abs(h.z() - mz)) < cell * 0.32
+                if (h != null && Math.max(Math.abs(h.x() - mx), Math.abs(h.z() - mz)) < cell * 0.4
                         && (best == null || Math.hypot(h.x() - mx, h.z() - mz) < Math.hypot(best.x() - mx, best.z() - mz))) best = h;
             }
         if (best != null) tries.add(new double[] {best.x() + 0.5, best.z() + 0.5});
