@@ -37,6 +37,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class SkyFlyersGameTests {
     /** Keeps the sky three chunks round the test ticking while it runs (a school swims well past its template), then calls {@code then}. */
     private static void inOpenSky(GameTestHelper h, Runnable then) {
+        // Test ticks run far faster than chunks generate: make them here and now, then wait the few ticks they take to wake.
+        var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(net.minecraft.core.BlockPos.ZERO));
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) h.getLevel().getChunk(c.x + x, c.z + z);
         hold(h, true);
         whenTicking(h, then, 0);
     }
@@ -61,6 +64,12 @@ public class SkyFlyersGameTests {
     private static void done(GameTestHelper h) {
         hold(h, false);
         h.succeed();
+    }
+
+    /** Kept though another test's player stands far off, which would despawn them. */
+    private static <T extends net.minecraft.world.entity.Mob> List<T> keep(List<T> all) {
+        all.forEach(net.minecraft.world.entity.Mob::setPersistenceRequired);
+        return all;
     }
 
     private static Vec3 middle(List<? extends Entity> all) {
@@ -92,7 +101,7 @@ public class SkyFlyersGameTests {
     private static void keepsTogether(GameTestHelper h, Skyfish.Species species) {
         inOpenSky(h, () -> {
             Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
-            List<Skyfish> school = Skyfish.place(h.getLevel(), Skyfish.type(species), species, at, 12);
+            List<Skyfish> school = keep(Skyfish.place(h.getLevel(), Skyfish.type(species), species, at, 12));
             h.assertTrue(school.size() == 12, "only " + school.size() + " of 12 were placed");
             double[] gone = {0};
             Vec3[] was = {middle(school)};
@@ -128,13 +137,14 @@ public class SkyFlyersGameTests {
     public static void aSchoolScattersFromAWyrmAndFormsUpAgain(GameTestHelper h) {
         inOpenSky(h, () -> {
             Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
-            List<Skyfish> school = Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, at, 10);
+            List<Skyfish> school = keep(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, at, 10));
             h.runAfterDelay(30, () -> {
                 var wyrm = ModWyrms.WYRM.get().create(h.getLevel());
                 Vec3 c = middle(school);
                 wyrm.moveTo(c.x + 6, c.y, c.z);
                 wyrm.setNoAi(true);
                 wyrm.setNoGravity(true);
+                wyrm.setPersistenceRequired();
                 h.getLevel().addFreshEntity(wyrm);
                 h.runAfterDelay(35, () -> {
                     h.assertTrue(school.stream().allMatch(Skyfish::darting), "the school did not take fright");
@@ -168,7 +178,7 @@ public class SkyFlyersGameTests {
     public static void aFlockOfOnlookersCirclesTogether(GameTestHelper h) {
         inOpenSky(h, () -> {
             Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
-            List<Onlooker> flock = SkyFlyers.flock(h.getLevel(), at, 6);
+            List<Onlooker> flock = keep(SkyFlyers.flock(h.getLevel(), at, 6));
             h.assertTrue(flock.size() == 6, "only " + flock.size() + " of 6 were placed");
             h.assertTrue(flock.get(0).getScale() == 1.0F, "the great eye is not full size");
             for (Onlooker o : flock.subList(1, 6)) h.assertTrue(o.getScale() < 0.8F && o.getBbWidth() < flock.get(0).getBbWidth(), "a small eye is " + o.getScale());
@@ -186,7 +196,7 @@ public class SkyFlyersGameTests {
     @GameTest(template = "empty5", batch = "skygiant", timeoutTicks = 200)
     public static void aGiantPuffwispThrowsWhatLandsOnIt(GameTestHelper h) {
         Vec3 at = h.absoluteVec(new Vec3(2.5, 30, 2.5));
-        Puffwisp w = SkyFlyers.drift(h.getLevel(), at, 1, true).get(0);
+        Puffwisp w = keep(SkyFlyers.drift(h.getLevel(), at, 1, true)).get(0);
         w.setNoAi(true);
         h.assertTrue(w.giant() && w.getBbWidth() > 3, "the giant is only " + w.getBbWidth() + " wide");
         h.assertTrue(!w.canBeLeashed(), "a giant took a lead");

@@ -450,7 +450,7 @@ public class DrifterGameTests {
     }
 
     /** Drifters gather under a Lith's shadow: one above steers a wild Drifter toward the point beneath it. */
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "drifterlith")
     public static void aDrifterSteersUnderAPassingLith(GameTestHelper h) {
         pool(h);
         VoidDrifter d = drifter(h, false, 1.5);
