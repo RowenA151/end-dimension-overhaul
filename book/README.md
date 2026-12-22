@@ -26,6 +26,8 @@ Republish it with every file in this folder, `creatures/` included.
   `wild-dragon-young.png` (the Young Dragon, from `young_dragon.png`: it has no model of its own and is drawn on the wild
   dragon's, with the juvenile bone scales of `MOB_BONE_SCALE` in `world.js`), and the old hides `cluster-dragon-old.png`
   and `wild-dragon-old.png` from `textures/entity/dragon_age/`.
+- `stories.js`: the three video stories and their scenes; its header says how to add one. `more/stories.pages.js` draws them and
+  `player.js` plays them. The mp4s go in `films/`, are not in git, and are kept in the project files (`book-films/`).
 - `tunes.js` and `music/`: the music page's players and its 40-second cuts of `sounds/music/*.ogg`. Cut one again with
   `ffmpeg -ss 8 -t 40 -i <piece>.ogg -af afade=t=in:d=1,afade=t=out:st=36:d=4 -b:a 80k book/music/<piece>.mp3` when its piece changes.
 - `shots/`: in-game screenshots (`g-*.jpg`, 960 wide), shown with `pic(file, caption)`.

@@ -43,6 +43,15 @@
       }
     ]
   },
+  "ambient.wind.gust": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/ribbons/loop",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.wind.gust"
+  },
   "ambient.wastes.additions": {
     "subtitle": "subtitles.endoverhaul.ambient.wastes.additions",
     "sounds": [

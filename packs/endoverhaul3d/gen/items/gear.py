@@ -289,10 +289,12 @@ def chorus_fruit_on_a_stick(ctx):
 def tuning_fork(ctx):
     T = 'layer0'
     els = [
-        sbox(T, 5, 2, 7, 8, 7.3, 8.7), sbox(T, 9, 2, 11, 8, 7.3, 8.7),     # tines
-        sbox(T, 5, 8, 11, 9, 7.3, 8.7), sbox(T, 6, 9, 10, 10, 7.4, 8.6),    # the bend
-        sbox(T, 7, 10, 9, 15, 7.25, 8.75),                                  # stem / handle
-        cbox((6.6, 0.6, 7.0), (9.4, 1.4, 9.0), T, px(7, 14)),               # foot of the handle
+        sbox(T, 3, 1, 6, 8, 7.3, 8.7), sbox(T, 10, 1, 13, 8, 7.3, 8.7),    # tines
+        sbox(T, 3, 0, 5, 1, 7.4, 8.6), sbox(T, 11, 0, 13, 1, 7.4, 8.6),    # their tips
+        sbox(T, 6, 7, 7, 8, 7.3, 8.7), sbox(T, 9, 7, 10, 8, 7.3, 8.7),     # the bend
+        sbox(T, 4, 8, 12, 9, 7.3, 8.7), sbox(T, 5, 9, 11, 10, 7.35, 8.65),
+        sbox(T, 6, 10, 9, 11, 7.4, 8.6),                                   # neck
+        sbox(T, 6, 11, 9, 15, 7.1, 8.9), sbox(T, 6, 15, 9, 16, 6.9, 9.1),  # handle and its foot
     ]
     return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_TOOL)
 

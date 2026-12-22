@@ -40,7 +40,7 @@ final class FilmTour {
     private FilmTour() {}
 
     /** Where a mob is filmed: on the bare floor, or with a wall to climb, or with chorus to work. */
-    private enum Set { FLOOR, WALL, CHORUS }
+    enum Set { FLOOR, WALL, CHORUS }
 
     /** One mob's film: what it hunts (null: nothing), camera distance in blocks and its height over the floor. */
     private record Film(String mob, String type, Set set, String prey, double dist, double eye, String nbt) {}
@@ -75,8 +75,8 @@ final class FilmTour {
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
 
-    private static final int FPS = 30, X = 1400, Y = 100, Z = 300;
-    private static final String END = "execute in minecraft:the_end run ";
+    static final int FPS = 30, X = 1400, Y = 100, Z = 300;
+    static final String END = "execute in minecraft:the_end run ";
     private static boolean registered;
 
     /** The film being shot: its folder (null: camera off), the mob's entity id, and the game time of its first frame. */
@@ -87,7 +87,7 @@ final class FilmTour {
     private static int frames;
     private static Vec3 aim;
     /** A spot the camera looks at instead of the mob (a film of several); null: it follows the mob. */
-    private static volatile Vec3 fixed;
+    static volatile Vec3 fixed;
     private static ExecutorService writer;
 
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
@@ -104,6 +104,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
@@ -311,7 +312,7 @@ final class FilmTour {
         end.setBlock(new BlockPos(x, Y - 1, z), liquid, 2);
     }
 
-    private static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
+    static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
         EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type));
         Mob m = (Mob) t.create(end);
         try {
@@ -334,13 +335,19 @@ final class FilmTour {
         actor.getNavigation().moveTo(X + 0.5 + dx, Y, Z + 0.5 + dz, speed);
     }
 
-    private static void strike(ServerLevel end) {
+    static void strike(ServerLevel end) {
         List<Entity> all = new ArrayList<>();
         for (Entity e : end.getAllEntities()) if (!(e instanceof net.minecraft.world.entity.player.Player)) all.add(e);
         all.forEach(Entity::discard);
     }
 
-    private static void build(ServerLevel end, Set set) {
+    static void strikeDragons(ServerLevel end) {
+        List<Entity> all = new ArrayList<>();
+        for (Entity e : end.getAllEntities()) if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) all.add(e);
+        all.forEach(Entity::discard);
+    }
+
+    static void build(ServerLevel end, Set set) {
         BlockState floor = Blocks.END_STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         for (BlockPos p : BlockPos.betweenClosed(X - 12, Y - 3, Z - 16, X + 12, Y + 14, Z + 12)) {
             boolean wall = set == Set.WALL && p.getZ() >= Z + 7 && p.getY() < Y + 5;
@@ -352,7 +359,7 @@ final class FilmTour {
 
     // ---- camera (render thread) ----
 
-    private static void roll(String name) {
+    static void roll(String name) {
         File dir = new File(Minecraft.getInstance().gameDirectory, "film/" + name);
         dir.mkdirs();
         File[] old = dir.listFiles((d, s) -> s.endsWith(".jpg"));
@@ -366,7 +373,7 @@ final class FilmTour {
         });
     }
 
-    private static void cut() {
+    static void cut() {
         onClient(() -> {
             if (folder == null) return;
             EndOverhaul.LOGGER.info("FILM {}: {} frames", folder.getName(), frames);

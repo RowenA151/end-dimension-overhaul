@@ -105,6 +105,31 @@ public final class Domains {
         return living(level, d) ? d : null;
     }
 
+    /**
+     * The domain whose storm can be seen from End block (x, z), as {@link #layerNear}, inside it or out, but also one
+     * whose dragon is dead while the storm it left still breaks up ({@link StormBreak}). Read-only.
+     */
+    public static Domain stormSeen(ServerLevel level, double x, double z) {
+        if (level.dimension() != Level.END) return null;
+        ClusterLattice l = EndLattice.get(level.getServer());
+        int e = l.settings().endScale();
+        Domain d = nearestEdge(l, x / e, z / e);
+        if (d == null || d.pastEdge(x / e, z / e) * e > EndOverhaulConfig.layerViewDistance()) return null;
+        DomainRegistry.Entry entry = DomainRegistry.get(level.getServer()).peek(d);
+        if (entry == null || entry.state() == DomainState.ACTIVE) return d;
+        return entry.state() == DomainState.SLAIN
+                && StormBreak.shows(level.getGameTime() - entry.stateSince(), io.github.rowena151.endoverhaul.config.DomainSkyConfig.params()) ? d : null;
+    }
+
+    /** What a domain's storm is doing: whole, breaking after its dragon's death, or gathering round one that lately rose. */
+    public static StormBreak.Phase stormPhase(DomainRegistry.Entry entry, long now) {
+        if (entry == null) return StormBreak.Phase.WHOLE;
+        if (entry.state() != DomainState.ACTIVE) return StormBreak.Phase.BREAKING;
+        // A domain first seen alive has had its storm since the world began.
+        return entry.stateSince() != entry.firstSeen() && now - entry.stateSince() < io.github.rowena151.endoverhaul.config.DomainSkyConfig.params().gatherTicks()
+                ? StormBreak.Phase.GATHERING : StormBreak.Phase.WHOLE;
+    }
+
     /** {x, z, radius} of a domain's breath layer, in End blocks. */
     public static int[] layerOf(ServerLevel level, Domain d) {
         int e = EndLattice.get(level.getServer()).settings().endScale();

@@ -26,6 +26,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DOMAIN_LOOP = reg("ambient.domain.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DOMAIN_ADDITIONS = reg("ambient.domain.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MARGIN_ADDITIONS = reg("ambient.margin.additions");
+    /** A gust of the End's wind over the open land (client/OpenAir fades it in and out). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WIND_GUST = reg("ambient.wind.gust");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_ADDITIONS = reg("ambient.wastes.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHELF_ADDITIONS = reg("ambient.shelf.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_KELP_ADDITIONS = reg("ambient.kelp.additions");
