@@ -52,9 +52,11 @@ public class MobLifeGameTests {
     }
 
     private static void force(GameTestHelper h, boolean on) {
-        if (on) dismiss(h);
         var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
-        for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
+        if (on) {
+            dismiss(h);
+            TestChunks.force(h, c.x - 1, c.z - 1, c.x + 1, c.z + 1);
+        } else for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, false);
     }
 
     private static <T extends PathfinderMob> T put(GameTestHelper h, EntityType<T> type, double x, double z) {

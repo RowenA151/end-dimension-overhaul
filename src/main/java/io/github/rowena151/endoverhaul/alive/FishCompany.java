@@ -52,6 +52,11 @@ public final class FishCompany {
         return shown;
     }
 
+    /** In a game now. For tests. */
+    public boolean playing() {
+        return "play".equals(shown) && fish.tickCount < busyUntil;
+    }
+
     private boolean free() {
         return fish.isAlive() && !fish.isNoAi() && fish.tickCount >= busyUntil && ((Shoaler) fish).calm();
     }
