@@ -39,6 +39,9 @@ public final class ModWeather {
     /** A dragon telegraph's full-bright ground mark (polish Dec 21). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.MarkParticle>> MARK = PARTICLES.register("mark",
             io.github.rowena151.endoverhaul.dragon.MarkParticle::type);
+    /** Spiral Breath's lanes, drawn whole on the client (gallery round, Dec 21). */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.BreathBandParticle>> BREATH_BAND = PARTICLES.register("breath_band",
+            io.github.rowena151.endoverhaul.dragon.BreathBandParticle::type);
 
     public static final DeferredBlock<MoteLightBlock> MOTE_LIGHT = BLOCKS.register("mote_light",
             () -> new MoteLightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).instabreak().noOcclusion().sound(ModSounds.MOTE_LIGHT)

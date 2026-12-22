@@ -462,7 +462,7 @@ public final class EndOverhaulConfig {
         VOID_STAR_BRIGHT = b.comment("Brightness of the brightest stars (0..1).").defineInRange("voidStarBrightness", 0.8, 0.0, 1.0);
         VOID_STAR_TWINKLE = b.comment("How much a star dims as it twinkles (0: steady).").defineInRange("voidStarTwinkle", 0.45, 0.0, 1.0);
         VOID_STAR_TWINKLE_SPEED = b.comment("How fast the stars twinkle, radians a tick (slow: they never seem to move).").defineInRange("voidStarTwinkleSpeed", 0.02, 0.0, 1.0);
-        VOID_SURFACE_FOG_DIM = b.comment("Brightness of the fog colour the void-tear surface fades into with distance (1 = the fog's own colour).").defineInRange("voidSurfaceFogDim", 0.3, 0.0, 1.0);
+        VOID_SURFACE_FOG_DIM = b.comment("Brightness of the fog colour the void-tear surface fades into with distance (1: the fog's own colour, the same as the sky at the horizon; less leaves a dark ring between sea and sky).").defineInRange("voidSurfaceFogDim", 1.0, 0.0, 1.0);
         b.comment("Rough terrain (dragons stabilise space: the further from a domain, the less the islands hold together).",
                 "Domains stay smooth; each zone's roughness multiplies the chances below.").push("rough");
         ROUGH_TERRAIN = b.comment("Shear, step, spire and pock the islands outside the domains.").define("enabled", true);
@@ -2477,7 +2477,7 @@ public final class EndOverhaulConfig {
     public static double stormFogEaseSeconds() { return safeD(STORM_FOG_EASE, 1.5); }
     public static double groveHazeEaseSeconds() { return safeD(GROVE_EASE, 2.5); }
     public static double groveHazeSpread() { return safeD(GROVE_SPREAD, 8.0); }
-    public static double voidSurfaceFogDim() { return safeD(VOID_SURFACE_FOG_DIM, 0.3); }
+    public static double voidSurfaceFogDim() { return safeD(VOID_SURFACE_FOG_DIM, 1.0); }
     public static boolean roughTerrain() { return safeB(ROUGH_TERRAIN, true); }
     public static boolean bigSpires() { return roughTerrain() && safeB(BIG_SPIRES, true); }
     public static int bigSpireCell() { return safe(BIG_SPIRE_CELL, 192); }

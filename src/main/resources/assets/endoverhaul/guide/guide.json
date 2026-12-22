@@ -1,15 +1,18 @@
 {
-  "_comment": "The Wayfarer's Guide to the End (client.GuideScreen). Categories in order; each entry is a chapter (text under guide.endoverhaul.chapter.<id>) or a page (text under info.endoverhaul.<page>, the same text recipe viewers show). icon/title default to the item endoverhaul:<page> and its name. GuideGameTests checks every info page is here.",
+  "_comment": "The Wayfarer's Guide to the End (client.GuideScreen). Categories in order; each entry is a chapter (text under guide.endoverhaul.chapter.<id>) or a page (text under info.endoverhaul.<page>, the same text recipe viewers show). picture: textures/gui/guide/<name>.png under the title (scripts/guide-pictures.py; without one the page shows its creature or item large; zoom sizes the creature). icon/title default to the item endoverhaul:<page> and its name. GuideGameTests checks every info page is here.",
   "categories": [
     {
       "id": "start",
       "icon": "endoverhaul:end_guide",
       "entries": [
         {
-          "chapter": "welcome"
+          "chapter": "welcome",
+          "picture": "layers"
         },
         {
-          "chapter": "getting_there"
+          "chapter": "getting_there",
+          "icon": "minecraft:ender_eye",
+          "picture": "getting_there"
         },
         {
           "page": "end_guide"
@@ -25,7 +28,8 @@
         {
           "page": "keeper_survey",
           "icon": "minecraft:filled_map",
-          "title": "item.endoverhaul.keeper_survey"
+          "title": "item.endoverhaul.keeper_survey",
+          "picture": "threshold_keeper"
         },
         {
           "page": "drifting_ender_eye"
@@ -49,16 +53,24 @@
       "icon": "endoverhaul:rift_gate",
       "entries": [
         {
-          "chapter": "rift_gates"
+          "chapter": "rift_gates",
+          "icon": "endoverhaul:rift_gate",
+          "picture": "gates"
         },
         {
-          "chapter": "far_travel"
+          "chapter": "far_travel",
+          "icon": "endoverhaul:first_liquid",
+          "picture": "well_road"
         },
         {
-          "chapter": "first_sight_trip"
+          "chapter": "first_sight_trip",
+          "icon": "endoverhaul:amethyst_spyglass",
+          "picture": "first_sight"
         },
         {
-          "chapter": "dungeons"
+          "chapter": "dungeons",
+          "icon": "minecraft:trial_key",
+          "picture": "dungeons"
         },
         {
           "page": "trial_core",
@@ -73,12 +85,14 @@
         {
           "page": "dungeon_themes",
           "icon": "endoverhaul:trial_key",
-          "title": "guide.endoverhaul.title.dungeon_themes"
+          "title": "guide.endoverhaul.title.dungeon_themes",
+          "picture": "dungeon_themes"
         },
         {
           "page": "drowned_reliquary",
           "icon": "endoverhaul:void_slate_tiles",
-          "title": "guide.endoverhaul.title.drowned_reliquary"
+          "title": "guide.endoverhaul.title.drowned_reliquary",
+          "picture": "drowned_reliquary"
         },
         {
           "page": "rift_gate"
@@ -108,7 +122,8 @@
           "page": "lift_pad"
         },
         {
-          "page": "swingline"
+          "page": "swingline",
+          "picture": "swingline"
         },
         {
           "page": "suspended_end_stone"
@@ -117,7 +132,8 @@
           "page": "drift_crystal"
         },
         {
-          "page": "upfall_cluster"
+          "page": "upfall_cluster",
+          "picture": "upfall_cluster"
         },
         {
           "page": "upfall_crystal"
@@ -131,7 +147,8 @@
         {
           "page": "gravity_set",
           "icon": "endoverhaul:drift_crystal",
-          "title": "guide.endoverhaul.title.gravity_set"
+          "title": "guide.endoverhaul.title.gravity_set",
+          "picture": "gravity_set"
         },
         {
           "page": "shelf_crystal"
@@ -143,23 +160,31 @@
       "icon": "endoverhaul:dragon_heart",
       "entries": [
         {
-          "chapter": "domains"
+          "chapter": "domains",
+          "icon": "endoverhaul:breathbloom",
+          "picture": "domains"
         },
         {
-          "chapter": "the_dragon"
+          "chapter": "the_dragon",
+          "icon": "minecraft:dragon_head",
+          "picture": "the_dragon"
         },
         {
-          "chapter": "dragon_fight"
+          "chapter": "dragon_fight",
+          "icon": "minecraft:end_crystal",
+          "picture": "marks"
         },
         {
           "page": "crystal_towers",
           "icon": "minecraft:end_crystal",
-          "title": "guide.endoverhaul.title.crystal_towers"
+          "title": "guide.endoverhaul.title.crystal_towers",
+          "picture": "crystal_towers"
         },
         {
           "page": "chain_anchor",
           "icon": "minecraft:chain",
-          "title": "guide.endoverhaul.title.chain_anchor"
+          "title": "guide.endoverhaul.title.chain_anchor",
+          "picture": "chain_anchor"
         },
         {
           "page": "chain_post"
@@ -192,10 +217,14 @@
       "icon": "endoverhaul:the_first_spawn_egg",
       "entries": [
         {
-          "chapter": "the_first"
+          "chapter": "the_first",
+          "icon": "endoverhaul:first_trinket",
+          "picture": "the_first"
         },
         {
-          "chapter": "ender_chest"
+          "chapter": "ender_chest",
+          "icon": "minecraft:ender_chest",
+          "picture": "relay_and_chest"
         },
         {
           "page": "void_well"
@@ -233,13 +262,18 @@
       "icon": "endoverhaul:void_altar",
       "entries": [
         {
-          "chapter": "cities_and_vaults"
+          "chapter": "cities_and_vaults",
+          "icon": "endoverhaul:guarded_vault",
+          "picture": "cities"
         },
         {
-          "chapter": "enchanting"
+          "chapter": "enchanting",
+          "icon": "endoverhaul:void_altar",
+          "picture": "void_altar"
         },
         {
-          "page": "void_altar"
+          "page": "void_altar",
+          "picture": "void_altar"
         },
         {
           "page": "void_enchantment"
@@ -250,7 +284,8 @@
         },
         {
           "page": "enchantment.first_sight",
-          "enchantment": "endoverhaul:first_sight"
+          "enchantment": "endoverhaul:first_sight",
+          "picture": "first_sight"
         },
         {
           "page": "enchantment.voidbane",
@@ -268,7 +303,8 @@
           "page": "golden_chorus_fruit"
         },
         {
-          "page": "guarded_vault"
+          "page": "guarded_vault",
+          "picture": "guarded_vault"
         },
         {
           "page": "cracked_vault"
@@ -280,7 +316,8 @@
           "page": "eyrie_vault"
         },
         {
-          "page": "ruin_vault"
+          "page": "ruin_vault",
+          "picture": "threshold_keeper"
         },
         {
           "page": "ender_relay"
@@ -304,7 +341,8 @@
       "icon": "endoverhaul:breath_grazer_spawn_egg",
       "entries": [
         {
-          "chapter": "creatures"
+          "chapter": "creatures",
+          "icon": "endoverhaul:breath_grazer_spawn_egg"
         },
         {
           "page": "chorus_fruit_on_a_stick"
@@ -316,16 +354,19 @@
           "page": "brewer_residue"
         },
         {
-          "page": "end_brewer_spawn_egg"
+          "page": "end_brewer_spawn_egg",
+          "zoom": 0.82
         },
         {
           "page": "ingestor_spawn_egg"
         },
         {
-          "page": "tear_frog_spawn_egg"
+          "page": "tear_frog_spawn_egg",
+          "zoom": 0.6
         },
         {
-          "page": "tear_cube_spawn_egg"
+          "page": "tear_cube_spawn_egg",
+          "zoom": 0.8
         },
         {
           "page": "chorus_nest"
@@ -334,7 +375,8 @@
           "page": "chorus_hive"
         },
         {
-          "page": "chorus_crawler_spawn_egg"
+          "page": "chorus_crawler_spawn_egg",
+          "zoom": 0.85
         },
         {
           "page": "seam_crawler_spawn_egg"
@@ -351,19 +393,23 @@
           "page": "aberrant_enderman_spawn_egg"
         },
         {
-          "page": "breath_grazer_spawn_egg"
+          "page": "breath_grazer_spawn_egg",
+          "zoom": 0.9
         },
         {
           "page": "brewer_cage"
         },
         {
-          "page": "peeled_spawn_egg"
+          "page": "peeled_spawn_egg",
+          "zoom": 0.85
         },
         {
-          "page": "shellless_shulker_spawn_egg"
+          "page": "shellless_shulker_spawn_egg",
+          "zoom": 0.82
         },
         {
-          "page": "the_first_spawn_egg"
+          "page": "the_first_spawn_egg",
+          "zoom": 0.82
         },
         {
           "page": "void_drifter_bucket"
@@ -399,16 +445,19 @@
           "page": "wyrm_shadow_spawn_egg"
         },
         {
-          "page": "scutter_spawn_egg"
+          "page": "scutter_spawn_egg",
+          "zoom": 0.85
         },
         {
-          "page": "chorus_moth_spawn_egg"
+          "page": "chorus_moth_spawn_egg",
+          "zoom": 0.65
         },
         {
           "page": "moth_dust"
         },
         {
-          "page": "shardmole_spawn_egg"
+          "page": "shardmole_spawn_egg",
+          "zoom": 0.62
         },
         {
           "page": "chainbound_crawler_spawn_egg"
@@ -426,10 +475,12 @@
           "page": "onlooker_spawn_egg"
         },
         {
-          "page": "custodian_spawn_egg"
+          "page": "custodian_spawn_egg",
+          "zoom": 0.88
         },
         {
-          "page": "young_dragon_spawn_egg"
+          "page": "young_dragon_spawn_egg",
+          "zoom": 2.2
         }
       ]
     },
@@ -438,7 +489,9 @@
       "icon": "endoverhaul:breathbloom",
       "entries": [
         {
-          "chapter": "biomes"
+          "chapter": "biomes",
+          "icon": "endoverhaul:breath_moss",
+          "picture": "biomes"
         },
         {
           "page": "elder_pith",
@@ -447,53 +500,63 @@
         },
         {
           "page": "rookery_stack",
-          "icon": "endoverhaul:fen_silt",
-          "title": "guide.endoverhaul.title.rookery_stack"
+          "icon": "endoverhaul:breath_moss_carpet",
+          "title": "guide.endoverhaul.title.rookery_stack",
+          "picture": "rookery_stack"
         },
         {
           "page": "elder_duskcap",
           "icon": "endoverhaul:duskcap",
-          "title": "guide.endoverhaul.title.elder_duskcap"
+          "title": "guide.endoverhaul.title.elder_duskcap",
+          "picture": "elder_duskcap"
         },
         {
           "page": "waymark_arches",
           "icon": "endoverhaul:pale_void_froglight",
-          "title": "guide.endoverhaul.title.waymark_arches"
+          "title": "guide.endoverhaul.title.waymark_arches",
+          "picture": "waymark_arches"
         },
         {
           "page": "shard_crown",
-          "icon": "minecraft:obsidian",
-          "title": "guide.endoverhaul.title.shard_crown"
+          "icon": "endoverhaul:drift_crystal",
+          "title": "guide.endoverhaul.title.shard_crown",
+          "picture": "shard_crown"
         },
         {
           "page": "crystal_cathedral",
           "icon": "endoverhaul:shelf_crystal",
-          "title": "guide.endoverhaul.title.crystal_cathedral"
+          "title": "guide.endoverhaul.title.crystal_cathedral",
+          "picture": "crystal_cathedral"
         },
         {
           "page": "kelp_bell",
           "icon": "endoverhaul:void_tendril",
-          "title": "guide.endoverhaul.title.kelp_bell"
+          "title": "guide.endoverhaul.title.kelp_bell",
+          "picture": "kelp_bell"
         },
         {
           "page": "waymast",
-          "icon": "endoverhaul:well_heart",
-          "title": "guide.endoverhaul.title.waymast"
+          "icon": "minecraft:end_rod",
+          "title": "guide.endoverhaul.title.waymast",
+          "picture": "waymast"
         },
         {
           "page": "waypost",
-          "icon": "endoverhaul:end_respawn_anchor",
-          "title": "guide.endoverhaul.title.waypost"
+          "icon": "minecraft:lantern",
+          "title": "guide.endoverhaul.title.waypost",
+          "picture": "waypost"
         },
         {
           "page": "inverted_shelf",
           "icon": "endoverhaul:upfall_crystal",
-          "title": "guide.endoverhaul.title.inverted_shelf"
+          "title": "guide.endoverhaul.title.inverted_shelf",
+          "picture": "inverted_shelf"
         },
         {
           "page": "upfall_chandelier",
           "icon": "endoverhaul:upfall_cluster",
-          "title": "guide.endoverhaul.title.upfall_chandelier"
+          "title": "guide.endoverhaul.title.upfall_chandelier",
+          "picture": "upfall_chandelier"
         },
         {
           "page": "small_shelf_crystal_bud"
@@ -597,7 +660,8 @@
         {
           "page": "deep_layer",
           "icon": "endoverhaul:abyss_moss",
-          "title": "guide.endoverhaul.title.deep_layer"
+          "title": "guide.endoverhaul.title.deep_layer",
+          "picture": "deep_layer"
         },
         {
           "page": "abyss_moss"
@@ -605,7 +669,8 @@
         {
           "page": "weeping_grotto",
           "icon": "endoverhaul:weeping_stone",
-          "title": "guide.endoverhaul.title.weeping_grotto"
+          "title": "guide.endoverhaul.title.weeping_grotto",
+          "picture": "weeping_grotto"
         },
         {
           "page": "weeping_stone"
@@ -613,7 +678,8 @@
         {
           "page": "lantern_hollow",
           "icon": "endoverhaul:moth_roost",
-          "title": "guide.endoverhaul.title.lantern_hollow"
+          "title": "guide.endoverhaul.title.lantern_hollow",
+          "picture": "lantern_hollow"
         },
         {
           "page": "moth_roost"
@@ -621,7 +687,8 @@
         {
           "page": "crystal_hollow",
           "icon": "minecraft:amethyst_cluster",
-          "title": "guide.endoverhaul.title.crystal_hollow"
+          "title": "guide.endoverhaul.title.crystal_hollow",
+          "picture": "crystal_hollow"
         },
         {
           "page": "chime_nest"
@@ -632,37 +699,43 @@
         {
           "page": "deep_breach",
           "icon": "endoverhaul:breathing_slate",
-          "title": "guide.endoverhaul.title.deep_breach"
+          "title": "guide.endoverhaul.title.deep_breach",
+          "picture": "deep_breach"
         },
         {
           "page": "breathing_slate"
         },
         {
           "page": "heart_hollow",
-          "icon": "endoverhaul:dragon_heart",
-          "title": "guide.endoverhaul.title.heart_hollow"
+          "icon": "endoverhaul:heartvein",
+          "title": "guide.endoverhaul.title.heart_hollow",
+          "picture": "heart_hollow"
         },
         {
           "page": "heartvein"
         },
         {
-          "page": "pulse_pod"
+          "page": "pulse_pod",
+          "picture": "pulse_pod"
         },
         {
           "page": "sky_layer",
           "icon": "endoverhaul:stormglass",
-          "title": "guide.endoverhaul.title.sky_layer"
+          "title": "guide.endoverhaul.title.sky_layer",
+          "picture": "sky_layer"
         },
         {
           "page": "elder_perch",
-          "icon": "minecraft:end_stone_bricks",
-          "title": "guide.endoverhaul.title.elder_perch"
+          "icon": "minecraft:bone_block",
+          "title": "guide.endoverhaul.title.elder_perch",
+          "picture": "elder_perch"
         },
         {
           "page": "stormglass"
         },
         {
-          "page": "fixed_star"
+          "page": "fixed_star",
+          "picture": "fixed_star"
         }
       ]
     },
@@ -671,7 +744,8 @@
       "icon": "endoverhaul:cooked_grazer_flank",
       "entries": [
         {
-          "chapter": "food_and_brewing"
+          "chapter": "food_and_brewing",
+          "icon": "endoverhaul:grazer_stew"
         },
         {
           "page": "tendril_pods"
@@ -734,7 +808,8 @@
       "icon": "endoverhaul:void_slate_bricks",
       "entries": [
         {
-          "chapter": "building"
+          "chapter": "building",
+          "icon": "minecraft:end_stone_bricks"
         },
         {
           "page": "tendril_mat"
