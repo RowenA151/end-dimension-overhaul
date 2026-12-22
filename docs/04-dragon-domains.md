@@ -49,4 +49,4 @@ The inner zone around the perch, 64–96 blocks, is Sphere 3 at full strength wh
 
 ## Endermen
 
-Two cheap, lore-bearing changes apply everywhere Endermen exist: eye contact becomes a threshold (about three seconds of sustained staring) rather than an instant trigger, and a dragon head worn as a helmet or held in the offhand makes nearby Endermen treat the player as invisible at standard range. Phased movement is cut. The Enderman language is handled in the sound plan, as reversed First speech, not as a mechanic.
+Two cheap, lore-bearing changes apply everywhere Endermen exist: eye contact becomes a threshold (about a second and a half of staring, `endermen.stareHoldTicks`) rather than an instant trigger: an Enderman that feels your stare stops and looks back at you, and if you keep looking it attacks, and a dragon head worn as a helmet or held in the offhand makes nearby Endermen treat the player as invisible at standard range. Phased movement is cut. The Enderman language is handled in the sound plan, as reversed First speech, not as a mechanic.

@@ -209,12 +209,31 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
                     if (!st.isFaceSturdy(level, m.set(p[0], y, p[1]), Direction.DOWN)) break; // a chandelier's tip or a vine is here already
                     BlockPos at = new BlockPos(p[0], y - 1, p[1]);
                     level.setBlock(at, upfall(), Block.UPDATE_CLIENTS);
+                    stubs(level, r, at);
                     vinesNear(level, r, at, InvertedShelfConfig.guardVineLength(), g);
                     any = true;
                     break;
                 }
             }
         return any;
+    }
+
+    /** A few short prisms hanging close round the cluster at {@code c}, in its chunk: the crystal patch it stands in. */
+    private static void stubs(WorldGenLevel level, RandomSource r, BlockPos c) {
+        BlockState crystal = ModGravity.UPFALL_CRYSTAL.get().defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int n = InvertedShelfConfig.crystalStubs() == 0 ? 0 : 1 + r.nextInt(InvertedShelfConfig.crystalStubs());
+        for (int k = 0; k < n; k++) {
+            int dx = r.nextInt(5) - 2, dz = r.nextInt(5) - 2, x = c.getX() + dx, z = c.getZ() + dz;
+            if (Math.abs(dx) + Math.abs(dz) < 2 && dx * dz == 0 && r.nextBoolean() || dx == 0 && dz == 0) continue;
+            if (x >> 4 != c.getX() >> 4 || z >> 4 != c.getZ() >> 4) continue;
+            for (int y = c.getY() + 3; y >= c.getY() - 3; y--) {
+                if (!level.isEmptyBlock(m.set(x, y, z)) || !rock(level.getBlockState(m.set(x, y + 1, z)))) continue;
+                int len = 1 + r.nextInt(InvertedShelfConfig.crystalStubLength());
+                for (int i = 0; i < len && level.isEmptyBlock(m.set(x, y - i, z)); i++) level.setBlock(m, crystal, Block.UPDATE_CLIENTS);
+                break;
+            }
+        }
     }
 
     /**

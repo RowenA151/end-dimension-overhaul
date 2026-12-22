@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -396,6 +397,6 @@ public class DungeonIslandPiece extends BuildPiece {
             RiftWaystonePiece.gate(this, gateX, RiftWaystonePiece.GATE_DY, gateZ, pair, 1, ref);
         }
         for (int[] c : new int[][] {{-1, -1}, {1, 1}})
-                set(gateX + c[0], 1, gateZ + c[1], Blocks.SEA_LANTERN.defaultBlockState());
+                set(gateX + c[0], 1, gateZ + c[1], ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState());
     }
 }

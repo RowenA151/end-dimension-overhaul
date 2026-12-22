@@ -242,10 +242,22 @@ public final class Upfall {
             for (Entity r : ent.getIndirectPassengers()) soften(level, r, t);
         }
         st.flipped = flip;
-        double aim = FlipMath.aim(flip, st.rise, GravityConfig.riseSpeed());
+        if (flip) {
+            lifted(ent);
+            for (Entity r : ent.getIndirectPassengers()) lifted(r);
+        }
+        double aim = FlipMath.aim(flip, st.rise, GravityConfig.riseSpeed(), crystal ? 1 : GravityConfig.fallBrake());
         ease(ent, aim);
         for (Entity r : ent.getIndirectPassengers()) ease(r, aim);
         if (st.guardUntil > 0 && !flip) land(ent, st, now);
+    }
+
+    /** A long rise is no cheating: the server's "floating too long" count starts over, or it would kick them as gravity turns back. */
+    private static void lifted(Entity e) {
+        if (!(e instanceof net.minecraft.server.level.ServerPlayer p) || p.connection == null) return;
+        var c = (io.github.rowena151.endoverhaul.mixin.ServerGamePacketListenerAccessor) p.connection;
+        c.endoverhaul$setAboveGroundTickCount(0);
+        c.endoverhaul$setAboveGroundVehicleTickCount(0);
     }
 
     /** Called when the Gravity Crystal starts or lets go: whatever the entity was doing is forgotten, but not a guarded fall. */
@@ -281,6 +293,8 @@ public final class Upfall {
     }
 
     private static void onFall(LivingFallEvent e) {
+        // landing on a ceiling: the cap in onTick is a tick behind a fast fall
+        if (flipped(e.getEntity())) e.setDistance(Math.min(e.getDistance(), (float) GravityConfig.ceilingFallCap()));
         State st = STATES.get(e.getEntity());
         if (st != null && st.guardUntil > 0 && e.getEntity().level().getGameTime() <= st.guardUntil)
             e.setDistance(Math.min(e.getDistance(), (float) GravityConfig.guardFallCap()));

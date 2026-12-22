@@ -31,14 +31,20 @@ public final class FlipMath {
         return a >= -0.5 - Math.max(0, behind) && a <= length && dx * dx + dy * dy + dz * dz - a * a <= radius * radius;
     }
 
-    /** What the modifier aims for: 0 out of a field, {@link #FULL} in one, {@link #COAST} once rising at {@code cap} blocks a tick (0: no cap). */
-    public static double aim(boolean flipped, double rise, double cap) {
-        return !flipped ? 0.0 : cap > 0 && rise > cap ? COAST : FULL;
+    /**
+     * What the modifier aims for: 0 out of a field, {@link #FULL} in one, {@link #COAST} once rising at {@code cap} blocks a
+     * tick (0: no cap). Someone falling in half as fast again as that is pulled up {@code brake} times as hard, so that a
+     * field catches a long drop before they run out of its far end, and a mere bob at its top is left alone.
+     */
+    public static double aim(boolean flipped, double rise, double cap, double brake) {
+        if (!flipped) return 0.0;
+        if (cap > 0 && rise > cap) return COAST;
+        return cap > 0 && rise < -1.5 * cap ? -1.0 - Math.max(1.0, brake) : FULL;
     }
 
-    /** One tick of easing the modifier toward {@code target} (see {@link #aim}); a full turn takes {@code easeTicks}. */
+    /** One tick of easing the modifier toward {@code target} (see {@link #aim}); a full turn, or a full brake, takes {@code easeTicks}. */
     public static double ease(double now, double target, int easeTicks) {
-        double step = Math.abs(FULL) / Math.max(1, easeTicks);
+        double step = Math.max(Math.abs(FULL), Math.max(Math.abs(now), Math.abs(target))) / Math.max(1, easeTicks);
         double d = target - now;
         if (Math.abs(d) <= step) return target;
         return now + Math.copySign(step, d);

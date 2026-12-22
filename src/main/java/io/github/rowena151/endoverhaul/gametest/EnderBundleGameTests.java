@@ -2,19 +2,39 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModRelay;
 import io.github.rowena151.endoverhaul.relay.EnderRelays;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public class EnderBundleGameTests {
+    @GameTest(template = "empty5")
+    public static void leatherOrRabbitHideCraftsAnEnderBundle(GameTestHelper h) {
+        ItemStack s = new ItemStack(Items.STRING), f = new ItemStack(ModFirst.ARCHITECTURAL_FRAGMENT.get()), e = new ItemStack(Items.ECHO_SHARD);
+        ItemStack leather = new ItemStack(Items.LEATHER), hide = new ItemStack(Items.RABBIT_HIDE);
+        for (List<ItemStack> grid : List.of(
+                List.of(s, f, s, leather, e, leather, leather, leather, leather),
+                List.of(s, f, s, hide, e, hide, hide, hide, hide),
+                List.of(s, f, s, hide, e, leather, leather, hide, leather))) {
+            CraftingInput input = CraftingInput.of(3, 3, grid);
+            ItemStack out = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel())
+                    .map(r -> r.value().assemble(input, h.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+            h.assertTrue(out.is(ModRelay.ENDER_BUNDLE.get()) && out.getCount() == 1, grid + " did not craft an Ender Bundle: " + out);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void anEnderBundlePutsTheOtherHandIntoYourEnderChestAndTakesTheLatestBack(GameTestHelper h) {
         var p = h.makeMockServerPlayerInLevel();

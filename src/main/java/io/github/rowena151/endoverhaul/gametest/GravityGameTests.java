@@ -102,6 +102,21 @@ public final class GravityGameTests {
         h.succeed();
     }
 
+    /** World gen's beam (a crystal with a span): as thin as {@code beamFieldWidth} and as long as its span says. */
+    @GameTest(template = "empty5", batch = "gravityBeam")
+    public static void aBeamIsThinAndAsLongAsItsSpan(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at.below(), Blocks.STONE);
+        h.setBlock(at, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.UP).setValue(UpfallClusterBlock.SPAN, 15));
+        Vec3 c = Vec3.atCenterOf(h.absolutePos(at));
+        double len = 15 * UpfallClusterBlock.SPAN_STEP, r = io.github.rowena151.endoverhaul.config.GravityConfig.beamFieldWidth();
+        h.assertTrue(Upfall.inField(h.getLevel(), c.add(0, len - 1, 0)), "the beam ends before its span");
+        h.assertFalse(Upfall.inField(h.getLevel(), c.add(0, len + 1, 0)), "the beam runs past its span");
+        h.assertFalse(Upfall.inField(h.getLevel(), c.add(r + 0.5, 2, 0)), "the beam is wider than its width");
+        h.setBlock(at, Blocks.AIR);
+        h.succeed();
+    }
+
     /** Flung out of a field and down a long way: Slow Falling, a landing that never kills, and no floating afterwards. */
     @GameTest(template = "empty5", batch = "gravityGuard", timeoutTicks = 60)
     public static void leavingAFieldGivesAGuardedFallUntilYouLand(GameTestHelper h) {

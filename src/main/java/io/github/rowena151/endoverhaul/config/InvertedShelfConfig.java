@@ -18,7 +18,7 @@ public final class InvertedShelfConfig {
     static final int VINE_MAX_DEFAULT = 9, VINE_MIN_DEFAULT = 2, VINE_AGE_MIN_DEFAULT = 14, VINE_AGE_MAX_DEFAULT = 21, MOTE_RANGE_DEFAULT = 24;
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue BIOME_FLOOR, BIOME_ABOVE, CRYSTAL_CELL, GUARD_VINE, CLUSTER_MIN_RADIUS, PRISMS_MIN, PRISMS_MAX, PRISM_MIN_LEN, PRISM_MAX_LEN, VINES_PER, VINE_REACH, CHANDELIER_CELL, SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
+    private static ModConfigSpec.IntValue BIOME_FLOOR, BIOME_ABOVE, CRYSTAL_CELL, STUBS, STUB_LEN, GUARD_VINE, CLUSTER_MIN_RADIUS, PRISMS_MIN, PRISMS_MAX, PRISM_MIN_LEN, PRISM_MAX_LEN, VINES_PER, VINE_REACH, CHANDELIER_CELL, SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
     private static ModConfigSpec.DoubleValue COVER_INNER, COVER_OUTER, COVER_RAMP, INNER_LIMIT, INNER_RAMP, CLEAR_RAMP, COVER_DOMAIN, DOMAIN_BAND, EDGE_RAMP, MIN_R, FULL_R, RIM_F, BASE_MAX, BASE_STEP,
             SPIRE_CHANCE, SPIRE_MIN_R, SPIRE_MAX_R, SPIRE_MIN_LEN, SPIRE_MAX_LEN, TIER_H, SHELF_CHANCE, SHELF_OUT, SHELF_THICK, FLOOR,
             THICK_EXP, THIN_DEPTH, JAG_SHARE, THIN_SPIRE, FADE_RADIUS, REACH_UP, SHELF_TAPER, INNER_F,
@@ -99,6 +99,8 @@ public final class InvertedShelfConfig {
                 .defineInRange("biomeBelowIsland", 2, 0, 64);
         CRYSTAL_CELL = b.comment("Grid, blocks, that holds one Upfall Cluster per cell on the undersides (a flip field; gravity.clusterField*), so the fields join",
                 "and the whole ceiling can be walked, out past the island's edge.").defineInRange("crystalCell", 12, 4, 256);
+        STUBS = b.comment("Most short Upfall Crystal prisms grown round each Upfall Cluster, so every one stands in a small crystal patch.").defineInRange("crystalStubs", 4, 0, 16);
+        STUB_LEN = b.comment("Longest of those short prisms, blocks.").defineInRange("crystalStubLength", 4, 1, 16);
         GUARD_VINE = b.comment("Blocks below an Upfall Cluster its guaranteed Driftvine reach.").defineInRange("guardVineLength", 8, 1, 31);
         VINES_PER = b.comment("Driftvine grown within vineReach of every Upfall Cluster and chandelier (a break never leaves you without one to grab).").defineInRange("vinesPerCluster", 2, 0, 16);
         VINE_REACH = b.comment("Blocks round a cluster its guaranteed Driftvine hang within.").defineInRange("vineReach", 4, 1, 8);
@@ -148,6 +150,8 @@ public final class InvertedShelfConfig {
     public static int biomeFloor() { return i(BIOME_FLOOR, -14); }
     public static int biomeBelowIsland() { return i(BIOME_ABOVE, 2); }
     public static int crystalCell() { return i(CRYSTAL_CELL, 12); }
+    public static int crystalStubs() { return i(STUBS, 4); }
+    public static int crystalStubLength() { return i(STUB_LEN, 4); }
     public static int guardVineLength() { return i(GUARD_VINE, 8); }
     public static int vinesPerCluster() { return i(VINES_PER, 2); }
     public static int vineReach() { return i(VINE_REACH, 4); }
