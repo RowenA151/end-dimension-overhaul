@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.block;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -9,6 +10,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DecoratedPotBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -41,6 +43,12 @@ public class FirstUrnBlock extends DecoratedPotBlock {
     @Override
     protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
+    }
+
+    /** A pot answers with vanilla's pot sounds, whatever its properties say. */
+    @Override
+    protected SoundType getSoundType(BlockState s) {
+        return ModSounds.CRUMBLED_PURPUR;
     }
 
     @Override

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.item;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.rift.RiftGates;
 import io.github.rowena151.endoverhaul.rift.RiftHalfData;
 import io.github.rowena151.endoverhaul.rift.RiftNetwork;
@@ -16,7 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -69,7 +69,7 @@ public final class RiftItems {
                 UUID id = UUID.randomUUID();
                 RiftNetwork.Loose tether = RiftRegistry.edit(level.getServer(), n -> n.create(id, RiftRegistry.place(level, pos)));
                 RiftGates.setHalf(level, pos, id, 0, 0, false);
-                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.2F);
+                level.playSound(null, pos, ModSounds.RIFT_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.2F);
                 Player p = ctx.getPlayer();
                 ItemStack t = RiftGates.looseStack(tether, RiftNetwork.END);
                 if (p != null) {
@@ -102,7 +102,7 @@ public final class RiftItems {
                     return InteractionResult.FAIL;
                 }
                 RiftGates.setHalf(level, pos, d.pair(), d.side(), r.value().half(d.side()).moves(), r.value().chained());
-                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, ModSounds.RIFT_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 ctx.getItemInHand().shrink(1); // a Tether is unique, even in creative
             }
             return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
@@ -120,7 +120,7 @@ public final class RiftItems {
                 RiftNetwork.Place anchor = pair == null ? null : pair.half(1 - d.side()).placed();
                 severed.set(ModRift.SEVERED_BY.get(), anchor == null ? "" : anchor.x() + " " + anchor.y() + " " + anchor.z());
                 p.getInventory().setItem(slot, severed);
-                sl.playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_SEVER.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+                sl.playSound(null, p.blockPosition(), ModSounds.RIFT_SEVER.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
             }
         }
 
@@ -252,7 +252,7 @@ public final class RiftItems {
                 }
                 RiftRegistry.edit(sl.getServer(), n -> n.tune(ref.get().pair(), dim));
                 if (!p.getAbilities().instabuild) material.shrink(1);
-                sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.0F);
+                sl.playSound(null, pos, ModSounds.RIFT_TUNE.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
                 p.displayClientMessage(Component.translatable("message.endoverhaul.rift.tuned", RiftGates.tuningName(dim)), true);
                 return InteractionResult.SUCCESS;
             }
@@ -272,7 +272,7 @@ public final class RiftItems {
                 });
                 RiftGates.setHalf(sl, pos, id, 0, r.value().half(0).moves(), false);
                 RiftGates.setHalf(sl, o, id, 1, r.value().half(1).moves(), false);
-                sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 0.7F);
+                sl.playSound(null, pos, ModSounds.RIFT_WAKE.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
                 say(p, "repaired_pair");
                 return InteractionResult.SUCCESS;
             }
@@ -282,7 +282,7 @@ public final class RiftItems {
                 say(p, "fork_nothing");
                 return InteractionResult.FAIL;
             }
-            sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 1.0F, 1.4F);
+            sl.playSound(null, pos, ModSounds.RIFT_TUNE.get(), SoundSource.BLOCKS, 0.7F, 1.3F);
             p.displayClientMessage(read, true);
             return InteractionResult.SUCCESS;
         }

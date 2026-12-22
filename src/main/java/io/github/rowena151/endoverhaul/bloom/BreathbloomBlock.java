@@ -277,7 +277,7 @@ public class BreathbloomBlock extends TooltipBlock {
         orb.setDeltaMovement(Vec3.ZERO);
         level.addFreshEntity(orb);
         level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 4, 0.15, 0.1, 0.15, 0.0);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.4F, 1.4F + level.random.nextFloat() * 0.3F);
+        level.playSound(null, pos, ModSounds.BREATHBLOOM_GIVE.get(), SoundSource.BLOCKS, 1.0F, 1.4F + level.random.nextFloat() * 0.3F);
         return at;
     }
 
