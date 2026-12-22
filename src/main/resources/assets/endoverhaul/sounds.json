@@ -3232,7 +3232,7 @@
   "ambient.sky.mood": {
     "sounds": [
       {
-        "name": "minecraft:entity.ender_dragon.ambient",
+        "name": "endoverhaul:entity.sky_dragon.growl",
         "type": "event",
         "volume": 0.12,
         "pitch": 0.5
@@ -3243,14 +3243,14 @@
   "ambient.roost.additions": {
     "sounds": [
       {
-        "name": "minecraft:entity.ender_dragon.flap",
+        "name": "endoverhaul:entity.sky_dragon.flap",
         "type": "event",
         "volume": 0.2,
         "pitch": 0.6,
         "weight": 3
       },
       {
-        "name": "minecraft:entity.ender_dragon.growl",
+        "name": "endoverhaul:entity.cluster_dragon.roar",
         "type": "event",
         "volume": 0.06,
         "pitch": 0.6,
@@ -3302,14 +3302,14 @@
   "ambient.cradle.additions": {
     "sounds": [
       {
-        "name": "minecraft:entity.phantom.ambient",
+        "name": "endoverhaul:entity.wyrm.ambient",
         "type": "event",
         "volume": 0.12,
         "pitch": 1.5,
         "weight": 3
       },
       {
-        "name": "minecraft:entity.phantom.flap",
+        "name": "endoverhaul:entity.wyrm_shadow.flap",
         "type": "event",
         "volume": 0.2,
         "pitch": 0.7,
@@ -3342,7 +3342,7 @@
         "weight": 1
       },
       {
-        "name": "minecraft:entity.ender_dragon.flap",
+        "name": "endoverhaul:entity.sky_dragon.flap",
         "type": "event",
         "volume": 0.08,
         "pitch": 0.5,
