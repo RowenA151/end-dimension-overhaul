@@ -248,6 +248,12 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         spawnAtLocation(Items.AMETHYST_SHARD);
     }
 
+    /** After ore, it pulls its own way on the lead. */
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return ore == null && super.shouldStayCloseToLeashHolder();
+    }
+
     private final class SeekGoal extends Goal {
         SeekGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -420,7 +426,9 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
         controllers.add(Anims.moods(this, MODEL, false, m -> m.burrowed() || m.stancing()));
-        controllers.add(Anims.actions(this, MODEL, "hurt", "idle_eat", "idle_shake"));
+        // the shake is an idle's loop: asked for, it plays once
+        controllers.add(Anims.actions(this, MODEL, "hurt", "idle_eat", "idle_shake")
+                .triggerableAnim("idle_shake", RawAnimation.begin().then(Anims.name(MODEL, "idle_shake"), software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE)));
     }
 
     /** The base clip now, or null for one of its idles (client side; speed in blocks/s). */

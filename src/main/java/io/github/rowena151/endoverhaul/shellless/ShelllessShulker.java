@@ -132,7 +132,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     }
 
     private void play(String clip) {
-        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
+        if (!level().isClientSide && isAlive() && (!donning() || clip.equals("don_shell"))) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
     }
 
     /** Flat and gathering itself after a missed leap, it goes nowhere. */
@@ -156,7 +156,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
         @Override
         protected boolean lost(LivingEntity t) {
-            return !biteable(t) || t.level() != level() || distanceTo(t) > MobCombatConfig.leapMax() * 1.5;
+            return donning() || !biteable(t) || t.level() != level() || distanceTo(t) > MobCombatConfig.leapMax() * 1.5;
         }
 
         @Override
@@ -393,7 +393,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
     /** A leap at prey, a hop at a Lith or out of its pit. */
     private void leapAnim() {
-        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap");
+        play("leap");
     }
 
     // ---- a shell again ----
