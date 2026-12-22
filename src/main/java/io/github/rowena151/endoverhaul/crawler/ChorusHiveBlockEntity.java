@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.crawler;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -23,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -31,6 +33,9 @@ import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * A Chorus Nest's or Chorus Hive's Crawlers, kept as entity NBT like a beehive's bees (and in the same item component,
@@ -127,7 +132,10 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     /** Takes a Crawler in: it deposits its load (raising the fill level) and rests. False if there's no room. */
     public boolean enter(ChorusCrawler c) {
         if (!hasRoom() || level == null) return false;
-        if (c.isFull()) deposit(c.stableLoad());
+        if (!c.cut().isEmpty()) {
+            stow(c.cut());
+            c.carry(ItemStack.EMPTY);
+        } else if (c.isFull()) deposit(c.stableLoad());
         c.emptyLoad();
         c.stopRiding();
         c.ejectPassengers();
@@ -163,6 +171,44 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         level.setBlock(worldPosition, ChorusHiveBlock.withFill(getBlockState(), 0), Block.UPDATE_ALL);
         setChanged();
         return stable;
+    }
+
+    // ---- stalks its Crawlers cut ----
+
+    /** Stalks in reach, as of the last look. */
+    private final List<BlockPos> stalks = new ArrayList<>();
+    private long lastStalkScan = -100000L;
+
+    /** A stalk within {@code crawler.tendRange} of this crafted hive to cut, or null. Each is given out once a look, so two Crawlers don't go for the same. */
+    @Nullable
+    public BlockPos stalk(ServerLevel level) {
+        int every = MobUsesConfig.hiveCutTicks(), r = EndOverhaulConfig.crawlerTendRange();
+        if (natural() || every <= 0) return null;
+        long now = level.getGameTime();
+        if (now - lastStalkScan >= every) {
+            lastStalkScan = now;
+            stalks.clear();
+            if (level.hasChunksAt(worldPosition.offset(-r, 0, -r), worldPosition.offset(r, 0, r)))
+                for (BlockPos q : BlockPos.betweenClosed(worldPosition.offset(-r, -4, -r), worldPosition.offset(r, 4, r))) if (Tending.cuttable(level, q)) stalks.add(q.immutable());
+        }
+        while (!stalks.isEmpty()) {
+            BlockPos p = stalks.remove(level.random.nextInt(stalks.size()));
+            if (level.isLoaded(p) && Tending.cuttable(level, p)) return p;
+        }
+        return null;
+    }
+
+    /** What one of its Crawlers cut goes into a container that touches the hive (the one under it first), or falls by the hive. Public for tests. */
+    public void stow(ItemStack cut) {
+        if (level == null) return;
+        ItemStack left = cut.copy();
+        for (Direction d : Direction.values()) {
+            BlockPos p = worldPosition.relative(d);
+            IItemHandler into = level.isLoaded(p) ? level.getCapability(Capabilities.ItemHandler.BLOCK, p, d.getOpposite()) : null;
+            if (into != null) left = ItemHandlerHelper.insertItemStacked(into, left, false);
+            if (left.isEmpty()) return;
+        }
+        Block.popResource(level, worldPosition.above(), left);
     }
 
     // ---- the plant a crafted hive tends, and its weaves ----

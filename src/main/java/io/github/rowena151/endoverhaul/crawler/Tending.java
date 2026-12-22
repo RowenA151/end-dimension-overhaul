@@ -59,6 +59,15 @@ public final class Tending {
         return s.getBlock() instanceof ChorusPlantBlock || s.getBlock() instanceof ChorusFlowerBlock;
     }
 
+    /** Stalks a crafted hive's Crawlers cut and carry home. */
+    public static final net.minecraft.tags.TagKey<Block> CUTS = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("chorus_crawler_cuts"));
+
+    /** Whether a stalk can be cut at {@code pos}: one of its own kind stands on its lowest block, so it grows again. */
+    public static boolean cuttable(BlockGetter level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        return s.is(CUTS) && level.getBlockState(pos.below()).is(s.getBlock()) && !level.getBlockState(pos.below(2)).is(s.getBlock());
+    }
+
     public static boolean isStabilised(BlockState s) {
         return s.is(ModChorus.STABILISED_CHORUS_PLANT.get()) || s.is(ModChorus.STABILISED_CHORUS_FLOWER.get());
     }

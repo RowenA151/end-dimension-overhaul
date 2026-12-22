@@ -807,6 +807,11 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** In the air from a leap of its own: it falls back with a splash where a ridden one would glide. */
     private boolean breaching;
 
+    /** In the air over the tears, after a leap or off an edge. */
+    public boolean leaping() {
+        return leaping;
+    }
+
     /** Following a Lith's shadow. */
     public boolean underLith() {
         return shadowTarget != null && shadowTarget.isAlive();

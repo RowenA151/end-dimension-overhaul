@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.crawler;
 
 import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.pinstone.Pinstone;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock;
@@ -73,6 +74,9 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private static final EntityDataAccessor<Boolean> DATA_WEAVING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     /** The side its stalk is on while it clings to one (a horizontal direction's 2D value, plus {@link #HEAD_DOWN} head down), or -1. */
     private static final EntityDataAccessor<Integer> DATA_STALK = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.INT);
+
+    /** The stalks it carries home, cut for its crafted hive. */
+    private static final EntityDataAccessor<ItemStack> DATA_CUT = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.ITEM_STACK);
 
     private static final int HEAD_DOWN = 4;
 
@@ -155,12 +159,27 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         b.define(DATA_FEEDING, false);
         b.define(DATA_WEAVING, false);
         b.define(DATA_STALK, -1);
+        b.define(DATA_CUT, ItemStack.EMPTY);
     }
 
     // ---- state ----
 
     public boolean isFull() {
         return entityData.get(DATA_FULL);
+    }
+
+    /** The stalks in its jaws; empty when it carries none. */
+    public ItemStack cut() {
+        return entityData.get(DATA_CUT);
+    }
+
+    public void carry(ItemStack stalks) {
+        entityData.set(DATA_CUT, stalks);
+    }
+
+    /** On its way home: with a full load, or with stalks. */
+    public boolean laden() {
+        return isFull() || !cut().isEmpty();
     }
 
     public boolean isFeeding() {
@@ -231,6 +250,10 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     }
 
     public void forgetHive() {
+        if (!cut().isEmpty() && !level().isClientSide) { // nowhere to take it any more
+            spawnAtLocation(cut().copy());
+            carry(ItemStack.EMPTY);
+        }
         hive = null;
         hiveDim = null;
         hiveCrafted = false;
@@ -374,6 +397,11 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
                 getMoveControl().setWantedPosition(to.x, getY(), to.z, 1.0);
                 return;
             }
+        }
+        // A path stops up to a block short of its end: the last bit straight there too, or it stands before its work and never starts.
+        if (walkable && getNavigation().isDone() && onGround() && Math.abs(to.y - getY()) < 0.6 && net.minecraft.util.Mth.lengthSquared(to.x - getX(), to.z - getZ()) < 1.5 * 1.5) {
+            getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.0);
+            return;
         }
         if (--repathTicks <= 0) {
             getNavigation().moveTo(to.x, to.y, to.z, 1.0);
@@ -557,6 +585,10 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** Fruit bits round the block it chews, in its type's colour. */
     private void chewBits(ServerLevel level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
+        if (s.is(Tending.CUTS)) {
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, s), pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, 3, 0.1, 0.05, 0.1, 0.02);
+            return;
+        }
         ItemStack fruit = new ItemStack(Tending.isStabilised(s) ? ModItems.STABILISED_CHORUS_FRUIT.get() : Items.CHORUS_FRUIT);
         Vec3 c = Vec3.atCenterOf(pos).add(position().subtract(Vec3.atCenterOf(pos)).normalize().scale(0.45));
         level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, fruit),
@@ -614,6 +646,34 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** What it feeds on: plain chorus in the wild; a crafted hive's Crawlers also Stabilised. Never unstable chorus. */
     public boolean canFeedOn(BlockState s) {
         return Tending.isChorus(s) && !Tending.isUnstable(s) && (hiveDweller() || Tending.isPlain(s));
+    }
+
+    /** Whether it could work on what stands at {@code pos}: chorus to feed on, or a stalk to cut for its crafted hive. */
+    private boolean workable(ServerLevel level, BlockPos pos) {
+        return canFeedOn(level.getBlockState(pos)) || mayCut(level) && Tending.cuttable(level, pos);
+    }
+
+    private boolean mayCut(ServerLevel level) {
+        return hiveDweller() && MobUsesConfig.hiveCutTicks() > 0 && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this);
+    }
+
+    /** Bites a stalk off over its lowest block and takes up all of it that stood above. Public for tests. */
+    public boolean cut(ServerLevel level, BlockPos pos) {
+        if (!mayCut(level) || laden() || !Tending.cuttable(level, pos)) return false;
+        BlockState stalk = level.getBlockState(pos);
+        ItemStack got = ItemStack.EMPTY;
+        BlockPos top = pos;
+        while (level.getBlockState(top.above()).is(stalk.getBlock())) top = top.above();
+        for (BlockPos p = top; p.getY() >= pos.getY(); p = p.below()) {
+            for (ItemStack s : Block.getDrops(level.getBlockState(p), level, p, null, this, ItemStack.EMPTY)) {
+                if (got.isEmpty()) got = s.copy();
+                else if (ItemStack.isSameItemSameComponents(got, s) && got.getCount() + s.getCount() <= got.getMaxStackSize()) got.grow(s.getCount());
+                else Block.popResource(level, p, s);
+            }
+            level.destroyBlock(p, false, this);
+        }
+        carry(got);
+        return true;
     }
 
     /** A Chorus Litter on the ground by the plant's root, or loose if there's no room for one. */
@@ -679,15 +739,19 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
         @Override
         public boolean canUse() {
-            if (isBaby() || isFull() || isInLove() || feedCooldown > 0 || !(level() instanceof ServerLevel sl)) return false;
-            target = findChorus(sl);
+            if (isBaby() || laden() || isInLove() || feedCooldown > 0 || !(level() instanceof ServerLevel sl)) return false;
+            // By turns, where a crafted hive has both: a stalk for the store, or chorus.
+            boolean stalks = !scattered() && mayCut(sl) && hiveBlockEntity() instanceof ChorusHiveBlockEntity, first = stalks && random.nextBoolean();
+            target = first ? ((ChorusHiveBlockEntity) hiveBlockEntity()).stalk(sl) : null;
+            if (target == null) target = findChorus(sl);
+            if (target == null && stalks && !first) target = ((ChorusHiveBlockEntity) hiveBlockEntity()).stalk(sl);
             if (target == null) feedCooldown = 40;
             return target != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return target != null && ticks < 400 + EndOverhaulConfig.crawlerFeedTicks() && level().isLoaded(target) && canFeedOn(level().getBlockState(target)) && !isFull();
+            return target != null && ticks < 400 + EndOverhaulConfig.crawlerFeedTicks() && level().isLoaded(target) && level() instanceof ServerLevel sl && workable(sl, target) && !laden();
         }
 
         @Override
@@ -717,7 +781,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             if (distanceToSqr(c) > 2.2 * 2.2) {
                 entityData.set(DATA_FEEDING, false);
                 crack(sl, null, -1);
-                BlockPos side = spotBy(sl, target);
+                BlockPos side = spotBy(sl, canFeedOn(sl.getBlockState(target)) ? target : target.below()); // a stalk it bites off from the ground
                 if (side != null) moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
                 return;
             }
@@ -737,7 +801,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             if ((tickCount + getId()) % 24 == 0) sl.playSound(null, target, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_NIBBLE.get(), SoundSource.NEUTRAL, 0.4F, 1.0F);
             if (chewTicks >= need) {
                 crack(sl, null, -1);
-                feed(sl, target);
+                if (!canFeedOn(sl.getBlockState(target))) cut(sl, target);
+                else feed(sl, target);
                 chewing = null;
                 chewTicks = 0;
                 target = null;
@@ -765,7 +830,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
         @Override
         public boolean canUse() {
-            if (isBaby() || isFull() || isInLove() || scattered() || (tickCount + getId()) % 20 != 0 || !(level() instanceof ServerLevel sl)) return false;
+            if (isBaby() || laden() || isInLove() || scattered() || (tickCount + getId()) % 20 != 0 || !(level() instanceof ServerLevel sl)) return false;
             ChorusHiveBlockEntity h = home();
             if (h == null || !h.weaveDue() || !h.claimWeave(sl, getId())) return false;
             target = h.weaveTarget(sl);
@@ -848,7 +913,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
         private boolean wantsHome() {
             if (hive == null || scattered() || isInLove()) return false;
-            if (isFull()) return true;
+            if (laden()) return true;
             if (isBaby()) return distanceToSqr(Vec3.atCenterOf(hive)) > 6 * 6;
             // Goals are polled every other tick, by the parity of tickCount + id: tickCount alone would never match for odd ids.
             return !hiveCrafted && (tickCount + getId()) % 40 == 0 && level().getNearestPlayer(ChorusCrawler.this, EndOverhaulConfig.crawlerNestPlayerRange()) == null;
@@ -1068,6 +1133,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recent) {
         super.dropCustomDeathLoot(level, source, recent);
+        if (!cut().isEmpty()) spawnAtLocation(cut().copy());
         if (!isFull()) return;
         int min = EndOverhaulConfig.crawlerKillMin(), n = min + random.nextInt(EndOverhaulConfig.crawlerKillMax() - min + 1);
         if (n > 0) spawnAtLocation(new ItemStack(stableLoad() ? ModItems.STABILISED_CHORUS_FRUIT.get() : Items.CHORUS_FRUIT, n));
@@ -1215,6 +1281,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             tag.putInt("ChewTicks", chewTicks);
         }
         tag.putLong("ScatterUntil", scatterUntil);
+        if (!cut().isEmpty()) tag.put("Cut", cut().save(registryAccess()));
     }
 
     @Override
@@ -1230,6 +1297,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         chewTicks = tag.getInt("ChewTicks");
         lastRoot = tag.contains("LastRoot") ? BlockPos.of(tag.getLong("LastRoot")) : null;
         scatterUntil = tag.getLong("ScatterUntil");
+        carry(tag.contains("Cut") ? ItemStack.parseOptional(registryAccess(), tag.getCompound("Cut")) : ItemStack.EMPTY);
         entityData.set(DATA_FULL, load >= EndOverhaulConfig.crawlerFeedsToFill());
     }
 

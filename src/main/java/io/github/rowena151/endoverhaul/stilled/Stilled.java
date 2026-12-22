@@ -11,15 +11,20 @@ import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.StilledConfig;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,7 +58,9 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -77,7 +84,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>
  * The day its domain's dragon dies its irons fall off. It stands up straight, looks at its hands, then at the sky. A
  * free one owes nobody anything, but it can be led; wherever you let it off its lead it stays, and makes any crumbled
- * purpur round there whole.
+ * purpur round there whole. What a monster blows up near it, it gathers and builds up again, block for block.
  */
 public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany.Folk {
     public static final String MODEL = "stilled";
@@ -91,6 +98,12 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     /** When each falls once it is freed, in ticks from then: before it lifts its hands to look at them. */
     private static final int[] FALLS = {2, 9, 16, 23};
     private static final EntityDataAccessor<Boolean> CARRYING = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.BOOLEAN);
+    /** What it carries, when that is not the city's purpur. */
+    private static final EntityDataAccessor<Optional<BlockState>> LOAD = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.OPTIONAL_BLOCK_STATE);
+    /** Blocks a free one leaves to a blast as they are. */
+    public static final TagKey<Block> LEAVES = TagKey.create(Registries.BLOCK, EndOverhaul.id("stilled_leaves"));
+    /** Tries at a block a blast took before it gives that up and lets it fall: more than at a wall, since the ones under it make a way up. */
+    private static final int BLAST_TRIES = 6;
 
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_shift", "idle_hands", "idle_up", "idle_wrists", "idle_lean"),
             FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_hands", "free_stretch", "free_far"), LOAD_IDLES = Anims.idles(MODEL, "idle_load", "idle_heft");
@@ -107,7 +120,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
-    /** A broken block it means to put back, and how often it has failed to get there. */
+    /** A broken block it means to put back, and how often it has failed to get there. A held one's are city blocks somebody broke, a free one's what a monster blew up. */
     private record Mend(BlockPos at, BlockState state, int tries) {}
 
     private final Deque<Mend> mends = new ArrayDeque<>();
@@ -158,6 +171,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         b.define(FREE, false);
         b.define(WORN, ALL_WORN);
         b.define(CARRYING, false);
+        b.define(LOAD, Optional.empty());
     }
 
     @Override
@@ -226,6 +240,13 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
 
     public void setCarrying(boolean carrying) {
         entityData.set(CARRYING, carrying);
+        if (!carrying) entityData.set(LOAD, Optional.empty());
+    }
+
+    /** The block in its hands, if it is one a blast took; null for purpur, or for nothing. */
+    @Nullable
+    public BlockState load() {
+        return entityData.get(LOAD).orElse(null);
     }
 
     @Nullable
@@ -366,6 +387,38 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         mendAfter = level().getGameTime() + StilledConfig.mendDelayTicks();
     }
 
+    /** Whether it would build {@code at} up again if a monster blew it up: it is free, somebody led it here, and the spot is near enough to its place. */
+    boolean rebuilds(BlockPos at) {
+        return isAlive() && isFree() && settled && !isLeashed() && mends.size() < MobUsesConfig.blastMost() && !getTags().contains(TrialCoreBlockEntity.MOB_TAG)
+                && home != null && level().dimension() == homeDimension && home.closerThan(at, MobUsesConfig.blastMends());
+    }
+
+    /** It has {@code state}, blown out of {@code at}, and will put it back: the lowest first, so that there is something to stand on. */
+    void gather(BlockPos at, BlockState state) {
+        mends.removeIf(m -> m.at().equals(at));
+        mends.add(new Mend(at.immutable(), state, 0));
+        List<Mend> all = new ArrayList<>(mends);
+        all.sort(Comparator.comparingInt(m -> m.at().getY()));
+        mends.clear();
+        mends.addAll(all);
+        mendAfter = level().getGameTime() + MobUsesConfig.blastDelay();
+        restUntil = Math.min(restUntil, mendAfter);
+    }
+
+    /** It will not put {@code m} back after all: what a player would have got from it falls at its feet. */
+    private void letFall(Mend m) {
+        if (level() instanceof ServerLevel sl) for (ItemStack s : Block.getDrops(m.state(), sl, m.at(), null)) spawnAtLocation(s);
+    }
+
+    /** What it had gathered and not yet put back falls where it dies. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!dead || level().isClientSide || !isFree()) return;
+        mends.forEach(this::letFall);
+        mends.clear();
+    }
+
     /** Broken blocks it means to put back. */
     public int remembered() {
         return mends.size();
@@ -421,13 +474,14 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     }
 
     private void dropLoad() {
+        boolean own = load() != null; // still among what it remembers: it will lift it again
         setCarrying(false);
-        CastOff.drop(this, CastOff.Part.LOAD);
+        if (!own) CastOff.drop(this, CastOff.Part.LOAD);
     }
 
-    private void dust(Vec3 at) {
+    private void dust(Vec3 at, BlockState of) {
         if (level() instanceof ServerLevel sl)
-            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PURPUR_BLOCK.defaultBlockState()), at.x, at.y, at.z, 14, 0.25, 0.25, 0.25, 0.05);
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, of), at.x, at.y, at.z, 14, 0.25, 0.25, 0.25, 0.05);
     }
 
     /** Purpur dust and flakes of stone off its fists and chains while they are overhead, more as they are about to fall. */
@@ -512,6 +566,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         /** The broken block it is on its way to put back. */
         @Nullable
         private Mend mend;
+        /** It has jumped, to set the block under its own feet. */
+        private boolean hop;
         /** Crumbled blocks a free one could not get to, and when it will try them again. */
         private final Map<BlockPos, Long> failed = new HashMap<>();
 
@@ -533,6 +589,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             mend = null;
             state = null;
             if (isFree()) {
+                if (blasted()) return true;
                 if (!settled || StilledConfig.freeMendRadius() <= 0 || !mayBuild()) return false;
                 int r = StilledConfig.freeMendRadius();
                 var found = BlockPos.findClosestMatch(home, r, Math.min(r, StilledConfig.homeHeight()), p -> ModCities.isCrumbled(level().getBlockState(p)) && !failed.containsKey(p));
@@ -557,6 +614,28 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             return true;
         }
 
+        /** The next block a monster blew up here. One whose place was filled, or that it has been led away from, it lets fall. */
+        private boolean blasted() {
+            if (level().getGameTime() < mendAfter || !EventHooks.canEntityGrief(level(), Stilled.this)) return false;
+            for (int i = mends.size(); i > 0; i--) {
+                Mend m = mends.poll();
+                if (!home.closerThan(m.at(), MobUsesConfig.blastMends() + 1) || !level().getBlockState(m.at()).canBeReplaced()) {
+                    letFall(m);
+                    continue;
+                }
+                if (!m.state().canSurvive(level(), m.at())) {
+                    mends.add(m); // it needs something under it first
+                    continue;
+                }
+                mends.addFirst(m);
+                mend = m;
+                place = m.at();
+                state = m.state();
+                return true;
+            }
+            return false;
+        }
+
         /** A block of a wall it can walk up to, at the height of its hands. */
         @Nullable
         private BlockPos wall() {
@@ -576,7 +655,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
 
         /** Whether the land its work reaches is loaded: it never loads any itself. */
         private boolean nearby() {
-            int r = Math.max(StilledConfig.mendRadius(), StilledConfig.homeRadius() + 12);
+            int r = Math.max(Math.max(StilledConfig.mendRadius(), MobUsesConfig.blastMends()), StilledConfig.homeRadius() + 12);
             return level().hasChunksAt(home.getX() - r, home.getZ() - r, home.getX() + r, home.getZ() + r);
         }
 
@@ -598,6 +677,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         public void start() {
             working = true;
             getNavigation().stop();
+            if (isFree() && mend != null) setCarrying(false); // no purpur into the hole
             to(isCarrying() ? Step.CARRY : Step.LIFT);
         }
 
@@ -607,7 +687,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             place = null;
             mend = null;
             getNavigation().stop();
-            restUntil = level().getGameTime() + Mth.nextInt(random, StilledConfig.restMin(), StilledConfig.restMax());
+            restUntil = level().getGameTime() + (isFree() && !mends.isEmpty() ? MobUsesConfig.blastRest() : Mth.nextInt(random, StilledConfig.restMin(), StilledConfig.restMax()));
         }
 
         @Override
@@ -617,6 +697,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
 
         private void to(Step s) {
             step = s;
+            hop = false;
             time = 0;
             if (s == Step.LIFT) {
                 playAction("lift");
@@ -633,7 +714,10 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             time++;
             switch (step) {
                 case LIFT -> {
-                    if (time == LIFT_AT) setCarrying(true);
+                    if (time == LIFT_AT) {
+                        setCarrying(true);
+                        if (isFree() && mend != null) entityData.set(LOAD, Optional.of(mend.state()));
+                    }
                     if (time >= LIFT_TICKS) to(Step.CARRY);
                 }
                 case CARRY -> carry();
@@ -647,6 +731,10 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
 
         private void carry() {
             Vec3 at = Vec3.atCenterOf(place);
+            if (isFree() && mend != null && (hop || standsIn())) {
+                outOfTheWay();
+                return;
+            }
             boolean inReach = getEyePosition().distanceTo(at) <= StilledConfig.reach() && !getBoundingBox().inflate(0.05).intersects(new net.minecraft.world.phys.AABB(place));
             // A wall it only tends it goes right up to; a real gap it fills from wherever it reaches.
             boolean close = Math.abs(at.x - getX()) <= 1.15 && Math.abs(at.z - getZ()) <= 1.15;
@@ -661,10 +749,36 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             if (time % 20 == 1) getNavigation().moveTo(getNavigation().createPath(place, 1), WORK_PACE);
         }
 
+        private boolean standsIn() {
+            return getBoundingBox().inflate(0.05).intersects(new net.minecraft.world.phys.AABB(place));
+        }
+
+        /** It stands in the very hole: it steps out of it, or where there is no way out jumps and sets the block under its own feet. */
+        private void outOfTheWay() {
+            if (time > 200) giveUp();
+            else if (time < 60) {
+                if (time % 20 != 1) return;
+                Vec3 off = DefaultRandomPos.getPosAway(Stilled.this, 5, 3, Vec3.atCenterOf(place));
+                if (off != null) getNavigation().moveTo(off.x, off.y, off.z, WORK_PACE);
+            } else if (hop && getY() >= place.getY() + 1) {
+                lay();
+                place = null;
+            } else if (onGround() && time % 10 == 0) {
+                getNavigation().stop();
+                jumpFromGround();
+                hop = true;
+            }
+        }
+
         /** It can't get there: a gap goes to the back of what it remembers, and is forgotten after three tries; a free one turns to the next crumbled block. */
         private void giveUp() {
-            if (mend != null && mends.remove(mend) && mend.tries() < 2) mends.add(new Mend(mend.at(), mend.state(), mend.tries() + 1));
-            if (isFree()) failed.put(place, level().getGameTime() + StilledConfig.freeRetryTicks());
+            boolean blown = isFree() && mend != null;
+            if (mend != null && mends.remove(mend)) {
+                if (mend.tries() < (blown ? BLAST_TRIES : 2)) mends.add(new Mend(mend.at(), mend.state(), mend.tries() + 1));
+                else if (blown) letFall(mend);
+            }
+            if (blown) setCarrying(false); // the next may be another block
+            else if (isFree()) failed.put(place, level().getGameTime() + StilledConfig.freeRetryTicks());
             place = null;
         }
 
@@ -678,9 +792,15 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
 
         private void lay() {
             setCarrying(false);
+            boolean blown = isFree() && mend != null;
             playSound(ModSounds.STILLED_LAY.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
-            dust(Vec3.atCenterOf(place).add(position().subtract(Vec3.atBottomCenterOf(place)).multiply(1, 0, 1).normalize().scale(0.55)));
+            if (blown) playSound(state.getSoundType(level(), place, Stilled.this).getPlaceSound(), 0.8F, 0.8F);
+            dust(Vec3.atCenterOf(place).add(position().subtract(Vec3.atBottomCenterOf(place)).multiply(1, 0, 1).normalize().scale(0.55)), blown ? state : Blocks.PURPUR_BLOCK.defaultBlockState());
             if (state == null) return;
+            if (blown) {
+                putBack();
+                return;
+            }
             mends.remove(mend);
             BlockState there = level().getBlockState(place);
             boolean still = isFree() ? ModCities.isCrumbled(there) : there.canBeReplaced();
@@ -689,6 +809,17 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             if (EventHooks.onBlockPlace(Stilled.this, BlockSnapshot.create(level().dimension(), level(), place), Direction.UP)) return;
             mendedToday++;
             level().setBlockAndUpdate(place, Block.updateFromNeighbourShapes(state, level(), place));
+        }
+
+        /** What a blast took goes back into its place. No day's measure on these: nothing new is made. With somebody in the way it comes again later. */
+        private void putBack() {
+            if (!mends.remove(mend)) return;
+            if (!level().getBlockState(place).canBeReplaced()) letFall(mend);
+            else if (!state.canSurvive(level(), place) || !level().isUnobstructed(state, place, CollisionContext.empty()) || !EventHooks.canEntityGrief(level(), Stilled.this)
+                    || EventHooks.onBlockPlace(Stilled.this, BlockSnapshot.create(level().dimension(), level(), place), Direction.UP)) {
+                if (mend.tries() < BLAST_TRIES) mends.add(new Mend(mend.at(), mend.state(), mend.tries() + 1));
+                else letFall(mend);
+            } else level().setBlockAndUpdate(place, Block.updateFromNeighbourShapes(state, level(), place));
         }
     }
 
@@ -799,7 +930,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         if (tag.contains("Domain")) domainKey = tag.getLong("Domain");
         entityData.set(FREE, tag.getBoolean("Free"));
         entityData.set(WORN, tag.contains("Worn") ? tag.getByte("Worn") : isFree() ? 0 : ALL_WORN);
-        setCarrying(tag.getBoolean("Carrying"));
+        setCarrying(tag.getBoolean("Carrying") && !isFree()); // a free one lifts it afresh, and shows what it is
         settled = tag.getBoolean("Settled");
         wasLed = tag.getBoolean("Led");
         mendAfter = tag.getLong("MendAfter");

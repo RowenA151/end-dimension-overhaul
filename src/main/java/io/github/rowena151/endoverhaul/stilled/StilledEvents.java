@@ -1,21 +1,38 @@
 package io.github.rowena151.endoverhaul.stilled;
 
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.StilledConfig;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 
-/** City blocks a player (never a machine) breaks near one of the Stilled: the nearest one remembers it, and comes to put it back. */
+/**
+ * City blocks a player (never a machine) breaks near one of the Stilled: the nearest one remembers it, and comes to put it back. And
+ * what a monster blows up near a free one somebody led there: it gathers the pieces, so nothing drops, and builds it up again.
+ */
 public final class StilledEvents {
     private StilledEvents() {}
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, StilledEvents::onBreak); // last: a break another mod stops never counts
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, StilledEvents::onBlast); // last here too: what another mod keeps whole is not in the list
     }
 
     private static void onBreak(BlockEvent.BreakEvent e) {
@@ -40,5 +57,34 @@ public final class StilledEvents {
         if (near == null) return false;
         near.remember(at, state);
         return true;
+    }
+
+    private static void onBlast(ExplosionEvent.Detonate e) {
+        Explosion x = e.getExplosion();
+        int r = MobUsesConfig.blastMends();
+        if (r <= 0 || !(e.getLevel() instanceof ServerLevel sl) || e.getAffectedBlocks().isEmpty() || !(x.getIndirectSourceEntity() instanceof Mob)
+                || x.getBlockInteraction() != Explosion.BlockInteraction.DESTROY && x.getBlockInteraction() != Explosion.BlockInteraction.DESTROY_WITH_DECAY) return;
+        List<Stilled> near = sl.getEntitiesOfClass(Stilled.class, new AABB(BlockPos.containing(x.center())).inflate(r + StilledConfig.homeRadius() + 16), s -> s.isAlive() && s.isFree() && EventHooks.canEntityGrief(sl, s));
+        if (near.isEmpty()) return;
+        Map<BlockPos, BlockState> taken = new LinkedHashMap<>();
+        List<BlockPos> blown = new ArrayList<>(e.getAffectedBlocks());
+        blown.sort(Comparator.comparingInt(BlockPos::getY));
+        for (BlockPos p : blown) {
+            BlockState state = sl.getBlockState(p);
+            if (!buildsBack(sl, p, state)) continue;
+            Stilled best = null;
+            for (Stilled s : near) if (s.rebuilds(p) && (best == null || s.home().distSqr(p) < best.home().distSqr(p))) best = s;
+            if (best == null) continue;
+            best.gather(p, state);
+            taken.put(p.immutable(), state);
+        }
+        e.getAffectedBlocks().removeAll(taken.keySet());
+        for (BlockPos p : taken.keySet()) sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    /** Plain building blocks and ground: nothing that holds things, burns off, is one half of a pair, or only hangs on something else. */
+    private static boolean buildsBack(ServerLevel level, BlockPos p, BlockState s) {
+        return !s.isAir() && s.getFluidState().isEmpty() && !s.hasBlockEntity() && s.blocksMotion() && s.getDestroySpeed(level, p) >= 0 && !s.is(Stilled.LEAVES)
+                && !s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && !s.hasProperty(BlockStateProperties.BED_PART) && !s.hasProperty(BlockStateProperties.EXTENDED);
     }
 }
