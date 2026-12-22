@@ -17,6 +17,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
+import net.neoforged.neoforge.event.GrindstoneEvent;
 
 /**
  * The Slingshot's End upgrade: a frame of chorus pith and a pouch of Breath Gel, sticky enough to hold a small creature
@@ -41,6 +43,15 @@ public class PithSlingshotItem extends SlingshotItem {
     @Override
     public boolean isRepairable(ItemStack stack) {
         return !loaded(stack) && super.isRepairable(stack);
+    }
+
+    /** An anvil and a grindstone use up the second one the same way, and don't ask. */
+    public static void onAnvil(AnvilUpdateEvent e) {
+        if (loaded(e.getRight())) e.setCanceled(true);
+    }
+
+    public static void onGrindstone(GrindstoneEvent.OnPlaceItem e) {
+        if (!e.getTopItem().isEmpty() && !e.getBottomItem().isEmpty() && (loaded(e.getTopItem()) || loaded(e.getBottomItem()))) e.setCanceled(true);
     }
 
     @Override

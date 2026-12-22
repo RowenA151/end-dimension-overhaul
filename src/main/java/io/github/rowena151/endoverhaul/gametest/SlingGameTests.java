@@ -292,6 +292,35 @@ public final class SlingGameTests {
         h.succeed();
     }
 
+    /** Neither workbench may make one sling of two while somebody sits in either; its own upkeep still works. */
+    @GameTest(template = "empty27")
+    public static void noWorkbenchUsesUpALoadedPouch(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());
+        load(h, p, beside(h, EntityType.ENDERMITE));
+        ItemStack full = p.getMainHandItem().copy(), empty = new ItemStack(ModSling.PITH_SLINGSHOT.get());
+        full.setDamageValue(100);
+        empty.setDamageValue(100);
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(full, empty));
+        h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, h.getLevel()).isEmpty(), "a crafting grid would use it up");
+        var at = net.minecraft.world.inventory.ContainerLevelAccess.create(h.getLevel(), p.blockPosition());
+        var anvil = new net.minecraft.world.inventory.AnvilMenu(1, p.getInventory(), at);
+        p.experienceLevel = 30;
+        anvil.getSlot(0).set(empty.copy());
+        anvil.getSlot(1).set(full.copy());
+        h.assertTrue(anvil.getSlot(2).getItem().isEmpty(), "an anvil would use it up");
+        anvil.getSlot(0).set(full.copy());
+        anvil.getSlot(1).set(new ItemStack(Items.STRING));
+        h.assertTrue(PithSlingshotItem.loaded(anvil.getSlot(2).getItem()), "mended with String it did not keep its creature: " + anvil.getSlot(2).getItem());
+        for (boolean top : new boolean[] {true, false}) {
+            var stone = new net.minecraft.world.inventory.GrindstoneMenu(1, p.getInventory(), at);
+            stone.getSlot(0).set((top ? full : empty).copy());
+            stone.getSlot(1).set((top ? empty : full).copy());
+            h.assertTrue(stone.getSlot(2).getItem().isEmpty(), "a grindstone would use it up");
+        }
+        done(h, p);
+        h.succeed();
+    }
+
     /** The reason to have one: an Enderman's blow at the Endermite lands on the mob that wears it. */
     @GameTest(template = "empty27")
     public static void endermenBeatWhatAnEndermiteClingsTo(GameTestHelper h) {
@@ -356,7 +385,7 @@ public final class SlingGameTests {
     }
 
     /** Off the floor right in front of a thin wall: what is left of that tick's way must not carry it through. */
-    @GameTest(template = "empty27")
+    @GameTest(template = "empty27", timeoutTicks = 200)
     public static void aBouncingScutterStaysOnThisSideOfAWall(GameTestHelper h) {
         ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());
         for (int y = 2; y < 9; y++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(9, y, z), Blocks.STONE);

@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.ModAdvancements;
 import io.github.rowena151.endoverhaul.advancement.Moment;
 import io.github.rowena151.endoverhaul.config.SlingConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
+import io.github.rowena151.endoverhaul.effect.Grounding;
 import io.github.rowena151.endoverhaul.pond.TearCube;
 import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.registry.ModSling;
@@ -95,8 +96,13 @@ public class SlungMob extends ThrowableProjectile {
         shot.shootFromRotation(p, p.getXRot(), p.getYRot(), 0.0F, (float) (SlingConfig.mobSpeed() * reach * draw), (float) SlingConfig.spread());
         m.moveTo(shot.getX(), shot.getY(), shot.getZ(), p.getYRot(), 0);
         if (m instanceof Scutter s) s.curl(200);
-        m.startRiding(shot, true);
-        return level.tryAddFreshEntityWithPassengers(shot) ? shot : null;
+        // One after the other: something (a claim, say) may forbid any of the three, and then neither may be left behind.
+        if (level.addFreshEntity(shot)) {
+            if (m.startRiding(shot, true) && level.addFreshEntity(m)) return shot;
+            m.stopRiding();
+            shot.discard();
+        }
+        return null;
     }
 
     // ---- flight ----
@@ -185,7 +191,9 @@ public class SlungMob extends ThrowableProjectile {
         if (target != null) Clinging.credit(target, getOwner()); // before the blow, which may be its last
         boolean landed = hit.getEntity().hurt(blow, (float) SlingConfig.mobDamage());
         if (landed && target != null) {
-            if (m instanceof Scutter) target.knockback(SlingConfig.scutterKnockback() * Math.min(1, v.length() / SlingConfig.mobSpeed()), -way.x, -way.z);
+            if (Grounding.boss(target)) {
+                // it doesn't notice
+            } else if (m instanceof Scutter) target.knockback(SlingConfig.scutterKnockback() * Math.min(1, v.length() / SlingConfig.mobSpeed()), -way.x, -way.z);
             else if (m instanceof MagmaCube) target.igniteForTicks(SlingConfig.magmaCubeBurnTicks());
             else if (m instanceof Slime) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SlingConfig.slimeStuckTicks(), SlingConfig.slimeStuckLevel() - 1), m);
             if (foe && target.isAlive()) {
@@ -209,6 +217,7 @@ public class SlungMob extends ThrowableProjectile {
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 1; y >= -1; y--) {
                 m.setPos(at.x + x * out, at.y + y * out, at.z + z * out);
                 if (level().noCollision(m)) break search;
+                m.setPos(at);
             }
         m.setDeltaMovement(speed);
         m.resetFallDistance();

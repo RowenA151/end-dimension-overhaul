@@ -24,8 +24,8 @@ import net.neoforged.neoforge.event.level.ExplosionKnockbackEvent;
 public final class Grounding {
     private Grounding() {}
 
-    /** Blocks each falling flyer has come down so far (server thread only). */
-    private static final Map<Mob, Double> FALLEN = new WeakHashMap<>();
+    /** The height each falling flyer is coming down from (server thread only). */
+    private static final Map<Mob, Double> FROM = new WeakHashMap<>();
 
     /** The big ones, which none of this moves. */
     public static boolean boss(Entity e) {
@@ -44,24 +44,25 @@ public final class Grounding {
     /** Each tick of Weight on a mob: what flies is dragged down faster than it can climb. */
     static void drag(Mob m, int amplifier) {
         double sink = SlingConfig.weightSink();
-        if (sink <= 0 || !flies(m) || boss(m) || m.getType().is(ModSling.STAYS_UP) || m.isInFluidType() || m.isPassenger() || m.getControllingPassenger() instanceof Player) return;
+        if (sink <= 0 || !flies(m) || boss(m) || m.getType().is(ModSling.STAYS_UP) || m.isInFluidType() || m.isPassenger() || m.getControllingPassenger() instanceof Player) {
+            FROM.remove(m);
+            return;
+        }
+        double from = FROM.merge(m, m.getY(), Math::max);
         boolean ghost = m.noPhysics; // a Vex passes through walls, but not this way through the floor and out of the world
         m.noPhysics = false;
-        double y = m.getY();
         m.move(MoverType.SELF, new Vec3(0, -sink * (1 + amplifier * 0.5), 0));
         m.noPhysics = ghost;
-        double fell = y - m.getY();
         Vec3 v = m.getDeltaMovement();
-        if (fell > 0.05) {
-            FALLEN.merge(m, fell, Double::sum);
+        if (!m.verticalCollisionBelow) {
             m.setDeltaMovement(v.x, Math.min(0, v.y), v.z);
             return;
         }
-        m.setDeltaMovement(v.x * 0.6, Math.min(0, v.y), v.z * 0.6); // down: it drags itself along
-        Double all = FALLEN.remove(m);
-        // not fall damage: most flyers are immune to that
-        double free = SlingConfig.weightCrashFree();
-        if (all != null && all > free) m.hurt(m.damageSources().flyIntoWall(), (float) ((all - free) * SlingConfig.weightCrashDamage()));
+        // Down. It still beats its wings, and is pulled back each time: only the first landing has a fall behind it.
+        m.setDeltaMovement(v.x * 0.6, Math.min(0, v.y), v.z * 0.6);
+        FROM.remove(m);
+        double hard = from - m.getY() - SlingConfig.weightCrashFree();
+        if (hard > 0) m.hurt(m.damageSources().flyIntoWall(), (float) (hard * SlingConfig.weightCrashDamage())); // not fall damage: most flyers are immune to that
     }
 
     private static boolean floats(Entity e) {

@@ -81,5 +81,7 @@ public final class ModSling {
         NeoForge.EVENT_BUS.addListener(Grounding::onBlast);
         NeoForge.EVENT_BUS.addListener(Clinging::onHurt);
         NeoForge.EVENT_BUS.addListener(Clinging::onTick);
+        NeoForge.EVENT_BUS.addListener(PithSlingshotItem::onAnvil);
+        NeoForge.EVENT_BUS.addListener(PithSlingshotItem::onGrindstone);
     }
 }
