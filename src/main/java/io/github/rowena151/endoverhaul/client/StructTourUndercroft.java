@@ -35,10 +35,12 @@ final class StructTourUndercroft {
             if (u == null) continue;
             String name = "st-under-" + state.name().toLowerCase(Locale.ROOT);
             EndOverhaul.LOGGER.info("TOUR {}: core {}", name, u.core());
-            Vec3 core = u.core().getCenter(), vault = u.vault().getCenter(), foot = u.foot().getCenter(), head = u.head().getCenter();
+            Vec3 core = u.core().getCenter(), vault = u.vault().getCenter(), foot = u.foot().getCenter();
             Vec3 in = vault.subtract(core).multiply(1, 0, 1).normalize(), side = new Vec3(-in.z, 0, in.x);
             shot(sink, name + "-foot", foot.add(0, 1.1, 0), core.add(0, 0.8, 0), 500);
-            shot(sink, name + "-stair", head.add(side.scale(0.6)).add(0, 1.6, 0), head.add(in.scale(2)).add(side.scale(-2.4)).add(0, -2, 0), 80);
+            Vec3 post = u.post().getCenter();
+            shot(sink, name + "-top", post.add(in.scale(-2.6)).add(side.scale(1.2)).add(0, 1.4, 0), post.add(0, -1.2, 0), 80);
+            shot(sink, name + "-stair", post.add(in.scale(1)).add(side.scale(1)).add(0, -0.6, 0), post.add(in.scale(-1.2)).add(side.scale(-0.6)).add(0, -4, 0), 60);
             shot(sink, name + "-way-in", core.subtract(in.scale(6.4)).add(0, 1.1, 0), vault.add(0, 0.5, 0), 60);
             shot(sink, name + "-back", vault.add(in.scale(-1.4)).add(0, 1.4, 0), core.add(0, 0.6, 0), 60);
             shot(sink, name + "-corner", core.add(in.scale(6.3)).add(side.scale(6.3)).add(0, 3.6, 0), core.subtract(in.scale(3)).subtract(side.scale(3)), 60);

@@ -71,6 +71,9 @@ final class CityUndercroftSmoke {
             }
         require(open >= ring * 0.85, "only " + open + " of " + ring + " spots round the core are open in the " + at);
         require(holes <= 12, holes + " holes in the shell of the " + at); // the way in is nine
+        // The city keeps its altar: the stair winds round it.
+        var post = end.getBlockState(u.post());
+        require(post.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) || post.is(net.minecraft.world.level.block.Blocks.END_ROD), "on the stair's post of the " + at + " stands " + post);
         // Up the stair on foot.
         var walker = EntityType.ZOMBIE.create(end);
         BlockPos foot = u.foot(), head = u.head();
@@ -80,6 +83,6 @@ final class CityUndercroftSmoke {
         var path = walker.getNavigation().createPath(head, 0);
         require(path != null && path.canReach(), "no way up the stair of the " + at + " from " + foot + " to " + head + ": " + (path == null ? null : path.getEndNode()));
         walker.discard();
-        EndOverhaul.LOGGER.info("SMOKE {}: base floor y {}, {} of {} spots open, {} holes, {} steps up", at, u.head().getY() - 1, open, ring, holes, path.getNodeCount());
+        EndOverhaul.LOGGER.info("SMOKE {}: base floor y {}, {} of {} spots open, {} holes, {} steps up, {} on the post", at, u.head().getY() - 1, open, ring, holes, path.getNodeCount(), post.getBlock());
     }
 }

@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
@@ -148,6 +149,11 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
     /** The foot of the stair, just inside the hall's way in. */
     public BlockPos foot() {
         return at(0, FLOOR + 1, NEAR - 2);
+    }
+
+    /** On top of the stair's post, level with the base floor's room: a light, or the city's Void Altar. */
+    public BlockPos post() {
+        return at(0, 1, 0);
     }
 
     /** The base floor beside the stair's head. */
@@ -299,6 +305,7 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
                 boolean rim = Math.max(Math.abs(x), Math.abs(z)) == 2;
                 set(x, 0, z, rim ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState() : AIR);
                 if (!rim) for (int y = 1; y <= 3; y++) {
+                    if (altarAt(x, y, z)) continue;
                     if (inClip(x, y, z)) level().getChunk(at(x, y, z)).removeBlockEntity(at(x, y, z));
                     set(x, y, z, AIR);
                 }
@@ -314,7 +321,12 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
         }
         // The post in the middle carries the light down, and shows from the base floor that there is a way.
         for (y = FLOOR + 1; y <= 0; y++) set(0, y, 0, Math.floorMod(y, 4) == 3 && kept(0, y, 0, 53, 0.6) ? lamp() : pillar(0, y, 0));
-        set(0, 1, 0, Blocks.END_ROD.defaultBlockState());
+        if (!altarAt(0, 1, 0)) set(0, 1, 0, Blocks.END_ROD.defaultBlockState());
+    }
+
+    /** The city's Void Altar, if it stands in the base floor's middle: it stays, on top of the post. */
+    private boolean altarAt(int x, int y, int z) {
+        return x == 0 && y == 1 && z == 0 && inClip(x, y, z) && level().getBlockState(at(x, y, z)).is(ModEnchanting.VOID_ALTAR.get());
     }
 
     private void passage() {
@@ -363,7 +375,7 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
         }
     }
 
-    /** The far end: two steps up to the vault, a picture over it and an urn either side. */
+    /** The far end: two steps up to the vault, a round window over it and an urn either side. */
     private void dais() {
         for (int x = -3; x <= 3; x++)
             for (int z = FAR - 2; z <= FAR; z++) {
@@ -371,7 +383,15 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
                 if (Math.abs(x) == 3) set(x, FLOOR + 1, z, z == FAR ? pillar(x, FLOOR + 1, z) : stair(Blocks.PURPUR_STAIRS, x < 0 ? Direction.EAST : Direction.WEST, false));
                 else set(x, FLOOR + 1, z, step ? stair(Blocks.PURPUR_STAIRS, Direction.SOUTH, false) : purpur(x, FLOOR + 1, z));
             }
-        relief(3, FLOOR + 6, FAR + 1, Direction.SOUTH, 1, 5);
+        // A round window over the vault, a light behind it like the side walls' panes, in a ring of purpur.
+        for (int x = -2; x <= 2; x++)
+            for (int y = FLOOR + 3; y <= FLOOR + 7; y++) {
+                int dx = Math.abs(x), dy = Math.abs(y - FLOOR - 5);
+                if (dx + dy > 3) continue;
+                boolean pane = dx <= 1 && dy <= 1;
+                set(x, y, FAR + 1, !pane ? purpur(x, y, FAR + 1) : kept(x, y, FAR + 1, 51, 0.6) ? Blocks.PURPLE_STAINED_GLASS.defaultBlockState() : AIR);
+                if (pane) set(x, y, FAR + 2, dx + dy == 0 ? lamp() : ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
+            }
         set(0, FLOOR + 1, FAR - 1, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
         set(0, FLOOR + 2, FAR - 1, ModDungeons.TRIAL_VAULT.get().defaultBlockState().setValue(TrialVaultBlock.FACING, Direction.NORTH));
         for (int s = -1; s <= 1; s += 2) {
