@@ -16,6 +16,12 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class EndOverhaulClient {
     private EndOverhaulClient() {}
 
+    /** Amethyst's soft glow in the End. */
+    @SubscribeEvent
+    static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e) {
+        AmethystGlow.onModifyBaking(e);
+    }
+
     /** A worn-out Dragonwing Elytra shows torn, as an elytra does. */
     @SubscribeEvent
     static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) {
