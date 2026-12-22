@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.brewer;
 
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.OverfullConfig;
 import io.github.rowena151.endoverhaul.entity.GrazerPack;
 import io.github.rowena151.endoverhaul.fx.Stir;
@@ -9,20 +10,26 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
@@ -55,13 +62,15 @@ public final class Overfull {
     private static final List<Holder<Potion>> WILD = List.of(Potions.POISON, Potions.SLOWNESS, Potions.WEAKNESS, Potions.HARMING);
     /** How long it remembers who struck it, or that the player who filled it was hurt. */
     private static final int MEMORY = 100;
+    /** Monsters that harm nobody who leaves them alone: it lets them be until they are after someone. */
+    private static final TagKey<EntityType<?>> KEEPS_TO_ITSELF = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("keeps_to_itself"));
 
     private final EndBrewer b;
     /** Who filled it; null for a wild one. */
     @Nullable private UUID maker;
     /** How far it has swollen, 0 to 1, now and a tick ago. Counted on both sides. */
     private float swell, swellBefore;
-    private int lastFuse = 30, tipping, careFor;
+    private int lastFuse = 30, tipping, careFor, lookAgain;
     private boolean burst;
 
     Overfull(EndBrewer brewer) {
@@ -99,6 +108,25 @@ public final class Overfull {
         b.setFeral(true);
         b.holdOverfull(WILD.get(random.nextInt(WILD.size())));
         return true;
+    }
+
+    /** {@link #wild} where it stands, or else on free ground right beside it (a broken cage is too narrow). */
+    static boolean wildBeside(EndBrewer b, RandomSource random) {
+        if (wild(b, random)) return true;
+        Vec3 was = b.position();
+        for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
+            BlockPos at = b.blockPosition().relative(d);
+            if (!b.level().getBlockState(at.below()).isFaceSturdy(b.level(), at.below(), Direction.UP)) continue;
+            b.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            if (wild(b, random)) return true;
+            b.setPos(was);
+        }
+        return false;
+    }
+
+    /** Settled, it has nothing left to finish. */
+    void settled() {
+        tipping = careFor = 0;
     }
 
     /** Led off on a lead, a wild one takes to whoever leads it. */
@@ -144,7 +172,7 @@ public final class Overfull {
     }
 
     /** Just stretched, it stands still a moment. */
-    boolean tipping() {
+    public boolean tipping() {
         return tipping > 0;
     }
 
@@ -168,8 +196,10 @@ public final class Overfull {
             if (far >= radius) continue;
             double share = (1 - far / radius) * Explosion.getSeenPercent(at, e);
             if (share <= 0) continue;
-            shove(level, e, at, share);
+            Vec3 motion = e.getDeltaMovement();
             splash(e, potion, by, Math.min(1, share * 1.3)); // right beside it you get all of it
+            e.setDeltaMovement(motion); // harm knocks back too, and knows nothing of edges: only the shove below moves anyone
+            shove(level, e, at, share);
         }
         int colour = 0xFF000000 | b.liquidColor();
         level.playSound(null, b.getX(), b.getY(), b.getZ(), ModSounds.END_BREWER_BURST.get(), SoundSource.HOSTILE, 2.0F, 0.95F + level.random.nextFloat() * 0.1F);
@@ -182,11 +212,11 @@ public final class Overfull {
         b.popped();
     }
 
-    private static void splash(LivingEntity e, PotionContents potion, LivingEntity by, double share) {
+    private void splash(LivingEntity e, PotionContents potion, LivingEntity by, double share) {
         if (!e.isAffectedByPotions()) return;
         for (MobEffectInstance i : potion.getAllEffects()) {
             if (i.getEffect().value().isInstantenous()) {
-                i.getEffect().value().applyInstantenousEffect(by, by, e, i.getAmplifier(), share);
+                i.getEffect().value().applyInstantenousEffect(b, by, e, i.getAmplifier(), share);
                 continue;
             }
             var part = new MobEffectInstance(i.getEffect(), i.mapDuration(t -> (int) (share * t + 0.5)), i.getAmplifier(), i.isAmbient(), i.isVisible());
@@ -198,8 +228,8 @@ public final class Overfull {
         Vec3 away = new Vec3(e.getX() - at.x, 0, e.getZ() - at.z);
         away = away.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1).yRot(level.random.nextFloat() * Mth.TWO_PI) : away.normalize();
         double power = OverfullConfig.shove() * share;
-        if (e instanceof Player) {
-            // never off an edge: only as far as there is ground to land on
+        if (!(e instanceof Enemy) || e.hasPassenger(p -> p instanceof Player)) {
+            // no player, mount or animal off an edge: only as far as there is ground to land on
             double far = 1 + power * 6;
             power *= Mth.clamp((GrazerPack.footing(level, e.position(), away, far) - 1) / (far - 1), 0, 1);
         }
@@ -215,11 +245,15 @@ public final class Overfull {
         return maker == null ? null : b.level().getPlayerByUUID(maker);
     }
 
-    /** Whether its potion does any harm. */
+    /** Whether its potion does harm and no good: one of both (Turtle Master) is for a friend. */
     boolean harms() {
         if (b.potion() == null) return false;
-        for (MobEffectInstance i : b.potion().value().getEffects()) if (i.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) return true;
-        return false;
+        boolean harm = false;
+        for (MobEffectInstance i : b.potion().value().getEffects()) {
+            if (i.getEffect().value().isBeneficial()) return false;
+            harm |= i.getEffect().value().getCategory() == MobEffectCategory.HARMFUL;
+        }
+        return harm;
     }
 
     /** Whether its potion would do {@code e} any harm: no Poison or Harming for the undead. */
@@ -234,7 +268,7 @@ public final class Overfull {
 
     /** A monster one that a player filled goes for: none that keeps its peace, and no dragon or Keeper. */
     private boolean prey(LivingEntity e) {
-        return e instanceof Enemy && !(e instanceof NeutralMob n && !n.isAngry()) && !e.getType().is(Tags.EntityTypes.BOSSES) && worksOn(e);
+        return e instanceof Enemy && !(e instanceof NeutralMob n && !n.isAngry()) && !(e instanceof Mob m && m.getTarget() == null && e.getType().is(KEEPS_TO_ITSELF)) && !e.getType().is(Tags.EntityTypes.BOSSES) && worksOn(e);
     }
 
     /** Whom it runs at now, or null. */
@@ -246,10 +280,12 @@ public final class Overfull {
             LivingEntity foe = b.getLastHurtByMob();
             if (foe != null && foe != own && !(foe instanceof EndBrewer) && b.tickCount - b.getLastHurtByMobTimestamp() < MEMORY && b.closerThan(foe, range) && b.canAttack(foe) && worksOn(foe)) return foe;
         }
+        if (maker != null && !harms()) return own != null && own.isAlive() && careFor > 0 && b.closerThan(own, range * 1.5) ? own : null;
+        if (b.tickCount < lookAgain) return null;
+        lookAgain = b.tickCount + 10;
         TargetingConditions near = TargetingConditions.forCombat().range(range);
         if (maker == null) return level.getNearestPlayer(near, b);
-        if (harms()) return level.getNearestEntity(level.getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(range, range / 2, range), this::prey), near, b, b.getX(), b.getEyeY(), b.getZ());
-        return own != null && own.isAlive() && careFor > 0 && b.closerThan(own, range * 1.5) ? own : null;
+        return level.getNearestEntity(level.getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(range, range / 2, range), this::prey), near, b, b.getX(), b.getEyeY(), b.getZ());
     }
 
     /** Picks whom to run at, and lets them go when they are gone. */

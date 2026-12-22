@@ -114,9 +114,46 @@ public class OverfullGameTests {
         h.assertTrue(again.overfull() && again.potion() != null && again.potion().is(Potions.POISON) && again.getBbHeight() == b.getBbHeight(), "it was not saved Overfull");
         // a Chorus Fruit settles it: its clumps are there to take, and splash ones
         give(p, b, Items.CHORUS_FRUIT, 1);
-        h.assertTrue(!b.overfull() && b.getBbHeight() == small && b.clumps() > 0 && b.gunpowder() == 1, "a Chorus Fruit did not settle it");
+        h.assertTrue(!b.overfull() && b.getBbHeight() == small && b.gunpowder() == 1, "a Chorus Fruit did not settle it");
+        h.assertTrue(b.state() == EndBrewer.BREWING && b.brewTicksLeft() > 0, "overfilling it finished its brew for nothing");
         leave(h, p);
         h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "overfull_refill", timeoutTicks = 60)
+    public static void overfilledAndSettledItHoldsNoMoreThanBeforeAndMovesAgain(GameTestHelper h) {
+        ServerPlayer p = player(h, new BlockPos(1, 1, 1));
+        EndBrewer b = ready(h, p, new BlockPos(2, 1, 2), Items.SPIDER_EYE);
+        b.hurry(1);
+        h.runAfterDelay(5, () -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            while (b.clumps() > 1) {
+                p.interactOn(b, InteractionHand.MAIN_HAND);
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
+            b.setNoAi(false);
+            fill(p, b);
+            h.assertTrue(b.overfull(), "it was not overfilled");
+            give(p, b, Items.CHORUS_FRUIT, 1); // while it is still being stretched
+            h.assertTrue(!b.overfull() && b.clumps() == 1, "overfilling made clumps out of nothing: " + b.clumps());
+            h.assertTrue(!b.overfullness().tipping(), "settled, it is frozen for good");
+            leave(h, p);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "overfull_broken_cage", timeoutTicks = 60)
+    public static void aDecayingCitysOneSwellsBesideItsBrokenCage(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, ModBrewer.BREWER_CAGE.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.BROKEN, true));
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), at);
+        b.setFeral(true);
+        b.overfillLater();
+        h.runAfterDelay(30, () -> {
+            h.assertTrue(b.overfull(), "in a broken cage it never became Overfull");
+            b.discard();
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty5", batch = "overfull_cage")
@@ -208,10 +245,26 @@ public class OverfullGameTests {
 
     @GameTest(template = "empty5", batch = "overfull_edge")
     public static void itsShoveThrowsNoPlayerOffAnEdge(GameTestHelper h) {
+        onAnEdge(h, player(h, new BlockPos(2, 4, 2)), Items.FERMENTED_SPIDER_EYE);
+    }
+
+    @GameTest(template = "empty5", batch = "overfull_edge_harm", timeoutTicks = 100)
+    public static void neitherDoesTheHarmInIt(GameTestHelper h) {
+        ServerPlayer p = player(h, new BlockPos(2, 1, 2));
+        h.runAfterDelay(65, () -> onAnEdge(h, p, null)); // a player just joined can't be hurt for three seconds
+    }
+
+    /** {@code ingredient} null: Harming, which no ingredient brews from nothing. */
+    private static void onAnEdge(GameTestHelper h, ServerPlayer p, @javax.annotation.Nullable net.minecraft.world.item.Item ingredient) {
         // one block to stand on, nothing within reach under the ground round it
         h.setBlock(new BlockPos(2, 3, 2), Blocks.STONE);
-        ServerPlayer p = player(h, new BlockPos(2, 4, 2));
-        EndBrewer b = ready(h, p, new BlockPos(2, 1, 2), Items.FERMENTED_SPIDER_EYE);
+        p.moveTo(h.absolutePos(new BlockPos(2, 4, 2)).getBottomCenter());
+        EndBrewer b = ready(h, p, new BlockPos(2, 1, 2), ingredient == null ? Items.SPIDER_EYE : ingredient);
+        if (ingredient == null) {
+            CompoundTag tag = b.saveWithoutId(new CompoundTag());
+            tag.putString("Potion", "minecraft:harming");
+            b.load(tag);
+        }
         b.setNoGravity(true);
         fill(p, b);
         h.assertTrue(b.overfull() || b.gunpowder() == OverfullConfig.gunpowder() - 1, "no gunpowder went in");
@@ -221,7 +274,7 @@ public class OverfullGameTests {
         b.moveTo(h.absolutePos(new BlockPos(1, 4, 2)).getBottomCenter());
         p.setDeltaMovement(0, 0, 0);
         b.hurt(h.getLevel().damageSources().generic(), 100);
-        h.assertTrue(p.hasEffect(MobEffects.WEAKNESS), "the burst did not reach the player");
+        h.assertTrue(ingredient == null ? p.getHealth() < p.getMaxHealth() : p.hasEffect(MobEffects.WEAKNESS), "the burst did not reach the player");
         h.assertTrue(p.getDeltaMovement().horizontalDistance() < 0.05, "it threw a player off an edge: " + p.getDeltaMovement());
         leave(h, p);
         h.succeed();

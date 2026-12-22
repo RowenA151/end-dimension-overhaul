@@ -354,7 +354,7 @@ public final class EndInfo {
             }
             if (id.equals("potion_clump")) { // told apart by potion likewise
                 for (ItemStack clump : io.github.rowena151.endoverhaul.brewer.PotionClumpItem.examples())
-                    out.add(new Page(clump, Component.translatable("info.endoverhaul." + id), id + "/" + clump.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS)
+                    out.add(new Page(clump, Component.translatable("info.endoverhaul." + id), id + (io.github.rowena151.endoverhaul.brewer.PotionClumpItem.splash(clump) ? "/splash/" : "/") + clump.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS)
                             .potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/')));
                 continue;
             }

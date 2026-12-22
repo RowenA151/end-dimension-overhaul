@@ -262,6 +262,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     /** It has burst: nothing is left of it. */
     void popped() {
         dead = true;
+        dropLeash(true, true);
         triggerOnDeathMobEffects(RemovalReason.KILLED);
         discard();
     }
@@ -294,12 +295,17 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         entityData.set(DATA_FUSE, ticks);
     }
 
-    /** Overfull with {@code potion} from now on, as if it had been filled to the limit. */
+    /** Overfull from now on, with a clump of {@code potion} in it. */
     void holdOverfull(Holder<Potion> potion) {
         this.potion = potion;
-        budding = false;
         brewTicks = 0;
-        clumps = EndOverhaulConfig.brewerClumps();
+        clumps = 1;
+        overfill();
+    }
+
+    /** Overfull with what it holds. A brew that isn't done waits: settled, it goes on with it. */
+    private void overfill() {
+        budding = false;
         entityData.set(DATA_STATE, READY);
         entityData.set(DATA_COLOR, new PotionContents(potion).getColor());
         entityData.set(DATA_GUNPOWDER, io.github.rowena151.endoverhaul.config.OverfullConfig.gunpowder());
@@ -317,6 +323,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         entityData.set(DATA_OVERFULL, false);
         entityData.set(DATA_FUSE, 0);
         entityData.set(DATA_GUNPOWDER, 1);
+        if (clumps <= 0) entityData.set(DATA_STATE, BREWING);
+        overfull.settled();
         setTarget(null);
         refreshDimensions();
         calm();
@@ -331,7 +339,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         }
         held.consume(1, player);
         if (last) {
-            holdOverfull(potion);
+            overfill();
             overfull.tipOver(sl, player);
             return InteractionResult.SUCCESS;
         }
@@ -804,9 +812,9 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         if (isAlive()) overfull.tick();
         if (isRemoved()) return; // it burst
         if (!(level() instanceof ServerLevel sl)) return;
-        if (overfillSoon) {
-            overfillSoon = false;
-            if (feral()) Overfull.wild(this, random);
+        if (overfillSoon && (tickCount < 2 || tickCount % 20 == 0)) {
+            // as soon as there is room for it: a broken cage has none
+            if (!feral() || Overfull.wildBeside(this, random)) overfillSoon = false;
         }
         if (catchTicks > 0) catchTicks--;
         if (change() != STEADY && isAlive()) {
@@ -973,7 +981,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             return;
         }
         // A state it could never leave (no potion, an unknown state, ready with nothing to take) is an empty Brewer.
-        if (potion == null || s <= IDLE || s > READY || (s == READY && clumps <= 0) || (s == BREWING && brewTicks <= 0 && clumps < 0)) empty();
+        if (potion == null || s <= IDLE || s > READY || (s == READY && clumps <= 0 && brewTicks <= 0) || (s == BREWING && brewTicks <= 0 && clumps < 0)) empty();
         else {
             entityData.set(DATA_STATE, s);
             entityData.set(DATA_COLOR, new PotionContents(potion).getColor());

@@ -44,7 +44,12 @@ public class PotionClumpItem extends Item {
             boolean ours = id.getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID);
             boolean plainVanilla = id.getNamespace().equals("minecraft") && !h.value().getEffects().isEmpty() && !h.is(net.minecraft.world.item.alchemy.Potions.LUCK)
                     && !id.getPath().startsWith("long_") && !id.getPath().startsWith("strong_");
-            if (ours || plainVanilla) out.add(of(h, 1));
+            if (!ours && !plainVanilla) continue;
+            out.add(of(h, 1));
+            if (h.value().getEffects().isEmpty()) continue;
+            ItemStack splash = of(h, 1);
+            splash.set(ModBrewer.SPLASH.get(), net.minecraft.util.Unit.INSTANCE);
+            out.add(splash);
         }
         return out;
     }

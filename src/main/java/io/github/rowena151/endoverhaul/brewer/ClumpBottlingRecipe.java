@@ -63,10 +63,11 @@ public class ClumpBottlingRecipe extends CustomRecipe {
         List<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> out = new ArrayList<>();
         for (ItemStack clump : PotionClumpItem.examples()) {
             PotionContents c = clump.get(DataComponents.POTION_CONTENTS);
-            var id = io.github.rowena151.endoverhaul.EndOverhaul.id("clump_bottling/" + c.potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/'));
-            out.add(new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.ShapelessRecipe("", CraftingBookCategory.MISC, bottle(c),
+            boolean splash = PotionClumpItem.splash(clump);
+            var id = io.github.rowena151.endoverhaul.EndOverhaul.id((splash ? "splash_clump_bottling/" : "clump_bottling/") + c.potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/'));
+            out.add(new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.ShapelessRecipe("", CraftingBookCategory.MISC, splash ? bottle(c).transmuteCopy(Items.SPLASH_POTION, 1) : bottle(c),
                     net.minecraft.core.NonNullList.of(net.minecraft.world.item.crafting.Ingredient.EMPTY,
-                            net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, clump), net.minecraft.world.item.crafting.Ingredient.of(Items.GLASS_BOTTLE)))));
+                            net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, clump), net.minecraft.world.item.crafting.Ingredient.of(Items.GLASS_BOTTLE)))));
         }
         return out;
     }
