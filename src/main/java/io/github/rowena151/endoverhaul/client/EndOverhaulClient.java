@@ -51,6 +51,11 @@ public final class EndOverhaulClient {
             }
 
             @Override
+            public ResourceLocation getRenderOverlayTexture(net.minecraft.client.Minecraft mc) {
+                return ResourceLocation.withDefaultNamespace("textures/misc/underwater.png");
+            }
+
+            @Override
             public int getTintColor() {
                 return 0xE02A0E4A;
             }
@@ -278,6 +283,7 @@ public final class EndOverhaulClient {
         // and the dome wall must draw over them.
         FarLand.register(); // docs/14: Distant Horizons' far land hides and is hidden by what follows
         PackPass.register();
+        TearsView.register(); // eyes under Void Tears; before CloseFog, which keeps its fog under packs
         CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
         VoidSurface.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
