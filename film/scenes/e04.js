@@ -18,6 +18,9 @@ const bubbles = (X, F, rate=7) => X.pour('bub', rate, n => { for (let i=0;i<n;i+
 const PLAY = [[[0,'swim',1.1],[13.4,'blow'],[18.6,'swim']],[[0,'glide'],[12.6,'lap'],[16.4,'glide'],[19,'puff']],[[0,'swim'],[14.2,'tumble'],[18.2,'swim']],[[0,'swim',1.2],[12.2,'dizzy'],[16.2,'glide']],[[0,'glide'],[13,'puff'],[15,'swim']]];
 // the pale hide takes this light hard: its own shine is held down
 const dusk = D => { if (D.ready && !D.dim){ D.dim = 1; D.mats.forEach(m => { m.emissiveIntensity *= .55; m.color.setScalar(.72); }); } };
+// a clip laid over a flight clip, as the game does it (DragonMotion): climb and spit alone leave the wings still; the top one starts at `from`
+const laid = (D, name, under, over, from=0) => { const a = D.an[under], b = D.an[over]; if (!a || !b || D.an[name]) return; const late = ch => Object.fromEntries(Object.entries(ch).map(([c, K]) => [c, K.map(q => [q[0]+from, ...q.slice(1)])]));
+  D.an[name] = {...a, n:name, bones:a.bones.concat(b.bones.map(q => ({...q, ch:late(q.ch)})))}; };
 const base = X => { X.m = S.SETS.sky.build(X); };
 
 scene('e04a', {dur:27, flat:.06, air:true, get look(){ return S.SETS.sky.look; },
@@ -67,7 +70,7 @@ scene('e04c', {dur:22, flat:.06, air:true, get look(){ return S.SETS.sky.look; }
   set(X){ base(X); X.F = rays(X, 13); X.D = X.mob('sky-dragon', {s:.95}); X.dl = X.lamp(V3(), '#dff4ff', .1, 16); },
   upd(t, X){
     const F = X.F, D = X.D, H = X.H || (X.H = at0(TAKEN)); school(F, KC, t, vee(), (e, i) => i === TAKEN ? V3() : scat(e, i)); swim(F, t, [[HIT-.9,'dart',1.3,.012],[HIT+1.6,'swim',1.4,.03],[HIT+5,'glide',1,.08]]);
-    const mo = 3.2; D.fly([[-2,-34,62,34],[1,-30,60,8],[4,-12,58,-10],[7,10,57,-4],[9.4,20,55,14],[11,19,50,25],[12.4,13,40,26],[13.6,6.6,27,15],[HIT,H.x,H.y-.2,H.z+mo],[15.6,-3,17,-14],[17,-12,22,-28],[19,-20,34,-40],[22.5,-10,48,-60]], t, {mid:1.6, bank:1.3, pitch:1, min:4}); D.seq2([[0,'glide'],[10.2,'dive'],[HIT-.2,'spit',1.4],[HIT+.6,'climb'],[19,'fly',.9]], t, .28);
+    const mo = 3.2; D.fly([[-2,-34,62,34],[1,-30,60,8],[4,-12,58,-10],[7,10,57,-4],[9.4,20,55,14],[11,19,50,25],[12.4,13,40,26],[13.6,6.6,27,15],[HIT,H.x,H.y-.2,H.z+mo],[15.6,-3,17,-14],[17,-12,22,-28],[19,-20,34,-40],[22.5,-10,48,-60]], t, {mid:1.6, bank:1.3, pitch:1, min:4}); laid(D, 'bite', 'fly', 'spit'); laid(D, 'rise', 'fly', 'climb'); D.seq2([[0,'glide'],[10.2,'dive'],[HIT-.2,'bite',1.4],[HIT+.6,'rise',1,1.12],[19,'fly',.9,.92]], t, .28);
     X.d = D.ready ? D.wpos('head') : D.g.position.clone(); X.dv = D.v.clone().normalize(); X.k = rail(KC, t); X.dl.position.copy(X.d).add(V3(0,3,3)); X.dl.intensity = 9*.03; dusk(D);
     const f = F[TAKEN]; f.hurt(t > HIT && t < HIT+.4 ? 1 : 0); if (t > HIT && D.ready){ X.jp = inJaws(X, D, f, t); f.seq2([[HIT,'hurt'],[HIT+.4,'swim',.5]], t, .1); } if (t < HIT) glint(X, F); S.SETS.sky.tick(t, X);
   },
@@ -86,7 +89,7 @@ scene('e04d', {dur:25, flat:.06, air:true, get look(){ return S.SETS.sky.look; }
     // one place in the V is empty; the ones behind it move up
     const full = vee(), slot = (i, e) => { const j = i < TAKEN ? i : i+1, u = sm(e, 3.4+.25*i, 5.4+.25*i), to = i >= TAKEN && i%2 === 0 ? j-2 : j, a = full(j, e), b = full(i >= TAKEN && j%2 ? j-2 : j, e); return a.map((q, n) => lerp(q, b[n], u)); };
     school(F, K, t, slot); swim(F, t); X.k = rail(K, t); glint(X, F);
-    D.fly([[-2,-26,30,30],[0,-22,31,16],[4,-10,33,-4],[8,8,36,-16],[12,22,40,-8],[14,28,37,-26],[17,22,34,-58],[21,0,33,-80],[25.5,-34,37,-92]], t, {mid:1.6, bank:1.3, min:4}); D.seq2([[0,'fly',.9],[6.2,'glide'],[11.4,'spit',.9],[12.6,'fly',.9],[16.4,'glide']], t, .4);
+    D.fly([[-2,-26,30,30],[0,-22,31,16],[4,-10,33,-4],[8,8,36,-16],[12,22,40,-8],[14,28,37,-26],[17,22,34,-58],[21,0,33,-80],[25.5,-34,37,-92]], t, {mid:1.6, bank:1.3, min:4}); laid(D, 'swallow', 'glide', 'spit', 5.2); D.seq2([[0,'fly',.9],[6.2,'glide'],[11.4,'swallow',1,5.2],[12.6,'fly',.9],[16.4,'glide']], t, .4);
     X.d = D.ready ? D.wpos('head') : D.g.position.clone(); X.dv = D.v.clone().normalize(); X.dl.position.copy(X.d).add(V3(0,3,3)); X.dl.intensity = 9*.03; dusk(D); X.C.g.visible = t < 11.9; if (D.ready) X.jp = inJaws(X, D, X.C, t*.5); X.C.seq2([[0,'glide',.6]], t); S.SETS.sky.tick(t, X);
   },
   shots:[
