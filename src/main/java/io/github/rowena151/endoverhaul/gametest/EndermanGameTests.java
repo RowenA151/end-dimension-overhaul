@@ -132,6 +132,24 @@ public final class EndermanGameTests {
         });
     }
 
+    /** Looking from one Enderman straight at another beside it moves the stare, though the first is still near the gaze. */
+    @GameTest(template = "empty5", batch = "endermantwo")
+    public static void theStareMovesToTheEndermanLookedAt(GameTestHelper h) {
+        Pair s = face(h);
+        EnderMan other = h.spawn(EntityType.ENDERMAN, 2, 1, 4);
+        other.setNoAi(true);
+        other.setPos(s.enderman().position().add(0.7, 0, 0)); // inside the first one's drift, outside its strict gaze
+        long t0 = h.getLevel().getGameTime() + 1000;
+        for (int i = 0; i < 10; i++) EndermanCalm.track(s.player(), t0 + i);
+        h.assertTrue(EndermanCalm.stareTicks(s.player(), s.enderman(), t0 + 9) == 10, "the first Enderman does not feel the stare");
+        look(s.player(), other.getEyePosition());
+        EndermanCalm.track(s.player(), t0 + 10);
+        h.assertTrue(EndermanCalm.stareTicks(s.player(), other, t0 + 10) == 1, "the stare stayed on the Enderman no longer looked at");
+        s.enderman().discard();
+        other.discard();
+        h.succeed();
+    }
+
     /** A carved pumpkin hides the stare from a live Enderman: no look back, no anger. */
     @GameTest(template = "empty5", batch = "endermanmask", timeoutTicks = 200)
     public static void aCarvedPumpkinHidesTheStareFromALiveEnderman(GameTestHelper h) {

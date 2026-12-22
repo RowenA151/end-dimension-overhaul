@@ -91,12 +91,10 @@ public final class EndermanCalm {
         }
         Stare s = STARES.get(p.getUUID());
         // Keep the current stare if it holds: the cheap check first.
-        if (s != null && p.level() instanceof net.minecraft.server.level.ServerLevel sl
-                && sl.getEntity(s.enderman()) instanceof EnderMan held && held.isAlive() && gazes(p, held, EndOverhaulConfig.stareHoldWidth())) {
-            // A flicker off the gaze (a turning head, a jittering hand) within the grace keeps the count.
-            long since = now - s.last() <= EndOverhaulConfig.stareGraceTicks() + 1 ? s.since() : now;
-            STARES.put(p.getUUID(), new Stare(s.enderman(), since, now));
-            if (now - since + 1 >= EndOverhaulConfig.stareTicks()) anger(held, p);
+        EnderMan held = s != null && p.level() instanceof net.minecraft.server.level.ServerLevel sl
+                && sl.getEntity(s.enderman()) instanceof EnderMan e && e.isAlive() ? e : null;
+        if (held != null && gazes(p, held)) {
+            hold(p, held, s, now);
             return;
         }
         // Vanilla's gaze cone is under two blocks wide at 64: search only along the look ray.
@@ -112,12 +110,24 @@ public final class EndermanCalm {
                 found = e;
             }
         }
+        // An eye that only drifted still holds the stare, unless it drifted onto another Enderman's.
+        if (found == null && held != null && gazes(p, held, EndOverhaulConfig.stareHoldWidth())) {
+            hold(p, held, s, now);
+            return;
+        }
         if (found == null) {
             // Keep a stare that only flickered off, for the grace.
             if (s != null && now - s.last() > EndOverhaulConfig.stareGraceTicks()) STARES.remove(p.getUUID());
         } else if (s != null && s.enderman().equals(found.getUUID()) && now - s.last() <= EndOverhaulConfig.stareGraceTicks() + 1) {
             STARES.put(p.getUUID(), new Stare(s.enderman(), s.since(), now));
         } else STARES.put(p.getUUID(), new Stare(found.getUUID(), now, now));
+    }
+
+    /** One more tick of a stare that holds; a flicker off it (a turning head, a jittering hand) within the grace keeps the count. */
+    private static void hold(ServerPlayer p, EnderMan held, Stare s, long now) {
+        long since = now - s.last() <= EndOverhaulConfig.stareGraceTicks() + 1 ? s.since() : now;
+        STARES.put(p.getUUID(), new Stare(s.enderman(), since, now));
+        if (now - since + 1 >= EndOverhaulConfig.stareTicks()) anger(held, p);
     }
 
     /**
@@ -132,15 +142,19 @@ public final class EndermanCalm {
         e.startPersistentAngerTimer();
     }
 
-    /** The player whose stare this Enderman feels (held for stareNoticeTicks and not hidden), or null. */
+    /**
+     * The player whose stare this Enderman feels (held for stareNoticeTicks and not hidden), or null. A stare that ran
+     * its course a second ago without offending it (another mod's veto) no longer holds it still.
+     */
     @Nullable
     private static Player starer(EnderMan e) {
         long now = e.level().getGameTime();
         for (Player p : e.level().players()) {
             Stare s = STARES.get(p.getUUID());
             // Through the grace too, so a slipping eye doesn't set it walking again.
-            if (s != null && s.enderman().equals(e.getUUID()) && now - s.last() <= EndOverhaulConfig.stareGraceTicks() + 1
-                    && s.last() - s.since() + 1 >= EndOverhaulConfig.stareNoticeTicks() && !hidesGaze(p, e)) return p;
+            if (s == null || !s.enderman().equals(e.getUUID()) || now - s.last() > EndOverhaulConfig.stareGraceTicks() + 1) continue;
+            long felt = s.last() - s.since() + 1;
+            if (felt >= EndOverhaulConfig.stareNoticeTicks() && felt <= EndOverhaulConfig.stareTicks() + 20 && !hidesGaze(p, e)) return p;
         }
         return null;
     }
