@@ -1169,7 +1169,7 @@ public final class EndOverhaulConfig {
         WELL_REFILL = b.comment("Ticks a drained well takes to fill again (one in-game day).").defineInRange("wellRefillTicks", 24000, 20, 1000000);
         WELL_DRAIN_MEMORY = b.comment("Ticks after which the First forget one draining.").defineInRange("drainMemoryTicks", 72000, 20, 10000000);
         WELL_INSISTENT = b.comment("Drainings remembered at once that make the First drift toward a nearby player.").defineInRange("insistentDrains", 2, 1, 100);
-        WELL_SHRINK = b.comment("Drainings remembered at once from which each further draining costs it one First for good.").defineInRange("shrinkDrains", 4, 1, 100);
+        WELL_SHRINK = b.comment("Drainings remembered at once from which each further draining costs the well one First for good.").defineInRange("shrinkDrains", 4, 1, 100);
         WELL_DRAIN_GENEROSITY = b.comment("Generosity lost for each draining remembered.").defineInRange("drainGenerosity", 0.15, 0.0, 1.0);
         SHRIEK_DARKNESS = b.comment("Ticks of Darkness the shriek gives an attacker.").defineInRange("shriekDarknessTicks", 200, 0, 12000);
         SHRIEK_DISTANCE = b.comment("The shriek phases an attacker about this far from the well.").defineInRange("shriekDistance", 32, 0, 256);

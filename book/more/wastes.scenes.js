@@ -81,7 +81,7 @@ const slab = (g, x, y, z, c) => blk(g, SLAB[c] || c, x, y + .25, z);
 function orb(g, s=.26){ const o = new TH.Group(); bx(o,0,0,0,s,s,s,ORB,{glow:1}); bx(o,0,0,0,s*1.9,s*1.9,s*1.9,'#7cff3a',{glow:1,op:.25,add:1}); g.add(o); return o; }
 // a Void Well: rim, the glowing pool, and its heart
 function wellAt(vb, x, y, z){ for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++){ const d = Math.hypot(dx,dz); if (d < 2.6){ if (d > 1.8) vb.add(x+dx,y,z+dz,BRICK); else if (dx || dz) vb.add(x+dx,y,z+dz,'void_well'); } } }
-// a First well's worked chorus patch (as the mod builds it): three rows of cut stubs in furrowed End Stone, the rows'
+// chorus the First have planted by their well over many days: three rows of cut stubs in furrowed End Stone, the rows'
 // ends frayed and a stub here and there pulled, each row keeping its middle stub; some stubs carry a flower
 const FURROW = WORN, STUB = 'chorus_plant', STUBF = 'chorus_flower', BONE = 'bone_block', SLATE = 'cobbled_void_slate';
 function cropPatch(vb, g, cx, cz, seed=1, y=0){
@@ -97,7 +97,7 @@ function cropPatch(vb, g, cx, cz, seed=1, y=0){
 }
 // a whole First well site round its Heart (Heart at the origin), as the mod builds one since 1.0.0: the well in a
 // worn rim with stones missing and a few stubs standing, a frayed apron, starter cairns (the first is its totem), a
-// worked chorus patch, weathered fragments of something older, small markers and worn footpaths out to all of it.
+// chorus they planted since, weathered fragments of something older, small markers and worn footpaths out to all of it.
 // No houses. With build:false, only the island, the well and its Heart. Returns where things stand.
 function village(s, o={}){
   const vb = new VB(), R = o.r || 13, seed = o.seed || 5, built = o.build !== false;
@@ -223,7 +223,7 @@ SC.wastes_xp = () => {
       if (t > 13.5 && t < 21) lab(Ls,2,'Stray XP orbs', -6.6,2,8.8);
       if (t > 15.5 && t < 31) lab(Ls,3, t < 17 ? 'Gatherer, by the totem' : 'Gatherer', ga.g.position.clone().add(V3(0,4.7,0)));
       if (t < 4) lab(Ls,2,'Totem', P.totem.clone().add(V3(0,5.4,0)));
-      if (t > 30 && t < 33) lab(Ls,2,'Chorus patch', P.patch.clone().add(V3(0,2.2,0)));
+      if (t > 30 && t < 33) lab(Ls,2,'Planted chorus', P.patch.clone().add(V3(0,2.2,0)));
       if (t > 30 && t < 37) lab(Ls,3,'Mender', 8,5.2,-5.6);
       if (t > 33.8 && t < 36.5) lab(Ls,4,'Broken Rift Gate, mended', 8,3.6,-4.2);
       if (t > 37 && t < 41.5) lab(Ls,4,'Seeped Sculk', 4.5,1.4,8.5);
@@ -264,7 +264,7 @@ SC.wastes_day = () => {
   const Ls = L(7), hud = {t:'', p:V3(), hud:true}; Ls.push(hud);
   return {scene:s, cam:{fov:48}, labels:Ls,
     film:{dur:40, steps:[
-      [0,'Six First round their Void Well, one of each role. A new well starts with 2 to 5; a restored Hollow or a Peeled brings more. No houses: a worn rim, cairns, a chorus patch and old stones.'],
+      [0,'Six First round their Void Well, one of each role. A new well starts with 2 to 5; a restored Hollow or a Peeled brings more. No houses: a worn rim, cairns and old stones.'],
       [5,'The Wellkeeper never goes more than 5 blocks from the well. Offerings only count while it is there.'],
       [9,'The Gatherer goes looking for orbs that have lain unclaimed, up to 32 blocks out, and pours them into the well.'],
       [13.5,'The Wayfinder walks out to a Dimensional Tear. Three wanders in ten head for a tear within 32 blocks, never past the First’s own bounds.'],
@@ -272,7 +272,7 @@ SC.wastes_day = () => {
       [20,'Every half day the Elder holds a rite at the well’s totem. It glows, and something comes: here, a Void Mote.'],
       [26,'Where they walk, sculk follows: veins mostly, and now and then a whole block of it.'],
       [28.5,'Night. The First are kinder after dark: generosity +0.3, and a full moon adds up to 0.2 more.'],
-      [31,'The Mender tends the chorus patch, and the Gatherer sets one more block on the totem. A well raises at most 4 blocks a day, so its cairns grow over days.'],
+      [31,'The Mender tends the chorus they planted, and the Gatherer sets one more block on the totem. A well raises at most 4 blocks a day, so its cairns grow over days.'],
       [36.5,'Dawn again. Motes gather at the well, up to 8 within 32 blocks.']],
       cam(t){ return {p:kf([[0,22,18,26],[5,9,9,12],[9,-16,12,20],[13.5,-1,9,5],[17,-10,7,11],[20,-1,10,9],[25,-1,10,9],[26.5,4,20,18],[28.5,14,14,22],[31.5,15,17,6],[35.5,15,17,6],[36.5,24,18,24],[40,22,18,26]],t),
         t:kf([[0,0,2,0],[5,0,2,0],[9,-5,2,5],[13.5,-10,3,-7],[17,-3,2.5,3],[20,-7,2.5,-3.5],[25,-7,2.5,-3.5],[26.5,-3,0,2],[28.5,0,6,-5],[31.5,-1,1.5,-6],[35.5,-1,1.5,-6],[36.5,0,2,0],[40,0,2,0]],t)}; }},
@@ -303,7 +303,7 @@ SC.wastes_day = () => {
       if (t > 23.4 && t < 26) lab(Ls,3,'A Void Mote comes', riteMote.position.clone().add(V3(0,1.2,0)));
       if (t > 26 && t < 28.5) lab(Ls,4,'Sculk trail', -5,1,5);
       if (t > 28.5 && t < 31) { lab(Ls,5,'Mourner, apart', 10,4.8,6); lab(Ls,4,'Overworld time, which the First keep', 0,19.2,-16); }
-      if (t > 31 && t < 36) { lab(Ls,5,'Mender at the chorus patch', R.me.g.position.clone().add(V3(0,4.6,0))); lab(Ls,6, t < 33.2 ? 'Gatherer carries a block' : 'The totem, a block taller', t < 33.2 ? R.ga.g.position.clone().add(V3(0,4.6,0)) : P.totem.clone().add(V3(0,6.4,0))); }
+      if (t > 31 && t < 36) { lab(Ls,5,'Mender at the planted chorus', R.me.g.position.clone().add(V3(0,4.6,0))); lab(Ls,6, t < 33.2 ? 'Gatherer carries a block' : 'The totem, a block taller', t < 33.2 ? R.ga.g.position.clone().add(V3(0,4.6,0)) : P.totem.clone().add(V3(0,6.4,0))); }
       if (t < 5 || t > 36.5) lab(Ls,6,'Void Well', 0,1.8,-2.4);
     }};
 };
@@ -344,7 +344,7 @@ SC.wastes_roles = () => {
       this.me = first('mender'); g.add(this.me.g); this.pl = person(); g.add(this.pl);
       this.gt = itemModel('broken-portal',.05); this.ok = itemModel('portal',.05); this.fl = itemModel('first-liquid',.05); g.add(this.gt, this.ok, this.fl); this.b = burst(g,'#c58cff');
       this.G = gateObj(g, 4.5,.5,2); this.G.rotation.y = -.6;
-    }, film:{dur:18, steps:[[0,'The Mender: hands stained crying-obsidian purple. When nobody needs it, it tends the well’s chorus patch.'],[3,'Bring it a Broken Rift Gate, or a worn half, with a bottle of First Liquid anywhere in your inventory.'],[6.5,'Hand it the gate. The bottle is spent and the wear is cleared: the same repair the XP Altar makes for 8 sculk.'],[12,'Placed again, the pair works. Each move after the first cracks a gate a little; after six it breaks and comes back here.']],
+    }, film:{dur:18, steps:[[0,'The Mender: hands stained crying-obsidian purple. When nobody needs it, it tends the chorus planted by the well.'],[3,'Bring it a Broken Rift Gate, or a worn half, with a bottle of First Liquid anywhere in your inventory.'],[6.5,'Hand it the gate. The bottle is spent and the wear is cleared: the same repair the XP Altar makes for 8 sculk.'],[12,'Placed again, the pair works. Each move after the first cracks a gate a little; after six it breaks and comes back here.']],
       cam:t => ({p:kf([[0,5,5,10],[6,3,4,7],[11,4,4,8],[18,7,6,12]],t), t:kf([[0,0,2.5,-1],[6,0,2.5,0],[12,2,1.5,1],[18,2,1.5,1]],t)})},
     upd(t,T,Ls){ hideAll(Ls); this.me.g.position.set(0,.5,-1); this.me.g.rotation.y = 0; this.me.play(t > 6.5 && t < 9.9 ? 'offering' : 'idle', t > 6.5 ? t-6.5 : T);
       const m = go(this.pl, [[0,5,.5,6],[3,5,.5,6],[6,.8,.5,2.6],[11,.8,.5,2.6],[13,3,.5,3.6],[18,3,.5,3.6]], t, {face:t < 11 ? V3(0,0,-1) : V3(4.5,0,2)}); this.pl.userData.walk(T, m);
@@ -354,7 +354,7 @@ SC.wastes_roles = () => {
       pop(this.b, mh, (t-8.2)/.8);
       this.ok.visible = t > 8.4 && t < 12.6; this.ok.position.copy(mh).lerp(hand, seg(t,9,10)); this.ok.rotation.y = T;
       this.G.visible = t > 12.6; this.G.userData.set(true);
-      lab(Ls,0, t < 2 ? 'Mender, by its chorus patch' : 'Mender', 0,4.9,-1); Ls[7].t = `First Liquid in your inventory: ${t < 8.2 ? 1 : 0}`;
+      lab(Ls,0, t < 2 ? 'Mender, by the planted chorus' : 'Mender', 0,4.9,-1); Ls[7].t = `First Liquid in your inventory: ${t < 8.2 ? 1 : 0}`;
       if (t > 2 && t < 8.3) lab(Ls,1,'Broken Rift Gate', this.gt.position.clone().add(V3(0,.9,0)));
       if (t > 3 && t < 8.2) lab(Ls,2,'First Liquid (spent)', this.fl.position.clone().add(V3(.8,.2,0)));
       if (t > 8.4) lab(Ls,3, t < 12.6 ? 'Mended' : 'Placed: a working half', t < 12.6 ? this.ok.position.clone().add(V3(0,.9,0)) : V3(4.5,3.2,2));
