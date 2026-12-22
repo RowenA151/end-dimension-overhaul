@@ -310,6 +310,16 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CREAK = reg("ambient.bones.creak");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_INHALE = reg("ambient.bones.inhale");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_BREATH = reg("ambient.bones.breath");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_AMBIENT = reg("entity.knucklebone.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_HURT = reg("entity.knucklebone.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_DEATH = reg("entity.knucklebone.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_STEP = reg("entity.knucklebone.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_HIDE = reg("entity.knucklebone.hide");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_OUT = reg("entity.knucklebone.out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_CLACK = reg("entity.knucklebone.clack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_WINDUP = reg("entity.knucklebone.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_PINCH = reg("entity.knucklebone.pinch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_MOVE = reg("entity.knucklebone.move");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_PLUME_SHUT = reg("block.bone_plume.shut");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_PLUME_OPEN = reg("block.bone_plume.open");
     public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_SCOOP = reg("block.marrow_bone.scoop");

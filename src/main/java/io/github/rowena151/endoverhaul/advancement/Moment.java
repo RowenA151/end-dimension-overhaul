@@ -49,6 +49,8 @@ public enum Moment implements StringRepresentable {
     HOME_FIELD_BUD("home_field_bud"),
     /** A Scutter they fed Chorus Fruit dug up a find. */
     SCUTTER_DIG("scutter_dig"),
+    /** A Knucklebone moved into a house they gave it. */
+    KNUCKLEBONE_MOVED("knucklebone_moved"),
     /** Sank into a First well's liquid and was carried through the Lattice (first.WellSink). */
     WELL_ENTERED("well_entered"),
     /** Handed a Wellkeeper the whole of what its well asked that day (first.WellAskOffer). */

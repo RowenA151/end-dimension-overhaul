@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.boneshoals.BoneBreath;
 import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import io.github.rowena151.endoverhaul.boneshoals.KnuckleboneSpawner;
 import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -97,6 +99,12 @@ public final class BoneShoalsSmoke {
         require(end.getBiome(new BlockPos(x0, (int) falls.settings().top(), z0)).is(UnderBiomes.BONE_KEY), "the fallen dragon's biome is wrong");
         int[] room = bones.room();
         require(end.getBlockEntity(new BlockPos(room[0], room[1], room[2])) instanceof ChestBlockEntity, "no chest in the skull at " + java.util.Arrays.toString(room));
+
+        Knucklebone crab = null;
+        for (int i = 0; i < 40 && crab == null; i++) crab = KnuckleboneSpawner.trySpawn(end, l, site, new BlockPos(x0, 0, z0));
+        require(crab != null, "no Knucklebone finds room among the bones at " + x0 + " " + z0);
+        require(end.noCollision(crab) && !end.getBlockState(crab.blockPosition().below()).isAir(), "a Knucklebone turned up in the air or in the ground at " + crab.blockPosition());
+        crab.discard();
 
         int travel = BoneShoalsConfig.travelTicks(), glow = BoneShoalsConfig.glowTicks();
         BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);

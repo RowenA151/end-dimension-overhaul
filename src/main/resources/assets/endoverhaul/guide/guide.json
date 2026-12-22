@@ -550,6 +550,10 @@
           "page": "yoked_spawn_egg"
         },
         {
+          "page": "knucklebone_spawn_egg",
+          "zoom": 1.4
+        },
+        {
           "page": "young_dragon_spawn_egg",
           "zoom": 2.2
         },

@@ -180,6 +180,11 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   home with Silk Touch is filled again by a bottle of Dragon's Breath.
 - **Bone Plumes** (`boneshoals/BonePlumeBlock`): tube worms with cyan crowns in colonies on the bones. They draw in when a player comes within 4.5 blocks (1.4
   sneaking) or something brushes them; a comparator reads 15 out, 0 in, so one is a hidden proximity sensor. Picked while out; drawn in, only by shears.
+- **The Knucklebone** (`boneshoals/Knucklebone`, config `knucklebone`): a crab with gold eyes that wears a loose knuckle of the dragon (one in five a Bone
+  Block). A player who walks within `shyRange` 6 sees only a bone: it shuts itself in, solid, `shutDamage` 0.15 of any blow reaching it. Sneak, or hold out a house, and
+  it looks out. A Bone Block or a Skeleton Skull makes it move house: it leaves the old one with its hoard (`gameplay/knucklebone_hoard`, marrow six times in ten) and hoards
+  again for `hoardTicks`, a day. Hurt one and the rest within `rouseRange` 14 get up, knock on their houses and come for you; one alone fights for itself.
+  `KnuckleboneSpawner` brings them out near a player, `spawnCap` 7 to a skeleton. Model: `scripts/models/knucklebone.py`, `knucklebone_anims.py`. Film: `scripts/film.sh knucklebone`.
 - **Its look**: a pale grey haze of bone dust in place of the deep's teal (`fogColor`), white flecks sinking. Sounds and music: docs/16.
 - Tests: `DragonfallTest`, `BoneShoalsGameTests`, smoke `Deep: Bone Shoals`, tour `bones`. Textures: `scripts/bone-shoals-textures.py`.
 
