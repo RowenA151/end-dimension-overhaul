@@ -145,7 +145,7 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
 - Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, a ring closes on the spot, and it springs there (`shelllessLeap`): it bounces off you, or splats.
 - The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches, the ground marked in a line, and whips out over three blocks; a miss drags it to one knee.
-- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead and brought down on marked ground (a marked blow hits only what stands on its mark); a miss leaves it bent over them for a second and a half.
+- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead, grit sifting off them, and brought down in a line that cracks the floor; it hits only what stands in that line, so one step to the side is enough. Nothing is drawn on the ground (Rowen 2026-12-22: effects are part of the creature); a miss leaves it bent over them for a second and a half.
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
 - Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.

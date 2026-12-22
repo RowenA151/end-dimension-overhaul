@@ -1392,7 +1392,7 @@
   "entity.endoverhaul.stilled": "Stilled",
   "item.endoverhaul.stilled_spawn_egg": "Stilled Spawn Egg",
   "tooltip.endoverhaul.stilled_spawn_egg": "Spawns a Stilled, an Enderman the dragons chained to their cities",
-  "info.endoverhaul.stilled_spawn_egg": "An Enderman held still for so long it can't blink any more, chained in the End Cities to keep their walls. It leaves you alone, and puts back city blocks you break. Strike one and every one nearby turns on you; step off the marked ground when both fists go up.\n\nKill their domain's dragon and their irons fall off. A free one can be led on a lead: where you let it go it stays, and makes crumbled purpur round it whole. Creative only.",
+  "info.endoverhaul.stilled_spawn_egg": "An Enderman held still for so long it can't blink any more, chained in the End Cities to keep their walls. It leaves you alone, and puts back city blocks you break. Strike one and every one nearby turns on you; when both fists go up overhead, step to the side.\n\nKill their domain's dragon and their irons fall off. A free one can be led on a lead: where you let it go it stays, and makes crumbled purpur round it whole. Creative only.",
   "fieldguide.entity.endoverhaul.stilled.description": "An Enderman held still so long that it can't blink. The dragons keep it chained in their cities, putting purpur back in the walls. Strike one and the others come. When its dragon dies it is free, and can be led.",
   "config.jade.plugin_endoverhaul.stilled": "Stilled",
   "jade.endoverhaul.stilled.held": "Held here while its domain's dragon lives",

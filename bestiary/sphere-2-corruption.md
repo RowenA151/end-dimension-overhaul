@@ -167,7 +167,7 @@ _Creature (an Enderman come to rest) · Neutral · **Built** (2026-12-22)_ — A
 **Behaviours**
 - Pays players no mind, stares included.
 - Remembers city blocks broken near it, and puts them back.
-- Struck, it turns on you with every other one in earshot: a shove, and a marked two-fisted slam.
+- Struck, it turns on you with every other one in earshot: a shove, and a slow two-fisted slam that cracks the floor before it.
 - Never leaves its part of the city.
 - Its domain's dragon dies: the irons fall off, and it is free.
 
