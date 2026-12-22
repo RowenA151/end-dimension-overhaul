@@ -56,6 +56,8 @@ final class FilmHerds {
         if (wanted(onlys, "film-uses-")) uses(end, sink);
         if (wanted(onlys, "film-led-")) led(end, sink);
         if (wanted(onlys, "film-own-")) own(end, sink);
+        if (wanted(onlys, "film-work-")) work(end, sink);
+        if (wanted(onlys, "film-gather-")) gather(end, sink);
         if (wanted(onlys, "film-crabs-")) crabs(end, sink);
         if (wanted(onlys, "film-rasps-")) rasps(end, sink);
         if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
@@ -526,6 +528,72 @@ final class FilmHerds {
         sink.add(n + "gone", List.of(), 2, () -> {
             io.github.rowena151.endoverhaul.lith.LithLanes.get(end).removeLane(lith[0].laneId());
             lith[0].discard();
+        });
+        end(n, sink);
+    }
+
+    /** A free Stilled builds up what a Creeper blew out of a wall. */
+    private static void work(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-work-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] m = new Mob[2];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 2.2) + " " + (z - 5) + " 0 14"), 30, () -> {
+            stage(end, 10);
+            for (int i = -2; i <= 3; i++) for (int j = 1; j <= 3; j++) end.setBlockAndUpdate(ground(end, x + i, z + 3).above(), (j == 2 && i % 2 == 0 ? Blocks.GLASS : i == -2 || i == 3 ? Blocks.STONE_BRICKS : Blocks.OAK_PLANKS).defaultBlockState());
+        });
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.6, z + 2);
+            m[0] = FilmTour.bring(end, "endoverhaul:stilled", ",Free:1b,Settled:1b", x - 3.5, z + 1, -60);
+            m[1] = FilmTour.bring(end, "minecraft:creeper", ",NoAI:1b", x + 1, z + 1.8, 180);
+        });
+        sink.add(n + "fuse", List.of(), 50, () -> {
+            FilmTour.roll("work");
+            ((net.minecraft.world.entity.monster.Creeper) m[1]).ignite();
+        });
+        sink.add(n + "blast", List.of(), 1, () -> {
+            end.explode(m[1], m[1].getX(), m[1].getY() + 1, m[1].getZ(), 2.4F, net.minecraft.world.level.Level.ExplosionInteraction.MOB);
+            m[1].discard();
+            say("work", ((io.github.rowena151.endoverhaul.stilled.Stilled) m[0]).remembered() > 5);
+        });
+        sink.add(n + "mend", List.of(), 2000, () -> {});
+        sink.add(n + "whole", List.of(), 5, () -> say("work: the wall is whole", ((io.github.rowena151.endoverhaul.stilled.Stilled) m[0]).remembered() == 0));
+        end(n, sink);
+    }
+
+    /** A hive's Crawlers cut Sugar Cane into a Barrel; a Rasp scrapes copper, and an Armadillo. */
+    private static void gather(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-gather-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] m = new Mob[2];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.8) + " " + (z - 3) + " 0 18"), 30, () -> {
+            stage(end, 10);
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.9, z + 1.5);
+            BlockPos hive = ground(end, x - 2, z + 2).above(2);
+            end.setBlockAndUpdate(hive.below(), Blocks.BARREL.defaultBlockState());
+            end.setBlockAndUpdate(hive, io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_HIVE.get().defaultBlockState());
+            for (int i = 1; i <= 3; i++) {
+                BlockPos g = ground(end, x + i, z + 2);
+                end.setBlockAndUpdate(g, Blocks.GRASS_BLOCK.defaultBlockState());
+                end.setBlockAndUpdate(g.south(), Blocks.WATER.defaultBlockState());
+                for (int j = 1; i != 2 && j <= 3; j++) end.setBlockAndUpdate(g.above(j), Blocks.SUGAR_CANE.defaultBlockState());
+            }
+            for (int i = 0; i < 2; i++) {
+                m[i] = FilmTour.bring(end, "endoverhaul:chorus_crawler", "", x - 0.5 + i, z + 0.5 + i * 0.6, -90);
+                ((io.github.rowena151.endoverhaul.crawler.ChorusCrawler) m[i]).setHive(hive, true);
+            }
+        });
+        sink.add(n + "cane", List.of("tick rate 10"), 260, () -> FilmTour.roll("gather"));
+        sink.add(n + "copper", List.of(FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.8) + " " + (z - 3) + " 0 14"), 420, () -> {
+            m[0].discard();
+            m[1].discard();
+            for (int i = -2; i <= 3; i++) for (int j = 4; j > 0; j--) for (int k = 2; k <= 3; k++) end.setBlock(new BlockPos(x + i, y + j - 1, z + k), Blocks.AIR.defaultBlockState(), 2);
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.2, z + 2);
+            for (int i = -1; i <= 2; i++) for (int j = 1; j <= 3; j++) end.setBlockAndUpdate(ground(end, x + i, z + 3).above(), (j == 3 ? Blocks.WAXED_OXIDIZED_CUT_COPPER : Blocks.OXIDIZED_COPPER).defaultBlockState());
+            m[0] = FilmTour.bring(end, "endoverhaul:rasp", ",Friend:[I;1,2,3,4]", x - 1.5, z + 0.8, 0);
+        });
+        sink.add(n + "armadillo", List.of(), 260, () -> {
+            m[1] = FilmTour.bring(end, "minecraft:armadillo", "", x + 1.5, z + 0.6, 90);
+            say("work: to the Armadillo", ((io.github.rowena151.endoverhaul.rasp.Rasp) m[0]).toArmadillo(end));
         });
         end(n, sink);
     }

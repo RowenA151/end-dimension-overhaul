@@ -2,20 +2,26 @@ package io.github.rowena151.endoverhaul.rasp;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.RaspConfig;
 import io.github.rowena151.endoverhaul.registry.ModMoult;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import io.github.rowena151.endoverhaul.skylife.SkyDragon;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -34,15 +40,18 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -64,7 +73,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     public static final String MODEL = "rasp";
     /** What it eats, and what it mends on whoever carries it. */
     public static final TagKey<Item> FOOD = TagKey.create(Registries.ITEM, EndOverhaul.id("rasp_food")), MENDS = TagKey.create(Registries.ITEM, EndOverhaul.id("rasp_mends"));
-    public static final int LYING = 0, RUNNING = 1, GLIDING = 2, GROOMING = 3, CARRIED = 4;
+    public static final int LYING = 0, RUNNING = 1, GLIDING = 2, GROOMING = 3, CARRIED = 4, SCRAPING = 5;
     private static final String STOWED = "endoverhaul:rasp";
 
     private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(Rasp.class, EntityDataSerializers.BYTE);
@@ -82,6 +91,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final RaspCompany company = new RaspCompany(this);
     private double run;
+    /** Where it climbed off its friend's back: it keeps round there. */
+    @Nullable private GlobalPos home;
+    /** When it may take a scute again (game time). */
+    private long scuteAt;
     private int modeTicks, stay = 40, scareIn = -1, scared, letGo, seek;
     // a glide: its curve, how far along it is, and the face or dragon at its end
     private Vec3 from = Vec3.ZERO, bend1 = Vec3.ZERO, bend2 = Vec3.ZERO, to = Vec3.ZERO;
@@ -244,6 +257,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             case RUNNING -> running();
             case GLIDING -> gliding(server);
             case GROOMING -> grooming(server);
+            case SCRAPING -> scraping(server);
             case CARRIED -> carried(server);
         }
     }
@@ -272,15 +286,113 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         }
         if (company.busy()) return;
         if (modeTicks % 20 == 0 && tempter(server) instanceof Player p && toFood(server, p)) return;
+        if (friend() != null && modeTicks > 10 && calm() && tarnished(server, under(belly(), face()))) {
+            setMode(SCRAPING);
+            return;
+        }
         if (modeTicks < stay) return;
         stay = Mth.nextInt(random, RaspConfig.stayMin(), RaspConfig.stayMax());
         modeTicks = 0;
         if (tempter(server) != null) return; // it waits for what they hold
         if (random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
         if (friend() == null && !hasCustomName() && random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return; // one of yours stays about
+        if (strayed() && leap(server, false)) return;
+        if (friend() != null && (toCopper(server) || toArmadillo(server))) return;
         if (random.nextDouble() < RaspConfig.runShare()) {
             run(alongAny(face()), 2 + random.nextInt(5));
         } else leap(server, false);
+    }
+
+    // ---- what it does for its friend: copper and scutes ----
+
+    /** The block behind a face it lies on. */
+    private static BlockPos under(Vec3 at, Direction f) {
+        return BlockPos.containing(at.subtract(Vec3.atLowerCornerOf(f.getNormal()).scale(0.25)));
+    }
+
+    /** Copper it can scrape a stage cleaner. Waxed copper is no such thing. */
+    private boolean tarnished(ServerLevel server, BlockPos p) {
+        return MobUsesConfig.raspCopper() > 0 && server.isLoaded(p) && server.getBlockState(p).getBlock() instanceof WeatheringCopper && WeatheringCopper.getPrevious(server.getBlockState(p)).isPresent()
+                && EventHooks.canEntityGrief(server, this);
+    }
+
+    private static Vec3 middleOf(BlockPos p, Direction f) {
+        return Vec3.atCenterOf(p).add(Vec3.atLowerCornerOf(f.getNormal()).scale(0.5));
+    }
+
+    /** Off to the nearest tarnished copper it can lie on: over the surface to the next block, else by a glide. Public for tests. */
+    public boolean toCopper(ServerLevel server) {
+        int r = MobUsesConfig.raspCopper();
+        if (r <= 0) return false;
+        BlockPos here = under(belly(), face());
+        for (Direction d : Direction.allShuffled(random)) {
+            if (d.getAxis() == face().getAxis() || !tarnished(server, here.relative(d)) || !atHome(Vec3.atCenterOf(here.relative(d))) || !holds(level(), middleOf(here.relative(d), face()), face())) continue;
+            Vec3 way = Vec3.atLowerCornerOf(d.getNormal());
+            run(way, middleOf(here.relative(d), face()).subtract(belly()).dot(way));
+            return true;
+        }
+        Vec3 at = belly();
+        if (!loaded(at.subtract(r, 0, r), at.add(r, 0, r))) return false;
+        List<BlockPos> found = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(here.offset(-r, -r, -r), here.offset(r, r, r)))
+            if (server.getBlockState(p).getBlock() instanceof WeatheringCopper && tarnished(server, p) && atHome(Vec3.atCenterOf(p))) found.add(p.immutable());
+        found.sort(Comparator.comparingDouble(p -> p.distToCenterSqr(at)));
+        int tries = 0;
+        for (BlockPos p : found) for (Direction f : Direction.values()) {
+            Vec3 on = middleOf(p, f);
+            if (f == Direction.DOWN || !holds(level(), on, f)) continue;
+            if (glideTo(on, f, null)) return true;
+            if (++tries >= 24) return false;
+        }
+        return false;
+    }
+
+    /** Scraping away at the copper it lies on. */
+    private void scraping(ServerLevel server) {
+        Vec3 at = belly();
+        BlockPos p = under(at, face());
+        if (!holds(level(), at, face()) || !calm() || scary(server) != null || friend() == null || !tarnished(server, p)) {
+            setMode(LYING);
+            return;
+        }
+        if (modeTicks % 40 == 8) playSound(ModSounds.RASP_RASP.get(), 0.6F, getVoicePitch());
+        if (modeTicks % 10 == 0) server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, server.getBlockState(p)), at.x, at.y, at.z, 2, 0.15, 0.1, 0.15, 0.02);
+        if (modeTicks < MobUsesConfig.raspScrapeTicks()) return;
+        WeatheringCopper.getPrevious(server.getBlockState(p)).ifPresent(clean -> server.setBlockAndUpdate(p, clean));
+        server.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_SCRAPE, p, 0);
+        halt();
+        stay = 12; // and on to the next
+    }
+
+    /** Off to an Armadillo that isn't rolled up, to scrape a scute off it as a Brush does. Public for tests. */
+    public boolean toArmadillo(ServerLevel server) {
+        if (MobUsesConfig.raspScuteTicks() <= 0 || server.getGameTime() < scuteAt) return false;
+        for (Armadillo a : server.getEntitiesOfClass(Armadillo.class, getBoundingBox().inflate(MobUsesConfig.raspArmadillo()), a -> a.isAlive() && !a.isBaby() && !a.isScared() && atHome(a.position())))
+            if (server.getEntitiesOfClass(Rasp.class, a.getBoundingBox().inflate(16), o -> o != this && (o.host() == a || o.toHost == a)).isEmpty() && glideTo(lyingOn(a), null, a)) return true;
+        return false;
+    }
+
+    /** On an Armadillo's back: a while of scraping, and a scute comes off. */
+    private void onArmadillo(ServerLevel server, Armadillo a) {
+        Vec3 at = lyingOn(a);
+        setPos(at.x, at.y, at.z);
+        if (modeTicks % 40 == 8) playSound(ModSounds.RASP_RASP.get(), 0.6F, getVoicePitch());
+        boolean done = modeTicks >= MobUsesConfig.raspScrapeTicks();
+        if (!done && !a.isScared()) return;
+        if (done && a.brushOffScute()) scuteAt = server.getGameTime() + MobUsesConfig.raspScuteTicks();
+        if (!leap(server, false)) drop();
+    }
+
+    /** Whether {@code at} is where one of yours goes by itself: round its home, or at least no further off than it is. */
+    private boolean atHome(Vec3 at) {
+        if (home == null || home.dimension() != level().dimension()) return true;
+        Vec3 h = Vec3.atCenterOf(home.pos());
+        double r = MobUsesConfig.raspHome();
+        return at.distanceToSqr(h) <= Math.max(r * r, position().distanceToSqr(h));
+    }
+
+    private boolean strayed() {
+        return home != null && home.dimension() == level().dimension() && !home.pos().closerToCenterThan(position(), MobUsesConfig.raspHome());
     }
 
     /** Fans up, and off in {@code in} ticks. */
@@ -395,7 +507,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             Vec3 way = new Vec3(Math.cos(a), dive, Math.sin(a)).normalize();
             BlockHitResult hit = clip(at, at.add(way.scale(reach)));
             if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() == Direction.DOWN || hit.getLocation().distanceToSqr(at) < 25
-                    || !holds(level(), hit.getLocation(), hit.getDirection())) continue;
+                    || !holds(level(), hit.getLocation(), hit.getDirection()) || !atHome(hit.getLocation())) continue;
             double score = p != null ? hit.getLocation().distanceToSqr(p.position()) : random.nextDouble();
             if (score > bestAt) {
                 bestAt = score;
@@ -527,7 +639,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         entityData.set(HOST, host.getId());
         triggerAnim(Anims.ACTION, "land");
         playSound(ModSounds.RASP_LAND.get(), 0.5F, getVoicePitch());
-        if (host instanceof Player) letGo = 0;
+        if (host instanceof Player) {
+            letGo = 0;
+            home = null;
+        }
     }
 
     // ---- dragons ----
@@ -562,6 +677,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     private void grooming(ServerLevel server) {
         if (host() instanceof Skyfish ray && ray.isAlive()) {
             riding(server, ray);
+            return;
+        }
+        if (host() instanceof Armadillo a && a.isAlive()) {
+            onArmadillo(server, a);
             return;
         }
         if (!(host() instanceof SkyDragon d) || !d.isPerched() || modeTicks > RaspConfig.groomTicks()) {
@@ -670,6 +789,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     public void letGo(ServerLevel server) {
         Entity h = host();
         Vec3 way = h == null ? ahead() : h.getLookAngle();
+        home = GlobalPos.of(level().dimension(), blockPosition());
         setMode(LYING);
         entityData.set(FACE, Direction.UP);
         if (!cling(position().add(0, 0.2, 0), new Vec3(0, -3, 0))) {
@@ -741,6 +861,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             Vec3 up = right.cross(ahead).scale(Math.cos(roll)).add(right.scale(Math.sin(roll)));
             Vec3 on = at.add(0, ray.getBbHeight() / 2, 0).add(up.scale(RAY_UP * ray.getScale())).add(ahead.scale(RAY_ALONG * ray.getScale()));
             return new Holds.Lie(new double[] {on.x, on.y, on.z}, new double[] {up.x, up.y, up.z}, new double[] {ahead.x, ahead.y, ahead.z});
+        }
+        if (host instanceof Armadillo a) {
+            double y = Mth.rotLerp(partial, a.yBodyRotO, a.yBodyRot) * Mth.DEG_TO_RAD;
+            return new Holds.Lie(new double[] {at.x, at.y + a.getBbHeight() * 0.98, at.z}, new double[] {0, 1, 0}, new double[] {-Math.sin(y), 0, Math.cos(y)});
         }
         // Two of them, one either side of the spine: which side goes by its id.
         float yaw = host instanceof LivingEntity l ? Mth.rotLerp(partial, l.yBodyRotO, l.yBodyRot) : host.getYRot();
@@ -876,7 +1000,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         if (hit && !level().isClientSide && isAlive()) {
             company.end();
             triggerAnim(Anims.ACTION, "hurt");
-            if (mode() == LYING || mode() == RUNNING) {
+            if (mode() == LYING || mode() == RUNNING || mode() == SCRAPING) {
                 setMode(LYING);
                 scareIn = 2;
                 scared = 100;
@@ -906,6 +1030,8 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         tag.putInt("Face", face().get3DDataValue());
         tag.putInt("Meal", meal());
         if (friend() != null) tag.putUUID("Friend", friend());
+        if (home != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, home).ifSuccess(t -> tag.put("Home", t));
+        tag.putLong("ScuteAt", scuteAt);
     }
 
     @Override
@@ -913,6 +1039,8 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         super.readAdditionalSaveData(tag);
         befriend(tag.hasUUID("Friend") ? tag.getUUID("Friend") : null);
         entityData.set(MEAL, tag.getInt("Meal"));
+        home = tag.contains("Home") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
+        scuteAt = tag.getLong("ScuteAt");
         if (!tag.contains("Face")) return;
         Direction f = Direction.from3DDataValue(tag.getInt("Face"));
         entityData.set(FACE, f == Direction.DOWN ? Direction.UP : f);
@@ -924,7 +1052,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return mode() == GLIDING || mode() == GROOMING || company.asleep() ? null : ModSounds.RASP_AMBIENT.get();
+        return mode() == GLIDING || mode() == GROOMING || mode() == SCRAPING || company.asleep() ? null : ModSounds.RASP_AMBIENT.get();
     }
 
     @Override
@@ -962,6 +1090,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             case RUNNING -> SCUTTLE;
             case GLIDING -> GLIDE;
             case GROOMING -> host() instanceof Skyfish ? RIDE_GLIDE : GROOM;
+            case SCRAPING -> GROOM;
             case CARRIED -> host() instanceof Player p && p.isFallFlying() ? RIDE_GLIDE : RIDE;
             default -> getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING ? DOZE : CLING.pick(this);
         };
