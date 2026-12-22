@@ -36,5 +36,5 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
   On a branch from before it: `git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash`.
 - `scripts/merge/land.sh <pr>` lands a reviewed PR from what is pushed: merges main in, waits for the checks, squash-merges.
 - Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
-- The four checks always run. Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+- The four checks always run (all of them in full on main). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
   animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.

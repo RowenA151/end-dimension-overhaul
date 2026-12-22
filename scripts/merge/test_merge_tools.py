@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -73,6 +74,10 @@ class Json(unittest.TestCase):
 
     def test_one_line_edited_twice_in_a_list_is_a_conflict(self):
         self.clash(['a', 'b'], ['a', 'b1'], ['a', 'b2'])
+
+    def test_a_list_line_deleted_here_and_edited_there_is_a_conflict(self):
+        self.clash(['a', 'b'], ['a'], ['a', 'b2'])
+        self.clash(['a', 'b'], ['a', 'b2'], ['a'])
 
     def test_a_twin_key_is_not_lost(self):
         code, _ = drive('json', '{\n  "a": 1\n}\n', '{\n  "a": 1,\n  "b": 1,\n  "b": 2\n}\n', '{\n  "a": 1,\n  "c": 1\n}\n')
@@ -147,6 +152,11 @@ class Scope(unittest.TestCase):
 
     def test_moved_out_of_the_code_runs_all(self):
         self.assertEqual((True, True), self.scope(('docs/A.java', {'status': 'renamed', 'previous_filename': 'src/main/java/A.java'})))
+
+    def test_main_and_manual_runs_list_nothing_and_so_run_all(self):
+        for e in ({'GITHUB_EVENT_NAME': 'push', 'GITHUB_REF': 'refs/heads/main'}, {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_REF': 'refs/heads/x'}):
+            with unittest.mock.patch.dict('os.environ', {**e, 'TEST_REF': ''}):
+                self.assertEqual([], ci_scope.changed())
 
     def test_doubt_runs_all(self):
         self.assertEqual((True, True), ci_scope.scope([]))

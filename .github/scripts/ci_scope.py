@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """What a pushed change can affect, for the jobs of build.yml. Writes build=true|false and gametest=true|false.
 
-Compares the pushed commit with main (a push to main: with the commit before it) through GitHub's API. Called by
-another workflow with a ref (TEST_REF), it compares the commit that was checked out with main.
+Compares the pushed commit with main through GitHub's API. Called by another workflow with a ref (TEST_REF), it
+compares the commit that was checked out with main. A push to main runs everything: GitHub drops a waiting run when a
+newer push comes, so the newer run has to test the dropped one's changes too.
 Any doubt (no answer, no files, a cut-off list, a path not listed here) means everything runs.
 """
 import json
@@ -38,14 +39,12 @@ def scope(files):
 def changed():
     env = os.environ
     if env.get('TEST_REF'):
-        base, head = 'main', subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-    elif env['GITHUB_EVENT_NAME'] == 'push':
-        base, head = env['BEFORE'] if env['GITHUB_REF'] == 'refs/heads/main' else 'main', env['GITHUB_SHA']
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    elif env['GITHUB_EVENT_NAME'] == 'push' and env['GITHUB_REF'] != 'refs/heads/main':
+        head = env['GITHUB_SHA']
     else:
         return []
-    if not base.strip('0'):
-        return []
-    url = f"{env['GITHUB_API_URL']}/repos/{env['GITHUB_REPOSITORY']}/compare/{base}...{head}"
+    url = f"{env['GITHUB_API_URL']}/repos/{env['GITHUB_REPOSITORY']}/compare/main...{head}"
     req = urllib.request.Request(url, headers={'Authorization': f"Bearer {env['GITHUB_TOKEN']}", 'Accept': 'application/vnd.github+json'})
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)['files']
