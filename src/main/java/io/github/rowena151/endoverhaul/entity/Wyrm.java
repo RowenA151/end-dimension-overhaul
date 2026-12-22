@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
-import io.github.rowena151.endoverhaul.combat.Tell;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
@@ -347,19 +346,14 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_REAR.get(), 1.5F, getVoicePitch());
         }
 
-        /** Blocks before the spot at which the dive comes low enough to bite someone standing. */
-        private static final double MARK_BEFORE = 2.5;
-
         private void rear(net.minecraft.world.entity.LivingEntity t) {
             if (time > FlyerCombatConfig.rearLock()) spot = t.position().add(0, t.getBbHeight() * 0.5, 0);
             Vec3 to = spot.subtract(position()), flat = to.multiply(1, 0, 1).normalize();
             setDeltaMovement(getDeltaMovement().scale(0.7).add(flat.scale(-0.02)).add(0, 0.012, 0)); // it draws back and up
             face(to, 20.0F);
             getLookControl().setLookAt(spot.x, spot.y, spot.z, 40.0F, 40.0F);
-            net.minecraft.world.phys.BlockHitResult ground = level().clip(new net.minecraft.world.level.ClipContext(spot, spot.add(0, -5, 0),
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, Wyrm.this));
-            if (level() instanceof ServerLevel sl && ground.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && flat != Vec3.ZERO)
-                Tell.strip(sl, ground.getLocation().subtract(flat.scale(MARK_BEFORE)), flat, MARK_BEFORE + FlyerCombatConfig.divePast(), getBbWidth() + 2 * FlyerCombatConfig.diveReach(), FlyerCombatConfig.rearTicks(), time);
+            // it fills its chest: the air ahead of it streams into its mouth
+            if (level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.combat.Effort.inhale(sl, getRandom(), getEyePosition().add(getLookAngle().scale(getBbWidth() / 2)), getLookAngle(), 3.5, 3);
             if (--time > 0) return;
             way = to.lengthSqr() < 1.0E-4 ? new Vec3(0, -1, 0) : to.normalize();
             enter(Phase.DIVE, (int) Math.ceil((to.length() + FlyerCombatConfig.divePast()) / FlyerCombatConfig.diveSpeed()));
@@ -372,6 +366,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             Vec3 v = past ? new Vec3(way.x, Math.max(way.y, 0.15), way.z) : way; // past the spot it levels out
             setDeltaMovement(v.scale(FlyerCombatConfig.diveSpeed()));
             face(way, 40.0F);
+            if (level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.combat.Effort.wash(sl, position(), getBbWidth(), 8);
             boolean fair = aim != null && aim.isAlive() && aim.level() == level();
             if (fair && getBoundingBox().inflate(FlyerCombatConfig.diveReach()).intersects(aim.getBoundingBox())) {
                 boolean shield = aim.isDamageSourceBlocked(damageSources().mobAttack(Wyrm.this));

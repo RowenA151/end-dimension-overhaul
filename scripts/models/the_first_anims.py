@@ -677,6 +677,22 @@ def bow(t):
     return p
 
 
+def nod(t):
+    """A slow nod (1.5 s): the chin lifts a little, the head goes down and stays a moment, and comes up; the shoulders and
+    the halo follow late. Head and shoulders only: it may play over any stand."""
+    p = {}
+    lift = math.exp(-((t - 0.18) / 0.11) ** 2)
+    down = arrive(t, 0.24, 0.6, 0.05) * (1 - sst(0.85, 1.4, t))
+    late = arrive(t, 0.32, 0.72, 0.03) * (1 - sst(0.9, 1.46, t))
+    rot(p, "head", 26 * down - 7 * lift, 0, 0)
+    rot(p, "neck", 12 * down - 3 * lift, 0, 0)
+    rot(p, "chest", 6 * late, 0, 0)
+    rot(p, "halo", 12 * late, 0, 0)
+    for i, h in enumerate(HALOS):
+        pos(p, h, 0, 0.8 * lift - 1.0 * late, 0)
+    return p
+
+
 def flicker(t):
     """It slips out of phase for a moment: three jolts sideways (each a little smaller), squashed thin, the halo shards
     scattering, then it snaps back whole."""
@@ -798,6 +814,7 @@ def main():
     c["mourn"] = clip(6.0, mourn)
     c["offering"] = clip(3.4, offering, loop=False, fps=20)
     c["bow"] = clip(1.9, bow, loop=False, fps=24)
+    c["nod"] = clip(1.5, nod, loop=False, fps=24)
     c["flicker"] = clip(0.7, flicker, loop=False, fps=40)
     c["hurt"] = clip(0.5, hurt, loop=False, fps=40)
     c["attack"] = clip(1.3, attack, loop=False, fps=30)

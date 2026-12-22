@@ -68,7 +68,9 @@ public class CoverageGameTests {
             // The XP altar's fuel: mined, it is gone (RiftGameTests checks it drops nothing).
             "seeped_sculk",
             // A Tearspout is a column of rising tears, like a bubble column: never an item.
-            "tearspout");
+            "tearspout",
+            // The light a freed Wick walks in: air that glows, gone when it moves on.
+            "wick_glow");
     /** Entities that are not creatures a player can meet as a mob, so they get no spawn egg. */
     static final Set<String> NO_EGG = Set.of(
             // Bosses bound to their place: the Keeper to its ruin hall, the dragon to its domain.
