@@ -2016,5 +2016,12 @@
   "subtitles.endoverhaul.ambient.wastes.mood": "Something is near",
   "subtitles.endoverhaul.ambient.shelf.mood": "Something is near",
   "subtitles.endoverhaul.ambient.kelp.mood": "Something is near",
-  "subtitles.endoverhaul.ambient.cave.mood": "Something is near"
+  "subtitles.endoverhaul.ambient.cave.mood": "Something is near",
+  "subtitles.endoverhaul.ambient.deep.mood": "Something shifts in the deep",
+  "subtitles.endoverhaul.ambient.deep.additions": "The deep echoes",
+  "subtitles.endoverhaul.ambient.hushed.additions": "Sculk creeps",
+  "subtitles.endoverhaul.ambient.waters.additions": "Water stirs overhead",
+  "subtitles.endoverhaul.block.tearspout.rush": "Tearspout rushes",
+  "subtitles.endoverhaul.block.tearspout.catch": "Tearspout catches",
+  "subtitles.endoverhaul.block.hanging_waters.pour": "Water falls"
 }

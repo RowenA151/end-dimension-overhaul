@@ -4458,5 +4458,89 @@
         "volume": 0.251
       }
     ]
+  },
+  "ambient.deep.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/deep/deep_loop1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.hushed.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/deep/hushed_loop1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.waters.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/deep/waters_loop1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.deep.mood": {
+    "sounds": [
+      "endoverhaul:ambient/deep/deep_mood1",
+      "endoverhaul:ambient/deep/deep_mood2",
+      "endoverhaul:ambient/deep/deep_mood3"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.deep.mood"
+  },
+  "ambient.deep.additions": {
+    "sounds": [
+      "endoverhaul:ambient/deep/deep_additions1",
+      "endoverhaul:ambient/deep/deep_additions2",
+      "endoverhaul:ambient/deep/deep_additions3",
+      "endoverhaul:ambient/deep/deep_additions4",
+      "endoverhaul:ambient/deep/deep_additions5"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.deep.additions"
+  },
+  "ambient.hushed.additions": {
+    "sounds": [
+      "endoverhaul:ambient/deep/hushed_additions1",
+      "endoverhaul:ambient/deep/hushed_additions2",
+      "endoverhaul:ambient/deep/hushed_additions3",
+      "endoverhaul:ambient/deep/hushed_additions4"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.hushed.additions"
+  },
+  "ambient.waters.additions": {
+    "sounds": [
+      "endoverhaul:ambient/deep/waters_additions1",
+      "endoverhaul:ambient/deep/waters_additions2",
+      "endoverhaul:ambient/deep/waters_additions3",
+      "endoverhaul:ambient/deep/waters_additions4"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.waters.additions"
+  },
+  "block.tearspout.rush": {
+    "sounds": [
+      "endoverhaul:ambient/deep/tearspout_rush1",
+      "endoverhaul:ambient/deep/tearspout_rush2",
+      "endoverhaul:ambient/deep/tearspout_rush3"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.tearspout.rush"
+  },
+  "block.tearspout.catch": {
+    "sounds": [
+      "endoverhaul:ambient/deep/tearspout_catch1",
+      "endoverhaul:ambient/deep/tearspout_catch2",
+      "endoverhaul:ambient/deep/tearspout_catch3"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.tearspout.catch"
+  },
+  "block.hanging_waters.pour": {
+    "sounds": [
+      "endoverhaul:ambient/deep/hanging_waters_pour1",
+      "endoverhaul:ambient/deep/hanging_waters_pour2",
+      "endoverhaul:ambient/deep/hanging_waters_pour3"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.hanging_waters.pour"
   }
 }
