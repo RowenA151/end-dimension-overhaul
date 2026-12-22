@@ -329,7 +329,8 @@ public final class EndInfo {
             {"waypost", "end_respawn_anchor"},
             {"sky_layer", "stormglass"},
             {"the_moult", "dragon_slough"},
-            {"elder_perch", "dragon_scale"}
+            {"elder_perch", "dragon_scale"},
+            {"starfall", "minecraft:end_rod"}
     };
 
     /** The keys of the pages that sit on another item's stack (for tests). */

@@ -2447,5 +2447,15 @@
   "subtitles.endoverhaul.entity.knucklebone.pinch": "Knucklebone's claw snaps shut",
   "subtitles.endoverhaul.entity.knucklebone.move": "Knucklebone moves house",
   "subtitles.endoverhaul.block.crystal.note": "A great crystal rings",
-  "subtitles.endoverhaul.block.void_tears.pour": "Tears fall"
+  "subtitles.endoverhaul.block.void_tears.pour": "Tears fall",
+  "entity.endoverhaul.falling_star": "Fallen Star",
+  "advancements.endoverhaul.before_it_lands.title": "Before It Lands",
+  "advancements.endoverhaul.before_it_lands.description": "Catch a star of a Starfall while it still falls",
+  "guide.endoverhaul.title.starfall": "Starfall",
+  "info.endoverhaul.starfall": "Once in many days it rains stars, all over the End at once. For a few minutes they streak across the sky, and now and then one comes down near you.\n\nWatch where it falls. Its trail hangs over the place for a while, and the star lies there and rings until it burns out, about a minute later. Walk up to it and it is yours, with experience.\n\nSome miss the islands and fall on into the deep void. Those hold the most: Upfall Shards, Gravity Crystals, Hoard Crystal and, more often than the rest, a Void Enchantment. What falls into the tears is gone.\n\nA star hurts nobody. Stand or fly in its way and catch it before it lands, and it gives twice as much.",
+  "subtitles.endoverhaul.weather.starfall.fall": "A star falls",
+  "subtitles.endoverhaul.weather.starfall.land": "A star comes down",
+  "subtitles.endoverhaul.weather.starfall.burn": "A fallen star rings",
+  "subtitles.endoverhaul.weather.starfall.drown": "The tears swallow a star",
+  "subtitles.endoverhaul.weather.starfall.take": "A star is taken"
 }

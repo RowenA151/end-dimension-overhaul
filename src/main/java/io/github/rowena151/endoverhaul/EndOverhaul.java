@@ -30,6 +30,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModFluids.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModItems.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModStarfall.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCreativeTab.register(modBus);
         io.github.rowena151.endoverhaul.guide.GuideGift.register(); // the guide book, once per player
         io.github.rowena151.endoverhaul.guide.RecipeUnlocks.register(); // the End's recipes in the recipe book, as their ingredients are found

@@ -463,6 +463,38 @@ def _(R, v):
     return space(R, hit("chime_run", 3 + 4 * v, 0.8, pick(v, 1.0, 1.12, 0.9, 1.25, 1.05, 0.95), (0.003, 0.5)), 1.2, 0.4, 6000)
 
 
+@sound("weather.starfall.fall", -17, 4, "A star falls")
+def _(R, v):  # glass singing lower and lower as it comes, and the air it tears
+    p = pick(v, 1.0, 1.1, 0.92, 1.05)
+    sing = shape(rec("sing_glass", 0.3 + 0.4 * v, 3.4, [(0, 1.7 * p), (1, 0.75 * p)], fade=(0.3, 0.6)), [(0, 0), (0.55, 0.8), (0.85, 1), (1, 0)])
+    wind = shape(unit(raw("air_window")[n_of(2 + 3 * v) :][: n_of(3.4)]), [(0, 0), (0.8, 1), (1, 0)])
+    return far(R, mix((sing, 0, 0.8), (highpass(wind, 300), 0, 0.35), (rec("tiny_chimes_a", 0.0, 2.5, 1.3 * p, fade=(0.4, 1.2)), 0.6, 0.25)), 2.4, 0.6, 3500, 6500)
+
+
+@sound("weather.starfall.land", -12, 3, "A star comes down")
+def _(R, v):  # a stone from a long way up, and the ring it was struck to
+    return mix((lowpass(rec("pipe_thump", 0, 0.45, 0.5 + 0.05 * v), 400), 0, 1), (knock("rocks", v, 0.35, 0.7), 0, 0.6), (scatter(R, "stones_a", 5, 0.09, 0.15, 0.9), 0.12, 0.35),
+               (ring(R, [("crystal_bell", 0.8 + 0.06 * v, 0, 0.7), ("glass_b", 1.2 + 0.09 * v, 0.03, 0.5)], 2.4, 0.7, 7000), 0.02, 0.7))
+
+
+@sound("weather.starfall.burn", -20, 5, "A fallen star rings")
+def _(R, v):
+    p = pick(v, 1.0, 1.125, 0.9, 1.25, 1.05)
+    return ring(R, [("crystal_bell", 1.3 * p, 0, 0.5), ("tiny_chimes_b", 1.1 * p, 0.12, 0.35)], 2.0, 0.7, 8000)
+
+
+@sound("weather.starfall.drown", -17, 2, "The tears swallow a star")
+def _(R, v):
+    return mix((hit(pick(v, "splash_a", "splash_b"), 0, 0.9, 0.7), 0, 0.8), (shape(highpass(rec("hiss", 0.1, 1.2, 0.8), 500), [(0, 0.3), (0.2, 1), (1, 0)]), 0.15, 0.35),
+               (ring(R, [("glass_b", 0.8, 0, 1)], 1.6, 0.6, 2500), 0.05, 0.4))
+
+
+@sound("weather.starfall.take", -17, 3, "A star is taken")
+def _(R, v):
+    p = pick(v, 1.0, 1.125, 1.25)
+    return ring(R, [("glass_a", 1.2 * p, 0, 0.6), ("glass_a", 1.5 * p, 0.09, 0.6), ("crystal_bell", 1.8 * p, 0.18, 0.7)], 1.8, 0.5, 9000)
+
+
 @sound("heart_hollow.beat", -22, 3, "The hollow's heart beats")
 def _(R, v):  # lub, dub
     skin = lambda p: lowpass(rec("pipe_thump", 0, 0.45, p), 220)

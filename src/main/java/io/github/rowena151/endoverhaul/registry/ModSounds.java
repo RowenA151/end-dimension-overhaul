@@ -373,6 +373,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_HUSH_ONSET = reg("weather.hush.onset");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_EMBER_CRACKLE = reg("weather.ember.crackle");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_SWARM_CHIME = reg("weather.swarm.chime");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_FALL = reg("weather.starfall.fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_LAND = reg("weather.starfall.land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_BURN = reg("weather.starfall.burn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_DROWN = reg("weather.starfall.drown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_TAKE = reg("weather.starfall.take");
 
     // T19: the First's sculk.
     public static final DeferredHolder<SoundEvent, SoundEvent> THE_FIRST_ANSWER = reg("entity.the_first.answer");

@@ -2333,6 +2333,7 @@ public final class EndOverhaulConfig {
         LocateConfig.define(b); // admin command: locateCommand
         LifeCatchupConfig.define(b); // Dec 21 (life catch-up): lifeCatchup
         MapMarksConfig.define(b); // map mods: mapMarks
+        StarfallConfig.define(b); // docs/11: starfall
         STARTUP_SPEC = b.build();
     }
 

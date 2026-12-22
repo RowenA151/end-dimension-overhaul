@@ -70,7 +70,9 @@ public enum Moment implements StringRepresentable {
     /** Took the Elytra out of an open Moth Cocoon. */
     WINGS_TAKEN("wings_taken"),
     /** Rang enough of a Crystal Hollow's giant crystals that its Choir Tree sang (under.CrystalChoir). */
-    CHOIR_SUNG("choir_sung");
+    CHOIR_SUNG("choir_sung"),
+    /** Caught a star of a Starfall before it came down (starfall.FallingStar). */
+    STAR_CAUGHT("star_caught");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 
