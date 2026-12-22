@@ -659,8 +659,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (calledBack(server)) return;
         if (modeTicks == 100) o.playAction("roar"); // it is answered
         Vec3 h = o.heading(), side = new Vec3(-h.z, 0, h.x).normalize();
-        double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.35;
-        Vec3 at = o.position().add(side.scale(across * gap)).add(h.scale(-getBbWidth() * 0.6)).add(0, 1.5 + (1 - Math.abs(across)) * getBbHeight() * 1.6, 0);
+        double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.8; // the wings reach 1.5 widths, tip to tip
+        double rise = Math.min(1, (1 - Math.abs(across)) * 2.5); // over the other before their wings could meet
+        Vec3 at = o.position().add(side.scale(across * gap)).add(h.scale(-getBbWidth() * 0.6)).add(0, 1.5 + rise * getBbHeight() * 1.6, 0);
         Vec3 to = at.subtract(position());
         double speed = Mth.clamp(SkyLifeConfig.speed() + (to.length() - 4) * 0.04, SkyLifeConfig.speed() * 0.7, SkyLifeConfig.huntSpeed());
         // ahead of its place as much as toward it, so it flies with the other, not at it

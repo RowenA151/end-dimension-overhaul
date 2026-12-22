@@ -212,7 +212,7 @@ public final class SkyLifeGameTests {
             for (int i = 0; i < 500; i++) {
                 fly(a, 1, () -> false);
                 fly(b, 1, () -> false);
-                if (i >= 300 && a.distanceTo(b) < 28) near++;
+                if (i >= 300 && a.distanceTo(b) < 36) near++;
             }
             h.assertTrue(near > 160, "together " + near + " of 200 ticks, now " + a.distanceTo(b) + " apart (mode " + b.mode() + ")");
         } finally {
