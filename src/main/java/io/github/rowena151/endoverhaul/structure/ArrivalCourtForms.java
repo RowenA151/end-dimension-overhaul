@@ -106,12 +106,12 @@ final class ArrivalCourtForms {
             for (int dc = -1; dc <= 1; dc += 2) lampPost(p, a, 4 * dc, 2);
         }
         // The arch's crown fell long ago: no span stands over the way (nothing here should read as a doorway). Its
-        // stones lie either side of the avenue, the ochre light among them still glowing.
+        // stones lie either side of the avenue, the pale light among them still glowing.
         int fall = p.rand(9300) < 0.5 ? -1 : 1;
         int fa = fall < 0 ? -6 : 7; // clear of the pylons' buttresses
         rubble(p, fa, 0, -1, b(ModGround.VOID_SLATE_BRICKS.get()));
         rubble(p, fa, 0, 0, b(Blocks.CRYING_OBSIDIAN));
-        rubble(p, fa, 0, 1, b(Blocks.OCHRE_FROGLIGHT));
+        rubble(p, fa, 0, 1, b(io.github.rowena151.endoverhaul.registry.ModTearPond.PALE_FROGLIGHT.get()));
         rubble(p, fa + fall, 0, 0, stair(p, ModGround.VOID_SLATE_BRICK_STAIRS.get(), -fall, 0, false));
         rubble(p, fa, 1, 0, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
         int oa = fall < 0 ? 5 : -4;

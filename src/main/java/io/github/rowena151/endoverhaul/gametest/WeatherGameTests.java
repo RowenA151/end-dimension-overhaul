@@ -208,7 +208,8 @@ public final class WeatherGameTests {
         h.runAfterDelay(45, () -> {
             try {
                 h.assertTrue(d.weather() == WeatherKind.HUSH, "the dragon does not know it is a Hush");
-                h.assertTrue(d.isResting() && d.calm(), "the dragon got up in a Hush (a trespass or its sit's end)");
+                h.assertTrue(d.isResting() && d.calm(), "the dragon got up in a Hush (a trespass or its sit's end): resting " + d.isResting() + ", calm " + d.calm() + ", "
+                        + d.getPhaseManager().getCurrentPhase().getPhase() + ", health " + d.getHealth() + ", hunt " + d.huntTarget());
                 var hit = h.getLevel().damageSources().playerAttack(p);
                 for (int i = 1; i < EndOverhaulConfig.hushProvokeHits(); i++) {
                     d.hurt(d.head, hit, 1.0F);

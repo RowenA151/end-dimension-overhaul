@@ -635,6 +635,25 @@ def _(R, v):
     return mix((rec("paper_b", [0.0, 0.2, 0.35][v], 0.95, 0.75), 0, 0.8), (rec("cloth_rip", 0.9 + 1.1 * v, 1.2, 0.9), 0.05, 0.5), (rec("ant", 0.6 + v, 1.2, 0.9), 0, 0.6))
 
 
+@sound("wyrm.rear", -17, 3, "Wyrm rears back")
+def _(R, v):  # a hiss drawn in through the teeth, over a growl that climbs: about 0.8 s, as long as the wind-up
+    p = [1.0, 0.92, 1.1][v]
+    h = whoosh(R, 0.85, [(0, 1700), (1, 4600)], 0.8, [(0, 0), (0.85, 1), (1, 0)]) * (0.6 + 0.4 * np.sin(TAU * 26 * np.arange(n_of(0.85)) / SR))
+    return mix((unit(h), 0, 0.7), (rec("raptor_growl", 1.5 + 0.35 * v, 0.85, 0.9 * p, fade=(0.1, 0.08)), 0, 0.9))
+
+
+@sound("wyrm.dive", -16, 3, "Wyrm dives")
+def _(R, v):  # a shriek let go at once, and the air torn past it
+    p = [1.0, 1.08, 0.93][v]
+    return mix((rec("swoosh", 0.0, 0.7, 0.8 * p), 0, 1), (rec("angry_growl", 0.2, 0.5, 1.35 * p, fade=(0.02, 0.2)), 0, 0.7))
+
+
+@sound("wyrm.bite", -17, 3, "Wyrm bites")
+def _(R, v):
+    p = [1.0, 0.9, 1.1][v]
+    return mix((unit(tick(R, 420 * p, 0.08, WOOD, 0.7)), 0, 1), (rec("crunch", 1.9 + 0.15 * v, 0.25, p), 0.01, 0.8))
+
+
 @sound("wyrm.spit", -18, 3, "Wyrm spits")
 def _(R, v):
     p = [1, 0.93, 1.07][v]
@@ -669,6 +688,13 @@ def _(R, v):
 def _(R, v):
     p = [1, 0.92, 1.08][v]
     return space(R, mix((rec("swoosh", 0, 1.0, 0.8 * p), 0, 1), (rec("howler", 0.8 + 0.8 * v, 0.7, 0.7 * p, back=True, fade=(0.3, 0.3)), 0, 0.35)), 0.9, 0.4, 1800)
+
+
+@sound("wyrm_shadow.flare", -20, 3, "Wyrm-shadow spreads its wings")
+def _(R, v):  # cloth snapped open, then a moan drawn in backwards, rising until it swoops
+    p = [1.0, 0.93, 1.07][v]
+    moan = rec("whispers", 2.7 + 0.5 * v, 0.9, 0.55 * p, back=True, fade=(0.3, 0.04))
+    return space(R, mix((rec("cloth_rip", 2.6, 0.3, 0.6 * p, fade=(0.01, 0.15)), 0, 0.7), (husk(R, 0.9, "uo", 0.6)[::-1], 0, 0.8), (moan, 0, 0.8)), 0.7, 0.4, 1500)
 
 
 @sound("wyrm_shadow.bite", -20, 3, "Wyrm-shadow bites")
@@ -1089,6 +1115,19 @@ def _(R, v):  # it draws the pool up through its skin (a pour, run backwards), t
 def _(R, v):
     p = [1, 0.92, 1.08][v]
     return mix((rec("wave_slap", 0.1, 0.4, 0.95 * p), 0, 0.8), (rec("wet_catch", 0.45, 0.35, 0.8 * p), 0, 1), (rec("lips_b", 0.12, 0.2, 0.6 * p), 0, 0.4))
+
+
+@sound("tear_cube.gather", -19, 3, "Tear Cube gathers itself")
+def _(R, v):  # it sinks and draws itself together: a slow wet squeeze, tightening
+    p = [1.0, 0.92, 1.08][v]
+    return mix((rec("wet_shake_a", 0.02, 0.55, 0.6 * p, back=True, fade=(0.1, 0.05)), 0, 1), (rec("big_gurgle", 1.4 + 0.3 * v, 0.8, 0.8 * p, fade=(0.1, 0.1)), 0, 0.6), (gel(R, 0.5, 70 * p, 8), 0, 0.5))
+
+
+@sound("tear_cube.slam", -15, 3, "Tear Cube slams down")
+def _(R, v):  # its whole weight on the ground: a deep thud, and the slap and spatter of it going flat
+    p = [1.0, 0.92, 1.08][v]
+    thud = ad(np.sin(TAU * np.cumsum(np.linspace(95, 42, n_of(0.35)) * p) / SR), 0.002, 0.3)
+    return mix((unit(thud), 0, 1), (rec("squelch", 0.05, 0.45, 0.6 * p, fade=(0.005, 0.2)), 0.0, 0.9), (rec("wet_shake_b", 0.02, 0.55, 0.8 * p, fade=(0.01, 0.3)), 0.05, 0.5))
 
 
 @sound("shellless_shulker.ambient", -23, 5, "Shellless Shulker whimpers")

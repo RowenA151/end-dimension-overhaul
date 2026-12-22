@@ -95,7 +95,7 @@ public final class EndOverhaulConfig {
             PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
     private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
-    private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, DEATH_FLIGHT;
+    private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, LIFT_OFF, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY,
             DRAGON_SEEK_SECONDS, DRAGON_BAR_RANGE;
@@ -709,6 +709,7 @@ public final class EndOverhaulConfig {
         ARRIVAL_CLOUD = b.comment("It circles at least this far under the breath cloud layer, so it is seen from below.").defineInRange("arrivalUnderCloud", 14, 0, 128);
         ARRIVAL_SPEED = b.comment("Its speed on that circle, and gliding in to land, blocks a tick.").defineInRange("arrivalSpeed", 0.8, 0.1, 3.0);
         SETTLE_SPEED = b.comment("How fast it sinks the last way down onto its perch, blocks a tick.").defineInRange("settleSpeed", 0.3, 0.05, 2.0);
+        LIFT_OFF = b.comment("Getting up off its perch it rises this many blocks straight up, out of its nest, before it flies off.").defineInRange("liftOffHeight", 12, 0, 64);
         DEATH_FLIGHT = b.comment("A dragon killed in the air flies home to die over its nest. One that has not got there in this many ticks dies where it is.")
                 .defineInRange("deathFlightTicks", 300, 1, 6000);
         GLIDE_CLEARANCE = b.comment("It keeps at least this many blocks over every hill and tower on its circle and its way in.").defineInRange("glideClearance", 6, 1, 64);
@@ -986,8 +987,8 @@ public final class EndOverhaulConfig {
         CITY_RUNTIME_RADIUS = b.comment("Chunks around each player in the End looked at per check.").defineInRange("runtimeRadius", 4, 0, 16);
         CITY_TEAR_POOLS = b.comment("Chance each 2x2 patch of a Decaying City's base floor has void tears seeping up through it (only where the floor holds them in).").defineInRange("tearPools", 0.12, 0.0, 1.0);
         CITY_FIRST_GROWTH = b.comment("Share of a Decaying City's purpur, in 4-block patches, that First architecture has grown over (docs/10).").defineInRange("firstGrowth", 0.15, 0.0, 1.0);
-        CITY_FIRST_OBSIDIAN = b.comment("Share of First architecture that is obsidian; the rest is End Stone Bricks, less crying obsidian.").defineInRange("firstObsidian", 0.3, 0.0, 1.0);
-        CITY_FIRST_CRYING = b.comment("Share of First architecture that is crying obsidian (accents).").defineInRange("firstCrying", 0.05, 0.0, 1.0);
+        CITY_FIRST_OBSIDIAN = b.comment("Share of First architecture that is obsidian posts (a quarter at most: every fourth column is a post, the rest of them chiselled); the rest is End Stone Bricks.").defineInRange("firstObsidian", 0.07, 0.0, 1.0);
+        CITY_FIRST_CRYING = b.comment("Share of First architecture that is crying obsidian (accents).").defineInRange("firstCrying", 0.02, 0.0, 1.0);
         CITY_FIRST_VEINS = b.comment("Chance each open floor spot inside a First patch has sculk veins along it, where the First walked.").defineInRange("firstVeins", 0.3, 0.0, 1.0);
         CITY_COLLAPSE = b.comment("How far a Decaying City's ruined quarters have fallen: towers there break off along a slanting line, lower the more ruined the quarter (0: every tower keeps its full height; sheltered quarters always do).").defineInRange("collapse", 1.0, 0.0, 2.0);
         CITY_LEAN = b.comment("Share of a Decaying City's broken towers (snapped in a ruined quarter, or missing their top) whose top still stands on the stump, leaning out at an angle.").defineInRange("leaningTowers", 0.3, 0.0, 1.0);
@@ -1876,6 +1877,10 @@ public final class EndOverhaulConfig {
         AmbienceConfig.define(b);
         DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
         WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
+        DEEP_WATER_REACH = b.comment("How far off (blocks) Tearspouts and the Hanging Waters' falls are heard. 0 turns their sounds off.").defineInRange("deepWaterSoundReach", 24, 0, 48);
+        DEEP_WATER_SAMPLES = b.comment("Blocks round you looked at each tick for a Tearspout or a fall to sound.").defineInRange("deepWaterSoundSamples", 96, 1, 1024);
+        QUIET_SPOUT_VOLUME = b.comment("Volume of a quiet Tearspout's rush (a living one is 1).").defineInRange("quietSpoutVolume", 0.5, 0.0, 1.0);
+        QUIET_SPOUT_PITCH = b.comment("Pitch of a quiet Tearspout's rush (a living one is 1).").defineInRange("quietSpoutPitch", 0.7, 0.5, 2.0);
         STORM_RUMBLE_CHANCE = b.comment("Chance a tick, in a full Dragon Storm, of a far rumble.").defineInRange("stormRumbleChance", 0.008, 0.0, 1.0);
         EMBER_CRACKLE_CHANCE = b.comment("Chance a tick, in a full Ember Fall, of an ember crackling near you.").defineInRange("emberCrackleChance", 0.03, 0.0, 1.0);
         SWARM_CHIME_CHANCE = b.comment("Chance a tick, in a full Mote Swarm, of a mote's chime.").defineInRange("swarmChimeChance", 0.02, 0.0, 1.0);
@@ -2253,6 +2258,7 @@ public final class EndOverhaulConfig {
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         MobCombatConfig.define(b); // 2026-12-22: mobCombat
+        FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
         RidingConfig.define(b); // 2026-12-22: riding
@@ -2338,10 +2344,11 @@ public final class EndOverhaulConfig {
     public static int mushroomMistDistanceQuiet() { return safe(MUSH_MIST_QUIET, 56); }
     public static int mushroomMistClear() { return safe(MUSH_MIST_CLEAR, 20); }
 
+    private static final ModConfigSpec.IntValue DEEP_WATER_REACH, DEEP_WATER_SAMPLES;
     private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC, WEATHER_SOUNDS;
     private static final ModConfigSpec.DoubleValue VILLAGE_CATALYST, CATALYST_PER_XP;
     private static final ModConfigSpec.IntValue CATALYST_RADIUS, CATALYST_OFFERING, CATALYST_MAX, SHRIEK_CALL_RADIUS, SHRIEK_CALL_COOLDOWN, SHRIEK_CALL_WATCH;
-    private static final ModConfigSpec.DoubleValue STORM_RUMBLE_CHANCE, EMBER_CRACKLE_CHANCE, SWARM_CHIME_CHANCE, EYRIE_ADDITIONS_CHANCE, EYRIE_ADDITIONS_DISTANCE;
+    private static final ModConfigSpec.DoubleValue QUIET_SPOUT_VOLUME, QUIET_SPOUT_PITCH, STORM_RUMBLE_CHANCE, EMBER_CRACKLE_CHANCE, SWARM_CHIME_CHANCE, EYRIE_ADDITIONS_CHANCE, EYRIE_ADDITIONS_DISTANCE;
     private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL;
 
     private static volatile LatticeSettings latticeCache;
@@ -2779,6 +2786,7 @@ public final class EndOverhaulConfig {
     public static int dragonArrivalUnderCloud() { return safe(ARRIVAL_CLOUD, 14); }
     public static double dragonArrivalSpeed() { return safeD(ARRIVAL_SPEED, 0.8); }
     public static double dragonSettleSpeed() { return safeD(SETTLE_SPEED, 0.3); }
+    public static int dragonLiftOff() { return safe(LIFT_OFF, 12); }
     public static int dragonDeathFlight() { return safe(DEATH_FLIGHT, 300); }
     public static int dragonGlideClearance() { return safe(GLIDE_CLEARANCE, 6); }
     public static int dragonOverhangReach() { return safe(OVERHANG_REACH, 32); }
@@ -2896,8 +2904,8 @@ public final class EndOverhaulConfig {
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
     public static int cityDecayDays() { return safe(CITY_DECAY_DAYS, 10); }
     public static double cityFirstGrowth() { return safeD(CITY_FIRST_GROWTH, 0.15); }
-    public static double cityFirstObsidian() { return safeD(CITY_FIRST_OBSIDIAN, 0.3); }
-    public static double cityFirstCrying() { return safeD(CITY_FIRST_CRYING, 0.05); }
+    public static double cityFirstObsidian() { return safeD(CITY_FIRST_OBSIDIAN, 0.07); }
+    public static double cityFirstCrying() { return safeD(CITY_FIRST_CRYING, 0.02); }
     public static double cityFirstVeins() { return safeD(CITY_FIRST_VEINS, 0.3); }
     public static double cityCollapse() { return safeD(CITY_COLLAPSE, 1.0); }
     public static double citySag() { return safeD(CITY_SAG, 0.45); }
@@ -3661,6 +3669,10 @@ public final class EndOverhaulConfig {
     public static int shriekCallCooldown() { return safe(SHRIEK_CALL_COOLDOWN, 400); }
     public static int shriekCallWatchTicks() { return safe(SHRIEK_CALL_WATCH, 100); }
     public static boolean weatherSounds() { return safeB(WEATHER_SOUNDS, true); }
+    public static int deepWaterSoundReach() { return safe(DEEP_WATER_REACH, 24); }
+    public static int deepWaterSoundSamples() { return safe(DEEP_WATER_SAMPLES, 96); }
+    public static float quietSpoutVolume() { return (float) safeD(QUIET_SPOUT_VOLUME, 0.5); }
+    public static float quietSpoutPitch() { return (float) safeD(QUIET_SPOUT_PITCH, 0.7); }
     public static double stormRumbleChance() { return safeD(STORM_RUMBLE_CHANCE, 0.008); }
     public static double emberCrackleChance() { return safeD(EMBER_CRACKLE_CHANCE, 0.03); }
     public static double swarmChimeChance() { return safeD(SWARM_CHIME_CHANCE, 0.02); }
