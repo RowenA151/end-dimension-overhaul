@@ -155,8 +155,8 @@ class SoundAssetsTest {
     /** Each biome is told apart by ear: a bed and far-off sounds that no other biome has. */
     @Test
     void everyBiomeHasItsOwnBed() throws IOException {
-        // The Breath Fen's bed follows the life there, so the client plays it (FenAmbience); the deep layer's three have their own change.
-        java.util.Set<String> elsewhere = java.util.Set.of("breath_fen", "deep_shelf", "hushed_shoals", "hanging_waters");
+        // The Breath Fen's bed follows the life there, so the client plays it (FenAmbience).
+        java.util.Set<String> elsewhere = java.util.Set.of("breath_fen");
         JsonObject sounds = json("sounds.json");
         Map<String, String> owner = new java.util.HashMap<>();
         List<String> bad = new ArrayList<>();

@@ -56,7 +56,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 
 - The overnight build's blocks have sound types of their own (`ModSounds.blockSet`, five events each; re-recorded on 2026-12-22, below): Void Slate (deepslate, lower), Chorus Loam, Scorched End Stone, Breath Gel Block, Lift Pad, Pith Joint, Driftvine, Mote Light, Brewer's Cage, Scale Pile, chorus litter, unstable chorus. The Ingestor has its own voice; the Chorus Crawler its own step.
 - Each zone has a mood sound and a few ambient particles (the beds were replaced on 2026-12-22, below). The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
-- Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`).
+- Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`). Rock within 24 blocks overhead shuts out the embers and motes and leaves a fifth of a storm (`roofReach`, `stormUnderRoof`).
 - The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (a sigh, a pulse, a pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
 
 ## Built (2026-12-22): every creature has its own sounds

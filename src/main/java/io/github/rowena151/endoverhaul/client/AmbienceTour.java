@@ -53,6 +53,10 @@ final class AmbienceTour {
         });
         sink.add("ambience-check-go", List.of("gamemode creative @s", "gamerule doMobSpawning false", "execute in minecraft:the_end run tp @s 3000 120 3000",
                 "execute at @s run fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 minecraft:end_stone"), 100, () -> {});
+        sink.add("ambience-check-sky", List.of(), 30, () -> EndOverhaul.LOGGER.info("TOUR SOUND open to the sky: {}", WeatherSounds.open()));
+        sink.add("ambience-check-roof", List.of("execute at @s run fill ~-8 ~12 ~-8 ~8 ~12 ~8 minecraft:end_stone"), 60, () -> {});
+        sink.add("ambience-check-roofed", List.of("execute at @s run fill ~-8 ~12 ~-8 ~8 ~12 ~8 minecraft:air"), 5,
+                () -> EndOverhaul.LOGGER.info("TOUR SOUND open under a roof: {}", WeatherSounds.open()));
         List<String> blocks = List.of("minecraft:end_stone", "minecraft:end_stone_bricks", "endoverhaul:void_slate", "endoverhaul:shelf_crystal", "endoverhaul:chorus_loam",
                 "endoverhaul:duskcap", "endoverhaul:breath_gel_block", "endoverhaul:void_altar", "endoverhaul:culture_cauldron");
         List<String> cmds = new ArrayList<>();

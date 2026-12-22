@@ -3309,7 +3309,7 @@ public final class EndOverhaulConfig {
         }
     }
 
-    private static int safe(ModConfigSpec.IntValue v, int fallback) {
+    static int safe(ModConfigSpec.IntValue v, int fallback) {
         try {
             return v.get();
         } catch (IllegalStateException e) {
