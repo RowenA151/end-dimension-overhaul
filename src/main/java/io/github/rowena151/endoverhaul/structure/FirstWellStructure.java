@@ -14,7 +14,8 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
  * A First well site (1.0.0, "The First"): a well of First Liquid round its Heart, the First's portal, with a few
- * weathered ruin fragments and one to three starter cairns. No houses: "they live there but it cannot sustain them".
+ * weathered ruin fragments, one to three starter cairns, and round the court the shells of the houses the First once kept
+ * ({@link FirstHouse}; 2026-12-22). They are ruins: "they live there but it cannot sustain them".
  * One stands at every site of {@link FirstWellSites} (the placement offers no other chunk): on the ground at the
  * ground's height (with a small islet filling under it where the ground is broken), and only over the void on an islet
  * raised at {@code firstWells.isletY}. Registered as {@code endoverhaul:first_village}.
@@ -61,7 +62,14 @@ public class FirstWellStructure extends Structure {
         // Its age (w5 ticket C): from the seed and lattice alone, so world gen, Offerings and Jade agree.
         var age = io.github.rowena151.endoverhaul.config.WellAgeConfig.age(seed, x, z);
         int sides = age == io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD && !isl ? vaultSides(ctx, x, y, z, floor) : FirstWellPiece.ALL_SIDES;
-        return Optional.of(new GenerationStub(centre, b -> b.addPiece(new FirstWellPiece(centre, seed, isl, age, sides))));
+        // Its houses (2026-12-22) are settled here, off the noise, and saved with the piece: every chunk builds the same ones.
+        // Land that falls short is raised to the well's level by the piece (FirstWellPiece#raiseVillage), so it reads as such.
+        int low = floor, at = y;
+        var houses = FirstWellPiece.planHouses(centre, seed, isl, age, sides, (dx, dz) -> {
+            int h = ground(ctx, x + dx, z + dz);
+            return h <= low || h < at - FirstWellPiece.RAISE_UNDER ? 0 : h - at;
+        });
+        return Optional.of(new GenerationStub(centre, b -> b.addPiece(new FirstWellPiece(centre, seed, isl, age, sides, houses))));
     }
 
     /**

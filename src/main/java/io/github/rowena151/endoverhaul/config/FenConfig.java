@@ -53,7 +53,7 @@ public final class FenConfig {
         MOSS_NOISE = b.comment("Size of the moss's ragged patches, blocks.").defineInRange("mossNoiseScale", 9, 1, 128);
         ALIVE_POTENTIAL = b.comment("Seeded life (dragons alive, as world gen sees them) at or above which a fen is generated alive (green moss, wet pools, blooms);",
                 "below it grey moss, dry pools and ash. The live life value then greys or revives it either way.").defineInRange("aliveGenLife", 0.2, 0.0, 1.0);
-        CRUMBLE_SHARE = b.comment("Share of a dead fen's grey moss spots that crumble to bare End Stone (the rest stays grey and can come back).")
+        CRUMBLE_SHARE = b.comment("Share of a dead fen's grey moss spots that crumble to bare End Stone (the rest stays grey). The spots are remembered: all of it comes back with the life.")
                 .defineInRange("crumbleShare", 0.35, 0.0, 1.0);
         ASH_SHARE = b.comment("Share of a dead fen's grey moss that carries a layer of Fen Ash when generated.").defineInRange("ashShare", 0.3, 0.0, 1.0);
         CARPET_SHARE = b.comment("Share of an alive fen's moss that carries a Breath Moss Carpet when generated.").defineInRange("carpetShare", 0.1, 0.0, 1.0);

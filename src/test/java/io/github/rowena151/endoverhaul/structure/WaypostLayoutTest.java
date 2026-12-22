@@ -37,4 +37,20 @@ class WaypostLayoutTest {
         assertEquals(-1, new WaypostLayout(0, 28, 5).lowerDoor()[1]);
         assertEquals(1, new WaypostLayout(1, 28, 5).lowerDoor()[0]);
     }
+
+    @Test
+    void lampsLightTheWholeStairFromTheWalls() {
+        for (int door = 0; door < 4; door++)
+            for (int upper = 12; upper <= 44; upper++) {
+                WaypostLayout l = new WaypostLayout(door, upper, 5);
+                var lamps = l.lamps(6);
+                assertTrue(lamps.size() >= (l.lantern - 8) / 6, lamps.size() + " lamps to " + l.lantern);
+                int last = 0;
+                for (int[] p : lamps) {
+                    assertTrue(Math.max(Math.abs(p[0]), Math.abs(p[2])) == 2, "a lamp is not in the wall");
+                    assertTrue(p[1] - last <= 14 && p[1] < l.lantern, "dark from " + last + " to " + p[1]);
+                    last = p[1];
+                }
+            }
+    }
 }
