@@ -18,6 +18,11 @@ public final class EndOverhaulClient {
 
     /** Amethyst's soft glow in the End. */
     @SubscribeEvent
+    static void onRegisterModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional e) {
+        DragonHeartRenderer.models(e);
+    }
+
+    @SubscribeEvent
     static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e) {
         AmethystGlow.onModifyBaking(e);
     }
