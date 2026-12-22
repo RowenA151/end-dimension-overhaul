@@ -2330,7 +2330,7 @@ function loop(now){
 }
 const kick = () => { if (!raf && views.length) { last = 0; raf = requestAnimationFrame(loop); } };
 document.addEventListener('visibilitychange', kick);
-window.WORLD = {
+window.WORLD = {thumb,
   views: () => views,
   mount(root=document){
     views = views.filter(v => document.contains(v.el));

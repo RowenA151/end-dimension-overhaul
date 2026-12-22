@@ -97,7 +97,8 @@ document.addEventListener('keydown', e => {
 });
 book.addEventListener('click', e => {
   const tn = e.target.closest('[data-turn]'); if (tn) return go(+tn.dataset.turn);
-    const g = e.target.closest('[data-go]'); if (g) return jump(firstOf[g.dataset.go]);
+  const g = e.target.closest('[data-go]'); if (g) return jump(firstOf[g.dataset.go]);
+  const pg = e.target.closest('[data-page]'); if (pg) return jump(pages.findIndex(q => q.title === pg.dataset.page));
   const b = e.target.closest('[data-act],[data-dye]'); if (!b || b.tagName === 'INPUT') return;
   const fig = b.closest('figure'); if (!fig || !window.WORLD) return;
   if (b.dataset.dye) return window.WORLD.act(fig, 'dye', b.dataset.dye);

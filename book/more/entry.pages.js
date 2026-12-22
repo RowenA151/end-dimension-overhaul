@@ -2,7 +2,7 @@
 // Stronghold clusters and entry (the Threshold Stronghold, the Keeper's dungeon, the vault and Chart, frames, arrival, the court) and Getting around
 // (the Lith, the Drifter, gravity, Dimensional Phase). Figures use the entry_* scenes in entry.scenes.js.
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 
 window.ICONDEF('en-fragment', 'shard', {A:'#5a5468', B:'#2a2238', h:'#3fd0b0'});
 window.ICONDEF('en-drifting', 'bottle', {L:'#9fe3f0', D:'#5fb0c8', l:'#ffffff'});

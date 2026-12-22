@@ -2,7 +2,7 @@
 // Chapters: cities (End Cities, loot, storage), structures, vaults (Vaults and keys), gear (End gear).
 // Facts from the mod on main: config defaults, loot tables, lang strings and the code itself.
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 
 // ---------- icons this area adds (prefixed ct- so they never clash) ----------
 const D = window.ICONDEF;
