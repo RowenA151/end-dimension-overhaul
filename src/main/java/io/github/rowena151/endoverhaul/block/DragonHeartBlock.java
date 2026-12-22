@@ -15,6 +15,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class DragonHeartBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public static final MapCodec<DragonHeartBlock> CODEC = simpleCodec(DragonHeartBlock::new);
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 10, 13);
+    /** Block event: this cradled Heart has just beaten. */
+    public static final int BEAT_EVENT = 1;
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id != BEAT_EVENT) return false;
+        if (level.isClientSide) io.github.rowena151.endoverhaul.client.HeartPulse.beat(pos);
+        return true;
+    }
 
     public DragonHeartBlock(Properties props) {
         super(props);

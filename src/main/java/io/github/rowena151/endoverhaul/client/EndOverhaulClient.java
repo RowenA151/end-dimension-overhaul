@@ -246,6 +246,8 @@ public final class EndOverhaulClient {
         OpenAir.register(); // the open biomes: gusts, dust, glints
         KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
+        CaveAir.register(); // docs/21: the cave biomes' air
+        HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
