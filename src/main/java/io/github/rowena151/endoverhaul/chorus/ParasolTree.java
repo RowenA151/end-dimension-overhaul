@@ -19,14 +19,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * The Parasol (Rowen's pick, 2026-12-22, from four mock-ups): bent or straight Pith trunks whose thin limbs step out and
  * up to broad flat tiers of Chorus Fronds, a few in bloom, with a little Driftvine at the rims. Three builds:
  * {@link #slim} (one-wide, leaning), {@link #great} (straight, over an amethyst geode) and {@link #elder} (the pocket's
- * landmark). A slim or great tree reaches at most 13 blocks from its trunk and an Elder 16, so world gen may grow them
+ * landmark). A slim or great tree reaches at most 13 blocks from its trunk and an Elder 15 (at the config's largest), so world gen may grow them
  * from anywhere in a chunk (the Elder from its middle). Never cuts into anything but air, plants and other crowns.
  */
 public final class ParasolTree {
     private ParasolTree() {}
 
-    /** Most blocks a slim or great tree (lean, limb and crown) and an Elder reach sideways with the default config. */
-    public static final int REACH = 12, ELDER_REACH = 15;
+    /** Most blocks a slim or great tree (lean, limb and crown) and an Elder reach sideways. */
+    public static final int REACH = 13, ELDER_REACH = 15;
 
     private static BlockState pith() {
         return ModChorusWood.CHORUS_PITH.get().defaultBlockState();
@@ -66,7 +66,7 @@ public final class ParasolTree {
         }
         ChorusTreeFeature.fillUnder(level, base, 0, pith);
         roots(level, base, r, 1, 3);
-        limbs(level, base.offset(cx, h - 1, cz), r, type, between(r, 2, 3), a0 + 3.6, GroveConfig.limbReachMin(), GroveConfig.limbReachMax(), false);
+        limbs(level, base.offset(cx, h - 1, cz), r, type, between(r, GroveConfig.limbsMin(), GroveConfig.limbsMax()), a0 + 3.6, GroveConfig.limbReachMin(), GroveConfig.limbReachMax(), false);
         ChorusTreeFeature.litter(level, base, r, type, 5, EndOverhaulConfig.treeLitter() / 2);
         return true;
     }
@@ -88,8 +88,9 @@ public final class ParasolTree {
         if (!crown) return true;
         roots(level, base, r, 2, 4);
         BlockPos top = base.above(height - 1);
-        limbs(level, top.below(3), r, type, between(r, 2, 3), r.nextDouble() * Mth.TWO_PI, GroveConfig.limbReachMin(), GroveConfig.limbReachMax(), false);
+        limbs(level, top.below(3), r, type, between(r, GroveConfig.limbsMin(), GroveConfig.limbsMax()), r.nextDouble() * Mth.TWO_PI, GroveConfig.limbReachMin(), GroveConfig.limbReachMax(), false);
         crown(level, top.below(), r, type, GroveConfig.crownRadiusMax());
+        openTop(level, top);
         ChorusTreeFeature.litter(level, base, r, type, 6, EndOverhaulConfig.treeLitter());
         return true;
     }
@@ -116,6 +117,7 @@ public final class ParasolTree {
         roots(level, base, r, 3, 4);
         limbs(level, base.above(height - 9), r, type, GroveConfig.elderLimbs(), r.nextDouble() * Mth.TWO_PI, GroveConfig.elderLimbReachMin(), GroveConfig.elderLimbReachMax(), true);
         crown(level, base.above(height - 2), r, type, GroveConfig.elderTopRadius());
+        openTop(level, base.above(height - 1));
         ChorusTreeFeature.litter(level, base, r, type, 7, EndOverhaulConfig.treeLitter() * 2);
         return true;
     }
@@ -227,7 +229,20 @@ public final class ParasolTree {
         for (BlockPos q : hangers) Driftvine.hang(level, q, 1 + r.nextInt(EndOverhaulConfig.treeVineLength()), r);
     }
 
+    /** Clears whatever a limb's crown laid over the trunk's {@code top}: Wyrms lay their egg there (WyrmNests.nestSpot). */
+    private static void openTop(LevelAccessor level, BlockPos top) {
+        for (BlockPos p : new BlockPos[] {top.above(2), top.above()})
+            if (ChorusTreeFeature.overhead(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+    }
+
     private static boolean fill(LevelAccessor level, BlockPos at, BlockState s) {
-        return level.isEmptyBlock(at) && level.setBlock(at, s, 2);
+        if (!level.isEmptyBlock(at) || !level.setBlock(at, s, 2)) return false;
+        // World gen sends no shape updates, so a limb beside the new frond (this tree's or a neighbour's) grows its arm here.
+        for (Direction d : Direction.values()) {
+            BlockPos p = at.relative(d);
+            BlockState limb = level.getBlockState(p);
+            if (limb.getBlock() instanceof PithLimbBlock) level.setBlock(p, PithLimbBlock.joined(level, p, limb), 2);
+        }
+        return true;
     }
 }

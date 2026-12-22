@@ -150,6 +150,28 @@ public final class WyrmEggGameTests {
         h.succeed();
     }
 
+    /** Every great tree, whatever its height and wherever its limbs' crowns fall, leaves its trunk's top open to lay on, and is no Elder. */
+    @GameTest(template = "empty5", batch = "wyrm_egg_tops")
+    public static void everyGreatTreeLeavesItsTopOpenForAnEgg(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos abs = h.absolutePos(new BlockPos(2, 1, 2));
+        clearTree(h);
+        try {
+            for (int i = 0; i < 20; i++) {
+                int height = EndOverhaulConfig.treeHeightMin() + i % (EndOverhaulConfig.treeHeightMax() - EndOverhaulConfig.treeHeightMin() + 1);
+                h.assertTrue(ChorusTreeFeature.grow(level, abs, net.minecraft.util.RandomSource.create(i), height, true), "tree " + i + " did not grow");
+                BlockPos top = abs.above(height - 1), spot = WyrmNests.nestSpot(level, top);
+                h.assertTrue(WyrmNests.isCrown(level, top), "tree " + i + ", " + height + " tall, has no crown at its top");
+                h.assertTrue(top.above().equals(spot), "tree " + i + ", " + height + " tall, has no room on its top: " + spot);
+                h.assertFalse(WyrmNests.isElderCrown(level, top), "tree " + i + ", " + height + " tall, passes for an Elder Pith");
+                clearTree(h);
+            }
+        } finally {
+            clearTree(h);
+        }
+        h.succeed();
+    }
+
     /** An egg was laid in the crown: within nestReach of the trunk's top, on Pith or Chorus Wood. */
     private static void inCrown(GameTestHelper h, BlockPos egg, BlockPos top) {
         var level = h.getLevel();

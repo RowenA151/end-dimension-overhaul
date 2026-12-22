@@ -58,6 +58,7 @@ public final class GroveWither {
         for (int i = 0; i < 40 && p.getY() > level.getMinBuildHeight(); i++, p.move(Direction.DOWN)) {
             BlockState s = level.getBlockState(p);
             ChorusType t = ChorusType.living(s);
+            if (t == ChorusType.UNSTABLE && s.getBlock() instanceof ChorusFrondsBlock) continue; // a turned crown: on to what stands under it
             if (t != null) return t == ChorusType.UNSTABLE ? 0 : wither(level, p.immutable());
             if (ChorusType.isLitter(s) && !s.is(ChorusType.UNSTABLE.litter())) {
                 level.setBlock(p, ChorusType.UNSTABLE.litter().defaultBlockState(), Block.UPDATE_CLIENTS);

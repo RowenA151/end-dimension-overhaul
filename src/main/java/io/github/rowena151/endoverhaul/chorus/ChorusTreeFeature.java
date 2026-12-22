@@ -77,8 +77,8 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos o = ctx.origin();
         int cx = o.getX() >> 4, cz = o.getZ() >> 4;
         ClusterLattice l = EndLattice.forSeed(level.getSeed());
-        // The Elder Pith of the pocket, if this chunk holds it, then the joined canopy (change plan Dec 20); where neither
-        // grows anything (the pocket's shallow edge), the old sparse single tree.
+        // The Elder Pith of the pocket, if this chunk holds it, then the grove's spaced trees; shallower than those
+        // start (the pocket's edge), a sparse single tree.
         boolean grew = false;
         if (io.github.rowena151.endoverhaul.config.GroveConfig.elder()) grew = ElderPith.place(level, l, cx, cz, r);
         if (io.github.rowena151.endoverhaul.config.GroveConfig.canopy()) grew |= ElderPith.canopy(level, l, cx, cz, r);
@@ -88,7 +88,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             // The centre four blocks inside the chunk, clear of the ones beside it.
             int x = (cx << 4) + 4 + r.nextInt(8), z = (cz << 4) + 4 + r.nextInt(8);
             if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x + 0.5, z + 0.5)
-                    != EndZones.Zone.GROVE) continue;
+                    != EndZones.Zone.GROVE || !ElderPith.sparse(l, x, z)) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos base = new BlockPos(x, y, z);

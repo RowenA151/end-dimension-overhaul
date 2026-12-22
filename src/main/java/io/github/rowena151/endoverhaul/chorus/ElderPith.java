@@ -104,6 +104,21 @@ public final class ElderPith {
         return out;
     }
 
+    private static boolean nearElder(List<int[]> elders, int x, int z) {
+        int clear = GroveConfig.elderClearing();
+        for (int[] e : elders) if ((x - e[0]) * (x - e[0]) + (z - e[1]) * (z - e[1]) < clear * clear) return true;
+        return false;
+    }
+
+    /**
+     * Whether a lone tree may stand at End (x, z), outside the cells of {@link #canopy}: too shallow in the pocket for
+     * those (so it never fills a gap left open there) and clear of an Elder.
+     */
+    static boolean sparse(ClusterLattice l, int x, int z) {
+        if (GroveConfig.canopy() && EndBiomes.groveDepth(l, x + 0.5, z + 0.5) >= Math.max(0.001, GroveConfig.canopyMinDepth())) return false;
+        return !nearElder(eldersAround(l, x >> 4, z >> 4), x, z);
+    }
+
     /** Whether tree cell (i, j) is left open, so light and leaping Vaulters get through. */
     static boolean gap(long seed, int i, int j) {
         return roll(seed, i, j, 94) < GroveConfig.treeGapShare();
@@ -119,16 +134,14 @@ public final class ElderPith {
         int cell = GroveConfig.treeSpacing(), jitter = Math.min(GroveConfig.treeJitter(), (cell - 1) / 2);
         double minDepth = Math.max(0.001, GroveConfig.canopyMinDepth());
         List<int[]> elders = eldersAround(l, cx, cz);
-        int clear = GroveConfig.elderClearing(), x0 = cx << 4, z0 = cz << 4;
+        int x0 = cx << 4, z0 = cz << 4;
         boolean any = false;
         for (int i = Math.floorDiv(x0, cell); i <= Math.floorDiv(x0 + 15, cell); i++)
             for (int j = Math.floorDiv(z0, cell); j <= Math.floorDiv(z0 + 15, cell); j++) {
                 int x = i * cell + cell / 2 - jitter + (int) (roll(seed, i, j, 95) * (2 * jitter + 1));
                 int z = j * cell + cell / 2 - jitter + (int) (roll(seed, i, j, 96) * (2 * jitter + 1));
                 if (x >> 4 != cx || z >> 4 != cz || gap(seed, i, j) || EndBiomes.groveDepth(l, x + 0.5, z + 0.5) < minDepth) continue;
-                boolean nearElder = false;
-                for (int[] e : elders) nearElder |= (x - e[0]) * (x - e[0]) + (z - e[1]) * (z - e[1]) < clear * clear;
-                if (nearElder || EndBiomes.zone(l, x + 0.5, z + 0.5) != EndZones.Zone.GROVE) continue;
+                if (nearElder(elders, x, z) || EndBiomes.zone(l, x + 0.5, z + 0.5) != EndZones.Zone.GROVE) continue;
                 if (EyrieGen.inSpire(seed, x, z, ParasolTree.REACH) || !EyrieGen.clearForChorus(seed, x, z, ParasolTree.REACH)) continue;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                 if (y <= level.getMinBuildHeight() + 1) continue;

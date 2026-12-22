@@ -12,7 +12,7 @@ public final class GroveConfig {
     private GroveConfig() {}
 
     private static ModConfigSpec.BooleanValue CANOPY, ELDER, WITHER, CLUTCH;
-    private static ModConfigSpec.IntValue SPACING, JITTER, SLIM_MIN, SLIM_MAX, LIMB_MIN, LIMB_MAX, CROWN_MIN, CROWN_MAX, ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H,
+    private static ModConfigSpec.IntValue SPACING, JITTER, SLIM_MIN, SLIM_MAX, LIMBS_MIN, LIMBS_MAX, LIMB_MIN, LIMB_MAX, CROWN_MIN, CROWN_MAX, ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H,
             ELDER_LIMBS, ELDER_LIMB_MIN, ELDER_LIMB_MAX, ELDER_CROWN_MIN, ELDER_CROWN_MAX, ELDER_TOP, ELDER_CLEAR, WITHER_INTERVAL, WITHER_TRIES, WITHER_RADIUS,
             WITHER_MAX, CLUTCH_SPACING, CLUTCH_EGGS_MIN, CLUTCH_EGGS_MAX, CLUTCH_RADIUS, CLUTCH_RECHECK;
     private static ModConfigSpec.DoubleValue CANOPY_DEPTH, GAP, SLIM_SHARE, LEAN, BLOOM, TOP_BLOOM, RIM, VINE, ELDER_DEPTH, ELDER_ISLAND, ELDER_PREFERENCE, WITHER_LIFE,
@@ -33,6 +33,8 @@ public final class GroveConfig {
         SLIM_MIN = b.comment("Shortest trunk of a slim pith tree, blocks (its crowns stand about 7 higher).").defineInRange("slimTrunkMin", 10, 5, 30);
         SLIM_MAX = b.comment("Tallest trunk of a slim pith tree, blocks.").defineInRange("slimTrunkMax", 14, 5, 30);
         LEAN = b.comment("How far a slim trunk leans over by its top, blocks.").defineInRange("slimLean", 1.6, 0.0, 2.0);
+        LIMBS_MIN = b.comment("Fewest limbs a pith tree spreads, each with a crown of its own.").defineInRange("limbsMin", 2, 1, 5);
+        LIMBS_MAX = b.comment("Most limbs a pith tree spreads.").defineInRange("limbsMax", 3, 1, 5);
         LIMB_MIN = b.comment("Shortest reach of a pith tree's limb, blocks.").defineInRange("limbReachMin", 3, 2, 6);
         LIMB_MAX = b.comment("Longest reach of a pith tree's limb, blocks.").defineInRange("limbReachMax", 5, 2, 6);
         CROWN_MIN = b.comment("Smallest radius of a pith tree's crowns, blocks.").defineInRange("crownRadiusMin", 3, 1, 5);
@@ -64,7 +66,7 @@ public final class GroveConfig {
         WITHER_INTERVAL = b.comment("Ticks between withering passes.").defineInRange("witherInterval", 20, 1, 72000);
         WITHER_TRIES = b.comment("Columns tried round each player in the End per pass.").defineInRange("witherTries", 6, 0, 256);
         WITHER_RADIUS = b.comment("Farthest a tried column lies from the player, blocks.").defineInRange("witherRadius", 64, 1, 256);
-        WITHER_MAX = b.comment("Most chorus blocks one withering turns at once (a whole plant, up to this).").defineInRange("witherMaxBlocks", 256, 1, 4096);
+        WITHER_MAX = b.comment("Most chorus blocks one withering turns at once (a whole plant, up to this).").defineInRange("witherMaxBlocks", 1024, 1, 4096);
         CLUTCH = b.comment("Whether Wyrm Clutches generate: a nest of brood Wyrm Eggs that gives life round it while its eggs lie there.").define("clutches", true);
         CLUTCH_SPACING = b.comment("Clutch grid, End blocks: at most one clutch per cell this wide.").defineInRange("clutchSpacing", 320, 64, 8192);
         CLUTCH_CHANCE = b.comment("Chance a grid cell holds a clutch (where it falls in a domain's rim band).").defineInRange("clutchChance", 0.8, 0.0, 1.0);
@@ -99,6 +101,8 @@ public final class GroveConfig {
     public static int slimTrunkMin() { return Math.min(get(SLIM_MIN, 10), get(SLIM_MAX, 14)); }
     public static int slimTrunkMax() { return Math.max(get(SLIM_MIN, 10), get(SLIM_MAX, 14)); }
     public static double slimLean() { return get(LEAN, 1.6); }
+    public static int limbsMin() { return Math.min(get(LIMBS_MIN, 2), get(LIMBS_MAX, 3)); }
+    public static int limbsMax() { return Math.max(get(LIMBS_MIN, 2), get(LIMBS_MAX, 3)); }
     public static int limbReachMin() { return Math.min(get(LIMB_MIN, 3), get(LIMB_MAX, 5)); }
     public static int limbReachMax() { return Math.max(get(LIMB_MIN, 3), get(LIMB_MAX, 5)); }
     public static int crownRadiusMin() { return Math.min(get(CROWN_MIN, 3), get(CROWN_MAX, 4)); }
@@ -126,7 +130,7 @@ public final class GroveConfig {
     public static int witherInterval() { return get(WITHER_INTERVAL, 20); }
     public static int witherTries() { return get(WITHER_TRIES, 6); }
     public static int witherRadius() { return get(WITHER_RADIUS, 64); }
-    public static int witherMaxBlocks() { return get(WITHER_MAX, 256); }
+    public static int witherMaxBlocks() { return get(WITHER_MAX, 1024); }
     public static boolean clutches() { return get(CLUTCH, true); }
 
     /** The clutch placement for {@link io.github.rowena151.endoverhaul.lattice.ClutchSites}. */

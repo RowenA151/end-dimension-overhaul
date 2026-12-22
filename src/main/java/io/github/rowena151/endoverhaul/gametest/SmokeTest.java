@@ -2869,7 +2869,16 @@ public final class SmokeTest {
                     }
                 }
             require(found != null, "no large chorus tree in the first " + looked + " dry tree chunks round the Eyrie");
-            EndOverhaul.LOGGER.info("SMOKE Large chorus tree with its geode at {} ({} tree chunks looked at)", found, looked);
+            // World gen sends no shape updates, so the tree itself must have set every limb's arms.
+            int limbs = 0;
+            for (BlockPos q : BlockPos.betweenClosed(found.offset(-8, 4, -8), found.offset(8, 24, 8))) {
+                var limb = end.getBlockState(q);
+                if (!(limb.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.PithLimbBlock)) continue;
+                limbs++;
+                require(limb == io.github.rowena151.endoverhaul.chorus.PithLimbBlock.joined(end, q, limb), "the Pith Limb at " + q.toShortString() + " is missing an arm: " + limb);
+            }
+            require(limbs > 0, "the chorus tree at " + found + " has no Pith Limbs");
+            EndOverhaul.LOGGER.info("SMOKE Large chorus tree with its geode at {} ({} tree chunks looked at, {} limbs)", found, looked, limbs);
         }));
         add.accept(new Check("Chorus Grove rework: an Elder Pith stands over a pocket, and a Wyrm Clutch's brood eggs hold life on a domain's rim", () -> {
             var gc = l.cluster(0, 0);
