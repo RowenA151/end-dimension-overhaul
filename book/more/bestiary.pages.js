@@ -221,7 +221,7 @@ beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City',
  ['When the domain dies','It comes loose, and walks out as a Peeled.']]),
 beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [
  ['Health','15 hearts'],
- ['Its work','City blocks you break near one are back in about half a minute.'],
+ ['Its work','About half a minute after you break city blocks near one, it starts putting them back, one at a time.'],
  ['Set free','Its dragon’s death drops its irons. Then you can lead it, and where you let it go it makes crumbled purpur whole.'],
  ['Drops','Up to 3 Purpur Blocks, and a Chain half the time if it was still chained']]),
 beast('wick', 'The Wick', 'The rooms of the End Cities', ['A small, gentle kin of the Endermen, hollowed out to hold a light and caged as a lamp.', 'Use it to open the cage. It walks about three blocks ahead of you and lights the way, and at a long drop it stops and holds an arm across your path. Crouch and it lets you by.'], [
@@ -231,7 +231,7 @@ beast('wick', 'The Wick', 'The rooms of the End Cities', ['A small, gentle kin o
  ['In danger','It cowers near a hunting monster, and never fights.'],
  ['Light','Dim in its cage (7), as bright as a torch once it is free (14)'],
  ['Drops','An End Rod']]),
-beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of the Endermen, as big as a wagon, that hauled purpur up from below until it went down on all fours and stayed there. A yoke of its own bone has grown over its neck, with a basket on either end.', 'Three strokes of a pickaxe break its irons. The purpur slides off its back, it lows, and from then on it follows you at a trot and carries your things.'], [
+beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of the Endermen, as big as a wagon, that hauled purpur up from below until it went down on all fours and stayed there. A yoke of its own bone has grown over its neck, with a basket on either end.', 'Use a pickaxe on it three times and its irons break. The purpur slides off its back, it lows, and from then on it follows you at a trot and carries your things.'], [
  ['Health','30 hearts, and it mends by itself'],
  ['Load it','Use it with something in your hand. It holds 27 stacks, and picks up more of what it already carries.'],
  ['Take it back','Crouch and use it with an empty hand: a stack at a time.'],
@@ -239,7 +239,7 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
  ['Struck','It never fights. It draws itself in under its load, and little gets through.'],
  ['Left behind','It blinks to your side.'],
  ['When the domain dies','Its irons fall by themselves, and it follows the first to use it.'],
- ['Its death','Everything it carries drops.']], null, 1),
+ ['Drops','2 to 5 Bones, and everything it carries']], null, 1),
 {ch:'bestiary', title:'Who eats, follows and hunts whom', html:`
 <h2>Who eats, follows and hunts whom</h2>
 <p>None of these creatures stands alone.</p>
