@@ -51,6 +51,7 @@ public final class PackPass {
     }
 
     public static void register() {
+        PackScale.register();
         // Highest priority: the capture comes before the effects' own handlers at the translucent stage, and the replay
         // before First-sight's grade and lines at AFTER_LEVEL (they draw over the effects, as without a pack).
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, PackPass::stage);
@@ -138,6 +139,7 @@ public final class PackPass {
     /** Draws the waiting effects onto the main target, as their own stage would have. */
     private static void run(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
+        if (packReplay) PackScale.fit();
         FarLand.merge(stageProjection, stageModelView);
         mc.getMainRenderTarget().bindWrite(true);
         Matrix4fStack mv = RenderSystem.getModelViewStack();

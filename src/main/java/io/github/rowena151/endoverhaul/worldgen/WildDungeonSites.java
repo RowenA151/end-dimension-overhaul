@@ -129,18 +129,23 @@ public final class WildDungeonSites {
             if (s != null) return s;
         }
         EndZones.Zone zone = zone(style);
-        int[] any = null;
+        // best a deep spot on its own ground (there is rock for halls under it), then its own ground, then a deep spot anywhere, then any land
+        int[] thin = null, away = null, any = null;
         int tries = DungeonConfig.wildTries();
         for (int t = 0; t < tries; t++) {
             int x = (int) (x0 + r.nextInt(room)), z = (int) (z0 + r.nextInt(room));
             if (ClusterIslandsDensity.height(l, x, z) < EndOverhaulConfig.cavesMinIslandHeight()) continue; // open void: most of a square
             boolean home = style == ArenaStyle.UPTURNED ? EndBiomes.invertedDepth(l, x, z) > 0 : zone == null || EndBiomes.zone(l, x, z) == zone;
-            if (!home && any != null) continue;
+            boolean deep = deep(l, x, z);
+            if (deep ? !home && away != null : home ? thin != null : any != null) continue;
             if (!stands(l, x, z, reach)) continue;
-            if (home) return new Site(i, j, x, z, style, true, bearing);
-            any = new int[] {x, z};
+            if (home && deep) return new Site(i, j, x, z, style, true, bearing);
+            if (home) thin = new int[] {x, z};
+            else if (deep) away = new int[] {x, z};
+            else any = new int[] {x, z};
         }
-        return any == null ? null : new Site(i, j, any[0], any[1], style, false, bearing);
+        int[] at = thin != null ? thin : away != null ? away : any;
+        return at == null ? null : new Site(i, j, at[0], at[1], style, at == thin, bearing);
     }
 
     /** An arena just past the mouth of one of the square's {@code style} caves, taken in a seeded order, or null. */
@@ -159,6 +164,7 @@ public final class WildDungeonSites {
             cells.set(o, t);
         }
         int max = DungeonConfig.wildCaveCells();
+        Site thin = null;
         for (int n = 0; n < cells.size() && n < max; n++) {
             CaveSites.Site s = sites.site(k, cells.get(n)[0], cells.get(n)[1]);
             if (s == null) continue;
@@ -168,10 +174,24 @@ public final class WildDungeonSites {
                 int x = s.sx() + (int) Math.round(Math.cos(a) * far), z = s.sz() + (int) Math.round(Math.sin(a) * far);
                 if (x < x0 || z < z0 || x >= x0 + room || z >= z0 + room || !stands(l, x, z, reach)) continue;
                 // its way in faces the cave's mouth
-                return new Site(i, j, x, z, style, true, a + Math.PI);
+                Site here = new Site(i, j, x, z, style, true, a + Math.PI);
+                if (deep(l, x, z)) return here;
+                if (thin == null) thin = here;
             }
         }
-        return null;
+        return thin;
+    }
+
+    /** Whether the island is thick enough for halls to one side of (x, z) at least: a trial dungeon's rooms lie some fifteen blocks down and up to sixty out. */
+    private static boolean deep(ClusterLattice l, int x, int z) {
+        double need = DungeonConfig.wildDeepIsland();
+        if (need <= 0) return true;
+        if (ClusterIslandsDensity.height(l, x, z) < need) return false;
+        for (int k = 0; k < 4; k++) {
+            int dx = k == 0 ? 1 : k == 1 ? -1 : 0, dz = k == 2 ? 1 : k == 3 ? -1 : 0;
+            if (ClusterIslandsDensity.height(l, x + dx * 30, z + dz * 30) >= need && ClusterIslandsDensity.height(l, x + dx * 55, z + dz * 55) >= need) return true;
+        }
+        return false;
     }
 
     /** Whether an arena fits at End (x, z): island under its middle and most of its rim, clear of structures, wells, spires, cave mouths and Big Spires. */

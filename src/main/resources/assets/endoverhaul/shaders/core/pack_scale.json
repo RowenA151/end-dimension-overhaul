@@ -1,0 +1,10 @@
+{
+    "vertex": "endoverhaul:far_land",
+    "fragment": "endoverhaul:pack_scale",
+    "samplers": [
+        { "name": "Small" }
+    ],
+    "uniforms": [
+        { "name": "Scale", "type": "float", "count": 1, "values": [ 1.0 ] }
+    ]
+}

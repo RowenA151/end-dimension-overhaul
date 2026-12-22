@@ -1,15 +1,17 @@
 #version 150
 
+#moj_import <endoverhaul:lost_land.glsl>
+
 // Lays the storm clouds' layer over the world (client/CloudLight): the boxes were drawn into it as flat, evenly lit
 // faces; here each pixel is lit by the shape round it, fades with distance and is soft where it meets the land.
 
 uniform sampler2D CloudSampler; // the layer: colour times coverage, coverage
 uniform sampler2D CloudDepth;   // and its depth
 uniform sampler2D SolidDepth;   // the world's depth without the clouds
-uniform mat4 InverseMat;        // screen to camera-relative world
 uniform vec2 Focal;             // blocks at one block's distance to a share of the screen
 uniform float Opacity;
 uniform float Body;             // coverage from here on is solid cloud
+uniform vec2 Soften;            // how much its boxes run into each other, and over how many blocks
 uniform vec3 Relief;            // how far round (blocks), how dark a fold is, how light a crest is
 uniform vec4 Billow;            // how much lighter and darker patches of a cloud are; the camera's place, for them to stay put
 uniform vec3 Crest;             // the crests' light
@@ -22,11 +24,6 @@ in vec2 texCoord;
 out vec4 fragColor;
 
 const int PAIRS = 11;
-
-vec3 placeAt(vec2 uv, float depth) {
-    vec4 p = InverseMat * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
-    return p.xyz / p.w;
-}
 
 float distanceAt(vec2 uv, float depth) {
     return length(placeAt(uv, depth));
@@ -79,6 +76,33 @@ void main() {
             discard;
         }
     }
+
+    // The boxes' edges run into each other where they lie on one cloud: not past its rim, nor into what lies behind it.
+    // What lies deeper than most of what is round it is a crack the two neighbours above did not close.
+    if (Soften.x > 0.0) {
+        vec2 round = min(Focal * Soften.y / max(dist, 1.0), vec2(0.03));
+        vec4 sum = cloud * 1.5, over = vec4(0.0);
+        float share = 1.5, overs = 0.0, overAt = 0.0;
+        for (int i = 0; i < 12; i++) {
+            float a = float(i) * 2.39996323 + 0.4, r = sqrt((float(i) + 0.5) / 12.0);
+            vec2 uv = texCoord + vec2(cos(a), sin(a)) * r * round;
+            vec4 c = texture(CloudSampler, uv);
+            if (c.a < 0.004) continue;
+            float d = distanceAt(uv, texture(CloudDepth, uv).r), w = (1.2 - r) * (1.0 - smoothstep(Soften.y, 3.0 * Soften.y, abs(d - dist)));
+            sum += c * w;
+            share += w;
+            if (d < dist - 1.5) {
+                over += c;
+                overAt += d;
+                overs += 1.0;
+            }
+        }
+        if (overs > 7.5) {
+            cloud = over / overs;
+            at *= overAt / overs / dist;
+            dist = overAt / overs;
+        } else cloud = mix(cloud, sum / share, Soften.x);
+    }
     vec3 colour = cloud.rgb / cloud.a;
 
     // Folds and crests: on a flat face the depth half way between two opposite neighbours is this pixel's own, however
@@ -104,10 +128,13 @@ void main() {
 
     float a = smoothstep(0.0, Body, cloud.a);
     if (Air > 0.0) a *= exp(-pow(dist / Air, 1.6));
-    float solid = Contact > 0.0 || Near.x > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
+    float solid = Contact > 0.0 || Near.x > 0.0 || Lost.w > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
     if (solid < 0.9999999) {
         float land = distanceAt(texCoord, solid);
-        if (Contact > 0.0) a *= smoothstep(0.0, Contact, land - dist);
+        // Land the fog has hidden hides no cloud: it stood before them as a hole of the sky's colour.
+        float lost = lostAt(texCoord, solid);
+        if (Contact > 0.0) a *= mix(smoothstep(0.0, Contact, land - dist), 1.0, lost);
+        else if (dist > land) a *= lost;
         if (Near.x > 0.0) a *= mix(Near.y, 1.0, smoothstep(0.5, 1.0, land / Near.x));
     }
     fragColor = vec4(colour * a, a) * Opacity;

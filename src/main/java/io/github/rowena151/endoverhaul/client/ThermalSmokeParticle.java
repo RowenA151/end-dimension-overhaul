@@ -48,7 +48,9 @@ public class ThermalSmokeParticle extends CampfireSmokeParticle {
         // thin right at the eye, so whoever rides the column sees out of it
         double off = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(new Vec3(x, y, z));
         float near = Mth.clamp((float) (off - 1.5) / 5, 0, 1);
-        alpha = Math.max(0.01F, FULL * near * Mth.clamp(Math.min(t * 6, (1 - t) * 3), 0, 1));
+        // and gone where the fog would have made it the sky's colour: over the clouds behind it that showed as a string of teal dots
+        float far = Mth.clamp((1 - (float) off / CloseFog.end()) * 4, 0, 1);
+        alpha = Math.max(0.01F, FULL * near * far * Mth.clamp(Math.min(t * 6, (1 - t) * 3), 0, 1));
     }
 
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {

@@ -266,14 +266,20 @@ public class LithGameTests {
         else LithLanes.get(level).removeMooring(m);
     }
 
+    @BeforeBatch(batch = "lith_mooring_grown")
+    public static void clearLeftoverLanesForTheGrown(ServerLevel level) {
+        clearLeftoverLanes(level);
+    }
+
     /** Dragon's Breath on a Mooring outside the End: a small Lith on a lane to the other one, that breath makes grow and a brush cleans once. */
-    @GameTest(template = "empty5", batch = "lith_mooring_far")
+    @GameTest(template = "empty5", batch = "lith_mooring_grown")
     public static void dragonsBreathOnAMooringGrowsALithToTheNextOne(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         LithLanes lanes = LithLanes.get(level);
-        var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 40)); // clear of the other tests of the batch
+        var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 2)); // over its own plot: only there are the chunks sure to stay loaded, and the Lith found by its id
         var far = m.offset(28, 2, 0);
-        TestChunks.force(h, new net.minecraft.world.phys.AABB(m.offset(-4, 0, -4)).minmax(new net.minecraft.world.phys.AABB(far.offset(4, 0, 4)))); // a Lith in a chunk half loaded isn't found
+        // It stands outside the test's structure: in a chunk still hidden from searches the crumbling Lith was not found.
+        TestChunks.force(h, new net.minecraft.world.phys.AABB(m).minmax(new net.minecraft.world.phys.AABB(far)).inflate(8));
         mooringAt(level, m, true);
         ServerPlayer p = survivor(h), q = survivor(h), r = survivor(h);
         LithLanes.Lane lane = null;
@@ -309,7 +315,7 @@ public class LithGameTests {
             h.assertFalse(lith.brush(level, lane), "it could be brushed twice");
             lith.kill();
             said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p);
-            h.assertTrue("dying".equals(said), "breath on a Lith still crumbling: " + said + ", alive " + lith.isAlive() + ", its lane " + lane.alive() + " held by it " + lith.getUUID().equals(lane.entity));
+            h.assertTrue("dying".equals(said), "breath was spent on a Lith still crumbling: " + said + ", in the world: " + (level.getEntity(lith.getUUID()) == lith) + ", removed: " + lith.isRemoved() + ", its lane's: " + lane.entity);
             lith.discard();
             h.assertTrue("woken".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p)) && lane.alive(), "breath did not bring it back");
             // A roof over the shore and a tree on it are not the shore.

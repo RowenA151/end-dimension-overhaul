@@ -97,6 +97,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private boolean wild;
     /** How far from the core creatures come in where its room is smaller than an arena, or 0 ({@code dungeons.spawnRadiusMax}). */
     private int reach;
+    /** From this core to the vault world gen gave it (two chambers can lie side by side), or null for the nearest. */
+    private BlockPos ownVault;
+    /** Whether this is a gate dungeon's second chamber. */
+    private boolean second;
 
     public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
@@ -217,6 +221,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** World gen: this core's chamber lies past another, behind a satellite's gate: the first one's vault holds the key. */
+    public void setSecond() {
+        second = true;
+        setWild();
+    }
+
     /** World gen: this core stands in a room only this far across from it, so its creatures come in no farther. */
     public void setReach(int blocks) {
         reach = blocks;
@@ -235,6 +245,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Whether a clear here may pay Threshold Keys. */
     public boolean paysKeys() {
         return !wild || DungeonConfig.wildPaysKeys();
+    }
+
+    /** World gen: the vault this core pays into, also where another chamber's stands nearer. */
+    public void setVault(BlockPos vault) {
+        ownVault = vault.subtract(worldPosition);
+        setChanged();
     }
 
     /** The ground this arena was dressed for, or null. */
@@ -365,7 +381,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             for (UUID f : run.fighters()) {
                 if (!(sl.getPlayerByUUID(f) instanceof ServerPlayer p)) continue;
                 p.sendSystemMessage(Component.translatable(!owed.contains(f) ? "message.endoverhaul.dungeon.cleared_cooldown"
-                        : paysKeys() ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_wild"));
+                        : paysKeys() ? "message.endoverhaul.dungeon.cleared" : second ? "message.endoverhaul.dungeon.cleared_second" : "message.endoverhaul.dungeon.cleared_wild"));
                 if (owed.contains(f)) io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.TRIAL_CLEARED);
                 if (swift && owed.contains(f)) p.sendSystemMessage(Component.translatable("message.endoverhaul.dungeon.swift"));
             }
@@ -447,8 +463,9 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed(), paysKeys(), swift));
     }
 
-    /** The Trial Vault nearest the core within {@code dungeons.vaultSearch}, or null. */
+    /** The vault world gen gave this core, or the Trial Vault nearest the core within {@code dungeons.vaultSearch}, or null. */
     public TrialVaultBlockEntity nearestVault(ServerLevel sl) {
+        if (ownVault != null && sl.getBlockEntity(worldPosition.offset(ownVault)) instanceof TrialVaultBlockEntity v) return v;
         int r = DungeonConfig.vaultSearch();
         TrialVaultBlockEntity best = null;
         double bd = Double.MAX_VALUE;
@@ -907,6 +924,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (ground != null) tag.putString("ground", ground);
         tag.putBoolean("wild", wild);
         tag.putInt("reach", reach);
+        tag.putBoolean("second", second);
+        if (ownVault != null) tag.putLong("vault", ownVault.asLong());
         tag.putLong("nextWaveAt", nextWaveAt);
         tag.putLong("lastFighterSeen", lastFighterSeen);
         ListTag f = new ListTag();
@@ -947,6 +966,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
         ground = tag.contains("ground") ? tag.getString("ground") : null;
         wild = tag.getBoolean("wild");
         reach = tag.getInt("reach");
+        second = tag.getBoolean("second");
+        ownVault = tag.contains("vault") ? BlockPos.of(tag.getLong("vault")) : null;
         TrialRun.Phase phase;
         try {
             phase = TrialRun.Phase.valueOf(tag.getString("phase"));

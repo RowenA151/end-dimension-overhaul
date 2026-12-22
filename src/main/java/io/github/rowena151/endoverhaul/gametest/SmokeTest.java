@@ -885,7 +885,17 @@ public final class SmokeTest {
                         // An offshoot dungeon's island: its Trial Core and Trial Vault stand in the arena beside the gate.
                         dungeons++;
                         boolean core = false, vault = false;
-                        for (BlockPos q : BlockPos.betweenClosed(b.offset(-24, -6, -24), b.offset(24, 4, 24))) {
+                        var halls = io.github.rowena151.endoverhaul.structure.TrialHallsPiece.in(end, x.farX() >> 4, x.farZ() >> 4);
+                        for (var room : halls)
+                            if (room.core() != null) {
+                                for (BlockPos q : new BlockPos[] {room.core(), room.vault()}) end.getChunk(q.getX() >> 4, q.getZ() >> 4, ChunkStatus.FULL, true);
+                                core |= end.getBlockState(room.core()).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get());
+                                vault |= end.getBlockState(room.vault()).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get());
+                            }
+                        if (!halls.isEmpty()) {
+                            String wrong = TrialHallsSmoke.wrong(end, x.ref(), halls.get(0).style().ground(), true, halls);
+                            if (wrong != null) bad.add(wrong);
+                        } else for (BlockPos q : BlockPos.betweenClosed(b.offset(-24, -6, -24), b.offset(24, 4, 24))) {
                             core |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get());
                             vault |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get());
                         }
@@ -897,7 +907,7 @@ public final class SmokeTest {
                             hopA = a;
                             hopB = b;
                         }
-                        EndOverhaul.LOGGER.info("SMOKE extra gate {} DUNGEON far half at {} ({} blocks out)", x.ref(), b, (int) out);
+                        EndOverhaul.LOGGER.info("SMOKE extra gate {} DUNGEON far half at {} ({} blocks out, {} rooms)", x.ref(), b, (int) out, halls.size());
                     } else {
                         boolean crypt = end.getBlockState(b.below(2)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get());
                         if (crypt) crypts++;
@@ -2311,6 +2321,17 @@ public final class SmokeTest {
             require(!stones.isEmpty(), "the well at " + site.x() + ", " + site.z() + " has links but no stones");
             stones.sort((a, b) -> Double.compare(b.r(), a.r()));
             int islet = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellIsletY();
+            // The road: over the biggest stones at least one span of the First's paving is left.
+            int paved = 0;
+            for (int k = 0; k < Math.min(6, stones.size()) && paved == 0; k++) {
+                int x = (int) Math.floor(stones.get(k).x()), z = (int) Math.floor(stones.get(k).z());
+                end.getChunk(x >> 4, z >> 4);
+                for (BlockPos p : BlockPos.betweenClosed(x - 1, islet - 12, z - 1, x + 1, islet + 12, z + 1)) {
+                    var st = end.getBlockState(p);
+                    if (st.is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS) || st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get())) paved++;
+                }
+            }
+            require(paved > 0 || io.github.rowena151.endoverhaul.config.MarginConfig.causewayRoadShare() < 0.5, "no paving on the biggest stones of the well's causeways");
             String seen = "";
             for (int k = 0; k < Math.min(4, stones.size()); k++) {
                 var s = stones.get(k);
@@ -3897,6 +3918,7 @@ public final class SmokeTest {
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Some End Cities have a trial undercroft: whole, closed off, its stair climbable, its core on the city's own themes", () -> CityUndercroftSmoke.check(end, l)));
         add.accept(new Check("Stray doorways (Rowen, 2026-12-22): about one cave in eight holds one, whole and open, and its hall can be walked from end to end", () -> StrayHallSmoke.check(end, l)));
+        add.accept(new Check("Trial halls (Rowen, Dec 22): the dungeons nearest spawn are whole, and every chamber and vault is reached on foot", () -> TrialHallsSmoke.check(end, l)));
         add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
         add.accept(new Check("teleport landings (Rowen, Dec 22): a found biome or structure puts you well inside it, at its own height, on ground", () -> LandingSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
