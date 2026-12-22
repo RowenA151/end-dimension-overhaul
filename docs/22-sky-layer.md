@@ -291,7 +291,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
 - **Puffwisp drifts**: 6 to 10, the plain ones 0.5 to 1.3 in size, 75% with one or two giants (`giantChance`, `giantsMax`), 5 to 9 times the size. A giant throws up what lands on it (sneak to sink through) and any glider
   who flies into its sac, still gliding (`glideBounce`, Rowen: "big jellys let you elyra bounce"; about 30 blocks up), spares
-  the fall, and pops into 8 more Breath Gel. No lead, no breeding.
+  the fall, and pops into 8 more Breath Gel. No lead, no breeding. A giant has clips of its own (`giant_*` in `scripts/models/puffwisp_anims.py`): it swims a slow stroke of the sac at a time, takes three seconds to come about, and hanging still it winds up its tendrils, rolls on its side or swells and lights.
 - **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 448-block squares, most with one Lith, on a
   closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the
   seed alone, off the server thread. Ride it; brought down with a rider aboard, it lasts to its next island.
