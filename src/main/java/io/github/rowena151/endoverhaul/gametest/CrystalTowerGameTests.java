@@ -3,8 +3,15 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.dragon.CrystalTowers;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.gravity.Upfall;
+import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
+import io.github.rowena151.endoverhaul.registry.ModChorusWood;
+import io.github.rowena151.endoverhaul.registry.ModGravity;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.structure.EyriePillarPiece;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +21,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -32,8 +40,11 @@ public final class CrystalTowerGameTests {
     private static BlockPos build(GameTestHelper h, CrystalTowers.Kind kind) {
         ServerLevel level = h.getLevel();
         BlockPos o = h.absolutePos(new BlockPos(13, 1, 13));
-        var piece = new EyriePillarPiece(o, level.getSeed(), 0, new DragonArena.Pillar(40, 0, RADIUS, HEIGHT, false), 0, kind);
+        var piece = new EyriePillarPiece(o, level.getSeed(), 0, new DragonArena.Pillar(40, 0, RADIUS, HEIGHT, false), 0, 0, kind);
         BoundingBox box = piece.getBoundingBox();
+        // the game test's own barrier ceiling runs through a tower this tall
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-9, 0, -4), o.offset(9, HEIGHT + 4, 4)))
+            if (level.getBlockState(p).is(Blocks.BARRIER)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                 var clip = new BoundingBox(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 15, level.getMaxBuildHeight(), (cz << 4) + 15);
@@ -55,10 +66,38 @@ public final class CrystalTowerGameTests {
         h.assertTrue(!h.getLevel().getEntitiesOfClass(EndCrystal.class, new AABB(top.above()).inflate(0.5)).isEmpty(), "no crystal on the top");
     }
 
-    /** The ladder on side {@code dx} (one block out from the shaft) runs unbroken from {@code from} up to {@code to}. */
+    /** The Chorus Ladder on side {@code dx} (one block out from the shaft, one to its side) runs unbroken from {@code from} up to {@code to}. */
     private static void ladder(GameTestHelper h, BlockPos o, int dx, int from, int to) {
         for (int y = from; y <= to; y++)
-            h.assertTrue(h.getLevel().getBlockState(o.offset(dx * (RADIUS + 1), y, 0)).is(Blocks.LADDER), "no ladder at height " + y + " on side " + dx);
+            h.assertTrue(h.getLevel().getBlockState(o.offset(dx * (RADIUS + 1), y, dx)).is(ModChorusWood.CHORUS_LADDER.get()), "no ladder at height " + y + " on side " + dx);
+    }
+
+    /**
+     * The lift on side {@code dx}: a crystal at {@code foot} pointing up whose beam holds a rider from the ground to within
+     * a coast of {@code feet}, and leaves anyone standing on the landing (or balcony) beside it alone.
+     */
+    private static void lift(GameTestHelper h, BlockPos o, int dx, int foot, int feet) {
+        ServerLevel level = h.getLevel();
+        BlockPos crystal = o.offset(dx * (RADIUS + CrystalTowers.LIFT_OUT), foot, 0);
+        var s = level.getBlockState(crystal);
+        h.assertTrue(s.is(ModGravity.UPFALL_CLUSTER.get()) && s.getValue(UpfallClusterBlock.FACING) == Direction.UP
+                && s.getValue(UpfallClusterBlock.SPAN) > 0, "no crystal beam at height " + foot + " on side " + dx + ": " + s);
+        h.assertTrue(level.getBlockState(crystal.below()).is(ModGravity.UPFALL_CRYSTAL.get()), "the crystal does not stand on its base");
+        Vec3 c = Vec3.atBottomCenterOf(crystal);
+        for (int y = foot; y <= feet - 3; y++) {
+            h.assertTrue(Upfall.holds(level, crystal, s, c.add(dx * 1.0, y - foot, 0)), "the beam does not hold a rider at height " + y);
+            for (int k = -2; k <= 2; k++) {
+                BlockPos p = crystal.offset(k, y - foot + 1, 0);
+                h.assertTrue(level.getBlockState(p).isAir(), "the beam is blocked by " + level.getBlockState(p) + " at " + p.subtract(o));
+            }
+        }
+        for (int k = 1; k <= CrystalTowers.LANDING_OUT; k++) {
+            Vec3 on = Vec3.atBottomCenterOf(o.offset(dx * (RADIUS + k), feet, 0));
+            h.assertFalse(Upfall.holds(level, crystal, s, on), "the beam reaches onto the landing " + k + " out");
+            h.assertTrue(level.getBlockState(BlockPos.containing(on).below()).is(ModGround.POLISHED_VOID_SLATE.get()), "no landing " + k + " out at " + feet);
+            h.assertTrue(level.getBlockState(BlockPos.containing(on)).isAir(),
+                    "the way in from the landing is blocked by " + level.getBlockState(BlockPos.containing(on)) + " at " + BlockPos.containing(on).subtract(o));
+        }
     }
 
     @GameTest(template = "empty27", timeoutTicks = 60)
@@ -67,10 +106,11 @@ public final class CrystalTowerGameTests {
         try {
             crownedWithoutFire(h, o);
             ladder(h, o, -1, 4, HEIGHT - 1);
+            lift(h, o, -1, 1, HEIGHT);
             var level = h.getLevel();
             BlockPos top = o.above(HEIGHT);
             h.assertTrue(level.getBlockState(top.offset(2, 1, 0)).is(Blocks.IRON_BARS), "the crystal is not caged on the far side");
-            h.assertTrue(level.getBlockState(top.offset(0, 3, 0)).is(Blocks.IRON_BARS), "the cage has no roof");
+            h.assertTrue(level.getBlockState(top.offset(0, 3, 0)).is(ModTearPond.TEAL_FROGLIGHT.get()), "the cage has no lamp in its roof");
             h.assertTrue(level.getBlockState(top.offset(-2, 0, 0)).isAir() && level.getBlockState(top.offset(-2, 1, 0)).isAir(),
                     "no doorway into the cage over the ladder");
         } finally {
@@ -96,6 +136,7 @@ public final class CrystalTowerGameTests {
                 }
             h.assertTrue(highest == HEIGHT - 1, "the stair ends at " + highest + ", not beside the ledge at " + (HEIGHT - 1));
             h.assertTrue(steps >= HEIGHT - 6, "only " + steps + " steps");
+            h.assertTrue(level.getBlockState(o.offset(-RADIUS - CrystalTowers.LIFT_OUT, 1, 0)).is(ModGravity.UPFALL_CLUSTER.get()), "no gravity crystal at its foot");
         } finally {
             cleanUp(h, o);
         }
@@ -111,7 +152,9 @@ public final class CrystalTowerGameTests {
             int mid = Math.max(6, (4 + HEIGHT) / 2);
             ladder(h, o, -1, 4, mid);
             ladder(h, o, 1, mid + 1, HEIGHT - 1);
-            h.assertTrue(level.getBlockState(o.offset(0, mid, RADIUS + 1)).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE.get()),
+            lift(h, o, -1, 1, mid + 1);
+            lift(h, o, 1, mid + 1, HEIGHT);
+            h.assertTrue(level.getBlockState(o.offset(0, mid, RADIUS + 1)).is(ModGround.POLISHED_VOID_SLATE.get()),
                     "no balcony walkway at height " + mid);
             int guards = level.getEntitiesOfClass(Shulker.class, new AABB(o.above(mid + 1)).inflate(RADIUS + 2, 1, RADIUS + 2)).size();
             h.assertTrue(guards == io.github.rowena151.endoverhaul.config.CrystalTowerConfig.watchtowerGuards(), guards + " balcony guards");
@@ -139,7 +182,7 @@ public final class CrystalTowerGameTests {
         p.setHealth(20.0F);
         crystals.get(0).hurt(level.damageSources().playerAttack(p), 1.0F);
         h.assertTrue(level.getBlockState(top.offset(2, 1, 0)).is(Blocks.IRON_BARS), "the blast broke the cage");
-        h.assertTrue(level.getBlockState(top.offset(-RADIUS - 1, -1, 0)).is(Blocks.LADDER), "the blast broke the ladder");
+        h.assertTrue(level.getBlockState(top.offset(-RADIUS - 1, -1, -1)).is(ModChorusWood.CHORUS_LADDER.get()), "the blast broke the ladder");
         h.assertTrue(p.isAlive(), "a tower crystal killed the climber who broke it from 2 blocks");
         p.discard();
         cleanUp(h, o);

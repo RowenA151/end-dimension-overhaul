@@ -1,0 +1,16 @@
+{
+  "placement": {
+    "type": "endoverhaul:first_well",
+    "salt": 31415927,
+    "exclusion_zone": {
+      "other_set": "minecraft:end_cities",
+      "chunk_count": 3
+    }
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:first_well",
+      "weight": 1
+    }
+  ]
+}

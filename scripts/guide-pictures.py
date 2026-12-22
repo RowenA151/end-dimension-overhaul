@@ -29,7 +29,7 @@ PHOTOS = {
     'drowned_reliquary': ('deep/12-reliquary-dais.png', 0.45, 0.58, 0.75, 1.5),
     'domains': ('surface/26-revived-fen-from-above.png', 0.50, 0.45, 1.00, 1.2),
     'the_dragon': ('fight/01-dragon-hovering.png', 0.52, 0.33, 0.95, 1.4),
-    'crystal_towers': ('fight/06-crystal-towers.png', 0.45, 0.45, 0.90, 1.3),
+    'crystal_towers': ('after/ctower-caged-ladder-foot.png', 0.55, 0.62, 0.78, 1.45),
     'biomes': ('surface/06-duskcap-forest.png', 0.55, 0.50, 0.95, 1.2),
     'elder_duskcap': ('surface/06-duskcap-forest.png', 0.68, 0.32, 0.62, 1.25),
     'waymark_arches': ('shots/gal-surface-end-wastes-low.png', 0.42, 0.72, 0.75, 1.3),

@@ -226,6 +226,38 @@ public final class ClientTour {
         timer = s.waitTicks();
     }
 
+    /** Every loaded Cluster Dragon in the End. */
+    private static List<io.github.rowena151.endoverhaul.dragon.ClusterDragon> dragons() {
+        var found = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
+        Minecraft.getInstance().getSingleplayerServer().getLevel(Level.END).getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(
+                io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, found);
+        return found;
+    }
+
+    /** A new dragon seen from beside its nest: high on its circle, coming down, settling; then killed in the air and flying home to die. */
+    private static void arriveStops(ClusterLattice l, Cluster c, String end) {
+        int e = l.settings().endScale();
+        int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+        String dragon = "@e[type=endoverhaul:cluster_dragon,limit=1]";
+        // a player, not a spectator, or it would never come down: put back in the air each stop, drifting a little between
+        String look = end + "tp @s " + (perch[0] - 26) + " 100 " + (perch[1] - 26) + " facing entity " + dragon;
+        STOPS.add(new Stop("arrive-go", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "clear @s", "gamerule sendCommandFeedback false",
+                "gamemode creative @s", "effect give @s minecraft:night_vision infinite 0 true", "effect give @s minecraft:slow_falling infinite 0 true",
+                end + "tp @s " + (perch[0] - 26) + " 110 " + (perch[1] - 26) + " -45 0"), 200));
+        // the one that came while the land loaded has settled by now: send it off and watch the next one from the start
+        STOPS.add(new Stop("arrive-clear", List.of(), 5, () -> dragons().forEach(net.minecraft.world.entity.Entity::discard)));
+        STOPS.add(new Stop("arrive-spawn", List.of(end + "endoverhaul dragon " + c.cell().i() + " " + c.cell().j() + " spawn"), 5));
+        for (int i = 0; i < 22; i++) STOPS.add(new Stop("arrive-" + (char) ('a' + i), List.of(look), 20));
+        STOPS.add(new Stop("arrive-up", List.of(), 10, () -> {
+            for (var d : dragons()) {
+                d.moveTo(perch[0] + 40, 130, perch[1] + 30, 0, 0);
+                d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+            }
+        }));
+        STOPS.add(new Stop("arrive-killed", List.of(end + "damage " + dragon + " 100000 minecraft:player_attack by @s", look), 10));
+        for (int i = 0; i < 6; i++) STOPS.add(new Stop("arrive-killed-" + (char) ('a' + i), List.of(look), 20));
+    }
+
     /**
      * The offshoot dungeon islands round the spawn cluster's satellites (the far ends of their DUNGEON gates): each arena
      * from above and from its side, to see it sit in its island (P3-1 of the Dec 21 audit).
@@ -777,12 +809,12 @@ public final class ClientTour {
             theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
             if (!dragons.isEmpty()) dragons.get(0).restNow();
         }));
-        // A First village's well court and role sites, from above and from the ground.
+        // A First well's well court and role sites, from above and from the ground.
         {
             var theEnd = server.getLevel(net.minecraft.world.level.Level.END);
             var structures = theEnd.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well")));
             var vfound = village.map(v -> theEnd.getChunkSource().getGenerator().findNearestMapStructure(theEnd, net.minecraft.core.HolderSet.direct(v), BlockPos.ZERO, 100, false)).orElse(null);
             if (vfound != null) {
                 int vx = vfound.getFirst().getX() + 8, vz = vfound.getFirst().getZ() + 8;
@@ -857,11 +889,12 @@ public final class ClientTour {
         List<String> onlys = only == null ? List.of() : java.util.Arrays.stream(only.split(",")).map(String::strip).filter(x -> !x.isEmpty()).toList();
         boolean all = onlys.isEmpty();
         if (all || onlys.stream().anyMatch(o -> "city".startsWith(o) || o.startsWith("city"))) cityStops(server, l, c, end);
+        if (has(onlys, "arrive")) arriveStops(l, c, end);
         if (has(onlys, "perf")) perfStops(server, l, c, end); // perf pass: never in the full tour
         if (all || has(onlys, "court")) courtStops(server, l, c, end);
         if (all || has(onlys, "dungeon")) dungeonStops(server, l, end);
         if (all || has(onlys, "first")) {
-            // The First at a well, on an end stone stage high over the Overworld ruin (no First village worldgen yet).
+            // The First at a well, on an end stone stage high over the Overworld ruin (no First well worldgen yet).
             int wx = ox - 40, wy = oy + 60, wz = oz;
             STOPS.add(new Stop("first-arrive", List.of("time set noon", ow1 + "tp @s " + (wx + 0.5) + " " + (wy + 4) + " " + (wz - 8.5) + " 0 20"), 80));
             STOPS.add(new Stop("first-well", List.of(ow1 + "fill " + (wx - 6) + " " + wy + " " + (wz - 6) + " " + (wx + 6) + " " + wy + " " + (wz + 6) + " minecraft:end_stone",
@@ -873,31 +906,31 @@ public final class ClientTour {
             // A generated village in the End's Wastes.
             ServerLevel endL = server.getLevel(Level.END);
             var vh = endL.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(
-                    net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("first_village")));
+                    net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("first_well")));
             var vf = endL.getChunkSource().getGenerator().findNearestMapStructure(endL, net.minecraft.core.HolderSet.direct(vh), BlockPos.ZERO, 100, false);
             if (vf != null) {
                 BlockPos v = vf.getFirst();
                 int vx = v.getX() + 8, vz = v.getZ() + 8;
-                STOPS.add(new Stop("first-village-arrive", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", end + "tp @s " + (vx + 0.5) + " 100 " + (vz - 12.5) + " 0 40"), 120));
-                STOPS.add(new Stop("first-village", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
+                STOPS.add(new Stop("first-well-site-arrive", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", end + "tp @s " + (vx + 0.5) + " 100 " + (vz - 12.5) + " 0 40"), 120));
+                STOPS.add(new Stop("first-well-site", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
                         + " positioned over motion_blocking run tp @s ~0.5 ~5 ~-9.5 0 25"), 200));
                 // Void Motes round the well, held in place, seen up close.
                 String vm = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run summon endoverhaul:void_mote ";
-                STOPS.add(new Stop("first-village-motes", List.of(vm + "~1.5 ~1.5 ~-1 {PersistenceRequired:1b,NoAI:1b}", vm + "~-1 ~2.2 ~0.5 {PersistenceRequired:1b,NoAI:1b}",
+                STOPS.add(new Stop("first-well-site-motes", List.of(vm + "~1.5 ~1.5 ~-1 {PersistenceRequired:1b,NoAI:1b}", vm + "~-1 ~2.2 ~0.5 {PersistenceRequired:1b,NoAI:1b}",
                         vm + "~0.3 ~3 ~1.2 {PersistenceRequired:1b,NoAI:1b}", vm + "~2.5 ~2.6 ~1.5 {PersistenceRequired:1b,NoAI:1b}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~2.5 ~-5.5 facing ~0.5 ~2 ~0.5"), 80));
                 // A Hollow, half faded, drifting past the village's edge.
-                STOPS.add(new Stop("first-village-hollow", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
+                STOPS.add(new Stop("first-well-site-hollow", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
                         + " positioned over motion_blocking run summon endoverhaul:hollow ~4 ~1 ~-10 {PersistenceRequired:1b,NoAI:1b,Fade:0.5f,Rotation:[90f,0f]}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~3 ~-16 facing ~4 ~2.5 ~-10"), 80));
                 // A Peeled beside a vanilla Enderman for comparison, held still.
                 String pe = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run summon ";
-                STOPS.add(new Stop("first-village-peeled", List.of(pe + "endoverhaul:peeled ~-8 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
+                STOPS.add(new Stop("first-well-site-peeled", List.of(pe + "endoverhaul:peeled ~-8 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         pe + "minecraft:enderman ~-10 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~-9 ~1.6 ~-17 facing ~-9 ~1.5 ~-12"), 80));
                 // A Dimensional Tear standing on the village's edge.
                 String tp = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run ";
-                STOPS.add(new Stop("first-village-tear", List.of(tp + "setblock ~12 ~1 ~-6 endoverhaul:dimensional_tear[axis=x]",
+                STOPS.add(new Stop("first-well-site-tear", List.of(tp + "setblock ~12 ~1 ~-6 endoverhaul:dimensional_tear[axis=x]",
                         tp + "setblock ~12 ~2 ~-6 endoverhaul:dimensional_tear[axis=x]", tp + "setblock ~12 ~3 ~-6 endoverhaul:dimensional_tear[axis=x]",
                         tp + "tp @s ~12.5 ~2 ~-10 facing ~12.5 ~2.5 ~-6"), 80));
             }
@@ -1243,6 +1276,7 @@ public final class ClientTour {
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
+        if (has(onlys, "ctower")) TowerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1255,6 +1289,7 @@ public final class ClientTour {
         if (has(onlys, "home")) HomeFieldTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // gameplay audit C: Drift field at home
         if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
+        if (has(onlys, "ride")) DrifterRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a real ridden Drifter: leap height, glide, creep
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods

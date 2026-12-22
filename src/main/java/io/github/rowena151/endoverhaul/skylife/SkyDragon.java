@@ -1,0 +1,761 @@
+package io.github.rowena151.endoverhaul.skylife;
+
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.DragonFireball;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * A sky dragon (docs/22, "The dragons' sky"): the grown dragons that rule the sky biomes. It soars in wide circles round
+ * a crag, a Halo or an islet, moves on to the next, comes down to perch (the Elder Perch's nest first of all, where it
+ * now and then leaves a Dragon Scale) and goes to look a player over, circling them. It leaves alone whoever leaves it
+ * alone; struck, it hunts its attacker, circling, spitting breath and stooping at them, until its anger runs out or they
+ * drop out of the sky. No fight of the Eyrie's: no boss bar, no domain, and killing one opens nothing. Ethereal: a wild
+ * one is not saved, only a named one is. Drawn with the wild dragon's model and clips in a hide of its own.
+ */
+public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+    /** Its clips are the wild dragon's. */
+    public static final String MODEL = "wild_dragon";
+    private static final RawAnimation FLY = Anims.loop(MODEL, "fly"), LAZY = Anims.loop(MODEL, "fly_lazy"), GLIDE = Anims.loop(MODEL, "glide"),
+            SOAR = Anims.loop(MODEL, "soar"), HOVER = Anims.loop(MODEL, "hover"), CHARGE = Anims.loop(MODEL, "charge"), DEATH = Anims.hold(MODEL, "death");
+    private static final Anims.Idles PERCH = Anims.idles(MODEL, "perch_idle", "perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep",
+            "perch_sniff", "perch_scratch", "perch_shake");
+
+    /** What it is doing (synced). */
+    public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5;
+
+    private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.FLOAT);
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+    /** Server: the island it circles (its middle's top and its radius; 0 across: open air), and the circle. */
+    private BlockPos island = BlockPos.ZERO;
+    private int islandRadius = -1;
+    private double circle, height;
+    private boolean clockwise;
+    private int modeTicks, modeLength, climbTicks, levelTicks, freeTicks, stuckTicks, angerTicks, sinceStoop, sinceBreath;
+    @Nullable private Vec3 perch;
+    private Vec3 lastAt = Vec3.ZERO;
+    @Nullable private LivingEntity quarry;
+    @Nullable private Player watched;
+
+    public SkyDragon(EntityType<? extends SkyDragon> type, Level level) {
+        super(type, level);
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        if (hp != null) hp.setBaseValue(SkyLifeConfig.health());
+        setHealth(getMaxHealth());
+        xpReward = SkyLifeConfig.xp();
+        refreshDimensions(); // the type is the Eyrie dragon's box, drawn at its scale (as a young dragon's)
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 80.0).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FLYING_SPEED, 0.3)
+                .add(Attributes.FOLLOW_RANGE, 64.0).add(Attributes.KNOCKBACK_RESISTANCE, 1.0);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(MODE, SOARING);
+        b.define(SCALE, (float) SkyLifeConfig.scale());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SCALE.equals(key)) refreshDimensions();
+    }
+
+    /** Its size as a share of the Eyrie dragon (its model and its box). */
+    public float renderScale() {
+        return entityData.get(SCALE);
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return super.getDefaultDimensions(pose).scale(entityData == null ? (float) SkyLifeConfig.scale() : renderScale());
+    }
+
+    public int mode() {
+        return entityData.get(MODE);
+    }
+
+    public boolean isPerched() {
+        return mode() == PERCHED;
+    }
+
+    /** Whether it is after whoever hurt it (both sides). */
+    public boolean isHunting() {
+        return mode() == HUNTING || mode() == STOOPING;
+    }
+
+    /** Whom it hunts, or null. */
+    @Nullable
+    public LivingEntity quarry() {
+        return quarry;
+    }
+
+    /** The middle (its top) of the island it circles. */
+    public BlockPos island() {
+        return island;
+    }
+
+    private void setMode(int m, int length) {
+        if (mode() == LANDING && m != PERCHED && noPhysics) {
+            // called off its perch on the last stretch, inside the nest's lip: up and clear of it, then solid again
+            freeTicks = 30;
+            climbTicks = 20;
+        }
+        entityData.set(MODE, m);
+        modeTicks = 0;
+        modeLength = length;
+    }
+
+    // ---- where it keeps to ----
+
+    /** Whether it lives in the sky (one let go elsewhere, from a spawn egg, circles where it was). */
+    private boolean ofTheSky() {
+        return level().dimension() == Level.END && island.getY() >= SkyConfig.biomeBottom() - 8;
+    }
+
+    private double floor() {
+        return ofTheSky() ? SkyConfig.biomeBottom() + 6 : island.getY() + 4;
+    }
+
+    private double ceiling() {
+        return ofTheSky() ? SkyLifeConfig.flightCeiling() : Math.min(level().getMaxBuildHeight() - 8, island.getY() + 64);
+    }
+
+    /** Makes {@code at} (its middle's top) the island it circles, {@code radius} across from the middle; 0: open air. */
+    public void keepTo(BlockPos at, int radius) {
+        island = at.immutable();
+        islandRadius = Math.max(0, radius);
+    }
+
+    /** Picks the next island to circle: any within reach of the nearest player (so it stays about them), else of itself. */
+    private void nextIsland(ServerLevel level) {
+        if (!SkyHold.inSky(level, position())) {
+            if (islandRadius < 0) keepTo(blockPosition(), 0);
+            return;
+        }
+        Player p = level.getNearestPlayer(this, SkyLifeConfig.despawnDistance());
+        Vec3 round = p != null && SkyHold.inSky(level, p.position()) ? p.position() : position();
+        List<int[]> near = SkyLayout.landmarks(EndLattice.get(level.getServer()), SkyConfig.layout(), round.x, round.z, SkyLifeConfig.islandRange());
+        if (near.isEmpty()) {
+            keepTo(BlockPos.containing(round.x, SkyHold.clampY(round.y), round.z), 0);
+            return;
+        }
+        int[] n = near.get(random.nextInt(near.size()));
+        if (random.nextDouble() < SkyLifeConfig.nestChance())
+            for (int[] o : near) if (o[3] == SkyLayout.NEST) n = o;
+        keepTo(new BlockPos(n[0], n[1], n[2]), n[3]);
+    }
+
+    private void soar() {
+        circle = SkyLifeConfig.circleMin() + random.nextDouble() * (SkyLifeConfig.circleMax() - SkyLifeConfig.circleMin());
+        height = SkyLifeConfig.heightMin() + random.nextDouble() * (SkyLifeConfig.heightMax() - SkyLifeConfig.heightMin());
+        clockwise = random.nextBoolean();
+        setMode(SOARING, between(SkyLifeConfig.soarMin(), SkyLifeConfig.soarMax()));
+    }
+
+    private int between(int lo, int hi) {
+        return lo + random.nextInt(Math.max(1, hi - lo + 1));
+    }
+
+    // ---- flight ----
+
+    @Override
+    public boolean isNoGravity() {
+        return true;
+    }
+
+    @Override
+    public boolean isFlying() {
+        return !isPerched();
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {}
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity e) {}
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance()) {
+            move(MoverType.SELF, getDeltaMovement());
+            calculateEntityAnimation(true);
+        }
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (!(level() instanceof ServerLevel server)) return;
+        if (islandRadius < 0) {
+            nextIsland(server);
+            soar();
+        }
+        modeTicks++;
+        if (freeTicks > 0 && --freeTicks == 0) noPhysics = false;
+        switch (mode()) {
+            case ESCORTING -> escort(server);
+            case LANDING -> land(server);
+            case PERCHED -> perched(server);
+            case HUNTING, STOOPING -> hunt(server);
+            default -> glide(server);
+        }
+        if (!isPerched()) unstick();
+    }
+
+    private void glide(ServerLevel server) {
+        if (modeTicks >= modeLength) {
+            double roll = random.nextDouble();
+            if (roll < SkyLifeConfig.perchChance() && comeDown(server)) return;
+            if (roll >= 1 - SkyLifeConfig.escortChance() && server.getNearestPlayer(getX(), getY(), getZ(), SkyLifeConfig.escortRange(), SkyDragon::seen) instanceof Player p
+                    && SkyHold.inSky(server, p.position()) == ofTheSky()) {
+                lookOver(p);
+                return;
+            }
+            nextIsland(server);
+            soar();
+        }
+        // Never out where nothing ticks (it would hang there, frozen, at the edge of sight): back round the nearest player.
+        if (modeTicks % 20 == 0 && !server.isPositionEntityTicking(BlockPos.containing(position().add(heading().scale(32))))
+                && server.getNearestPlayer(this, SkyLifeConfig.despawnDistance()) instanceof Player p) {
+            keepTo(BlockPos.containing(p.getX(), Mth.clamp(p.getY(), floor(), ceiling()), p.getZ()), 0);
+            circle = SkyLifeConfig.circleMin();
+        }
+        circle(Vec3.atBottomCenterOf(island), circle, height, SkyLifeConfig.speed());
+    }
+
+    private static boolean seen(Entity e) {
+        return e instanceof Player p && !p.isSpectator() && p.isAlive();
+    }
+
+    /** Goes to look {@code p} over: circles them a while. */
+    public void lookOver(Player p) {
+        watched = p;
+        clockwise = random.nextBoolean();
+        setMode(ESCORTING, SkyLifeConfig.escortTicks());
+        playAction("roar");
+        if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 1.1F);
+    }
+
+    private void escort(ServerLevel server) {
+        Player p = watched;
+        if (p == null || modeTicks >= modeLength || !seen(p) || p.level() != level() || distanceToSqr(p) > Mth.square(SkyLifeConfig.escortRange() * 1.5)
+                || p.getY() < floor() - 40) {
+            watched = null;
+            nextIsland(server);
+            soar();
+            return;
+        }
+        circle(p.position(), SkyLifeConfig.escortRadius(), SkyLifeConfig.escortHeight(), SkyLifeConfig.speed());
+    }
+
+    /** Flies a circle of {@code r} round {@code c}, {@code up} over it: always for the point a little ahead of it on that circle. */
+    private void circle(Vec3 c, double r, double up, double speed) {
+        double a = Math.atan2(getZ() - c.z, getX() - c.x) + (clockwise ? 1 : -1) * Math.min(1.2, 14 / r);
+        double ty = Mth.clamp(c.y + up, floor(), ceiling());
+        // a long slant to its height, never a dive (that would aim it at the island it circles)
+        Vec3 to = new Vec3(c.x + Math.cos(a) * r - getX(), Mth.clamp((ty - getY()) * 0.4, -5, 6), c.z + Math.sin(a) * r - getZ());
+        steer(to.lengthSqr() < 1.0e-4 ? Vec3.ZERO : to.normalize().scale(speed), 0.06, true);
+    }
+
+    private Vec3 heading() {
+        Vec3 v = getDeltaMovement();
+        return v.lengthSqr() < 1.0e-4 ? Vec3.directionFromRotation(0, getYRot()) : v.normalize();
+    }
+
+    /**
+     * Eases its motion toward {@code want} and turns it to face where it goes. When {@code wary}, land ahead sends it up
+     * and over (or round, under the ceiling).
+     */
+    private void steer(Vec3 want, double ease, boolean wary) {
+        double speed = want.length();
+        if (wary && speed > 1.0e-3) {
+            if (horizontalCollision) climbTicks = 14;
+            else if (tickCount % 3 == 0 && landAhead(want.scale(1 / speed))) {
+                Vec3 flat = new Vec3(want.x, 0, want.z);
+                // clear once it levels out: no need to climb
+                if (want.y < -0.05 * speed && flat.lengthSqr() > 1.0e-4 && !landAhead(flat.normalize())) levelTicks = 14;
+                else climbTicks = 14;
+            }
+            if (levelTicks > 0) {
+                levelTicks--;
+                want = new Vec3(want.x, Math.max(0, want.y), want.z);
+            }
+            if (climbTicks > 0) {
+                climbTicks--;
+                if (getY() < ceiling() - 2) want = new Vec3(want.x * 0.3, speed * 0.9, want.z * 0.3);
+                else want = new Vec3(-want.z, 0, want.x);
+            }
+        }
+        if (getY() < floor() && want.y < 0 && wary) want = new Vec3(want.x, speed * 0.3, want.z);
+        Vec3 v = getDeltaMovement().scale(1 - ease).add(want.scale(ease));
+        setDeltaMovement(v);
+        if (v.horizontalDistanceSqr() > 1.0e-4) face(v, 6.0F);
+    }
+
+    private void face(Vec3 dir, float turn) {
+        float yaw = (float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90.0F;
+        setYRot(Mth.approachDegrees(getYRot(), yaw, turn));
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+    }
+
+    /** Whether land lies ahead along {@code dir}, seen from its middle and from either side of its belly. */
+    private boolean landAhead(Vec3 dir) {
+        double w = getBbWidth() * 0.5;
+        Vec3 mid = position().add(0, getBbHeight() * 0.5, 0), side = new Vec3(-dir.z, 0, dir.x).scale(w), go = dir.scale(w + 16);
+        return blocked(mid, mid.add(go)) || blocked(position().add(side), position().add(side).add(go)) || blocked(position().subtract(side), position().subtract(side).add(go));
+    }
+
+    private boolean blocked(Vec3 from, Vec3 to) {
+        return level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS;
+    }
+
+    /** Wedged against land for three seconds, it passes through it, climbing, rather than hang there. */
+    private void unstick() {
+        // xo is this tick's own start here (it moves after this), so it keeps where it was last tick itself
+        Vec3 at = position();
+        stuckTicks = at.distanceToSqr(lastAt) < 0.0025 ? stuckTicks + 1 : 0;
+        lastAt = at;
+        if (stuckTicks < 60) return;
+        stuckTicks = 0;
+        noPhysics = true;
+        freeTicks = 40;
+        climbTicks = 40;
+        if (mode() == LANDING) soar();
+    }
+
+    // ---- the perch ----
+
+    /** Turns for a perch on its island, if there is one there that holds it. Public for tests. */
+    public boolean comeDown(ServerLevel server) {
+        perch = findPerch(server);
+        if (perch == null) return false;
+        setMode(LANDING, 600);
+        return true;
+    }
+
+    /** A spot on its island level and wide enough to sit on (a nest, radius {@link SkyLayout#NEST}, as it is), in loaded chunks; or null. */
+    @Nullable
+    private Vec3 findPerch(ServerLevel server) {
+        if (islandRadius == 0 || !server.hasChunkAt(island)) return null;
+        if (islandRadius == SkyLayout.NEST) {
+            Vec3 nest = Vec3.atBottomCenterOf(island.above());
+            return taken(server, nest) ? null : nest;
+        }
+        for (int i = 0; i < 16; i++) {
+            double a = random.nextDouble() * Math.PI * 2, d = Math.sqrt(random.nextDouble()) * islandRadius * 0.8;
+            int x = Mth.floor(island.getX() + Math.cos(a) * d), z = Mth.floor(island.getZ() + Math.sin(a) * d);
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+            for (int[] o : FEET) {
+                if (!server.hasChunk((x + o[0]) >> 4, (z + o[1]) >> 4)) return null;
+                int y = server.getHeight(Heightmap.Types.MOTION_BLOCKING, x + o[0], z + o[1]);
+                lo = Math.min(lo, y);
+                hi = Math.max(hi, y);
+            }
+            if (hi - lo > 1 || Math.abs(hi - island.getY()) > 12) continue;
+            Vec3 at = new Vec3(x + 0.5, hi, z + 0.5);
+            if (server.noCollision(this, getDimensions(getPose()).makeBoundingBox(at).deflate(0.5, 0, 0.5).setMinY(at.y + 1)) && !taken(server, at)) return at;
+        }
+        return null;
+    }
+
+    /** Whether another sky dragon sits at {@code at}, or is coming down there. */
+    private boolean taken(ServerLevel server, Vec3 at) {
+        double w = getBbWidth();
+        return !server.getEntitiesOfClass(SkyDragon.class, net.minecraft.world.phys.AABB.ofSize(at, 128, 128, 128),
+                d -> d != this && d.perch != null && d.perch.distanceToSqr(at) < w * w).isEmpty();
+    }
+
+    private static final int[][] FEET = {{0, 0}, {3, 0}, {-3, 0}, {0, 3}, {0, -3}};
+
+    private void land(ServerLevel server) {
+        if (perch == null || modeTicks >= modeLength) {
+            soar();
+            return;
+        }
+        Vec3 to = perch.subtract(position());
+        double out = to.horizontalDistance();
+        if (to.lengthSqr() < 1.5) {
+            settle();
+            return;
+        }
+        // in over it first, then down
+        double approach = Mth.clamp((out - 2) * 0.6, 0, 14);
+        Vec3 aim = to.add(0, approach, 0);
+        double speed = SkyLifeConfig.speed() * Mth.clamp(aim.length() / 14, 0.25, 1);
+        steer(aim.normalize().scale(speed), 0.12, out > 14);
+        if (out < 6) noPhysics = true; // the lip of a nest or a ridge never holds it off its perch
+    }
+
+    /** Sits down on its perch. */
+    private void settle() {
+        moveTo(perch.x, perch.y, perch.z, getYRot(), 0);
+        setDeltaMovement(Vec3.ZERO);
+        noPhysics = false;
+        setMode(PERCHED, between(SkyLifeConfig.perchMin(), SkyLifeConfig.perchMax()));
+    }
+
+    private void perched(ServerLevel server) {
+        setDeltaMovement(Vec3.ZERO);
+        if (perch == null) perch = position();
+        if (distanceToSqr(perch) > 0.01) moveTo(perch.x, perch.y, perch.z, getYRot(), 0);
+        Player near = SkyLifeConfig.waryDistance() <= 0 || modeTicks % 10 != 0 ? null
+                : server.getNearestPlayer(getX(), getY(), getZ(), getBbWidth() / 2 + SkyLifeConfig.waryDistance(), SkyDragon::seen);
+        if (near == null && modeTicks < modeLength) return;
+        rise(server);
+        if (near != null) lookOver(near);
+    }
+
+    /** Leaves its perch, now and then with a scale shed on it. Public for tests. */
+    public void rise(ServerLevel server) {
+        if (isPerched() && random.nextDouble() < SkyLifeConfig.shedChance()) shed(server);
+        perch = null;
+        setDeltaMovement(0, 0.4, 0);
+        noPhysics = true; // clear of the nest's lip
+        freeTicks = 30;
+        climbTicks = 20;
+        if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_FLAP, 4.0F, 0.9F);
+        soar();
+    }
+
+    /** Leaves one Dragon Scale where it is. */
+    public void shed(ServerLevel server) {
+        var item = new ItemEntity(server, getX(), getY() + 0.5, getZ(), new ItemStack(ModItems.DRAGON_SCALE.get()), 0, 0.1, 0);
+        item.setDefaultPickUpDelay();
+        server.addFreshEntity(item);
+    }
+
+    // ---- the hunt ----
+
+    /** Turns on {@code by} for {@code skyLife.dragonAngerTicks}. Public for tests. */
+    public void hunt(LivingEntity by) {
+        if (SkyLifeConfig.angerTicks() <= 0 || !fairGame(by)) return;
+        if (isPerched() && level() instanceof ServerLevel server) rise(server);
+        boolean fresh = quarry != by;
+        quarry = by;
+        watched = null;
+        angerTicks = SkyLifeConfig.angerTicks();
+        if (mode() != HUNTING && mode() != STOOPING) {
+            sinceStoop = 0;
+            sinceBreath = SkyLifeConfig.breathInterval() / 2;
+            setMode(HUNTING, 0);
+        }
+        if (fresh) {
+            playAction("roar");
+            if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 0.9F);
+        }
+    }
+
+    /** Dragonkind: caught in its breath, they are not its enemies, and it never turns on them. */
+    private static boolean kin(LivingEntity e) {
+        return e instanceof SkyDragon || e instanceof io.github.rowena151.endoverhaul.dragon.ClusterDragon || e instanceof io.github.rowena151.endoverhaul.young.YoungDragon
+                || e instanceof io.github.rowena151.endoverhaul.entity.Wyrm || e instanceof io.github.rowena151.endoverhaul.elder.ElderWyrm;
+    }
+
+    private boolean fairGame(LivingEntity e) {
+        if (e == this || kin(e) || !e.isAlive() || e.level() != level()) return false;
+        return !(e instanceof Player p) || !p.isSpectator() && !p.getAbilities().instabuild && level().getDifficulty() != Difficulty.PEACEFUL;
+    }
+
+    private void hunt(ServerLevel server) {
+        LivingEntity t = quarry;
+        // It gives up once its anger runs out, on whoever is out of its reach, and on whoever fell out of the sky.
+        if (t == null || --angerTicks <= 0 || !fairGame(t) || distanceToSqr(t) > Mth.square((double) SkyLifeConfig.huntRange()) || t.getY() < floor() - 24) {
+            quarry = null;
+            nextIsland(server);
+            soar();
+            return;
+        }
+        Vec3 mid = t.position().add(0, t.getBbHeight() * 0.5, 0);
+        if (mode() == STOOPING) {
+            // claws first: its belly just over the quarry, so level ground under it never stops the stoop short
+            Vec3 to = mid.subtract(position());
+            if (getBoundingBox().inflate(1.0).intersects(t.getBoundingBox())) {
+                t.hurt(damageSources().mobAttack(this), (float) SkyLifeConfig.damage());
+                breakOff();
+            } else if (modeTicks > SkyLifeConfig.stoopTicks() || horizontalCollision) breakOff();
+            else steer(to.normalize().scale(SkyLifeConfig.stoopSpeed()), 0.14, false);
+            return;
+        }
+        circle(t.position(), SkyLifeConfig.huntRadius(), SkyLifeConfig.huntHeight(), SkyLifeConfig.huntSpeed());
+        if (++sinceBreath >= SkyLifeConfig.breathInterval() && distanceToSqr(t) > Mth.square((double) SkyLifeConfig.breathDistance()) && hasLineOfSight(t)) {
+            sinceBreath = 0;
+            spit(server, mid);
+        }
+        if (++sinceStoop >= SkyLifeConfig.stoopInterval() && hasLineOfSight(t)) {
+            sinceStoop = 0;
+            setMode(STOOPING, 0);
+            if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 1.3F);
+        }
+    }
+
+    private void breakOff() {
+        sinceStoop = 0;
+        climbTicks = 20;
+        setMode(HUNTING, 0);
+    }
+
+    /** Spits a dragon's fireball at {@code at}: breath where it lands. */
+    private void spit(ServerLevel server, Vec3 at) {
+        Vec3 from = position().add(0, getBbHeight() * 0.6, 0);
+        Vec3 dir = at.subtract(from).normalize();
+        from = from.add(dir.scale(getBbWidth() * 0.6));
+        DragonFireball ball = new DragonFireball(server, this, dir);
+        ball.moveTo(from.x, from.y, from.z, 0, 0);
+        server.addFreshEntity(ball);
+        server.sendParticles(ParticleTypes.DRAGON_BREATH, from.x, from.y, from.z, 12, 0.3, 0.3, 0.3, 0.02);
+        playAction("spit");
+        if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_SHOOT, 4.0F, 1.1F);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypes.IN_WALL)) return false; // brushing a crag never hurts it
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide && isAlive()) {
+            playAction("hurt");
+            if (source.getEntity() instanceof LivingEntity by) hunt(by);
+        }
+        return hurt;
+    }
+
+    /** Its own breath, and its kin's, does it no harm. */
+    @Override
+    public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance e) {
+        return !e.is(net.minecraft.world.effect.MobEffects.HARM) && super.canBeAffected(e);
+    }
+
+    // ---- ethereal ----
+
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !hasCustomName() && !isPersistenceRequired();
+    }
+
+    /** Seen from far off, it is kept farther out than a mob's usual 128 blocks. */
+    @Override
+    public void checkDespawn() {
+        if (!removeWhenFarAway(0) || !(level() instanceof ServerLevel)) return;
+        Player p = level().getNearestPlayer(this, -1.0);
+        if (p != null && p.distanceToSqr(this) > Mth.square((double) SkyLifeConfig.despawnDistance())) discard();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (islandRadius >= 0) {
+            tag.putLong("Island", island.asLong());
+            tag.putInt("IslandRadius", islandRadius);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Island")) {
+            keepTo(BlockPos.of(tag.getLong("Island")), tag.getInt("IslandRadius"));
+            soar();
+        }
+    }
+
+    // ---- voice ----
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return isPerched() || random.nextInt(3) > 0 ? isPerched() ? null : SoundEvents.ENDER_DRAGON_FLAP : SoundEvents.ENDER_DRAGON_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.ENDER_DRAGON_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.ENDER_DRAGON_HURT;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 1.1F + random.nextFloat() * 0.15F;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 3.0F;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 160;
+    }
+
+    private static final String SLAIN = "endoverhaul_sky_dragon_slain";
+
+    /** Whether {@code p} saw a sky dragon killed so lately that no other comes to them yet ({@code skyLife.dragonKillCooldown}). */
+    public static boolean shunned(ServerLevel level, @Nullable Player p) {
+        return p != null && p.getPersistentData().contains(SLAIN) && level.getGameTime() - p.getPersistentData().getLong(SLAIN) < SkyLifeConfig.killCooldown();
+    }
+
+    /** What it drops lands with the player who killed it: it dies in mid-air, and it would all fall out of the sky. */
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        if (!(getKillCredit() instanceof Player killer) || killer.level() != level) {
+            super.dropAllDeathLoot(level, source);
+            return;
+        }
+        for (Player p : level.players())
+            if (p == killer || p.distanceToSqr(this) < Mth.square((double) SkyLifeConfig.despawnDistance())) p.getPersistentData().putLong(SLAIN, level.getGameTime());
+        Vec3 here = position();
+        setPos(killer.position());
+        super.dropAllDeathLoot(level, source);
+        setPos(here);
+    }
+
+    /** Ticks it lies dying: long enough to see it fall, not vanilla's one second. */
+    private static final int DEATH_TICKS = 60;
+
+    @Override
+    protected void tickDeath() {
+        if (!level().isClientSide) setDeltaMovement(getDeltaMovement().scale(0.92).add(0, -0.03, 0));
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    // ---- animation ----
+
+    /** Client: how far the model is lowered in flight (the flight clips lift the body), and its roll and pitch, eased. */
+    private float drop, dropO, roll, rollO, climb, climbO, yawO;
+
+    public float renderDrop(float partialTick) {
+        return Mth.lerp(partialTick, dropO, drop);
+    }
+
+    public float renderRoll(float partialTick) {
+        return Mth.lerp(partialTick, rollO, roll);
+    }
+
+    public float renderClimb(float partialTick) {
+        return Mth.lerp(partialTick, climbO, climb);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        dropO = drop;
+        rollO = roll;
+        climbO = climb;
+        String pose = Anims.tourPose(this);
+        boolean standing = isPerched() || pose != null && pose.startsWith("perch");
+        drop += ((standing ? 0.0F : io.github.rowena151.endoverhaul.young.YoungDragon.DROP) - drop) * 0.12F;
+        float turn = tickCount < 2 ? 0 : Mth.wrapDegrees(getYRot() - yawO);
+        yawO = getYRot();
+        roll += ((standing ? 0 : Mth.clamp(-turn * 9, -28, 28)) - roll) * 0.1F;
+        double dy = getY() - yo, flat = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getZ() - zo));
+        climb += ((standing || flat + Math.abs(dy) < 0.05 ? 0 : Mth.clamp((float) (Mth.atan2(dy, Math.max(flat, 0.2)) * Mth.RAD_TO_DEG) * 0.6F, -35, 30)) - climb) * 0.1F;
+    }
+
+    private RawAnimation basePose() {
+        String tour = Anims.tourPose(this);
+        if (tour != null) return Anims.loopOrHold(MODEL, tour);
+        if (isDeadOrDying()) return DEATH;
+        if (isPerched()) return PERCH.pick(this);
+        if (mode() == STOOPING) return CHARGE;
+        double dy = getY() - yo, speed = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getZ() - zo));
+        if (dy > 0.12 || mode() == HUNTING) return FLY;
+        if (speed < 0.12) return HOVER;
+        // long spells on still wings, now and then a few slow beats
+        return switch (((tickCount + getId() * 37) / 140) % 4) {
+            case 0 -> LAZY;
+            case 2 -> GLIDE;
+            default -> SOAR;
+        };
+    }
+
+    private void playAction(String anim) {
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(Anims.ACTION, anim);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(Anims.gaitController(this, "base", 12, state -> state.setAndContinue(basePose())));
+        controllers.add(Anims.actions(this, MODEL, "hurt", "roar", "spit"));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+}

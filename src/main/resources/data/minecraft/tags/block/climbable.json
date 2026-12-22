@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "endoverhaul:chorus_ladder",
     "endoverhaul:void_tendril",
     "endoverhaul:driftvine",
     "endoverhaul:driftvine_plant"

@@ -182,6 +182,12 @@ public final class Upfall {
         return !level.noCollision(ent, new AABB(b.minX, b.maxY, b.minZ, b.maxX, b.maxY + 3, b.maxZ));
     }
 
+    /** Whether {@code e} is being carried by a field, or drifting down from one and not landed yet. */
+    public static boolean carried(Entity e) {
+        State st = STATES.get(e);
+        return st != null && (st.flipped || st.guardUntil > 0 && e.level().getGameTime() <= st.guardUntil);
+    }
+
     /** A crystal was set or turned: everyone looks their fields up again. */
     static void changed() {
         changes++;

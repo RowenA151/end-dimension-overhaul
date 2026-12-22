@@ -1,0 +1,176 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
+import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSkyLife;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import io.github.rowena151.endoverhaul.skylife.SkyDragonkind;
+import io.github.rowena151.endoverhaul.skylife.SkyHold;
+import io.github.rowena151.endoverhaul.skylife.SkySpawner;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.DragonFireball;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The dragons' sky (docs/22): sky dragons are ethereal, perch and shed, and hunt only who hurts them; the sky holds
+ * dragonkind over any domain; each kind is on the sky spawner with its caps. Each dragon test in its own batch: they are
+ * big, and fly.
+ */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class SkyLifeGameTests {
+    private SkyLifeGameTests() {}
+
+    /** A sky dragon {@code up} over the test's middle, circling there. */
+    private static SkyDragon dragon(GameTestHelper h, int up) {
+        SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(h.getLevel());
+        BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
+        d.moveTo(at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, 0, 0);
+        d.keepTo(at, SkyLayout.NEST);
+        h.getLevel().addFreshEntity(d);
+        return d;
+    }
+
+    @GameTest(template = "empty5", batch = "sky_dragon1")
+    public static void aSkyDragonHuntsOnlyWhoHurtsIt(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        Cow cow = EntityType.COW.create(h.getLevel());
+        cow.moveTo(h.absoluteVec(new Vec3(2.5, 2, 2.5)));
+        cow.setNoAi(true);
+        h.getLevel().addFreshEntity(cow);
+        fly(d, 20, () -> false);
+        try {
+            h.assertTrue(!d.shouldBeSaved(), "a wild sky dragon would be saved");
+            h.assertTrue(d.quarry() == null && !d.isHunting(), "it hunts one who did nothing");
+            h.assertTrue(d.getDeltaMovement().length() > 0.1, "it hangs in the air: " + d.getDeltaMovement());
+            h.assertFalse(d.hurt(h.getLevel().damageSources().inWall(), 5), "it chokes on a crag it brushes");
+            d.hurt(h.getLevel().damageSources().mobAttack(cow), 1);
+            h.assertTrue(d.quarry() == cow && d.isHunting(), "it lets its attacker be");
+        } finally {
+            d.discard();
+            cow.discard();
+        }
+        h.succeed();
+    }
+
+    /** Ticks {@code d} by hand until {@code done}, at most {@code ticks}: it circles out of the chunks a game test keeps ticking. */
+    private static boolean fly(SkyDragon d, int ticks, java.util.function.BooleanSupplier done) {
+        for (int i = 0; i < ticks; i++) {
+            if (done.getAsBoolean()) return true;
+            d.setOldPosAndRot();
+            d.tickCount++;
+            d.tick();
+        }
+        return done.getAsBoolean();
+    }
+
+    @GameTest(template = "empty5", batch = "sky_dragon2")
+    public static void aSkyDragonStoopsAtItsQuarryAndGivesUp(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        Cow cow = EntityType.COW.create(h.getLevel());
+        cow.moveTo(h.absoluteVec(new Vec3(2.5, 16, 2.5))); // over the test's own barrier box
+        cow.setNoAi(true);
+        cow.setNoGravity(true);
+        h.getLevel().addFreshEntity(cow);
+        try {
+            d.hunt(cow);
+            h.assertTrue(fly(d, SkyLifeConfig.angerTicks() - 1, () -> cow.getHealth() < cow.getMaxHealth()),
+                    "it never struck its quarry (mode " + d.mode() + ", " + (int) d.distanceTo(cow) + " off)");
+            h.assertTrue(fly(d, SkyLifeConfig.angerTicks() + 1, () -> !d.isHunting()) && d.quarry() == null, "its anger never runs out");
+        } finally {
+            h.getLevel().getEntitiesOfClass(DragonFireball.class, cow.getBoundingBox().inflate(96)).forEach(DragonFireball::discard);
+            cow.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "sky_dragon3")
+    public static void aSkyDragonPerchesAndRises(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        Vec3 nest = Vec3.atBottomCenterOf(d.island().above());
+        try {
+            h.assertTrue(d.comeDown(h.getLevel()), "it finds no perch on a nest");
+            h.assertTrue(fly(d, 600, d::isPerched), "not perched (" + d.position().subtract(nest) + " off)");
+            h.assertTrue(d.distanceToSqr(nest) < 0.1, "perched off its nest");
+            SkyDragon other = dragon(h, 40);
+            h.assertFalse(other.comeDown(h.getLevel()), "two dragons on one perch");
+            other.discard();
+            d.shed(h.getLevel());
+            h.assertTrue(scales(h, d).size() == 1, scales(h, d).size() + " scales left on the perch");
+            d.rise(h.getLevel());
+            h.assertTrue(!d.isPerched() && fly(d, 60, () -> d.getY() > nest.y + 6), "it does not rise");
+        } finally {
+            d.setPos(nest);
+            scales(h, d).forEach(ItemEntity::discard);
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Hurt on its last stretch to a perch, it is solid again soon: it never hunts through the crags. Its kin's hits it lets pass. */
+    @GameTest(template = "empty5", batch = "sky_dragon4")
+    public static void aSkyDragonCalledOffItsPerchIsSolidAgain(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24), kin = dragon(h, 60);
+        Cow cow = EntityType.COW.create(h.getLevel());
+        cow.moveTo(h.absoluteVec(new Vec3(2.5, 30, 2.5)));
+        cow.setNoAi(true);
+        try {
+            d.comeDown(h.getLevel());
+            h.assertTrue(fly(d, 200, () -> d.noPhysics), "it never came close");
+            d.hurt(h.getLevel().damageSources().mobAttack(kin), 1);
+            h.assertTrue(!d.isHunting(), "it hunts its kin");
+            d.invulnerableTime = 0;
+            d.hurt(h.getLevel().damageSources().mobAttack(cow), 1);
+            h.assertTrue(d.isHunting(), "it does not hunt");
+            fly(d, 40, () -> false);
+            h.assertFalse(d.noPhysics, "it hunts through solid ground");
+        } finally {
+            d.discard();
+            kin.discard();
+        }
+        h.succeed();
+    }
+
+    private static java.util.List<ItemEntity> scales(GameTestHelper h, SkyDragon d) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, d.getBoundingBox().inflate(2), i -> i.getItem().is(ModItems.DRAGON_SCALE.get()));
+    }
+
+    /** From the sky biomes' floor up the End holds dragonkind, whatever lies below; nowhere else does height alone. */
+    @GameTest(template = "empty5")
+    public static void theSkyHoldsDragonkind(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        int floor = SkyConfig.biomeBottom();
+        for (int x : new int[] {0, 5_000, 90_000}) {
+            h.assertTrue(SkyHold.holds(end, new Vec3(x, floor, -x)), "the sky at " + x + " lets a Wyrm fall");
+            h.assertFalse(SkyHold.inSky(end, new Vec3(x, floor - 1, -x)), "the sky reaches under its floor");
+        }
+        h.assertFalse(SkyHold.inSky(h.getLevel(), new Vec3(0, floor + 10, 0)), "the Overworld's sky is the dragons'");
+        h.assertTrue(SkyHold.clampY(0) > floor && SkyHold.clampY(1_000) < 447, "a flyer's heights leave the sky");
+        h.succeed();
+    }
+
+    /** Dragons and Wyrms in every sky biome; Elder Wyrms over the Roost and the Cradle; Wyrms thickest in the Cradle. */
+    @GameTest(template = "empty5")
+    public static void everySkyBiomeHasItsDragons(GameTestHelper h) {
+        for (String id : new String[] {"sky_dragon", "sky_wyrm", "sky_elder_wyrm"}) h.assertTrue(SkySpawner.byId(id) != null, id + " is not on the sky spawner");
+        for (SkyLayout.Biome b : SkyLayout.Biome.values()) {
+            h.assertTrue(SkyDragonkind.DRAGON.cap(b) == SkyLifeConfig.dragonCap(b.ordinal()) && SkyDragonkind.DRAGON.cap(b) > 0, "no dragons in " + b);
+            h.assertTrue(SkyDragonkind.WYRM.cap(b) > 0 && SkyDragonkind.WYRM.cap(b) <= SkyDragonkind.WYRM.cap(SkyLayout.Biome.WYRM_CRADLE), "Wyrms in " + b);
+        }
+        h.assertTrue(SkyDragonkind.ELDER.cap(SkyLayout.Biome.HIGH_ROOST) > 0 && SkyDragonkind.ELDER.cap(SkyLayout.Biome.WYRM_CRADLE) > 0, "no Elder Wyrms over the Roost or the Cradle");
+        h.succeed();
+    }
+}

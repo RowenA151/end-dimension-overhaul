@@ -381,6 +381,42 @@ public final class SkyLayout {
         return List.copyOf(out);
     }
 
+    /** The radius {@link #landmarks} gives the Elder Perch's nest: a perch as it is, not an island to look for one on. */
+    public static final int NEST = 1;
+
+    /**
+     * The sky islands with room for a dragon to circle and perch on, whose middle lies within {@code range} of End (x, z):
+     * {x, top y, z, radius} each (crags, the Elder Perch's nest with radius {@link #NEST}, Halos, brood rocks and the larger islets).
+     */
+    public static List<int[]> landmarks(ClusterLattice lattice, Params p, double x, double z, int range) {
+        List<int[]> out = new ArrayList<>();
+        if (nearRoost(lattice, p, x, z, range)) {
+            int e = lattice.settings().endScale();
+            Roost r = roost(lattice, p, lattice.nearestCluster(x / e, z / e));
+            for (Crag c : r.crags()) if (c.radius() >= 9) landmark(out, x, z, range, c.x(), c.top(), c.z(), c.radius());
+            if (!r.crags().isEmpty()) landmark(out, x, z, range, r.nest()[0], r.nest()[1], r.nest()[2], NEST);
+        }
+        int[] cells = {p.haloCell(), p.cradleCell(), p.shoalCell()};
+        for (int k = 0; k < 3; k++) {
+            int cell = cells[k], reach = range + (k == 2 ? CHAIN_REACH : 0);
+            for (int i = Math.floorDiv((int) Math.floor(x) - reach, cell); i <= Math.floorDiv((int) Math.floor(x) + reach, cell); i++)
+                for (int j = Math.floorDiv((int) Math.floor(z) - reach, cell); j <= Math.floorDiv((int) Math.floor(z) + reach, cell); j++) {
+                    if (k == 0) {
+                        Halo h = halo(lattice, p, i, j);
+                        if (h != null) landmark(out, x, z, range, h.x(), h.y(), h.z(), 48);
+                    } else if (k == 1) {
+                        Rock r = cradleRock(lattice, p, i, j);
+                        if (r != null) landmark(out, x, z, range, r.x(), r.top(), r.z(), r.radius());
+                    } else for (Rock r : shoals(lattice, p, i, j)) if (r.radius() >= 6) landmark(out, x, z, range, r.x(), r.top(), r.z(), r.radius());
+                }
+        }
+        return out;
+    }
+
+    private static void landmark(List<int[]> out, double x, double z, int range, int lx, int top, int lz, int radius) {
+        if (Math.hypot(lx - x, lz - z) <= range) out.add(new int[] {lx, top, lz, radius});
+    }
+
     /** Every sky island that may reach the chunk at block (x0, z0) (16 x 16): the feature fills them. */
     public static List<SkyShapes.Shape> shapesNear(ClusterLattice lattice, Params p, int x0, int z0) {
         List<SkyShapes.Shape> out = new ArrayList<>(2);

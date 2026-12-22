@@ -106,12 +106,12 @@ public class WyrmEggBlock extends Block {
     }
 
     /**
-     * Whether an egg at {@code pos} can grow: it lies in the End, in a living domain or a Heart's zone. A Heart counts
+     * Whether an egg at {@code pos} can grow: it lies in the End, in a living domain, a Heart's zone or the sky. A Heart counts
      * in its own level, so without the End check an egg would hatch beside a Heart in the Overworld. The superflat
      * game-test world stands in for the End there (as in {@link WyrmNests#oldLivingDomain}).
      */
     public static boolean warm(ServerLevel level, BlockPos pos) {
-        if (level.dimension() == Level.END) return BreathGrazer.nourishing(level, Vec3.atCenterOf(pos));
+        if (level.dimension() == Level.END) return io.github.rowena151.endoverhaul.skylife.SkyHold.holds(level, Vec3.atCenterOf(pos));
         return level.getServer() instanceof net.minecraft.gametest.framework.GameTestServer && Destabilisation.inHeartZone(level, Vec3.atCenterOf(pos));
     }
 
