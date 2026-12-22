@@ -45,6 +45,10 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.BreathBandParticle>> BREATH_BAND = PARTICLES.register("breath_band",
             io.github.rowena151.endoverhaul.dragon.BreathBandParticle::type);
 
+    /** Any attack's warning: a filling disc, ring, lane or beam drawn whole on the client (telegraph/Telegraph). */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.telegraph.TelegraphParticle>> TELEGRAPH = PARTICLES.register("telegraph",
+            io.github.rowena151.endoverhaul.telegraph.TelegraphParticle::type);
+
     public static final DeferredBlock<MoteLightBlock> MOTE_LIGHT = BLOCKS.register("mote_light",
             () -> new MoteLightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).instabreak().noOcclusion().sound(ModSounds.MOTE_LIGHT)
                     .lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.moteLightLevel()).pushReaction(PushReaction.DESTROY)));
