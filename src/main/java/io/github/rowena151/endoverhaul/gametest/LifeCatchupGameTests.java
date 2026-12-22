@@ -149,6 +149,8 @@ public final class LifeCatchupGameTests {
 
     private static void done(GameTestHelper h, Patch p, BlockPos base, int r, int layers) {
         LifeCatchup.unwatch(h.getLevel(), p);
+        // The next batch stands on the same plot: what crumbled here (wider in the budget test) is not its own.
+        for (ChunkPos c : p.chunks()) h.getLevel().getChunk(c.x, c.z).removeData(ModLife.CRUMBLED.get());
         for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, 0, -r), base.offset(r, layers + 2, r))) h.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), 2);
     }
 
