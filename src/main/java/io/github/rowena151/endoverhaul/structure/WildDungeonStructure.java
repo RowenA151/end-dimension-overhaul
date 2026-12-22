@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
- * A free-standing dungeon arena (gallery finding 5, Dec 21). Its site is seed maths ({@link WildDungeonSites}); the
+ * A free-standing trial dungeon (gallery finding 5, Dec 21): halls under a court ({@link TrialHallsPlan}), or an open arena. Its site is seed maths ({@link WildDungeonSites}); the
  * placement names the chunk its middle stands in, so the start only plans the island there ({@link DungeonIslandPlan}).
  * Thread safe: reads only the immutable lattice, the seed, startup config and the generator's noise.
  */
@@ -31,7 +31,7 @@ public class WildDungeonStructure extends Structure {
         if (!DungeonConfig.wildEnabled()) return Optional.empty();
         long seed = ctx.seed();
         return WildDungeonSites.inChunk(EndLattice.forSeed(seed), ctx.chunkPos().x, ctx.chunkPos().z)
-                .map(s -> new GenerationStub(new BlockPos(s.x(), 64, s.z()), b -> b.addPiece(DungeonIslandPlan.wild(ctx, s, seed))));
+                .map(s -> new GenerationStub(new BlockPos(s.x(), 64, s.z()), b -> DungeonIslandPlan.wild(ctx, s, seed).forEach(b::addPiece)));
     }
 
     @Override
