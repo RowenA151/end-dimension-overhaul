@@ -32,7 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * that leads on draws the air in ({@link #DRAWS}); a still one leads back to the start. Where each goes is worked out
  * from where it stands ({@link StrayHalls}), so the block holds nothing.
  */
-public class StrayDoorBlock extends Block implements Portal {
+public class StrayDoorBlock extends Block implements Portal, net.minecraft.world.level.block.LiquidBlockContainer {
     public static final MapCodec<StrayDoorBlock> CODEC = simpleCodec(StrayDoorBlock::new);
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     /** Whether air streams into it. */
@@ -65,6 +65,17 @@ public class StrayDoorBlock extends Block implements Portal {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return state.getValue(AXIS) == Direction.Axis.Z ? Z_AXIS : X_AXIS;
+    }
+
+    /** No liquid runs into it: one that did would wash the doorway away for good. */
+    @Override
+    public boolean canPlaceLiquid(@org.jetbrains.annotations.Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+        return false;
+    }
+
+    @Override
+    public boolean placeLiquid(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+        return false;
     }
 
     @Override

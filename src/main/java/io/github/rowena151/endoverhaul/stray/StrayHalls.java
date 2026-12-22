@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.stray;
 
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.deadlattice.DeadLattice;
@@ -99,7 +100,8 @@ public final class StrayHalls {
             String dim = level.dimension().location().toString();
             for (int i = 0; i < list.size(); i++) if (list.get(i).door.equals(door) && list.get(i).dimension.equals(dim)) return i;
             long seed = level.getSeed() ^ door.asLong() * 0x9E3779B97F4A7C15L;
-            StraySkin skin = StraySkin.of(level.getBiome(door).unwrapKey().map(k -> k.location().toString()).orElse(""));
+            StraySkin skin = StrayDoors.skinAt(level, door);
+            if (skin == null) skin = StraySkin.of(level.getBiome(door).unwrapKey().map(k -> k.location().toString()).orElse(""));
             if (skin == null) skin = StraySkin.values()[(int) Math.floorMod(seed >>> 17, (long) StraySkin.values().length)];
             list.add(new Hall(dim, door, DeadLattice.besidePortal(level, door), skin, seed, DungeonConfig.islandRadius()));
             setDirty();
@@ -118,6 +120,18 @@ public final class StrayHalls {
         public BlockPos middle(int i) {
             int[] c = StrayLayout.middle(i, spacing());
             return new BlockPos(c[0], FLOOR, c[1]);
+        }
+
+        /** The hall a player came in by, else the nearest to them, or -1 with none in the world. */
+        int homeOf(ServerPlayer p) {
+            PocketEntry e = p.getData(ModDeadLattice.ENTRY);
+            int near = -1;
+            for (int i = 0; i < list.size(); i++) {
+                Hall h = list.get(i);
+                if (h.dimension.equals(e.dimension()) && h.back.distanceToSqr(e.x(), e.y(), e.z()) < 0.01) return i;
+                if (near < 0 || middle(i).distSqr(p.blockPosition()) < middle(near).distSqr(p.blockPosition())) near = i;
+            }
+            return near;
         }
 
         /** The hall that holds a place in the Dead Lattice, or -1. */
@@ -164,7 +178,11 @@ public final class StrayHalls {
             return null;
         }
         StrayLayout.Plan plan = hall.plan();
-        if (!StrayHallBuilder.built(dl, middle, plan)) StrayHallBuilder.build(dl, middle, plan, hall.skin, hall.seed);
+        if (!StrayHallBuilder.built(dl, middle, plan)) {
+            long t = System.nanoTime();
+            StrayHallBuilder.build(dl, middle, plan, hall.skin, hall.seed);
+            EndOverhaul.LOGGER.debug("Strayed Hall {} built in {} ms", i, (System.nanoTime() - t) / 1000000);
+        }
         player.setData(ModDeadLattice.ENTRY, new PocketEntry(hall.dimension, hall.back.x, hall.back.y, hall.back.z));
         Vec3 at = place(dl, middle, plan.arrival(0));
         return new DimensionTransition(dl, at, Vec3.ZERO, plan.arrival(0).yaw(), 0, DimensionTransition.PLAY_PORTAL_SOUND.then(e -> {
@@ -224,10 +242,18 @@ public final class StrayHalls {
         ServerLevel dl = p.serverLevel();
         Halls halls = halls(dl.getServer());
         int i = halls.indexAt(p.blockPosition());
-        if (i < 0) return false;
-        StrayLayout.Plan plan = halls.hall(i).plan();
-        int low = plan.rooms().stream().mapToInt(StrayLayout.Room::y).min().orElse(0);
-        if (p.getY() > FLOOR + low - StrayHallConfig.fallDepth()) return false;
+        StrayLayout.Plan plan;
+        if (i >= 0) {
+            plan = halls.hall(i).plan();
+            int low = plan.rooms().stream().mapToInt(StrayLayout.Room::y).min().orElse(0);
+            if (p.getY() > FLOOR + low - StrayHallConfig.fallDepth()) return false;
+        } else {
+            // glided off past the hall's own ground: under the pockets' floors there is nothing else to land on
+            if (p.getY() > DeadLattice.FLOOR - StrayHallConfig.fallDepth()) return false;
+            i = halls.homeOf(p);
+            if (i < 0) return false;
+            plan = halls.hall(i).plan();
+        }
         StrayLayout.Spot s = plan.arrival(0);
         Vec3 at = place(dl, halls.middle(i), s);
         p.stopRiding();

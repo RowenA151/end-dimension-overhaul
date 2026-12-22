@@ -45,4 +45,19 @@ public class StrayHallGameTests {
         }
         h.succeed();
     }
+
+    /** A bucket emptied beside a doorway must not wash it away: nothing would ever build it again. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void waterDoesNotWashADoorwayAway(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(x, 1, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(2, 2, 2, ModStray.STRAY_DOOR.get());
+        h.setBlock(4, 2, 2, io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get());
+        h.setBlock(3, 2, 2, net.minecraft.world.level.block.Blocks.WATER);
+        h.runAfterDelay(60, () -> {
+            h.assertBlockPresent(ModStray.STRAY_DOOR.get(), 2, 2, 2);
+            h.assertBlockPresent(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get(), 4, 2, 2);
+            h.assertTrue(!h.getLevel().getFluidState(h.absolutePos(new BlockPos(3, 2, 3))).isEmpty(), "the water never ran");
+            h.succeed();
+        });
+    }
 }

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.command;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.rowena151.endoverhaul.config.LocateConfig;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.stray.StrayDoors;
@@ -20,9 +21,6 @@ import net.minecraft.network.chat.Component;
 public final class LocateDoorways {
     private LocateDoorways() {}
 
-    /** Blocks searched each way, and doorways listed. */
-    private static final int RANGE = 12000, SHOWN = 5;
-
     static int run(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         CommandSourceStack src = c.getSource();
         var end = Locate.level(src, LocateStructures.Dim.END);
@@ -32,15 +30,16 @@ public final class LocateDoorways {
         }
         BlockPos from = Locate.originIn(src, LocateStructures.Dim.END);
         CaveSites sites = CaveBiomeDensity.sites(EndLattice.get(end.getServer()));
+        int range = LocateConfig.doorwayRange(), shown = LocateConfig.defaultCount();
         src.sendSuccess(() -> Component.literal("Looking for stray doorways..."), false);
-        CompletableFuture.supplyAsync(() -> find(sites, from, RANGE, SHOWN), Util.backgroundExecutor()).whenCompleteAsync((found, error) -> {
+        CompletableFuture.supplyAsync(() -> find(sites, from, range, shown), Util.backgroundExecutor()).whenCompleteAsync((found, error) -> {
             if (error != null) {
                 io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.error("Doorway search failed", error);
                 src.sendFailure(Component.literal("The search failed; see the log"));
                 return;
             }
             if (found.isEmpty()) {
-                src.sendFailure(Component.literal("No cave within " + Locate.blocks(RANGE) + " holds a stray doorway"));
+                src.sendFailure(Component.literal("No cave within " + Locate.blocks(range) + " holds a stray doorway"));
                 return;
             }
             src.sendSuccess(() -> Component.literal("Nearest stray doorways in the End:").withStyle(net.minecraft.ChatFormatting.GOLD), false);

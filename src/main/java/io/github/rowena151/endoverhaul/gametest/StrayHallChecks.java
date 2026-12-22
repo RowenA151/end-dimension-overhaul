@@ -89,6 +89,12 @@ final class StrayHallChecks {
         require(StrayHalls.caught(p), "a falling player was not caught");
         stands(p, dl, m, plan, 0);
         require(p.fallDistance == 0, "a caught player still falls");
+        // so does a glide past the hall's ground, but never up where the pockets are
+        p.teleportTo(dl, m.getX() - 600, 64, m.getZ() + 0.5, 0, 0);
+        require(!StrayHalls.caught(p), "a player at the pockets' height was taken to a hall");
+        p.teleportTo(dl, m.getX() - 600, 20, m.getZ() + 0.5, 0, 0);
+        require(StrayHalls.caught(p), "a player far off the hall fell on into the void");
+        stands(p, dl, m, plan, 0);
         // out again, in front of the doorway
         for (StrayLayout.Door d : plan.doors()) if (d.to() == StrayLayout.To.OUT) {
             through(p, dl, m.offset(d.x(), d.y(), d.z()));

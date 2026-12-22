@@ -74,6 +74,19 @@ public final class StrayDoors {
         return best;
     }
 
+    /** The look of the cave whose doorway stands at {@code foot}, or null for one placed by hand. */
+    static StraySkin skinAt(net.minecraft.server.level.ServerLevel level, BlockPos foot) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
+        if (l == null || level.dimension() != net.minecraft.world.level.Level.END) return null;
+        CaveSites sites = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l);
+        for (int k = 0; k < sites.kinds().size(); k++) {
+            CaveSites.Site s = sites.near(k, foot.getX(), foot.getZ());
+            Door d = s == null ? null : of(s);
+            if (d != null && d.x == foot.getX() && d.z == foot.getZ()) return StraySkin.of(s.kind().id());
+        }
+        return null;
+    }
+
     private static int gx(int x, Direction face, int side, int out) {
         return x + face.getClockWise().getStepX() * side + face.getStepX() * out;
     }

@@ -66,6 +66,7 @@ final class StrayHallSmoke {
                 try {
                     long t = System.nanoTime();
                     int i = StrayHallChecks.walk(end, foot, fp);
+                    StrayHallChecks.require(io.github.rowena151.endoverhaul.stray.StrayHalls.halls(end.getServer()).hall(i).skin() == StraySkin.of(p.site().kind().id()), "the hall is not of its cave");
                     EndOverhaul.LOGGER.info("SMOKE strayed hall {} walked from {} in {} ms", i, foot.toShortString(), (System.nanoTime() - t) / 1000000);
                 } finally {
                     end.getServer().getPlayerList().remove(fp);
