@@ -372,7 +372,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             return;
         }
         if (modeTicks % STEP == 0) {
-            stillFor = strode(p) < 1.0 && p.onGround() ? stillFor + STEP : 0;
+            stillFor = strode(p) <= SkyLifeConfig.visitMove() && p.onGround() ? stillFor + STEP : 0;
             if (SkyLifeConfig.visitStill() > 0 && stillFor >= SkyLifeConfig.visitStill() && visit(server, p)) return;
         }
         circle(p.position(), SkyLifeConfig.escortRadius(), SkyLifeConfig.escortHeight(), SkyLifeConfig.speed());
@@ -551,6 +551,11 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             soar();
             return;
         }
+        if (visiting != null && (!seen(visiting) || visiting.level() != level() || visiting.position().distanceTo(perch) > getBbWidth() + 4)) {
+            visiting = null; // whoever it was coming down to has gone
+            soar();
+            return;
+        }
         Vec3 to = perch.subtract(position());
         double out = to.horizontalDistance();
         if (to.lengthSqr() < 1.5) {
@@ -607,7 +612,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     /** Leaves its perch, now and then with a scale shed on it. Public for tests. */
     public void rise(ServerLevel server) {
-        if (isPerched() && random.nextDouble() < SkyLifeConfig.shedChance()) shed(server);
+        if (isPerched() && visiting == null && random.nextDouble() < SkyLifeConfig.shedChance()) shed(server); // a visit is no way to farm them
         perch = null;
         visiting = null;
         playAction("takeoff");

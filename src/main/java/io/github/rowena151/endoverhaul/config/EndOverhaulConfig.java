@@ -856,14 +856,14 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
-        ROOST_RADIUS = b.comment("Radius of the Roost around the perch.").defineInRange("roostRadius", 80, 32, 160);
+        ROOST_RADIUS = b.comment("Radius of the Roost around the perch, and of a wild dragon's nest for its shed scales.").defineInRange("roostRadius", 80, 32, 160);
         XP_TRAIL_INTERVAL = b.comment("Ticks between the XP orbs a dragon trails while flying over the Roost.").defineInRange("xpTrailInterval", 100, 10, 2400);
         XP_TRAIL_VALUE = b.comment("Experience in each trailed orb (4: about 290 XP an hour under a flying dragon, the best steady pay in the End, for standing in its most dangerous part).").defineInRange("xpTrailValue", 4, 1, 100);
-        SCALE_SHED_MIN = b.comment("Fewest ticks between shed Dragon Scales (one per perch cycle).").defineInRange("scaleShedMin", 6000, 200, 72000);
+        SCALE_SHED_MIN = b.comment("Fewest ticks between shed Dragon Scales, at the Roost or a wild dragon's nest, while the dragon and a player are both there.").defineInRange("scaleShedMin", 6000, 200, 72000);
         SCALE_SHED_MAX = b.comment("Most ticks between shed Dragon Scales.").defineInRange("scaleShedMax", 9600, 200, 72000);
         STORM_CALM = b.comment("Ticks between storm strikes while every crystal stands.").defineInRange("stormCalm", 600, 20, 12000);
         STORM_WILD = b.comment("Ticks between storm strikes once every crystal has fallen.").defineInRange("stormWild", 100, 10, 12000);
-        MAX_LOOSE_SCALES = b.comment("No scale is shed while this many lie loose in the Roost.").defineInRange("maxLooseScales", 16, 1, 256);
+        MAX_LOOSE_SCALES = b.comment("No scale is shed while this many lie loose in the Roost or the nest.").defineInRange("maxLooseScales", 16, 1, 256);
         b.pop();
 
         b.comment("What a dragon's death gives.").push("kill");

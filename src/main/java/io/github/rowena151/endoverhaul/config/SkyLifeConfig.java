@@ -20,7 +20,7 @@ public final class SkyLifeConfig {
 
     private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
-    private static ModConfigSpec.DoubleValue BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, VISIT_OFF, VISIT_STARTLE;
+    private static ModConfigSpec.DoubleValue BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
@@ -70,7 +70,8 @@ public final class SkyLifeConfig {
         ESCORT_RANGE = b.comment("Farthest a player may be for that, blocks.").defineInRange("dragonEscortRange", 128, 8, 512);
         ESCORT_TICKS = b.comment("Ticks it circles them.").defineInRange("dragonEscortTicks", 320, 20, 72000);
         VISIT_STILL = b.comment("Ticks a player it circles must stand still before a sky dragon comes down beside them to sniff at them (0: never).").defineInRange("dragonVisitStillTicks", 100, 0, 72000);
-        VISIT_TICKS = b.comment("Ticks it stays beside them.").defineInRange("dragonVisitTicks", 240, 60, 72000);
+        VISIT_TICKS = b.comment("Ticks it stays beside them (its sniff is over after 215).").defineInRange("dragonVisitTicks", 240, 215, 72000);
+        VISIT_MOVE = b.comment("Standing still is going no farther than this in half a second (sneaking is 0.65).").defineInRange("dragonVisitStillDistance", 0.3, 0.0, 16.0);
         VISIT_OFF = b.comment("How far from them its side comes down, blocks.").defineInRange("dragonVisitDistance", 3.0, 0.0, 32.0);
         VISIT_STARTLE = b.comment("A player it sits beside who goes farther than this in half a second (walking is 2.2, sprinting 2.8) sends it up.").defineInRange("dragonVisitStartle", 2.5, 0.1, 64.0);
         ESCORT_RADIUS = b.comment("How wide it circles them, blocks.").defineInRange("dragonEscortRadius", 24, 8, 128);
@@ -166,6 +167,7 @@ public final class SkyLifeConfig {
     public static int visitStill() { return i(VISIT_STILL, 100); }
     public static int visitTicks() { return i(VISIT_TICKS, 240); }
     public static double visitDistance() { return d(VISIT_OFF, 3.0); }
+    public static double visitMove() { return d(VISIT_MOVE, 0.3); }
     public static double visitStartle() { return d(VISIT_STARTLE, 2.5); }
     public static int escortTicks() { return i(ESCORT_TICKS, 320); }
     public static int escortRadius() { return i(ESCORT_RADIUS, 24); }

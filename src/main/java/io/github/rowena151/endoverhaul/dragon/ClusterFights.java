@@ -242,7 +242,12 @@ public final class ClusterFights {
             if (d != null) {
                 f.missingTicks = 0;
                 data.setLastSeen(key, d.chunkPosition().toLong());
-                if (d.isAlive()) Roost.shedOverTime(end, new int[] {f.domain.centerX() * e, f.domain.centerZ() * e}, d, f.scales, 20);
+                int[] nest = {f.domain.centerX() * e, f.domain.centerZ() * e};
+                int r = EndOverhaulConfig.roostRadius();
+                // as at the Eyrie: only for someone who has come in to its nest, and only while it is there itself
+                if (d.isAlive() && DragonArena.inRoost(d.getX(), d.getZ(), nest[0], nest[1], r)
+                        && end.players().stream().anyMatch(p -> !p.isSpectator() && DragonArena.inRoost(p.getX(), p.getZ(), nest[0], nest[1], r)))
+                    Roost.shedOverTime(end, nest, d, f.scales, 20);
             } else if ((f.missingTicks += 20) >= EndOverhaulConfig.dragonSeekSeconds() * 20 && data.lastSeen(key) != null) {
                 ChunkPos seen = new ChunkPos(data.lastSeen(key));
                 end.getChunkSource().addRegionTicket(SEEK, seen, 2, seen);

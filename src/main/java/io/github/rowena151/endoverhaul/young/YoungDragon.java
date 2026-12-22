@@ -204,7 +204,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel server)) return;
         if (home == null) home = blockPosition();
-        if (tickCount % 40 == 0 && mode != LEAVE_MODE && !YoungDragons.belongs(server, this)) leave();
+        if (tickCount % 40 == 0 && mode != LEAVE_MODE && !YoungDragons.belongs(server, this)) leave(YoungDragons.slainParent(server, this));
         modeTicks++;
         if (mode == LEAVE_MODE) {
             if (mournLeft > 0 && mourned != null) {
@@ -417,6 +417,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
+        if (hurt) mournLeft = 0; // it does not hang there to be killed
         // only a hurt that landed calls the parent (not every swing in its invulnerable ticks)
         // any attack counts, not only a player's own (dragonCombat): a blast or a dispenser's arrow is blamed on the nearest player
         Player p = !hurt || level().isClientSide ? null : source.getEntity() instanceof Player pl && !(pl instanceof net.neoforged.neoforge.common.util.FakePlayer) ? pl
