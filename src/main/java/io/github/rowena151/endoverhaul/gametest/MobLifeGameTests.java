@@ -256,6 +256,7 @@ public class MobLifeGameTests {
     @GameTest(template = "empty5", batch = "moblife_moth", timeoutTicks = 200)
     public static void aMothComesToALightInTheHandAndLeavesWhenItGoesOut(GameTestHelper h) {
         pen(h, 5);
+        for (int x = -4; x <= 8; x++) for (int z = -4; z <= 8; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.GLASS); // or it flutters out over the wall, out of sight of the light
         var moth = put(h, ModPrey.CHORUS_MOTH.get(), -1.5, -1.5);
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
@@ -271,6 +272,7 @@ public class MobLifeGameTests {
         });
         h.runAfterDelay(175, () -> {
             h.assertFalse(doing(moth, "MothLight"), "it still circles a dark hand: " + p.getMainHandItem() + p.getOffhandItem() + " " + moth.isRemoved() + " " + moth.tickCount + " " + moth.hurtTime + " " + moth.getHealth());
+            for (int x = -4; x <= 8; x++) for (int z = -4; z <= 8; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.AIR);
             clear(h);
             h.succeed();
         });

@@ -11,7 +11,7 @@ public final class RidingConfig {
 
     private static ModConfigSpec.BooleanValue LESSONS, WYRM_STICK;
     private static ModConfigSpec.IntValue DELAY, SHOW, REPEAT;
-    private static ModConfigSpec.DoubleValue GLIDE_STEER, FOV, FOV_FROM, FOV_FULL, WIND, CAMERA_DRIFTER, CAMERA_LITH;
+    private static ModConfigSpec.DoubleValue GLIDE_STEER, FOV, FOV_FROM, FOV_FULL, WIND, CAMERA_DRIFTER, CAMERA_DRIFTER_RISE, CAMERA_LITH;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -30,6 +30,7 @@ public final class RidingConfig {
         FOV_FULL = b.comment("Blocks a tick at which it is widest and the wind is loudest.").defineInRange("speedViewFull", 1.8, 0.05, 10.0);
         WIND = b.comment("Loudest the wind gets for a rider in the air (0 turns it off).").defineInRange("windVolume", 0.45, 0.0, 1.0);
         CAMERA_DRIFTER = b.comment("Blocks the third-person camera stands back from a Void Drifter's rider (vanilla's is 4).").defineInRange("drifterCameraDistance", 7.0, 4.0, 32.0);
+        CAMERA_DRIFTER_RISE = b.comment("How much of a Void Drifter rider's upward look the third-person camera follows: 1 is all of it, as in vanilla, which puts the camera under its body.").defineInRange("drifterCameraRise", 0.2, 0.0, 1.0);
         CAMERA_LITH = b.comment("Blocks the third-person camera stands back from a Lith's rider.").defineInRange("lithCameraDistance", 8.0, 4.0, 32.0);
         b.pop();
     }
@@ -69,5 +70,6 @@ public final class RidingConfig {
     public static double speedViewFull() { return Math.max(speedViewFrom() + 0.01, safeD(FOV_FULL, 1.8)); }
     public static double windVolume() { return safeD(WIND, 0.45); }
     public static double drifterCamera() { return safeD(CAMERA_DRIFTER, 7.0); }
+    public static double drifterCameraRise() { return safeD(CAMERA_DRIFTER_RISE, 0.2); }
     public static double lithCamera() { return safeD(CAMERA_LITH, 8.0); }
 }

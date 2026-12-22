@@ -58,7 +58,7 @@ public class CoverageGameTests {
             "chain_anchor", // a crystal tower's top once its crystal is broken: unbreakable, part of the tower
             "fixed_star", // the Halo's landmark (docs/22): unbreakable, a world feature
             // Portals, fluids and world features: never an item.
-            "threshold_frame", "threshold_portal", "dead_portal", "dimensional_tear", "void_tears",
+            "threshold_frame", "threshold_portal", "dead_portal", "stray_door", "dimensional_tear", "void_tears",
             // Unbreakable or vanilla-vault-like: they never drop (vanilla's vault has no loot table either), and like
             // vanilla's vault (hardness 50, in no mineable tag) no tool speeds up breaking them.
             "cracked_vault", "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "void_well", "well_heart",

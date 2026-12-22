@@ -214,6 +214,7 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
         // Whoever it was following brought it home.
         if (leader != null) io.github.rowena151.endoverhaul.ModAdvancements.hollow(level.getPlayerByUUID(leader), io.github.rowena151.endoverhaul.advancement.HollowFateTrigger.Fate.SAVED);
         f.setPersistenceRequired();
+        io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.shine(level, well);
         level.sendParticles(ParticleTypes.END_ROD, f.getX(), f.getY() + 2, f.getZ(), 24, 0.3, 1, 0.3, 0.02);
         level.playSound(null, f.blockPosition(), ModSounds.WELL_SURFACE.get(), SoundSource.NEUTRAL, 1F, 0.8F);
         return f;

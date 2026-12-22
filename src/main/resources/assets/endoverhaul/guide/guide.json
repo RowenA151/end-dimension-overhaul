@@ -100,6 +100,12 @@
           "picture": "drowned_reliquary"
         },
         {
+          "page": "strayed_halls",
+          "icon": "minecraft:ender_pearl",
+          "title": "guide.endoverhaul.title.strayed_halls",
+          "picture": "strayed_halls"
+        },
+        {
           "page": "rift_gate"
         },
         {

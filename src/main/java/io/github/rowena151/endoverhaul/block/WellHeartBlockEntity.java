@@ -453,6 +453,11 @@ public class WellHeartBlockEntity extends BlockEntity {
         return true;
     }
 
+    /** A shaft of light stands over the well for a few seconds: it has answered. */
+    public static void shine(ServerLevel level, BlockPos well) {
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_LIGHT.get(), well.getX() + 0.5, well.getY() + 0.9, well.getZ() + 0.5, 1, 0, 0, 0, 0);
+    }
+
     /** The well as a portal: a First comes or goes through it at {@code at}. */
     public static void portal(ServerLevel level, Vec3 at) {
         level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
@@ -520,6 +525,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     public void supercharge(ServerLevel level) {
         superchargedUntil = level.getGameTime() + EndOverhaulConfig.peeledSuperchargeTicks();
         overflow = EndOverhaulConfig.peeledOverflowBottles();
+        shine(level, worldPosition);
         if (!full) {
             full = true;
             VoidWellBlock.setFull(level, worldPosition, true);
