@@ -1,7 +1,11 @@
 package io.github.rowena151.endoverhaul.crawler;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import net.minecraft.core.particles.ParticleTypes;
@@ -47,6 +51,11 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
                 .add(Attributes.ARMOR, EndOverhaulConfig.chainboundArmor())
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
+    }
+
+    @Override
+    protected Swing bite() {
+        return Swing.of(MobCombatConfig.CHAINBOUND_BITE, "bite_windup", "bite", "bite_miss", 3, ModSounds.CHAINBOUND_REAR, ModSounds.CHAINBOUND_BITE);
     }
 
     @Override
@@ -164,7 +173,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
      * target (range with {@code lashReachSlack}, sight, not creative or spectator); otherwise the swing misses and it waits
      * {@code lashMissCooldown}. A change of target during the wind-up drops the swing.
      */
-    static final class LashGoal extends Goal {
+    static final class LashGoal extends Goal implements WindUp {
         private final ChainboundCrawler crawler;
         private LivingEntity aim;
         private int windup;
@@ -176,7 +185,13 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
         @Override
         public boolean canUse() {
-            return crawler.canLash(crawler.getTarget());
+            LivingEntity t = crawler.getTarget();
+            return crawler.canLash(t) && AttackTurns.claim(crawler, t, EndOverhaulConfig.chainboundLashWindup() + 10);
+        }
+
+        @Override
+        public boolean windingUp() {
+            return aim != null && windup >= 0;
         }
 
         @Override
@@ -197,6 +212,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
         @Override
         public void stop() {
+            if (aim != null) AttackTurns.release(crawler, aim);
             aim = null;
             windup = -1;
         }

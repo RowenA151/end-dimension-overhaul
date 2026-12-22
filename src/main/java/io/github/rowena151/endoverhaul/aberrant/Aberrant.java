@@ -1,6 +1,10 @@
 package io.github.rowena151.endoverhaul.aberrant;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.config.AberrantConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModAberrant;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -45,6 +49,14 @@ public class Aberrant extends EnderMan {
     public static final byte NONE = 0, MARKING = 1, DAZED = 2, WAILING = 3;
     private static final EntityDataAccessor<Byte> DATA_MOOD = SynchedEntityData.defineId(Aberrant.class, EntityDataSerializers.BYTE);
 
+    /** What its claws are doing, synced for the model: nothing, the right (or left) arm drawn back, raking, or a stumble after a miss. */
+    public static final byte CLAW_REST = 0, CLAW_RIGHT_BACK = 1, CLAW_RIGHT = 2, CLAW_LEFT_BACK = 3, CLAW_LEFT = 4, CLAW_MISS = 5;
+    private static final EntityDataAccessor<Byte> DATA_CLAW = SynchedEntityData.defineId(Aberrant.class, EntityDataSerializers.BYTE);
+    /** Client side: when its claws last changed (tickCount). */
+    private int clawAt;
+    /** Server side: ticks until its claws come to rest. */
+    private int clawRest;
+
     private int moodTicks;
     @Nullable private Vec3 mark;
     @Nullable private LivingEntity markTarget;
@@ -75,11 +87,67 @@ public class Aberrant extends EnderMan {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_MOOD, NONE);
+        b.define(DATA_CLAW, CLAW_REST);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_CLAW.equals(key)) clawAt = tickCount;
+    }
+
+    /** What its claws are doing (synced). */
+    public byte claw() {
+        return entityData.get(DATA_CLAW);
+    }
+
+    /** Ticks since its claws last changed (client side, for the model). */
+    public float clawAge(float age) {
+        return Math.max(0, age - clawAt);
+    }
+
+    private static byte clawOf(String clip) {
+        return switch (clip) {
+            case "right_back" -> CLAW_RIGHT_BACK;
+            case "right" -> CLAW_RIGHT;
+            case "left_back" -> CLAW_LEFT_BACK;
+            case "left" -> CLAW_LEFT;
+            default -> CLAW_MISS;
+        };
+    }
+
+    /** Its claws, at whoever is in reach: the right, and if that lands the left. */
+    private final class ClawGoal extends SwingGoal {
+        ClawGoal() {
+            super(Aberrant.this, 1.0,
+                    Swing.of(MobCombatConfig.ABERRANT_CLAW, "right_back", "right", "miss", 3, ModSounds.ABERRANT_WINDUP, ModSounds.ABERRANT_CLAW).then(1),
+                    Swing.of(MobCombatConfig.ABERRANT_SECOND, "left_back", "left", "miss", 3, null, ModSounds.ABERRANT_CLAW).asFollowUp());
+        }
+
+        @Override
+        protected boolean maySwing() {
+            return mood() == NONE;
+        }
+
+        @Override
+        protected void clip(String name) {
+            byte c = clawOf(name);
+            entityData.set(DATA_CLAW, c);
+            clawRest = c == CLAW_RIGHT || c == CLAW_LEFT ? 10 : c == CLAW_MISS ? MobCombatConfig.ABERRANT_CLAW.get().miss() : 40;
+        }
+
+        @Override
+        protected void stopClip(String name) {
+            entityData.set(DATA_CLAW, CLAW_REST);
+        }
     }
 
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        // Its own wound-up claws in place of the Enderman's hit on touch.
+        goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.MeleeAttackGoal);
+        goalSelector.addGoal(2, new ClawGoal());
         // Above the Enderman's freeze-when-stared-at (1) and its melee (2): a blink or a shriek once started plays out.
         goalSelector.addGoal(0, new AberrantBlinkGoal(this));
         // It hunts what it sees; no stare needed.
@@ -114,6 +182,7 @@ public class Aberrant extends EnderMan {
     }
 
     private void setMood(byte m, int ticks) {
+        if (m == NONE && markTarget != null) AttackTurns.release(this, markTarget);
         entityData.set(DATA_MOOD, m);
         moodTicks = ticks;
         if (m != MARKING) {
@@ -199,6 +268,7 @@ public class Aberrant extends EnderMan {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
+        if (claw() != CLAW_REST && --clawRest <= 0) entityData.set(DATA_CLAW, CLAW_REST);
         // On Peaceful it stands harmless: no hunt, no blink, no shriek.
         if (sl.getDifficulty() == Difficulty.PEACEFUL) {
             if (getTarget() instanceof Player) setTarget(null);

@@ -109,3 +109,17 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 - Wing Membranes piled up once a player had a Dragonwing Elytra: one now crafts into two Phantom Membranes.
 - Checked and left: Drift Crystal and Lift Pad feeding store exactly the level taken and spill only what players fed; Steeped End Stone gives back what was poured; a part-drawn Hoard Crystal floats back at a well; the Onlooker's death cover skips keepInventory and grave mods; a resummon farm costs four End Crystals and a full fight per kill.
 - Tests: `DailyTallyTest`, `BloomXpTest.aCrowdedBedCondensesNoMoreThanItsShare`, `FirstTableGameTests.aWellDrinksOnlySoManyHoardCrystalsAndClustersADay`, `BloomGameTests.aPackedBloomBedSharesTheDragonsPresence`.
+
+## Fights you can read (2026-12-22)
+
+Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to feel ALIVE". No common creature bites on touch any more. Numbers are in the STARTUP config section `mobCombat` (`config/MobCombatConfig`); the code is the package `combat/` (`SwingGoal`, `LeapGoal`, `Turns`).
+
+- A blow has three parts: a wind-up pose with its own sound, still turning with you; a commit, where it stops turning, steps in and strikes along that line; and an ending. A blow that lands is followed by a short breath. One you step out of, back away from or catch on a shield leaves it stumbling, open, two to three times as long. A flinch never wipes a wind-up pose, so no blow comes from nothing.
+- Groups take turns: at most `attackersEasy`/`Normal`/`Hard` (1/2/3) attack one target at a time, never starting closer than `attackGap` ticks. The others prowl round the target at `ringRadius`, each away from its nearest fellow. Pounces, lashes, bursts, blinks and Glares take a turn too. A boss's own attacks do not, so its helpers can't hold it back.
+- Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
+- Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, a ring closes on the spot, and it springs there (`shelllessLeap`): it bounces off you, or splats.
+- The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches, the ground marked in a line, and whips out over three blocks; a miss drags it to one knee.
+- Aberrant Enderman: rakes with one arm, then the other, between its blinks.
+- Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
+- The First: the blow falls when its raised arm comes down, not before.
+- Tests: `TurnsTest`, `MobCombatGameTests`. Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.

@@ -212,6 +212,7 @@ public class AberrantGameTests {
             for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
         Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 4));
         a.setPersistenceRequired();
+        a.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.05); // or it is beside its prey, clawing, before its first blink is due
         var p = survivor(h, new BlockPos(13, 1, 13), 45.0F);
         boolean[] marked = {false};
         h.onEachTick(() -> {

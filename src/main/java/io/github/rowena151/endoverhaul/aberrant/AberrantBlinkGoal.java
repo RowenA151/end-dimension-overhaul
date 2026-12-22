@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.aberrant;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.config.AberrantConfig;
 import java.util.EnumSet;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,7 +32,10 @@ public class AberrantBlinkGoal extends Goal {
         if (!AberrantConfig.blinkStrike() || !a.blinkReady() || !a.onGround()) return false;
         if (!AberrantRules.inBlinkRange(a.distanceTo(t), AberrantConfig.blinkMinRange(), AberrantConfig.blinkMaxRange())) return false;
         if (!a.getSensing().hasLineOfSight(t)) return false;
-        return a.beginBlink(t);
+        if (!AttackTurns.claim(a, t, AberrantConfig.blinkWindup() + 5)) return false;
+        if (a.beginBlink(t)) return true;
+        AttackTurns.release(a, t);
+        return false;
     }
 
     @Override
