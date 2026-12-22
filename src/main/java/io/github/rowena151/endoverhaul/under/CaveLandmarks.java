@@ -50,6 +50,10 @@ final class CaveLandmarks {
      * next chunk would draw its share that much higher.
      */
     static double[] foot(CaveSites.Site s, double x, double z) {
+        return foot(s, x, z, DROP);
+    }
+
+    private static double[] foot(CaveSites.Site s, double x, double z, int drop) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return null;
         int fx = (int) Math.floor(x), fz = (int) Math.floor(z);
@@ -60,17 +64,18 @@ final class CaveLandmarks {
         // nor on the brink of a cliff, where the real ground may lie far below the plan
         for (int k = 0; k < 4; k++) {
             double beside = CaveBiomeDensity.ground(l, fx + (k < 2 ? BRINK * (2 * k - 1) : 0), fz + (k < 2 ? 0 : BRINK * (2 * k - 5)));
-            if (Double.isNaN(beside) || beside < ground - DROP) return null;
+            if (Double.isNaN(beside) || beside < ground - drop) return null;
         }
         return new double[] {fx + 0.5, y, fz + 0.5};
     }
 
-    /** The first bearing from {@code t} on, in twelfths of a turn, with firm ground {@code out} blocks from the way in; {@code t} itself where there is none. */
+    /** The first bearing from {@code t} on, in twelfths of a turn, with firm ground {@code out} blocks from the way in; where all round is steep, the first on a steeper slope. */
     private static double firm(Pen pen, double[] a, double out, double t) {
-        for (int turn = 0; turn < 12; turn++) {
-            double u = t + turn * Math.PI / 6;
-            if (pen.foot(a[0] + Math.cos(u) * out, a[1] + Math.sin(u) * out) != null) return u;
-        }
+        for (; pen.drop <= DROP * 2; pen.drop += DROP)
+            for (int turn = 0; turn < 12; turn++) {
+                double u = t + turn * Math.PI / 6;
+                if (pen.foot(a[0] + Math.cos(u) * out, a[1] + Math.sin(u) * out) != null) return u;
+            }
         return t;
     }
 
@@ -179,6 +184,8 @@ final class CaveLandmarks {
         /** Over this height a shape may hang over the hole's edge: there is room under it to climb in and out. */
         double clear = Double.MAX_VALUE;
         boolean any;
+        /** The most the ground may fall away round a foot. */
+        int drop = DROP;
 
         Pen(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
             this.level = level;
@@ -188,7 +195,7 @@ final class CaveLandmarks {
         }
 
         double[] foot(double x, double z) {
-            return CaveLandmarks.foot(s, x, z);
+            return CaveLandmarks.foot(s, x, z, drop);
         }
 
         /** What reaches down from a foot to the ground, where a shear or a terrace left that lower than planned; it widens on the way, as a rock's foot does. */

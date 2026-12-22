@@ -92,16 +92,17 @@ public record CaveBiomeDensity(DensityFunction island) implements CellFold {
         return sites(l).nearMouth(x, z, reach + UnderConfig.mouthTreeClearance());
     }
 
-    /** How far over the island's own top a hill (a mesa, a fin) is looked for. */
-    private static final int HILL = 48;
+    /** How far over the island's own top a hill (a mesa, a fin) may rise, and the gap under rock past which that hangs over the ground (a stacked island: 8 at least) instead of standing on it. */
+    private static final int HILL = 96, GAP = 6;
 
     /** The planned top of the ground at (x, z), hills included, from the seed alone; NaN where there is no island. Shears and terraces may leave the real one a few blocks off. */
     public static double ground(ClusterLattice l, int x, int z) {
         double[] span = of(l).rock.span(x, z);
         if (span == null) return Double.NaN;
-        for (int y = (int) span[1] + HILL; y > span[1]; y--)
-            if (TallTerrainDensity.INSTANCE.compute(new SinglePointContext(x, y, z)) > 0) return y;
-        return span[1];
+        double top = span[1];
+        for (int y = (int) Math.floor(top) + 1; y <= top + GAP && y <= span[1] + HILL; y++)
+            if (TallTerrainDensity.INSTANCE.compute(new SinglePointContext(x, y, z)) > 0) top = y;
+        return top;
     }
 
     /** Index of a kind by its biome id in {@link #sites}, or -1. */

@@ -324,7 +324,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         return out;
     }
 
-    /** The roosts the neighbouring chunks have hung already: a chorus plant's top grows into whatever is over it (Dec 22, seed 77: one took a roost's place). */
+    /** The roosts the neighbouring chunks have hung already, with their twigs: a chorus plant's top grows into whatever is over it (Dec 22, seed 77: one took a roost's place). */
     private static java.util.Map<BlockPos, BlockState> hung(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
         java.util.Map<BlockPos, BlockState> out = new java.util.HashMap<>();
         for (int[] spot : roostSpots(EndLattice.activeOrNull(), s))
@@ -332,7 +332,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 if (Math.abs((c[0] >> 4) - (x0 >> 4)) > 1 || Math.abs((c[1] >> 4) - (z0 >> 4)) > 1) continue;
                 for (int y = s.floor(); y <= s.top() + 8; y++) {
                     BlockState b = level.getBlockState(m.set(c[0], y, c[1]));
-                    if (b.is(ModUnder.MOTH_ROOST.get())) out.put(m.immutable(), b);
+                    if (b.is(ModUnder.MOTH_ROOST.get()) || b.is(ModChorusWood.CHORUS_FENCE.get())) out.put(m.immutable(), b);
                 }
             }
         return out;
