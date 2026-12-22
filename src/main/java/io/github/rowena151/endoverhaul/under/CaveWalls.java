@@ -39,6 +39,43 @@ final class CaveWalls {
         return NOISE.noise(x / scale + o, y / scale, z / scale - o);
     }
 
+    /**
+     * Crags round a way in on the island top, so it shows from afar (Rowen, Dec 22: the cave biomes were "way too rare",
+     * and a three-block hole in flat ground is seen only from beside it): {@code mouthCragsMin..Max} jagged stubs of
+     * {@code rock}, each a spike {@code mouthCragHeightMin..Max} tall with a lower shoulder, some tipped with {@code tip}
+     * (null: none). Each column is worked out alone, so a crag crosses a chunk's edge without a seam.
+     */
+    static boolean crags(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockState rock, BlockState tip) {
+        double[] a = CaveSites.axis(s, s.top() + 20);
+        double far = s.kind().mouthR() * 1.3 + 6;
+        if (x0 + 16 < a[0] - far || x0 > a[0] + far || z0 + 16 < a[1] - far || z0 > a[1] + far) return false;
+        java.util.SplittableRandom r = new java.util.SplittableRandom(s.seed() ^ 0x43524147L);
+        int lo = UnderConfig.mouthCragsMin(), n = lo + r.nextInt(UnderConfig.mouthCragsMax() - lo + 1);
+        int hlo = UnderConfig.mouthCragHeightMin(), hspan = UnderConfig.mouthCragHeightMax() - hlo + 1;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (int i = 0; i < n; i++) {
+            double t = (i + 0.7 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), d = CaveSites.shaftRadius(s, s.top() + 20, t) + 2 + 1.5 * r.nextDouble();
+            // the first is always the tallest: one spike of every mouth stands clear of the ground's own bumps
+            int h = i == 0 ? hlo + hspan - 1 : hlo + r.nextInt(hspan), side = r.nextInt(4);
+            boolean tipped = r.nextInt(3) != 0;
+            int cx = (int) Math.floor(a[0] + Math.cos(t) * d), cz = (int) Math.floor(a[1] + Math.sin(t) * d);
+            Direction q = Direction.from2DDataValue(side), w = q.getClockWise();
+            int[][] cols = {{0, 0, h}, {q.getStepX(), q.getStepZ(), Math.max(1, h * 3 / 5)}, {w.getStepX(), w.getStepZ(), h / 3}};
+            for (int[] c : cols) {
+                int x = cx + c[0], z = cz + c[1];
+                if (c[2] <= 0 || x < x0 || z < z0 || x >= x0 + 16 || z >= z0 + 16) continue;
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                if (y <= s.top() + 4 || CaveSites.inShaft(s, x, y - 1, z, 0) || !level.getBlockState(m.set(x, y - 1, z)).isSolidRender(level, m)) continue;
+                // rooted one block down, so it grows out of the ground
+                for (int k = -1; k < c[2]; k++) if (k < 0 || level.getBlockState(m.set(x, y + k, z)).canBeReplaced()) level.setBlock(m.set(x, y + k, z), rock, Block.UPDATE_CLIENTS);
+                if (tip != null && tipped && level.getBlockState(m.set(x, y + c[2], z)).isAir()) level.setBlock(m, tip, Block.UPDATE_CLIENTS);
+                any = true;
+            }
+        }
+        return any;
+    }
+
     static void paint(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         double cover = UnderConfig.wallCover(s.kind().id());
         if (cover <= 0) return;

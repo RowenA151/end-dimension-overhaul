@@ -95,6 +95,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             // Not under the Spire, and no part of the crown in the breath zone (T13).
             if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), x, z, ParasolTree.REACH) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(level.getSeed(), x, z, ParasolTree.REACH)) continue;
             if (!level.getBlockState(base.below()).is(Blocks.END_STONE) || !footing(level, base)) continue;
+            if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(l, x, z)) continue;
             ChorusType type = typeAt(l, x + 0.5, z + 0.5, r.nextDouble());
             Shape shape = Shape.roll(r);
             if (grow(level, base, r, type, shape, true)) {

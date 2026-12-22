@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
@@ -77,13 +78,13 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 int min = EndOverhaulConfig.mushroomGiantMinHeight(), max = EndOverhaulConfig.mushroomGiantMaxHeight();
                 int h = min + r.nextInt(max - min + 1);
                 BlockPos foot = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
-                if (!elder && r.nextDouble() < EndZones.patchFade(depth[i], ramp)) {
+                if (!elder && r.nextDouble() < EndZones.patchFade(depth[i], ramp) && !CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ())) {
                     changed |= giant(level, r, foot, h);
                     feet.add(foot);
                 }
             }
         }
-        if (!elder) changed |= grove(level, r, land, depth, feet);
+        if (!elder) changed |= grove(level, l, r, land, depth, feet);
         java.util.List<Integer> stalkFeet = land.inner(2);
         int stalks = r.nextInt(EndOverhaulConfig.mushroomStalks() + 1);
         for (int n = 0; n < stalks && !stalkFeet.isEmpty(); n++) {
@@ -115,7 +116,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
      * {@code groveGiants} more giants a chunk, each {@code groveSpacing} from any other, their heights staggered
      * ({@code groveHeightMin..Max}) so caps step up and down and you can bounce through cap to cap.
      */
-    private static boolean grove(WorldGenLevel level, RandomSource r, PatchLand land, double[] depth, java.util.List<BlockPos> feet) {
+    private static boolean grove(WorldGenLevel level, ClusterLattice l, RandomSource r, PatchLand land, double[] depth, java.util.List<BlockPos> feet) {
         int n = DuskcapConfig.groveGiants();
         if (n <= 0) return false;
         double minDepth = DuskcapConfig.groveMinDepth(), chance = DuskcapConfig.groveGiantChance();
@@ -130,7 +131,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 BlockPos foot = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
                 boolean near = false;
                 for (BlockPos f : feet) near |= Math.abs(f.getX() - foot.getX()) < spacing && Math.abs(f.getZ() - foot.getZ()) < spacing;
-                if (near) continue;
+                if (near || CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ())) continue;
                 changed |= giant(level, r, foot, hMin + r.nextInt(hMax - hMin + 1));
                 feet.add(foot);
                 break;

@@ -201,6 +201,21 @@ public final class CaveSites {
         return s;
     }
 
+    /** Whether column (x, z) lies within {@code clear} blocks of the rim of any site's way in: no tree or giant cap may stand there and roof it. */
+    public boolean nearMouth(int x, int z, double clear) {
+        for (int k = 0; k < kinds.size(); k++) {
+            Kind kind = kinds.get(k);
+            double rim = Math.max(kind.shaftR(), kind.mouthR()) * 1.3 + clear;
+            int reach = (int) Math.ceil(rim), cell = kind.cell();
+            for (int cx = Math.floorDiv(x - reach, cell); cx <= Math.floorDiv(x + reach, cell); cx++)
+                for (int cz = Math.floorDiv(z - reach, cell); cz <= Math.floorDiv(z + reach, cell); cz++) {
+                    Site s = site(k, cx, cz);
+                    if (s != null && Math.hypot(s.sx() - x, s.sz() - z) < rim) return true;
+                }
+        }
+        return false;
+    }
+
     /** Any site (of any kind) whose chamber or shaft (or a breach's landing slab) holds End block (x, y, z), grown by {@code grow} blocks, or null. */
     public Site at(int x, int y, int z, double grow) {
         for (int k = 0; k < kinds.size(); k++) {

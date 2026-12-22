@@ -156,12 +156,22 @@ public final class UnderConfig {
         SEA_RIPPLE_SIZE = b.comment("Client: size of one repeat of the ripple pattern, blocks.").defineInRange("deepSeaRippleSize", 40.0, 4.0, 512.0);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
-                "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough; none in a domain's inner half.").push("caveBiomes");
-        MIN_ISLAND_EXTRA = b.comment("Island height value a cave biome's host needs over caves.minIslandHeight, at its centre and round its chamber.")
+                "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough. To make them commoner or rarer, change the",
+                "chances in each kind's own section below.").push("caveBiomes");
+        MIN_ISLAND_EXTRA = b.comment("Island height value a cave biome's host needs over caves.minIslandHeight, at the chamber's centre.")
                 .defineInRange("hostHeightExtra", 12.0, 0.0, 80.0);
-        INNER_HALF = b.comment("Share of a domain's radius inside which no cave biome stands (its inner half).").defineInRange("domainInnerShare", 0.5, 0.0, 1.5);
+        RIM_ISLAND_EXTRA = b.comment("Island height value the host needs over caves.minIslandHeight all round the chamber's wall.")
+                .defineInRange("hostRimHeightExtra", 6.0, 0.0, 80.0);
+        EYRIE_CLEAR = b.comment("End blocks a cave biome keeps from an Eyrie (the dragon's nest and its pillars).").defineInRange("eyrieClearance", 480, 0, 8000);
+        SATELLITE_CLEAR = b.comment("End blocks a cave biome keeps from a satellite's point (its arrival room and court).").defineInRange("satelliteClearance", 96, 0, 2048);
+        SITE_CLEAR = b.comment("Blocks a chamber's wall keeps from any structure, First well or Big Spire (a Deep Breach has its own structureClearance).").defineInRange("structureClearance", 12, 0, 256);
+        TREE_CLEAR = b.comment("Blocks round a cave biome's mouth kept free of chorus trees and giant Duskcaps, so nothing roofs the way in.").defineInRange("mouthTreeClearance", 8, 0, 64);
+        CRAGS_MIN = b.comment("Fewest crags standing round the mouth of a Weeping Grotto (Weeping Stone) or a Crystal Hollow (amethyst), so the way in shows from afar.").defineInRange("mouthCragsMin", 4, 0, 16);
+        CRAGS_MAX = b.comment("Most crags round such a mouth.").defineInRange("mouthCragsMax", 6, 0, 16);
+        CRAG_H_MIN = b.comment("Lowest crag, blocks.").defineInRange("mouthCragHeightMin", 2, 1, 16);
+        CRAG_H_MAX = b.comment("Tallest crag, blocks.").defineInRange("mouthCragHeightMax", 6, 1, 16);
         FLOOR_THICK = b.comment("Solid island a cave biome's chamber keeps under its floor (where the island's underside comes nearer, the floor rises with it).").defineInRange("floorThickness", 4, 1, 20);
-        SITE_TRIES = b.comment("Spots tried in each grid cell for one that fits a cave biome (a host island is often smaller than a cell); the cell's chance is kept.").defineInRange("siteTries", 8, 1, 64);
+        SITE_TRIES = b.comment("Spots tried in each grid cell for one that fits a cave biome (big islands cover about 1% of the End, so few tries miss most of them); the cell's chance is kept.").defineInRange("siteTries", 100, 1, 1024);
         ROOF_THICK = b.comment("Solid island a chamber keeps over its roof (columns without it are left uncut); the shaft is the one opening.").defineInRange("roofThickness", 6, 2, 30);
         b.pop();
         grotto(b);
@@ -172,8 +182,8 @@ public final class UnderConfig {
     }
 
     // ---- small cave biomes ----
-    private static ModConfigSpec.DoubleValue MIN_ISLAND_EXTRA, INNER_HALF;
-    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES;
+    private static ModConfigSpec.DoubleValue MIN_ISLAND_EXTRA, RIM_ISLAND_EXTRA;
+    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES, EYRIE_CLEAR, SATELLITE_CLEAR, SITE_CLEAR, TREE_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_H_MIN, CRAG_H_MAX;
 
     /** One kind's shape keys, defined in its own section. */
     private record KindSpec(ModConfigSpec.IntValue cell, ModConfigSpec.IntValue rMin, ModConfigSpec.IntValue rMax, ModConfigSpec.DoubleValue zScale,
@@ -255,15 +265,23 @@ public final class UnderConfig {
     /** How much of its dressing the chamber of kind {@code id} wears ({@link io.github.rowena151.endoverhaul.under} CaveWalls). */
     public static double wallCover(String id) { return get(WALL_COVER.get(id), 1.0); }
     public static double caveHostHeightExtra() { return get(MIN_ISLAND_EXTRA, 12.0); }
-    public static double caveDomainInnerShare() { return get(INNER_HALF, 0.5); }
+    public static double caveHostRimHeightExtra() { return get(RIM_ISLAND_EXTRA, 6.0); }
+    public static int caveEyrieClearance() { return get(EYRIE_CLEAR, 480); }
+    public static int caveSatelliteClearance() { return get(SATELLITE_CLEAR, 96); }
+    public static int caveStructureClearance() { return get(SITE_CLEAR, 12); }
+    public static int mouthTreeClearance() { return get(TREE_CLEAR, 8); }
+    public static int mouthCragsMin() { return get(CRAGS_MIN, 4); }
+    public static int mouthCragsMax() { return Math.max(mouthCragsMin(), get(CRAGS_MAX, 6)); }
+    public static int mouthCragHeightMin() { return get(CRAG_H_MIN, 2); }
+    public static int mouthCragHeightMax() { return Math.max(mouthCragHeightMin(), get(CRAG_H_MAX, 6)); }
     public static int caveFloorThickness() { return get(FLOOR_THICK, 4); }
-    public static int caveSiteTries() { return get(SITE_TRIES, 8); }
+    public static int caveSiteTries() { return get(SITE_TRIES, 100); }
     public static int caveRoofThickness() { return get(ROOF_THICK, 6); }
 
     // ---- Weeping Grotto ----
     public static final CaveSites.Kind GROTTO = new CaveSites.Kind("endoverhaul:weeping_grotto", 0x7E3A91C2D45B0E17L, 256, 15, 22, 0.8, 14, 20, 20, 24,
-            2.0, 0, 2.0, 4);
-    static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.10, EndZones.Zone.FEN, 0.20, EndZones.Zone.DEEP, 0.12);
+            2.0, 0.35, 4.5, 4);
+    static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.18, EndZones.Zone.FEN, 0.55, EndZones.Zone.DEEP, 0.55);
     private static ModConfigSpec.IntValue G_TERRACES_MIN, G_TERRACES_MAX, G_STALACTITES_MIN, G_STALACTITES_MAX, G_STALACTITE_LEN, G_FROGS_MIN, G_FROGS_MAX,
             G_DRIP_REACH, G_BROOD_CAP, G_BROOD_RANGE, G_SEALED_DEPTH;
     private static ModConfigSpec.DoubleValue G_POOL_GLOW, G_POOL_GLOW_QUIET, G_RIM_WEEPING, G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
@@ -318,8 +336,8 @@ public final class UnderConfig {
 
     // ---- Lantern Hollow ----
     public static final CaveSites.Kind LANTERN = new CaveSites.Kind("endoverhaul:lantern_hollow", 0x3B9E5D17C40A6F21L, 256, 16, 20, 0.85, 22, 26, 18, 22,
-            1.5, 0.35, 5.0, 4);
-    static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.15, EndZones.Zone.MUSHROOM, 0.10);
+            1.5, 0.45, 6.0, 4);
+    static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.85, EndZones.Zone.MUSHROOM, 0.85);
     private static ModConfigSpec.IntValue L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
@@ -411,8 +429,8 @@ public final class UnderConfig {
 
     // ---- Crystal Hollow ----
     public static final CaveSites.Kind CRYSTAL = new CaveSites.Kind("endoverhaul:crystal_hollow", 0x6C1F0B93AE5D2741L, 256, 14, 20, 0.7, 12, 18, 20, 26,
-            1.5, 0, 1.5, 0);
-    static final Map<EndZones.Zone, Double> CRYSTAL_CHANCE = Map.of(EndZones.Zone.WASTES, 0.3, EndZones.Zone.OBSIDIAN, 0.3);
+            1.5, 0.35, 4.0, 0);
+    static final Map<EndZones.Zone, Double> CRYSTAL_CHANCE = Map.of(EndZones.Zone.WASTES, 0.20, EndZones.Zone.OBSIDIAN, 0.55);
     private static ModConfigSpec.IntValue C_TREES_MIN, C_TREES_MAX, C_TREE_H_MIN, C_TREE_H_MAX, C_NESTS_MIN, C_NESTS_MAX, C_BRANCHES, C_BRANCH_MIN, C_BRANCH_MAX,
             C_LIP_MIN, C_LIP_MAX, C_VENT_WEBS_MIN, C_VENT_WEBS_MAX, C_HUSH_RANGE, C_HUSH_TICKS, C_DULL_TICKS, C_CHOIR_RANGE, C_CHOIR_COOLDOWN, C_CHOIR_MIN,
             C_CHIME_RANGE, C_TEND_INTERVAL, C_NEST_CAP, C_NEST_RANGE, C_BREED_COUNT, C_BREED_COOLDOWN, C_EGG_HATCH, C_NEST_STRING_MIN, C_NEST_STRING_MAX,
@@ -513,9 +531,9 @@ public final class UnderConfig {
     public static final CaveSites.Breach BREACH_SHAPE = new CaveSites.Breach(3.0, 150, 2.0, 50, 5.0, 0.45, 6, -25, -15, 12, 20, 8.0);
     public static final CaveSites.Kind BREACH = new CaveSites.Kind("endoverhaul:deep_breach", 0x2D7BE5A1C9F04E63L, 720, 10, 14, 1.0, 20, 28, 0, 6,
             4.5, 0.25, 6.5, 8, BREACH_SHAPE);
-    /** One breach in every 720-block cell whose host fits (plan Dec 21: "about one per 720 x 720 blocks"). */
-    static final Map<EndZones.Zone, Double> BREACH_CHANCE = Map.of(EndZones.Zone.WASTES, 1.0, EndZones.Zone.OBSIDIAN, 1.0, EndZones.Zone.MUSHROOM, 1.0,
-            EndZones.Zone.FEN, 1.0);
+    /** One breach in every third 720-block cell with an island that fits: rarer than the hollows (Rowen, Dec 22: commoner than it was, still a find). */
+    static final Map<EndZones.Zone, Double> BREACH_CHANCE = Map.of(EndZones.Zone.WASTES, 0.40, EndZones.Zone.OBSIDIAN, 0.40, EndZones.Zone.MUSHROOM, 0.40,
+            EndZones.Zone.FEN, 0.40);
     private static ModConfigSpec.IntValue B_MOUTH_FROM, B_KEEL_UP, B_SLAB_TOP_MIN, B_SLAB_TOP_MAX, B_SLAB_R_MIN, B_SLAB_R_MAX, B_CLEAR, B_RIM, B_SHARDS,
             B_FANGS_MIN, B_FANGS_MAX, B_FANG_MIN, B_FANG_MAX, B_HOARD_TRIES, B_VINES, B_VINE_MIN, B_VINE_MAX, B_MOSS_BELOW, B_POOL_R, B_POOL_DEPTH,
             B_SLATE_STRATA, B_SLATE_SOLID, B_QUIET_SACS, B_FROGS, B_VENT_REACH, B_PLACED_REACH,
@@ -530,7 +548,7 @@ public final class UnderConfig {
                 "the deep layer: a ragged mouth open to the sky, a winding shaft with spiral rest ledges and Breathing Slate drafts, the Throat (a bell",
                 "hung with Void Slate fangs) and a landing slab with a Void Tears catch pool. Chamber keys here size the Throat (radius at its lip,",
                 "height, the lip's y).").push("deepBreach");
-        kind(b, BREACH, BREACH_CHANCE, "breach (cellSize 720 at chance 1.0: one per 720x720 blocks where a host island fits)", UnderConfig::breachShape);
+        kind(b, BREACH, BREACH_CHANCE, "breach", UnderConfig::breachShape);
         B_WANDER = b.comment("How far the shaft wanders off its axis, blocks (a sine with height).").defineInRange("wander", BREACH_SHAPE.wander(), 0.0, 8.0);
         B_LEDGE_ARC = b.comment("Degrees of the shaft's wall each rest ledge covers.").defineInRange("ledgeArc", BREACH_SHAPE.ledgeArc(), 30.0, 360.0);
         B_LEDGE_WIDTH = b.comment("How far a rest ledge stands out of the wall, blocks.").defineInRange("ledgeWidth", BREACH_SHAPE.ledgeWidth(), 1.0, 4.0);
@@ -640,9 +658,9 @@ public final class UnderConfig {
 
     // ---- Heart Hollow ----
     public static final CaveSites.Kind HEART = new CaveSites.Kind("endoverhaul:heart_hollow", 0x4B8D2E6F19A3C705L, 512, 16, 19, 0.9, 22, 26, 22, 28,
-            2.0, 0.15, 3.5, 3);
-    static final Map<EndZones.Zone, Double> HEART_CHANCE = Map.of(EndZones.Zone.WASTES, 0.25, EndZones.Zone.GROVE, 0.15, EndZones.Zone.FEN, 0.15,
-            EndZones.Zone.MUSHROOM, 0.15, EndZones.Zone.OBSIDIAN, 0.15);
+            2.0, 0.35, 4.5, 3);
+    static final Map<EndZones.Zone, Double> HEART_CHANCE = Map.of(EndZones.Zone.WASTES, 0.50, EndZones.Zone.GROVE, 0.40, EndZones.Zone.FEN, 0.40,
+            EndZones.Zone.MUSHROOM, 0.40, EndZones.Zone.OBSIDIAN, 0.40);
     private static ModConfigSpec.IntValue H_LIFE_R, H_CRADLE_R, H_WELL_CLEAR, H_VEIN_REACH, H_DIE_TICKS, H_BEAT, H_BEAT_LEN, H_VEIN_LIGHT, H_BEAT_LIGHT,
             H_ROOTS, H_ROOT_MIN, H_ROOT_MAX, H_BRANCHES, H_POOL, H_FROGS_MIN, H_FROGS_MAX, H_BLOOMS_MIN, H_BLOOMS_MAX, H_VINES_MIN, H_VINES_MAX, H_ARCHES,
             H_CRADLE_REFRESH, H_CRADLE_HEIGHT, H_PODS_MIN, H_PODS_MAX, H_POD_SPACING, H_POD_LIGHT, H_POD_YOUNG_LIGHT, H_POD_REGEN_TICKS, H_POD_REGEN_LEVEL, H_BEAT_MOTES;
@@ -658,7 +676,7 @@ public final class UnderConfig {
                 "cradle. A cradled Heart is a life source (fixed radius, no spread); take the Heart and the hollow fades, set any Heart back and it",
                 "relights. Player-built cradles: a Heart on a 3x3 plate of living Heartvein (spent veins woken with a Dragon Scale each).").push("heartHollow");
         kind(b, HEART, HEART_CHANCE, "hollow");
-        H_RIM_WEIGHT = b.comment("A hollow's chance inside a domain's outer rim, as a share (none in its inner half: caveBiomes.domainInnerShare).").defineInRange("domainRimWeight", 0.3, 0.0, 1.0);
+        H_RIM_WEIGHT = b.comment("A hollow's chance inside a domain's outer rim, as a share (none further in than domainRimFrom: a living domain needs no Heart).").defineInRange("domainRimWeight", 0.3, 0.0, 1.0);
         H_RIM_FROM = b.comment("The outer rim starts at this share of a domain's radius.").defineInRange("domainRimFrom", 0.5, 0.0, 2.0);
         H_RIM_TO = b.comment("The outer rim ends at this share of a domain's radius (beyond it: full chance).").defineInRange("domainRimTo", 1.05, 0.0, 2.0);
         H_WELL_CLEAR = b.comment("Blocks a hollow keeps from a First well.").defineInRange("wellClearance", 64, 0, 512);
@@ -767,7 +785,7 @@ public final class UnderConfig {
     /** A cave kind's chance inside a domain's outer rim, as a share of its own (1: no change; the Heart Hollow's domainRimWeight). */
     public static double caveRimWeight(String id, double share) {
         if (!HEART.id().equals(id)) return 1;
-        return share >= heartRimFrom() && share < heartRimTo() ? heartRimWeight() : 1;
+        return share < heartRimFrom() ? 0 : share < heartRimTo() ? heartRimWeight() : 1;
     }
 
     private static <T> T get(ModConfigSpec.ConfigValue<T> v, T fallback) {

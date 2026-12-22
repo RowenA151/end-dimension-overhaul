@@ -185,14 +185,7 @@ public final class WildDungeonSites {
         if (land < 7) return false;
         int clear = reach + DungeonConfig.wildClearance();
         if (EndZones.nearEyrie(l, x, z, DungeonConfig.wildEyrieClear())) return false;
-        CaveSites caves = CaveBiomeDensity.sites(l);
-        for (int k = 0; k < caves.kinds().size(); k++)
-            for (int a = -1; a <= 1; a++)
-                for (int b = -1; b <= 1; b++) {
-                    int cell = caves.kinds().get(k).cell();
-                    CaveSites.Site s = caves.site(k, Math.floorDiv(x, cell) + a, Math.floorDiv(z, cell) + b);
-                    if (s != null && Math.hypot(s.sx() - x, s.sz() - z) < Math.max(s.kind().shaftR(), s.kind().mouthR()) * 1.3 + reach + 4) return false;
-                }
+        if (CaveBiomeDensity.sites(l).nearMouth(x, z, reach + 4)) return false; // looks only at the cells a mouth could reach from
         if (TallTerrainDensity.spireDistance(l, x, z) < Math.max(clear, EndOverhaulConfig.bigSpireClearance())) return false;
         if (TallTerrainDensity.wellDistance(l, x, z, clear) < clear) return false;
         return TallTerrainDensity.structureDistance(l, x, z, clear) >= clear;

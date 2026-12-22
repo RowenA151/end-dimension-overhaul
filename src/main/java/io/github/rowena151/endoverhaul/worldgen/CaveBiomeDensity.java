@@ -55,6 +55,11 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
     private static volatile Last last;
 
+    /** Whether a tree or giant cap at End block (x, z) would roof a cave biome's way in ({@code caveBiomes.mouthTreeClearance}). */
+    public static boolean roofsMouth(ClusterLattice l, int x, int z) {
+        return sites(l).nearMouth(x, z, UnderConfig.mouthTreeClearance());
+    }
+
     /** Index of a kind by its biome id in {@link #sites}, or -1. */
     public static int kindIndex(CaveSites s, String id) {
         for (int i = 0; i < s.kinds().size(); i++) if (s.kinds().get(i).id().equals(id)) return i;
@@ -63,23 +68,30 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
     private static CaveSites make(ClusterLattice l) {
         return new CaveSites(l.seed(), UnderConfig.caveKinds(), (kind, x, z, r) -> {
+            // the island first: big ones cover about 1% of the End, so nearly every spot tried ends here
+            double least = EndOverhaulConfig.cavesMinIslandHeight(), rim = least + UnderConfig.caveHostRimHeightExtra();
+            if (ClusterIslandsDensity.height(l, x, z) < least + UnderConfig.caveHostHeightExtra()) return 0;
+            for (int k = 0; k < 8; k++) {
+                double a = k * Math.PI / 4;
+                if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < rim) return 0;
+            }
             double c = UnderConfig.caveChance(kind.id(), EndBiomes.zone(l, x, z));
             if (c <= 0) return 0;
-            if (kind.breach() != null) { // a Deep Breach keeps clear of structures
-                int clear = UnderConfig.breachStructureClearance();
-                if (TallTerrainDensity.structureDistance(l, x, z, clear + (int) kind.reach()) < clear + kind.reach()) return 0;
-            }
+            if (EndZones.nearEyrie(l, x, z, UnderConfig.caveEyrieClearance() + r)) return 0;
             int e = l.settings().endScale();
-            Cluster cl = EndZones.domainCluster(l, x / (double) e, z / (double) e);
-            if (cl != null && cl.domainRadius() > 0 && cl.distance(x / (double) e, z / (double) e) < cl.domainRadius() * UnderConfig.caveDomainInnerShare()) return 0;
-            if (cl != null && cl.domainRadius() > 0) c *= UnderConfig.caveRimWeight(kind.id(), cl.distance(x / (double) e, z / (double) e) / cl.domainRadius());
-            if (kind.id().equals(UnderConfig.HEART.id()) && TallTerrainDensity.wellDistance(l, x, z, UnderConfig.heartWellClearance()) < UnderConfig.heartWellClearance()) return 0;
-            double need = EndOverhaulConfig.cavesMinIslandHeight() + UnderConfig.caveHostHeightExtra();
-            if (EndCaveDensity.mask(l, x, z) < need) return 0;
-            for (int k = 0; k < 4; k++) {
-                double a = k * Math.PI / 2;
-                if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < need) return 0;
-            }
+            Cluster cl = l.nearestCluster(x / (double) e, z / (double) e);
+            for (var sat : cl.satellites())
+                if (Math.hypot(sat.x() * (double) e - x, sat.z() * (double) e - z) < UnderConfig.caveSatelliteClearance() + r) return 0;
+            Cluster dom = EndZones.domainCluster(l, x / (double) e, z / (double) e);
+            if (dom != null && dom.domainRadius() > 0) c *= UnderConfig.caveRimWeight(kind.id(), dom.distance(x / (double) e, z / (double) e) / dom.domainRadius());
+            if (c <= 0) return 0;
+            // clear of what stands on the island: its way in would hole a floor, or be buried
+            double reach = kind.breach() != null ? kind.reach() : r;
+            int clear = (int) Math.ceil(reach) + (kind.breach() != null ? UnderConfig.breachStructureClearance() : UnderConfig.caveStructureClearance());
+            int wells = kind.id().equals(UnderConfig.HEART.id()) ? Math.max(clear, UnderConfig.heartWellClearance()) : clear;
+            if (TallTerrainDensity.wellDistance(l, x, z, wells) < wells) return 0;
+            if (TallTerrainDensity.structureDistance(l, x, z, clear) < clear) return 0;
+            if (TallTerrainDensity.spireDistance(l, x, z) < clear) return 0;
             // A dome is cut only where the island's rock reaches caveFloorThickness under its floor (compute, below): an
             // island whose underside rises over that across the dome left most of it solid (Dec 21, seed -42: a Lantern
             // Hollow hung 2 of its 9 roosts). Its middle and half way out must reach under the highest floor the kind draws.
