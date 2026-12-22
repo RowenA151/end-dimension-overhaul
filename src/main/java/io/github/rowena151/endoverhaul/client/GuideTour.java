@@ -23,6 +23,12 @@ final class GuideTour {
         sink.add("guide-welcome-2", List.of(), 20, () -> open(0, "chapter/welcome", 1, ""));
         sink.add("guide-rift-gate", List.of(), 20, () -> open(1, "rift_gate", 0, ""));
         sink.add("guide-land-2", List.of(), 20, () -> open(6, null, 1, ""));
+        for (int i = 0; i < 2; i++) {
+            int spread = i;
+            sink.add("guide-road-" + (i + 1), List.of(), 20, () -> open(0, "chapter/the_road", spread, ""));
+            sink.add("guide-below-" + (i + 1), List.of(), 20, () -> open(6, "chapter/below", spread, ""));
+            sink.add("guide-sky-" + (i + 1), List.of(), 20, () -> open(6, "chapter/the_sky", spread, ""));
+        }
         sink.add("guide-reliquary", List.of(), 20, () -> open(1, "drowned_reliquary", 0, ""));
         sink.add("guide-dragon-fight", List.of(), 20, () -> open(2, "chapter/dragon_fight", 0, ""));
         for (String k : List.of("vaulter_spawn_egg", "tear_frog_spawn_egg", "void_drifter_spawn_egg", "wyrm_spawn_egg", "onlooker_spawn_egg", "young_dragon_spawn_egg", "custodian_spawn_egg", "shardmole_spawn_egg", "chorus_moth_spawn_egg", "peeled_spawn_egg", "the_first_spawn_egg", "breath_grazer_spawn_egg", "end_brewer_spawn_egg"))

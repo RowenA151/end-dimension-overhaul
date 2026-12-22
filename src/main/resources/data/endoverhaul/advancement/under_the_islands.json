@@ -1,0 +1,75 @@
+{
+  "parent": "endoverhaul:stones_that_waited",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:abyss_moss"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.under_the_islands.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.under_the_islands.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "deep_shelf": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:deep_shelf"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "hushed_shoals": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:hushed_shoals"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "hanging_waters": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:hanging_waters"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "deep_shelf",
+      "hushed_shoals",
+      "hanging_waters"
+    ]
+  ]
+}
