@@ -6,18 +6,24 @@ import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.gametest.HangingWatersSmoke;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Dev: {@code ENDOVERHAUL_TOUR_ONLY=perf} hovers for a while in a domain, by its dragon in a Dragon Storm, in the sky
- * layer, before all the dragons and Wyrms at once ({@code perf-beasts}) and at a Hanging Waters lake ({@code perf-storm}: only there), then flies out over fresh land, logging the server's mean and worst tick, the
+ * layer, before all the dragons and Wyrms at once ({@code perf-beasts}), beside a crowd of every smaller creature ({@code perf-crowd}) and at a Hanging Waters lake ({@code perf-storm}: only there), then flies out over fresh land, logging the server's mean and worst tick, the
  * client's frames and what is loaded for each ({@code TOUR PERF} lines). Run it with
  * {@code -PtourJvmArgs=-XX:StartFlightRecording=...} for where the time goes, and a small {@code -PtourSize} so that
  * software rendering does not drown the client's own work.
@@ -42,6 +48,11 @@ final class PerfTour {
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post ev) -> frames++);
         spot(sink, "domain", "in a domain", List.of("effect give @s minecraft:night_vision infinite 0 true",
                 "effect give @s minecraft:resistance infinite 4 true"), () -> new double[] {cx + 2650, 110, cz - 1450, cx + 2600, 90, cz - 1400});
+        spot(sink, "look", "looking round in a domain", List.of(), () -> new double[] {cx + 2650, 110, cz - 1450, cx + 2600, 90, cz - 1400}, () -> {
+            // a player's head never rests, and what is in view is worked out again at every turn of it
+            var p = server.getPlayerList().getPlayers().get(0);
+            p.teleportTo(server.getLevel(Level.END), p.getX(), p.getY(), p.getZ(), p.getYRot() + 4, 15);
+        });
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
         spot(sink, "storm", "by the dragon in a Dragon Storm", List.of("time set 18000", "endoverhaul domain set " + cell + "active",
                         "endoverhaul weather " + cell + "dragon_storm 600", "endoverhaul dragon " + cell + "spawn"),
@@ -55,6 +66,16 @@ final class PerfTour {
         if (!skipped("beasts")) {
             // every big body at once, held still in view: what drawing and posing them costs
             spot(sink, "beasts", "before the four dragons and the Wyrms in the sky", List.of("endoverhaul weather " + cell + "clear 1"), () -> SkyLayerTour.spot(server, "roost"), null, beasts());
+        }
+        if (!skipped("crowd")) {
+            // every smaller creature at once, awake and in view: what their lives, moves, sounds and drawing cost
+            int fx = perch[0] + 420, fz = perch[1];
+            sink.add("perf-crowd-land", List.of("endoverhaul weather " + cell + "clear 1", end + "tp @s " + fx + " 110 " + fz), SETTLE, null);
+            spot(sink, "crowd", "beside a crowd of every smaller creature", List.of(), () -> {
+                crowd(fx, fz);
+                int y = SkyGround.height(server.getLevel(Level.END), Heightmap.Types.MOTION_BLOCKING, fx, fz);
+                return new double[] {fx - 30, y + 14, fz - 30, fx, y, fz};
+            });
         }
         spot(sink, "waters", "at a Hanging Waters lake", List.of(), () -> {
             var k = HangingWatersSmoke.nearestCairn(l);
@@ -109,6 +130,23 @@ final class PerfTour {
         for (Object[] w : who)
             all.add("execute as @p at @s rotated ~ 0 run summon endoverhaul:" + w[0] + " ^" + w[1] + " ^" + w[2] + " ^" + w[3] + " {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Tags:[\"perfbeast\"]" + w[4] + "}");
         return all;
+    }
+
+    private static final List<String> CROWD = List.of("aberrant_enderman", "breath_grazer", "chainbound_crawler", "chime_crawler", "chorus_crawler", "chorus_moth",
+            "gloamfish", "knucklebone", "lith", "moonfish", "onlooker", "peeled", "puffwisp", "rasp", "scutter", "seam_crawler", "shardmole", "shellless_shulker",
+            "shellward", "skylance", "skyray", "stilled", "tear_cube", "tear_frog", "the_first", "vaulter", "void_drifter", "young_dragon");
+
+    /** Four of each on the ground within 32 blocks of (x, z), always at the same spots. */
+    private static void crowd(int x, int z) {
+        ServerLevel end = server.getLevel(Level.END);
+        var r = net.minecraft.util.RandomSource.create(4);
+        for (String id : CROWD)
+            for (int i = 0; i < 4; i++) {
+                int bx = x + r.nextInt(65) - 32, bz = z + r.nextInt(65) - 32;
+                int y = Math.max(40, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz));
+                var e = BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id(id)).spawn(end, new BlockPos(bx, y, bz), MobSpawnType.COMMAND);
+                if (e instanceof Mob m) m.setPersistenceRequired();
+            }
     }
 
     private static boolean skipped(String name) {
