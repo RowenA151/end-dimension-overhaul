@@ -70,6 +70,13 @@ public final class LookConfig {
             "The biome fog colour times this is the End's fog under the open sky (vanilla 0.15). Higher: a lighter haze at the horizon.");
     public static final Num FOG_SCALE_CAVE = d("endSky", "caveFogScale", 0.26, 0.0, 1.0, "The same inside a cave.");
     public static final Num SKY_BRIGHT = d("endSky", "skyBrightness", 1.0, 0.0, 4.0, "The sky dome's colour (the biome's sky colour) times this.");
+    public static final Num FAR_AIR = d("endSky", "farAir", 1.0, 0.0, 1.0,
+            "With Distant Horizons: the End's own air over its far land, which fades with distance into the sky behind it in place of that mod's fog (0: that mod's own fog; between, thinner air).");
+    public static final Num FAR_AIR_START = d("endSky", "farAirStart", 96, 0, 4096, "How far off that air starts, blocks.");
+    public static final Num FAR_AIR_END = d("endSky", "farAirEnd", 2400, 64, 16384, "Where nothing but sky is left at the latest, blocks (sooner where the far land ends sooner).");
+    public static final Num FAR_AIR_CURVE = d("endSky", "farAirCurve", 4.0, 0.1, 10, "How much of it lies in the nearer part (0.1: evenly spread).");
+    public static final Num FAR_LAYERS = t("endSky", "farLayers", 1, 0, 1,
+            "With Distant Horizons: 1 raises its Vertical Quality to High while in the End, if it is lower. The End stacks deep layer, land and sky islands over each other, and with fewer layers a spot it fills the air between them with thin columns (0: leave it be). That mod builds its picture of the land anew when this changes, so on entering and leaving the End.");
     public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
             "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
     public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,
