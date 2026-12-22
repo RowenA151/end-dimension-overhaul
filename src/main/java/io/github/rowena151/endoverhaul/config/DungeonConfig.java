@@ -15,7 +15,7 @@ public final class DungeonConfig {
 
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, WILD_KEYS, DRESS;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, STUCK, ABANDON,
-            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
+            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, FALL_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
             SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
             DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
@@ -94,6 +94,8 @@ public final class DungeonConfig {
         PULSE_TOSS = b.comment("How hard a pulse throws whoever it catches up, blocks a tick.").defineInRange("pulseToss", 0.25, 0.0, 4.0);
         STRIKE_STAGGER = b.comment("Ticks between one fall or lift of a volley landing and the next.").defineInRange("strikeStaggerTicks", 4, 0, 200);
         FALL_WARN = b.comment("Ticks a falling block shakes loose, crumbs dropping where it will hit, before it lands.").defineInRange("fallWarnTicks", 34, 0, 200);
+        FALL_TICKS = b.comment("Ticks a falling block takes to come down once it lets go, under open sky: so how high it hangs (a lower ceiling holds it lower).")
+                .defineInRange("fallTicks", 14, 1, 30);
         FALL_RADIUS = b.comment("Blocks round its middle a falling block hits (it is drawn that big).").defineInRange("fallRadius", 1.4, 0.25, 6.0);
         FALL_DAMAGE = b.comment("Damage a falling block does to players and to the wave's creatures alike.").defineInRange("fallDamage", 6.0, 0.0, 100.0);
         LIFT_WARN = b.comment("Ticks the ground's grit floats up off a lift's spot before it goes off.").defineInRange("liftWarnTicks", 30, 0, 200);
@@ -192,6 +194,7 @@ public final class DungeonConfig {
     public static int caveThemeDepth() { return get(CAVE_DEPTH, 112); }
     public static int caveThemeStep() { return get(CAVE_STEP, 12); }
     public static double caveThemeShare() { return get(CAVE_SHARE, 0.6); }
+    public static int fallTicks() { return get(FALL_TICKS, 14); }
     public static int hangTicks() { return get(HANG_SECONDS, 6) * 20; }
     public static int hangRestTicks() { return get(HANG_REST, 8) * 20; }
     public static int hazardTicks() { return get(HAZARD_TICKS, 2); }

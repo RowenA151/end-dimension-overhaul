@@ -35,8 +35,8 @@ import net.minecraft.world.phys.Vec3;
  *       air, players and creatures alike.</li>
  * </ul>
  * Beams, pulses, falls and lifts take turns ({@code dungeons.volleyIntervalSeconds}), from the run's second wave on
- * ({@code volleysFromWave}). Kept in memory only (a reload or restart lays fresh traps); runs on the server thread with the core's tick, and is
- * its holes and loose blocks are sent to clients in the core's update tag, where {@code client.DungeonHazardRenderer} draws them.
+ * ({@code volleysFromWave}). Kept in memory only (a reload or restart lays fresh traps); runs on the server thread with the core's tick.
+ * Its holes and loose blocks are sent to clients in the core's update tag, where {@code client.DungeonHazardRenderer} draws them.
  */
 public final class DungeonHazards {
     /** One blink trap: its floor spot (the block a player stands in) and the tick it may blink again. */
@@ -70,8 +70,8 @@ public final class DungeonHazards {
         PULSE, FALL, LIFT
     }
 
-    /** A pulse, fall or lift: its middle on the floor, the tick its mark showed, and the tick it lands (a pulse: leaves the core). */
-    public record Strike(Kind kind, Vec3 at, long marked, long lands) {
+    /** A pulse, fall or lift: its middle on the floor, the tick its mark showed, and the tick it lands (a pulse: leaves the core); a fall's block hangs {@code hang} blocks over the floor until it lets go. */
+    public record Strike(Kind kind, Vec3 at, long marked, long lands, double hang) {
         /** How far from the core a pulse's front is at {@code now} (under 0 before it leaves). */
         public double front(double now) {
             return now < lands ? -1 : PULSE_START + (now - lands) * DungeonConfig.pulseSpeed();
@@ -127,7 +127,7 @@ public final class DungeonHazards {
         return c;
     }
 
-    /** What clients need to draw the traps and beams. */
+    /** What clients need to draw the holes and the loose blocks. */
     public net.minecraft.nbt.CompoundTag write() {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         net.minecraft.nbt.ListTag ts = new net.minecraft.nbt.ListTag();
@@ -149,6 +149,7 @@ public final class DungeonHazards {
             c.putDouble("z", s.at.z);
             c.putLong("marked", s.marked);
             c.putLong("lands", s.lands);
+            c.putDouble("hang", s.hang);
             ss.add(c);
         }
         tag.put("strikes", ss);
@@ -164,7 +165,7 @@ public final class DungeonHazards {
         for (net.minecraft.nbt.Tag e : tag.getList("strikes", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             net.minecraft.nbt.CompoundTag c = (net.minecraft.nbt.CompoundTag) e;
             strikes.add(new Strike(Kind.values()[Math.floorMod(c.getInt("kind"), Kind.values().length)], new Vec3(c.getDouble("x"), c.getDouble("y"), c.getDouble("z")),
-                    c.getLong("marked"), c.getLong("lands")));
+                    c.getLong("marked"), c.getLong("lands"), c.getDouble("hang")));
         }
         for (net.minecraft.nbt.Tag e : tag.getList("traps", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             net.minecraft.nbt.CompoundTag c = (net.minecraft.nbt.CompoundTag) e;
@@ -260,6 +261,7 @@ public final class DungeonHazards {
         beams.removeIf(b -> {
             if (now < b.firesAt()) return false;
             fire(sl, b, players);
+            blow(sl, b, 1.6, true);
             fired.add(b);
             return true;
         });
@@ -287,7 +289,7 @@ public final class DungeonHazards {
             case FALL -> {
                 double r = DungeonConfig.fallRadius();
                 Stir.shake(sl, s.at, r, 0.4 + 0.9 * f);
-                sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, fallState(kind.fall())), s.at.x, s.at.y + 4.5, s.at.z, 3 + (int) (5 * f), r * 0.4, 0.8, r * 0.4, 0.02);
+                sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, fallState(kind.fall())), s.at.x, s.at.y + s.hang, s.at.z, 3 + (int) (5 * f), r * 0.4, 0.2, r * 0.4, 0.02);
             }
             case LIFT -> {
                 double r = DungeonConfig.liftRadius();
@@ -359,10 +361,32 @@ public final class DungeonHazards {
         return last;
     }
 
+    /** How big a falling block is, blocks: about what it hits. */
+    public static double fallSize() {
+        return DungeonConfig.fallRadius() * 1.3;
+    }
+
+    /** How far a falling block still is over the floor with {@code left} ticks to go. */
+    public static double drop(double left) {
+        return 0.04 * left * left + 0.1 * left;
+    }
+
+    /** How high over {@code at} a falling block can hang: under the lowest ceiling over it, or {@code fallTicks} of falling up in the open. */
+    private static double hang(ServerLevel sl, Vec3 at) {
+        double most = drop(DungeonConfig.fallTicks()), size = fallSize();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int up = 2; up < most + size; up++)
+            for (int[] c : new int[][] {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                p.set(at.x + c[0], at.y + up, at.z + c[1]);
+                if (!sl.getBlockState(p).getCollisionShape(sl, p).isEmpty()) return Math.max(0.5, up - size);
+            }
+        return most;
+    }
+
     /** Marks a strike of {@code k} at {@code at} that lands {@code warn} ticks from now (game tests place one with this). */
     public Strike mark(ServerLevel sl, Kind k, Vec3 at, int warn) {
         long now = sl.getGameTime();
-        Strike s = new Strike(k, at, now, now + Math.max(0, warn));
+        Strike s = new Strike(k, at, now, now + Math.max(0, warn), k == Kind.FALL ? hang(sl, at) : 0);
         strikes.add(s);
         changed |= k == Kind.FALL;
         switch (k) {

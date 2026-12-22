@@ -355,6 +355,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_WAVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         } else if (o == TrialRun.Outcome.CLEARED) {
             hazards.clear();
+            hanging.clear();
             cleared = true;
             setState(sl, TrialCoreBlock.CoreState.CLEARED);
             sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 12, 0.2, 0.2, 0.2, 0.05);
@@ -421,6 +422,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         arrivals.clear();
         lead = null;
         hazards.clear();
+        hanging.clear();
         nextWaveAt = -1;
     }
 

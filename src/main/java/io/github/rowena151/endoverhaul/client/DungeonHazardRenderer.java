@@ -20,8 +20,6 @@ import org.joml.Matrix4f;
  */
 final class DungeonHazardRenderer {
     private static final int VIOLET = 0xA45CFF, PALE = 0xD9B8FF;
-    /** Ticks a loose block takes to come down once it lets go, and how high it hangs until then. */
-    private static final float FALL_TICKS = 14, HANGS = drop(FALL_TICKS);
     /** Pixels of the hole's edge to a block, and the floor heights its void and its edge lie at. */
     private static final int PIXELS = 8;
     private static final float VOID_Y = 0.012F, EDGE_Y = 0.02F;
@@ -89,28 +87,23 @@ final class DungeonHazardRenderer {
         c.addVertex(m, x, y, z).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);
     }
 
-    /** How far a loose block still has to fall with {@code left} ticks to go. */
-    private static float drop(float left) {
-        return 0.04F * left * left + 0.1F * left;
-    }
-
     /** The loose block: shaking harder and harder where it hangs, then on its way down. */
     private static void loose(TrialCoreBlockEntity core, DungeonHazards.Strike s, String block, Vec3 o, long tick, float partial, PoseStack pose, MultiBufferSource buffers) {
         float left = s.lands() - tick - partial;
         if (left < -1) return;
-        float falling = Math.min(left, FALL_TICKS), up = left > FALL_TICKS ? HANGS : drop(falling), shake = 0, grown = 1;
-        if (left > FALL_TICKS) {
+        float hang = (float) s.hang(), up = Math.min(hang, (float) DungeonHazards.drop(Math.max(0, left))), shake = 0, grown = 1;
+        if (up >= hang) {
             float age = tick + partial - s.marked();
-            shake = 0.05F + 0.1F * Mth.clamp(age / Math.max(1, s.lands() - s.marked() - FALL_TICKS), 0, 1);
+            shake = 0.05F + 0.1F * Mth.clamp(age / Math.max(1, s.lands() - s.marked()), 0, 1);
             grown = Mth.clamp(age / 5F, 0.05F, 1); // it works loose, it does not pop into the air
         }
         var state = DungeonHazards.fallState(block);
         int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(core.getLevel(), net.minecraft.core.BlockPos.containing(s.at().x, s.at().y + up, s.at().z));
-        float big = (float) DungeonConfig.fallRadius() * 1.3F * grown, t = tick % 100_000 + partial;
+        float big = (float) DungeonHazards.fallSize() * grown, t = tick % 100_000 + partial;
         pose.pushPose();
         pose.translate(s.at().x - o.x + Mth.sin(t * 2.3F) * shake, s.at().y - o.y + up + big / 2, s.at().z - o.z + Mth.cos(t * 2.9F) * shake);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float) (s.at().x * 37 % 360)));
-        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees((FALL_TICKS - falling) * 6 + Mth.sin(t * 1.9F) * shake * 40));
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees((hang - up) * 9 + Mth.sin(t * 1.9F) * shake * 40));
         pose.scale(big, big, big);
         pose.translate(-0.5, -0.5, -0.5);
         net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);

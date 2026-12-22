@@ -226,8 +226,10 @@ public final class Upfall {
         return st != null && (st.flipped || st.pushed || st.guardUntil > 0 && e.level().getGameTime() <= st.guardUntil);
     }
 
-    /** {@code e} loses its hold on the ceiling: no field and no crystal flips it for {@code ticks}, and it drifts down as if it had left one. */
+    /** {@code e} loses its hold on the ceiling: no field and no crystal flips it for {@code ticks}, and it drifts down as if it had left one; whatever it rides too. */
     public static void letGo(Entity e, int ticks) {
+        if (e.isPassenger()) letGo(e.getRootVehicle(), ticks);
+        if (e instanceof Player p && crystalOn(p) && p.level() instanceof ServerLevel sl) GravityCrystalItem.release(sl, p);
         STATES.computeIfAbsent(e, k -> new State()).refusedUntil = e.level().getGameTime() + ticks;
     }
 
@@ -292,7 +294,7 @@ public final class Upfall {
         boolean immune = ent instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter
                 || player && (((Player) ent).isSpectator() || ((Player) ent).getAbilities().flying);
         boolean crystal = player && crystalOn((Player) ent);
-        boolean flip = !immune && now >= st.refusedUntil && (player || ridden) && (crystal || held(level, ent, st));
+        boolean flip = !immune && (player || ridden) && (crystal || held(level, ent, st)) && now >= st.refusedUntil;
         if (ent instanceof net.minecraft.server.level.ServerPlayer p) {
             boolean pushed = pushed(p, st);
             if (st.pushed && !pushed && !flip) soften(level, p, GravityConfig.leaveSlowFall());

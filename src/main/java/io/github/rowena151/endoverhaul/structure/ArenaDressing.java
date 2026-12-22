@@ -738,7 +738,7 @@ final class ArenaDressing {
     }
 
     /**
-     * One of the two arcades the Long Road ran between: piers, round arches with a lantern under each crown, and a
+     * One of the two arcades the Long Road ran between: piers, round arches with a lantern under a crown here and there, and a
      * walkway with a parapet on top. A span or two of each has come down, its stones lying under the gap.
      */
     private void arcade(int side, BlockState brick, BlockState chis, BlockState kerb) {
@@ -759,7 +759,7 @@ final class ArenaDressing {
                     p.foundation(x, 0, z, brick, 9);
                 } else if (gone) {
                     // what came down
-                    if (crumble < 0.45) column(x, z, 1, 1, crumble < 0.15 ? brick : crumble < 0.3 ? b(ModEndStone.END_COBBLESTONE.get()) : b(Blocks.END_STONE_BRICK_SLAB));
+                    if (crumble < 0.45 && p.solid(x, 0, z)) put(x, 1, z, crumble < 0.15 ? brick : crumble < 0.3 ? b(ModEndStone.END_COBBLESTONE.get()) : b(Blocks.END_STONE_BRICK_SLAB));
                     continue;
                 } else {
                     int spring = 5 + (int) Math.round(Math.sqrt(Math.max(0, half * half - in * in)));
