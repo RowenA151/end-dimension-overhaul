@@ -6,15 +6,20 @@ import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /** Smoke check: Alex's Mobs' End content in the real End (passes at once without the mod; {@code -PwithAlexsMobs}). */
 final class AlexsMobsSmoke {
@@ -37,9 +42,18 @@ final class AlexsMobsSmoke {
                 BlockPos sea = new BlockPos(x + i * 14, VoidTearsBlock.SEA_LEVEL - 1, z + j * 14);
                 if (!(end.getBlockState(sea).getBlock() instanceof VoidTearsBlock) || !end.getBlockState(sea.above(4)).isAir()) continue;
                 ItemEntity bait = new ItemEntity(end, sea.getX() + 0.5, sea.getY() + 4, sea.getZ() + 0.5, new ItemStack(item), 0, 0, 0);
-                for (int t = 0; t < TICKS && !bait.isRemoved(); t++) end.tickNonPassenger(bait);
+                // caught as they join: in a chunk only just made, the level doesn't list them yet
+                List<Entity> called = new ArrayList<>();
+                Consumer<EntityJoinLevelEvent> seen = e -> {
+                    if (e.getEntity().getType() == wormType) called.add(e.getEntity());
+                };
+                NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, seen);
+                try {
+                    for (int t = 0; t < TICKS && !bait.isRemoved(); t++) end.tickNonPassenger(bait);
+                } finally {
+                    NeoForge.EVENT_BUS.unregister(seen);
+                }
                 thrown++;
-                List<Entity> called = end.getEntities((Entity) null, new AABB(sea).inflate(3, 120, 3), e -> e.getType() == wormType);
                 if (called.isEmpty()) throw new AssertionError("a Mysterious Worm in the tears at " + sea + " called no Void Worm; it lies at y " + bait.getY());
                 for (Entity e : called) {
                     if (worm == null) worm = e;
@@ -61,5 +75,18 @@ final class AlexsMobsSmoke {
         EndOverhaul.LOGGER.info("SMOKE Alex's End creatures after {} ticks: {}", TICKS, all);
         for (Entity e : end.getEntities((Entity) null, new AABB(new BlockPos(x, 60, z)).inflate(400), e -> AlexsMobsCompat.isTheirs(e.getType()))) e.discard();
         for (Entity e : all) e.discard();
+    }
+
+    /** A Cosmaw takes its owner for lost over open tears, not over a ledge of the deep layer. */
+    private static void cosmaw(ServerLevel end, BlockPos sea) {
+        BlockPos at = new BlockPos(sea.getX(), -48, sea.getZ()), ledge = at.below(2);
+        var owner = EntityType.ARMOR_STAND.create(end);
+        owner.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        if (AlexsMobsCompat.fallHeight(owner, -48) != -50) throw new AssertionError("a Cosmaw waits too long over the tears at " + sea);
+        if (AlexsMobsCompat.fallHeight(owner, 60) != 60) throw new AssertionError("a Cosmaw catches an owner high over the sea");
+        var was = end.getBlockState(ledge);
+        end.setBlock(ledge, Blocks.END_STONE.defaultBlockState(), 2);
+        if (AlexsMobsCompat.fallHeight(owner, -48) != -48) throw new AssertionError("a Cosmaw takes an owner over a ledge for lost");
+        end.setBlock(ledge, was, 2);
     }
 }

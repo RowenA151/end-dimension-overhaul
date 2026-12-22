@@ -86,6 +86,7 @@
     "ElytraRepairMixin",
     "AlexsMobsVoidWormMixin",
     "AlexsMobsSpectreMixin",
+    "AlexsMobsCarverMixin",
     "AlexsMobsCosmawMixin",
     "AlexsMobsTripMixin",
     "AlexsMobsNeoTripMixin",

@@ -119,7 +119,9 @@ public final class AlexsMobsCompat {
     }
 
     private static void onDamage(LivingIncomingDamageEvent e) {
-        if (spared(e.getSource().getEntity(), e.getEntity()) || spared(e.getSource().getDirectEntity(), e.getEntity())) e.setCanceled(true);
+        // whoever is behind the blow: a player's shot from one of its weapons is the player's
+        Entity by = e.getSource().getEntity() != null ? e.getSource().getEntity() : e.getSource().getDirectEntity();
+        if (spared(by, e.getEntity())) e.setCanceled(true);
     }
 
     /**
@@ -146,9 +148,29 @@ public final class AlexsMobsCompat {
     /**
      * The height a tamed Cosmaw takes its falling owner to be at: in the End, low enough to be caught at once from
      * {@code alexsMobs.cosmawCatchHeight} down. Its own -50 leaves a fall two ticks before the tears carry the owner home.
+     * Only over open tears and not on wings: a catch lifts the owner to the Cosmaw, and a hop down the deep layer is no fall.
      */
     public static double fallHeight(LivingEntity owner, double y) {
-        return owner.level().dimension() == Level.END && y <= AlexsMobsConfig.cosmawCatchHeight() ? Math.min(y, -50) : y;
+        if (y <= -50 || y > AlexsMobsConfig.cosmawCatchHeight() || owner.level().dimension() != Level.END || owner.isFallFlying()) return y;
+        return overOpenTears(owner.level(), owner.blockPosition()) ? -50 : y;
+    }
+
+    private static boolean overOpenTears(Level level, BlockPos from) {
+        BlockPos.MutableBlockPos m = from.mutable();
+        for (int y = from.getY(); y >= VoidTearsBlock.SEA_LEVEL - 1; y--) {
+            var state = level.getBlockState(m.setY(y));
+            if (state.getBlock() instanceof VoidTearsBlock) return true;
+            if (state.blocksMotion()) return false;
+        }
+        return false;
+    }
+
+    /**
+     * Where a Dimensional Carver leads a player who never slept: it takes the height of its own dimension at 0, 0, which in
+     * our End is the tear sea or a sky island, for a height in the Overworld. From the End it is the world's spawn.
+     */
+    public static BlockPos carverHome(Level level, BlockPos otherwise) {
+        return level instanceof ServerLevel s && s.dimension() == Level.END ? s.getServer().overworld().getSharedSpawnPos() : otherwise;
     }
 
     /** Adds our tagged items to its two block lists (public static fields its config fills), if they are not there. */

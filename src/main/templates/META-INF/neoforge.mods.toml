@@ -160,7 +160,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     side="BOTH"
 
 # Optional: Alex's Mobs (compat/AlexsMobsCompat), any of its three NeoForge ports: they share this mod id. Its End creatures
-# keep to a few of our biomes, its Void Worm leaves our dragons alone. ordering AFTER: our biome modifiers see its spawns.
+# keep to a few of our biomes, its Void Worm leaves the dragon alone.
 [[dependencies.${mod_id}]]
     modId="alexsmobs"
     type="optional"

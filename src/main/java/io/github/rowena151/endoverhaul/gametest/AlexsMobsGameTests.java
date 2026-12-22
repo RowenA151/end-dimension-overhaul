@@ -17,7 +17,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -99,6 +98,10 @@ public final class AlexsMobsGameTests {
         float life = first.getHealth();
         first.hurt(h.getLevel().damageSources().mobAttack(bear), 4);
         h.assertTrue(first.getHealth() == life, "a Grizzly Bear hurt the First");
+        var shot = BuiltInRegistries.ENTITY_TYPE.get(AlexsMobsCompat.id("hemolymph")).create(h.getLevel());
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        first.hurt(h.getLevel().damageSources().mobProjectile(shot, player), 4);
+        h.assertTrue(first.getHealth() < life, "a player's Hemolymph shot did the First no harm");
         cow.hurt(h.getLevel().damageSources().mobAttack(bear), 4);
         h.assertTrue(cow.getHealth() < cow.getMaxHealth(), "a Grizzly Bear can't hurt a cow any more");
         worm.discard();
@@ -124,19 +127,6 @@ public final class AlexsMobsGameTests {
         List<?> cream = (List<?>) config.getField("mimicreamBlacklist").get(null);
         h.assertTrue(table.contains("endoverhaul:trial_key"), "its Transmutation Table can make Trial Keys: " + table);
         h.assertTrue(cream.contains("endoverhaul:dragonwing_elytra"), "its Mimicream can copy the Dragonwing Elytra: " + cream);
-        h.succeed();
-    }
-
-    @GameTest(template = "empty5", batch = "compat")
-    public static void aCosmawCatchesItsOwnerAboveTheTears(GameTestHelper h) {
-        var end = h.getLevel().getServer().getLevel(Level.END);
-        var here = EntityType.ARMOR_STAND.create(h.getLevel());
-        h.assertTrue(AlexsMobsCompat.fallHeight(here, -30) == -30, "a fall outside the End changed");
-        if (end != null) {
-            var there = EntityType.ARMOR_STAND.create(end);
-            h.assertTrue(AlexsMobsCompat.fallHeight(there, -30) <= -50, "a Cosmaw waits too long");
-            h.assertTrue(AlexsMobsCompat.fallHeight(there, 60) == 60, "a Cosmaw catches an owner who stands on the islands");
-        }
         h.succeed();
     }
 }
