@@ -273,6 +273,8 @@ public class LithGameTests {
         LithLanes lanes = LithLanes.get(level);
         var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 40)); // clear of the other tests of the batch
         var far = m.offset(28, 2, 0);
+        // It stands outside the test's structure: in a chunk still hidden from searches the crumbling Lith was not found.
+        TestChunks.force(h, new net.minecraft.world.phys.AABB(m).minmax(new net.minecraft.world.phys.AABB(far)).inflate(8));
         mooringAt(level, m, true);
         ServerPlayer p = survivor(h), q = survivor(h), r = survivor(h);
         LithLanes.Lane lane = null;
@@ -304,7 +306,8 @@ public class LithGameTests {
             h.assertTrue(p.getVehicle() == null && p.getMainHandItem().getDamageValue() > 0 && lane.brushAt > level.getGameTime(), "the brush did nothing");
             h.assertFalse(lith.brush(level, lane), "it could be brushed twice");
             lith.kill();
-            h.assertTrue("dying".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p)), "breath was spent on a Lith still crumbling");
+            said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p);
+            h.assertTrue("dying".equals(said), "breath was spent on a Lith still crumbling: " + said + ", in the world: " + (level.getEntity(lith.getUUID()) == lith) + ", removed: " + lith.isRemoved() + ", its lane's: " + lane.entity);
             lith.discard();
             h.assertTrue("woken".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p)) && lane.alive(), "breath did not bring it back");
             // A roof over the shore and a tree on it are not the shore.
