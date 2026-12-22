@@ -997,7 +997,6 @@ public final class ClientTour {
         if (has(onlys, "crawl")) CrawlerTour.stops(ox + 80, 200, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         // Animation pass (fliers): AnimFlyTour.
         if (has(onlys, "film")) FilmTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // living mobs, on film
-        if (has(onlys, "book")) BookFilmTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the design book's films
         if (has(onlys, "anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "pilgrim")) {
             // A First visiting the Overworld at night (docs/07): a grass deck with sculk, the visitor looking up at the sky.
@@ -1301,6 +1300,7 @@ public final class ClientTour {
         if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
         if (has(onlys, "ride")) DrifterRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a real ridden Drifter: leap height, glide, creep
+        if (has(onlys, "music")) MusicTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: which piece plays where
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods

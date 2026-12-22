@@ -73,8 +73,8 @@ island's seed, inside one chunk only, like the islands themselves.
 - **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
   `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
   to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.
-- **Sound**: thin high wind over all four (`ambient.sky.loop`) and each biome's own additions; the sky's music (`music.end.sky`,
-  `scripts/music-synth.py sky`; `sound.skyMusicMinDelay/MaxDelay`): high strings and far cries.
+- **Sound**: thin high wind over all four (`ambient.sky.loop`) and each biome's own additions; a piece of music for each biome and
+  one they share, high strings and far cries ([Sound and music](16-sound.md)).
 - **Advancements**: Where Dragons Go (enter the sky), All the Sky (all four biomes), The Nest Was Not Empty (break a guarded
   egg), A Star That Stays (lock a Fixed Star).
 

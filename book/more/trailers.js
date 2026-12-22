@@ -165,7 +165,7 @@ function alive(A, X, i, dt){
 const EY = V3();
 // bodies with weight: what trails (tails, long backs) follows the line the body took, a beat behind it bone by bone, and what
 // is loose (feelers, whiskers, frills, fins) swings back from every start, stop and knock. Set A.stiff = true to leave one out.
-const TRAIL = /^(tail(_\d+|_tip|_fan|_fin)?|body_[2-9]|abdomen(_\d+)?)$/, LOOSE = /antenna|feeler|whisker|filament|frill|^ear|orb|lure|stalk|tentacle|tendril|ribbon|streamer|robe|cloth|cape|tassel|shawl|sash|veil|hood_tail|crest|wattle|lash|chain_/, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
+const TRAIL = /^(tail(_\d+|_tip|_fan|_fin)?|body_([2-9]|1\d)|abdomen(_\d+)?)$/, LOOSE = /antenna|feeler|whisker|filament|frill|^ear|orb|lure|stalk|tentacle|tendril|ribbon|streamer|robe|cloth|cape|tassel|shawl|sash|veil|hood_tail|crest|wattle|lash|chain_/, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 const HV = V3(), HA = V3();
 function weight(A, i, t, dt, back){
   if (!A.ready || A.stiff) return;
@@ -284,19 +284,19 @@ function stage(id, o){
   s.traverse(m => { if (m.isInstancedMesh) m.frustumCulled = false; });
   o.upd(0, X, 0); // places everything, so the camera has something to look at from the first frame
   // ---------- camera ----------
-  const FO = V3(); let shot = -1, lastT = -1;
+  const FO = V3(), EYE = V3(); let shot = -1, lastT = -1;
   const cam = t => {
     let i = 0; while (i+1 < o.shots.length && o.shots[i+1][0] <= t) i++;
     const [t0, q] = o.shots[i], t1 = i+1 < o.shots.length ? o.shots[i+1][0] : o.dur, u = q.lin ? cl((t-t0)/(t1-t0)) : ss((t-t0)/(t1-t0)), f = (q.on ? q.on(X, t) : X.focus || V3()).clone(); f.y += q.dy || 0;
     if (i !== shot || t === lastT || Math.abs(t - lastT) > .4) FO.copy(f); else FO.lerp(f, 1 - Math.exp(-Math.max(0, t - lastT)*(q.follow || 6))); shot = i; lastT = t;
-    const b = q.b || q.a, az = rad(lerp(q.a[0], b[0], u)), el = rad(lerp(q.a[1], b[1], u)), d = lerp(q.a[2], b[2], u)*(o.zoom || 1), c = Math.cos(el), n = k => Math.sin(t*1.1*k + k*7)*.6 + Math.sin(t*2.3*k + k)*.4;
+    const a = q.a || [0,0,4], b = q.b || a, az = rad(lerp(a[0], b[0], u)), el = rad(lerp(a[1], b[1], u)), d = lerp(a[2], b[2], u)*(o.zoom || 1), c = Math.cos(el), n = k => Math.sin(t*1.1*k + k*7)*.6 + Math.sin(t*2.3*k + k)*.4;
     const p = q.at ? q.at(X, t, u).clone() : V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = (q.at ? FO.distanceTo(p) : d)*.004*(q.hand ?? 1) + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
     if (o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .35) p.y = fy + .35; } // never under the ground
     const back = Math.atan2(p.x - FO.x, p.z - FO.z) + 2.25; X.rim.position.set(Math.sin(back)*10, 1.6, Math.cos(back)*10); fill.target.position.copy(FO); fill.position.copy(p); fill.position.y = FO.y + (p.y - FO.y)*.3; // a little light from the camera, flat along the ground: it finds faces, not floors
-    S.shot = {dof:q.dof, focus:q.focus && q.focus(X, t, u)}; S.look = FO;
+    S.shot = {dof:q.dof, focus:q.focus && q.focus(X, t, u)}; S.look = FO; EYE.copy(p);
     if (o.key !== 0 && !o.fixKey){ const k = o.keyAt || [7,15,9]; key.target.position.set(Math.round(FO.x), Math.round(FO.y), Math.round(FO.z)); key.position.set(k[0], k[1], k[2]).add(key.target.position); }
-    return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(lerp(q.roll || 0, q.roll2 ?? q.roll ?? 0, u))};
+    return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(typeof q.roll === 'function' ? q.roll(X, t, u) : lerp(q.roll || 0, q.roll2 ?? q.roll ?? 0, u))};
   };
   const caps = o.caps || [], cues = o.cues || [];
   const S = {scene:s, tint:new TH.Color(o.tint || '#ffe8f4'), lift:new TH.Color(o.lift || '#0e0a20'), paint(R, cam, w, h){ const ok = develop(this, o, R, cam, w, h); if (ok) this.bloom = this.grade = 0; return ok; }, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
@@ -314,7 +314,7 @@ function stage(id, o){
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;
-        p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1); p.m.scale.setScalar(p.s*(1 + p.grow*u)); }
+        p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1)*cl((p.m.position.distanceTo(EYE) - .5)/1.6); /* nothing sticks to the lens */ p.m.scale.setScalar(p.s*(1 + p.grow*u)); }
       for (let i=chips.length-1;i>=0;i--){ const c = chips[i]; c.a += step; c.v.y -= 12*step; c.at.addScaledVector(c.v, step); const fy = o.flat === undefined ? .06 : o.flat; if (c.at.y < fy){ c.at.y = fy; c.v.set(0,0,0); } c.m.position.copy(c.at); c.m.rotation.set(c.a*4, c.a*3, 0); if (c.a > c.life){ c.m.visible = false; free[c.b].push(c.m); chips.splice(i,1); } }
       flashes.forEach(l => { const q = l.userData; if (!q.i) return; q.a += step; l.intensity = q.a >= q.d ? 0 : q.i*(1 - q.a/q.d); if (q.a >= q.d) q.i = 0; });
       shk *= Math.exp(-step*5);

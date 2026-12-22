@@ -1,0 +1,208 @@
+// The book, laid out round the in-game guide's own texts (guide.js, made by scripts/book-guide.py), real in-game shots
+// (shots/g-*.jpg) and the older films that still show the game as it is. This file decides every chapter and its order;
+// the bestiary (bestiary.pages.js) and the first session (session.pages.js) are the only pages written elsewhere.
+{
+const {tb, fig, pfilm, pfig, film} = window.CK, {entries:E, icons} = window.GUIDE;
+Object.keys(icons).forEach(k => { window.TEX.big['g:' + k] = icons[k]; });
+const seen = new Set(['chime_crawler_spawn_egg','abyss_moss','fixed_star','stormglass']), ic = k => window.ICON('g:' + E[k].i);
+// a guide text as HTML: blank lines part paragraphs; a run of "Name: what it is" lines becomes a table
+const text = x => x.replace(/\n\nClick a name to open[^]*$/, '').split('\n\n').map(p => {
+  const L = p.split('\n'), row = L.map(l => l.match(/^([^:.]{2,40}): (.+)$/)), n = row.filter(Boolean).length;
+  if (n < 3) return `<p>${L.join('<br>')}</p>`;
+  const at = row.findIndex(Boolean); return (at ? `<p>${L.slice(0, at).join(' ')}</p>` : '') + tb(['',''], row.filter(Boolean).map(r => [r[1], r[2]]), 'facts');
+}).join('');
+const pic = (f, cap, low) => `<figure class="shot${low ? ' low' : ''}"><img src="shots/${f}.jpg" alt="${cap || ''}" loading="lazy">${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+// one page for one guide entry. o.shot: an in-game shot in place of the guide's own picture; o.who: creatures to link to
+const one = (k, o={}) => { const e = E[k]; if (!e){ console.error('guide.pages: no entry', k); return null; } seen.add(k);
+  const low = e.x.length + (o.who ? 260 : 0) + (o.more ? 500 : 0) > 850, im = o.shot ? pic('g-' + o.shot[0], o.shot[1], low) : e.p && !o.bare ? pic('guide/' + e.p) : '';
+  return {title:o.title || e.t, html:`<h2>${im ? '' : ic(k) + ' '}${o.title || e.t}</h2>${im}${o.pre || ''}${text(e.x)}${o.more || ''}${o.who ? who(o.who) : ''}`}; };
+// several entries as cards, as many pages as they need
+const cards = (title, ks, lead) => { const L = ks.filter(k => E[k] || console.error('guide.pages: no entry', k)), wt = k => E[k].x.length + 90, all = L.reduce((n, k) => n + wt(k), lead ? lead.length + 60 : 0);
+  const full = all/Math.ceil(all/1700), out = []; let cur = [], n = lead ? lead.length + 60 : 0; // spread evenly, so the last page is never one lonely card
+  for (const k of L){ seen.add(k); if (cur.length && n + wt(k)*.55 > full){ out.push(cur); cur = []; n = 0; } cur.push(k); n += wt(k); }
+  if (cur.length) out.push(cur);
+  return out.map((c, i) => ({title, html:`${i ? '' : `<h2>${title}</h2>${lead ? `<p>${lead}</p>` : ''}`}${c.map(k => `<div class="blk">${ic(k)}<div><h4>${E[k].t}</h4>${E[k].x.split('\n\n').map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('')}</div></div>`).join('')}`})); };
+// blocks that come in a family: one text, then the shapes it comes in
+const family = (title, sets) => { const out = []; for (let i=0;i<sets.length;i+=3) out.push({title, html:`${i ? '' : `<h2>${title}</h2>`}${sets.slice(i, i+3).map(([k, ...rest]) => { [k, ...rest].forEach(q => seen.add(q)); return `<div class="blk">${ic(k)}<div><h4>${E[k].t}</h4><p>${E[k].x}</p></div></div>${rest.length ? `<div class="fam">${rest.map(q => `<span title="${E[q].t}">${ic(q)}<small>${E[q].t.replace(E[k].t.replace(/s$/, ''), '').trim() || E[q].t}</small></span>`).join('')}</div>` : ''}`; }).join('')}`}); return out; };
+const shape = (b, L='stairs slab wall') => [b, ...L.split(' ').map(s => b.replace(/s$/, m => /bricks|tiles/.test(b) ? '' : m) + '_' + s)].filter(k => E[k]);
+// films: [scene, title, caption]; a scene with its own cases gets its buttons (pfilm, pfig)
+const reel = (scene, title, cap, kind) => ({title, html:(kind === 'pick' ? pfilm : kind === 'cases' ? pfig : kind === 'plain' ? (s, c) => fig(s, c, '', 'tall') : film)(scene, cap)});
+const tile = window.BEASTTILE, who = L => `<h4 class="wh">Who you meet</h4><div class="wall five">${L.map(tile).join('')}</div>`;
+const page = (title, html) => ({title, html:`<h2>${title}</h2>${html}`});
+// a biome: its shot, what it is like, and the landmark's own guide entry
+const land = (name, shot, cap, body, mark, facts, folk) => { if (mark) seen.add(mark); return {title:name, html:`<h2>${name}</h2>${pic('g-' + shot, cap)}<p>${body}</p>${mark ? `<h4 class="wh">${E[mark].t}</h4>${text(E[mark].x)}` : ''}${facts ? tb(['',''], facts, 'facts') : ''}${who(folk)}`}; };
+
+seen.add('below').add('the_sky'); // told by 'Caves of the End' and 'Getting up there'
+
+const CH = [
+['start', 'Welcome to the End', () => [
+  one('welcome', {}),
+  one('the_road', {}),
+  {title:'A cluster', html:fig('domain','The Eyrie under its storm, ringed by satellite islands inside the dragon’s domain.','', 'tall')},
+  page('From the sea to the sky', `<p>The End is stacked in layers, and each is a different kind of place.</p>${tb(['Height','What is there'],[
+    ['304 to 447','<b>The sky.</b> The dragons’ own islands above the Starveil: High Roosts, Halos, Wyrm Cradles, Starward Shoals.'],
+    ['about 145 to 175','<b>The breath clouds</b> over a living domain. They rise and sink with the moon.'],
+    ['20 to 130','<b>The islands.</b> Ten biomes, cities, wells, dungeons and dragons.'],
+    ['under the islands','<b>Caves</b> cut through the big ones, and the <b>Inverted Shelf</b>, a land that hangs upside down.'],
+    ['-14 to -50','<b>The deep layer.</b> Dark shoals, sculk and water that floats.'],
+    ['the bottom','<b>The sea of Void Tears.</b> Fall in and you come out in the Overworld.']])}`),
+  ...cards('What to carry', ['end_guide','cluster_chart','keeper_survey','trial_key','draconic_compass','drifting_ender_eye','amethyst_spyglass','architectural_fragment','music_disc_lattice'])]],
+['first-session', 'A first session', () => window.SESSION],
+['strongholds', 'Getting there', () => [
+  one('getting_there', {shot:['arrival', 'An arrival room among the chorus']}),
+  reel('cluster', 'A stronghold cluster', 'The main stronghold in the middle, Threshold Strongholds round it. An Eye flies to the nearest.', 'plain'),
+  reel('entry_stronghold', 'Inside a Threshold Stronghold', 'From the pillagers’ camp at the stair down to the portal room.'),
+  reel('entry_murals', 'The murals', 'The builders left pictures for whoever came next: the frame, the key, the wells.'),
+  reel('entry_frame', 'Filling the frame', 'The 2x2 frame, with two, three or four Eyes still missing, and the trip home.', 'pick'),
+  reel('entry_arrival', 'The arrival room', 'A roofless hall on a satellite island: the frame home, and the gates.'),
+  page('The way to the Eyrie', `${pic('g-arrival-gate', 'A Rift Gate still held by the dragon’s chains')}<p>The arrival room’s Rift Gate goes to the dragon’s island. Its chains come off in one of two ways: use a <b>Threshold Key</b> on it, or kill the dragon. A freed gate stays free, even if the dragon returns.</p><p>The other lit gates in the room lead to dungeon islands. Look at any gate and it tells you where it goes.</p>`),
+  page('The Threshold Keeper', `${pic('g-keeper-hall', 'The Keeper risen in its hall')}<p>A Keeper’s Survey marks its hall with a red X, far out in the Wastes. A waystone on a satellite island may take you straight there.</p><p>Stand near it and it wakes. Break its line with the pillars, hit it when it opens up after a sweep, and watch for its Eye. It leaves each fighter a Threshold Key, and its vault holds a Rift Gate and a map to the next dungeon.</p>${who(['Threshold Keeper','Shellward','Chainbound Crawler'])}`),
+  reel('entry_main_portal', 'The main stronghold', 'The other door. Its portal drops you on the Eyrie, right under the dragon.')]],
+['biomes', 'The islands', () => [
+  one('biomes', {shot:['land-grove-high', 'A Chorus Grove, with an Eyrie’s towers behind it']}),
+  page('A land that lives and dies', `<p>Every biome knows whether a dragon lives near. The same place is lush under a living one and grey once it is gone, and it changes slowly, even where you have already walked.</p><div class="shots">${[['life-1','Alive'],['life-2','Dying'],['life-3','Dead'],['life-4','Coming back']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div><p>Moss turns to ash, pools dry up, coral bleaches, Duskcaps dim and stop bouncing you. A reborn dragon or a placed Dragon Heart brings it all back.</p><p>Three places do not care: the Crystal Shelf, the Void Kelp Forest, and the First’s own wells.</p>`),
+  land('End Wastes', 'land-wastes', 'Open Wastes, with a waymark arch', 'The commonest land, and the quietest: End Stone, scattered islands, a little chorus. It is where wild dragons nest and where the First live.', 'waymark_arches', null, ['Scutter','The Lith','Wild Dragon','The Hollow','The Onlooker']),
+  land('Obsidian Wastes', 'land-obsidian', 'Black glass over End Stone', 'Dark and jagged. The First quarried here, and their old lift frames still stand over the pits.', 'shard_crown', null, ['Shardmole','The Peeled','Scutter','The Onlooker','The Ingestor']),
+  land('The Ribbons', 'land-ribbons', 'Strips of stone in two layers, crossing over the void', 'Long, wide strips of End Stone that cross above and below one another, with almost nothing on them. Void Drifters run in the tears beneath.', 'waypost', null, ['Void Drifter','The Lith','The Vaulter','Scutter','Puffwisp']),
+  {title:'A Waypost', html:`<h2>A Waypost</h2>${pic('g-land-waypost', 'The upper door: walk in below, come out on the strip above')}${pic('g-land-arch', 'A Waymark Arch in the Wastes, its opening toward a well')}`},
+  land('Chorus Grove', 'land-grove', 'Under the Parasols', 'Tall leaning pith trees with broad flat crowns, and all three kinds of chorus below. The only wood in the End comes from here.', 'elder_pith', null, ['Chorus Crawler','The Vaulter','Chorus Moth','Wyrm','Aberrant Enderman']),
+  land('Breath Fen', 'land-fen', 'A living fen from above', 'A mossy hollow that steps down to pools of Void Tears. The biggest herds of Breath Grazers feed here. When its dragon dies the pools dry and the Peeled wander in.', 'rookery_stack', null, ['Breath Grazer','Tear Frog','Tear Cube','Void Mote','The Peeled']),
+  land('Duskcap Forest', 'land-duskcap', 'Lit caps, close enough to bounce between', 'Giant glowing mushrooms. A lit cap throws you up and takes your fall, so you cross the forest by jumping from one to the next. In a dead land they go dark and the bounce goes with them.', 'elder_duskcap', null, ['Chorus Moth','Puffwisp','Wyrm Shadow','Seam Crawler','Breath Grazer']),
+  land('Crystal Shelf', 'land-shelf', 'Spires on a high shelf', 'Cyan crystal in tall spires. Near a natural Drift Crystal everything falls slowly, and Shelf Crystal grows on every face.', 'crystal_cathedral', null, ['Shardmole','End Brewer','The Onlooker','Shellless Shulker','The Lith']),
+  land('Void Kelp Forest', 'land-kelp', 'Tendrils hanging from the islands’ edges', 'Long glowing tendrils hang from every island, all of them ladders. Their pods feed Void Drifters, so this is where to come for a ride.', 'kelp_bell', null, ['Void Drifter','Tear Frog','Void Mote','Tear Cube','Puffwisp']),
+  land('First Margin', 'land-well', 'A well with its Waymast', 'Quiet ground kept clear round the First’s wells. Causeways run out from each one toward the next.', 'waymast', null, ['The First','Void Mote','The Hollow','Aberrant Enderman','Scutter']),
+  one('inverted_shelf', {shot:['shelf-edge', 'Caught at the edge, just before you flip'], who:['Void Drifter','Shardmole','Seam Crawler','Puffwisp','Shellless Shulker']}),
+  one('upfall_chandelier', {shot:['shelf-chandelier', 'The chandelier from right below'], more:pic('g-shelf-walk', 'Walking the ceiling, with End Rods below you')})]],
+['caves', 'Under the islands', () => [
+  page('Caves of the End', `${pic('g-cave-heart-mouth', 'Heartvein arches mark the way down to a Heart Hollow')}<p>Many big islands are hollow. Each kind of cave marks its own mouth, so you can tell what is below before you climb in.</p>${tb(['Look for','Below'],[
+    ['Standing crags of wet stone','A <b>Weeping Grotto</b>, for Void Tears and frogs'],
+    ['A pale plume of moths at night','A <b>Lantern Hollow</b>, for Moth Dust and chorus'],
+    ['Amethyst crags in a ring','A <b>Crystal Hollow</b>, for amethyst, and trouble'],
+    ['A ragged pit that glows cyan','A <b>Deep Breach</b>, the way down'],
+    ['Arches of Heartvein','A <b>Heart Hollow</b>, with a Dragon Heart in a tree']])}`),
+  one('weeping_grotto', {shot:['cave-weeping', 'Pools stepping down in the dim'], who:['Tear Frog','Tear Cube','Void Mote','Seam Crawler']}),
+  one('lantern_hollow', {shot:['cave-moths', 'A Lantern Hollow by night, moths out over the garden'], who:['Chorus Moth','Seam Crawler']}),
+  one('crystal_hollow', {shot:['cave-crystal', 'The Choir Tree'], who:['Chime Crawler']}),
+  one('heart_hollow', {shot:['cave-heart', 'The Heart Tree']}),
+  {title:'The Heart Tree', html:`<h2>In its cradle</h2>${pic('g-cave-cradle', 'The Dragon Heart in the trunk')}${text(E.pulse_pod.x)}${pic('g-cave-pods', 'Pulse Pods, ripe', 1)}`, k:seen.add('pulse_pod')},
+  one('deep_breach', {shot:['cave-breach', 'The mouth of a Deep Breach'], more:pic('g-cave-breach-pool', 'The pool at the bottom, there to catch you', 1)}),
+  ...cards('What the caves grow', ['weeping_stone','moth_roost','chime_nest','breathing_slate','heartvein'])]],
+['void', 'The deep layer', () => [
+  one('deep_layer', {shot:['deep-shoal', 'A shoal, moss on its back and the fog below']}),
+  page('On a shoal', `${pic('g-deep-top', 'Abyss Moss is light enough to keep the dark things off')}<p>The deep is dim but not dangerous where the moss glows. Look on the rims for Hoard Crystal, and underneath for the long keels of stone that hang toward the sea.</p>${text(E.abyss_moss.x)}`),
+  one('hanging_waters', {shot:['waters-lake', 'A lake with nothing under it'], who:['Tear Frog','Void Drifter']}),
+  page('Swimming in the air', `${pic('g-waters-swim', 'Void Tendrils grow up from a lake’s bed', 1)}${pic('g-waters-cairn', 'A drowned cairn of the First, one light still burning', 1)}${pic('g-waters-below', 'From below, light comes through the water', 1)}`),
+  one('hushed_shoals', {who:['Seam Crawler','The Hollow']}),
+  one('drowned_reliquary', {shot:['dg-reliquary', 'The Trial Core on the dais']}),
+  page('The way back up', `<p>There are five ways out of the deep, and none of them needs an Ender Pearl.</p>${tb(['',''],[
+    ['A Deep Breach','Ride its Breathing Slates from ledge to ledge.'],['A Great Spout','Stand in it and it carries you to the top of a big island.'],['Void Tendrils','Some of the Kelp Forest’s reach all the way down. Climb.'],['A Void Drifter','Leaps from the sea to a low island.'],['The sea','Fall in, and you are home in the Overworld.']], 'facts')}${who(['Void Drifter','Tear Cube','Seam Crawler'])}`)]],
+['sky', 'The sky', () => [
+  one('sky_layer', {shot:['sky-roost', 'A High Roost, with Sky Dragons round it']}),
+  page('Getting up there', `<p>Until you have killed a cluster dragon, its chain drags you back if you try to glide up. So the first trip is on something else.</p>${tb(['',''],[
+    ['A living Eyrie','Something rises by the Roost while its dragon is calm. Step in and it lifts you all the way.'],
+    ['An Elder Wyrm','Three Dragon Scales on an Elder Perch’s nest call one, or tame your own.'],
+    ['Stormglass','A Lift Pad set on it reaches 320 blocks: a road you build once.'],
+    ['A Fixed Star','Once locked, a Sealed First Liquid lands you on its Halo.'],
+    ['Wings','After your first kill, the sky is open. Fly.']], 'facts')}${pic('g-sky-glass', 'Stormglass on a Roost’s rim', 1)}${text(E.stormglass.x)}<p>To come down, jump. The veil catches you.</p>`),
+  one('elder_perch', {shot:['sky-perch', 'The nest on its twisted spire'], who:['Elder Wyrm','Sky Dragon','Wyrm']}),
+  page('The Halo', `${pic('g-sky-halo', 'Broken rings, with Drift Crystals to leap the gaps', 1)}<p>Two or three rings of stone round a pale core, far out over the Wastes. The rings are broken, and the Drift Crystals at the breaks let you leap across to the middle.</p>${pic('g-sky-star', 'The Fixed Star, held in its cage of End Rods', 1)}${text(E.fixed_star.x)}`),
+  page('The Wyrm Cradle', `${pic('g-sky-cot', 'A brood rock above the storm', 1)}<p>High over a dragon’s domain, dark rocks with bowls scraped into the top. Wyrm Eggs lie in them, and the Wyrms that laid them are never far.</p>${pic('g-sky-eggs', 'A clutch in its bowl', 1)}<p>Take one and they come for you. Set it in a domain and it hatches yours.</p>${who(['Wyrm','Elder Wyrm','Sky Dragon'])}`),
+  page('The Starward Shoals', `${pic('g-sky-shoals', 'Small islets in open air, and a dragon passing')}<p>Everywhere else up here: small islets scattered in the light, some with a stand of chorus, some with a pool. A Spore Puff on one throws you to the next.</p><div class="shots"><figure><img src="shots/g-sky-pool.jpg" alt="An islet with a tear pool" loading="lazy"><figcaption>A tear pool</figcaption></figure><figure><img src="shots/g-sky-chorus.jpg" alt="An islet with chorus" loading="lazy"><figcaption>A stand of chorus</figcaption></figure></div>${who(['Skyray','Moonfish','Puffwisp','The Onlooker','The Lith'])}`),
+  page('Storms adrift', `${pic('g-sky-storm', 'Rain falling from a drifting bank')}<p>Pieces of the dragons’ storm break off and wander, at every height. From outside one is a slow violet mountain. Inside you see almost nothing, and neither does whatever is following you.</p>${pic('g-sky-storm-over', 'A bank from above')}`)]],
+['dragon', 'Dragons and their domains', () => [
+  one('domains'),
+  reel('dragon_tide', 'The breath tide', 'Eight days in 24 seconds. The clouds sink and climb with the moon.'),
+  reel('dragon_ground', 'A Chain Post at work', 'Glide under the clouds near one and it brings you down. Break it and that sky is yours.'),
+  one('the_dragon', {shot:['fight-hover', 'An Eyrie Dragon over its own island'], who:['Eyrie Dragon','Wild Dragon','Young Dragon','Sky Dragon','Wyrm']}),
+  one('dragon_fight', {shot:['fight-barrage', 'Cyan rings: where the next hit lands']}),
+  page('Reading its attacks', `<p>Every attack warns you first. Cyan is breath, or the ground about to be hit. Pale is safe. Gold is chain.</p><div class="shots">${[['fight-charge','The charge: it rears, then comes straight'],['fight-spiral','Spiral breath: walk with the gap'],['fight-storm','Storm call: rings where lightning will land'],['fight-strike','…and the strike'],['fight-down','Downdraft: get out of the ring'],['fight-ground','On the ground: your turn']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`),
+  one('crystal_towers', {shot:['tower-foot', 'The caged ladder, a gravity crystal at its foot']}),
+  page('Three ways up', `<div class="shots one low">${[['tower-stair','A ruined stair, seen from its foot'],['tower-top','A watchtower’s top, its crystal caged'],['tower-far','The ring of towers round the Eyrie']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`),
+  one('chain_anchor'),
+  reel('dragon_kill', 'The kill', 'The storm comes down as fog, and every chain on the island falls.'),
+  reel('dragon_destab', 'Ten days after', 'What happens to a domain once its dragon is gone.'),
+  reel('dragon_resummon', 'Bringing it back', 'The Heart in the nest, crystals on the towers, and the dragon rises again.'),
+  ...cards('What a dragon leaves', ['dragon_heart','dragon_scale','scale_pile','wing_membrane','dragonwing_elytra','anchored_upgrade_smithing_template','chain_post','wyrm_egg'])]],
+['first', 'The First', () => [
+  one("the_first", {shot:["well-near", "A well and the First who keep it"], who:['The First','The Hollow','Void Mote','Aberrant Enderman','The Peeled']}),
+  {title:'Six roles at a well', html:window.BOOK.pages.find(p => p.title === 'Six roles at a well').html},
+  reel('network_offer', 'At the well', 'Pick an offering and throw it in.', 'pick'),
+  reel('wastes_xp', 'Watch the XP move', 'One well, one afternoon.'),
+  reel('network_well', 'Draining a well', 'One bottle takes it all. Do it too often and they remember.', 'pick'),
+  reel('network_table', 'What they like to hear', 'Goat horns, note blocks and a jukebox by the well.', 'pick'),
+  reel('network_peeled', 'Back into the well', 'Lead a Peeled to a well and one of the First comes out.'),
+  reel('network_wayfinder', 'Walking with a Wayfinder', 'Give it a Bottled Void Mote and it walks you to the next well.'),
+  reel('network_pilgrim', 'A pilgrim’s night', 'Now and then one of them visits the Overworld.', 'pick'),
+  one('ender_chest'),
+  ...cards('Things of the First', ['void_well','well_heart','first_liquid','sealed_first_liquid','first_trinket','end_respawn_anchor','hollow','bottled_void_mote','fragment_rubble'])]],
+['cities', 'Cities and vaults', () => [
+  one('cities_and_vaults', {shot:['city-far', 'A living city over its island'], who:['Shellless Shulker','End Brewer','The Custodian','The Ingestor']}),
+  reel('cities_tour', 'A city, walked through', 'While its dragon lives: the altar, the vaults, the caged Brewer, the ship.'),
+  reel('cities_decay', 'Ten days after the kill', 'The same city coming apart.'),
+  reel('cities_brewer', 'Caged and feral Brewers', 'On a city’s ship, loose in a ruin, and budding.', 'pick'),
+  one('enchanting', {shot:['city-altar', 'A Void Altar. The crystal’s colour names its rune.']}),
+  ...cards('Void enchantments', ['void_altar','void_enchantment','enchantment.voidstep','enchantment.first_sight','enchantment.voidbane','enchantment.homing','enchantment.pinning','golden_chorus_fruit']),
+  page('Vaults', `${pic('g-city-vault', 'A Guarded Vault, still chained')}<p>No chest in the End opens a screen. Loot sits in vaults and comes out as items, once for each player.</p>`),
+  ...cards('Vaults and relays', ['guarded_vault','top_vault','cracked_vault','eyrie_vault','ruin_vault','ender_relay','crafted_ender_relay','ender_bundle','cracked_shulker_shell','hoard_crystal']),
+  reel('cities_relay', 'Relays', 'Your ender chest, out in the End.', 'pick')]],
+['vaults', 'Dungeons', () => [
+  one('dungeons', {shot:['dg-real', 'A Trial Core waiting in its arena'], title:'Dungeons'}),
+  page('In a trial', `<div class="shots one low">${[['dg-chime','The Chime Warren'],['dg-crypt','The Lantern Crypt'],['dg-beam','A Hollow Pith’s sweeping beam: jump it']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`),
+  one('dungeon_themes', {bare:1}),
+  ...cards('The core and the vault', ['trial_core','trial_vault'])]],
+['travel', 'Getting about', () => [
+  one('rift_gates'),
+  reel('network_moves', 'One half’s life', 'Every move cracks it. The sixth is one too many.'),
+  reel('network_altar', 'Mending a gate', 'An XP Altar burns sculk to make it whole.', 'pick'),
+  reel('network_tune', 'Tuning a pair', 'Strike the fork with a material in your other hand, and the far end moves to that dimension.', 'pick'),
+  reel('network_leash', 'Through the gate', 'With animals on leads, short of pearls, or with something following you.', 'pick'),
+  {title:'Your network, from home', html:fig('sky','Every Rift Gate is a light in the Overworld’s night sky. Drag to look round.','<button type="button" data-act="spy">Spyglass</button>', 'tall')},
+  ...cards('Gates and their tools', ['rift_gate','rift_tether','broken_rift_gate','severed_tether','tuning_fork','xp_altar']),
+  one('far_travel', {bare:1}),
+  reel('network_shift', 'The ladder', 'One step up the dimensions, one step down, on a scale where each step is eight times the last.'),
+  one('first_sight_trip'),
+  reel('maybe_firstsight', 'Through First-sight', 'What the glass shows that your eyes do not.', 'pick'),
+  page('What you can ride', `${pic('g-ride-drifter', 'Void Drifters at rest under the Inverted Shelf')}${tb(['',''],[
+    ['Void Drifter','Swims the tears and leaps from them. Hold jump to charge the leap. Feed it Tendril Pods.'],
+    ['The Vaulter','A looping climber. Saddle one with a Chorus Saddle, steer with Chorus Fruit on a Stick.'],
+    ['Elder Wyrm','Flies through a dragon’s breath without harm. Steer with a Breathbloom on a Stick.'],
+    ['The Lith','You do not steer it. Get on, and see where it goes.']], 'facts')}${who(['Void Drifter','The Vaulter','Elder Wyrm','The Lith'])}`),
+  one('gravity_set'),
+  reel('entry_gravity', 'One jump, five gravities', 'The same sprint and jump each time.', 'cases'),
+  reel('entry_suspended', 'A bridge with no scaffolding', 'Suspended End Stone hangs inside a Drift Crystal’s field.'),
+  one('swingline', {bare:1}), one('upfall_cluster', {bare:1}),
+  ...cards('Tools for the void', ['lift_pad','drift_crystal','suspended_end_stone','upfall_crystal','upfall_shard','gravity_crystal','shelf_crystal','void_tears_bottle','void_tears_bucket'])]],
+['ecosystem', 'What grows here', () => [
+  ...cards('Chorus and its woods', ['chorus_pith','pith_limb','pith_joint','chorus_fronds','grove_sprout','stable_grove_sprout','unstable_grove_sprout','stabilised_chorus_plant','stabilised_chorus_flower','unstable_chorus_plant','unstable_chorus_flower','chorus_litter','stable_chorus_litter','unstable_chorus_litter'], 'Chorus grows three ways: plain, stable where a dragon holds space still, and unstable at the edges and in dying lands.'),
+  reel('living_litter', 'Chorus Litter, start to finish', 'Husk off the ground, pressed into bales, planks and paper.'),
+  one('breathbloom'),
+  reel('living_hive', 'A Chorus Hive', 'Chorus Crawlers move in and tend one plant for you.'),
+  ...cards('Moss, coral and soil', ['breath_moss','breath_moss_carpet','domain_coral','domain_coral_fan','domain_coral_block','bleached_domain_coral','bleached_domain_coral_fan','chorus_loam','pebbled_loam','crusted_end_stone','fen_silt','ashen_moss','fen_ash']),
+  ...cards('Caps, crystals and tendrils', ['duskcap','spore_puff','small_shelf_crystal_bud','medium_shelf_crystal_bud','large_shelf_crystal_bud','shelf_crystal_cluster','void_tendril']),
+  ...cards('From the creatures', ['chorus_nest','chorus_hive','crawler_sac','seam_cache','bound_cocoon','brewer_cage','brewer_residue','coral_dust','moth_dust','wyrm_scale','husk_segment','void_drifter_bucket','chorus_saddle','chorus_fruit_on_a_stick','breathbloom_on_a_stick','tether_lead'])]],
+['potions', 'Food and brewing', () => [
+  one('food_and_brewing'),
+  reel('network_brew', 'Brewing', 'Pick a chain and watch the stand work through it.', 'pick'),
+  ...cards('Food', ['tendril_pods','driftberries','driftberry_jelly','drifter_fillet','cooked_drifter_fillet','grazer_flank','cooked_grazer_flank','seared_grazer_flank','breath_glazed_grazer','breath_glazed_grazer_block','grazer_stew','duskcap_stew','stabilised_chorus_fruit','unstable_chorus_fruit']),
+  ...cards('For the stand and the fire', ['breath_gel','breath_gel_block','potion_clump','end_furnace']),
+  reel('living_pods', 'Tendril Pods', 'Picked like glow berries, and good for more than eating.')]],
+['gear', 'Building', () => [
+  one('building'),
+  ...family('Stone', [shape('end_cobblestone'), shape('mossy_end_cobblestone'), ['worn_end_stone','end_stone_stairs','end_stone_slab','cracked_end_stone_bricks','chiseled_end_stone_bricks'], shape('mossy_end_stone_bricks'), ['scorched_end_stone'], shape('scorched_end_stone_bricks')]),
+  ...family('Void Slate', [['void_slate'], shape('cobbled_void_slate'), shape('polished_void_slate'), shape('void_slate_bricks'), shape('void_slate_tiles')]),
+  ...family('Wood and purpur', [['chorus_planks','chorus_stairs','chorus_slab','chorus_fence','chorus_fence_gate','chorus_door','chorus_trapdoor','chorus_button','chorus_pressure_plate','chorus_ladder'], ['chorus_wood','stripped_chorus_pith','chorus_bale'], ['crumbled_purpur','crumbled_purpur_stairs','crumbled_purpur_slab','crumbled_purpur_pillar']]),
+  ...family('Litter bricks', ['', 'stable_', 'unstable_'].map(p => [p + 'chorus_litter_block', ...shape(p + 'chorus_litter_bricks')])),
+  ...cards('Lamps and oddities', ['violet_void_froglight','teal_void_froglight','pale_void_froglight','tendril_mat','pinstone']),
+  reel('maybe_pinstone', 'Pinstone', 'Nothing teleports past it.')]],
+['bestiary', 'Bestiary', () => window.BOOK.pages.filter(p => p.ch === 'bestiary' && p.title !== 'Six roles at a well')],
+['lore', 'What happened here', () => window.TALES.lore],
+['sound', 'Sound and music', () => window.TALES.sound],
+['naming', 'With other mods', () => window.TALES.mods],
+['philosophy', 'How it is designed', () => window.TALES.design],
+];
+const cover = window.BOOK.pages.slice(0, 2), pages = [...cover], chapters = [['contents', 'Contents']];
+for (const [ch, name, make] of CH){ const L = make().filter(Boolean).map(p => ({...p, ch})); if (!L.length) continue; chapters.push([ch, name]); pages.push(...L); }
+// a guide entry nobody placed is a page someone forgot: say so, and give it one at the end of the items it belongs with
+const left = Object.keys(E).filter(k => !seen.has(k)); if (left.length) console.warn('guide.pages: not placed yet:', left.join(' '));
+window.BOOK.pages.splice(0, 1e9, ...pages); window.BOOK.chapters.splice(0, 1e9, ...chapters);
+}
