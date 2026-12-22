@@ -66,6 +66,14 @@ public class OddLifeGameTests {
         return d;
     }
 
+    /**
+     * Both have ticked a little: a pen can straddle a chunk border, and the far chunk starts to tick a second or more after
+     * the near one. Without AI till then, neither has gone anywhere.
+     */
+    private static boolean ticking(Entity a, Entity b) {
+        return a.tickCount >= 5 && b.tickCount >= 5;
+    }
+
     @GameTest(template = "empty5", batch = "oddlife_cube_doze", timeoutTicks = 300)
     public static void aSleepingTearCubeSeesNobodyTillANoise(GameTestHelper h) {
         MobLifeGameTests.pen(h, 5);
@@ -100,7 +108,7 @@ public class OddLifeGameTests {
         TearCube a = cube(h, 2, 0.5, 0.5), b = cube(h, 2, 4.5, 4.5);
         boolean[] asked = {false}, met = {false};
         h.onEachTick(() -> {
-            if (!asked[0] && !a.isRemoved() && h.getTick() >= 10) asked[0] = a.company().meet(b, CubeCompany.Way.PLAY);
+            if (!asked[0] && !a.isRemoved() && ticking(a, b)) asked[0] = a.company().meet(b, CubeCompany.Way.PLAY);
             met[0] |= a.company().meeting() && b.company().meeting();
         });
         h.succeedWhen(() -> {
@@ -213,11 +221,16 @@ public class OddLifeGameTests {
     public static void twoWyrmsSpiralUpRoundEachOther(GameTestHelper h) {
         MobLifeGameTests.pen(h, 7);
         Wyrm a = wyrm(h, new Vec3(-1.5, 4, 2.5)), b = wyrm(h, new Vec3(6.5, 4, 2.5));
+        a.setNoAi(true);
+        b.setNoAi(true);
         double[] turned = {0, 0}, low = {0};
         boolean[] begun = {false};
         h.onEachTick(() -> {
             if (a.isRemoved() || b.isRemoved()) return;
             if (!begun[0]) {
+                if (!ticking(a, b)) return;
+                a.setNoAi(false);
+                b.setNoAi(false);
                 begun[0] = WyrmRounds.begin(a, b);
                 low[0] = a.getY();
                 return;
@@ -245,13 +258,19 @@ public class OddLifeGameTests {
         b.welcoming = true;
         h.assertFalse(WyrmRounds.begin(a, b), "it danced with one that circles somebody");
         b.welcoming = false;
-        h.runAfterDelay(5, () -> h.assertTrue(WyrmRounds.begin(a, b), "they would not"));
-        h.runAfterDelay(15, () -> b.curlUp(b.blockPosition(), 4000));
-        h.runAfterDelay(25, () -> {
-            h.assertTrue(a.dance == null && b.dance == null, "one still dances with a partner that lies curled up");
-            sweep(h);
-            h.succeed();
-        });
+        a.setNoAi(true);
+        b.setNoAi(true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ticking(a, b), "their chunks don't tick yet"))
+                .thenExecute(() -> {
+                    a.setNoAi(false);
+                    b.setNoAi(false);
+                    h.assertTrue(WyrmRounds.begin(a, b), "they would not");
+                })
+                .thenExecuteAfter(10, () -> b.curlUp(b.blockPosition(), 4000))
+                .thenExecuteAfter(10, () -> {
+                    h.assertTrue(a.dance == null && b.dance == null, "one still dances with a partner that lies curled up");
+                    sweep(h);
+                }).thenSucceed();
     }
 
     @GameTest(template = "empty5", batch = "oddlife_wyrm_welcome", timeoutTicks = 400)
