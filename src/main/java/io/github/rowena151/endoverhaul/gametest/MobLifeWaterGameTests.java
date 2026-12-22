@@ -104,7 +104,7 @@ public class MobLifeWaterGameTests {
     @GameTest(template = "empty5", batch = "moblife_podlead", timeoutTicks = 200)
     public static void aPodSwimsTheWayItsLeaderGoesAndMakesOffTogether(GameTestHelper h) {
         pool(h);
-        VoidDrifter lead = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 0), calf = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 4, 180);
+        VoidDrifter lead = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 0), calf = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 6, 180);
         lead.setLarge(false);
         calf.setLarge(false);
         calf.setBaby(true);
@@ -113,6 +113,8 @@ public class MobLifeWaterGameTests {
             h.assertTrue(calf.pod().leader() == lead && lead.pod().leader() == null, "the grown one does not lead: ages " + lead.tickCount + " " + calf.tickCount
                     + ", near " + calf.pod().near() + " and " + lead.pod().near() + ", at " + h.relativeVec(lead.position()) + " and " + h.relativeVec(calf.position()));
             h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(calf.driftYaw())) < 40, "the young one heads " + calf.driftYaw() + ", not after it");
+            Vec3 off = lead.position().subtract(calf.position()); // what each saw may be a second old; making off goes by where they are
+            h.assertTrue(off.horizontalDistance() < 16 && Math.abs(off.y) < 5, "too far apart to be one pod now: " + off);
         }).thenExecute(() -> {
             lead.hurt(h.getLevel().damageSources().explosion(null, null), 1);
             lead.pod().bolt(lead.position().add(0, 0, 8));

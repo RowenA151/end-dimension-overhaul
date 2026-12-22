@@ -72,7 +72,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             return state.setAndContinue(pose);
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt", "anger", "bite", "rear", "lunge", "reel", "wake",
-                "look_around", "stretch", "preen", "tail_flick", "scratch", "shake"));
+                "look_around", "stretch", "preen", "tail_flick", "scratch", "shake", "peer"));
     }
 
     /** The idles a hovering Wyrm plays now and then. */
@@ -194,9 +194,98 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     private void wake() {
         restTicks = 0;
         nook = null;
+        stir = null;
         setState(STATE_CALM);
         playAction("wake");
         setDeltaMovement(0, 0.2, 0);
+        rising = tickCount + 40;
+    }
+
+    /** Until when it is still working itself out of its nook: uncoiled it is wider than the hollow it lay in. */
+    private int rising;
+
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return tickCount < rising && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
+    }
+
+    // ---- company and rest among others (alive/, Rowen 2026-12-22) ----
+
+    /** The dance it is in, both partners' own ({@link io.github.rowena151.endoverhaul.alive.WyrmRounds}). */
+    @Nullable public io.github.rowena151.endoverhaul.alive.WyrmRounds.Dance dance;
+    /** What it lifts its head to while it lies curled, and until when (its own ticks). */
+    @Nullable private Vec3 stir;
+    private int stirUntil, stirReady, peerUntil;
+
+    /** Calm, awake and with nothing to do but drift. */
+    public boolean idle() {
+        return isAlive() && !isNoAi() && state() == STATE_CALM && !isFalling() && !isLeashed() && !isPassenger();
+    }
+
+    /** Plays one of its actions, for the goals in alive/. */
+    public void play(String clip) {
+        playAction(clip);
+    }
+
+    /** Lying curled with its head up. */
+    public boolean stirring() {
+        return isCurled() && stir != null;
+    }
+
+    /**
+     * A noise at {@code at}: curled up it lifts its head and looks; close by, or a second time while it still looks, it
+     * gets up and goes, unless it is a tended one, which knows people. Returns whether it minds.
+     */
+    public boolean hear(Vec3 at) {
+        if (!isCurled() || isNoAi() || !io.github.rowena151.endoverhaul.config.MobLifeConfig.enabled()) return false;
+        boolean again = stir != null, near = distanceToSqr(at) < Mth.square(io.github.rowena151.endoverhaul.config.MobLifeConfig.wakeRange() / 2.0);
+        if (!near && tickCount < stirReady) return false; // one footstep after another is one noise
+        if (!tended && (again || near) && !(level() instanceof ServerLevel sl && stormy(sl))) {
+            riseFrom(at);
+            return true;
+        }
+        lift(at);
+        return true;
+    }
+
+    private void lift(Vec3 at) {
+        stir = at;
+        stirUntil = tickCount + io.github.rowena151.endoverhaul.config.MobLifeConfig.noticeTicks();
+        stirReady = tickCount + 15;
+        if (tickCount < peerUntil) return; // its head is up already
+        peerUntil = tickCount + 60;
+        playAction("peer");
+    }
+
+    /** Wakes, and makes off from {@code from}, up and away. */
+    private void riseFrom(Vec3 from) {
+        wake();
+        Vec3 off = position().subtract(from).multiply(1, 0, 1);
+        off = off.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : off.normalize().scale(7);
+        getNavigation().moveTo(getX() + off.x, getY() + 6, getZ() + off.z, 1.5);
+    }
+
+    /** Once a tick while it lies curled: somebody walking up wakes it, somebody sneaking is only looked at. */
+    private void rest() {
+        if (stir != null) {
+            getLookControl().setLookAt(stir.x, stir.y, stir.z, 6, 30);
+            if (tickCount > stirUntil) stir = null;
+        }
+        if ((tickCount + getId()) % 10 != 0 || !io.github.rowena151.endoverhaul.config.MobLifeConfig.enabled()) return;
+        int r = io.github.rowena151.endoverhaul.config.MobLifeConfig.wakeRange();
+        Player p = r <= 0 ? null : level().getNearestPlayer(this, r);
+        if (p == null || p.isSpectator()) return;
+        boolean loud = !p.isDiscrete() && p.getKnownMovement().horizontalDistanceSqr() > 1.0E-3;
+        if (loud && !tended && distanceToSqr(p) < r * r / 4.0 && !(level() instanceof ServerLevel sl && stormy(sl))) riseFrom(p.position());
+        else if (loud || distanceToSqr(p) < 3 * 3) lift(p.getEyePosition());
+    }
+
+    /** Another that lies curled near it, whose company it seeks; null for none. */
+    @Nullable
+    private Wyrm sleeper() {
+        int r = EndOverhaulConfig.wyrmNookRange();
+        return io.github.rowena151.endoverhaul.config.MobLifeConfig.enabled() ? level().getEntitiesOfClass(Wyrm.class, getBoundingBox().inflate(r, 48, r), w -> w != this && w.isCurled())
+                .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null) : null;
     }
 
     /** Curls up in {@code at} (a nook's open cell) for {@code ticks}. Public for tests. */
@@ -218,6 +307,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     public BlockPos findNook(ServerLevel level) {
         int range = EndOverhaulConfig.wyrmNookRange();
         BlockPos best = null;
+        Wyrm beside = sleeper(); // by one that already sleeps, if there is one: then the hollow nearest to that
+        BlockPos by = beside == null ? blockPosition() : beside.blockPosition();
+        java.util.List<BlockPos> taken = level.getEntitiesOfClass(Wyrm.class, getBoundingBox().inflate(range + 2, 64, range + 2), w -> w != this && w.isCurled()).stream().map(Wyrm::blockPosition).toList();
         // Every column in range (a few hundred heightmap reads, once in a long while): the nearest nook wins.
         for (int dx = -range; dx <= range; dx++)
             for (int dz = -range; dz <= range; dz++) {
@@ -227,7 +319,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 if (io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level, position())) y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z); // an island up there, not the land below
                 if (y <= level.getMinBuildHeight() + 1 || y > getBlockY() + 2 || y < getBlockY() - 48) continue; // the void (tear pools fail the fluid check)
                 BlockPos c = new BlockPos(x, y, z);
-                if (best != null && c.distSqr(blockPosition()) >= best.distSqr(blockPosition())) continue;
+                if (best != null && c.distSqr(by) >= best.distSqr(by)) continue;
+                if (taken.stream().anyMatch(t -> t.distManhattan(c) < 2)) continue;
                 if (!level.getFluidState(c).isEmpty() || !level.getFluidState(c.below()).isEmpty()) continue;
                 if (WyrmNook.size((ox, oy, oz) -> {
                     BlockPos q = c.offset(ox, oy, oz);
@@ -427,7 +520,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (stormy(sl)) {
                 // A Dragon Storm sends every Wyrm to hide in a nook (T14).
                 if ((tickCount + getId()) % 20 != 0) return false;
-            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance()) return false;
+            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance() * (sleeper() != null ? 3 : 1)) return false;
             target = findNook(sl);
             return target != null;
         }
@@ -469,7 +562,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 if (--restTicks <= 0) {
                     if (level() instanceof ServerLevel sl && stormy(sl)) restTicks = 100; // stays hidden while the storm lasts
                     else wake();
-                }
+                } else rest();
                 return;
             }
             if (target == null) return;
@@ -549,11 +642,18 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         goalSelector.addGoal(1, new AttackGoal());
         goalSelector.addGoal(2, new RestGoal());
         goalSelector.addGoal(2, new CoilGoal());
+        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.alive.WyrmRounds.WelcomeGoal(this));
+        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.alive.WyrmRounds.DanceGoal(this));
         goalSelector.addGoal(3, new DriftGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F) {
             @Override
             public boolean canUse() {
-                return !isFalling() && super.canUse();
+                return !isFalling() && !isCurled() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !isCurled() && super.canContinueToUse();
             }
         });
     }
