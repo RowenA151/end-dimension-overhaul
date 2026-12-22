@@ -94,6 +94,8 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModYoungDragons.YOUNG_DRAGON.get(), YoungDragonRenderer::new); // docs/20
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), SkyfishRenderer::skyray);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), SkyfishRenderer::moonfish);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYLANCE.get(), SkyfishRenderer::skylance);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.GLOAMFISH.get(), SkyfishRenderer::gloamfish);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), SkyDragonRenderer::new); // docs/22
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), PreyRenderer::scutter);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get(), PreyRenderer::moth);
@@ -210,6 +212,9 @@ public final class EndOverhaulClient {
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
+        e.registerSpecial(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_GRIT.get(), (o, level, x, y, z, vx, vy, vz) -> DrawnGrit.at(level, x, y, z, vx, vy, vz));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new DrawnAir(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.

@@ -136,6 +136,7 @@ public final class MobCombatGameTests {
     public static void theWindUpIsAWarningYouCanStepOutOf(GameTestHelper h) {
         room(h);
         Object[] s = new Object[2];
+        String[] hurt = {null};
         int[] n = {0, 0};
         CaveGameTests.stepped(h, () -> true, () -> {
             Pig pig = tank(h, 7.5, 7.5);
@@ -148,9 +149,11 @@ public final class MobCombatGameTests {
             Mob c = (Mob) s[1];
             boolean up = WindUp.of(c);
             if (swing(c).recovering()) n[1]++;
+            if (pig.getHealth() < 1000 && hurt[0] == null) // what did it, at the moment it did
+                hurt[0] = "it hit a pig that had stepped aside: " + pig.getLastDamageSource() + " at tick " + t + ", after " + n[0] + " of wind-up and " + n[1] + " open, " + c.distanceTo(pig) + " off, pig at " + h.relativeVec(pig.position());
             if (up && ++n[0] == 8) pig.moveTo(h.absoluteVec(new Vec3(12.5, 1, 12.5))); // the step aside, late but in time
             h.assertTrue(n[0] >= 8, "it never wound up");
-            h.assertTrue(pig.getHealth() == 1000, "it hit a pig that had stepped aside");
+            h.assertTrue(hurt[0] == null, hurt[0]);
             h.assertTrue(n[1] >= MobCombatConfig.PEELED_RIGHT.get().miss() - 2, "it stood open for only " + n[1] + " ticks");
         });
     }

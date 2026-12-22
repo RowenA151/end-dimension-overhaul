@@ -210,15 +210,18 @@ public class AberrantGameTests {
     public static void aHuntingAberrantBlinksOnItsOwn(GameTestHelper h) {
         for (int x = 0; x < 27; x++)
             for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
-        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 4));
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(6, 1, 6));
         a.setPersistenceRequired();
         // No claws: a mock player counts as creative, and vanilla's melee goal drops such a target each time it stops.
-        a.goalSelector.removeAllGoals(g -> g instanceof io.github.rowena151.endoverhaul.combat.SwingGoal);
+        a.goalSelector.removeAllGoals(g -> g instanceof io.github.rowena151.endoverhaul.combat.SwingGoal
+                || g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal); // with nothing to close in with, a stroll took it out of blink range for good
         var p = survivor(h, new BlockPos(13, 1, 13), 45.0F);
         boolean[] marked = {false};
         h.onEachTick(() -> {
             if (a.mood() == Aberrant.MARKING) marked[0] = true;
             p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            // An Enderman's own small teleports can set it down too near or too far to blink, and clawless it never closes in: back to its place.
+            if (a.mood() == Aberrant.NONE && !marked[0] && (a.distanceTo(p) < 5 || a.distanceTo(p) > 12)) a.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(6.5, 1, 6.5)));
         });
         h.succeedWhen(() -> {
             h.assertTrue(marked[0], "a hunting Aberrant never wound up a blink-strike: target " + (a.getTarget() == p) + ", distance " + a.distanceTo(p)

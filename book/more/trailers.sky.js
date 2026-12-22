@@ -61,7 +61,7 @@ trailer('skyray', {...SKY, title:'Skyray', dur:28, still:16.4, cave:true, hazeK:
     for (let k=0;k<=30;k++) for (let q=-2;q<=2;q++) for (let e=0;e<=3;e++){ const z = -43+k, y = Math.round(42 + Math.sin(k/30*Math.PI)*5) + e; if (Math.abs(q) + (e === 0 || e === 3 ? 1 : 0) > 2 + (hn(k,q,e) > .6 ? 0 : .4) - (e === 0 ? .6 : 0)) continue; X.put(32+q, y, z, e%3 === 1 ? 'obsidian' : 'end_stone'); }
     for (const [x, z, b] of [[1,0,'stormglass'],[6,-1,'breathbloom'],[-1,1,'breathbloom'],[3,-1,'domain_coral'],[8,1,'stormglass'],[0,3,'domain_coral'],[-50,9,'stormglass'],[-46,11,'breathbloom'],[-47,18,'domain_coral'],[-55,10,'breathbloom']]) plant(x, z, b);
     banks(X, [[-8,24,-26,9],[14,22,-18,8],[-34,27,-22,8],[10,26,-60,10],[46,24,-26,9],[56,40,-52,11],[-40,22,40,12],[-30,40,48,9],[8,44,40,9],[92,30,-10,12]]);
-    X.F = Array.from({length:15}, (_, i) => X.mob('skyray', {s:1.05+.3*hn(i,1,1)})); X.P = glider(X); X.S = X.player(); X.D = X.mob('wild-dragon@sky', {s:.8}); X.glow = X.lamp(V3(), '#8ff0ff', .5, 10); },
+    X.F = Array.from({length:15}, (_, i) => X.mob('skyray', {s:1.05+.3*hn(i,1,1)})); X.P = glider(X); X.S = X.player(); X.D = X.mob('sky-dragon', {s:.8}); X.glow = X.lamp(V3(), '#8ff0ff', .5, 10); },
   upd(t, X){
     const K = [[-2,6,36,-66],[0,3.6,35.2,-41],[3,1.4,33.4,1],[4.4,-2,35,21],[6,-15,40,36],[7.1,-32,40,30],[8.5,-41.6,37.6,9],[10.2,-33,31.8,-8],[12.2,-15,31,-23],[14,8,32,-29],[15.8,30,34,-29],[17.6,50,37,-27],[19.4,70,41,-27],[21.6,92,44,-40],[24,96,46,-66],[27,72,46,-88],[30,36,46,-84]];
     const sc = i => ss(cl((t-19.7-i*.02)/.7))*(1-ss(cl((t-22.6)/2.6)));
@@ -74,7 +74,7 @@ trailer('skyray', {...SKY, title:'Skyray', dur:28, still:16.4, cave:true, hazeK:
     if (t > 11 && t < 19.4) X.pour('slip', 46, n => X.emit('poof', P.h.position.clone().addScaledVector(P.v, .32), {n, r:2.1, shell:true, v:P.v.clone().multiplyScalar(.12).toArray(), sp:.2, size:.2, life:.55, drag:.1, col:'#d8fbff', op:.55}));
     if (t < 19.6) X.pour('tips', 24, n => { for (let i=0;i<n;i++){ const f = X.F[Math.random()*15|0]; X.emit('end_rod', f.g.position, {n:1, r:.6, sp:.1, size:.12, life:.8, col:'#7ff0ff', op:.8}); } });
     // a grown dragon comes out of the cloud, head on
-    const D = X.D; D.g.visible = t > 17; if (t > 16.8) D.fly([[16.9,104,4,-40],[17.8,95,21,-35],[18.7,86,37,-31],[19.6,77,42.4,-27],[20.4,68.5,41.2,-23.2],[21.7,46,35,-19],[23.4,16,40,-4],[26,-30,54,6]], t, {mid:2.4, bank:1.4}); D.seq2([[0,'glide'],[19.1,'charge_windup',1.3],[19.7,'roar'],[21.4,'fly'],[23,'glide']], t, .35);
+    const D = X.D; D.g.visible = t > 17; if (t > 16.8) D.fly([[16.9,104,4,-40],[17.8,95,21,-35],[18.7,86,37,-31],[19.6,77,42.4,-27],[20.4,68.5,41.2,-23.2],[21.7,46,35,-19],[23.4,16,40,-4],[26,-30,54,6]], t, {mid:2.4, bank:1.4}); D.seq2([[0,'glide'],[19.1,'hover',1.2],[19.7,'roar'],[21.4,'fly'],[23,'glide']], t, .35);
     X.k = rail(K, t); X.q = u => rail(K, u); X.p = P.h.position.clone(); X.R = rail(Q, t); X.glow.position.copy(t > 10 ? X.p : X.k.p).y += 1; X.d = D.ready ? D.wpos('head') : D.g.position.clone(); },
   shots:film([
     [0, {at:() => V3(1.9,31.9,2.2), on:X => X.q(X.t-.12).p, follow:30, fov:58, fov2:66, dof:.5, hand:2}],
