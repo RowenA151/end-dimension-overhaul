@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.dungeon;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.fx.Stir;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -514,10 +515,24 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private void arrive(ServerLevel sl, long now) {
         List<Arrival> due = new ArrayList<>();
         arrivals.removeIf(a -> now >= a.lands() && due.add(a));
+        if (now % 2 == 0) for (Arrival a : arrivals) if (now >= a.marked()) stir(sl, a, now);
         if (due.isEmpty()) return;
         List<ServerPlayer> fighters = arenaPlayers(sl);
         for (Arrival a : due) bringIn(sl, a, fighters);
         sync();
+    }
+
+    /** Where a creature is about to step out: the ground shivers, and sparks of the void are drawn up out of it, faster as it nears; more of both for a leader. */
+    private void stir(ServerLevel sl, Arrival a, long now) {
+        double f = Math.min(1, (now - a.marked()) / (double) Math.max(1, a.lands() - a.marked())), r = a.lead() ? 1.6 : 0.9;
+        net.minecraft.world.phys.Vec3 at = net.minecraft.world.phys.Vec3.atBottomCenterOf(a.at());
+        Stir.shake(sl, at, r, 0.3 + 0.7 * f);
+        for (int i = 0; i < (a.lead() ? 10 : 6); i++) {
+            double turn = sl.random.nextDouble() * Math.PI * 2, out = r * (0.3 + 0.7 * sl.random.nextDouble());
+            double dx = Math.cos(turn) * out, dz = Math.sin(turn) * out;
+            // no count: the three offsets are its velocity, in to the middle and up
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), at.x + dx, at.y + 0.1, at.z + dz, 0, -dx * 0.04, 0.03 + 0.07 * f, -dz * 0.04, 1);
+        }
     }
 
     /** Brings in every creature of the wave still to come at once (game tests). */
@@ -566,6 +581,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             return;
         }
         if (a.lead()) lead = e.getUUID();
+        Stir.burst(sl, e.position(), 0, a.lead() ? 1.6 : 0.9, a.lead() ? 1 : 0.6);
         sl.sendParticles(ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
         sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, a.lead() ? 0.6F : 1.0F);
         aim(e, fighters);

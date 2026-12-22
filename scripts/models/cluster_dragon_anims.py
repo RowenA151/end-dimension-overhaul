@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Poses the Ragwing, Veilwing and Eyas still build on (the Eyrie Sovereign's own clips are in eyrie_sovereign_anims.py).
+"""Poses the Eyas still builds on (the grown dragons' own clips are in eyrie_sovereign_anims.py, ragwing_anims.py and veilwing_anims.py).
 The earlier clips (hand-written JSON with no script, and
 creature_anims.py's perch idles) were replaced deliberately, keeping their names, lengths and the root offsets the game
 relies on (flight poses ride 28-30 px up on the root, perched poses stand on the ground, the curl sinks the body 33 px).

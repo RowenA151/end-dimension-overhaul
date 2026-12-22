@@ -40,9 +40,9 @@ public final class MobLifeConfig {
         DREAD_COOLDOWN = b.comment("Fewest ticks before a dragon overhead stills the same creature again, so a herd under a nest still lives.").defineInRange("dreadCooldown", 3600, 0, 720000);
         SATED_TICKS = b.comment("Ticks a Seam Crawler that has caught small prey leaves the rest alone.").defineInRange("satedTicks", 6000, 0, 720000);
         STALK_RANGE = b.comment("Blocks from which a Seam Crawler with no player about goes after small prey (entity tag endoverhaul:crawler_prey; 0: never).").defineInRange("stalkRange", 12, 0, 48);
-        MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
+        MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light, or their food, in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
         MOTH_LIGHT_LEVEL = b.comment("Least light a held block must give to draw a moth.").defineInRange("mothLightLevel", 7, 1, 15);
-        MOTH_LIGHT_CAP = b.comment("Most moths round one player's light.").defineInRange("mothLightCap", 5, 0, 64);
+        MOTH_LIGHT_CAP = b.comment("Most moths round one player's light or food.").defineInRange("mothLightCap", 5, 0, 64);
         POD_RANGE = b.comment("Blocks within which Void Drifters swim as one pod (0: each alone).").defineInRange("podRange", 18, 0, 48);
         BREACH_INTERVAL = b.comment("A wild Void Drifter leaps clear of the tears about once in this many ticks, and its pod after it (0: never).").defineInRange("breachInterval", 2400, 0, 720000);
         POD_BOLT_TICKS = b.comment("Ticks a pod swims hard away when one of it is hurt.").defineInRange("podBoltTicks", 120, 0, 6000);
