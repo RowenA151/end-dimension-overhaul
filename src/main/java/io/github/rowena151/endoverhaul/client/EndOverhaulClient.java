@@ -237,6 +237,7 @@ public final class EndOverhaulClient {
         StormFog.register();
         WeatherClient.register();
         WeatherSounds.register();
+        DeepSounds.register();
         GroveAmbience.register();
         AmbientBeds.register(); // the biomes' beds make room for the music
         PatchBiomeAmbience.register();

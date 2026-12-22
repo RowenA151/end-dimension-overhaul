@@ -24,7 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class FirstArchitectureGameTests {
     private static boolean firstStone(BlockState s) {
-        return s.is(Blocks.END_STONE_BRICKS) || s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN);
+        return s.is(Blocks.END_STONE_BRICKS) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get()) || s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN);
     }
 
     @GameTest(template = "empty5")

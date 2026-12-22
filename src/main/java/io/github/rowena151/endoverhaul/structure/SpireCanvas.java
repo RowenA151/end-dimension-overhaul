@@ -148,7 +148,9 @@ final class SpireCanvas {
     static BlockState flower() { return Blocks.CHORUS_FLOWER.defaultBlockState().setValue(ChorusFlowerBlock.AGE, 5); }
     static BlockState chain() { return Blocks.CHAIN.defaultBlockState(); }
 
-    static BlockState froglight() { return Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState(); }
+    /** The lamps inside, of the End's own froglight, and the eyes in the horn, which burn abyss cyan. */
+    static BlockState froglight() { return io.github.rowena151.endoverhaul.registry.ModTearPond.PALE_FROGLIGHT.get().defaultBlockState(); }
+    static BlockState eye() { return io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(); }
     static BlockState tiles() { return ModGround.VOID_SLATE_TILES.get().defaultBlockState(); }
     static BlockState polishedSlateSlab(boolean top) {
         return ModGround.POLISHED_VOID_SLATE_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, top ? SlabType.TOP : SlabType.BOTTOM);
@@ -185,11 +187,9 @@ final class SpireCanvas {
         double h = n - (t * 1.15 - .06);
         double k = at(x, y, z, 33);
         if (h > .07) {
-            if (k < .5) return slateBricks();
-            if (k < .75) return polishedSlate();
-            if (k < .9) return cobbledSlate();
-            if (k < .98) return tiles();
-            return y < 8 ? obsidian() : crying();
+            // One coursed wall of brick with rough patches in it: the ribs are the dressed stone, so they stand out.
+            if (k > .985) return y < 8 ? obsidian() : crying();
+            return smooth(x / 3.0, y / 2.0, z / 3.0, 37) > .62 ? cobbledSlate() : slateBricks();
         }
         // the seam between the two: weathered purpur, crumbling where it meets the slate
         if (h > -.04) return k < .8 ? crumbled() : cobbledSlate();
@@ -223,14 +223,10 @@ final class SpireCanvas {
         return null;
     }
 
-    /** A rib's block: the dark bones of the Spire, Void Slate with obsidian, veined with crying obsidian. */
+    /** A rib's block: the dark bones of the Spire, dressed Void Slate jointed with obsidian, a rare vein of crying obsidian. */
     BlockState rib(int x, int y, int z) {
-        if (at(x, y, z, 34) < .05) return crying();
-        double k = at(x, y, z, 35);
-        if (k < .45) return slateBricks();
-        if (k < .8) return polishedSlate();
-        if (k < .92) return cobbledSlate();
-        return obsidian();
+        if (at(x, y, z, 34) < .03) return crying();
+        return Math.floorMod(y, 5) == 4 ? obsidian() : polishedSlate();
     }
 
     // --- shapes
