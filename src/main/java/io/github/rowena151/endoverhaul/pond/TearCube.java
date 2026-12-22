@@ -280,4 +280,9 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     protected net.minecraft.sounds.SoundEvent getJumpSound() {
         return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_JUMP.get();
     }
+
+    @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        super.playSound(sound == net.minecraft.sounds.SoundEvents.SLIME_ATTACK ? io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_ATTACK.get() : sound, volume, pitch);
+    }
 }

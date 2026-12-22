@@ -147,4 +147,9 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
         return io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHADOW_DEATH.get();
     }
+
+    @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        super.playSound(sound == net.minecraft.sounds.SoundEvents.PHANTOM_SWOOP ? io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHADOW_SWOOP.get() : sound, volume, pitch);
+    }
 }

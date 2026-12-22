@@ -760,4 +760,9 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     protected SoundEvent getDeathSound() {
         return ModSounds.CUSTODIAN_DEATH.get();
     }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(ModSounds.CUSTODIAN_STEP.get(), 0.8F, 1.0F);
+    }
 }
