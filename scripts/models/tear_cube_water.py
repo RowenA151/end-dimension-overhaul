@@ -17,6 +17,9 @@ def cyan(px):
     h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
     if v < 0.12:  # the core stays black
         return px
+    if v < 0.27:  # and the light on its edges stays faint
+        r, g, b = colorsys.hsv_to_rgb(HUE, s, v)
+        return round(r * 255), round(g * 255), round(b * 255), a
     # Lifted well over the violet's value: the End's cyan is bright and pale-edged, never a dark teal.
     r, g, b = colorsys.hsv_to_rgb(HUE, s * (0.95 if v < 0.55 else 0.6), min(1, v * 1.55 + 0.12))
     return round(r * 255), round(g * 255), round(b * 255), a

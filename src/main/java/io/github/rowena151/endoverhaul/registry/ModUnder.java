@@ -48,8 +48,15 @@ public final class ModUnder {
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.under.MothRoostBlock> MOTH_ROOST = BLOCKS.register("moth_roost",
             () -> new io.github.rowena151.endoverhaul.under.MothRoostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
-                    .sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().lightLevel(io.github.rowena151.endoverhaul.under.MothRoostBlock::light)));
-    public static final DeferredItem<BlockItem> MOTH_ROOST_ITEM = ITEMS.register("moth_roost", () -> new TooltipBlockItem(MOTH_ROOST.get(), new Item.Properties()));
+                    .sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().ignitedByLava().lightLevel(io.github.rowena151.endoverhaul.under.MothRoostBlock::light)));
+    public static final DeferredItem<BlockItem> MOTH_ROOST_ITEM = ITEMS.register("moth_roost", () -> new TooltipBlockItem(MOTH_ROOST.get(), new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            super.appendHoverText(stack, ctx, lines, flag);
+            lines.add(io.github.rowena151.endoverhaul.nest.Nests.count(stack, "moths", io.github.rowena151.endoverhaul.under.MothRoostBlock.MOTHS, 0, io.github.rowena151.endoverhaul.config.UnderConfig.roostCapacity()));
+            lines.add(io.github.rowena151.endoverhaul.nest.Nests.count(stack, "dust", io.github.rowena151.endoverhaul.under.MothRoostBlock.DUST, 0, io.github.rowena151.endoverhaul.under.MothRoostBlock.FULL_DUST));
+        }
+    });
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.LanternHollowFeature> LANTERN_HOLLOW = FEATURES.register("lantern_hollow",
             io.github.rowena151.endoverhaul.under.LanternHollowFeature::new);
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<io.github.rowena151.endoverhaul.under.ChimeCrawler>> CHIME_CRAWLER =

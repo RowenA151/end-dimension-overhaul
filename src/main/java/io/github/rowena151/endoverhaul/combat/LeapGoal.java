@@ -9,8 +9,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A leap you can sidestep: it crouches, stops following its target a few ticks before the end (a ring closes on the spot
- * it will come down on), and springs there. Touching the target in the air is {@link #landed}; coming down without it is
+ * A leap you can sidestep: it crouches, stops following its target a few ticks before the end (its feet dig in and throw
+ * the ground out behind it), and springs there. Touching the target in the air is {@link #landed}; coming down without it is
  * {@link #missed}. It takes its turn like any other attack.
  */
 public abstract class LeapGoal extends Goal implements WindUp {
@@ -49,9 +49,9 @@ public abstract class LeapGoal extends Goal implements WindUp {
     /** Upward speed of the spring, blocks per tick. */
     protected abstract double lift();
 
-    /** Radius of the ring that marks where it comes down. */
-    protected double markRadius() {
-        return 0.8;
+    /** Each tick of its crouch, {@code left} ticks before the spring: what shows that it comes. {@code dir}: where it will go. */
+    protected void brace(ServerLevel level, Vec3 dir, int left) {
+        if (left < lock()) Effort.scuff(level, mob, dir, 4);
     }
 
     /** Ticks from the spring to the blow, about. */
@@ -130,23 +130,31 @@ public abstract class LeapGoal extends Goal implements WindUp {
                 return;
             }
             if (time > lock()) spot = aim.position();
-            else if (mob.level() instanceof ServerLevel sl) Tell.ring(sl, spot, markRadius(), lock(), time - 1);
+            if (mob.level() instanceof ServerLevel sl) brace(sl, way(), time - 1);
             mob.getLookControl().setLookAt(spot.x, spot.y + 0.5, spot.z, 60.0F, 30.0F);
         }
         if (--time > 0) return;
         if (time == 0) {
             mob.setDeltaMovement(ballistic(mob, spot, lift()));
             mob.hasImpulse = true;
+            if (mob.level() instanceof ServerLevel sl) Effort.thump(sl, mob, 14);
             sprung();
             return;
         }
+        if (!strikesInTheAir() && mob.getDeltaMovement().y < -0.1 && mob.level() instanceof ServerLevel sl)
+            Effort.wash(sl, mob.position(), mob.getBbWidth() * 1.3, 6); // the air it pushes down ahead of it
         if (strikesInTheAir() && !lost(aim) && mob.getBoundingBox().inflate(0.35).intersects(aim.getBoundingBox())) {
             over = true;
             landed(aim);
         } else if (time < -3 && (mob.onGround() || mob.isInWater()) || time < -longest()) {
             over = true;
+            if (mob.onGround() && mob.level() instanceof ServerLevel sl) Effort.thump(sl, mob, 10);
             missed();
         }
+    }
+
+    private Vec3 way() {
+        return spot.subtract(mob.position()).multiply(1, 0, 1).normalize();
     }
 
     /** The speed that brings {@code mob} down about at {@code spot}: up at {@code lift}, along at what covers the way. */

@@ -1,0 +1,514 @@
+{
+ "s1a": {
+  "lines": [
+   [
+    "wellkeeper",
+    "One at the door."
+   ],
+   [
+    "young",
+    "It is small."
+   ],
+   [
+    "wellkeeper",
+    "Two hundred and six."
+   ]
+  ]
+ },
+ "s1b": {
+  "lines": [
+   [
+    "young",
+    "It looks at the flat dragon."
+   ],
+   [
+    "wellkeeper",
+    "That is not the dragon."
+   ],
+   [
+    "young",
+    "It has wings."
+   ],
+   [
+    "wellkeeper",
+    "It is flat."
+   ]
+  ]
+ },
+ "s1c": {
+  "lines": [
+   [
+    "young",
+    "It is through."
+   ],
+   [
+    "mourner",
+    "It has fire."
+   ],
+   [
+    "wellkeeper",
+    "A small one. In a box."
+   ],
+   [
+    "mourner",
+    "Keep it off the water."
+   ]
+  ]
+ },
+ "s2a": {
+  "lines": [
+   [
+    "young",
+    "It is loud."
+   ],
+   [
+    "gatherer",
+    "It has hard feet."
+   ]
+  ]
+ },
+ "s2b": {
+  "lines": [
+   [
+    "young",
+    "It gives them a hand."
+   ],
+   [
+    "gatherer",
+    "They do not eat hands."
+   ]
+  ]
+ },
+ "s2c": {
+  "lines": [
+   [
+    "gatherer",
+    "Stop."
+   ],
+   [
+    "young",
+    "It does not hear us."
+   ],
+   [
+    "gatherer",
+    "Dragon."
+   ]
+  ]
+ },
+ "s2d": {
+  "lines": [
+   [
+    "gatherer",
+    "Under. Under."
+   ]
+  ]
+ },
+ "s3a": {
+  "lines": [
+   [
+    "young",
+    "It is here."
+   ],
+   [
+    "wellkeeper",
+    "Do not touch it."
+   ],
+   [
+    "young",
+    "It has no fingers."
+   ],
+   [
+    "wellkeeper",
+    "It has the box."
+   ],
+   [
+    "mourner",
+    "The box is close to the water."
+   ]
+  ]
+ },
+ "s3b": {
+  "lines": [
+   [
+    "wellkeeper",
+    "Give."
+   ],
+   [
+    "young",
+    "The last one gives a boot."
+   ]
+  ]
+ },
+ "s3c": {
+  "lines": [
+   [
+    "wellkeeper",
+    "Down is there."
+   ],
+   [
+    "mourner",
+    "It breaks if it falls."
+   ],
+   [
+    "wellkeeper",
+    "Nine hundred steps."
+   ]
+  ]
+ },
+ "s4a": {
+  "lines": [
+   [
+    "young",
+    "Where is it?"
+   ],
+   [
+    "gatherer",
+    "Under the floor."
+   ],
+   [
+    "young",
+    "What is with it?"
+   ],
+   [
+    "gatherer",
+    "Legs."
+   ]
+  ]
+ },
+ "s4b": {
+  "lines": [
+   [
+    "gatherer",
+    "Above."
+   ],
+   [
+    "gatherer",
+    "Above it."
+   ]
+  ]
+ },
+ "s4c": {
+  "lines": [
+   [
+    "young",
+    "They sing."
+   ],
+   [
+    "gatherer",
+    "They do not sing."
+   ],
+   [
+    "gatherer",
+    "Get away from the loud one."
+   ]
+  ]
+ },
+ "s4d": {
+  "lines": [
+   [
+    "gatherer",
+    "Stone. Stone. None."
+   ]
+  ]
+ },
+ "s5a": {
+  "lines": [
+   [
+    "young",
+    "Does it land?"
+   ],
+   [
+    "gatherer",
+    "Not yet."
+   ],
+   [
+    "young",
+    "Does it land?"
+   ],
+   [
+    "gatherer",
+    "Not yet."
+   ]
+  ]
+ },
+ "s5b": {
+  "lines": [
+   [
+    "young",
+    "It lands in water."
+   ],
+   [
+    "mourner",
+    "Whose water?"
+   ],
+   [
+    "gatherer",
+    "Nobody puts it there."
+   ]
+  ]
+ },
+ "s5c": {
+  "lines": [
+   [
+    "young",
+    "The drifter has it."
+   ],
+   [
+    "mourner",
+    "Does it eat them?"
+   ],
+   [
+    "gatherer",
+    "It spits them out."
+   ]
+  ]
+ },
+ "s6a": {
+  "lines": [
+   [
+    "young",
+    "Why does it stop?"
+   ],
+   [
+    "mourner",
+    "They fold. Then they do not move."
+   ]
+  ]
+ },
+ "s6b": {
+  "lines": [
+   [
+    "young",
+    "Is it empty?"
+   ],
+   [
+    "mourner",
+    "It makes air."
+   ]
+  ]
+ },
+ "s6c": {
+  "lines": [
+   [
+    "gatherer",
+    "It does not look up."
+   ]
+  ]
+ },
+ "s7a": {
+  "lines": [
+   [
+    "wellkeeper",
+    "That one is from our well."
+   ],
+   [
+    "young",
+    "It does not look up."
+   ],
+   [
+    "wellkeeper",
+    "It does not know us."
+   ]
+  ]
+ },
+ "s7b": {
+  "lines": [
+   [
+    "young",
+    "It is behind the stone."
+   ],
+   [
+    "wellkeeper",
+    "Do not put the head out."
+   ]
+  ]
+ },
+ "s7d": {
+  "lines": [
+   [
+    "young",
+    "It has it by the feet."
+   ],
+   [
+    "wellkeeper",
+    "It lets go of the box."
+   ]
+  ]
+ },
+ "s7c": {
+  "lines": [
+   [
+    "young",
+    "The Keeper comes apart."
+   ],
+   [
+    "wellkeeper",
+    "Bring a bowl."
+   ]
+  ]
+ },
+ "s8a": {
+  "lines": [
+   [
+    "young",
+    "It walks out there."
+   ],
+   [
+    "wellkeeper",
+    "Stop looking."
+   ],
+   [
+    "young",
+    "It is very small."
+   ]
+  ]
+ },
+ "s8b": {
+  "lines": [
+   [
+    "gatherer",
+    "The dragon drinks the light."
+   ],
+   [
+    "young",
+    "It throws sticks at the light."
+   ]
+  ]
+ },
+ "s8c": {
+  "lines": [
+   [
+    "gatherer",
+    "Get behind the stone."
+   ],
+   [
+    "young",
+    "Which stone?"
+   ],
+   [
+    "gatherer",
+    "The big one."
+   ]
+  ]
+ },
+ "s8d": {
+  "lines": [
+   [
+    "young",
+    "It runs."
+   ],
+   [
+    "gatherer",
+    "It runs the wrong way."
+   ]
+  ]
+ },
+ "s9a": {
+  "lines": [
+   [
+    "young",
+    "It hits the dragon."
+   ],
+   [
+    "wellkeeper",
+    "With what?"
+   ],
+   [
+    "young",
+    "The small knife."
+   ]
+  ]
+ },
+ "s9b": {
+  "lines": [
+   [
+    "young",
+    "The dragon goes."
+   ],
+   [
+    "mourner",
+    "It goes to fold."
+   ]
+  ]
+ },
+ "s9c": {
+  "lines": [
+   [
+    "young",
+    "It is too quiet."
+   ],
+   [
+    "wellkeeper",
+    "That is the chain."
+   ]
+  ]
+ },
+ "s9d": {
+  "lines": [
+   [
+    "mourner",
+    "It takes the egg."
+   ],
+   [
+    "wellkeeper",
+    "Let it."
+   ]
+  ]
+ },
+ "s10a": {
+  "lines": [
+   [
+    "young",
+    "It goes up."
+   ],
+   [
+    "wellkeeper",
+    "Nothing is up there."
+   ]
+  ]
+ },
+ "s10c": {
+  "lines": [
+   [
+    "mourner",
+    "It has the egg."
+   ],
+   [
+    "young",
+    "It goes the wrong way."
+   ],
+   [
+    "wellkeeper",
+    "The door is behind it."
+   ]
+  ]
+ },
+ "s10d": {
+  "lines": [
+   [
+    "young",
+    "It folds again."
+   ],
+   [
+    "mourner",
+    "It makes air."
+   ],
+   [
+    "wellkeeper",
+    "Two hundred and six."
+   ],
+   [
+    "wellkeeper",
+    "Still here."
+   ]
+  ]
+ },
+ "s10b": {
+  "lines": [
+   [
+    "young",
+    "Something is up there."
+   ]
+  ]
+ }
+}

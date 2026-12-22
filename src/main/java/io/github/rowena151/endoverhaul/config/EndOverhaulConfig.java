@@ -159,7 +159,8 @@ public final class EndOverhaulConfig {
     // w6 ticket C: seam mouths, sealed caches and the crawlers that answer them
     private static final ModConfigSpec.DoubleValue CAVES_MOUTH_CHANCE, CAVES_MOUTH_RUBBLE, CAVES_MOUTH_LIP, CAVES_CACHE_SHARE;
     private static final ModConfigSpec.IntValue CAVES_MOUTH_MIN, CAVES_MOUTH_MAX, CAVES_MOUTH_CLEAR, CAVES_CACHE_SACS_MIN, CAVES_CACHE_SACS_MAX, CAVES_CACHE_SAC_REACH,
-            CRAWLER_ALARM_RANGE, CRAWLER_SAC_STRING_MIN, CRAWLER_SAC_STRING_MAX;
+            CRAWLER_ALARM_RANGE, CRAWLER_SAC_STRING_MIN, CRAWLER_SAC_STRING_MAX, CRAWLER_SAC_SHEAR_MIN, CRAWLER_SAC_SHEAR_MAX, CRAWLER_SAC_BURN;
+    private static final ModConfigSpec.DoubleValue CRAWLER_SAC_REGROW;
     private static final ModConfigSpec.IntValue CRAWLER_LIGHT, CRAWLER_INTERVAL, CRAWLER_RANGE, CRAWLER_TRIES, CRAWLER_CAP, CRAWLER_DEPTH, CRAWLER_BURST,
             CRAWLER_FREEZE, CRAWLER_SAFE_FALL, CRAWLER_GROW, CRAWLER_HATCH_RANGE, CRAWLER_HATCH_CAP, CRAWLER_FLEE_RANGE;
     private static final ModConfigSpec.DoubleValue CRAWLER_HEALTH, CRAWLER_DAMAGE, CRAWLER_SPEED, CRAWLER_DROP_REACH, CRAWLER_HATCH_CHANCE, CRAWLER_HATCHLING_HEALTH,
@@ -516,8 +517,8 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Threshold Keeper, the guardian of the dungeons in the End's Wastes. Times are in ticks.").push("keeper");
-        KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 120.0, 1.0, 2048.0);
-        KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 12.0, 0.0, 256.0);
+        KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 400.0, 1.0, 2048.0);
+        KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 16.0, 0.0, 256.0);
         KEEPER_ARMOR = b.comment("Its armor points.").defineInRange("armor", 8.0, 0.0, 30.0);
         KEEPER_SPEED = b.comment("Its movement speed (a zombie is 0.23).").defineInRange("movementSpeed", 0.22, 0.0, 2.0);
         KEEPER_LEASH = b.comment("How far the Keeper strays from its hall.").defineInRange("leashRadius", 10, 1, 64);
@@ -544,7 +545,7 @@ public final class EndOverhaulConfig {
         KEEPER_SLAM_DAMAGE = b.comment("Damage of the Chain Slam.").defineInRange("slamDamage", 9.0, 0.0, 256.0);
         KEEPER_SLAM_WINDUP = b.comment("Ticks the slam is telegraphed before it lands.").defineInRange("slamWindup", 20, 0, 600);
         KEEPER_SLAM_COOLDOWN = b.comment("Ticks between slams.").defineInRange("slamCooldown", 140, 0, 6000);
-        KEEPER_GLARE_RANGE = b.comment("The Eye's Glare: a charged beam that only lands if the target is still in sight.").defineInRange("glareRange", 20.0, 1.0, 64.0);
+        KEEPER_GLARE_RANGE = b.comment("How far the Eye's Glare reaches, blocks: it only lands if the target is still in sight.").defineInRange("glareRange", 20.0, 1.0, 64.0);
         KEEPER_GLARE_DAMAGE = b.comment("Damage of the Glare.").defineInRange("glareDamage", 8.0, 0.0, 256.0);
         KEEPER_GLARE_WINDUP = b.comment("Ticks the Glare charges before it fires.").defineInRange("glareWindup", 30, 0, 600);
         KEEPER_GLARE_COOLDOWN = b.comment("Ticks between Glares.").defineInRange("glareCooldown", 120, 0, 6000);
@@ -787,7 +788,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("postClink", 0.04, 0.0, 1.0);
         POST_RENDER_DISTANCE = b.comment("Chain Posts' chains and heart crystal are drawn within this many blocks (client side).")
                 .defineInRange("postRenderDistance", 96, 16, 256);
-        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
+        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them (not with Distant Horizons, which turns it Off by itself: use this), Fast draws fewer.")
                 .define("deck", true);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
         DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 80000, 0, 400000);
@@ -856,14 +857,14 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The Roost: the inner zone around a living dragon's perch, its storm and what falls there.").push("roost");
-        ROOST_RADIUS = b.comment("Radius of the Roost around the perch.").defineInRange("roostRadius", 80, 32, 160);
+        ROOST_RADIUS = b.comment("Radius of the Roost around the perch, and of a wild dragon's nest for its shed scales.").defineInRange("roostRadius", 80, 32, 160);
         XP_TRAIL_INTERVAL = b.comment("Ticks between the XP orbs a dragon trails while flying over the Roost.").defineInRange("xpTrailInterval", 100, 10, 2400);
         XP_TRAIL_VALUE = b.comment("Experience in each trailed orb (4: about 290 XP an hour under a flying dragon, the best steady pay in the End, for standing in its most dangerous part).").defineInRange("xpTrailValue", 4, 1, 100);
-        SCALE_SHED_MIN = b.comment("Fewest ticks between shed Dragon Scales (one per perch cycle).").defineInRange("scaleShedMin", 6000, 200, 72000);
+        SCALE_SHED_MIN = b.comment("Fewest ticks between shed Dragon Scales, at the Roost or a wild dragon's nest, while the dragon and a player are both there.").defineInRange("scaleShedMin", 6000, 200, 72000);
         SCALE_SHED_MAX = b.comment("Most ticks between shed Dragon Scales.").defineInRange("scaleShedMax", 9600, 200, 72000);
         STORM_CALM = b.comment("Ticks between storm strikes while every crystal stands.").defineInRange("stormCalm", 600, 20, 12000);
         STORM_WILD = b.comment("Ticks between storm strikes once every crystal has fallen.").defineInRange("stormWild", 100, 10, 12000);
-        MAX_LOOSE_SCALES = b.comment("No scale is shed while this many lie loose in the Roost.").defineInRange("maxLooseScales", 16, 1, 256);
+        MAX_LOOSE_SCALES = b.comment("No scale is shed while this many lie loose in the Roost or the nest.").defineInRange("maxLooseScales", 16, 1, 256);
         b.pop();
 
         b.comment("What a dragon's death gives.").push("kill");
@@ -1641,6 +1642,10 @@ public final class EndOverhaulConfig {
                 "needs a dark face and stays under hatchCap and spawnCap, so a lit approach is the counterplay). 0 turns the alarm off.").defineInRange("alarmRange", 8, 0, 32);
         CRAWLER_SAC_STRING_MIN = b.comment("Fewest string a Crawler Sac drops when broken without Silk Touch.").defineInRange("sacStringMin", 1, 0, 64);
         CRAWLER_SAC_STRING_MAX = b.comment("Most string a Crawler Sac drops when broken without Silk Touch.").defineInRange("sacStringMax", 3, 0, 64);
+        CRAWLER_SAC_SHEAR_MIN = b.comment("Fewest string shears cut from a full Crawler Sac (3 eggs); the sac stays and grows new eggs.").defineInRange("sacShearMin", 2, 0, 64);
+        CRAWLER_SAC_SHEAR_MAX = b.comment("Most string shears cut from a full Crawler Sac.").defineInRange("sacShearMax", 4, 0, 64);
+        CRAWLER_SAC_REGROW = b.comment("Chance on each random tick (about every 68 s) that a Crawler Sac with eggs missing grows one back.").defineInRange("sacRegrowChance", 0.2, 0.0, 1.0);
+        CRAWLER_SAC_BURN = b.comment("Ticks the hatchlings that fire drives out of a Crawler Sac burn for.").defineInRange("sacBurnTicks", 60, 0, 1200);
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
@@ -2136,6 +2141,7 @@ public final class EndOverhaulConfig {
         MOUNT_SADDLE_REQUIRED = b.comment("Whether a Void Drifter or a Vaulter needs a Chorus Saddle to be steered (without one a rider can sit on it but not steer). Off: anyone may steer one, and a saddle only makes it handle better.").define("saddleRequired", false);
         MOUNT_SADDLE_SPEED = b.comment("Speed of a saddled mount, as a multiple of its unsaddled speed.").defineInRange("saddleSpeedMultiplier", 1.15, 0.1, 4.0);
         MOUNT_SADDLE_TURN = b.comment("Turn rate of a saddled mount, as a multiple of its unsaddled turn rate.").defineInRange("saddleTurnMultiplier", 1.5, 0.1, 4.0);
+        MOUNT_SADDLE_CONTROL = b.comment("How much more closely a saddled Void Drifter answers its rider: sideways and back in the water, and every way in the air.").defineInRange("saddleControlMultiplier", 1.7, 1.0, 4.0);
         MOUNT_TURN_EASE = b.comment("Share of the angle left to the rider's heading a mount turns through each tick (capped by its turn rate), so a turn eases out rather than stopping dead.").defineInRange("turnEase", 0.35, 0.01, 1.0);
         MOUNT_DRIFTER_TURN = b.comment("Most degrees a ridden Void Drifter turns in a tick, unsaddled.").defineInRange("drifterTurnDegrees", 12.0, 1.0, 180.0);
         MOUNT_VAULTER_TURN = b.comment("Most degrees a ridden Vaulter turns in a tick, unsaddled.").defineInRange("vaulterTurnDegrees", 15.0, 1.0, 180.0);
@@ -2274,6 +2280,7 @@ public final class EndOverhaulConfig {
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         StilledConfig.define(b); // 2026-12-22: stilled
+        WickConfig.define(b); // 2026-12-22: wick
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
@@ -2290,6 +2297,7 @@ public final class EndOverhaulConfig {
         SkySpawnConfig.define(b);
         SkyFlyersConfig.define(b); // docs/22: skySpawns
         MigrationConfig.define(b); // docs/22: migration
+        StrayHallConfig.define(b); // docs/21: strayedHalls
         LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
@@ -2531,11 +2539,11 @@ public final class EndOverhaulConfig {
     public static double halfCharge() { return safeD(HALF_CHARGE, 0.5); }
     public static double doubleCharge() { return safeD(DOUBLE_CHARGE, 2.0); }
     public static double tripleCharge() { return safeD(TRIPLE_CHARGE, 3.0); }
-    public static double keeperHealth() { return safeD(KEEPER_HEALTH, 120.0); }
+    public static double keeperHealth() { return safeD(KEEPER_HEALTH, 400.0); }
     public static int lithXpMin() { return safe(LITH_XP_MIN, 30); }
     public static int lithXpMax() { return safe(LITH_XP_MAX, 50); }
     public static int wyrmXp() { return safe(WYRM_XP, 3); }
-    public static double keeperAttack() { return safeD(KEEPER_ATTACK, 12.0); }
+    public static double keeperAttack() { return safeD(KEEPER_ATTACK, 16.0); }
     public static double keeperArmor() { return safeD(KEEPER_ARMOR, 8.0); }
     public static double keeperSpeed() { return safeD(KEEPER_SPEED, 0.22); }
     public static int keeperLeash() { return safe(KEEPER_LEASH, 10); }
@@ -3412,6 +3420,10 @@ public final class EndOverhaulConfig {
     public static int crawlerAlarmRange() { return safe(CRAWLER_ALARM_RANGE, 8); }
     public static int crawlerSacStringMin() { return safe(CRAWLER_SAC_STRING_MIN, 1); }
     public static int crawlerSacStringMax() { return safe(CRAWLER_SAC_STRING_MAX, 3); }
+    public static int crawlerSacShearMin() { return safe(CRAWLER_SAC_SHEAR_MIN, 2); }
+    public static int crawlerSacShearMax() { return Math.max(crawlerSacShearMin(), safe(CRAWLER_SAC_SHEAR_MAX, 4)); }
+    public static double crawlerSacRegrowChance() { return safeD(CRAWLER_SAC_REGROW, 0.2); }
+    public static int crawlerSacBurnTicks() { return safe(CRAWLER_SAC_BURN, 60); }
     public static int pondInterval() { return safe(POND_INTERVAL, 200); }
     public static int pondRange() { return safe(POND_RANGE, 48); }
     public static int pondTries() { return safe(POND_TRIES, 8); }
@@ -3943,13 +3955,14 @@ public final class EndOverhaulConfig {
     // ---- mounts, tetherLead (T17) ----
 
     private static final ModConfigSpec.BooleanValue MOUNT_SADDLE_REQUIRED;
-    private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
+    private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_SADDLE_CONTROL, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
             TETHER_FOLLOW, TETHER_BREAK;
     private static final ModConfigSpec.IntValue MOUNT_DRIFTER_DISMOUNT_FALL, TETHER_RADIUS, TETHER_TRIES, TETHER_WATER_RADIUS;
 
     public static boolean saddleRequired() { return safeB(MOUNT_SADDLE_REQUIRED, false); }
     public static double saddleSpeedMultiplier() { return safeD(MOUNT_SADDLE_SPEED, 1.15); }
     public static double saddleTurnMultiplier() { return safeD(MOUNT_SADDLE_TURN, 1.5); }
+    public static double saddleControlMultiplier() { return safeD(MOUNT_SADDLE_CONTROL, 1.7); }
     public static double mountTurnEase() { return safeD(MOUNT_TURN_EASE, 0.35); }
     public static double drifterTurnDegrees() { return safeD(MOUNT_DRIFTER_TURN, 12.0); }
     public static double vaulterTurnDegrees() { return safeD(MOUNT_VAULTER_TURN, 15.0); }

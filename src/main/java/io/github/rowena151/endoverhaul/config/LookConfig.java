@@ -66,9 +66,17 @@ public final class LookConfig {
     private static ModConfigSpec.BooleanValue SKY, GLOW;
 
     // ---- the End's sky and fog (client) ----
-    public static final Num FOG_SCALE = d("endSky", "fogScale", 0.26, 0.0, 1.0,
-            "The biome fog colour times this is the End's fog (vanilla 0.15). Higher: a lighter haze at the horizon.");
+    public static final Num FOG_SCALE = d("endSky", "fogScale", 0.5, 0.0, 1.0,
+            "The biome fog colour times this is the End's fog under the open sky (vanilla 0.15). Higher: a lighter haze at the horizon.");
+    public static final Num FOG_SCALE_CAVE = d("endSky", "caveFogScale", 0.26, 0.0, 1.0, "The same inside a cave.");
     public static final Num SKY_BRIGHT = d("endSky", "skyBrightness", 1.0, 0.0, 4.0, "The sky dome's colour (the biome's sky colour) times this.");
+    public static final Num FAR_AIR = d("endSky", "farAir", 1.0, 0.0, 1.0,
+            "With Distant Horizons: the End's own air over its far land, which fades with distance into the sky behind it in place of that mod's fog (0: that mod's own fog; between, thinner air).");
+    public static final Num FAR_AIR_START = d("endSky", "farAirStart", 96, 0, 4096, "How far off that air starts, blocks.");
+    public static final Num FAR_AIR_END = d("endSky", "farAirEnd", 2400, 64, 16384, "Where nothing but sky is left at the latest, blocks (sooner where the far land ends sooner).");
+    public static final Num FAR_AIR_CURVE = d("endSky", "farAirCurve", 4.0, 0.1, 10, "How much of it lies in the nearer part (0.1: evenly spread).");
+    public static final Num FAR_LAYERS = t("endSky", "farLayers", 1, 0, 1,
+            "With Distant Horizons: 1 raises its Vertical Quality to High while in the End, if it is lower. The End stacks deep layer, land and sky islands over each other, and with fewer layers a spot it fills the air between them with thin columns (0: leave it be). That mod builds its picture of the land anew when this changes, so on entering and leaving the End.");
     public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
             "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
     public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,
@@ -84,27 +92,51 @@ public final class LookConfig {
     public static final Num ALIVE_TINT = t("endSky", "aliveTint", 0x2FB8AE, 0, 0xFFFFFF, "The colour a living domain's air leans to.");
     public static final Num QUIET_GREY = d("endSky", "quietGrey", 0.3, 0.0, 1.0,
             "Where there is no life, the fog and sky lose this much of their colour (toward a grey navy).");
-    public static final Num SKY_MAX = d("endSky", "maxBrightness", 0.3, 0.05, 1.0,
+    public static final Num SKY_MAX = d("endSky", "maxBrightness", 0.46, 0.05, 1.0,
             "The brightest the End's fog and sky may get (0..1 per colour channel), lightning flashes included.");
     public static final Num EASE = d("endSky", "easeSeconds", 3.0, 0.0, 60.0, "Seconds the sky takes to follow a change in life.");
+
+    public static final Num SIDE_GLOW = d("endSky", "sideGlow", 0.9, 0.0, 4.0,
+            "How much brighter the low sky is on the side the light comes from (south-east), as a share of the haze (0: the same all round).");
+    public static final Num SIDE_GLOW_UP = d("endSky", "sideGlowHeightDeg", 50.0, 1.0, 90.0, "How high that glow reaches, degrees.");
+
+    // ---- the End's light (client/EndLight); off with customSky ----
+    public static final Num LIGHT_OPEN = t("light", "openColour", 0x8B827E, 0, 0xFFFFFF,
+            "The light on open land where no lamp shines and nothing lives, before the brightness setting (vanilla's End: 0x3F4740, greenish).");
+    public static final Num LIGHT_ALIVE = t("light", "aliveColour", 0xA29792, 0, 0xFFFFFF, "The same where living dragons give the land life.");
+    public static final Num LIGHT_FREE = d("light", "coverDepth", 3.0, 0.5, 64.0,
+            "Under more than this many blocks of rock it starts to be a cave, whose light stays vanilla's; from twice this it is one.");
+    public static final Num LIGHT_EASE = d("light", "easeSeconds", 1.5, 0.0, 30.0, "Seconds the light takes to follow you into a cave or out.");
+    public static final Num LIGHT_SIDED = d("light", "sided", 1.0, 0.0, 1.0,
+            "How much the light comes from one side, on blocks and creatures (0: vanilla's even light). Blocks follow a change after F3+A.");
+    public static final Num SHADE_SOUTH = d("light", "south", 0.9, 0.0, 1.0, "A south face's light, as a share of a top's (vanilla 0.8).");
+    public static final Num SHADE_EAST = d("light", "east", 0.74, 0.0, 1.0, "An east face's (vanilla 0.6).");
+    public static final Num SHADE_WEST = d("light", "west", 0.55, 0.0, 1.0, "A west face's (vanilla 0.6).");
+    public static final Num SHADE_NORTH = d("light", "north", 0.48, 0.0, 1.0, "A north face's (vanilla 0.8).");
+    public static final Num SHADE_DOWN = d("light", "underside", 0.42, 0.0, 1.0, "An underside's (vanilla 0.5).");
+    public static final Num LIGHT_KEY = d("light", "creatureKey", 1.35, 0.0, 3.0, "How strong the light on a creature's lit side is.");
+    public static final Num HAZE_START = d("light", "hazeStart", 0.3, 0.0, 1.0,
+            "The air starts to thicken at this share of the view distance (1: only at its last few blocks, as in vanilla), so far islands stand back.");
 
     // ---- glow layers (client) ----
     public static final Num DRAGON_GLOW = d("glow", "dragon", 1.0, 0.0, 1.0, "Strength of the dragons' glow (eyes, heart plates, ridge, wing fingers).");
     public static final Num WYRM_GLOW = d("glow", "wyrm", 1.0, 0.0, 1.0, "Strength of the Wyrms' and Wyrm-shadows' glow (eyes, frills, whiskers, skirt lines).");
     public static final Num DRIFTER_GLOW = d("glow", "voidDrifter", 1.0, 0.0, 1.0, "Strength of the Void Drifter's glowing markings.");
+    public static final Num DRIFTER_TRAIL = t("drifter", "trailTicks", 14, 0, 60, "Client: ticks the two thin trails behind a gliding Void Drifter's fins last (0: none).");
+    public static final Num DRIFTER_TRAIL_OPACITY = d("drifter", "trailOpacity", 0.7, 0.0, 1.0, "Client: how solid those trails are at full speed.");
+    public static final Num DRIFTER_SPARKS = d("drifter", "glideSparks", 0.35, 0.0, 4.0, "Client: sparks a gliding Void Drifter sheds from its tail each tick.");
+    public static final Num DRIFTER_FLARE = d("drifter", "flareDegrees", 22.0, 0.0, 60.0, "Client: how far its fins flare as a glide opens, as it pulls up, and now and then on the way down.");
+    public static final Num DRIFTER_FED = t("drifter", "fedTicks", 34, 0, 200, "Client: ticks the light of a berry takes to run through a Void Drifter that was fed (0: none).");
+    public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
+    public static final Num GLOW_FLARE = d("glow", "keeperFlare", 2.0, 0.0, 6.0, "How brightly the Threshold Keeper's chain, or its Eye, burns as it winds up a blow.");
+    public static final Num DRAGON_FLARE = d("glow", "skyDragonFlare", 0.6, 0.0, 6.0, "How much a Sky Dragon's glow gains as it draws breath or rears to stoop.");
+    public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
     // ---- the dragon's ground marks (server) ----
     public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A telegraph mark's particle size, times the attack's own.");
-    public static final Num MARK_DENSITY = d("marks", "density", 2.0, 0.25, 8.0, "Telegraph rings and lines get this many times their points.");
-
-    // ---- Spiral Breath's lanes (client) ----
-    public static final Num BAND_WARN = d("spiral", "warnOpacity", 0.55, 0.0, 1.0, "Spiral Breath: how solid a lane is while it warns.");
-    public static final Num BAND_BURN = d("spiral", "burnOpacity", 0.9, 0.0, 1.0, "Spiral Breath: how solid a lane is while it burns.");
-    public static final Num BAND_EDGE = d("spiral", "edgeHeight", 1.1, 0.0, 6.0, "Spiral Breath: how high the breath stands on a lane's edges, blocks (0: flat).");
-    public static final Num BAND_ARROW = d("spiral", "arrowSize", 3.2, 0.0, 12.0, "Spiral Breath: the size of the arrows that show which way the lanes will turn, blocks (0: none).");
 
     // ---- attack warnings drawn whole (telegraph/Telegraph) ----
     public static final Num TELE_RANGE = d("telegraph", "range", 160.0, 16.0, 512.0, "Attack warnings are sent to players within this many blocks.");
@@ -115,12 +147,41 @@ public final class LookConfig {
     public static final Num TELE_LINE = d("telegraph", "lineWidth", 0.2, 0.02, 2.0, "Client: a warning's edge line close up, blocks.");
     public static final Num TELE_FAR = d("telegraph", "farLine", 0.01, 0.0, 0.1, "Client: the edge line grows by this many blocks for each block it is away, so it never thins out of sight (0: no growth).");
 
+    // ---- what a creature's power does to the ground and air (fx/Stir) ----
+    public static final Num STIR_RANGE = d("stir", "range", 128.0, 16.0, 512.0, "Stirred ground and drawn-in breath are sent to players within this many blocks.");
+    public static final Num STIR_DENSITY = d("stir", "density", 0.28, 0.0, 2.0, "Client: bits of ground each burst lifts from a square block at full power.");
+    public static final Num STIR_MOST = t("stir", "most", 140, 1, 1000, "Client: the most bits one burst may lift.");
+    public static final Num STIR_SIZE = d("stir", "size", 0.34, 0.05, 1.0, "Client: the largest bit of shaken ground, blocks across.");
+    public static final Num STIR_LIGHT = t("stir", "minLight", 9, 0, 15, "Client: bits of ground in the air are lit at least this much.");
+    public static final Num STIR_DRAG = d("stir", "dragReach", 12.0, 1.0, 64.0, "Client: how far bits dragged off the ground fly before they are gone, blocks.");
+    public static final Num STIR_MOTE = d("stir", "moteSize", 0.24, 0.02, 1.0, "Client: the size of a mote of breath being drawn in, blocks.");
+    public static final Num STIR_MOTE_TICKS = d("stir", "moteTicksPerBlock", 0.7, 0.05, 10.0, "Client: how long such a mote takes for each block it flies, ticks.");
+
+    public static final Num DUST_SIZE = d("stir", "dustSize", 0.55, 0.05, 4.0, "Client: a puff of dust off the ground, blocks.");
+    public static final Num DUST_TICKS = t("stir", "dustTicks", 22, 2, 200, "Client: how long a puff of dust hangs, ticks, give or take a third.");
+    public static final Num DUST_ALPHA = d("stir", "dustOpacity", 0.55, 0.0, 1.0, "Client: how solid a puff of dust is.");
+
     // ---- the void at work: gates, wells, altars (client) ----
     public static final Num SPARK_SIZE = d("spark", "size", 0.11, 0.02, 1.0, "A void spark's size, blocks (vanilla's portal mote is about 0.09).");
     public static final Num SPARK_TICKS = t("spark", "ticks", 50, 5, 400, "How long a void spark lasts, ticks, give or take a quarter.");
     public static final Num SPARK_AMBIENT = t("spark", "ambient", 3, 0, 32, "Client: void sparks a Void Altar or a full Void Well lets off each time it stirs.");
     public static final Num SPARK_FROM = t("spark", "colourFrom", 0xA45CFF, 0, 0xFFFFFF, "Void sparks: one end of their colour range.");
     public static final Num SPARK_TO = t("spark", "colourTo", 0xE9D6FF, 0, 0xFFFFFF, "Void sparks: the other end of their colour range.");
+
+    public static final Num WELL_LIGHT = d("spark", "wellLight", 0.5, 0.0, 1.0, "How solid the shaft of light over a well is as it answers (0: none).");
+    public static final Num WELL_LIGHT_HEIGHT = d("spark", "wellLightHeight", 11.0, 1.0, 64.0, "How high it stands, blocks.");
+    public static final Num WELL_LIGHT_WIDTH = d("spark", "wellLightWidth", 1.3, 0.1, 8.0, "Its half width, blocks.");
+    public static final Num WELL_LIGHT_TICKS = t("spark", "wellLightTicks", 70, 5, 1200, "How long it lasts, ticks.");
+
+    // ---- what creatures do to the world round them (client/CreatureAir) ----
+    public static final Num LITH_GRIT = d("creatureAir", "lithGrit", 0.35, 0.0, 10.0, "Grains of stone that fall from a Lith each tick (0: none).");
+    public static final Num LITH_CRUMBLE = d("creatureAir", "lithCrumble", 14.0, 0.0, 100.0, "Chunks a dying Lith sheds each tick as it breaks up (0: none).");
+    public static final Num DRIFTER_WAKE = d("creatureAir", "drifterWake", 5.0, 0.0, 20.0, "Spray a Void Drifter throws off its shoulders as it swims, drops a tick at a fair speed (0: none).");
+    public static final Num DRIFTER_CROWN = d("creatureAir", "drifterCrown", 40.0, 0.0, 200.0, "Drops in the crown of tears where it breaks the surface, for each block of its width (0: none).");
+    public static final Num WASH = d("creatureAir", "wingDust", 16.0, 0.0, 100.0, "Dust a dragon's wings raise off the land close under it, motes a tick (0: none).");
+    public static final Num WASH_HEIGHT = d("creatureAir", "wingDustHeight", 16.0, 0.0, 64.0, "It raises none from higher than this over the land, blocks.");
+    public static final Num KEEPER_STONES = d("creatureAir", "keeperStones", 3.0, 0.0, 20.0, "Loose stones that fly to a Threshold Keeper each tick as it wakes (0: none).");
+    public static final Num KEEPER_STONE_TICKS = t("creatureAir", "keeperStoneTicks", 45, 0, 400, "How long they do, ticks.");
 
     // ---- the crystals' chain to the dragon (client) ----
     public static final Num TETHER_WIDTH = d("tether", "width", 0.6, 0.1, 4.0, "Width of the void crystal chain that heals the dragon, blocks.");
@@ -130,6 +191,10 @@ public final class LookConfig {
     // ---- dragon's breath (client) ----
     public static final Num BREATH_FROM = t("breath", "colourFrom", 0x3FE6D2, 0, 0xFFFFFF, "Dragon's breath, the dragon's own and every lingering cloud: one end of its colour range.");
     public static final Num BREATH_TO = t("breath", "colourTo", 0xC8FFF6, 0, 0xFFFFFF, "Dragon's breath: the other end of its colour range.");
+
+    public static final Num BREATH_SIZE = d("breath", "puffSize", 0.6, 0.05, 4.0, "A billow of the dragon's burning breath: its size, blocks.");
+    public static final Num BREATH_TICKS = t("breath", "puffTicks", 18, 2, 200, "How long such a billow lasts, ticks, give or take a third.");
+    public static final Num BREATH_ALPHA = d("breath", "puffOpacity", 0.7, 0.0, 1.0, "How solid such a billow is.");
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("How the End looks: its abyss-cyan sky and fog, glows that let dark creatures read, and attack warnings.").push("look");

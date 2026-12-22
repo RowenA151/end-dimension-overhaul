@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.weather.WeatherMath;
@@ -181,7 +182,7 @@ public final class MothFlights {
 
         private static boolean roomAt(ServerLevel level, BlockPos p) {
             var s = level.getBlockState(p);
-            return s.getBlock() instanceof MothRoostBlock && MothRoostBlock.hasRoom(s);
+            return s.getBlock() instanceof MothRoostBlock && MothRoostBlock.hasRoom(s) && !Nests.burning(level, p);
         }
 
         @Nullable

@@ -7,7 +7,8 @@ Usage: python3 scripts/book-sounds.py    (rerun when a trailer gets a new cue or
 import base64, glob, json, os, re, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = ROOT + '/src/main/resources/assets/endoverhaul/sounds/entity/', ROOT + '/book/sounds.json'
-want = {n for f in glob.glob(ROOT + '/book/more/trailers*.js') for n in re.findall(r"snd\('([a-z_]+/[a-z_]+)'", open(f).read())}
+text = ''.join(open(f).read() for f in glob.glob(ROOT + '/book/more/trailers*.js')); kinds = set(os.listdir(SRC))
+want = {n for n in re.findall(r"'([a-z_]+/[a-z_]+)'", text) if n.split('/')[0] in kinds}  # also names picked by a condition or kept in a list
 missing, pack = [], {}
 for n in sorted(want):
     src = next((p for p in (SRC + n + '1.ogg', SRC + n + '.ogg') if os.path.exists(p)), None)
