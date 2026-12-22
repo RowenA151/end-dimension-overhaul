@@ -85,7 +85,32 @@ final class GrowthTour {
                     n.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath(), 1, Integer::sum);
                 EndOverhaul.LOGGER.info("TOUR {} life within 80: {}", name, n);
             }));
+            if (zone == EndZones.Zone.MUSHROOM) sprouts(end, name, x, y, z, sink);
             sink.add(name + "far", List.of(tp(x + 90.5, y + 12, z + 60.5, x, y, z)), 200, null);
+        }
+    }
+
+    /** The forest floor's thickest stands of Duskcap Sprouts, from eye height and from over them. */
+    private static void sprouts(ServerLevel end, String name, int x, int y, int z, VisualPassTour.Sink sink) {
+        List<BlockPos> all = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(x - 48, y - 12, z - 48, x + 48, y + 20, z + 48))
+            if (end.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_SPROUTS.get())) all.add(p.immutable());
+        for (int k = 1; k <= 3 && !all.isEmpty(); k++) {
+            BlockPos best = all.get(0);
+            long most = -1;
+            for (BlockPos p : all) {
+                long n = all.stream().filter(q -> q.closerThan(p, 7) && Math.abs(q.getY() - p.getY()) < 2).count();
+                if (n > most && stand(end, p.getX() + 7, p.getZ() + 5, p.getY()) != null) {
+                    most = n;
+                    best = p;
+                }
+            }
+            BlockPos at = best;
+            int[] s = stand(end, at.getX() + 7, at.getZ() + 5, at.getY());
+            if (s == null) return;
+            sink.add(name + "sprouts-" + k, List.of(tp(s[0] + 0.5, s[1] + 0.3, s[2] + 0.5, at.getX(), at.getY() + 0.5, at.getZ())), 60, null);
+            sink.add(name + "sprouts-over-" + k, List.of(tp(at.getX() + 6.5, at.getY() + 7, at.getZ() + 0.5, at.getX(), at.getY(), at.getZ())), 30, null);
+            all.removeIf(q -> q.closerThan(at, 16));
         }
     }
 

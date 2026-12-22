@@ -48,7 +48,7 @@ public final class PatchBiomeGameTests {
         level.setBlock(foot.below(), Blocks.MYCELIUM.defaultBlockState(), 3);
         try {
             h.assertTrue(DuskcapFeature.stalk(level, RandomSource.create(4), foot), "no stalk grew");
-            h.assertTrue(level.getBlockState(foot).is(Blocks.MUSHROOM_STEM), "no stem at the foot");
+            h.assertTrue(level.getBlockState(foot).is(ModPatchBiomes.DUSKCAP_STEM.get()), "no stem at the foot");
             h.assertTrue(level.getBlockState(foot.below()).is(Blocks.END_STONE), "mycelium left under the stalk");
             int caps = 0;
             for (int y = 0; y <= 9; y++) {
@@ -74,11 +74,11 @@ public final class PatchBiomeGameTests {
         try {
             int height = 18;
             h.assertTrue(DuskcapFeature.giant(level, RandomSource.create(7), base, height), "no giant grew");
-            h.assertTrue(level.getBlockState(base).is(Blocks.MUSHROOM_STEM), "no stem at the foot");
+            h.assertTrue(level.getBlockState(base).is(ModPatchBiomes.DUSKCAP_STEM.get()), "no stem at the foot");
             int stem = 0, caps = 0, minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, topCap = Integer.MIN_VALUE;
             for (BlockPos q : BlockPos.betweenClosed(base.offset(-12, -1, -12), base.offset(12, height + 6, 12))) {
                 var s = level.getBlockState(q);
-                if (s.is(Blocks.MUSHROOM_STEM)) stem++;
+                if (s.is(ModPatchBiomes.DUSKCAP_STEM.get())) stem++;
                 else if (s.is(ModPatchBiomes.DUSKCAP.get())) {
                     caps++;
                     h.assertFalse(s.getValue(DuskcapBlock.LIT), "a cap grown dim is lit");

@@ -3495,7 +3495,7 @@ public final class SmokeTest {
                                     var st = ch.getBlockState(new BlockPos(wx, y, wz));
                                     if (pass == 0 && (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN))) obsidian++;
                                     if (pass == 1 && st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP.get())) caps++;
-                                    if (pass == 1 && st.is(net.minecraft.world.level.block.Blocks.MUSHROOM_STEM)) stems++;
+                                    if (pass == 1 && st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_STEM.get())) stems++;
                                     if (pass == 1 && st.is(net.minecraft.world.level.block.Blocks.MYCELIUM)) mycelium++;
                                 }
                                 if (pass == 0) {

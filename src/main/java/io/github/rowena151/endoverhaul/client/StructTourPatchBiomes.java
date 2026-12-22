@@ -127,10 +127,10 @@ final class StructTourPatchBiomes {
         int y = ground(end, x, z);
         String p = "v1i-mushroom-" + look + "-";
         if (look.equals("alive")) sink.add(p + "arrive", List.of(END + "tp @s " + x + " " + (y + 60) + " " + z), 300, null);
-        BlockPos stem = tallest(end, x, z, Blocks.MUSHROOM_STEM);
+        BlockPos stem = tallest(end, x, z, ModPatchBiomes.DUSKCAP_STEM.get());
         int fx = stem == null ? x : stem.getX(), fy = stem == null ? y + 10 : stem.getY(), fz = stem == null ? z : stem.getZ();
         int base = fy;
-        while (base > end.getMinBuildHeight() && end.getBlockState(new BlockPos(fx, base - 1, fz)).is(Blocks.MUSHROOM_STEM)) base--;
+        while (base > end.getMinBuildHeight() && end.getBlockState(new BlockPos(fx, base - 1, fz)).is(ModPatchBiomes.DUSKCAP_STEM.get())) base--;
         sink.add(p + "wide", List.of(tp(fx - 26.5, base + 6, fz - 20.5, fx, (base + fy) / 2.0, fz)), 160, null);
         sink.add(p + "under", List.of(tp(fx - 5.5, base + 2.5, fz - 4.5, fx, fy, fz)), 100, null);
         sink.add(p + "ground", List.of(tp(fx + 14.5, base + 2, fz + 9.5, fx, base + 6, fz)), 100, null);
