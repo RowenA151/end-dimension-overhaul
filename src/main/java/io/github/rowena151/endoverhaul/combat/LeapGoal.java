@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.combat;
 
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -9,8 +10,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A leap you can sidestep: it crouches, stops following its target a few ticks before the end (a ring closes on the spot
- * it will come down on), and springs there. Touching the target in the air is {@link #landed}; coming down without it is
+ * A leap you can sidestep: it crouches, stops following its target a few ticks before the end (the spot it will come down
+ * on lights up and fills until it lands), and springs there. Touching the target in the air is {@link #landed}; coming down without it is
  * {@link #missed}. It takes its turn like any other attack.
  */
 public abstract class LeapGoal extends Goal implements WindUp {
@@ -19,7 +20,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
     private Vec3 spot = Vec3.ZERO;
     /** Counts the crouch down to 0, then the flight below it. */
     private int time;
-    private boolean over = true;
+    private boolean over = true, marked;
 
     protected LeapGoal(Mob mob) {
         this.mob = mob;
@@ -49,7 +50,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
     /** Upward speed of the spring, blocks per tick. */
     protected abstract double lift();
 
-    /** Radius of the ring that marks where it comes down. */
+    /** Radius of the disc that marks where it comes down. */
     protected double markRadius() {
         return 0.8;
     }
@@ -103,12 +104,14 @@ public abstract class LeapGoal extends Goal implements WindUp {
         spot = aim.position();
         time = windup();
         over = false;
+        marked = false;
         mob.getNavigation().stop();
         crouch();
     }
 
     @Override
     public void stop() {
+        if (!over && marked && mob.level() instanceof ServerLevel sl) Telegraph.cancel(sl, mob);
         if (!over && time > 0) uncrouch();
         if (aim != null) AttackTurns.release(mob, aim);
         aim = null;
@@ -121,11 +124,15 @@ public abstract class LeapGoal extends Goal implements WindUp {
         if (time > 0) {
             if (lost(aim)) {
                 over = true;
+                if (marked && mob.level() instanceof ServerLevel sl) Telegraph.cancel(sl, mob);
                 gaveUp();
                 return;
             }
             if (time > lock()) spot = aim.position();
-            else if (mob.level() instanceof ServerLevel sl) Tell.ring(sl, spot, markRadius(), lock(), time - 1);
+            else if (!marked && mob.level() instanceof ServerLevel sl) {
+                marked = true;
+                Telegraph.disc(sl, mob, spot, markRadius(), Telegraph.CYAN, time + flight());
+            }
             mob.getLookControl().setLookAt(spot.x, spot.y + 0.5, spot.z, 60.0F, 30.0F);
         }
         if (--time > 0) return;

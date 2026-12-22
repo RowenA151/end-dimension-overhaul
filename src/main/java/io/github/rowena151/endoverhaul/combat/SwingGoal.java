@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.combat;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -122,6 +123,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         if (windingUp() && aim != null) {
             Swing s = swings.get(now);
             if (phase == Phase.WINDUP && s.windupClip() != null) stopClip(s.windupClip());
+            if (s.line() && mob.level() instanceof ServerLevel sl) Telegraph.cancel(sl, mob);
             AttackTurns.release(mob, aim);
         }
         phase = Phase.CLOSE;
@@ -243,6 +245,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         hold();
         if (s.windupClip() != null && time > 0) clip(s.windupClip());
         if (time > 0) sound(s.windupSound());
+        mark(s);
         if (time <= 0) commit();
     }
 
@@ -251,8 +254,6 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         mob.getLookControl().setLookAt(aim, 40.0F, 40.0F);
         heading = Mth.approachDegrees(mob.yBodyRot, yawTo(aim), 20.0F);
         face();
-        Swing s = swings.get(now);
-        mark(s, s.lead() + time);
         if (--time <= 0) commit();
     }
 
@@ -277,7 +278,6 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     private void strike() {
         hold();
         face();
-        mark(swings.get(now), time);
         if (--time <= 0) land();
     }
 
@@ -354,10 +354,11 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         return to.lengthSqr() < 0.04 || to.normalize().dot(ahead()) >= Math.cos(Math.toRadians(MobCombatConfig.arc() / 2));
     }
 
-    private void mark(Swing s, int left) {
+    /** Lights the lane it will strike along; the lane turns with it until the blow. */
+    private void mark(Swing s) {
         if (!s.line() || !(mob.level() instanceof ServerLevel sl)) return;
         Blow b = s.blow().get();
-        Tell.strip(sl, mob.position(), ahead(), b.reach() + mob.getBbWidth() / 2 + 0.6, 0.9, b.windup() + s.lead(), left);
+        Telegraph.swing(sl, mob, b.reach() + mob.getBbWidth() / 2 + 0.6, 0.9, Telegraph.CYAN, b.windup() + s.lead());
     }
 
     private void sound(@Nullable Supplier<SoundEvent> s) {

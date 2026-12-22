@@ -235,7 +235,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
         heart.peeledSteppedIn(level);
         for (TheFirst f : level.getEntitiesOfClass(TheFirst.class, new AABB(well).inflate(EndOverhaulConfig.firstOfferRadius() * 2), TheFirst::isAlive))
             f.getLookControl().setLookAt(getX(), getEyeY(), getZ());
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 60, 0.6, 1.2, 0.6, 0.05);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 60, 0.6, 1.2, 0.6, 0.05);
         level.sendParticles(ParticleTypes.SCULK_SOUL, well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 12, 0.4, 0.4, 0.4, 0.02);
         level.playSound(null, well, ModSounds.WELL_SWALLOW.get(), SoundSource.NEUTRAL, 1.2F, 0.6F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(getLeashHolder(), io.github.rowena151.endoverhaul.advancement.Moment.PEELED_RETURNED);

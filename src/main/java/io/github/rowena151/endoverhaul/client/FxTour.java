@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.authlib.GameProfile;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
 import io.github.rowena151.endoverhaul.telegraph.Telegraph;
@@ -14,6 +15,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -26,7 +28,8 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * distance. {@code fx-atk[-name]}: each dragon attack on a big End Stone stage, stopped with {@code tick freeze} late in
  * its warning and again as it strikes, each seen from the ground beside it and from a little way up. {@code fx-far}: the
  * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mark}: every
- * shape {@code telegraph/Telegraph} draws, half filled and as it lands, from beside it and from far off. {@code fx-glow}: the void's blocks and bursts.
+ * shape {@code telegraph/Telegraph} draws, half filled and as it lands, from beside it and from far off. {@code fx-mob[-name]}: the
+ * creatures' marked attacks, as the warning starts, just before the hit and at the hit. {@code fx-glow}: the void's blocks and bursts.
  */
 final class FxTour {
     private FxTour() {}
@@ -39,6 +42,9 @@ final class FxTour {
     private static ServerPlayer fake;
     private static volatile int freezeIn = -1;
     private static boolean listening;
+    /** The creature on stage ({@code fx-mob}), the ticks it has been winding up or striking, and the one to stop at. */
+    private static Mob actor;
+    private static int wound, stopAt;
 
     /** An attack, where its dragon starts (from the spot), and the ticks after its start it is stopped at: warning, strike. */
     private record Shot(Attack attack, Vec3 from, int warn, int strike) {}
@@ -58,6 +64,14 @@ final class FxTour {
         if (!listening) {
             listening = true;
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+                if (actor != null && actor.isAlive() && fake != null) {
+                    if (actor.getTarget() != fake) actor.setTarget(fake);
+                    if (WindUp.of(actor) && ++wound == stopAt) {
+                        EndOverhaul.LOGGER.info("TOUR fx {} stopped {} ticks into its attack", actor.getType(), wound);
+                        e.getServer().tickRateManager().setFrozen(true);
+                        actor = null;
+                    }
+                }
                 if (freezeIn > 0 && --freezeIn == 0) {
                     e.getServer().tickRateManager().setFrozen(true);
                     freezeIn = -1;
@@ -68,6 +82,7 @@ final class FxTour {
                 "effect clear @s", END + "tp @s " + X + " " + (Y + 12) + " " + (Z - 24) + " 0 20"), 240, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
         sink.add("fx-stage", List.of(), 60, FxTour::stage);
         if (onlys.stream().anyMatch(o -> "fx-atk".startsWith(o) || o.startsWith("fx-atk"))) attacks(onlys, sink);
+        if (onlys.stream().anyMatch(o -> "fx-mob".startsWith(o) || o.startsWith("fx-mob"))) mobs(onlys, sink);
         if (onlys.stream().anyMatch("fx-far"::startsWith)) far(sink);
         if (onlys.stream().anyMatch("fx-mark"::startsWith)) marks(sink);
         if (onlys.stream().anyMatch("fx-glow"::startsWith)) glows(sink);
@@ -83,6 +98,8 @@ final class FxTour {
         for (BlockPos p : BlockPos.betweenClosed(X - R, Y, Z - R, X + R, Y, Z + R))
             // one corner of it dark ground, and a few steps: marks must read on both and follow the land
             end().setBlock(p, p.getX() > X + 6 && p.getZ() > Z + 6 ? dark : stone, 2);
+        // what an earlier run on this world left standing
+        for (BlockPos p : BlockPos.betweenClosed(X - R, Y + 1, Z - R, X + R, Y + 6, Z + R)) if (!end().isEmptyBlock(p)) end().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         for (BlockPos p : BlockPos.betweenClosed(X - 9, Y + 1, Z + 3, X - 6, Y + 1, Z + 9)) end().setBlock(p, stone, 2);
     }
 
@@ -110,6 +127,42 @@ final class FxTour {
         sink.add("fx-atk-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
     }
 
+    /** A creature, where it starts (from its target) and the ticks into its attack it is stopped at. */
+    private record Mobbed(String id, Vec3 from, int early, int late, int hit) {}
+
+    private static void mobs(List<String> onlys, VisualPassTour.Sink sink) {
+        for (Mobbed m : List.of(new Mobbed("peeled", new Vec3(0, 0, 3.2), 4, 16, 27), new Mobbed("seam_crawler", new Vec3(0, 0, 4.5), 10, 16, 24),
+                new Mobbed("shellless_shulker", new Vec3(0, 0, 3.5), 8, 13, 20), new Mobbed("tear_cube", new Vec3(0, 0, 5), 15, 24, 34),
+                new Mobbed("wyrm", new Vec3(0, 4, 6), 13, 18, 23))) {
+            String n = "fx-mob-" + m.id().replace('_', '-');
+            if (onlys.stream().noneMatch(o -> n.startsWith(o) || o.startsWith(n))) continue;
+            int[] stops = {m.early(), m.late(), m.hit()};
+            for (int k = 0; k < 3; k++) {
+                int stop = stops[k];
+                String f = n + "-" + new String[] {"early", "late", "hit"}[k];
+                sink.add(f + "-set", List.of("tick unfreeze", "difficulty normal"), 160, () -> {
+                    clear();
+                    target();
+                    Mob mob = (Mob) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id(m.id())).create(end());
+                    if (mob instanceof net.minecraft.world.entity.monster.Slime cube) cube.setSize(4, true);
+                    mob.addTag("fx");
+                    mob.setPersistenceRequired();
+                    Vec3 at = SPOT.add(m.from());
+                    mob.moveTo(at.x, at.y, at.z, 180, 0);
+                    end().addFreshEntity(mob);
+                    mob.hurt(mob.damageSources().playerAttack(fake), 0.5F);
+                    wound = 0;
+                    stopAt = stop;
+                    actor = mob;
+                    see(SPOT.add(-4, 1.62, -2.5), SPOT.add(0, 0.6, 1.5));
+                });
+                sink.add(f + "-eye", List.of(), 12, null);
+                sink.add(f + "-up", List.of(), 12, () -> see(SPOT.add(-4, 4, -3.5), SPOT.add(0, 0, 1.5)));
+            }
+        }
+        sink.add("fx-mob-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, () -> actor = null);
+    }
+
     private static ClusterDragon dragon() {
         for (Entity e : end().getAllEntities()) if (e instanceof ClusterDragon d && d.getTags().contains("fx") && d.isAlive()) return d;
         EndOverhaul.LOGGER.warn("TOUR fx no dragon");
@@ -123,9 +176,9 @@ final class FxTour {
         old.forEach(Entity::discard);
     }
 
-    private static void cast(Shot s) {
+    /** Who is attacked: a fake player, and an armour stand to see where it is. */
+    private static void target() {
         ServerLevel lv = end();
-        clear();
         fake = FakePlayerFactory.get(lv, new GameProfile(UUID.fromString("6a1e7c2e-0000-4000-8000-000000000a12"), "fx_target"));
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         fake.setHealth(fake.getMaxHealth());
@@ -135,6 +188,12 @@ final class FxTour {
         stand.addTag("fx");
         stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
         lv.addFreshEntity(stand);
+    }
+
+    private static void cast(Shot s) {
+        ServerLevel lv = end();
+        clear();
+        target();
         ClusterDragon d = (ClusterDragon) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id("cluster_dragon")).create(lv);
         d.addTag("fx");
         Vec3 at = SPOT.add(s.from());

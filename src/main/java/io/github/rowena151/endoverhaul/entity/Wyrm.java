@@ -1,11 +1,11 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
-import io.github.rowena151.endoverhaul.combat.Tell;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -250,6 +250,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         private net.minecraft.world.entity.LivingEntity aim;
         /** Where the dive goes, and the way there (unit). */
         private Vec3 spot = Vec3.ZERO, way = Vec3.ZERO;
+        /** The lane of this dive is lit. */
+        private boolean marked;
 
         AttackGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -291,6 +293,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
 
         private void done() {
             if (phase == Phase.REAR) stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "rear");
+            if (marked && level() instanceof ServerLevel sl) Telegraph.cancel(sl, Wyrm.this);
+            marked = false;
             if (aim != null) AttackTurns.release(Wyrm.this, aim);
             aim = null;
         }
@@ -353,15 +357,23 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             setDeltaMovement(getDeltaMovement().scale(0.7).add(flat.scale(-0.02)).add(0, 0.012, 0)); // it draws back and up
             face(to, 20.0F);
             getLookControl().setLookAt(spot.x, spot.y, spot.z, 40.0F, 40.0F);
-            net.minecraft.world.phys.BlockHitResult ground = level().clip(new net.minecraft.world.level.ClipContext(spot, spot.add(0, -5, 0),
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, Wyrm.this));
-            if (level() instanceof ServerLevel sl && ground.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && flat != Vec3.ZERO)
-                Tell.strip(sl, ground.getLocation().subtract(flat.scale(2.5)), flat, 5, getBbWidth() + 2 * FlyerCombatConfig.diveReach(), FlyerCombatConfig.rearTicks(), time);
+            if (!marked && time <= FlyerCombatConfig.rearLock() && flat != Vec3.ZERO && level() instanceof ServerLevel sl) light(sl, to, flat);
             if (--time > 0) return;
             way = to.lengthSqr() < 1.0E-4 ? new Vec3(0, -1, 0) : to.normalize();
             enter(Phase.DIVE, (int) Math.ceil((to.length() + FlyerCombatConfig.divePast()) / FlyerCombatConfig.diveSpeed()));
             playAction("lunge");
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_DIVE.get(), 1.5F, getVoicePitch());
+        }
+
+        /** Its aim is fixed: the ground under its way lights up, from short of the spot to where it pulls up. */
+        private void light(ServerLevel sl, Vec3 to, Vec3 flat) {
+            marked = true;
+            net.minecraft.world.phys.BlockHitResult ground = sl.clip(new net.minecraft.world.level.ClipContext(spot, spot.add(0, -5, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, Wyrm.this));
+            if (ground.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+            Vec3 at = ground.getLocation();
+            Telegraph.strip(sl, Wyrm.this, at.subtract(flat.scale(2.5)), at.add(flat.scale(Math.max(1, FlyerCombatConfig.divePast()))),
+                    getBbWidth() + 2 * FlyerCombatConfig.diveReach(), Telegraph.CYAN, time + (int) Math.ceil(to.length() / FlyerCombatConfig.diveSpeed()));
         }
 
         private void dive() {
