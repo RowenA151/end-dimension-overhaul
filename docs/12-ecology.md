@@ -16,7 +16,25 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 - **Hunting.** A Seam Crawler with no player about stalks Scutters and Shardmoles (entity tag `crawler_prey`), then is fed for five minutes.
 - **Light.** Chorus Moths come to a light held in the hand and circle it.
 
-A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut, head down and slow breath, or head up and quick.
+- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
+- **In the air.** Every Onlooker in range turns to a noise, and looks a long while at the place where a great creature died (entity tag `watched_over`). Void Motes are flung about by a runner, and hang over sleepers.
+
+Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encounters`, one row a pair). **The rarer the meeting, the more unusual what comes of it, and the likelier it is to happen**, so whoever comes on such a pair sees it. Nobody is hurt and nothing is gained.
+
+| Meeting | What happens | How rare |
+|---|---|---|
+| Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
+| Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
+| Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
+| Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
+| young Vaulter, small Tear Cube | it crouches and pounces, the cube hops out from under it | seldom |
+| Peeled, Enderman | they stand face to face and look | hardly ever |
+| Custodian, Peeled | what it was and what it became, face to face | hardly ever |
+| Shellless Shulker, shulker | it presses up against the shell and stays | hardly ever |
+
+A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.
+
+While no Scutter, Chorus Moth or Shardmole is near a player, a group is four times likelier to turn up (`mobLife.firstComerBoost`), so new ground is not left to the Endermen for long.
 
 Full entries with plates, behaviours, interaction tables and drops are in the [Bestiary of the End](../bestiary/README.md). The roster and its build status:
 
@@ -32,6 +50,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with Driftberries while you are not staring at its face | Built (T12) |
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
+| The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -124,6 +143,17 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 - Checked and left: Drift Crystal and Lift Pad feeding store exactly the level taken and spill only what players fed; Steeped End Stone gives back what was poured; a part-drawn Hoard Crystal floats back at a well; the Onlooker's death cover skips keepInventory and grave mods; a resummon farm costs four End Crystals and a full fight per kill.
 - Tests: `DailyTallyTest`, `BloomXpTest.aCrowdedBedCondensesNoMoreThanItsShare`, `FirstTableGameTests.aWellDrinksOnlySoManyHoardCrystalsAndClustersADay`, `BloomGameTests.aPackedBloomBedSharesTheDragonsPresence`.
 
+## Those the cities keep (2026-12-22)
+
+Rowen, 2026-12-22: End City mobs, "another enderman that has been further and further stabilized", "the people the dragons regressed and eventually enslaved". Endermen are what most of the First became when the dragons stilled the ground under them. The Stilled were held longest.
+
+- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`).
+- What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur: at most `mendPerDay` (16) blocks a day each, and machines' breaks don't count. It needs the mobGriefing rule.
+- Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
+- Freed: its domain's dragon dies, its irons fall, it stands up straight and looks at the sky. A free one can be led. Where you let it go it stays, and makes crumbled purpur round it whole.
+- It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
+- Numbers: STARTUP section `stilled` (`config/StilledConfig`), blows in `mobCombat`. Model and clips: `scripts/models/stilled.py`, `stilled_anims.py`. Tests: `StilledGameTests`; the smoke test counts them in both kinds of city.
+
 ## Fights you can read (2026-12-22)
 
 Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to feel ALIVE". No common creature bites on touch any more. Numbers are in the STARTUP config section `mobCombat` (`config/MobCombatConfig`); the code is the package `combat/` (`SwingGoal`, `LeapGoal`, `Turns`).
@@ -133,10 +163,12 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
 - Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, a ring closes on the spot, and it springs there (`shelllessLeap`): it bounces off you, or splats.
 - The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches, the ground marked in a line, and whips out over three blocks; a miss drags it to one knee.
+- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead and brought down on marked ground (a marked blow hits only what stands on its mark); a miss leaves it bent over them for a second and a half.
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
 - Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.
 - Wyrm (`wyrmDive`): angered, it circles you a little above. In its turn it rears, neck drawn back into an S, hissing, with a strip marked on the ground; then it dives in a straight line through where you stood, bites once as it passes and climbs away. A dive you step out of or block leaves it reeling in the air, open to a blow. It bites no other way.
 - Wyrm-shadow (`shadowFlare`): before each swoop it stops dead in the air, upright, wings spread and trembling, for `flareTicks` or until it has its turn. Hurt it then and the swoop is off.
 - Tear Cube (`tearCubeSlam`): size 3 and up sinks into a wide crouch, a ring as wide as the blow closes on the spot, and it comes down there on everyone round it, then lies splatted for a moment. Every cube's touch hurts only as it hops into you (and `contactTicks` after), never while it merely stands against you.
+- Breath Grazer (`grazerPack`, Rowen 2026-12-22): peaceful until a player strikes one. Then it bellows and the herd in earshot (two at least, `packMax` at most) bunches up `distance` blocks off, facing them. They empty themselves and swell, mouths opening while the first dust stirs toward them, and breathe in together: grit off the ground and breath stream to the mouths, and whoever is in that rush is dragged to the mouths, harder the more there are, and is gulped and spat out. Step out of the rush, put a block between, or strike one (it chokes, and with fewer than `packMin` left the breath breaks). After each breath they hang winded. They never drag anyone over a drop. One that loses its second orb flees as ever, and a Grazer never turns on a player who has fed it or bred its parents, so a kept herd is safe to harvest. Tests: `GrazerPackGameTests`; film: `scripts/film.sh grazerpack`.
 - Tests: `TurnsTest`, `MobCombatGameTests`, `FlyerCombatGameTests` (the last three). Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.
