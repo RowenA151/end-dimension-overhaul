@@ -7,4 +7,4 @@ window.STORIES = [
   {id:'friends', title:'The Four Friends', lede:'Ten years later, four friends from Nettlecombe find the same door.', scenes:[
     {n:'Nettlecombe', f:'friends-01', t:'2:33'}, {n:'Under the Hill'}, {n:'Run'}, {n:'Two Hundred and Seven'}, {n:'What We Owe'}, {n:'The Keeper'}, {n:'The Second Chain'}]},
   {id:'lore', title:'What Happened Here', lede:'Long before either of them. One of the First tells it.', scenes:[
-    {n:'Loose Ground'}, {n:'The Egg'}, {n:'The Country Above'}, {n:'What Went Under'}, {n:'The Last Work'}, {n:'Ten Steps'}]}];
+    {n:'Loose Ground', f:'lore-01', t:'1:16'}, {n:'The Egg'}, {n:'The Country Above'}, {n:'What Went Under'}, {n:'The Last Work'}, {n:'Ten Steps'}]}];
