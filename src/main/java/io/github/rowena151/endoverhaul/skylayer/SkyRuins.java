@@ -312,6 +312,7 @@ public final class SkyRuins {
             // a Driftvine down the shaft from a leaning post: the way down, and back up
             for (int h = 0; h <= 3; h++) put(5, h, 4, brick(5, h, 4));
             put(4, 0, 5, brick(4, 0, 5));
+            put(4, 0, 3, brick(4, 0, 3)); // a ledge square to the vine: climbing out by a corner alone, one slides off beside it
             put(4, 3, 4, Mat.END_STONE_BRICKS);
             put(4, 3, 3, Mat.END_STONE_BRICKS);
             put(3, 3, 3, Mat.END_STONE_BRICKS);

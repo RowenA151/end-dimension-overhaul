@@ -139,6 +139,8 @@ public final class Minds {
             if (c.company() != null && c.company().hear(at)) n++;
         for (var w : level.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.Wyrm.class, AABB.ofSize(at, r * 2, r * 2, r * 2), w -> w.distanceToSqr(at) <= r * r))
             if (w.hear(at)) n++;
+        for (var m : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, AABB.ofSize(at, r * 2, r * 2, r * 2), m -> m instanceof Manners.Mannered && m.distanceToSqr(at) <= r * r))
+            if (((Manners.Mannered) m).manners().hear(at)) n++;
         return n;
     }
 
