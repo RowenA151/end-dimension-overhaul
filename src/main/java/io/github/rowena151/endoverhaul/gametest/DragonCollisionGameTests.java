@@ -145,12 +145,24 @@ public final class DragonCollisionGameTests {
             d.setStuckTicks(0);
             double away = 0;
             for (int i = 0; i < 40; i++) {
-                d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
+                d.move(MoverType.SELF, new Vec3(0.05, 0, 0)); // slower than what staggers it
                 h.assertFalse(d.slippingThrough(), "it slips through the rock with open air beside it");
                 h.assertFalse(DragonCollision.embedded(d), "it backed off into the rock");
                 away = Math.max(away, d.position().distanceTo(held));
             }
             h.assertTrue(away > 4, "after 40 ticks it had only got " + away + " blocks off");
+            // a corner it keeps coming back to: after a few tries it slips free, so it is never trapped for good
+            for (int i = d.backOffsLately(); i < io.github.rowena151.endoverhaul.config.DragonCollisionConfig.backOffTries(); i++) d.backOff(new Vec3(0, -0.5, 0), 1);
+            d.backOff(Vec3.ZERO, 0);
+            d.setPos(held);
+            d.setHullYaw(90.0F);
+            d.setYRot(90.0F);
+            d.setStuckTicks(0);
+            for (int i = 0; i < 100 && !d.slippingThrough(); i++) {
+                d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
+                h.assertTrue(d.backingOff() == null, "it backs off the same corner for ever");
+            }
+            h.assertTrue(d.slippingThrough(), "after backing off a corner as often as it may, it never slips free of it");
         } finally {
             takeDown(h, rock);
             d.discard();

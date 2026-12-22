@@ -280,8 +280,9 @@ public final class DragonCollision {
             d.slipThrough(GHOST_TICKS);
             stuck = 0;
         } else if (off != null) {
-            if (hitX || hitY || hitZ) d.backOff(Vec3.ZERO, 0); // something is in the way after all
-        } else if (stuck >= DragonCollisionConfig.backOffAfter() && stuck % 10 == 0 && backOff(d)) {
+            if (dx * dx + dy * dy + dz * dz < off.lengthSqr() / 4) d.backOff(Vec3.ZERO, 0); // something is in the way after all
+        } else if (stuck >= DragonCollisionConfig.backOffAfter() && stuck % 10 == 0 && !d.isBound() && !d.isStaggered()
+                && d.backOffsLately() < DragonCollisionConfig.backOffTries() && backOff(d)) {
             stuck = 0;
         } else if (stuck >= unstick && stuck % 10 == 0) {
             d.setDeltaMovement(d.getDeltaMovement().add(0, 0.35, 0));
@@ -307,7 +308,7 @@ public final class DragonCollision {
         }
         if (go == null || best < Math.min(MIN_BACK_OFF, reach)) return false;
         double speed = DragonCollisionConfig.backOffSpeed();
-        d.backOff(go.scale(speed), (int) Math.ceil(best / speed));
+        d.backOff(go.scale(speed), (int) Math.ceil(best / speed) + 1); // its tick counts one off before the first move
         return true;
     }
 

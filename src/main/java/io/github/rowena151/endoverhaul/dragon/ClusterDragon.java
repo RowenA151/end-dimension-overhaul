@@ -2078,11 +2078,21 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     /** Server: the way it backs off what it was wedged against, a tick's flight, and the ticks left of it. */
     private Vec3 backOff = Vec3.ZERO;
-    private int backOffLeft;
+    /** Ticks after a back-off within which the next one counts as the same corner. */
+    private static final int BACK_OFF_ROW = 200;
+    private int backOffLeft, backOffs, lastBackOff;
 
     public void backOff(Vec3 step, int ticks) {
         backOff = step;
         backOffLeft = ticks;
+        if (ticks <= 0) return;
+        backOffs = backOffsLately() + 1;
+        lastBackOff = tickCount;
+    }
+
+    /** How often it has backed off in a row, each soon after the last: it keeps coming back to the same corner. */
+    public int backOffsLately() {
+        return tickCount - lastBackOff > BACK_OFF_ROW ? 0 : backOffs;
     }
 
     /** This tick's flight while it backs off; null when it does not. */
@@ -2154,6 +2164,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         endWindup();
         attacks.abort();
         bindTicks = ticks;
+        backOffLeft = 0;
         Vec3 a = Vec3.atCenterOf(anchor);
         Vec3 out = new Vec3(getX() - a.x, 0, getZ() - a.z);
         double reach = 8.0 * renderScale();

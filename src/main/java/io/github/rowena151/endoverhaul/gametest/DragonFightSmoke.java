@@ -64,10 +64,12 @@ final class DragonFightSmoke {
                 if (t % 100 == 0) d.provoke();
                 p.setHealth(1000);
                 p.invulnerableTime = 0;
-                if (t == 2000) for (EndCrystal c : end.getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 12, 96, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 12))) {
+                // again each second: a far tower whose chunk was still loading brings its crystal late, and one is enough to hold phase 1
+                if (t >= 2000 && t % 20 == 0) for (EndCrystal c : end.getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 12, 96, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 12))) {
                     CompoundTag tag = new CompoundTag();
                     c.save(tag);
                     crystals.add(tag);
+                    if (t > 2000) EndOverhaul.LOGGER.info("SMOKE fight: a crystal came late, {} ticks in, at {}", t, c.blockPosition().toShortString());
                     c.discard();
                 }
                 if (t == 4600) d.setHealth(d.getMaxHealth() * 0.3F);
@@ -111,7 +113,7 @@ final class DragonFightSmoke {
             // slipping free is its way out of a corner it cannot climb from: now and then, never a habit
             SmokeTest.require(slips.size() <= 1, "it was wedged and slipped through the land: " + slips);
             int turns = crystals.isEmpty() ? 1 : 2; // a nest with no crystals begins in the Hunt
-            SmokeTest.require(roars == turns, "it roared " + roars + " times over " + (turns + 1) + " phases");
+            SmokeTest.require(roars == turns, "it roared " + roars + " times over " + (turns + 1) + " phases" + ", crystals left " + d.crystalsAlive() + ", phase " + d.fightPhase());
             SmokeTest.require(landings > 0, "it never came down in " + (7200 - 4600) + " ticks of phase 3");
             SmokeTest.require(opened == Attack.STARFALL_DIVE, "phase 3 opened with " + opened);
             SmokeTest.require(attacks >= 20 && seen.size() >= 7, attacks + " attacks of " + seen + " in six minutes");
