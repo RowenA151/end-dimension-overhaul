@@ -225,7 +225,7 @@ final class FilmTour {
         else m.setTarget(prey);
     }
 
-    /** The Aberrant's blink-strike (scripts/film.sh blink), three times. */
+    /** The Aberrant's blink-strike (scripts/film.sh blink), three times, and its shriek. */
     private static void blink(ServerLevel end, VisualPassTour.Sink sink) {
         Mob[] m = new Mob[2];
         sink.add("film-blink-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 6.5) + " 0 6"), 30, () -> {
@@ -243,6 +243,12 @@ final class FilmTour {
             var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
             a.moveTo(X - 3.5, Y, Z + 2.5, -90, 0);
             a.beginBlink(m[0]); // on its own it blinks only at players
+        });
+        // then its shriek, from as near as a player would stand
+        sink.add("film-blink-shriek", List.of(END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 1.5) + " 0 0"), 110, () -> {
+            var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
+            a.moveTo(X + 0.5, Y, Z + 2.5, 180, 0);
+            a.beginShriek();
         });
         sink.add("film-blink-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
