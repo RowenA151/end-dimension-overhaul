@@ -8,7 +8,7 @@ public final class WaterKinConfig {
     private static ModConfigSpec.IntValue INTERVAL, TRIES, RANGE, RAY_CAP, RAY_GROUP, WISP_CAP, WISP_GROUP, LANCE_CAP, LANCE_GROUP, STROKE, STING_EVERY;
     private static ModConfigSpec.DoubleValue RAY_HEALTH, WISP_HEALTH, LANCE_HEALTH;
     private static ModConfigSpec.IntValue SCARED, REST, SWIM, TOW_TICKS, STING_TICKS, TOSS_EVERY, COIL, LURK, HUNGER;
-    private static ModConfigSpec.IntValue BELL_CAP, BELL_GROUP;
+    private static ModConfigSpec.IntValue COVER, BELL_CAP, BELL_GROUP;
     private static ModConfigSpec.DoubleValue BELL_HEALTH, BELL_SPEED, BREATH_RANGE, BREATH_BELOW, RESCUE, SHELTER;
     private static ModConfigSpec.DoubleValue ROAM, DART, RAY_SPEED, TOW_SPEED, STIR, TOW_RANGE;
     private static ModConfigSpec.DoubleValue WISP_SPEED, WISP_RISE, WISP_SINK, WISP_SIZE, TOSS, STING;
@@ -59,6 +59,7 @@ public final class WaterKinConfig {
         LANCE_SPEED = b.comment("Reedlance's speed, blocks a tick.").defineInRange("reedlanceSpeed", 0.12, 0.01, 1.0);
         STRIKE = b.comment("Speed of its strike, blocks a tick.").defineInRange("strikeSpeed", 0.75, 0.05, 2.0);
         HUNT = b.comment("How near a small fish must come for it to strike, blocks.").defineInRange("huntRange", 6.0, 0.0, 16.0);
+        COVER = b.comment("How far off it looks for a stand of Void Tendrils to hang in, blocks. With none about it cruises and hunts as it goes.").defineInRange("coverRange", 20, 4, 48);
         COIL = b.comment("Ticks it draws back before a strike.").defineInRange("coilTicks", 12, 1, 100);
         LURK = b.comment("Ticks it hangs in one stand of tendrils, on average.").defineInRange("lurkTicks", 900, 20, 24000);
         HUNGER = b.comment("Ticks between two meals, on average.").defineInRange("hungerTicks", 2400, 20, 72000);
@@ -117,6 +118,7 @@ public final class WaterKinConfig {
     public static double reedlanceSpeed() { return get(LANCE_SPEED, 0.12); }
     public static double strikeSpeed() { return get(STRIKE, 0.75); }
     public static double huntRange() { return get(HUNT, 6.0); }
+    public static int coverRange() { return get(COVER, 20); }
     public static int coilTicks() { return get(COIL, 12); }
     public static int lurkTicks() { return get(LURK, 900); }
     public static int hungerTicks() { return get(HUNGER, 2400); }

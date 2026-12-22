@@ -211,9 +211,11 @@ public class Reedlance extends WaterKin {
     /** Open water beside a tendril, with room to hang upright; null if none is near. */
     @Nullable
     private Vec3 cover() {
+        // stands are small and far between: a few looks a second over a wide stretch find one within seconds
         BlockPos me = blockPosition();
-        for (int i = 0; i < 60; i++) {
-            BlockPos p = me.offset(random.nextInt(25) - 12, random.nextInt(11) - 5, random.nextInt(25) - 12);
+        int r = WaterKinConfig.coverRange();
+        for (int i = 0; i < 90; i++) {
+            BlockPos p = me.offset(random.nextInt(2 * r + 1) - r, random.nextInt(15) - 7, random.nextInt(2 * r + 1) - r);
             if (!level().isLoaded(p) || !level().getBlockState(p).is(COVER)) continue;
             BlockPos by = p.relative(net.minecraft.core.Direction.Plane.HORIZONTAL.getRandomDirection(random));
             if (wet(level(), by) && wet(level(), by.above()) && wet(level(), by.above(2))) return Vec3.atBottomCenterOf(by).add(0, 0.1, 0);
