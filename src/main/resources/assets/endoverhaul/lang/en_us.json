@@ -1696,7 +1696,7 @@
   "info.endoverhaul.moth_roost": "A paper lantern for up to 3 Chorus Moths. The more are home, the brighter it is: 5 empty, 14 full. They leave at night, and each that grew a chorus flower brings back dust.\n\nWith 5 dust, shear it for 3 Moth Dust, with a light of 10 or more within 3 blocks below, or the moths scatter. Two moths and a chorus flower within 8 blocks hatch more. Silk Touch takes it, moths and all.",
   "biome.endoverhaul.lantern_hollow": "Lantern Hollow",
   "guide.endoverhaul.title.lantern_hollow": "Lantern Hollows",
-  "info.endoverhaul.lantern_hollow": "A tall dome lit by Moth Roosts, under islands of the Chorus Grove and the Duskcap Forest. At night its moths stream out of a wide flue: a pale plume over an island marks one.\n\nA sealed niche marked with Chorus Litter Bricks holds Moth Dust and chorus. Where the dragons are gone the garden is withered and Seam Crawlers hang there; plant chorus flowers and the moths return. The flue suits a Lift Pad.",
+  "info.endoverhaul.lantern_hollow": "A tall dome lit by Moth Roosts, under islands of the Chorus Grove and the Duskcap Forest. A few moths always flutter about it. At night the rest stream out of a wide flue: a pale plume over an island marks one.\n\nA sealed niche marked with Chorus Litter Bricks holds Moth Dust and chorus. Where the dragons are gone the garden is withered and Seam Crawlers hatch from sacs in the walls; plant chorus flowers under the roosts and the moths return. The flue suits a Lift Pad.",
   "entity.endoverhaul.chime_crawler": "Chime Crawler",
   "item.endoverhaul.chime_crawler_spawn_egg": "Chime Crawler Spawn Egg",
   "tooltip.endoverhaul.chime_crawler_spawn_egg": "An amethyst-plated crawler of the Crystal Hollows; ring the amethyst to hush it",

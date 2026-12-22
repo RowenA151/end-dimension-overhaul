@@ -230,6 +230,20 @@ final class CaveFixTour {
         server.getCommands().performPrefixedCommand(src, cmd);
     }
 
+    /** Logs how many moths fly in the hollow (and rest in its roosts), then looks across it. */
+    private static void moths(String n, String when) {
+        CaveSites.Site s = SITES.get(n);
+        if (s == null) return;
+        var room = new net.minecraft.world.phys.AABB(s.x() - s.rx() * 1.2, s.floor() - 2, s.z() - s.rz() * 1.2, s.x() + s.rx() * 1.2, s.top() + 4, s.z() + s.rz() * 1.2);
+        var out = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.prey.ChorusMoth.class, room);
+        int in = 0;
+        var roosts = findAll(s.x(), s.top(), s.z(), 26, s.floor(), s.top() + 3, b -> b.is(block("endoverhaul:moth_roost")));
+        for (BlockPos r : roosts) in += end.getBlockState(r).getValue(io.github.rowena151.endoverhaul.under.MothRoostBlock.MOTHS);
+        EndOverhaul.LOGGER.info("TOUR cvf moths {}: {} out in the hollow at heights {} of {}, {} in {} roosts, life {}", when, out.size(),
+                out.stream().map(m -> (int) m.getY() - s.floor()).toList(), s.h(), in, roosts.size(), io.github.rowena151.endoverhaul.domain.Domains.life(end, s.x(), s.z()));
+        if (!chamberWide(s, 0.7, 0.35, 0.4, 3)) around(s.x() + 0.5, s.floor() + s.h() * 0.3, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.7, 3, 0);
+    }
+
     // ---- the domed cave biomes ----
 
     private static final java.util.Map<String, CaveSites.Site> SITES = new java.util.HashMap<>();
@@ -279,14 +293,11 @@ final class CaveFixTour {
                     if (r.isEmpty()) return;
                     closeUp(r, 4, 0.5, "moth roost");
                 });
-                sink.add(p + "-garden", List.of(), 140, () -> {
-                    CaveSites.Site s = SITES.get(n);
-                    if (s == null) return;
-                    // the garden's open flowers, from just over them, the lanterns behind
-                    int top = s.floor() + 12;
-                    var f = findAll(s.x(), s.floor() + 7, s.z(), 20, s.floor() + 3, top, b -> b.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER));
-                    if (!closeUp(f, 6, 1.5, "garden flower")) closeUp(f, 4, 1, "garden flower");
-                });
+                // a day, a night and the next day in the hollow: each stop logs the moths left by the one before
+                sink.add(p + "-moths", List.of("gamerule doMobSpawning true", "time set noon"), 700, () -> moths(n, "arriving"));
+                sink.add(p + "-moths-night", List.of("time set midnight"), 1300, () -> moths(n, "by day"));
+                sink.add(p + "-moths-later", List.of("time set noon"), 1300, () -> moths(n, "at night"));
+                sink.add(p + "-moths-end", List.of("gamerule doMobSpawning false"), 5, () -> moths(n, "the day after"));
             }
             case "crystal" -> {
                 sink.add(p + "-tree", List.of(), 160, () -> {
