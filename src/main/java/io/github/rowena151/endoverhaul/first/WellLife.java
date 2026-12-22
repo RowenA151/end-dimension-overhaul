@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -388,7 +389,7 @@ public final class WellLife {
             }
             if (ticks % 10 == 0)
                 sl.sendParticles(ParticleTypes.ENCHANT, top.x, top.y + 0.8, top.z, 12, 0.5, 0.6, 0.5, 0.6);
-            if (ticks % 40 == 0) sl.playSound(null, totem.top(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 0.6F, 0.5F);
+            if (ticks % 40 == 0) sl.playSound(null, totem.top(), ModSounds.FIRST_TOTEM_HUM.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             if (ticks >= EndOverhaulConfig.riteTicks()) {
                 BlockPos w = f.well();
                 if (w != null) {
@@ -448,7 +449,7 @@ public final class WellLife {
         if (id == null) return null;
         Vec3 at = Vec3.atBottomCenterOf(top.above());
         sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 0.3, at.z, 30, 0.3, 0.4, 0.3, 0.05);
-        sl.playSound(null, top, SoundEvents.ENDER_EYE_DEATH, SoundSource.NEUTRAL, 1.0F, 0.6F);
+        sl.playSound(null, top, ModSounds.FIRST_TOTEM_END.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         var type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
         if (type.isPresent() && !BuiltInRegistries.ITEM.containsKey(id)) {
             Entity e = type.get().create(sl);

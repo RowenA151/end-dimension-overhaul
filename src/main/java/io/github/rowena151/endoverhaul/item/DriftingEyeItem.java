@@ -4,10 +4,10 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.first.Wells;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.mixin.EyeOfEnderAccessor;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
@@ -69,7 +69,7 @@ public class DriftingEyeItem extends TooltipItem {
      */
     public static net.minecraft.world.entity.item.ItemEntity land(EyeOfEnder eye) {
         if (!(eye.level() instanceof ServerLevel level)) return null;
-        level.playSound(null, eye.getX(), eye.getY(), eye.getZ(), SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL, 0.6F, 1.6F);
+        level.playSound(null, eye.getX(), eye.getY(), eye.getZ(), ModSounds.DRIFTING_EYE_FLY.get(), SoundSource.NEUTRAL, 0.6F, 1.6F);
         ItemStack item = eye.getItem().copy();
         eye.discard();
         java.util.UUID owner = eye.getExistingData(io.github.rowena151.endoverhaul.registry.ModLattice.DRIFT_OWNER).orElse(null);
@@ -100,13 +100,13 @@ public class DriftingEyeItem extends TooltipItem {
         FirstWellSites.Site g = level.dimension() == Level.END ? target(server, player.getX(), player.getZ()) : null;
         if (g == null) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.drifting_eye.still"), true);
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.6F, 0.5F);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.CRYSTAL_RING.get(), SoundSource.NEUTRAL, 0.6F, 0.6F);
             player.getCooldowns().addCooldown(this, 20);
             return InteractionResultHolder.fail(stack);
         }
         EyeOfEnder eye = launch(server, player.getX(), player.getY(0.5), player.getZ(), stack, g, player.getUUID());
         level.gameEvent(GameEvent.PROJECTILE_SHOOT, eye.position(), GameEvent.Context.of(player));
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL, 1.0F,
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.DRIFTING_EYE_FLY.get(), SoundSource.NEUTRAL, 1.0F,
                 Mth.lerp(level.random.nextFloat(), 0.33F, 0.5F));
         if (Wells.far(g, player.getX(), player.getZ())) player.displayClientMessage(farLine(player.getX(), player.getZ(), g), true);
         stack.consume(1, player);

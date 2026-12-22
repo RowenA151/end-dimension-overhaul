@@ -2,10 +2,10 @@ package io.github.rowena151.endoverhaul.chorus;
 
 import io.github.rowena151.endoverhaul.bloom.GroveFloorBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -73,7 +73,7 @@ public class GroveSproutBlock extends GroveFloorBlock implements BonemealableBlo
             ChorusTreeFeature.Shape shape = ChorusTreeFeature.Shape.roll(r);
             // The trunk centres on the square's south-east sprout, so the 2x2 lies inside a great tree's foot.
             if (ChorusTreeFeature.grow(level, c.south().east(), r, type(), shape, true)) {
-                level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 1.0F, 0.7F);
+                level.playSound(null, pos, ModSounds.CHORUS_GROW.get(), SoundSource.BLOCKS, 1.0F, 0.7F);
                 return true;
             }
             for (BlockPos q : four) if (level.getBlockState(q).isAir()) level.setBlock(q, self, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -84,7 +84,7 @@ public class GroveSproutBlock extends GroveFloorBlock implements BonemealableBlo
             level.setBlock(pos, self, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             return false;
         }
-        level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.CHORUS_GROW.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 }

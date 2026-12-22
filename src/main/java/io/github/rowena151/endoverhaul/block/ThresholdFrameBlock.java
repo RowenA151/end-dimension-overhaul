@@ -2,10 +2,10 @@ package io.github.rowena151.endoverhaul.block;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.registry.ModBlocks;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -66,7 +66,9 @@ public class ThresholdFrameBlock extends Block {
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
         level.setBlock(pos, state.setValue(EYE, true), Block.UPDATE_ALL);
         stack.consume(1, player);
-        level.levelEvent(1503, pos, 0); // vanilla "eye placed in frame" sound and particles
+        level.playSound(null, pos, ModSounds.THRESHOLD_FRAME_EYE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (level instanceof net.minecraft.server.level.ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.8125, pos.getZ() + 0.5, 16, 0.1, 0.0, 0.1, 0.0);
         tryLight(level, pos);
         return ItemInteractionResult.CONSUME;
     }
@@ -91,7 +93,7 @@ public class ThresholdFrameBlock extends Block {
             }
             if (!complete || sockets == 0) continue;
             for (BlockPos o : opening(corner)) level.setBlock(o, ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-            level.playSound(null, corner, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.0F, 1.2F);
+            level.playSound(null, corner, ModSounds.THRESHOLD_FRAME_LIGHT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return true;
         }
         return false;

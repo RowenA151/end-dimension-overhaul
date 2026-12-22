@@ -2,13 +2,13 @@ package io.github.rowena151.endoverhaul.block;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -180,14 +180,14 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
             sp.setRespawnPosition(level.dimension(), pos, 0.0F, false, false);
             if (!same) {
                 sp.sendSystemMessage(Component.translatable("block.minecraft.set_spawn"));
-                level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 0.8F);
+                level.playSound(null, pos, ModSounds.END_ANCHOR_SET.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             }
         }
         return InteractionResult.CONSUME;
     }
 
     private static void chargeSound(Level level, BlockPos pos, BlockState next) {
-        level.playSound(null, pos, next.getValue(MOTES) > 0 ? SoundEvents.SCULK_CLICKING : SoundEvents.RESPAWN_ANCHOR_CHARGE,
+        level.playSound(null, pos, next.getValue(MOTES) > 0 ? ModSounds.END_ANCHOR_MOTE.get() : ModSounds.END_ANCHOR_CHARGE.get(),
                 SoundSource.BLOCKS, 1.0F, 0.8F);
     }
 
@@ -199,7 +199,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(CHARGE) == 0) return;
-        if (random.nextInt(100) == 0) level.playLocalSound(pos, SoundEvents.RESPAWN_ANCHOR_AMBIENT, SoundSource.BLOCKS, 0.6F, 0.7F, false);
+        if (random.nextInt(100) == 0) level.playLocalSound(pos, ModSounds.END_ANCHOR_AMBIENT.get(), SoundSource.BLOCKS, 1.0F, 1.0F, false);
         level.addParticle(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5 + 0.5 - random.nextDouble(), pos.getY() + 1.0, pos.getZ() + 0.5 + 0.5 - random.nextDouble(),
                 0.0, random.nextFloat() * 0.04, 0.0);
     }
@@ -217,7 +217,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     /** The anchor's half of a death: spend every charge and say so. */
     public static void spend(ServerLevel level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state.setValue(CHARGE, 0), Block.UPDATE_ALL);
-        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 1.0F, 0.7F);
+        level.playSound(null, pos, ModSounds.END_ANCHOR_DEPLETE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 16, 0.3, 0.3, 0.3, 0.02);
     }
 }

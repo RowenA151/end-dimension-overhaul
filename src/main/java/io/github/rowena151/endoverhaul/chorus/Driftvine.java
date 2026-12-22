@@ -3,10 +3,10 @@ package io.github.rowena151.endoverhaul.chorus;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -49,7 +49,7 @@ public final class Driftvine {
     public static InteractionResult pick(@Nullable Entity who, BlockState state, Level level, BlockPos pos) {
         if (!state.getValue(BERRIES)) return InteractionResult.PASS;
         Block.popResource(level, pos, new ItemStack(ModChorus.DRIFTBERRIES.get()));
-        level.playSound(null, pos, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, Mth.randomBetween(level.random, 1.1F, 1.4F));
+        level.playSound(null, pos, ModSounds.CHORUS_PICK.get(), SoundSource.BLOCKS, 1.0F, Mth.randomBetween(level.random, 1.1F, 1.4F));
         BlockState picked = state.setValue(BERRIES, false);
         level.setBlock(pos, picked, Block.UPDATE_CLIENTS);
         level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(who, picked));
