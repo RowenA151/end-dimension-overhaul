@@ -177,7 +177,7 @@ public class DungeonGameTests {
         core.arriveNow(h.getLevel());
         h.assertTrue(p.getMainHandItem().getCount() == 1, "the key was not used up: " + p.getMainHandItem());
         var theme = DungeonThemes.byId(core.theme()).orElseThrow();
-        int asked = theme.waves().get(0).stream().mapToInt(s -> s.count()).sum();
+        int asked = theme.waves().get(0).stream().mapToInt(DungeonGameTests::squad).sum();
         int came = core.liveMobs().size();
         h.assertTrue(came > asked || came == DungeonConfig.waveCap(), "a keyed first wave brought " + came + " for " + asked + " asked");
         LivingEntity first = (LivingEntity) core.liveMobs().get(0);
@@ -277,7 +277,7 @@ public class DungeonGameTests {
         var forge = DungeonThemes.byId("endoverhaul:chain_forge_alive").orElseThrow();
         long began = h.getLevel().getGameTime();
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY, forge), "no run");
-        int asked = forge.waves().get(0).stream().mapToInt(s -> s.count()).sum();
+        int asked = forge.waves().get(0).stream().mapToInt(DungeonGameTests::squad).sum();
         h.assertTrue(core.liveMobs().isEmpty() && core.arrivals().size() == asked, core.liveMobs().size() + " came unmarked, " + core.arrivals().size() + " of " + asked + " are marked");
         // the second squad comes from the far side: the vault's (the way in lies across the core from it)
         BlockPos c = h.absolutePos(CORE);
@@ -286,7 +286,7 @@ public class DungeonGameTests {
         TrialCoreBlockEntity client = new TrialCoreBlockEntity(core.getBlockPos(), core.getBlockState());
         client.loadWithComponents(sent, h.getLevel().registryAccess());
         h.assertTrue(client.arrivals().equals(core.arrivals()), "a client is told of " + client.arrivals());
-        int first = forge.waves().get(0).get(0).count();
+        int first = squad(forge.waves().get(0).get(0));
         h.runAfterDelay(DungeonConfig.arriveWarnTicks() + 12, () -> {
             h.assertTrue(core.liveMobs().size() == first, core.liveMobs().size() + " of the first squad's " + first + " stepped out");
             // with the first squad down, the next need not wait out its time
@@ -364,6 +364,45 @@ public class DungeonGameTests {
         h.succeed();
     }
 
+    /** How many creatures a squad brings in an unkeyed run. */
+    private static int squad(io.github.rowena151.endoverhaul.dungeon.ThemeTable.Spawn s) {
+        return io.github.rowena151.endoverhaul.dungeon.ThemeTable.squadSize(s, DungeonConfig.mobFactor());
+    }
+
+    /** Waves are a danger in good armour: a wave creature's blow goes through part of it, and hits harder in a later wave. */
+    @GameTest(template = "empty27", batch = "dungeon_strikes", timeoutTicks = 200)
+    public static void waveCreaturesHitThroughArmourAndHarderLater(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(20);
+        p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS).setBaseValue(8);
+        var wild = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(3, 1, 3));
+        var first = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 1, 3));
+        var third = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(7, 1, 3));
+        first.getPersistentData().putInt(TrialCoreBlockEntity.WAVE_KEY, 0);
+        third.getPersistentData().putInt(TrialCoreBlockEntity.WAVE_KEY, 2);
+        // a burst cube's pieces strike as it did
+        var cube = h.spawn(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_CUBE.get(), new BlockPos(20, 1, 20));
+        cube.setSize(4, true);
+        cube.getPersistentData().putInt(TrialCoreBlockEntity.WAVE_KEY, 1);
+        cube.kill();
+        h.runAfterDelay(80, () -> {
+            var pieces = h.getLevel().getEntitiesOfClass(cube.getClass(), new AABB(h.absolutePos(new BlockPos(20, 1, 20))).inflate(8));
+            h.assertTrue(!pieces.isEmpty() && pieces.stream().allMatch(e -> e.getPersistentData().getInt(TrialCoreBlockEntity.WAVE_KEY) == 1), "a burst cube's pieces lost its strength: " + pieces);
+            pieces.forEach(Entity::discard);
+            float a = blow(p, wild), b = blow(p, first), c = blow(p, third);
+            h.assertTrue(a > 0 && b > a * 1.5F && c > b * 1.2F, "a wild blow did " + a + ", a first-wave one " + b + ", a third-wave one " + c);
+            h.getLevel().getServer().getPlayerList().remove(p);
+            h.succeed();
+        });
+    }
+
+    private static float blow(ServerPlayer p, LivingEntity by) {
+        p.setHealth(p.getMaxHealth());
+        p.invulnerableTime = 0;
+        p.hurt(by.damageSources().mobAttack(by), 6.0F);
+        return p.getMaxHealth() - p.getHealth();
+    }
+
     private static void endRun(GameTestHelper h, TrialCoreBlockEntity core, ServerPlayer... players) {
         for (Entity e : core.liveMobs()) e.discard();
         core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
@@ -395,9 +434,10 @@ public class DungeonGameTests {
             least = Math.min(least, le.getMaxHealth());
         }
         h.assertTrue(lead.getMaxHealth() > least * 1.5 && lead.getScale() > 1.2, "the leader has " + lead.getMaxHealth() + " health to " + least + ", scale " + lead.getScale());
+        int rest = core.liveMobs().size() - 1;
         lead.discard();
         h.succeedWhen(() -> {
-            h.assertTrue(core.liveMobs().size() == 2, core.liveMobs().size() + " left");
+            h.assertTrue(rest >= 2 && core.liveMobs().size() == rest, core.liveMobs().size() + " left");
             for (Entity e : core.liveMobs())
                 h.assertTrue(((LivingEntity) e).hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "the rest fight on as before");
             endRun(h, core, p);

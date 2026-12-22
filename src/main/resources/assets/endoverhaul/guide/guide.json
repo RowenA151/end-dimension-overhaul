@@ -519,6 +519,9 @@
           "page": "stilled_spawn_egg"
         },
         {
+          "page": "wick_spawn_egg"
+        },
+        {
           "page": "young_dragon_spawn_egg",
           "zoom": 2.2
         },

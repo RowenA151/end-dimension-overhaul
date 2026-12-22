@@ -55,12 +55,23 @@ public final class ModWeather {
     /** A dragon telegraph's full-bright ground mark (polish Dec 21). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.MarkParticle>> MARK = PARTICLES.register("mark",
             io.github.rowena151.endoverhaul.dragon.MarkParticle::type);
-    /** Spiral Breath's lanes, drawn whole on the client (gallery round, Dec 21). */
-    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.BreathBandParticle>> BREATH_BAND = PARTICLES.register("breath_band",
-            io.github.rowena151.endoverhaul.dragon.BreathBandParticle::type);
-
     /** The void at work: vanilla's reversed portal mote, but bright enough for the End's dark (client/VoidSpark). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_SPARK = PARTICLES.register("void_spark", () -> new SimpleParticleType(false));
+    /** A drop of the tear sea thrown up by a Void Drifter (client/CreatureAir). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TEAR_SPRAY = PARTICLES.register("tear_spray", () -> new SimpleParticleType(false));
+    /** The shaft of light over a well that answers (client/WellLight). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WELL_LIGHT = PARTICLES.register("well_light", () -> new SimpleParticleType(true));
+
+    /** A billow of the dragon's burning breath (client/Billow). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BILLOW = PARTICLES.register("billow", () -> new SimpleParticleType(true));
+
+    /** What a creature's power does to the ground and air round it (fx/Stir, client/StirFx). */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.fx.StirParticle>> STIR = PARTICLES.register("stir",
+            io.github.rowena151.endoverhaul.fx.StirParticle::type);
+
+    /** A tower crystal's chain uncoiling before it is thrown (chain/ChainWard, client/ChainRear). */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.fx.ChainRearParticle>> CHAIN_REAR = PARTICLES.register("chain_rear",
+            io.github.rowena151.endoverhaul.fx.ChainRearParticle::type);
 
     /** Air a Breath Grazer sucks in: flies to its mouth (client/DrawnAir). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAWN_AIR = PARTICLES.register("drawn_air", () -> new SimpleParticleType(true));

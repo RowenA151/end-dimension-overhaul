@@ -10,8 +10,8 @@ public final class MobLifeConfig {
     private MobLifeConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS;
-    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS;
+    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -68,6 +68,10 @@ public final class MobLifeConfig {
         BOLT_TICKS = b.comment("Longest a bolting creature runs, ticks.").defineInRange("boltTicks", 60, 20, 6000);
         BOLT_SPEED = b.comment("How fast it runs, times its walk.").defineInRange("boltSpeed", 1.4, 0.1, 4.0);
         YOUNG_CHANCE = b.comment("Chance one of a wild group is young, when a grown one of its kind is already there.").defineInRange("youngChance", 0.25, 0.0, 1.0);
+        DUCK_RANGE = b.comment("Blocks within which End Brewers duck when one of them bursts out as an Ingestor (0: never).").defineInRange("duckRange", 10, 0, 48);
+        DUCK_TICKS = b.comment("Ticks they stay down.").defineInRange("duckTicks", 32, 8, 600);
+        MOTH_DOZE_CHANCE = b.comment("Chance a Chorus Moth that lands on a flower or an End Rod with nobody about sleeps there; twice that beside one that sleeps (0: never).").defineInRange("mothDozeChance", 0.35, 0.0, 1.0);
+        MOTH_DOZE_TICKS = b.comment("Longest a moth sleeps, ticks (the shortest is a third of it).").defineInRange("mothDozeTicks", 1200, 60, 720000);
         b.pop();
     }
 
@@ -130,5 +134,9 @@ public final class MobLifeConfig {
     public static int dreadHigh() { return safe(DREAD_HIGH, 96); }
     public static int boltTicks() { return safe(BOLT_TICKS, 60); }
     public static double boltSpeed() { return safe(BOLT_SPEED, 1.4); }
+    public static int duckRange() { return safe(DUCK_RANGE, 10); }
+    public static int duckTicks() { return safe(DUCK_TICKS, 32); }
+    public static double mothDozeChance() { return enabled() ? safe(MOTH_DOZE_CHANCE, 0.35) : 0; }
+    public static int mothDozeTicks() { return safe(MOTH_DOZE_TICKS, 1200); }
     public static double youngChance() { return safe(YOUNG_CHANCE, 0.25); }
 }

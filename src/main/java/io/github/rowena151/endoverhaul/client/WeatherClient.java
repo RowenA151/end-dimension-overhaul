@@ -83,6 +83,7 @@ public final class WeatherClient {
         @Override
         public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int pixelX,
                 int pixelY, Vector3f colors) {
+            EndLight.ambient(colors);
             DeepVeil.light(colors);
             float strike = StormGround.flash(partialTicks);
             if (strike > 0) {
