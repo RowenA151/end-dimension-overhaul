@@ -1006,6 +1006,12 @@ def _(R, v):
     return mix((gel(R, 0.5, 78, 12), 0, 1), (unit(bubble(R, 130, 0.25, 1.2)), 0.22, 0.9))
 
 
+@sound("tear_cube.drink", -20, 3, "Tear Cube drinks")
+def _(R, v):  # a long pull through a wet skin, then one deep swallow
+    pull = formants(noise(R, 0.42), [([(0, 500), (0.8, 1500), (1, 1900)], 380, 1)]) * curve([(0, 0), (0.7, 1), (0.95, 0.7), (1, 0)], n_of(0.42))
+    return mix((unit(pull), 0, 0.5), (unit(bubbles(R, 0.45, 14, 260, 1100, (0.02, 0.06))), 0.02, 0.8), (unit(bubble(R, 105, 0.24, 0.6)), 0.42, 1))
+
+
 @sound("tear_cube.attack", -21, 3, "Tear Cube slaps")
 def _(R, v):
     return mix((unit(ad(band(noise(R, 0.12), 300, 3000), 0.001, 0.1)), 0, 1), (gel(R, 0.24, 135, 5), 0.01, 0.7))

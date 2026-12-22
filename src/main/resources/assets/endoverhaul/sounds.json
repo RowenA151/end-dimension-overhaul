@@ -3358,5 +3358,13 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.ambient.shoals"
+  },
+  "entity.tear_cube.drink": {
+    "subtitle": "subtitles.endoverhaul.entity.tear_cube.drink",
+    "sounds": [
+      "endoverhaul:entity/tear_cube/drink1",
+      "endoverhaul:entity/tear_cube/drink2",
+      "endoverhaul:entity/tear_cube/drink3"
+    ]
   }
 }

@@ -152,6 +152,21 @@ mods = {"shell": {"scale": mul(lambda t: [1 + 0.22 * k(t) - 0.12 * lag(t), 1 - 0
         "core": {"rotation": add(lambda t: [10 * k(t), 40 * ease(t / 0.25), -8 * lag(t)]), "scale": mul(lambda t: [1 + 0.2 * k(t)] * 3)}}
 clips["hurt"] = fresh(L, mods, loop=False, steps=30)
 
+# Gulp (it drank a block of liquid, or took another cube in; the renderer grows it meanwhile): it dips and spreads
+# round the mouthful, swells up tall with the inside thrown high and the motes flung round, then rings out like a landing.
+L = 1.0
+dip = lambda t: bump(0.12, 0.12)(t)
+swell = lambda t: bump(0.36, 0.2)(t)
+lag = jiggle_once(lambda t: swell(t), L, 3.2, 0.2)
+mods = insides(L, lag=lambda t: -1.2 * dip(t) + 1.6 * swell(t) - 1.0 * lag(t))
+mods["shell"] = {"scale": mul(lambda t: [1 + 0.24 * dip(t) - 0.06 * swell(t) + 0.14 * lag(t), 1 - 0.3 * dip(t) + 0.3 * swell(t) - 0.2 * lag(t), 1 + 0.24 * dip(t) - 0.06 * swell(t) + 0.14 * lag(t)])}
+mods["core"] = {"scale": mul(lambda t: [1 + 0.45 * swell(t)] * 3), "rotation": add(lambda t: [10 * lag(t), 90 * ease(t / 0.4) * (1 - ease((t - 0.45) / 0.5)), 0])}
+for m, k in MOTES.items():
+    mods[m] = {"rotation": add(lambda t, k=k: [0, 80 * k * ease(t / 0.4) * (1 - ease((t - 0.45) / 0.5)), 0]), "position": add(lambda t: [0, 1.2 * swell(t), 0])}
+for d in DRIPS:
+    mods[d] = {"scale": mul(lambda t: [1 + 0.4 * dip(t), 0.4 + 0.9 * swell(t), 1 + 0.4 * dip(t)])}
+clips["gulp"] = fresh(L, mods, loop=False, steps=50)
+
 # Death: the core flares and shudders, the shell bulges, and then it all gives way into a spreading puddle, the drips
 # running out flat around it (it splits as it goes, so this is quick).
 L = 0.85

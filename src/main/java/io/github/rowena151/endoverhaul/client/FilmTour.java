@@ -83,6 +83,8 @@ final class FilmTour {
     private static double firstFrame = Double.NaN;
     private static int frames;
     private static Vec3 aim;
+    /** A spot the camera looks at instead of the mob (a film of several); null: it follows the mob. */
+    private static volatile Vec3 fixed;
     private static ExecutorService writer;
 
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
@@ -98,6 +100,7 @@ final class FilmTour {
                 END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 8) + " 0 0"), 160, () -> onClient(() -> Minecraft.getInstance().options.hideGui = true));
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
+        if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
     }
 
@@ -115,6 +118,7 @@ final class FilmTour {
         });
         sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
             actor = bring(end, f.type(), f.nbt(), X + 0.5, Z + 1.5, 200);
+            fixed = null;
             star = actor.getId();
         });
         sink.add(n + "-idle", List.of(), 140, () -> {
@@ -150,6 +154,47 @@ final class FilmTour {
         });
     }
 
+    /** Tear Cubes together (scripts/film.sh cubes): they gather and join, drink a pool of tears and a block of water, and burst. */
+    private static void cubes(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-cubes-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 2.4) + " " + (Z - 5.5) + " 0 12"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+            for (int x = -4; x <= -2; x++) for (int z = 3; z <= 4; z++) pit(end, X + x, Z + z, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
+            pit(end, X + 3, Z + 3, Blocks.WATER.defaultBlockState());
+            // unseen walls: a slime that wanders would hop off the set
+            for (BlockPos p : BlockPos.betweenClosed(X - 6, Y, Z - 2, X + 6, Y + 8, Z + 8))
+                if (p.getX() == X - 6 || p.getX() == X + 6 || p.getZ() == Z - 2 || p.getZ() == Z + 8) end.setBlock(p, Blocks.BARRIER.defaultBlockState(), 2);
+        });
+        sink.add("film-cubes-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 0.9, Z + 2.5);
+            bring(end, "endoverhaul:tear_cube", ",Size:0,DrinkCooldown:60", X - 1.5, Z + 1.5, 0);
+            bring(end, "endoverhaul:tear_cube", ",Size:0,DrinkCooldown:60,MergeCooldown:400", X + 2.5, Z + 1.5, 0);
+        });
+        sink.add("film-cubes-drink", List.of(), 360, () -> roll("cubes"));
+        sink.add("film-cubes-join", List.of(), 300, () -> {
+            int[][] at = {{-4, 7}, {4, 7}, {0, 0}};
+            for (int[] xz : at) bring(end, "endoverhaul:tear_cube", ",Size:0,MergeCooldown:20,DrinkCooldown:9999", X + 0.5 + xz[0], Z + 0.5 + xz[1], 0);
+        });
+        sink.add("film-cubes-burst", List.of(), 400, () -> {
+            for (Entity e : List.copyOf(end.getEntities((Entity) null, new net.minecraft.world.phys.AABB(X - 20, Y - 4, Z - 20, X + 20, Y + 10, Z + 20), e -> e instanceof io.github.rowena151.endoverhaul.pond.TearCube))) {
+                var c = (io.github.rowena151.endoverhaul.pond.TearCube) e;
+                EndOverhaul.LOGGER.info("FILM cubes: size {} holding {} tears, {} water at {}", c.getSize(), c.heldTears(), c.heldWater(), c.position());
+                c.hurt(end.damageSources().genericKill(), 1.0E6F);
+            }
+        });
+        sink.add("film-cubes-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** One block of liquid let into the floor, on ground of its own. */
+    private static void pit(ServerLevel end, int x, int z, BlockState liquid) {
+        end.setBlock(new BlockPos(x, Y - 2, z), Blocks.END_STONE.defaultBlockState(), 2);
+        end.setBlock(new BlockPos(x, Y - 1, z), liquid, 2);
+    }
+
     private static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
         EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type));
         Mob m = (Mob) t.create(end);
@@ -181,7 +226,7 @@ final class FilmTour {
 
     private static void build(ServerLevel end, Set set) {
         BlockState floor = Blocks.END_STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
-        for (BlockPos p : BlockPos.betweenClosed(X - 12, Y - 1, Z - 16, X + 12, Y + 14, Z + 12)) {
+        for (BlockPos p : BlockPos.betweenClosed(X - 12, Y - 3, Z - 16, X + 12, Y + 14, Z + 12)) {
             boolean wall = set == Set.WALL && p.getZ() >= Z + 7 && p.getY() < Y + 5;
             end.setBlock(p, p.getY() < Y || wall ? floor : air, 2);
         }
@@ -222,12 +267,13 @@ final class FilmTour {
     /** The camera stays where it stands and turns after the mob, a little late, as a person watching it would. */
     private static void look(ViewportEvent.ComputeCameraAngles e) {
         Minecraft mc = Minecraft.getInstance();
-        if (star < 0 || mc.level == null) return;
+        if (star < 0 && fixed == null || mc.level == null) return;
         Entity m = mc.level.getEntity(star);
         if (m != null) {
             Vec3 at = m.getPosition((float) e.getPartialTick()).add(0, m.getBbHeight() * 0.5, 0);
             aim = aim == null ? at : aim.lerp(at, 0.08);
         }
+        if (fixed != null) aim = fixed;
         if (aim == null) return;
         Vec3 d = aim.subtract(e.getCamera().getPosition());
         e.setYaw((float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90);
