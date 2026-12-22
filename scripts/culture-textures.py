@@ -1,4 +1,4 @@
-"""Bottled Culture's two item layers: the Bottle of Void Tears' glass, and a grey liquid the game tints. python3 scripts/culture-textures.py"""
+"""Bottled Culture's two item layers: the Bottle of Void Tears' glass, and a grey liquid the game tints; and the Brimming Breathbloom. python3 scripts/culture-textures.py"""
 from pathlib import Path
 from PIL import Image
 
@@ -26,3 +26,40 @@ for y in range(src.height):
         liquid.putpixel((x, y), (v, v, v, 255))
 glass.save(ITEMS / "bottled_culture.png")
 liquid.save(ITEMS / "bottled_culture_liquid.png")
+
+# The Brimming Breathbloom: the open bloom with the liquid standing in its petals, tinted like the cauldron's.
+import json
+
+MODELS = ITEMS.parent.parent / "models/block"
+bloom = json.loads((MODELS / "breathbloom_open.json").read_text())
+bloom["credit"] = "End Overhaul (scripts/culture-textures.py, from breathbloom_open)"
+bloom["render_type"] = "minecraft:translucent"
+bloom["textures"]["liquid"] = "endoverhaul:block/culture_liquid"
+
+# A still, thick liquid, lighter than water so its tint reads in the End's dark.
+liquid = Image.new("RGBA", (16, 16), (214, 214, 214, 225))
+for x, y, v in [(5, 5, 255), (6, 5, 255), (5, 6, 255), (10, 6, 238), (6, 9, 192), (7, 10, 192), (9, 9, 238), (10, 10, 192), (8, 5, 238), (5, 8, 238),
+                (4, 7, 238), (11, 8, 192), (8, 11, 238), (7, 4, 238), (9, 4, 192), (4, 9, 192)]:
+    liquid.putpixel((x, y), (v, v, v, 225))
+for x in range(16):  # the rim, seen from the side
+    liquid.putpixel((x, 0), (236, 236, 236, 225))
+    liquid.putpixel((x, 1), (188, 188, 188, 225))
+liquid.save(ITEMS.parent / "block/culture_liquid.png")
+
+LEVEL = 11.4  # where the tilted petals' tips stand just clear of it
+
+
+def face(uv):
+    return {"uv": uv, "texture": "#liquid", "tintindex": 0}
+
+
+def pool(x0, z0, x1, z1, sides=False):
+    """The liquid's surface over one stretch; the arms lie on their petals and need no sides."""
+    faces = {"up": face([x0, z0, x1, z1])}
+    if sides:
+        faces |= {d: face([5, 0, 11, 1.4]) for d in ("north", "south", "east", "west")}
+    return {"from": [x0, 10 if sides else LEVEL, z0], "to": [x1, LEVEL, z1], "faces": faces, "shade": False}
+
+
+bloom["elements"] += [pool(5, 5, 11, 11, True), pool(6, 4.6, 10, 5), pool(6, 11, 10, 11.4), pool(4.6, 6, 5, 10), pool(11, 6, 11.4, 10)]
+(MODELS / "culture_bloom.json").write_text(json.dumps(bloom, indent=2) + "\n")

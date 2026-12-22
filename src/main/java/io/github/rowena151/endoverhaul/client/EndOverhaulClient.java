@@ -164,12 +164,12 @@ public final class EndOverhaulClient {
             return 0xFF000000 | (state.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
                     ? io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT : io.github.rowena151.endoverhaul.enchant.AltarColours.WORN);
         }, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get());
-        // A cauldron of an Ingestor's culture: the culture's colour.
+        // A cauldron or a Breathbloom of an Ingestor's culture: the culture's colour.
         e.register((state, level, pos, tint) -> {
             var world = net.minecraft.client.Minecraft.getInstance().level;
             return tint == 0 && world != null && level != null && pos != null && level.getBlockEntity(pos) instanceof io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity be
                     ? 0xFF000000 | io.github.rowena151.endoverhaul.brewer.Cultures.color(world, be.culture()) : -1;
-        }, io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_CAULDRON.get());
+        }, io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_CAULDRON.get(), io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_BLOOM.get());
         // Seeped Sculk: vanilla sculk with the First's violet through it.
         e.register((state, level, pos, tint) -> tint == 0 ? 0xFFC9A6F2 : -1, io.github.rowena151.endoverhaul.registry.ModRift.SEEPED_SCULK.get());
     }

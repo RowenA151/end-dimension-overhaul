@@ -101,6 +101,39 @@ public class IngestorPourGameTests {
         });
     }
 
+    /** With no cauldron it fills an open Breathbloom, never a shut one; bottled, the bloom is a Breathbloom again. A cauldron goes first. */
+    @GameTest(template = "empty5", batch = "ingestor_bloom", timeoutTicks = 200)
+    public static void itPoursIntoAnOpenBreathbloom(GameTestHelper h) {
+        Ingestor i = ingestor(h);
+        ServerPlayer p = player(h);
+        feed(p, i, new ItemStack(Items.SUGAR));
+        i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 2L + 5);
+        var bloom = io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM.get();
+        var open = bloom.defaultBlockState().setValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN, true);
+        h.setBlock(POT.below(), io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get());
+        h.runAfterDelay(25, () -> {
+            h.setBlock(POT, bloom.defaultBlockState());
+            h.assertTrue(i.stock() == 2 && i.cauldronToFill() == null, "it would pour into a shut bloom");
+            h.setBlock(POT, open.setValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.STORED, 2));
+            h.assertTrue(h.absolutePos(POT).equals(i.cauldronToFill()), "it does not see the open bloom");
+            BlockPos pot2 = new BlockPos(4, 1, 4);
+            h.setBlock(pot2, Blocks.CAULDRON);
+            h.assertTrue(h.absolutePos(pot2).equals(i.cauldronToFill()), "a bloom goes before a cauldron");
+            h.setBlock(pot2, Blocks.AIR);
+            h.assertTrue(i.fillCauldron(h.getLevel(), h.absolutePos(POT)) && i.stock() == 1, "the dose did not go in");
+            h.assertBlockPresent(ModBrewer.CULTURE_BLOOM.get(), POT);
+            h.assertFalse(i.fillCauldron(h.getLevel(), h.absolutePos(POT)), "a full bloom took another dose");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, new net.minecraft.world.phys.AABB(h.absolutePos(POT)).inflate(2)).size() > 0, "the bloom's XP was lost");
+            bottle(h, p);
+            h.assertTrue(Cultures.real(p.getMainHandItem()).is(Items.SUGAR), "a bottle took " + p.getMainHandItem());
+            h.assertTrue(h.getBlockState(POT).equals(open), "the bloom did not open again: " + h.getBlockState(POT));
+            h.assertTrue(i.fillCauldron(h.getLevel(), h.absolutePos(POT)), "it would not fill a second time");
+            h.setBlock(POT.below(), Blocks.STONE);
+            h.assertBlockPresent(Blocks.AIR, POT);
+            done(h, p, i);
+        });
+    }
+
     /** A potion comes back out as itself; water and an enchanted Turtle Shell are turned down; emptied, it spits out the potion it was fed. */
     @GameTest(template = "empty5", batch = "ingestor_potion")
     public static void aPotionIsCopiedAndNothingElseOnTheItemIs(GameTestHelper h) {

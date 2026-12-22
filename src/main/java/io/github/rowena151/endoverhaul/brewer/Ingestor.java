@@ -30,7 +30,7 @@ import net.minecraft.world.level.Level;
  * potion; anything else it turns down, saying what it takes) it grows another of it every
  * {@code brewer.ingestorGrowTicks}, up to {@code brewer.ingestorStock}; an empty hand takes them, sneaking with an empty
  * hand pours out its stock and its seed. Ingredients and potions outside the tag it grows as a liquid ({@link Cultures}):
- * no hand takes those, it pours them into a cauldron near it, to be bottled. Feeding it another seed loses the old culture. Too big for a lead, it stays
+ * no hand takes those, it pours them into a cauldron or an open Breathbloom near it, to be bottled. Feeding it another seed loses the old culture. Too big for a lead, it stays
  * where it grew. Out of a living domain (or a Heart's zone) for long, it shrinks back into a Brewer (the destabilised
  * fate "shrink").
  */
@@ -231,17 +231,19 @@ public class Ingestor extends EndBrewer {
         return 0x9A6BD0;
     }
 
-    /** The nearest cauldron within {@code brewer.ingestorPourRange} that takes a dose of what it holds; null with nothing to pour or nowhere to. */
+    /** The nearest cauldron within {@code brewer.ingestorPourRange} that takes a dose of what it holds, else the nearest open Breathbloom; null with nothing to pour or nowhere to. */
     @javax.annotation.Nullable
     public net.minecraft.core.BlockPos cauldronToFill() {
         if (stock() <= 0 || !Cultures.brewable(level(), seed())) return null;
         int r = EndOverhaulConfig.ingestorPourRange();
-        return net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> CultureCauldronBlock.takes(level(), p, seed())).orElse(null);
+        return net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> CultureCauldronBlock.takes(level(), p, seed()))
+                .or(() -> net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> CultureBloomBlock.takes(level(), p)
+                        && !getBoundingBox().inflate(0.5).intersects(new net.minecraft.world.phys.AABB(p)))).orElse(null); // not one it stands on
     }
 
     /** Ticks into a pour that the liquid leaves its mouth, and that the dose is in the cauldron. */
     private static final int POUR_STARTS = 11, POUR_LANDS = 27;
-    /** The cauldron it is pouring into, and how far into the pour it is. */
+    /** The cauldron or bloom it is pouring into, and how far into the pour it is. */
     @javax.annotation.Nullable
     private net.minecraft.core.BlockPos pouringAt;
     private int pourTicks, pourRest;
@@ -251,7 +253,7 @@ public class Ingestor extends EndBrewer {
         pourRest = 0;
     }
 
-    /** Rested, with a dose grown and a cauldron near, it turns to the cauldron and pours the dose in. */
+    /** Rested, with a dose grown and a cauldron or an open Breathbloom near, it turns to it and pours the dose in. */
     private void tickPour(ServerLevel sl) {
         if (pouringAt == null) {
             if (pourRest > 0) pourRest--;
@@ -263,12 +265,12 @@ public class Ingestor extends EndBrewer {
             }
             return;
         }
-        if (isDeadOrDying() || stock() <= 0 || !CultureCauldronBlock.takes(sl, pouringAt, seed())) {
+        if (isDeadOrDying() || stock() <= 0 || !CultureCauldronBlock.takes(sl, pouringAt, seed()) && !CultureBloomBlock.takes(sl, pouringAt)) {
             pouringAt = null; // taken away, filled or emptied meanwhile: it keeps the dose
             return;
         }
         getNavigation().stop();
-        var to = net.minecraft.world.phys.Vec3.atLowerCornerWithOffset(pouringAt, 0.5, 0.9, 0.5);
+        var to = net.minecraft.world.phys.Vec3.atLowerCornerWithOffset(pouringAt, 0.5, CultureBloomBlock.takes(sl, pouringAt) ? 0.7 : 0.9, 0.5);
         float yaw = (float) (net.minecraft.util.Mth.atan2(to.z - getZ(), to.x - getX()) * net.minecraft.util.Mth.RAD_TO_DEG) - 90;
         setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 12));
         yBodyRot = getYRot();
@@ -292,9 +294,9 @@ public class Ingestor extends EndBrewer {
         sl.sendParticles(drop, to.x, to.y + 0.15, to.z, 3, 0.15, 0.05, 0.15, 0); // splashing in the pot
     }
 
-    /** A dose of its culture lands in the cauldron at {@code pos}; if that no longer takes it, it keeps the dose. */
+    /** A dose of its culture lands in the cauldron or bloom at {@code pos}; if that no longer takes it, it keeps the dose. */
     public boolean fillCauldron(ServerLevel sl, net.minecraft.core.BlockPos pos) {
-        if (stock() <= 0 || !Cultures.brewable(sl, seed()) || !CultureCauldronBlock.pourInto(sl, pos, seed())) return false;
+        if (stock() <= 0 || !Cultures.brewable(sl, seed()) || !CultureCauldronBlock.pourInto(sl, pos, seed()) && !CultureBloomBlock.pourInto(sl, pos, seed())) return false;
         entityData.set(DATA_STOCK, stock() - 1);
         sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 1.0);
         return true;
