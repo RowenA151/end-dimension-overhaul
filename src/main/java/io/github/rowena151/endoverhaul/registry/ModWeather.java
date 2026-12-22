@@ -48,6 +48,8 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIFE_MOTE = PARTICLES.register("life_mote", () -> new SimpleParticleType(false));
     /** A Void Tear dripping from Weeping Stone (gallery finding 18, Dec 21: they dripped water blue). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TEAR_DRIP = PARTICLES.register("tear_drip", () -> new SimpleParticleType(false));
+    /** One of the little bubbles a Moonfish bursts into: it wobbles upward and pops by itself (Rowen 2026-12-22). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SKY_BUBBLE = PARTICLES.register("sky_bubble", () -> new SimpleParticleType(false));
     /** The dragon's attack breath in the palette (abyss cyan to pale), drawn like vanilla's magenta dragon breath (polish Dec 21). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ABYSS_BREATH = PARTICLES.register("abyss_breath", () -> new SimpleParticleType(false));
     /** A dragon telegraph's full-bright ground mark (polish Dec 21). */
