@@ -20,6 +20,9 @@ public final class CathedralSites {
     /** Grid the search walks inside a square, and the margin it keeps from the square's edge. */
     static final int STEP = 16, MARGIN = 24;
 
+    /** Room a city's lift, laid out beside its pieces, takes. */
+    private static final int BESIDE = 12;
+
     private record Key(long seed, int ci, int cj, int cell) {}
 
     private static final ConcurrentHashMap<Key, Optional<int[]>> CACHE = new ConcurrentHashMap<>();
@@ -45,6 +48,20 @@ public final class CathedralSites {
         int x = (cx << 4) + 8, z = (cz << 4) + 8;
         Optional<int[]> s = site(l, Math.floorDiv(x, cell), Math.floorDiv(z, cell));
         return s.filter(p -> p[0] >> 4 == cx && p[1] >> 4 == cz);
+    }
+
+    /** Whether a Cathedral would be built into any of these pieces, or against one (a city's lift or undercroft is laid out a few blocks off). */
+    public static boolean meets(long seed, java.util.List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces) {
+        if (pieces.isEmpty()) return false;
+        ClusterLattice l = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(seed);
+        int cell = CathedralConfig.cell(), by = CrystalCathedralFeature.REACH + BESIDE;
+        var all = net.minecraft.world.level.levelgen.structure.BoundingBox.encapsulatingBoxes(pieces.stream().map(p -> p.getBoundingBox()).toList()).orElseThrow();
+        for (int ci = Math.floorDiv(all.minX() - by, cell); ci <= Math.floorDiv(all.maxX() + by, cell); ci++)
+            for (int cj = Math.floorDiv(all.minZ() - by, cell); cj <= Math.floorDiv(all.maxZ() + by, cell); cj++) {
+                int[] s = site(l, ci, cj).orElse(null);
+                if (s != null) for (var p : pieces) if (p.getBoundingBox().intersects(s[0] - by, s[1] - by, s[0] + by, s[1] + by)) return true;
+            }
+        return false;
     }
 
     private static Optional<int[]> find(ClusterLattice l, int ci, int cj, int cell) {
