@@ -119,8 +119,12 @@ public final class AbyssSky {
         float bright = (float) LookConfig.SKY_BRIGHT.get();
         float l = Float.isNaN(life) ? 0.5F : life;
         float[] s = shift((float) sky.x * bright, (float) sky.y * bright, (float) sky.z * bright, l);
+        // Inside the deep layer the whole sky is its fog: far rock there fades to that colour, so against any other it stands
+        // as a flat, hard-edged cut-out.
+        float deep = DeepVeil.depth(camera);
+        for (int i = 0; i < 3; i++) s[i] = Mth.lerp(deep, s[i], fog[i]);
         float horizon = (float) LookConfig.HORIZON.get(), up = (float) Math.toRadians(LookConfig.HORIZON_UP.get());
-        float grain = (float) LookConfig.SKY_TEXTURE.get();
+        float grain = (float) LookConfig.SKY_TEXTURE.get() * (1 - deep), dark = 0.35F * (1 - deep);
 
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -129,7 +133,7 @@ public final class AbyssSky {
         RenderSystem.disableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        dome(b, pose, s, fr, fg, fb, horizon, up, grain, false);
+        dome(b, pose, s, fr, fg, fb, horizon, up, dark, grain, false);
         BufferUploader.drawWithShader(b.buildOrThrow());
         // Its grain, added over it: the colour again times the grain texture.
         if (grain > 0.001F) {
@@ -139,12 +143,12 @@ public final class AbyssSky {
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, GRAIN);
             b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            dome(b, pose, s, fr, fg, fb, horizon, up, grain, true);
+            dome(b, pose, s, fr, fg, fb, horizon, up, dark, grain, true);
             BufferUploader.drawWithShader(b.buildOrThrow());
         }
         // The stars, added: faint, pale cyan and star-gold, fading into the haze toward the horizon.
         int n = LookConfig.STARS.i();
-        if (n > 0) {
+        if (n > 0 && deep < 1) {
             float size = (float) LookConfig.STAR_SIZE.get(), gold = (float) LookConfig.STAR_GOLD.get();
             if (starsFor != n || starsSize != size || starsGold != gold) {
                 build(n, size, gold);
@@ -155,7 +159,7 @@ public final class AbyssSky {
             RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO,
                     GlStateManager.DestFactor.ONE);
             var shader = GameRenderer.getPositionColorShader();
-            float max = (float) LookConfig.STAR_BRIGHT.get(), tw = (float) LookConfig.STAR_TWINKLE.get();
+            float max = (float) LookConfig.STAR_BRIGHT.get() * (1 - deep), tw = (float) LookConfig.STAR_TWINKLE.get();
             double time = level.getGameTime() + partial;
             // the meshes are built in the sky's own space: draw them as the old per-frame vertices were (pose, then the model-view)
             Matrix4f mv = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose);
@@ -269,14 +273,14 @@ public final class AbyssSky {
     private static final float R = 100F;
 
     /** The six faces of the sky cube, each a GRID x GRID of quads, coloured by height: the plain share, or the share its grain is drawn over ({@code tex}). */
-    private static void dome(BufferBuilder b, Matrix4f pose, float[] s, float fr, float fg, float fb, float horizon, float up, float grain, boolean tex) {
+    private static void dome(BufferBuilder b, Matrix4f pose, float[] s, float fr, float fg, float fb, float horizon, float up, float dark, float grain, boolean tex) {
         for (int face = 0; face < 6; face++)
             for (int i = 0; i < GRID; i++)
                 for (int j = 0; j < GRID; j++) {
-                    vert(b, pose, face, i, j, s, fr, fg, fb, horizon, up, grain, tex);
-                    vert(b, pose, face, i, j + 1, s, fr, fg, fb, horizon, up, grain, tex);
-                    vert(b, pose, face, i + 1, j + 1, s, fr, fg, fb, horizon, up, grain, tex);
-                    vert(b, pose, face, i + 1, j, s, fr, fg, fb, horizon, up, grain, tex);
+                    vert(b, pose, face, i, j, s, fr, fg, fb, horizon, up, dark, grain, tex);
+                    vert(b, pose, face, i, j + 1, s, fr, fg, fb, horizon, up, dark, grain, tex);
+                    vert(b, pose, face, i + 1, j + 1, s, fr, fg, fb, horizon, up, dark, grain, tex);
+                    vert(b, pose, face, i + 1, j, s, fr, fg, fb, horizon, up, dark, grain, tex);
                 }
     }
 
@@ -309,14 +313,14 @@ public final class AbyssSky {
     }
 
     private static void vert(BufferBuilder b, Matrix4f pose, int face, int i, int j, float[] s, float fr, float fg, float fb, float horizon, float up,
-            float grain, boolean tex) {
+            float dark, float grain, boolean tex) {
         float u = i / (float) GRID * 2 - 1, v = j / (float) GRID * 2 - 1;
         int o = ((face * (GRID + 1) + i) * (GRID + 1) + j) * 4;
         float x = DOME[o], y = DOME[o + 1], z = DOME[o + 2];
         float elev = DOME[o + 3];
         // overhead a little darker than the biome's sky; toward the horizon into the fog; under it, the fog
         float zen = Mth.clamp(elev / (float) (Math.PI / 2), 0, 1);
-        float r = s[0] * (1 - 0.35F * zen), g = s[1] * (1 - 0.35F * zen), bl = s[2] * (1 - 0.35F * zen);
+        float r = s[0] * (1 - dark * zen), g = s[1] * (1 - dark * zen), bl = s[2] * (1 - dark * zen);
         float t = elev <= 0 ? 1 : horizon * (1 - smooth(Mth.clamp(elev / up, 0, 1)));
         r = Mth.lerp(t, r, fr);
         g = Mth.lerp(t, g, fg);
