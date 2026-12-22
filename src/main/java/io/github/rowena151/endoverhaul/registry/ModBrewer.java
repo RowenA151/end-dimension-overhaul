@@ -80,6 +80,8 @@ public final class ModBrewer {
             () -> new io.github.rowena151.endoverhaul.brewer.BottledCultureItem(new Item.Properties().stacksTo(16).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE)));
 
     public static final DeferredItem<PotionClumpItem> POTION_CLUMP = ITEMS.register("potion_clump", () -> new PotionClumpItem(new Item.Properties()));
+    /** What a wild Brewer may be carrying: the potions it grew from. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.alchemy.Potion> WILD_BREWS = net.minecraft.tags.TagKey.create(Registries.POTION, EndOverhaul.id("wild_brews"));
     /** What makes a Brewer bud: small mushrooms, which ferment in it. */
     public static final net.minecraft.tags.TagKey<Item> BUD_FOOD = net.minecraft.tags.TagKey.create(Registries.ITEM, EndOverhaul.id("brewer_bud_food"));
     public static final DeferredItem<DeferredSpawnEggItem> END_BREWER_SPAWN_EGG = ITEMS.register("end_brewer_spawn_egg",

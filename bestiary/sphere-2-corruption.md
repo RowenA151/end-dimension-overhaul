@@ -258,6 +258,7 @@ _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-1
 **Field notes.** Transparent and liquid-filled; bubbles in the potion's colour while it works. It is the End's answer to the No-GUI rule: brewing is a creature, not a block with a screen. Breath in a living domain's air makes it brew twice as fast.
 
 **Behaviours**
+- Most feral ones (`brewer.wildBrewChance`, 0.75) already hold one clump of a spilled potion (potion tag `wild_brews`), in its colour. An empty hand takes it, if you can catch one.
 - Feral ones flee players; a lead or a Chorus Fruit calms one for good.
 - Leashable and relocatable. Breaking its cage frees a caged one; using the cage uses the Brewer through the bars.
 

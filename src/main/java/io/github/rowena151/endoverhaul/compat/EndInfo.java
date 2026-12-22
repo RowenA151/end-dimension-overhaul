@@ -352,6 +352,12 @@ public final class EndInfo {
                             id + "/" + bottle.get(io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE.get()).unwrapKey().orElseThrow().location().getPath()));
                 continue;
             }
+            if (id.equals("potion_clump")) { // told apart by potion likewise
+                for (ItemStack clump : io.github.rowena151.endoverhaul.brewer.PotionClumpItem.examples())
+                    out.add(new Page(clump, Component.translatable("info.endoverhaul." + id), id + "/" + clump.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS)
+                            .potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/')));
+                continue;
+            }
             out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id), id));
         }
         for (String[] e : ON_OTHER_ITEMS) {

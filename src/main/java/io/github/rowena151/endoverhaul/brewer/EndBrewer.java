@@ -46,7 +46,8 @@ import net.minecraft.world.level.Level;
  * feral (they flee, until a lead or a Chorus Fruit calms them). Inside a living domain it brews faster. Fed one ingredient it brews at once, with no awkward base (the ingredient is mixed into an Awkward
  * Potion, or a Water Bottle if Awkward takes nothing from it); it bubbles in the potion's colour while it works, then
  * holds a few sticky clumps of the potion that an empty hand takes one at a time. A lead keeps and moves it; it is
- * saved like a pet. Killed, it leaves the clump it was brewing (Rowen 2026-12-22), or an Awkward one if it was empty.
+ * saved like a pet. A wild one mostly carries a clump of some spilled potion.
+ * Killed, it leaves the clump it was brewing (Rowen 2026-12-22), or an Awkward one if it was empty.
  * Sneaking with an empty hand empties it (the brew is lost, any clumps drop); fed a small mushroom (item tag
  * {@code brewer_bud_food}) it ferments: it brews itself, and a baby Brewer buds off beside it, once a day.
  */
@@ -233,7 +234,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6, 0.0F) {
             @Override
             public boolean canUse() {
-                return state() == IDLE && super.canUse(); // it keeps still while it brews
+                return (state() == IDLE || feral() && state() == READY) && super.canUse(); // it keeps still while it brews; a wild one wanders with what it holds
             }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
@@ -414,6 +415,18 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     public void setFeral(boolean feral) {
         entityData.set(DATA_FERAL, feral);
+    }
+
+    /** A wild one, as it is set down: feral, and most still hold some of the spilled potion they grew from ({@code r}: the place's own dice). */
+    public void makeWild(net.minecraft.util.RandomSource r) {
+        setFeral(true);
+        if (r.nextDouble() >= EndOverhaulConfig.brewerWildBrewChance()) return;
+        BuiltInRegistries.POTION.getRandomElementOf(ModBrewer.WILD_BREWS, r).ifPresent(p -> {
+            potion = p;
+            clumps = 1;
+            entityData.set(DATA_STATE, READY);
+            entityData.set(DATA_COLOR, new PotionContents(p).getColor());
+        });
     }
 
     public boolean budding() {

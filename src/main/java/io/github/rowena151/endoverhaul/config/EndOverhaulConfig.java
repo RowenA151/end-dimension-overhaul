@@ -186,7 +186,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CORAL_FAN_GEN, CORAL_FAN_SPREAD;
     private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BREWING_DROP, BREWER_EMPTY_DROP, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
-    private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
+    private static final ModConfigSpec.DoubleValue BREWER_WILD, BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE,
             TREE_LITTER, LITTER_BURN;
@@ -1705,6 +1705,7 @@ public final class EndOverhaulConfig {
         b.comment("End Brewer (bestiary sphere 2): a living brewing stand grown in the End Cities, caged in Domain Cities and feral in Decaying ones.").push("brewer");
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
         BREWER_CLUMPS = b.comment("Potion clumps one brew yields.").defineInRange("clumps", 3, 1, 64);
+        BREWER_WILD = b.comment("Chance that a wild (feral) Brewer holds a clump of a potion (potion tag wild_brews): caught or killed, it gives it up.").defineInRange("wildBrewChance", 0.75, 0.0, 1.0);
         BREWER_BOTTLE = b.comment("A clump bottled with a glass bottle keeps its lasting effects this many times longer.").defineInRange("bottleFactor", 1.5, 1.0, 16.0);
         BREWER_DOMAIN_SPEED = b.comment("How many times faster a Brewer brews inside a living domain (breath in the air).").defineInRange("domainSpeed", 2.0, 1.0, 16.0);
         BREWER_FERAL_FLEE = b.comment("A feral Brewer (a Decaying City's) runs from a player within this many blocks, until a lead or a Chorus Fruit calms it.").defineInRange("feralFleeDistance", 8.0, 0.0, 32.0);
@@ -3579,6 +3580,7 @@ public final class EndOverhaulConfig {
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
     public static double brewerDomainSpeed() { return safeD(BREWER_DOMAIN_SPEED, 2.0); }
     public static double brewerFeralFlee() { return safeD(BREWER_FERAL_FLEE, 8.0); }
+    public static double brewerWildBrewChance() { return safeD(BREWER_WILD, 0.75); }
     public static int brewerBrewingDrop() { return safe(BREWER_BREWING_DROP, 1); }
     public static int brewerEmptyDrop() { return safe(BREWER_EMPTY_DROP, 1); }
     public static int brewerBudCooldown() { return safe(BREWER_BUD_COOLDOWN, 24000); }

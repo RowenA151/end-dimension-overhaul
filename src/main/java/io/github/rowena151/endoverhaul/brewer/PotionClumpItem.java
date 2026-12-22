@@ -31,7 +31,21 @@ public class PotionClumpItem extends Item {
         return s;
     }
 
-    /** Only a potion's base (an empty Brewer's Awkward clump): good for a bottle, not for eating. */
+    /** A clump of each potion one can be had of, for the creative tab and the recipe viewers: the Awkward base, vanilla's plain ones and all of the End's. */
+    public static List<ItemStack> examples() {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        out.add(of(net.minecraft.world.item.alchemy.Potions.AWKWARD, 1));
+        for (var h : net.minecraft.core.registries.BuiltInRegistries.POTION.holders().toList()) {
+            var id = h.key().location();
+            boolean ours = id.getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID);
+            boolean plainVanilla = id.getNamespace().equals("minecraft") && !h.value().getEffects().isEmpty() && !h.is(net.minecraft.world.item.alchemy.Potions.LUCK)
+                    && !id.getPath().startsWith("long_") && !id.getPath().startsWith("strong_");
+            if (ours || plainVanilla) out.add(of(h, 1));
+        }
+        return out;
+    }
+
+    /** A potion that does nothing by itself (Awkward, Shifting): good for a bottle and a brewing stand, not for eating. */
     public static boolean plain(ItemStack stack) {
         PotionContents c = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         return c.potion().isPresent() && !c.hasEffects();
@@ -75,8 +89,8 @@ public class PotionClumpItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         // Named for its first effect ("Swiftness Clump"); a clump of nothing is a plain Potion Clump.
-        if (stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(net.minecraft.world.item.alchemy.Potions.AWKWARD))
-            return Component.translatable("item.endoverhaul.potion_clump.awkward");
+        if (plain(stack)) return Component.translatableWithFallback(net.minecraft.world.item.alchemy.Potion.getName(
+                stack.get(DataComponents.POTION_CONTENTS).potion(), "item.endoverhaul.potion_clump."), "Potion Clump");
         PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         var first = contents.getAllEffects().iterator();
         return first.hasNext() ? Component.translatable("item.endoverhaul.potion_clump.of", first.next().getEffect().value().getDisplayName())

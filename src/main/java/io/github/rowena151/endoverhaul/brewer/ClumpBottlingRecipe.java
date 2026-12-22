@@ -58,6 +58,19 @@ public class ClumpBottlingRecipe extends CustomRecipe {
         return out;
     }
 
+    /** The recipe spelled out for each clump there is: the viewers can't draw a custom one. */
+    public static List<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> viewerRecipes() {
+        List<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> out = new ArrayList<>();
+        for (ItemStack clump : PotionClumpItem.examples()) {
+            PotionContents c = clump.get(DataComponents.POTION_CONTENTS);
+            var id = io.github.rowena151.endoverhaul.EndOverhaul.id("clump_bottling/" + c.potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/'));
+            out.add(new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.ShapelessRecipe("", CraftingBookCategory.MISC, bottle(c),
+                    net.minecraft.core.NonNullList.of(net.minecraft.world.item.crafting.Ingredient.EMPTY,
+                            net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, clump), net.minecraft.world.item.crafting.Ingredient.of(Items.GLASS_BOTTLE)))));
+        }
+        return out;
+    }
+
     /** Whether {@code s} is a bottled clump (a potion with no potion of its own, carrying its effects itself). */
     public static boolean bottled(ItemStack s) {
         PotionContents c = s.get(DataComponents.POTION_CONTENTS);

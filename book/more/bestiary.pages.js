@@ -85,7 +85,7 @@ beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying
  ['Health','6 hearts'],
  ['Budding','Feed it Duskcap Sprouts or a Brown Mushroom and it buds a small one, once a day.'],
  ['Grow it','Eight Breath Gel in a living domain make it an Ingestor.'],
- ['Drops','The Potion Clump it was brewing. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion.']]),
+ ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion.']]),
 beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', ['A Brewer grown huge. It no longer brews. Give it one thing to grow, and it makes one more each day, up to eight.', 'Take them with an empty hand. Crouch to empty it.'], [
  ['Health','30 hearts'],
  ['It will grow','Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears, Shelf Crystal, Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries or Husk Segments'],

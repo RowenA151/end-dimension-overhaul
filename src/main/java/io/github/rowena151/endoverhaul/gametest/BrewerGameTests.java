@@ -183,10 +183,19 @@ public class BrewerGameTests {
     public static void aKilledBrewerLeavesWhatItWasBrewing(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
         ServerPlayer p = player(h);
-        h.assertTrue(left(h, p, null, 0, false).equals(java.util.Map.of("awkward", 1)), "an empty one left " + left(h, p, null, 0, false));
-        h.assertTrue(left(h, p, Items.SUGAR, 0, false).equals(java.util.Map.of("swiftness", 1)), "one at its brew left " + left(h, p, Items.SUGAR, 0, false));
-        h.assertTrue(left(h, p, Items.BROWN_MUSHROOM, 0, false).equals(java.util.Map.of("awkward", 1)), "one brewing itself left " + left(h, p, Items.BROWN_MUSHROOM, 0, false));
-        h.assertTrue(left(h, p, null, 0, true).isEmpty(), "a baby left something");
+        var got = left(h, p, null, false);
+        h.assertTrue(got.equals(java.util.Map.of("awkward", 1)), "an empty one left " + got);
+        got = left(h, p, Items.SUGAR, false);
+        h.assertTrue(got.equals(java.util.Map.of("swiftness", 1)), "one at its brew left " + got);
+        got = left(h, p, Items.BROWN_MUSHROOM, false);
+        h.assertTrue(got.equals(java.util.Map.of("awkward", 1)), "one brewing itself left " + got);
+        got = left(h, p, Items.CHORUS_FRUIT, false);
+        h.assertTrue(got.equals(java.util.Map.of("shifting", 1)), "one brewing Shifting left " + got);
+        h.assertTrue(left(h, p, null, true).isEmpty(), "a baby left something");
+        var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(2, 1, 2));
+        i.setNoAi(true);
+        got = kill(h, i);
+        h.assertTrue(got.size() == 1 && got.keySet().iterator().next().contains("breath_gel"), "an Ingestor left " + got);
         EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
         b.setNoAi(true);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
@@ -201,7 +210,7 @@ public class BrewerGameTests {
         });
     }
 
-    private static java.util.Map<String, Integer> left(GameTestHelper h, ServerPlayer p, @javax.annotation.Nullable net.minecraft.world.item.Item food, int hurry, boolean baby) {
+    private static java.util.Map<String, Integer> left(GameTestHelper h, ServerPlayer p, @javax.annotation.Nullable net.minecraft.world.item.Item food, boolean baby) {
         EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
         b.setNoAi(true);
         b.setBaby(baby);
@@ -225,6 +234,53 @@ public class BrewerGameTests {
         }
         b.discard();
         return out;
+    }
+
+    /** Wild ones mostly hold a clump: a hand takes it, a blow spills it, and it is kept over a save. */
+    @GameTest(template = "empty5", batch = "brewer_wild")
+    public static void aWildBrewerHoldsAClumpOfASpilledPotion(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        int full = 0;
+        var r = net.minecraft.util.RandomSource.create(7);
+        for (int n = 0; n < 40; n++) {
+            EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+            b.setNoAi(true);
+            b.makeWild(r);
+            h.assertTrue(b.feral(), "a wild one is calm");
+            if (b.state() != EndBrewer.READY) {
+                b.discard();
+                continue;
+            }
+            var potion = b.potion();
+            h.assertTrue(potion.is(ModBrewer.WILD_BREWS) && b.clumps() == 1 && b.liquidColor() == new PotionContents(potion).getColor(), "it holds " + potion);
+            var tag = new net.minecraft.nbt.CompoundTag();
+            b.addAdditionalSaveData(tag);
+            b.readAdditionalSaveData(tag);
+            if (full++ % 2 == 0) {
+                h.assertTrue(kill(h, b).equals(java.util.Map.of(potion.unwrapKey().orElseThrow().location().getPath(), 1)), "killed, it did not leave its " + potion);
+            } else {
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.interactOn(b, InteractionHand.MAIN_HAND);
+                h.assertTrue(p.getMainHandItem().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(potion) && b.state() == EndBrewer.IDLE && b.feral(), "a hand did not take its " + potion);
+                b.discard();
+            }
+        }
+        h.assertTrue(full > 20 && full < 40, full + " of 40 held something");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** The recipe viewers are shown bottling for each clump, and the crafting grid agrees with every one. */
+    @GameTest(template = "empty5", batch = "brewer_viewers")
+    public static void everyShownBottlingIsWhatCraftingGives(GameTestHelper h) {
+        var real = new ClumpBottlingRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
+        var shown = ClumpBottlingRecipe.viewerRecipes();
+        h.assertTrue(shown.size() > 25, "only " + shown.size() + " shown");
+        for (var s : shown) {
+            var in = CraftingInput.of(2, 1, s.value().getIngredients().stream().map(i -> i.getItems()[0]).toList());
+            h.assertTrue(real.matches(in, h.getLevel()) && ItemStack.isSameItemSameComponents(real.assemble(in, h.getLevel().registryAccess()), s.value().getResultItem(h.getLevel().registryAccess())), s.id() + " is not what crafting gives");
+        }
+        h.succeed();
     }
 
     /** An Awkward clump is no food; bottled it is a real Awkward Potion, which a stand brews on from. */
