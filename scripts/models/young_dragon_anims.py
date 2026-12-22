@@ -197,7 +197,7 @@ def main():
         "perch_practice": clip(PL, f("perch_practice", perch_practice), fps=30),
         "perch_beg": clip(PL, f("perch_beg", perch_beg), fps=30),
         "perch_nod": clip(PL, f("perch_nod", perch_nod), fps=16),
-        "hurt": clip(0.55, f("hurt", plain(C.hurt, 1.0, 1.0)), loop=False, fps=30),
+        "hurt": clip(0.55, f("hurt", W.wrap(C.hurt, lambda p, t: ears(p, t, back=window(t, 0.0, 0.06, 0.3, 0.55)))), loop=False, fps=30),
         "death": clip(10.0, f("death", plain(C.death, 0.8)), loop="hold", fps=12),
     }
     for n, c in clips.items():

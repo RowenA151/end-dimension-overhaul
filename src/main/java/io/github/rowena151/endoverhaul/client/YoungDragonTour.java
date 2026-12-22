@@ -89,6 +89,9 @@ final class YoungDragonTour {
             kinds.add(tp(x + 0.5, y + (fly ? 9 : 5), z + 23.5, x + 0.5, y + (fly ? 11 : 4), z + 0.5));
             sink.add(name, kinds, 80, null);
         }
+        // the Sovereign alone in the air, for the guide book's picture (scripts/guide-pictures.py)
+        sink.add("young-sovereign", List.of(KILL, eyrieDragon(x + 0.5, y + 14 + drop, z + 0.5, steps[1], 140).replace("anim:perch_idle", "anim:hover"),
+                tp(x + 13.5, y + 12, z - 12.5, x + 0.5, y + 13, z - 0.5)), 75, null);
         sink.add("young-done", List.of(KILL, "effect clear @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false));
     }
 
