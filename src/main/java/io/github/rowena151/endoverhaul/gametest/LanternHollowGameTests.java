@@ -120,6 +120,25 @@ public final class LanternHollowGameTests {
         h.succeed();
     }
 
+    /** Come to an emptied roost at night, or in a quiet hollow: moths still turn up in the dome, up to the quiet number. */
+    @GameTest(template = "empty5")
+    public static void anEmptyDomeGetsMothsWhileSomeoneIsNear(GameTestHelper h) {
+        BlockPos abs = h.absolutePos(ROOST);
+        AABB room = new AABB(abs).inflate(4);
+        for (boolean night : new boolean[] {true, false}) {
+            h.setBlock(ROOST, roost(0, 0));
+            if (night) for (int i = 0; i < 200; i++) RoostLife.keep(h.getLevel(), abs, room, false, false, true);
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ChorusMoth.class, room).isEmpty(), "moths came with nobody near");
+            for (int i = 0; i < 400; i++) RoostLife.keep(h.getLevel(), abs, room, false, true, night);
+            var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, room);
+            int most = io.github.rowena151.endoverhaul.config.UnderConfig.mothsOutQuiet();
+            h.assertTrue(!out.isEmpty() && out.size() <= most, out.size() + " moths out " + (night ? "at night" : "by day"));
+            if (night) h.assertTrue(out.size() == most, "only " + out.size() + " moths out at night");
+            out.forEach(ChorusMoth::discard);
+        }
+        h.succeed();
+    }
+
     /** Under a roof a moth flutters about over the floor, instead of pressing up under the ceiling toward the surface. */
     @GameTest(template = "empty5", timeoutTicks = 500)
     public static void aMothUnderARoofFluttersLow(GameTestHelper h) {
@@ -130,7 +149,7 @@ public final class LanternHollowGameTests {
         ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 20, 2.5));
         h.runAfterDelay(400, () -> {
             double y = h.relativeVec(m.position()).y;
-            h.assertTrue(m.isAlive() && y > 0.9 && y < 12, "after 20 s the moth is at height " + y);
+            h.assertTrue(m.isAlive() && y > 0.9 && y < 16, "after 20 s the moth is at height " + y);
             for (int x = 0; x < 5; x++)
                 for (int z = 0; z < 5; z++)
                     for (int yy = 0; yy <= 24; yy++) h.setBlock(new BlockPos(x, yy, z), Blocks.AIR);

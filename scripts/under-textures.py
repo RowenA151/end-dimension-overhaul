@@ -99,11 +99,8 @@ def roost():
 
 roost()
 
-CHIME_FLECK = 468  # r + g + b from which a texel of the Chime Crawler's plates glows: about one in twenty
-
 def chime_crawler():
-    """The Chime Crawler: the Seam Crawler's skin re-tinted lilac and calcite, its glow slits pale and the lightest
-    flecks of its amethyst plates lit softly (Rowen 2026-12-22)."""
+    """The Chime Crawler: the Seam Crawler's skin re-tinted lilac and calcite, its glow slits pale."""
     ent = "src/main/resources/assets/endoverhaul/textures/entity/"
     src = Image.open(ent + "seam_crawler.png").convert("RGBA")
     out = Image.new("RGBA", src.size)
@@ -119,9 +116,7 @@ def chime_crawler():
     for y in range(glow.size[1]):
         for x in range(glow.size[0]):
             r, g, b, a = glow.getpixel((x, y))
-            p = out.getpixel((x, y))
-            fleck = (178, 140, 232, 255) if p[3] and sum(p[:3]) >= CHIME_FLECK else (0, 0, 0, 0)
-            g2.putpixel((x, y), (200, 255, 246, a) if a else fleck)
+            g2.putpixel((x, y), (200, 255, 246, a) if a else (0, 0, 0, 0))
     g2.save(ent + "chime_crawler_glowmask.png")
 
 def chime_nest():

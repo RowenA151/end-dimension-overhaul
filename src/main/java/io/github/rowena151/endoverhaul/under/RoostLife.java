@@ -32,8 +32,31 @@ public final class RoostLife {
     static void tick(ServerLevel level, BlockPos pos, CaveSites.Site s, boolean night) {
         if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         boolean alive = Domains.life(level, s.x(), s.z()) >= UnderConfig.lanternAlivePotential() || flowerBelow(level, pos, s.floor());
-        if (!night && level.random.nextDouble() < UnderConfig.roostTickInterval() / (double) UnderConfig.roostRestockTicks()) restock(level, pos, allowed(pos, alive));
-        if (playerNear(level, pos, UnderConfig.roostCompanyRange())) company(level, pos, room(s), alive ? UnderConfig.mothsOutAlive() : UnderConfig.mothsOutQuiet());
+        keep(level, pos, room(s), alive, playerNear(level, pos, UnderConfig.roostCompanyRange()), night);
+    }
+
+    /** What {@link #tick} does, for a hollow {@code room} with life or without, a player near or not. Public for tests. */
+    public static void keep(ServerLevel level, BlockPos pos, AABB room, boolean alive, boolean near, boolean night) {
+        int most = alive ? UnderConfig.mothsOutAlive() : UnderConfig.mothsOutQuiet();
+        boolean sparse = near && flying(level, room) < most;
+        if (level.random.nextDouble() < UnderConfig.roostTickInterval() / (double) UnderConfig.roostRestockTicks()) {
+            // too few in the dome with someone there to see it: any roost may hold one more, whatever its share
+            int allowed = sparse ? Math.max(1, allowed(pos, alive)) : allowed(pos, alive);
+            if (!night) restock(level, pos, allowed);
+            // by night the roost's own are up on the island: one that stays in the dome comes to an empty roost
+            else if (sparse && level.getBlockState(pos).getValue(MothRoostBlock.MOTHS) == 0) add(level, pos);
+        }
+        if (near) company(level, pos, room, most);
+    }
+
+    /** The moths flying (or resting) in {@code room}, those on their way out for the night not counted. */
+    private static int flying(ServerLevel level, AABB room) {
+        return level.getEntitiesOfClass(ChorusMoth.class, room, m -> !MothFlights.leaving(m)).size();
+    }
+
+    private static void add(ServerLevel level, BlockPos pos) {
+        var b = level.getBlockState(pos);
+        level.setBlockAndUpdate(pos, b.setValue(MothRoostBlock.MOTHS, b.getValue(MothRoostBlock.MOTHS) + 1));
     }
 
     /** Whether a chorus flower stands under the roost, within {@code hatchFlowerRange} blocks to each side: planting some brings a quiet hollow's moths back. */
@@ -59,7 +82,7 @@ public final class RoostLife {
         if (in >= allowed) return false;
         AABB about = new AABB(pos).inflate(MothFlights.homeRange()).setMinY(level.getMinBuildHeight()).setMaxY(level.getMaxBuildHeight());
         if (in + level.getEntitiesOfClass(ChorusMoth.class, about, m -> pos.equals(MothFlights.home(m))).size() >= allowed) return false;
-        level.setBlockAndUpdate(pos, b.setValue(MothRoostBlock.MOTHS, in + 1));
+        add(level, pos);
         return true;
     }
 
@@ -71,7 +94,7 @@ public final class RoostLife {
     public static ChorusMoth company(ServerLevel level, BlockPos pos, AABB room, int most) {
         var b = level.getBlockState(pos);
         if (!(b.getBlock() instanceof MothRoostBlock) || b.getValue(MothRoostBlock.MOTHS) <= 0) return null;
-        if (level.getEntitiesOfClass(ChorusMoth.class, room, m -> !MothFlights.leaving(m)).size() >= most) return null;
+        if (flying(level, room) >= most) return null;
         ChorusMoth m = MothRoostBlock.letOut(level, pos, MobSpawnType.TRIGGERED);
         if (m == null) return null;
         int stay = UnderConfig.mothStayTicks();

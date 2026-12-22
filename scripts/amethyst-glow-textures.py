@@ -14,11 +14,11 @@ from PIL import Image
 
 VAN = sys.argv[1]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'src/main/resources/assets/endoverhaul/textures/block')
-LILAC = [(150, 108, 226), (190, 146, 244), (232, 206, 255)]  # low, mid and high facets
+LILAC = [(98, 72, 158), (128, 96, 188), (178, 146, 222)]  # low, mid and high facets
 FRAMES = [0.72, 0.86, 1.0, 0.86]
 TICKS = 16  # per frame, blended between
 # texture: r + g + b from which a texel glows low, mid, high
-CUTS = {'amethyst_block': (470, 520, 600), 'amethyst_cluster': (470, 560, 660), 'large_amethyst_bud': (470, 560, 660),
+CUTS = {'amethyst_block': (500, 540, 640), 'amethyst_cluster': (470, 560, 660), 'large_amethyst_bud': (470, 560, 660),
         'medium_amethyst_bud': (470, 560, 660), 'small_amethyst_bud': (470, 560, 660)}
 
 for name, cuts in CUTS.items():

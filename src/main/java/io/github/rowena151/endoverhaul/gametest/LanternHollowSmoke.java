@@ -102,9 +102,13 @@ public final class LanternHollowSmoke {
         for (int x = s.x() - 32; x <= s.x() + 32; x++)
             for (int z = s.z() - 32; z <= s.z() + 32; z++)
                 for (int y = s.floor(); y <= s.floor() + 20 && !CaveSites.inChamber(s, x, s.floor() + 2, z, 0); y++)
-                    if (end.getBlockState(m.set(x, y, z)).is(io.github.rowena151.endoverhaul.registry.ModCaves.CRAWLER_SAC.get())) sacs++;
+                    if (end.getBlockState(m.set(x, y, z)).is(io.github.rowena151.endoverhaul.registry.ModCaves.CRAWLER_SAC.get())) {
+                        boolean face = false;
+                        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) face |= !end.getBlockState(new BlockPos(x, y, z).relative(side)).isSolidRender(end, new BlockPos(x, y, z).relative(side));
+                        if (face) sacs++;
+                    }
         int sacsMin = Math.min(io.github.rowena151.endoverhaul.config.UnderConfig.lanternAliveSacs(), io.github.rowena151.endoverhaul.config.UnderConfig.lanternQuietSacs());
-        require(sacs >= Math.min(1, sacsMin), "no Crawler Sac in the walls of the hollow at " + mid);
+        require(sacs >= Math.min(1, sacsMin), "no Crawler Sac with an open face in the walls of the hollow at " + mid);
         int hollows = 0, living = 0;
         for (int dx = -48; dx <= 48; dx++)
             for (int dz = -48; dz <= 48; dz++) {

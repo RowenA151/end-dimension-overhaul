@@ -194,6 +194,8 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         @Override
         public boolean canUse() {
             if (random.nextInt(60) != 0) return false;
+            int less = EndOverhaulConfig.mothCaveSettle();
+            if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
             perch = perchNear(level(), blockPosition());
             return perch != null;
         }
@@ -278,11 +280,13 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
          */
         @Nullable
         private Vec3 underRoof() {
-            boolean hollow = io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null;
+            var site = io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition());
+            boolean hollow = site != null && getBlockY() <= site.top() + 2; // in the dome, not up its flue
             if (!hollow && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) <= getBlockY() + 1) return null;
             BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
             for (int i = 0; i < 8; i++) {
-                double x = getX() + (random.nextDouble() * 2 - 1) * 8, z = getZ() + (random.nextDouble() * 2 - 1) * 8;
+                double reach = 8 * (7 - i) / 7.0; // nearer each try, its own column last
+                double x = getX() + (random.nextDouble() * 2 - 1) * reach, z = getZ() + (random.nextDouble() * 2 - 1) * reach;
                 int y = getBlockY(), low = y - EndOverhaulConfig.mothFloorSearch();
                 if (!level().getBlockState(m.set(Mth.floor(x), y, Mth.floor(z))).isAir()) continue;
                 while (y > low && level().getBlockState(m.set(Mth.floor(x), y - 1, Mth.floor(z))).isAir()) y--;

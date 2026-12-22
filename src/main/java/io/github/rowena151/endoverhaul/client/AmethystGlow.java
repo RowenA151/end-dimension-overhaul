@@ -54,6 +54,8 @@ final class AmethystGlow {
 
     private static final class Glowing extends BakedModelWrapper<BakedModel> {
         private final TextureAtlasSprite glow;
+        /** Far more quads than a block model has: a model that builds new ones on every call must not fill the cache. */
+        private static final int MAX_MADE = 256;
         private final Map<BakedQuad, BakedQuad> made = new ConcurrentHashMap<>();
 
         Glowing(BakedModel base, TextureAtlasSprite glow) {
@@ -75,7 +77,7 @@ final class AmethystGlow {
             if (type == null || own.isEmpty() || !inEnd()) return own;
             List<BakedQuad> out = new ArrayList<>(own.size() * 2);
             out.addAll(own);
-            for (BakedQuad q : own) out.add(made.computeIfAbsent(q, this::lit));
+            for (BakedQuad q : own) out.add(made.size() < MAX_MADE ? made.computeIfAbsent(q, this::lit) : lit(q));
             return out;
         }
 

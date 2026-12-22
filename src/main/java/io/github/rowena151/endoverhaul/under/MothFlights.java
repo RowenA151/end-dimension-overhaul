@@ -29,6 +29,9 @@ public final class MothFlights {
     private static final String HOME = "endoverhaul:roost", DUST = "endoverhaul:roost_dust", PLUME = "endoverhaul:plume",
             LEAVING = "endoverhaul:leaving", STAY = "endoverhaul:stay_out";
 
+    /** Blocks a moth keeps from the flue's axis, away from the ledge at its height. */
+    private static final double FLUE_OFF_LEDGE = 0.6;
+
     public static void setHome(ChorusMoth m, BlockPos roost) {
         m.getPersistentData().put(HOME, NbtUtils.writeBlockPos(roost));
     }
@@ -102,14 +105,16 @@ public final class MothFlights {
         return new Vec3(top[0], y + 4, top[1]);
     }
 
-    /** The waypoints from inside a hollow out of its mouth: the flue's foot, a point halfway up, the mouth. */
+    /** The waypoints from inside a hollow out of its mouth: the flue's foot, a point every 2 blocks up it, clear of its ledges, the mouth. */
     static ArrayDeque<Vec3> outward(Level level, CaveSites.Site s) {
         ArrayDeque<Vec3> path = new ArrayDeque<>();
         Vec3 mouth = mouth(level, s);
-        int foot = s.top() - 2, mid = (foot + (int) mouth.y) / 2;
-        double[] a = CaveSites.axis(s, foot), b = CaveSites.axis(s, mid);
-        path.add(new Vec3(a[0], foot, a[1]));
-        path.add(new Vec3(b[0], mid, b[1]));
+        for (int y = s.top() - 2; y < mouth.y - 1; y += 2) {
+            double[] a = CaveSites.axis(s, y);
+            // a ledge every few blocks, on the side its angle gives: pass on the other
+            double t = CaveSites.ledgeAngle(s, y + 1), off = s.kind().ledgeStep() > 0 ? FLUE_OFF_LEDGE : 0;
+            path.add(new Vec3(a[0] - Math.cos(t) * off, y, a[1] - Math.sin(t) * off));
+        }
         path.add(mouth);
         return path;
     }
@@ -119,6 +124,9 @@ public final class MothFlights {
         private final ChorusMoth moth;
         private final ArrayDeque<Vec3> path = new ArrayDeque<>();
         private BlockPos roost;
+        /** The hollow whose flue its path runs through, or null. */
+        @Nullable
+        private CaveSites.Site flue;
         private int ticks, cooldown;
 
         public FlightGoal(ChorusMoth moth) {
@@ -131,6 +139,7 @@ public final class MothFlights {
             if (!(moth.level() instanceof ServerLevel level) || moth.resting()) return false;
             path.clear();
             roost = null;
+            flue = null;
             if (moth.getPersistentData().getBoolean(PLUME)) {
                 moth.getPersistentData().remove(PLUME);
                 CaveSites.Site s = hollowAt(level, moth.blockPosition());
@@ -139,6 +148,7 @@ public final class MothFlights {
                     return false;
                 }
                 path.addAll(outward(level, s));
+                flue = s;
                 return true;
             }
             if (cooldown-- > 0 || WeatherMath.night(level.getDayTime()) || moth.getPersistentData().getLong(STAY) > level.getGameTime()) return false;
@@ -153,6 +163,7 @@ public final class MothFlights {
             CaveSites.Site s = hollowAt(level, home);
             if (s != null && hollowAt(level, moth.blockPosition()) == null) {
                 var out = outward(level, s);
+                flue = s;
                 while (!out.isEmpty()) path.add(out.pollLast());
             }
             path.add(Vec3.atBottomCenterOf(home).add(0, -0.7, 0));
@@ -190,7 +201,14 @@ public final class MothFlights {
             ticks--;
             Vec3 t = path.peekFirst();
             if (t == null) return;
-            moth.getMoveControl().setWantedPosition(t.x, t.y, t.z, 1.2);
+            // In the narrow flue it steers straight at the next point: the move control circles as it climbs, and moths
+            // jammed under the first ledge (2026-12-22).
+            if (flue != null && moth.getY() >= flue.top() - 3) {
+                Vec3 d = t.subtract(moth.position());
+                double far = d.length();
+                if (far > 1.0E-3) moth.setDeltaMovement(d.scale(Math.min(far, UnderConfig.mothFlueSpeed()) / far));
+                if (d.horizontalDistanceSqr() > 0.01) moth.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+            } else moth.getMoveControl().setWantedPosition(t.x, t.y, t.z, 1.2);
             if (moth.position().distanceToSqr(t) > 1.6) return;
             path.pollFirst();
             if (path.isEmpty() && roost != null && moth.level() instanceof ServerLevel level) {
