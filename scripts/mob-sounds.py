@@ -1526,6 +1526,41 @@ def _(R, v):
     return space(R, mix((rec("lion_breath", [2.6, 0.5, 2.8][v], 1.1, 0.75, fade=(0.2, 0.7)), 0, 1), (rec("long_breath", 0.8 + 0.4 * v, 1.0, 0.7, fade=(0.2, 0.8)), 0, 0.6)), 0.7, 0.2, 1900)
 
 
+@sound("breath_grazer.call", -15, 3, "Breath Grazer calls its herd")
+def _(R, v):  # a lowing bellow that climbs, with the bottle hum of its body under it
+    p = [1, 0.93, 1.06][v]
+    a = rec(["cow_a", "cow_b", "cow_a"][v], [0.1, 0.1, 0.15][v], 1.3, [(0, 0.62 * p), (0.35, 0.86 * p), (1, 0.6 * p)], fade=(0.04, 0.6))
+    return space(R, mix((a, 0, 1), (rec("blown_bottle", 0.5 + 0.3 * v, 1.4, [(0, 0.75 * p), (0.4, 1.0 * p), (1, 0.7 * p)], fade=(0.1, 0.6)), 0.05, 0.7)), 1.4, 0.32, 2200)
+
+
+@sound("breath_grazer.swell", -18, 2, "Breath Grazers swell")
+def _(R, v):  # emptied in a sigh, then everything stretching: about 1.4 s, as long as the wind-up
+    p = [1, 0.93][v]
+    return mix((rec("long_breath", 0.8 + 0.3 * v, 0.6, 0.8 * p, fade=(0.03, 0.35)), 0, 0.7), (rec("balloon", 0.1 + 0.15 * v, 0.8, [(0, 0.5 * p), (1, 0.85 * p)], fade=(0.1, 0.1)), 0.55, 0.5),
+               (rec("blown_bottle", 0.6, 0.85, [(0, 0.6 * p), (1, 1.3 * p)], fade=(0.35, 0.06)), 0.55, 1))
+
+
+@sound("breath_grazer.inhale", -15, 3, "Breath Grazers suck in air")
+def _(R, v):  # a gale dragged through wide mouths; played once a second, each running into the next
+    p = [1, 0.94, 1.06][v]
+    return mix((rec("gale", 0.4 + 1.3 * v, 1.7, 1.25 * p, fade=(0.3, 0.6)), 0, 1), (rec("tube_roar", 0.3 + 0.4 * v, 1.6, 0.9 * p, fade=(0.3, 0.6)), 0, 0.8),
+               (rec("blown_bottle", 0.5 + 0.3 * v, 1.5, 0.7 * p, fade=(0.3, 0.6)), 0, 0.5))
+
+
+@sound("breath_grazer.gulp", -16, 3, "Breath Grazer gulps and spits")
+def _(R, v):  # shut on you at 0 s, spat out a quarter of a second later
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("swallow", 0.1, 0.35, 0.65 * p), 0, 0.9), (unit(thump(R, 60, 0.2)), 0, 0.7), (rec("wet_catch", 0.45, 0.35, 0.65 * p), 0, 0.7),
+               (rec("cork", 0.65, 0.3, 0.55 * p), 0.22, 0.9), (rec("spray_c", 0.05, 0.6, 0.6 * p, fade=(0.003, 0.4)), 0.23, 0.8))
+
+
+@sound("breath_grazer.choke", -17, 3, "Breath Grazer chokes")
+def _(R, v):
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("horse_blow", 0.05 + 0.05 * v, 0.5, 0.75 * p), 0, 1), (rec("gargle", 0.4 + 0.3 * v, 0.6, 0.7 * p, fade=(0.02, 0.3)), 0.12, 0.7),
+               (cry(["cow_b", "cow_a"][v % 2], 0.4, 0.35, 1.0 * p, 1.1), 0.0, 0.5), (rec("horse_blow", 0.15, 0.45, 0.85 * p), 0.6, 0.7))
+
+
 @sound("puffwisp.ambient", -31, 5, "Puffwisp sighs")
 def _(R, v):
     p = [1, 0.92, 1.08, 1.15, 0.86][v]
@@ -1641,6 +1676,48 @@ def _(R, v):
 def _(R, v):
     p = [1, 0.92, 1.08][v]
     return mix((rec("cork", 0.65, 0.2, 1.35 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 1.0), 0.02, 0.5), (rec("bubble_a", 0.2, 0.7, 1.25 * p), 0.05, 0.7))
+
+
+@sound("skylance.ambient", -33, 5, "Skylance sings")
+def _(R, v):
+    # wind over a taut sail: a thin edge tone that bends, and the cut of the blade through the air under it
+    f = R.uniform(880, 1180)
+    edge = tone(0.7, [(0, f * 0.94), (0.4, f * 1.05), (1, f * 0.98)], [(0, 0), (0.35, 1), (1, 0)], ((1, 1), (2.01, 0.25), (3.02, 0.08)), vib=0.012, vib_rate=7)
+    cut = whoosh(R, 0.55, [(0, 1200), (0.45, 3600), (1, 1500)], 1.2, [(0, 0), (0.45, 1), (1, 0)])
+    return space(R, mix((unit(edge), 0, 0.45), (unit(cut), 0.05, 0.8)), 0.9, 0.35)
+
+
+@sound("skylance.hurt", -23, 4, "Skylance hurts")
+def _(R, v):
+    p = [1.2, 1.32, 1.1, 1.4][v]
+    cry = rec("starling", [0.1, 0.0, 0.15, 0.05][v], [0.26, 0.3, 0.24, 0.28][v], [(0, p), (0.2, 1.25 * p), (1, 0.8 * p)])
+    snap = unit(whoosh(R, 0.16, [(0, 4200), (1, 1200)], 1, [(0, 0), (0.08, 1), (1, 0)]))
+    return space(R, mix((cry, 0, 1), (snap, 0, 0.7)), 0.4, 0.2, 5200)
+
+
+@sound("skylance.death", -22, 2, "Skylance dies")
+def _(R, v):
+    f = [1240, 1120][v]
+    fall = tone(0.9, [(0, f), (0.1, f * 1.15), (1, f * 0.32)], [(0, 0), (0.04, 1), (0.6, 0.5), (1, 0)], ((1, 1), (2.01, 0.3), (3.02, 0.12)), vib=0.02, vib_rate=11)
+    return space(R, mix((unit(fall), 0, 0.6), (rec("pigeon_wings", 1.0 + 0.4 * v, 0.6, 1.2), 0.05, 0.6), (unit(whoosh(R, 0.9, [(0, 3000), (1, 420)], 1)), 0, 0.6)), 0.9, 0.35)
+
+
+@sound("gloamfish.ambient", -34, 5, "Gloamfish hums")
+def _(R, v):
+    # deep water with a lamp in it: a slow gulp, and a glassy note that swells and goes out
+    lamp = modal(R, 1.1, R.uniform(360, 470) * GLASS, 0.9, None, 0.05)
+    return space(R, mix((unit(bubble(R, R.uniform(120, 190), 0.16, 1.3)), 0, 0.9), (unit(bubble(R, R.uniform(200, 280), 0.1, 1.3)), 0.24, 0.5), (unit(lamp), 0.12, 0.35)), 1.4, 0.45, 2400)
+
+
+@sound("gloamfish.hurt", -23, 4, "Gloamfish hurts")
+def _(R, v):
+    return space(R, mix((gel(R, 0.22, R.uniform(150, 200), 7, 0.6), 0, 0.9), (tick(R, R.uniform(1900, 2500), 0.03), 0, 0.5), (tick(R, R.uniform(1700, 2300), 0.03), 0.07, 0.4)), 0.6, 0.25, 3200)
+
+
+@sound("gloamfish.death", -22, 2, "Gloamfish goes out")
+def _(R, v):
+    lamp = modal(R, 0.9, [300, 340][v] * GLASS, 0.5, None, 0.002)
+    return space(R, mix((unit(lamp), 0, 0.6), (gel(R, 0.4, 120, 5, 0.6), 0.03, 0.9), (unit(bubbles(R, 0.8, 7, 160, 420, (0.05, 0.12), dens=(1, 2))), 0.15, 0.5)), 1.2, 0.4, 2600)
 
 
 @sound("the_first.recoil", -19, 3, "The First recoil")

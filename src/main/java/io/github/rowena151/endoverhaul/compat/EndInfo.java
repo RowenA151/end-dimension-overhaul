@@ -81,6 +81,8 @@ public final class EndInfo {
             "young_dragon_spawn_egg",
             "skyray_spawn_egg",
             "moonfish_spawn_egg",
+            "skylance_spawn_egg",
+            "gloamfish_spawn_egg",
             "sky_dragon_spawn_egg",
             "scutter_spawn_egg",
             "chorus_moth_spawn_egg",

@@ -68,6 +68,8 @@ MOBS = {
     'onlooker': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),
     'skyray': None,
     'moonfish': None,
+    'skylance': None,
+    'gloamfish': None,
     'vaulter': None,
     'wild_dragon': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'obsidian_wastes', E + 'duskcap_forest']),
     'young_dragon': None,
