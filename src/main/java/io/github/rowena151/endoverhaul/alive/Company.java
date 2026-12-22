@@ -105,7 +105,7 @@ final class Company {
             met++;
             if (met == (first ? 8 : 26)) {
                 mob.playAmbientSound();
-                mind.perk(14);
+                mind.show("greet");
             }
         }
 
@@ -176,6 +176,7 @@ final class Company {
                 double touch = (mob.getBbWidth() + other.getBbWidth()) / 2 + 0.35;
                 if (c.since > 20 && mob.distanceToSqr(other) < touch * touch || c.since > 90) {
                     if (c.runner.onGround()) c.runner.getJumpControl().jump(); // caught: a hop, and about they turn
+                    if (Minds.of(c.other(c.runner)) instanceof Mind m) m.show("play");
                     c.runner = c.other(c.runner);
                     c.since = 0;
                 }

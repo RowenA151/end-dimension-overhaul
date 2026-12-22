@@ -40,7 +40,7 @@ final class FilmTour {
     private FilmTour() {}
 
     /** Where a mob is filmed: on the bare floor, or with a wall to climb, or with chorus to work. */
-    enum Set { FLOOR, WALL, CHORUS }
+    enum Set { FLOOR, WALL, CHORUS, TEARS }
 
     /** One mob's film: what it hunts (null: nothing), camera distance in blocks and its height over the floor. */
     private record Film(String mob, String type, Set set, String prey, double dist, double eye, String nbt) {}
@@ -353,6 +353,7 @@ final class FilmTour {
             boolean wall = set == Set.WALL && p.getZ() >= Z + 7 && p.getY() < Y + 5;
             end.setBlock(p, p.getY() < Y || wall ? floor : air, 2);
         }
+        if (set == Set.TEARS) for (BlockPos p : BlockPos.betweenClosed(X - 11, Y - 2, Z - 6, X + 11, Y - 1, Z + 11)) end.setBlock(p, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
         if (set == Set.CHORUS)
             for (int[] at : new int[][] {{-3, 3}, {2, 4}}) net.minecraft.world.level.block.ChorusFlowerBlock.generatePlant(end, new BlockPos(X + at[0], Y, Z + at[1]), net.minecraft.util.RandomSource.create(7), 6);
     }

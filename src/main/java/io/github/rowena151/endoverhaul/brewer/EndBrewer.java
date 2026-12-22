@@ -119,6 +119,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             state.setControllerSpeed(nominal > 0 ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 2.0F) : 1F);
             return state.setAndContinue("idle".equals(p) ? idles.pick(this) : poses.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, k)));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, model, true));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
     }
 

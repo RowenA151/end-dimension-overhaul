@@ -80,8 +80,18 @@ public final class Mind {
         return nature.ahead() * mob.getScale() * mob.getAgeScale();
     }
 
+    /** Plays the mood clip {@code clip}, where its model has one ({@code Anims.moods}). */
+    void show(String clip) {
+        if (mob instanceof software.bernie.geckolib.animatable.GeoEntity g) g.triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.MOOD, clip);
+    }
+
+    void unshow(String clip) {
+        if (mob instanceof software.bernie.geckolib.animatable.GeoEntity g) g.stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.MOOD, clip);
+    }
+
     /** Head up for {@code ticks}. */
     void perk(int ticks) {
+        if (alertUntil < now()) show("perk");
         alertUntil = Math.max(alertUntil, now() + ticks);
         if (mob.getPose() != ALERT) mob.setPose(ALERT);
     }

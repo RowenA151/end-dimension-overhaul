@@ -220,6 +220,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
                     : a == RUN ? Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F) : 1F);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
+        controllers.add(Anims.moods(this, MODEL, false));
         controllers.add(Anims.actions(this, MODEL, "hurt"));
     }
 

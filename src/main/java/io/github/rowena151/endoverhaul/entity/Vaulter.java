@@ -223,6 +223,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
                     : a == null && isBaby() ? 1.25F : 1);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
+        controllers.add(Anims.moods(this, MODEL, true));
         controllers.add(Anims.actions(this, MODEL, "land", "eat", "refuse", "hurt"));
     }
 
@@ -878,6 +879,23 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         return false;
     }
 
+    /** The charge of a leap it has made up its mind to (0: none). */
+    private double planned;
+
+    /** Makes up its mind to leap clean over {@code e}, straight ahead of it, if some charge clears it and comes down on ground beyond. Whether it did. */
+    public boolean vaultOver(Entity e) {
+        double gap = Math.hypot(e.getX() - getX(), e.getZ() - getZ()), top = e.getBoundingBox().maxY - getY();
+        if (leaping || !onGround()) return false;
+        for (double c = 0.05; c <= 1.001; c += 0.05) { // the least that will do: it skims over
+            VaulterLeap.Flight f = VaulterLeap.flight(VaulterLeap.up(c, leapMultiple()), VaulterLeap.forward(c, leapForwardHere()), airDrag(), glideSpeed(),
+                    getAttributeValue(Attributes.GRAVITY) / VaulterLeap.GRAVITY);
+            if (f.distance() < gap + e.getBbWidth() / 2 + 1.2 || f.height() < top + 0.4 || !landingAhead(c)) continue;
+            planned = c;
+            return true;
+        }
+        return false;
+    }
+
     private class WildLeapGoal extends Goal {
         private int target;
         private double charge;
@@ -889,6 +907,11 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         @Override
         public boolean canUse() {
             if (isTame() || isVehicle() || isBaby() || leaping || !onGround() || isNoAi()) return false;
+            if (planned > 0) {
+                charge = planned;
+                planned = 0;
+                return true;
+            }
             if (random.nextDouble() >= EndOverhaulConfig.vaulterWildLeapChance()) return false;
             charge = 0.3 + random.nextDouble() * 0.7;
             return landingAhead(charge);
