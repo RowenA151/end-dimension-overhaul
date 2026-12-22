@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock;
 import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import io.github.rowena151.endoverhaul.shelf.ShelfCrystalBlock;
 import io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -101,5 +102,30 @@ public class ShelfBudGameTests {
         ItemStack out = r.get().value().assemble(input, h.getLevel().registryAccess());
         h.assertTrue(out.is(ModShelf.SUSPENDED_END_STONE_ITEM.get()) && out.getCount() == 8, "the recipe makes " + out);
         h.succeed();
+    }
+
+    /** Shelf Crystal stood on end is one crystal, foot to tip, and stays so as it is built on or broken; a leaning one's shoulder is no tip. */
+    @GameTest(template = "empty5")
+    public static void stackedShelfCrystalIsOneCrystal(GameTestHelper h) {
+        var crystal = ModShelf.SHELF_CRYSTAL.get();
+        BlockPos foot = new BlockPos(2, 1, 2);
+        h.setBlock(foot.below(), net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(foot, crystal);
+        parts(h, foot, ShelfCrystalBlock.Part.ROUGH);
+        h.setBlock(foot.above(), crystal);
+        h.setBlock(foot.above(2), crystal);
+        parts(h, foot, ShelfCrystalBlock.Part.FOOT, ShelfCrystalBlock.Part.SHAFT, ShelfCrystalBlock.Part.TIP);
+        if (h.getBlockState(foot.above(2)).getLightEmission() <= h.getBlockState(foot).getLightEmission()) h.fail("the tip is no brighter than the foot");
+        h.setBlock(foot.above(2), net.minecraft.world.level.block.Blocks.AIR);
+        parts(h, foot, ShelfCrystalBlock.Part.FOOT, ShelfCrystalBlock.Part.TIP);
+        h.setBlock(foot.below(), net.minecraft.world.level.block.Blocks.AIR);
+        parts(h, foot, ShelfCrystalBlock.Part.DROP, ShelfCrystalBlock.Part.TIP);
+        h.setBlock(foot.above(2).east(), crystal);
+        if (crystal.fit(h.getLevel(), h.absolutePos(foot.above())).getValue(ShelfCrystalBlock.PART) != ShelfCrystalBlock.Part.SHAFT) h.fail("a shoulder is a tip", foot.above());
+        h.succeed();
+    }
+
+    private static void parts(GameTestHelper h, BlockPos foot, ShelfCrystalBlock.Part... want) {
+        for (int k = 0; k < want.length; k++) h.assertBlockProperty(foot.above(k), ShelfCrystalBlock.PART, want[k]);
     }
 }

@@ -107,6 +107,10 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(p, p.distSqr(crown) <= field * field ? stone : crystal, Block.UPDATE_CLIENTS);
             }
         }
+        java.util.List<BlockPos> all = new java.util.ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(x - REACH, top - 6, z - REACH, x + REACH, crown.getY(), z + REACH))
+            if (level.getBlockState(p).is(ModShelf.SHELF_CRYSTAL.get())) all.add(p.immutable());
+        CrystalShelfFeature.fit(level, all);
     }
 
     /**

@@ -78,7 +78,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         int top = level.getMaxBuildHeight() - 1, bottom = level.getMinBuildHeight();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean[] any = {false};
-        List<BlockPos> chorus = new java.util.ArrayList<>();
+        List<BlockPos> chorus = new java.util.ArrayList<>(), crystal = new java.util.ArrayList<>();
         for (SkyShapes.Shape s : shapes)
             s.fill(x0, z0, (x, y, z, m) -> {
                 if (y < bottom || y > top || x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) return;
@@ -94,6 +94,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 if (m == SkyShapes.Mat.WYRM_EGG)
                     level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), 0);
                 if (m == SkyShapes.Mat.CHORUS || m == SkyShapes.Mat.CHORUS_FLOWER) chorus.add(p.immutable());
+                if (m == SkyShapes.Mat.SHELF_CRYSTAL) crystal.add(p.immutable());
                 if ((m == SkyShapes.Mat.TRIAL_CORE || m == SkyShapes.Mat.OBSERVATORY_CORE) && level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) {
                     // its themes are its own biome's, whatever a pack does to the biome there
                     core.setGround((m == SkyShapes.Mat.TRIAL_CORE ? SkyLayout.Biome.HIGH_ROOST : SkyLayout.Biome.HALO).id);
@@ -113,6 +114,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         for (BlockPos at : chorus)
             if (level.getBlockState(at).is(Blocks.CHORUS_PLANT))
                 level.setBlock(at, net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, at, Blocks.CHORUS_PLANT.defaultBlockState()), 2);
+        io.github.rowena151.endoverhaul.shelf.CrystalShelfFeature.fit(level, crystal);
         return any[0];
     }
 

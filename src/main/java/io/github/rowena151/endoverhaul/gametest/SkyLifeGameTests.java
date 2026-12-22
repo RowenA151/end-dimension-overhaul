@@ -41,7 +41,35 @@ public final class SkyLifeGameTests {
         d.moveTo(at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, 0, 0);
         d.keepTo(at, SkyLayout.NEST);
         h.getLevel().addFreshEntity(d);
+        // mock players that earlier tests left behind near this plot: the dragon would watch them instead of this test's
+        java.util.List.copyOf(h.getLevel().players()).stream().filter(p -> p.distanceToSqr(d) < 200 * 200).forEach(net.minecraft.world.entity.Entity::discard);
         return d;
+    }
+
+    /** A body of over a thousand blocks feels one block of water anywhere in it, and none once that is gone. */
+    @GameTest(template = "empty5", batch = "sky_dragon_wet")
+    public static void aBigBodyFeelsOneBlockOfWater(GameTestHelper h) {
+        SkyDragon d = dragon(h, 40);
+        var level = h.getLevel();
+        try {
+            d.baseTick();
+            h.assertFalse(d.isInFluidType(), "wet in dry air");
+            for (int dx : new int[] {-6, 0, 6})
+                for (int dz : new int[] {-6, 0, 6})
+                    for (int dy : new int[] {0, 5}) {
+                        BlockPos drop = d.blockPosition().offset(dx, dy, dz);
+                        level.setBlock(drop, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2 | 16);
+                        d.baseTick();
+                        boolean wet = d.isInWater();
+                        level.setBlock(drop, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                        d.baseTick();
+                        h.assertTrue(wet, "it does not feel the water at " + dx + " " + dy + " " + dz + " of " + d.blockPosition() + " in " + d.getBoundingBox());
+                        h.assertFalse(d.isInWater(), "still wet");
+                    }
+        } finally {
+            d.discard();
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty5", batch = "sky_dragon1")

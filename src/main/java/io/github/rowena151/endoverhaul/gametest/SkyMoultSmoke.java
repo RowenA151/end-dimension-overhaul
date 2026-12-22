@@ -10,10 +10,13 @@ import io.github.rowena151.endoverhaul.registry.ModMoult;
 import io.github.rowena151.endoverhaul.registry.ModSkyLife;
 import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
 import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
@@ -29,7 +32,10 @@ final class SkyMoultSmoke {
         require(!near.isEmpty(), "no Moult within 6 cells of the spawn Eyrie");
         SkyMoult.Moult m = near.get(0);
         int r = sky.moult().radius(), planned = 0, there = 0, chunks = 0;
+        Set<ChunkPos> all = new LinkedHashSet<>();
+        for (int cx = (m.x() - r) >> 4; cx <= (m.x() + r) >> 4; cx++) for (int cz = (m.z() - r) >> 4; cz <= (m.z() + r) >> 4; cz++) all.add(new ChunkPos(cx, cz));
         long t0 = System.nanoTime();
+        CityLoadSmoke.load(end, all, "the Moult");
         for (int cx = (m.x() - r) >> 4; cx <= (m.x() + r) >> 4; cx++)
             for (int cz = (m.z() - r) >> 4; cz <= (m.z() + r) >> 4; cz++, chunks++) {
                 end.getChunk(cx, cz, ChunkStatus.FULL, true);

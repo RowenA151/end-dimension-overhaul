@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.ShelfHomeConfig;
+import io.github.rowena151.endoverhaul.gravity.NearPoi;
 import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
 import io.github.rowena151.endoverhaul.lift.LiftPadBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
@@ -20,6 +21,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,6 +51,25 @@ public class HomeFieldGameTests {
         BlockPos abs = h.absolutePos(CRYSTAL);
         if (DriftFields.heartPowered(h.getLevel(), abs) || DriftFields.inNaturalField(h.getLevel(), abs)) return null;
         return (DriftCrystalBlockEntity) h.getLevel().getBlockEntity(abs);
+    }
+
+    /** The short search for Drift Crystals finds what the whole-column one does, in its order, also across chunk and section borders. */
+    @GameTest(template = "empty5")
+    public static void nearbyCrystalsAreAllFound(GameTestHelper h) {
+        for (BlockPos p : new BlockPos[] {CRYSTAL, new BlockPos(4, 4, 4), new BlockPos(0, 2, 4), new BlockPos(4, 1, 0)}) h.setBlock(p, ModShelf.DRIFT_CRYSTAL.get());
+        var pois = h.getLevel().getPoiManager();
+        int most = 0;
+        for (int reach : new int[] {0, 2, 5, 12, 40})
+            for (int dx = -20; dx <= 20; dx += 5)
+                for (int dy = -16; dy <= 24; dy += 5) {
+                    BlockPos from = h.absolutePos(CRYSTAL).offset(dx, dy, -dx / 2);
+                    var whole = pois.getInRange(t -> t.is(ModShelf.DRIFT_POI), from, reach, PoiManager.Occupancy.ANY).map(PoiRecord::getPos).toList();
+                    var near = NearPoi.within(h.getLevel(), ModShelf.DRIFT_POI, from, reach);
+                    h.assertTrue(whole.equals(near), "within " + reach + " of " + from + ": " + near + ", not " + whole);
+                    most = Math.max(most, near.size());
+                }
+        h.assertTrue(most >= 4, "only " + most + " of the four crystals were ever found");
+        h.succeed();
     }
 
     private static void tick(GameTestHelper h, BlockPos rel, int times) {
