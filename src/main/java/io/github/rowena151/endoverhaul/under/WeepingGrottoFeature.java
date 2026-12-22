@@ -112,6 +112,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         }
         boolean any = false;
         for (CaveSites.Site s : here) {
+            any |= io.github.rowena151.endoverhaul.stray.StrayDoors.passage(level, s, x0, z0);
             any |= dress(level, l, s, x0, z0, ctx.random());
             any |= io.github.rowena151.endoverhaul.stray.StrayDoors.place(level, s, x0, z0);
         }

@@ -110,7 +110,9 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
 - **One hall for each doorway**, shared by everyone who uses it, built on the server thread the first time and kept
   (`StrayHalls.Halls`). Halls lie `hallSpacing` apart at negative z, on the far side of the players' pockets.
 - **Placing** (`stray/StrayDoors`): a pure function of the cave's site. The whole doorway fits one chunk, which alone reads its ground and
-  builds it, so it is safe under C2ME.
+  builds it, so it is safe under C2ME. It keeps off nest pods and, where it can, giant crystals; its height is read on the bare floor,
+  before a hollow grows anything. Where the island's own rock fills that part of the room to over head height, a passage (`strayedHalls.passage` 10
+  blocks) is cut from it toward the middle.
 - `/endoverhaul locate doorway` finds the nearest. Tests: `StrayLayoutTest`, `StrayHallGameTests`, the smoke check "Stray doorways"
   (looks at the nearest three of each cave and walks a whole hall). Tour `stray` or `stray-<cave>` (`grotto`, `crystal`, `lantern`,
   `heart`, `breach`). The doorway's texture: `scripts/stray-door.py`.

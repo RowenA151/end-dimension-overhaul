@@ -73,6 +73,7 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         }
         boolean any = false;
         for (CaveSites.Site s : here) {
+            any |= io.github.rowena151.endoverhaul.stray.StrayDoors.passage(level, s, x0, z0);
             var door = io.github.rowena151.endoverhaul.stray.StrayDoors.find(level, s, x0, z0); // on the bare floor, before anything grows on it
             any |= dress(level, s, x0, z0, ctx.random());
             any |= io.github.rowena151.endoverhaul.stray.StrayDoors.build(level, s, door);
