@@ -46,7 +46,7 @@ final class PlayWhole {
     private static Cluster cluster;
     private static long begun, since;
     private static Tower tower;
-    private static int lift, tries, deaths, hops, hung;
+    private static int lift, tries, deaths, hops, hung, ledges, stood;
     /** What the bot shoots at, and what lift it rides; read by the client. */
     private static volatile Vec3 mark;
     private static volatile Lift ride;
@@ -63,7 +63,7 @@ final class PlayWhole {
         mark = null;
         ride = null;
         tower = null;
-        deaths = hops = tries = hung = 0;
+        deaths = hops = tries = hung = ledges = stood = 0;
     }
 
     static boolean on() {
@@ -170,6 +170,14 @@ final class PlayWhole {
             case DROP -> {
                 BlockPos foot = tower == null ? ground(p.getX(), p.getZ()) : tower.lifts.get(0).cluster;
                 boolean down = p.onGround() && p.getY() < foot.getY() + 12;
+                stood = p.onGround() && !down && past(p.position()) ? stood + 1 : 0;
+                if (stood > 20 && tower != null && ledges < 3) { // a ledge caught it on the way: on from there on foot, not over the edge
+                    ledges++;
+                    hops = stood = 0;
+                    say("caught by a ledge at " + p.blockPosition().toShortString());
+                    to(Step.DOWN, Bot.TREK);
+                    return;
+                }
                 if (!down && spent < (p.onGround() ? 200 : 1200)) return;
                 say(String.format("%s tower %d through its beam in %.1f s, health %.1f", down ? "down from" : "NO WAY down from", tower == null ? -1 : tower.index, spent / 20.0, p.getHealth()));
                 if (!down) PlayTour.stand(foot.getX() + 0.5, foot.getZ() + 6.5); // set down beside it
@@ -179,7 +187,7 @@ final class PlayWhole {
                 List<ClusterDragon> ds = new ArrayList<>();
                 PlayTour.end.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(ClusterDragon.class), Entity::isAlive, ds, 1);
                 if (spent % 600 == 0 && !ds.isEmpty()) say(String.format("the dragon has %.0f of %.0f, %d deaths", ds.get(0).getHealth(), ds.get(0).getMaxHealth(), deaths));
-                if (!ds.isEmpty() && spent > 100 && ds.get(0).isResting()) { // left alone for a minute it lies down again: up to it
+                if (!ds.isEmpty() && spent > 100 && sits(ds.get(0))) { // left alone for a minute it lies down again: up to it
                     say("the dragon has gone back to rest; up to its perch");
                     hops = 0;
                     to(Step.CLOSE, Bot.TREK);
@@ -220,14 +228,19 @@ final class PlayWhole {
                         go(way);
                         return;
                     }
-                    say("no way down on foot from tower " + tower.index + (way == null && from != null ? ", nearest " + TourRoute.nearest.toShortString() : "") + ": off through the beam");
+                    say("no way down on foot from tower " + tower.index + (way == null && from != null ? ", nearest " + TourRoute.nearest.toShortString() : "") + (ledges > 0 ? ": carried down" : ": off through the beam"));
+                    if (ledges > 0) { // no way on from the ledge that caught it: set down beside the tower
+                        PlayTour.stand(foot.getX() + 0.5, foot.getZ() + 6.5);
+                        to(Step.PICK, Bot.TREK);
+                        return;
+                    }
                     ride = tower.lifts.get(tower.lifts.size() - 1);
                     to(Step.DROP, Bot.DROP);
                 }
             }
             case CLOSE -> {
                 ClusterDragon d = PlayTour.near(ClusterDragon.class, perch).stream().findFirst().orElse(null);
-                if (d == null || !d.isResting() || d.distanceTo(p) < 10) {
+                if (d == null || !sits(d) || d.distanceTo(p) < 10) {
                     PlayTour.home = p.position();
                     to(Step.FIGHT, Bot.FIGHT);
                 } else walk(p, d.blockPosition(), 8, true);
@@ -241,6 +254,11 @@ final class PlayWhole {
             }
             default -> {}
         }
+    }
+
+    /** Whether the dragon has calmed down and sits at home, asleep or awake. */
+    private static boolean sits(ClusterDragon d) {
+        return d.isResting() || d.calm() && d.getPhaseManager().getCurrentPhase().isSitting();
     }
 
     private static void pick(ServerPlayer p) {
@@ -268,7 +286,7 @@ final class PlayWhole {
                 continue;
             }
             tower = t;
-            lift = tries = hops = 0;
+            lift = tries = hops = ledges = 0;
             say(String.format("off to tower %d, a %s, %.0f away; %d crystals left", t.index, t.kind, c.position().subtract(p.position()).horizontalDistance(), near().size()));
             to(Step.WALK, Bot.TREK);
             return;
@@ -381,10 +399,16 @@ final class PlayWhole {
         if (l == null) return;
         mc.options.keyUse.setDown(false);
         Vec3 foot = Vec3.atBottomCenterOf(l.cluster), away = foot.subtract(l.landing).multiply(1, 0, 1).normalize();
-        if (me.position().subtract(l.landing).multiply(1, 0, 1).dot(away) > 16) return;
+        if (me.position().subtract(l.landing).multiply(1, 0, 1).dot(away) > 16 || me.onGround() && past(me.position())) return;
         PlayTour.aim(me, PlayTour.yawTo(me, foot.add(away.scale(20))), 0, 1);
         PlayTour.forward = true;
         PlayTour.jump = me.horizontalCollision && me.onGround();
+    }
+
+    /** Whether {@code at} is on the far side of the beam from the landing. */
+    private static boolean past(Vec3 at) {
+        Vec3 beam = Vec3.atBottomCenterOf(ride.cluster).subtract(ride.landing).multiply(1, 0, 1);
+        return at.subtract(ride.landing).multiply(1, 0, 1).dot(beam.normalize()) > beam.length();
     }
 
     /** Stands and shoots at the mark. */

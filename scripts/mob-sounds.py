@@ -1654,7 +1654,7 @@ def _(R, v):
 
 # ---------------------------------------------------------------- The Rasp: a gecko's chirp, a file, dry little feet
 
-@sound("rasp.ambient", -27, 5, "Rasp chirps")
+@sound("rasp.ambient", -25, 5, "Rasp chirps")
 def _(R, v):
     p = [1.0, 1.12, 0.94, 1.06, 0.9][v]
     n = 2 + v % 3
@@ -1755,7 +1755,7 @@ def _(R, v):  # the lamp pops, and what it held bubbles away
     return space(R, mix((hit("wine_knock", 0, 0.3, 0.8 * p), 0, 0.8), (lamp, 0, 0.5), (rec("squelch", 0.1, 0.5, 0.7 * p), 0.03, 0.9), (rec("fizz", 1.0 + 2 * v, 1.0, 0.7 * p, fade=(0.1, 0.8)), 0.15, 0.6)), 1.2, 0.35, 2600)
 
 
-@sound("tideray.ambient", -36, 4, "Tideray ripples")
+@sound("tideray.ambient", -32, 4, "Tideray ripples")
 def _(R, v):
     p = R.uniform(0.55, 0.68)
     return space(R, mix((rec("water_basin", [9.6, 10.6, 12.4, 14.0][v], 0.9, [(0, p), (0.5, 1.15 * p), (1, 0.85 * p)], fade=(0.25, 0.4)), 0, 1), (rec("low_woosh", 0, 0.55, 0.7, fade=(0.1, 0.3)), 0.15, 0.5)), 0.9, 0.3, 1900)
@@ -1780,7 +1780,7 @@ def _(R, v):
     return space(R, mix((rec("wet_shake_a", 0.0, 0.5, 0.7 * p, fade=(0.01, 0.2)), 0, 0.9), (rec("water_basin", 9.9 + v, 0.8, [(0, 0.5 * p), (0.4, 0.9 * p), (1, 0.6 * p)], fade=(0.05, 0.4)), 0.08, 0.9), (rec("bubble_a", 0.2, 0.6, 1.2 * p), 0.2, 0.4)), 0.7, 0.25, 2600)
 
 
-@sound("bellfish.ambient", -35, 4, "Bellfish burbles")
+@sound("bellfish.ambient", -31, 4, "Bellfish burbles")
 def _(R, v):
     p = R.uniform(0.62, 0.75)
     return space(R, mix((rec(["bubble_a", "bubble_b", "straw", "bubble_a"][v], [0.2, 0.1, 0.4, 0.3][v], 0.55, p, fade=(0.02, 0.2)), 0, 1), (rec("lips_a", 0.05, 0.25, 0.7 * p, fade=(0.02, 0.15)), 0.3, 0.3)), 0.9, 0.3, 2200)
@@ -1811,7 +1811,7 @@ def _(R, v):
     return space(R, mix((rec("big_gurgle", 1.35, 0.9, [(0, 0.9 * p), (1, 1.6 * p)], fade=(0.01, 0.4)), 0, 1), (rec("bubble_a", 0.2, 0.7, 1.4 * p), 0.25, 0.6), (rec("balloon", 0.6, 0.45, 0.8 * p, fade=(0.02, 0.2)), 0, 0.35)), 0.7, 0.25, 3400)
 
 
-@sound("deepwisp.ambient", -36, 4, "Deepwisp swells")
+@sound("deepwisp.ambient", -31, 4, "Deepwisp swells")
 def _(R, v):
     p = R.uniform(0.6, 0.72)
     return space(R, mix((rec("balloon", 0.2, 0.8, [(0, p), (0.5, 0.8 * p), (1, 1.05 * p)], fade=(0.2, 0.4)), 0, 0.8), (rec("sing_glass", 1.4 + 2 * v, 1.4, 0.5, fade=(0.6, 0.7)), 0, 0.22)), 1.3, 0.4, 2000)
@@ -1842,7 +1842,7 @@ def _(R, v):
     return space(R, mix((rec("celery", 0.02, 0.18, 1.7 * p, fade=(0.002, 0.08)), 0, 0.7), (rec("squelch", 0.05, 0.2, 1.5 * p, fade=(0.002, 0.1)), 0, 0.8), (rec("wine_glass", 0.0, 0.6, 1.6 * p, fade=(0.002, 0.45)), 0.01, 0.35)), 0.6, 0.25, 4200)
 
 
-@sound("reedlance.ambient", -37, 4, "Reedlance creaks")
+@sound("reedlance.ambient", -32, 4, "Reedlance creaks")
 def _(R, v):
     p = R.uniform(0.62, 0.75)
     return space(R, mix((rec("creak_a", 0.6 + 0.9 * v, 0.7, p, fade=(0.15, 0.3)), 0, 0.8), (rec("bubble_b", 0.2, 0.4, 1.3), 0.35, 0.4)), 0.9, 0.3, 1900)
@@ -2526,7 +2526,7 @@ def _(R, v):  # a breath of glass, there and here
 
 # ---------------------------------------------------------------- The Knucklebone: loose bones, and dry legs ticking inside them
 
-@sound("knucklebone.ambient", -30, 5, "Knucklebone ticks")
+@sound("knucklebone.ambient", -27, 5, "Knucklebone ticks")
 def _(R, v):  # mouthparts at work, and its house knocking as it shifts
     p = [1, 1.12, 0.92, 1.06, 0.96][v]
     return space(R, mix((hits(R, "nutshell", 5 + v % 3, 0.07, 0.08, 1.35 * p, slow=0.9), 0, 0.8), (hit("bones_rattle", v, 0.22, 0.8 * p), 0.3, 0.6)), 0.6, 0.2, 5000)

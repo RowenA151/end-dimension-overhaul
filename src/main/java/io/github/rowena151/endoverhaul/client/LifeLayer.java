@@ -32,6 +32,7 @@ public final class LifeLayer {
         if (!(animatable instanceof Entity e)) return;
         io.github.rowena151.endoverhaul.sound.MotionSounds.pose(e, (bone, axis) -> model.getBone(bone)
                 .map(b -> (axis == 0 ? b.getRotX() : b.getRotZ()) * Mth.RAD_TO_DEG).orElse(Float.NaN));
+        ClipSounds.pose(e, animatable.getAnimatableInstanceCache().getManagerForId(instanceId), state.getPartialTick());
         LifeProfile profile = Lives.get(name);
         if (profile == null) return;
         boolean on = EndOverhaulConfig.animLife();
