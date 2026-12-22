@@ -103,6 +103,18 @@ public final class CrumbledPurpurGameTests {
         h.succeed();
     }
 
+    /** Rowen 2026-12-22: no Overworld ladders in End Cities, in either state. */
+    @GameTest(template = "empty")
+    public static void cityLaddersAreChorusLadders(GameTestHelper h) {
+        BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST);
+        for (boolean living : new boolean[] {true, false}) {
+            BlockState s = out(h, new CityDecayProcessor(42L, 0f, 0f, 0f, 0f, 0f, 0f, living, 0f), new StructurePlaceSettings(), new BlockPos(3, 70, 3), ladder);
+            h.assertTrue(s.is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_LADDER.get()) && s.getValue(net.minecraft.world.level.block.LadderBlock.FACING) == Direction.WEST,
+                    "a city's ladder became " + s);
+        }
+        h.succeed();
+    }
+
     private static BlockState out(GameTestHelper h, CityDecayProcessor p, StructurePlaceSettings settings, BlockPos at, BlockState in) {
         var info = new StructureBlockInfo(at, in, null);
         return p.processBlock(h.getLevel(), BlockPos.ZERO, BlockPos.ZERO, info, info, settings).state();

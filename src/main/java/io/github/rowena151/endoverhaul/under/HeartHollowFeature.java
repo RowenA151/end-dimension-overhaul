@@ -24,7 +24,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -364,15 +363,21 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xA4C4E5L));
         boolean[] any = {false};
+        double thick = UnderConfig.landmarkThickness() * 0.75;
         for (int i = 0; i < n; i++) {
-            double t = (i + 0.35 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), out = rr * (1 + 0.15 * r.nextDouble()), tall = 5 + 3 * r.nextDouble(), over = rr * (0.5 + 0.2 * r.nextDouble());
-            int fx = (int) Math.floor(a0[0] + Math.cos(t) * out), fz = (int) Math.floor(a0[1] + Math.sin(t) * out);
-            if (Math.abs((fx >> 4) - (x0 >> 4)) > 1 || Math.abs((fz >> 4) - (z0 >> 4)) > 1) continue; // its foot is out of sight, and so is it
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, fx, fz);
-            if (y <= s.top() + 4 || CaveSites.inShaft(s, fx, y - 1, fz, 0)) continue;
-            double[] a = {fx + 0.5, y - 1, fz + 0.5}, b = {a0[0] + Math.cos(t) * out * 1.15, y + tall, a0[1] + Math.sin(t) * out * 1.15};
+            double t = (i + 0.35 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), out = rr * (1 + 0.15 * r.nextDouble()), tall = CaveLandmarks.height(r) * (i == 0 ? 1 : 0.7 + 0.3 * r.nextDouble()), over = rr * (0.5 + 0.2 * r.nextDouble());
+            double[] a = CaveLandmarks.foot(s, a0[0] + Math.cos(t) * out, a0[1] + Math.sin(t) * out);
+            if (a == null) continue;
+            double y = a[1] + 1;
+            double[] b = {a0[0] + Math.cos(t) * out * 1.15, y + tall, a0[1] + Math.sin(t) * out * 1.15};
             double[] c = {a0[0] + Math.cos(t + 0.35) * over, y + tall - 0.5, a0[1] + Math.sin(t + 0.35) * over};
-            CaveShapes.limb(a, b, c, u -> 1.25 - 0.85 * u, x0, z0, (x, yy, z, u, d) -> {
+            double[] low = {a[0], a[1] - CaveLandmarks.ROOT, a[2]}; // down to the ground, where that lies lower than planned
+            CaveShapes.limb(a, new double[] {a[0], (a[1] + low[1]) / 2, a[2]}, low, u -> thick, x0, z0, (x, yy, z, u, d) -> {
+                if (CaveSites.inShaft(s, x, yy, z, 1) || !level.getBlockState(m.set(x, yy, z)).canBeReplaced() || !level.getFluidState(m).isEmpty()) return;
+                level.setBlock(m, vein(Direction.Axis.Y), Block.UPDATE_CLIENTS);
+                any[0] = true;
+            });
+            CaveShapes.limb(a, b, c, u -> thick * (1 - 0.65 * u), x0, z0, (x, yy, z, u, d) -> {
                 if (!level.getBlockState(m.set(x, yy, z)).canBeReplaced() || !level.getFluidState(m).isEmpty()) return;
                 double w = 1 - u;
                 level.setBlock(m, vein(along(w * (b[0] - a[0]) + u * (c[0] - b[0]), w * (b[1] - a[1]) + u * (c[1] - b[1]), w * (b[2] - a[2]) + u * (c[2] - b[2]))), Block.UPDATE_CLIENTS);

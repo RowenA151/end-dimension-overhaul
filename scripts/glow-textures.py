@@ -16,7 +16,7 @@ What glows is chosen from the model (geo JSON), face by face, so it lines up wit
 Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFAE. The strength in game is config
 (look.glow.*); these files hold the shape and the relative brightness.
 
-  textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, sky_dragon, young_dragon,
+  textures/entity/glow/<name>.png for wild_dragon, its dragon_age variants (scripts/models/eyrie_sovereign.py writes cluster_dragon's), sky_dragon, young_dragon,
   wyrm, elder_wyrm, wyrm_shadow, void_drifter; threshold_keeper_chain and threshold_keeper_eye, which only show as the
   Keeper winds up (its chain in star-gold with its runes, its Eye in cyan); custodian (only the seams of its
   slab, lit as it raises it)
@@ -366,10 +366,8 @@ def keeper(base):
 def main():
     import os
     os.makedirs(OUT, exist_ok=True)
-    cluster = dragon('cluster_dragon.geo.json')
     wild = dragon('wild_dragon.geo.json')
-    for mask, names in ((cluster, ['cluster_dragon', 'dragon_age/cluster_dragon_young', 'dragon_age/cluster_dragon_old']),
-                        (wild, ['wild_dragon', 'dragon_age/wild_dragon_young', 'dragon_age/wild_dragon_old'])):
+    for mask, names in ((wild, ['wild_dragon', 'dragon_age/wild_dragon_young', 'dragon_age/wild_dragon_old'])):
         for name in names:
             base = Image.open(TEX + name + '.png').convert('RGBA')
             mask.save(OUT + name.split('/')[-1] + '.png', base)
