@@ -24,6 +24,8 @@
     "MapItemSavedDataInvoker",
     "StructurePieceInvoker",
     "StrongholdPortalRoomMixin",
+    "BetterStrongholdPortalRoomMixin",
+    "StructurePlacementInvoker",
     "VaultServerDataInvoker",
     "EnderDragonAccessor",
     "DragonPartScaleMixin",

@@ -22,7 +22,7 @@ public final class QuarryPlacement extends RandomSpreadStructurePlacement {
         super(locateOffset, method, frequency, salt, exclusionZone, QuarryConfig.spacing(), QuarryConfig.separation(), RandomSpreadType.LINEAR);
     }
 
-    /** The set's salt (for the check that it matches {@code ObsidianQuarryStructure.SALT}). */
+    /** The set's salt (for the check that it matches {@link StructureSpots#quarrySalt}). */
     public int saltValue() {
         return salt();
     }
