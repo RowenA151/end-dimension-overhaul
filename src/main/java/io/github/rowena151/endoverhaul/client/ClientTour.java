@@ -1357,6 +1357,7 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-dragon-clear", List.of("kill @e[type=endoverhaul:cluster_dragon]"), 20));
         }
         if (has(onlys, "st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-under")) StructTourUndercroft.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1380,6 +1381,7 @@ public final class ClientTour {
             StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "hush")) HushedShoalsTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's sculk
         if (has(onlys, "waters")) HangingWatersTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's water
+        if (has(onlys, "stray")) HangingWatersTour.stray(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Void Tendrils under ordinary islands
         if (has(onlys, "swim")) SwimTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // swimming in the End's water and tears
         if (has(onlys, "deepx")) DeepLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the reshaped deep layer
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
@@ -1409,6 +1411,7 @@ public final class ClientTour {
         if (has(onlys, "music")) MusicTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: which piece plays where
         if (has(onlys, "ambience")) AmbienceTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: what each biome sounds like
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
+        if (has(onlys, "cocoon")) CocoonTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the Moth Cocoon and a ship's wings
         if (has(onlys, "textures")) TextureTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // redrawn block and item textures
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
@@ -1699,6 +1702,22 @@ public final class ClientTour {
         }));
         STOPS.add(new Stop("lattice-ride-2", List.of(), 30));
         STOPS.add(new Stop("lattice-ride-look", List.of(), 16, () -> perTick = ClientTour::lookAtPassingWell));
+        STOPS.add(new Stop("lattice-ride-star", List.of(), 16, () -> perTick = () -> lookAtFixedStar(false)));
+        STOPS.add(new Stop("lattice-ride-star-open", List.of(), 16, () -> perTick = () -> lookAtFixedStar(true)));
+    }
+
+    /** The tourist's gaze on the first Fixed Star of their sky; {@code known}: as one who has touched it. */
+    private static void lookAtFixedStar(boolean known) {
+        var p = player0();
+        if (p == null) return;
+        var trip = p.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
+        if (!trip.active()) return;
+        int[] s = io.github.rowena151.endoverhaul.travel.LatticeRoad.stars(p, trip);
+        if (s.length < 3) return;
+        if (known) p.setData(io.github.rowena151.endoverhaul.registry.ModLattice.KNOWN_STARS,
+                io.github.rowena151.endoverhaul.skylayer.KnownStars.of(p).with(s[0], s[1]));
+        var c = io.github.rowena151.endoverhaul.travel.LatticeRoad.starDirs(List.<int[]>of(new int[] {s[0], s[1]}), trip.x(), trip.z(), trip.targetX(), trip.targetZ()).get(0);
+        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), (float) Math.toDegrees(Math.atan2(-c.x(), c.z())), (float) -Math.toDegrees(Math.asin(c.y())));
     }
 
     /** The tourist's gaze on the nearest passing well that can be picked, as a player tracking it would hold it. */

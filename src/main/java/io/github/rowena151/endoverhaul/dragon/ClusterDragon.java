@@ -1634,7 +1634,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             end.sendParticles(p, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), true, to.x, to.y, to.z, 24, 0.5, 0.8, 0.5, 0.02);
         }
         end.playSound(null, post, net.minecraft.sounds.SoundEvents.ANVIL_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 0.6F, 0.5F);
-        end.playSound(null, post, net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 0.5F);
+        end.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.CHAIN_RATTLE.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 0.5F);
     }
 
     /** Flying over the Roost, the dragon trails XP: standing in the most dangerous part of the domain is paid for. */
@@ -2168,7 +2168,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             boundAt = null;
             bindAgainAt = level().getGameTime() + io.github.rowena151.endoverhaul.config.ChainConfig.globalBindCooldown();
             getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
-            if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.CHAIN_BREAK, 6.0F, 0.5F);
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHAIN_SNAP.get(), 6.0F, 0.5F);
         }
     }
 

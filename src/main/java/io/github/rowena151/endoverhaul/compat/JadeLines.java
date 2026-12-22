@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.compat;
 
+import io.github.rowena151.endoverhaul.moth.MothCocoonBlock;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock;
 import io.github.rowena151.endoverhaul.block.GuardedVaultBlock;
@@ -34,7 +35,7 @@ final class JadeLines {
     }
 
     enum Blocks implements IBlockComponentProvider {
-        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault"), VAULT_OPENS("vault_opens");
+        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault"), VAULT_OPENS("vault_opens"), COCOON("moth_cocoon");
 
         private final ResourceLocation uid;
 
@@ -60,6 +61,8 @@ final class JadeLines {
                 case VAULT -> {
                     if (s.hasProperty(GuardedVaultBlock.SEALED)) grey(t, s.getValue(GuardedVaultBlock.SEALED) ? "vault.sealed" : "vault.open");
                 }
+                case COCOON -> grey(t, s.getValue(MothCocoonBlock.STAGE) == MothCocoonBlock.OPEN ? "cocoon.open" : s.getValue(MothCocoonBlock.LIT) ? "cocoon.growing" : "cocoon.quiet",
+                        s.getValue(MothCocoonBlock.STAGE) + 1, MothCocoonBlock.OPEN);
                 // What opens it: one line per kind of vault, so the five never read alike.
                 case VAULT_OPENS -> grey(t, "vault_opens." + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath());
             }
@@ -233,7 +236,7 @@ final class JadeLines {
                 var run = core.run();
                 switch (core.look(viewer, now)) {
                     case READY -> grey(t, "trial_core.ready");
-                    case FIGHTING -> grey(t, "trial_core.fighting", run.wave() + 1, run.waves());
+                    case FIGHTING -> grey(t, "trial_core.fighting");
                     case DONE -> {
                         if (run.onCooldown(viewer, now)) grey(t, "trial_core.done", (run.cooldownLeft(viewer, now) + 1199) / 1200);
                         else grey(t, "trial_core.cleared");
@@ -397,7 +400,11 @@ final class JadeLines {
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             switch (a.getEntity()) {
                 case io.github.rowena151.endoverhaul.prey.Scutter s -> grey(t, s.curled() ? "scutter.curled" : "scutter.wild");
-                case io.github.rowena151.endoverhaul.prey.ChorusMoth m -> grey(t, m.resting() ? "chorus_moth.resting" : "chorus_moth.wild");
+                case io.github.rowena151.endoverhaul.prey.ChorusMoth m -> {
+                    if (m.full()) grey(t, "chorus_moth.full");
+                    else if (m.fed()) grey(t, "chorus_moth.fed", m.meals(), io.github.rowena151.endoverhaul.config.CocoonConfig.meals());
+                    else grey(t, m.resting() ? "chorus_moth.resting" : "chorus_moth.wild");
+                }
                 case io.github.rowena151.endoverhaul.prey.Shardmole m -> grey(t, m.burrowed() ? "shardmole.burrowed" : "shardmole.wild");
                 default -> {
                 }
@@ -422,6 +429,24 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("skyfish");
+        }
+    }
+
+    /** The water kin (docs/21): what each does for you or to you. */
+    enum WaterKinInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Tideray r) grey(t, r.resting() ? "tideray.resting" : "tideray.rule");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Bellfish b) grey(t, b.full() ? "bellfish.full" : "bellfish.spent");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Deepwisp) grey(t, "deepwisp.rule");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Reedlance l) grey(t, l.state() == io.github.rowena151.endoverhaul.waterkin.Reedlance.LURKS ? "reedlance.lurking" : "reedlance.rule");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("water_kin");
         }
     }
 
@@ -723,6 +748,23 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("stilled");
+        }
+    }
+
+    /** The Yoked: what breaks its irons; then how much it carries, and what a hand does. */
+    enum YokedInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.yoked.Yoked y)) return;
+            grey(t, !y.isOpen() ? "yoked.held" : y.isKneeling() ? "yoked.kneeling" : "yoked.free");
+            if (y.isOpen()) t.add(Component.translatable("jade.endoverhaul.yoked.load", y.carried(), io.github.rowena151.endoverhaul.config.YokedConfig.packSlots()).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("yoked");
         }
     }
 

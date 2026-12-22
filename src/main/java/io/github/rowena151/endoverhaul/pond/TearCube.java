@@ -103,7 +103,31 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(1, new SlamGoal());
+        company = new io.github.rowena151.endoverhaul.alive.CubeCompany(this);
+        goalSelector.addGoal(2, company);
         goalSelector.addGoal(1, new TearCubeSeekGoal(this)); // over the slime's own attack and wandering (2 and 3)
+    }
+
+    /** Set while its goals are, which is before the fields with a value of their own; so it has none here. */
+    @Nullable
+    private io.github.rowena151.endoverhaul.alive.CubeCompany company;
+
+    /** What it does when it hunts nobody; null on a client. */
+    @Nullable
+    public io.github.rowena151.endoverhaul.alive.CubeCompany company() {
+        return company;
+    }
+
+    /** Asleep, it sees nobody till something wakes it. */
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        if (target != null && company != null && company.asleep() && hurtTime == 0) return;
+        super.setTarget(target);
+    }
+
+    /** A dungeon's cube, or a piece of one. */
+    public boolean ofDungeon() {
+        return inTrial() || trialPiece;
     }
 
     /** Blocks of Void Tears it has drunk and holds (both sides). */
@@ -256,6 +280,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         // stops a landing ring that is still playing).
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, ANTICIPATE, 2, state -> software.bernie.geckolib.animation.PlayState.STOP)
                 .triggerableAnim("crouch", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crouch")));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, false));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt", "gulp", "slam_windup", "slam"));
     }
 
@@ -263,6 +288,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (company != null) company.sense();
         boolean grounded = onGround();
         if (slamCooldown > 0) slamCooldown--;
         if (grounded && !wasGrounded) landedAt = tickCount;
@@ -496,7 +522,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Whether it could join another right now. */
     public boolean readyToJoin() {
-        return isAlive() && !slamming && mergeCooldown == 0 && !isLeashed() && !isPassenger() && !isVehicle();
+        return isAlive() && !slamming && mergeCooldown == 0 && !(company != null && company.busy()) && !isLeashed() && !isPassenger() && !isVehicle();
     }
 
     /** Whether it and {@code other} are both ready and small enough to be one. A dungeon's cubes join only each other, and
@@ -586,7 +612,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Whether it would drink now if it touched liquid. A dungeon's cubes leave the room's pools alone. */
     public boolean wantsToDrink() {
-        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && !slamming && getSize() < TearCubeConfig.drinkCap() && !inTrial() && !trialPiece
+        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && !slamming && getSize() < TearCubeConfig.drinkCap() && !ofDungeon() && !(company != null && company.busy())
                 && EventHooks.canEntityGrief(level(), this);
     }
 

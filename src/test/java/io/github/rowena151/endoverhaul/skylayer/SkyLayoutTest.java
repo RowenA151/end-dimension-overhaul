@@ -102,6 +102,25 @@ class SkyLayoutTest {
     }
 
     @Test
+    void halosAlongAWayAreTheNearestToIt() {
+        ClusterLattice l = lattice(20261214L);
+        var near = SkyLayout.halosAlong(l, P, 20000, 20000, 32000, 15000, 8192, 6);
+        assertEquals(6, near.size(), "enough Fixed Stars by any way");
+        double last = 0;
+        for (var h : near) {
+            double d = SkyLayout.offWay(h.x(), h.z(), 20000, 20000, 32000, 15000);
+            assertTrue(d >= last && d <= 8192, "nearest first, in range");
+            last = d;
+        }
+        for (int i = 0; i <= 32; i++)
+            for (int j = 0; j <= 32; j++) {
+                SkyLayout.Halo h = SkyLayout.halo(l, P, i, j);
+                if (h != null && !near.contains(h)) assertTrue(SkyLayout.offWay(h.x(), h.z(), 20000, 20000, 32000, 15000) >= last, "none nearer was missed");
+            }
+        assertTrue(SkyLayout.halosAlong(l, P, 20000, 20000, 32000, 15000, 8192, 0).isEmpty());
+    }
+
+    @Test
     void halosLieOutInTheWastesWithAFixedStar() {
         ClusterLattice l = lattice(20261214L);
         int found = 0;
@@ -121,7 +140,7 @@ class SkyLayoutTest {
                     assertTrue(y[0] >= P.biomeBottom() && y[1] <= TOP);
                     assertEquals(SkyLayout.Biome.HALO, SkyLayout.biomeAt(l, P, h.x(), h.y(), h.z()));
                     int[] land = SkyLayout.haloLanding(h);
-                    assertNotNull(SkyLayout.haloAt(l, P, land[0], land[2], 0), "the lock lands in the Halo");
+                    assertNotNull(SkyLayout.haloAt(l, P, land[0], land[2], 0), "a trip to the star lands in the Halo");
                 }
             }
         assertTrue(found > 20, "Halos over the wild Wastes: " + found);

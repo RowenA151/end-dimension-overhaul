@@ -121,7 +121,9 @@ public final class Locate {
                 src -> src.getServer().registryAccess().registryOrThrow(Registries.ENTITY_TYPE).getTagNames().map(t -> t.location()),
                 (c, r, n) -> LocateLoaded.entities(c, null, r, n), (c, r, n) -> LocateLoaded.entities(c, result(c, "type", Registries.ENTITY_TYPE), r, n),
                 LocateConfig::entityNear, LocateConfig::entityFar, true));
+        root.then(Commands.literal("undercroft").executes(LocateUndercrofts::run));
         root.then(Commands.literal("migration").executes(LocateMigrations::run));
+        root.then(withReach(Commands.literal("aerie"), LocateAeries::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         root.then(Commands.literal("doorway").executes(LocateDoorways::run));
         root.then(withReach(Commands.literal("domain"), LocateDomains::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         return root;
@@ -356,7 +358,7 @@ public final class Locate {
         if (k.startsWith("poi")) return LocateConfig.poiFar();
         if (k.startsWith("block")) return LocateConfig.blockFar();
         if (k.startsWith("entity")) return LocateConfig.entityFar();
-        if (k.startsWith("domain")) return LocateConfig.domainFar();
+        if (k.startsWith("domain") || k.startsWith("aerie")) return LocateConfig.domainFar();
         return LocateConfig.structureFar();
     }
 
@@ -445,9 +447,11 @@ public final class Locate {
                 {"biome overworld", "Nearest of every Overworld biome"},
                 {"poi end", "Points of interest (wells, relays, beds, job sites) in generated chunks"},
                 {"entity", "Nearest loaded mob of each kind in your dimension"},
+                {"undercroft", "The nearest End Cities with a trial hall under them"},
                 {"migration", "The nearest skyfish migration routes"},
                 {"doorway", "The nearest stray doorways, in caves that hold one"},
-                {"domain", "Dragon domains: Eyries and wild nests, with their state"}};
+                {"domain", "Dragon domains: Eyries and wild nests, with their state"},
+                {"aerie", "The nearest Elder Aeries, the dungeons in the High Roosts"}};
         for (String[] r : rows)
             src.sendSuccess(() -> Component.literal(" ").append(button("/endoverhaul locate " + r[0], r[1], "/endoverhaul locate " + r[0]).withStyle(ChatFormatting.AQUA))
                     .append(Component.literal("  " + r[1]).withStyle(ChatFormatting.GRAY)), false);

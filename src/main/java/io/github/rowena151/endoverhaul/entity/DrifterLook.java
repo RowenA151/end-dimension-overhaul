@@ -28,7 +28,7 @@ public final class DrifterLook {
     private final Deque<Mark> trail = new ArrayDeque<>();
     private boolean gliding;
     private int flare, untilFlare, fed, lastFed;
-    private float tuck, tuckO;
+    private float tuck, tuckO, wing, wingO;
     private double sinkO;
 
     DrifterLook(VoidDrifter d) {
@@ -50,6 +50,11 @@ public final class DrifterLook {
         sinkO = sink;
         tuckO = tuck;
         tuck += ((gliding && d.plunging() ? 1.0F : 0.0F) - tuck) * 0.25F;
+        // Its small wings come out as it glides, half way in for a plunge, and away again once it is down.
+        wingO = wing;
+        float out = !gliding ? 0.0F : Mth.lerp(tuck, 1.0F, 0.3F);
+        wing += (out - wing) * (out > wing ? 0.16F : 0.3F);
+        if (wing < 0.01F && out == 0) wing = 0.0F;
         int keep = LookConfig.DRIFTER_TRAIL.i();
         if (gliding && keep > 0) trail.addFirst(new Mark(tip(1, 1.0F), tip(-1, 1.0F), (float) MountMath.share(step.length(), 0.25, 1.4)));
         else if (!trail.isEmpty()) trail.removeLast();
@@ -121,9 +126,10 @@ public final class DrifterLook {
         return pos.add(Mth.cos(r) * side - Mth.sin(r) * ahead, d.getBbHeight() * up, Mth.sin(r) * side + Mth.cos(r) * ahead);
     }
 
-    /** The tip of its broad second fins, {@code side} 1 left or -1 right; drawn in with them in a plunge. */
+    /** The tip of its broad second fins, {@code side} 1 left or -1 right, or of the wing that comes out under them; drawn in in a plunge. */
     public Vec3 tip(int side, float partial) {
-        return on(d.getPosition(partial), Mth.rotLerp(partial, d.yBodyRotO, d.yBodyRot), side * size() * (0.5 - 0.15 * tuck(partial)), -size() * 0.1, 0.6);
+        double out = wing(partial) * LookConfig.DRIFTER_WING.f();
+        return on(d.getPosition(partial), Mth.rotLerp(partial, d.yBodyRotO, d.yBodyRot), side * size() * (0.5 - 0.15 * tuck(partial) + 0.2 * out), -size() * 0.1, 0.6 + 0.15 * out);
     }
 
     /** Past the top of a leap or drop, until it is down. */
@@ -144,6 +150,11 @@ public final class DrifterLook {
     /** How far its fins are folded for a plunge (0..1). */
     public float tuck(float partial) {
         return Mth.lerp(partial, tuckO, tuck);
+    }
+
+    /** How far its small wings are out (0..1). */
+    public float wing(float partial) {
+        return Mth.lerp(partial, wingO, wing);
     }
 
     /** The light of a berry in it (0..1), brightest just after it is eaten. */

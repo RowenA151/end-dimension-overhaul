@@ -9,7 +9,7 @@ Every new or changed entity in the End Dimension Overhaul, one entry each: what 
 | Sphere | Page | Entries |
 | --- | --- | --- |
 | 1 · The Origin | [sphere-1-origin.md](sphere-1-origin.md) | The First (Core), Void Mote (Core), The Hollow (Core), The Onlooker (Built) |
-| 2 · The Corruption | [sphere-2-corruption.md](sphere-2-corruption.md) | Chorus Crawler (Proposed, reinstated), Void Drifter (Core), The Peeled (Core), Aberrant Enderman (Core), Endermite (Core), The Custodian (Built), The Stilled (Built), The Wick (Built), End Brewer (Built, moved from Sphere 1) |
+| 2 · The Corruption | [sphere-2-corruption.md](sphere-2-corruption.md) | Chorus Crawler (Proposed, reinstated), Void Drifter (Core), The Peeled (Core), Aberrant Enderman (Core), Endermite (Core), The Custodian (Built), The Stilled (Built), The Wick (Built), The Yoked (Built), End Brewer (Built, moved from Sphere 1) |
 | 3 · The Dragon Domain | [sphere-3-domain.md](sphere-3-domain.md) | Breath Grazer (Core), Wyrm (Core), Elder Wyrm (Built), Wyrm-shadow Phantom (Committed), Shellless Shulker (Committed), Ender Dragon per cluster (Core), Ingestor (Built) |
 | Overworld | [overworld.md](overworld.md) | Threshold Keeper (Core) |
 | Placed features | [placed-features.md](placed-features.md) | Chain Post (Core), Dimensional Tear, Well Heart, Domain Coral, Stabilised Chorus (all Committed) |

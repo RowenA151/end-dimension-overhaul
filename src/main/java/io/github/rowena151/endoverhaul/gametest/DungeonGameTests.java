@@ -45,9 +45,9 @@ public class DungeonGameTests {
 
     @GameTest(template = "empty5")
     public static void theThemeTableLoadsWithHooksForLaterBiomes(GameTestHelper h) {
-        h.assertTrue(DungeonThemes.all().size() >= 23, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
+        h.assertTrue(DungeonThemes.all().size() >= 25, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
         for (String id : new String[] {"hollow_pith_alive", "hollow_pith_quiet", "shulker_hive_spire", "sunken_reliquary", "chain_forge_alive", "fallen_spire_quiet",
-                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned"})
+                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned", "elder_aerie_alive", "elder_aerie_quiet"})
             h.assertTrue(DungeonThemes.byId("endoverhaul:" + id).isPresent(), "no theme " + id);
         for (var t : DungeonThemes.all()) {
             h.assertTrue(t.waves().size() == 3, t.id() + " has " + t.waves().size() + " waves");
@@ -162,6 +162,67 @@ public class DungeonGameTests {
             h.getLevel().getServer().getPlayerList().remove(p);
             h.succeed();
         });
+    }
+
+    /** A wave creature shut away from the fighters is brought back to the core after a while; one that fights is left be. */
+    @GameTest(template = "empty27", batch = "dungeon_stuck", timeoutTicks = 500)
+    public static void aCreatureStuckBehindAWallIsFetched(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
+        var mobs = core.liveMobs();
+        for (int i = 1; i < mobs.size(); i++) mobs.get(i).kill();
+        var stuck = (net.minecraft.world.entity.Mob) mobs.get(0);
+        stuck.setNoAi(true);
+        BlockPos cell = h.absolutePos(new BlockPos(2, 1, 2));
+        for (BlockPos q : BlockPos.betweenClosed(cell.offset(-1, 0, -1), cell.offset(1, 3, 1)))
+            if (q.getX() != cell.getX() || q.getZ() != cell.getZ() || q.getY() == cell.getY() + 3) h.getLevel().setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        stuck.teleportTo(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+        h.runAfterDelay(DungeonConfig.stuckTicks() / 2, () -> h.assertTrue(stuck.blockPosition().closerThan(cell, 2), "fetched too soon"));
+        h.succeedWhen(() -> {
+            h.assertFalse(stuck.blockPosition().closerThan(cell, 2), "still stuck");
+            h.assertTrue(stuck.blockPosition().closerThan(core.getBlockPos(), DungeonConfig.spawnRadiusMax() + 2), "fetched to " + stuck.blockPosition());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    /** Broken mid-trial, the core takes the trial with it: its creatures go, nobody is paid, and nothing drops. */
+    @GameTest(template = "empty27", batch = "dungeon_broken_core", timeoutTicks = 100)
+    public static void aBrokenCoreEndsItsTrialUnwon(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
+        var mobs = core.liveMobs();
+        h.assertTrue(!mobs.isEmpty(), "the wave brought nothing in");
+        h.getLevel().destroyBlock(h.absolutePos(CORE), true, p);
+        h.assertTrue(h.getBlockState(CORE).isAir(), "the core is still there: " + h.getBlockState(CORE));
+        h.assertTrue(mobs.stream().noneMatch(Entity::isAlive), "the broken core's creatures stayed");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(CORE)).inflate(4)).isEmpty(), "the core dropped something");
+        h.assertFalse(((TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT))).owes(p.getUUID()), "a broken core's trial is owed");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** Broken with loot owed, the vault gives it up: each fighter's share for that fighter alone, those away included. */
+    @GameTest(template = "empty27", batch = "dungeon_broken_vault", timeoutTicks = 100)
+    public static void aBrokenVaultSpillsWhatItOwes(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        var away = java.util.UUID.randomUUID();
+        TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+        vault.owe(java.util.List.of(p.getUUID(), away), "endoverhaul:fallen", false, true, false);
+        h.getLevel().destroyBlock(h.absolutePos(VAULT), true, p);
+        var spilt = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(VAULT)).inflate(4));
+        for (var id : java.util.List.of(p.getUUID(), away))
+            h.assertTrue(spilt.stream().anyMatch(i -> id.equals(i.getTarget())), "nothing spilt for " + (id == away ? "the one away" : "the one here"));
+        h.assertTrue(spilt.stream().noneMatch(i -> i.getTarget() == null), "a share anyone can take: " + spilt);
+        for (ItemEntity i : spilt) i.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
     }
 
     @GameTest(template = "empty27", batch = "dungeon_keyed", timeoutTicks = 100)
@@ -348,6 +409,22 @@ public class DungeonGameTests {
         h.succeed();
     }
 
+    /** The Elder Aerie's Wyrms: a calm Wyrm fights no one even with a target, so the core rouses each one it brings in. */
+    @GameTest(template = "empty27", batch = "dungeon_wyrms", timeoutTicks = 200)
+    public static void aWavesWyrmsComeInAngry(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        core.setGround("endoverhaul:high_roost");
+        var theme = DungeonThemes.byId("endoverhaul:elder_aerie_alive").orElseThrow();
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, theme), "no run");
+        core.arriveNow(h.getLevel());
+        h.assertTrue(core.liveMobs().size() >= 3, core.liveMobs().size() + " Wyrms came");
+        for (Entity e : core.liveMobs()) h.assertTrue(((io.github.rowena151.endoverhaul.entity.Wyrm) e).state() == io.github.rowena151.endoverhaul.entity.Wyrm.STATE_WARNING, "a Wyrm came in calm");
+        endRun(h, core, p);
+        h.succeed();
+    }
+
     /** How many creatures a squad brings in an unkeyed run. */
     private static int squad(io.github.rowena151.endoverhaul.dungeon.ThemeTable.Spawn s) {
         return io.github.rowena151.endoverhaul.dungeon.ThemeTable.squadSize(s, DungeonConfig.mobFactor());
@@ -391,6 +468,54 @@ public class DungeonGameTests {
         for (Entity e : core.liveMobs()) e.discard();
         core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
         for (ServerPlayer q : players) h.getLevel().getServer().getPlayerList().remove(q);
+    }
+
+    /** A city undercroft's core: its waves come from the city's own themes and stand within its reach, the Stilled among them fight, and the vault pays. */
+    @GameTest(template = "empty27", batch = "dungeon_undercroft", timeoutTicks = 1200)
+    public static void aCityUndercroftsWavesFitItsHall(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = false; // the core sends its creatures at no one they can't hurt
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4));
+        TrialCoreBlockEntity core = core(h);
+        int reach = io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.REACH;
+        core.setGround(io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.GROUND);
+        core.setReach(reach);
+        core.setWild();
+        TrialCoreBlockEntity again = new TrialCoreBlockEntity(core.getBlockPos(), core.getBlockState());
+        again.loadWithComponents(core.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        h.assertTrue(again.saveWithoutMetadata(h.getLevel().registryAccess()).getInt("reach") == reach, "the core's reach is not saved");
+        for (double u = 0.05; u < 1; u += 0.3) {
+            String id = core.pickTheme(h.getLevel(), u).id();
+            h.assertTrue(id.startsWith("endoverhaul:city_undercroft_"), "an undercroft's core picks " + id);
+        }
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:city_undercroft_alive").orElseThrow()), "no run");
+        int[] stilled = {0};
+        java.util.Set<java.util.UUID> sought = new java.util.HashSet<>();
+        h.onEachTick(() -> {
+            if (core.run().phase() != TrialRun.Phase.ACTIVE) return;
+            for (var a : core.arrivals()) {
+                double d = Math.sqrt(a.at().distToCenterSqr(Vec3.atCenterOf(core.getBlockPos())));
+                h.assertTrue(d <= reach + 1.5, a.entity() + " comes in " + d + " blocks from the core");
+            }
+            core.arriveNow(h.getLevel());
+            for (Entity e : core.liveMobs())
+                if (e instanceof io.github.rowena151.endoverhaul.stilled.Stilled s) {
+                    stilled[0]++;
+                    h.assertTrue(s.isFree(), "a trial's Stilled is still in irons");
+                    if (s.getTarget() == p) sought.add(s.getUUID()); // it lets go again: a mock player always says it is creative
+                    h.assertTrue(s.tickCount < 40 || sought.contains(s.getUUID()), "a trial's Stilled does not go for the fighter");
+                    if (s.tickCount < 60) return; // let it be seen fighting first
+                }
+            killWave(core);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(core.run().phase() == TrialRun.Phase.RESTING, "the run is " + core.run().phase() + " at wave " + (core.run().wave() + 1));
+            h.assertTrue(stilled[0] > 0, "no Stilled came");
+            TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+            h.assertTrue(vault.owes(p.getUUID()), "the vault owes nothing");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
     }
 
     /** Every theme's last wave has one leader, tougher and bigger than its kind; when it falls the rest lose heart. */
