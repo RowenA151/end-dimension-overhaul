@@ -208,6 +208,13 @@ output{font-size:.9em;font-weight:700;color:var(--pur)}
 .ttl{position:absolute;left:0;right:0;bottom:12%;text-align:center;font:700 clamp(28px,9cqw,56px)/1 "Pixelify Sans",sans-serif;color:#f7f1ff;text-shadow:0 0 22px #8a5cff,0 2px 6px #000;opacity:0;transform:scale(1.12);transition:opacity .8s,transform 3s ease-out;pointer-events:none}
 .ttl.on{opacity:1;transform:none}
 .facts thead{display:none}.facts td:first-child{font-weight:700;color:var(--pur);white-space:nowrap;padding-right:1em}
+#full{position:fixed;inset:0;z-index:90;background:#000;display:grid;place-items:center}#full[hidden]{display:none}
+#full .f3{margin:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;color:#f4efff}
+#full .f3 .v3d{flex:none;width:100%;height:min(100%,84vw);aspect-ratio:auto;border-radius:0}
+#full .f3:not(.trailer) .v3d{height:min(calc(100% - 120px),84vw)}
+#full .f3 figcaption{color:#cfc4e2;padding:.6em 1em;text-align:center}#full .ctl{padding:.4em 1em}
+#full .tbtn{right:76px}#full [data-act=full]{display:none}
+#full .fx{position:absolute;right:8px;top:8px;z-index:3;font:500 13px/1 "Pixelify Sans",sans-serif;min-width:60px;min-height:40px;border-radius:7px;border:1px solid #6a5a7a;background:rgba(20,12,32,.62);color:#f4efff;cursor:pointer}
 .tbtn{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:2}
 .tbtn button{font:500 13px/1 "Pixelify Sans",sans-serif;min-width:40px;min-height:40px;border-radius:7px;border:1px solid #6a5a7a;background:rgba(20,12,32,.62);color:#f4efff;cursor:pointer;padding:0 10px}
 .tbtn button[aria-pressed=true]{background:#1d7f70}
@@ -251,6 +258,7 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 <script src="more/zz.arrange.js"></script>
 <script src="book.js"></script>
 <script src="zoom.js"></script>
+<script src="fullscreen.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="world.js"></script>
 <script src="more/intro.scenes.js"></script>

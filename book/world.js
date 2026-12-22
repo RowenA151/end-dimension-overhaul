@@ -2248,7 +2248,7 @@ class View {
   zoom(f){ const c = this.S.cam; this.dist = Math.max(c.min||2, Math.min(c.max||500, this.dist*f)); this.dirty = true; }
   render(){
     const r = {width:this.cv.clientWidth, height:this.cv.clientHeight}; if (r.width < 2 || r.height < 2) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width*dpr), h = Math.round(r.height*dpr);
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.max(.75, Math.sqrt(2.6e6/(r.width*r.height)))), w = Math.round(r.width*dpr), h = Math.round(r.height*dpr);
     if (this.cv.width !== w || this.cv.height !== h){ this.cv.width = w; this.cv.height = h; }
     const cam = this.cam; cam.aspect = w/h; cam.updateProjectionMatrix();
     if (this.mode === 'look'){ cam.position.set(0,0,0); cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); }

@@ -13,7 +13,7 @@ ${mfig(id, `<span class="small">${where}</span><br>${body} <span class="small">$
 // a bestiary page: the creature's trailer (more/trailers*.js), what it does, then its facts as [label, text] rows
 const beast = (id, name, where, body, facts, key) => ({ch:'models', title:name, html:`
 <p class="k">${where}</p><h2>${name}</h2>
-<figure class="f3 trailer"><div class="v3d nolab" data-scene="trailer_${key || id}"><canvas></canvas><div class="lb"></div><div class="tbtn"><button type="button" data-act="sound" aria-pressed="false">Sound</button><button type="button" data-act="play">Pause</button></div></div></figure>
+<figure class="f3 trailer"><div class="v3d nolab" data-scene="trailer_${key || id}"><canvas></canvas><div class="lb"></div><div class="tbtn"><button type="button" data-act="sound" aria-pressed="false">Sound</button><button type="button" data-act="play">Pause</button><button type="button" data-act="full" aria-label="Full screen" title="Full screen (or double-click)">⛶</button></div></div></figure>
 ${body.map(p => `<p>${p}</p>`).join('')}
 ${tb(['',''], facts, 'facts')}`});
 const film = (scene, cap) => `<figure class="f3 tall"><div class="v3d" data-scene="${scene}"><canvas></canvas><div class="lb"></div></div><div class="ctl vc"><button type="button" data-act="play">Pause</button><input type="range" class="seek" min="0" max="1000" value="0" aria-label="Seek"><span class="tc">0:00</span></div><figcaption>${cap}</figcaption></figure>`;
