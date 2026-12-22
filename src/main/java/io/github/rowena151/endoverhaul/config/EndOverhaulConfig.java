@@ -2294,6 +2294,7 @@ public final class EndOverhaulConfig {
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
         ChainConfig.define(b); // change plan Dec 21 (dragon track): chains
         DragonAttackConfig.define(b); // change plan Dec 21 (dragon track): dragonAttacks
+        DragonMoodConfig.define(b); // dragonMood: what a dragon does between its attacks
         DragonPortalConfig.define(b); // change plan 2026-12-20 (dragon track): dragonPortal
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
