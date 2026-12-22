@@ -17,13 +17,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class UnderConfig {
     private UnderConfig() {}
 
-    private static ModConfigSpec.BooleanValue ON, VEIL, SEA_ON;
-    private static ModConfigSpec.IntValue F_LOBES_MIN, F_LOBES_MAX, F_STACK_CELL, F_NEEDLES_MAX, F_NEEDLE_MIN, F_NEEDLE_MAX, F_VINE_MIN, F_VINE_MAX, D_TIDE_HEIGHT, D_MOSS_LIGHT, FOG_HIGH, FOG_SEA, SEA_COLOR, LIGHT_COLOR,
+    private static ModConfigSpec.BooleanValue ON, VEIL;
+    private static ModConfigSpec.IntValue F_LOBES_MIN, F_LOBES_MAX, F_STACK_CELL, F_NEEDLES_MAX, F_NEEDLE_MIN, F_NEEDLE_MAX, F_VINE_MIN, F_VINE_MAX, D_TIDE_HEIGHT, D_MOSS_LIGHT, FOG_HIGH, FOG_SEA, LIGHT_COLOR,
             D_MOSS_LIGHT_QUIET;
     private static ModConfigSpec.DoubleValue F_SPREAD, F_STEP, F_TOP_NOISE, F_TOP_SCALE, F_TILT, F_KEEL_MIN, F_KEEL_MAX, F_DRIP_LEN, F_DRIP_SHARE, F_GREAT_CHANCE,
             F_GREAT_SCALE, F_STACK_CHANCE, F_STACK_RMIN, F_STACK_RMAX, F_STACK_TOP_MIN, F_STACK_TOP_MAX, F_TETHER, F_SHARD_CHANCE, F_SHARD_RMIN,
             F_SHARD_RMAX, F_SHARD_TOP_MIN, F_SHARD_TOP_MAX, D_MOSS_COVER, D_MOSS_SCALE, D_SPRAY_REACH, D_NEEDLE_CHANCE, D_CLUSTER_CHANCE, D_VINE_CHANCE,
-            D_ROD_CHANCE, D_BLEND, D_LIGHT, SEA_OPACITY, SEA_RIPPLE, SEA_RIPPLE_SPEED, SEA_RIPPLE_SIZE, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
+            D_ROD_CHANCE, D_BLEND, D_LIGHT, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
             F_SHARD_CLEAR, F_CEIL_SOFT, D_TIDE_SPRAY;
     private static ModConfigSpec.IntValue CELL, WIDTH_MIN, WIDTH_MAX, SPOUT_MIN_WIDTH, SPOUT_RADIUS, CROWN_MIN, CROWN_MAX, GREAT_CELL, GREAT_SEARCH,
             BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_SAMPLES, DEEP_FOG, GREAT_REACH;
@@ -142,18 +142,12 @@ public final class UnderConfig {
         D_FOG_NEAR = b.comment("Client: where the fog starts inside the deep layer, share of deepFogEnd.").defineInRange("deepFogStart", 0.3, 0.0, 0.95);
         FOG_HIGH = b.comment("Client: the deep layer's fog colour just under the veil, as 0xRRGGBB (default 0x14324A, deep blue).")
                 .defineInRange("deepFogColor", 0x14324A, 0, 0xFFFFFF);
-        FOG_SEA = b.comment("Client: the fog colour down at the tear sea, as 0xRRGGBB (default 0x1B4A57, the sea's teal); it blends between the two by height.")
+        FOG_SEA = b.comment("Client: the fog colour down at the tear sea, as 0xRRGGBB (default 0x1B4A57, a deep teal); it blends between the two by height.")
                 .defineInRange("deepFogColorSea", 0x1B4A57, 0, 0xFFFFFF);
-        D_BLEND = b.comment("Client: blocks under veilBottom over which the deep layer's fog, sky, sea and light ease in.").defineInRange("deepBlend", 6.0, 0.1, 64.0);
-        D_LIGHT = b.comment("Client: the sea's glow on dark rock while you are in the deep layer (0: none). Lit places barely change.").defineInRange("deepLight", 0.4, 0.0, 1.0);
+        D_BLEND = b.comment("Client: blocks under veilBottom over which the deep layer's fog, sky and light ease in.").defineInRange("deepBlend", 6.0, 0.1, 64.0);
+        D_LIGHT = b.comment("Client: a faint glow on dark rock while you are in the deep layer (0: none). Lit places barely change.").defineInRange("deepLight", 0.4, 0.0, 1.0);
         LIGHT_COLOR = b.comment("Client: the colour of that glow, as 0xRRGGBB (default 0x8FD6E2).").defineInRange("deepLightColor", 0x8FD6E2, 0, 0xFFFFFF);
-        SEA_ON = b.comment("Client: draw the tear sea's own look while you are in the deep layer (off: the bare tears there).").define("deepSea", true);
-        SEA_COLOR = b.comment("Client: the tear sea's colour near you, seen from the deep layer, as 0xRRGGBB (default 0x0E3640); it fades into the fog.")
-                .defineInRange("deepSeaColor", 0x0E3640, 0, 0xFFFFFF);
-        SEA_OPACITY = b.comment("Client: how much that colour covers the bare tears near you.").defineInRange("deepSeaOpacity", 0.92, 0.0, 1.0);
-        SEA_RIPPLE = b.comment("Client: brightness of the slow ripples of light on the sea, seen from the deep layer (0: none).").defineInRange("deepSeaRipple", 0.18, 0.0, 1.0);
-        SEA_RIPPLE_SPEED = b.comment("Client: how fast those ripples drift, blocks a tick.").defineInRange("deepSeaRippleSpeed", 0.02, 0.0, 1.0);
-        SEA_RIPPLE_SIZE = b.comment("Client: size of one repeat of the ripple pattern, blocks.").defineInRange("deepSeaRippleSize", 40.0, 4.0, 512.0);
+        HangingWatersConfig.define(b);
         HushedConfig.define(b);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
@@ -861,14 +855,8 @@ public final class UnderConfig {
     public static double deepBlend() { return get(D_BLEND, 6.0); }
     public static double deepLight() { return get(D_LIGHT, 0.4); }
     public static int deepLightColor() { return get(LIGHT_COLOR, 0x8FD6E2); }
-    public static int deepSeaColor() { return get(SEA_COLOR, 0x0E3640); }
-    public static double deepSeaOpacity() { return get(SEA_OPACITY, 0.92); }
-    public static double deepSeaRipple() { return get(SEA_RIPPLE, 0.18); }
     /** Whether the deep layer is on at all: off, the band under the keels keeps the End's own look too. */
     public static boolean deepOn() { return get(ON, true); }
-    public static boolean deepSea() { return get(SEA_ON, true); }
-    public static double deepSeaRippleSize() { return get(SEA_RIPPLE_SIZE, 40.0); }
-    public static double deepSeaRippleSpeed() { return get(SEA_RIPPLE_SPEED, 0.02); }
     public static int deepFogColorSea() { return get(FOG_SEA, 0x1B4A57); }
     public static int abyssMossLight() { return get(D_MOSS_LIGHT, 6); }
     public static int abyssMossLightQuiet() { return Math.min(abyssMossLight(), get(D_MOSS_LIGHT_QUIET, 2)); }

@@ -325,6 +325,7 @@
           "type": "minecraft:biome",
           "biome_is": [
             "endoverhaul:deep_shelf",
+            "endoverhaul:hanging_waters",
             "endoverhaul:hushed_shoals"
           ]
         },

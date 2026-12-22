@@ -1,0 +1,213 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.joml.Matrix4f;
+
+/**
+ * The look of the Hanging Waters' faces from inside the deep layer: a dark teal shade and two layers of slow light rippling
+ * over the open tops and undersides of the water, fixed to the world and gone into the fog. The faces are found in the loaded
+ * chunks, a few chunks a tick, and joined into rectangles.
+ */
+public final class WaterSheen {
+    private WaterSheen() {}
+
+    private static final ResourceLocation RIPPLE = EndOverhaul.id("textures/environment/deep_ripple.png");
+    /** Numbers per rectangle: x0, z0, x1, z1 (blocks), the y of the water block and 1 for its top, 0 for its underside. */
+    private static final int STRIDE = 6;
+    private static final int LOW = VoidTearsBlock.SEA_LEVEL, HIGH = -9, NEW_PER_TICK = 16, AGAIN_PER_TICK = 6;
+    /** Where the two faces are drawn, in their block: over a source's own surface, and just under its underside. */
+    private static final double TOP = 0.95, UNDER = -0.01;
+    private static final int[] EMPTY = {};
+    private static final Long2ObjectOpenHashMap<int[]> CHUNKS = new Long2ObjectOpenHashMap<>();
+    private static final boolean[] MASK = new boolean[256];
+    private static int cursor;
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> CHUNKS.clear());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        NeoForge.EVENT_BUS.addListener(WaterSheen::render);
+        PackPass.replay(WaterSheen::render);
+    }
+
+    private static boolean on(Minecraft mc) {
+        return mc.level != null && mc.level.dimension() == Level.END && (HangingWatersConfig.sheen() > 0 || HangingWatersConfig.sheenShade() > 0)
+                && DeepVeil.depth(mc.gameRenderer.getMainCamera()) > 0;
+    }
+
+    private static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!on(mc)) {
+            // a dive into the water is a short one: only leaving the deep forgets the faces
+            if (!CHUNKS.isEmpty() && (mc.level == null || mc.level.dimension() != Level.END || mc.gameRenderer.getMainCamera().getPosition().y > UnderConfig.veilTop())) CHUNKS.clear();
+            return;
+        }
+        var cam = mc.gameRenderer.getMainCamera().getPosition();
+        int cx = Mth.floor(cam.x) >> 4, cz = Mth.floor(cam.z) >> 4, range = Mth.clamp(Mth.ceil(UnderConfig.deepFogEnd() / 16.0) + 1, 2, mc.options.getEffectiveRenderDistance() + 1);
+        CHUNKS.keySet().removeIf((long k) -> Math.abs(ChunkPos.getX(k) - cx) > range || Math.abs(ChunkPos.getZ(k) - cz) > range);
+        int side = 2 * range + 1, fresh = NEW_PER_TICK, again = AGAIN_PER_TICK;
+        for (int n = 0; n < side * side && fresh > 0 && again > 0; n++) {
+            cursor = (cursor + 1) % (side * side);
+            int x = cx - range + cursor % side, z = cz - range + cursor / side;
+            long key = ChunkPos.asLong(x, z);
+            LevelChunk chunk = mc.level.getChunkSource().getChunk(x, z, false);
+            if (chunk == null) {
+                CHUNKS.remove(key);
+                continue;
+            }
+            if (CHUNKS.containsKey(key)) again--;
+            else fresh--;
+            CHUNKS.put(key, scan(chunk));
+        }
+    }
+
+    private static boolean water(BlockState s) {
+        return s.getFluidState().is(FluidTags.WATER) && s.getFluidState().isSource();
+    }
+
+    /** One chunk's open water faces, as rectangles. */
+    private static int[] scan(LevelChunk chunk) {
+        IntArrayList out = null;
+        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+        for (int sy = LOW >> 4; sy <= HIGH >> 4; sy++) {
+            int at = chunk.getSectionIndexFromSectionY(sy);
+            if (at < 0 || at >= chunk.getSectionsCount()) continue;
+            LevelChunkSection section = chunk.getSection(at);
+            if (section.hasOnlyAir() || !section.maybeHas(WaterSheen::water)) continue;
+            for (int y = Math.max(LOW, sy << 4); y <= Math.min(HIGH, (sy << 4) + 15); y++)
+                for (int up = 0; up < 2; up++) {
+                    boolean any = false;
+                    for (int c = 0; c < 256; c++) {
+                        MASK[c] = water(section.getBlockState(c & 15, y & 15, c >> 4)) && at(chunk, c & 15, up == 1 ? y + 1 : y - 1, c >> 4).isAir();
+                        any |= MASK[c];
+                    }
+                    if (!any) continue;
+                    if (out == null) out = new IntArrayList();
+                    join(out, x0, z0, y, up);
+                }
+        }
+        return out == null ? EMPTY : out.toIntArray();
+    }
+
+    /** Joins the mask into rectangles: along x, then down z. */
+    private static void join(IntArrayList out, int x0, int z0, int y, int up) {
+        for (int z = 0; z < 16; z++)
+            for (int x = 0; x < 16; x++) {
+                if (!MASK[z << 4 | x]) continue;
+                int x1 = x + 1, z1 = z + 1;
+                while (x1 < 16 && MASK[z << 4 | x1]) x1++;
+                grow:
+                for (; z1 < 16; z1++) for (int k = x; k < x1; k++) if (!MASK[z1 << 4 | k]) break grow;
+                for (int zz = z; zz < z1; zz++) for (int k = x; k < x1; k++) MASK[zz << 4 | k] = false;
+                out.add(x0 + x);
+                out.add(z0 + z);
+                out.add(x0 + x1);
+                out.add(z0 + z1);
+                out.add(y);
+                out.add(up);
+            }
+    }
+
+    private static BlockState at(LevelChunk chunk, int x, int y, int z) {
+        return chunk.getSection(chunk.getSectionIndex(y)).getBlockState(x, y & 15, z);
+    }
+
+    private static void render(RenderLevelStageEvent e) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || PackPass.deferred() || CHUNKS.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (!on(mc)) return;
+        float deep = DeepVeil.depth(e.getCamera());
+        var cam = e.getCamera().getPosition();
+        float fogEnd = FogReach.now().end();
+        Matrix4f pose = new Matrix4f();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+        RenderSystem.depthMask(false);
+
+        // the shade, on the face turned to the eye. The alpha counts too: Fabulous lays this layer over the world by it
+        float shade = (float) HangingWatersConfig.sheenShade() * deep;
+        if (shade > 0) {
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            int c = HangingWatersConfig.sheenShadeColor();
+            float r = (c >> 16 & 255) / 255F, g = (c >> 8 & 255) / 255F, bl = (c & 255) / 255F;
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int[] q : CHUNKS.values())
+                for (int i = 0; i < q.length; i += STRIDE) {
+                    float y = (float) (q[i + 4] + (q[i + 5] == 1 ? TOP : UNDER) - cam.y);
+                    if (Math.abs(y) < 0.05F || y > 0 == (q[i + 5] == 1)) continue;
+                    for (int v = 0; v < 4; v++) {
+                        float x = (float) (q[v < 2 ? i : i + 2] - cam.x), z = (float) (q[v == 0 || v == 3 ? i + 1 : i + 3] - cam.z);
+                        float f = Mth.clamp((float) Math.sqrt(x * x + z * z + y * y) / fogEnd, 0, 1);
+                        b.addVertex(pose, x, y, z).setColor(r, g, bl, shade * (1 - f));
+                    }
+                }
+            draw(b);
+        }
+        // the light: two layers of ripples drifting across each other
+        float glow = (float) HangingWatersConfig.sheen() * deep;
+        if (glow > 0) {
+            // the glow lives in the colour, not the alpha: vanilla's program drops pixels under 0.1 alpha
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.setShaderTexture(0, RIPPLE);
+            double time = (mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false)) * HangingWatersConfig.sheenSpeed();
+            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (int layer = 0; layer < 2; layer++) {
+                double size = HangingWatersConfig.sheenSize() * (layer == 0 ? 1 : 1.7), su = layer == 0 ? time : -time * 0.7, sv = layer == 0 ? time * 0.6 : time;
+                // the camera's own offset wrapped to one tile, so the texture stays sharp far from the origin
+                double ou = Mth.positiveModulo((cam.x + su) / size, 1.0), ov = Mth.positiveModulo((cam.z + sv) / size, 1.0);
+                for (int[] q : CHUNKS.values())
+                    for (int i = 0; i < q.length; i += STRIDE) {
+                        float y = (float) (q[i + 4] + (q[i + 5] == 1 ? TOP + 0.01 : UNDER - 0.01) - cam.y);
+                        if (Math.abs(y) < 0.05F) continue;
+                        for (int v = 0; v < 4; v++) {
+                            float x = (float) (q[v < 2 ? i : i + 2] - cam.x), z = (float) (q[v == 0 || v == 3 ? i + 1 : i + 3] - cam.z);
+                            float dist = (float) Math.sqrt(x * x + z * z + y * y), f = Mth.clamp(dist / fogEnd, 0, 1);
+                            // seen almost edge-on the thin lines would only shimmer: fade them there
+                            float lit = glow * (1 - f) * (1 - f) * Math.min(1, Math.abs(y) / dist * 5);
+                            b.addVertex(pose, x, y, z).setUv((float) (ou + x / size), (float) (ov + z / size)).setColor(lit, lit, lit, 1);
+                        }
+                    }
+            }
+            draw(b);
+        }
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+    }
+
+    private static void draw(BufferBuilder b) {
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+}

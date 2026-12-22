@@ -29,7 +29,7 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registe
   hosts contain the zone, whose band holds the quart's centre y (`(qy << 2) + 2`) and whose predicate says yes, wins.
   The End's list must run: the cave biomes (they win inside their own chambers), then `endoverhaul:inverted_shelf`
   (it owns the band under a hanging range down to `invertedShelf.biomeFloor`, -14), then `endoverhaul:deep_shelf` last
-  (it lies under everything, up to `deepLayer.biomeTop`, -8; `hushed_shoals` shares its band and goes just before it). `TheEndVerticalOrderTest` checks this.
+  (it lies under everything, up to `deepLayer.biomeTop`, -8; `hanging_waters` and `hushed_shoals` share its band and go just before it, in that order). `TheEndVerticalOrderTest` checks this.
 - None: the 2D biome stands. With no `"vertical"` entries the source skips all of this.
 
 ## Rules for rule writers
@@ -62,9 +62,9 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
 - The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
   (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it
   was drawn as before each cut a line across the Inverted Shelf.
-- Inside the deep layer the sky is the fog's own colour, so far rock fades out instead of standing as cut-outs, and the
-  tear sea is dark teal with a slow ripple of cyan light (`deepSeaColor`, `deepSeaOpacity`, `deepSeaRipple`,
-  `deepSeaRippleSpeed`, `deepSeaRippleSize`; `deepSea` off: the bare tears) instead of the black it shows from the islands. The sea's glow lifts unlit rock a little
+- Inside the deep layer the sky is the fog's own colour, so far rock fades out instead of standing as cut-outs. The tear sea
+  is the black void there too, as from the islands (Rowen 2026-12-22: the blue sea it had for a day "removes the normal
+  void everywhere"). A faint glow lifts unlit rock a little
   (`deepLight` 0.4, `deepLightColor`). All of it eases in over `deepBlend` 6 blocks under the veil.
   Under a shader pack, or with `look.endSky` off, the sky is not ours, so far rock can still stand out against it.
 
@@ -77,3 +77,26 @@ the deep, in stretches about `scale` 190 across.
 - Life: Seam Crawlers spawn on the whole deep layer's rock and sculk where there is no block light at all (moss keeps them off); up to `deepLayer.life.drifterCap` 12 Void Drifters near a
   player down there.
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, smoke `Deep: Hushed Shoals`, tour `hush`.
+
+## The Hanging Waters (2026-12-22, Rowen: "levitating water that sticks to the bottom of a lot of these islands ... lanes of water are connected to each other. And beneath that is the void")
+Rowen picked "4 or 5" of five mock-ups (lakes and lanes, or two levels with falls): this is 4, with 5 in places. Biome
+`hanging_waters`, every column with water in it. Shape: `terrain/HangingWaters` (pure), config `deepLayer.hangingWaters`; the world
+is fed to it by `worldgen/HangingWatersSource`.
+- **Where**: `share` 0.55 of the deep, in stretches about `scale` 420 across; about a fifth of the deep has water in it, the
+  rest is open void. It thins out toward Tearspouts, Great Spouts, Deep Breaches and the Inverted Shelf, and never covers them.
+- **Lakes and lanes**: lakes up to `lakeDepth` 15 deep, joined by lanes about 12 wide and 7 deep. Their surface drifts between about
+  y -33 and -25, so it lies round the shoals' middles and hangs from their undersides.
+- **Two levels** (`upperShare` 0.35): there the main water sinks by `lowerDrop` 9 and a second net of rivers runs `upperRise` 8 over
+  the middle height, always with at least 3 blocks of air between. **Falls** (`fallCell`, `upperFallChance`, `voidFallChance`) run
+  from the upper rivers to the lower water, and now and then from a lake into the void.
+- **It stays up**: real vanilla water, put there by the aquifer hook (`mixin/TearSeaNoLavaMixin`). `mixin/HeldWaterMixin` lets
+  water inside the shape flow anywhere inside it and never out of it, so a hole dug in a lake fills up and the lake never
+  pours out. Water a player pours anywhere else is vanilla's. `holdWater` false turns that off.
+- **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, kelp, seagrass, Sea Pickles and Hoard
+  Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
+  cairn of the First and a chest (`chests/drowned_cairn`).
+- **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
+  turn back at the water's edge.
+- **Look**: `client/WaterSheen` shades the open faces and runs slow light over them; under water the fog is `waterFogColor`.
+- Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
+  (stirs every open face of a lake), tour `waters`.
