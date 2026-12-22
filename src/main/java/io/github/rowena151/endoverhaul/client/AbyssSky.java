@@ -11,35 +11,43 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LookConfig;
+import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 
 /**
  * The End's own sky (polish, Dec 21: "make the surface genuinely read abyss cyan, still dark and moody"). In place of
- * vanilla's flat grey-violet box: a dome in the biome's sky colour (navy and abyss cyan, each biome its own), darker
- * overhead, melting into the fog at the horizon so the islands stand in a cyan haze, its fine grain from
- * {@code abyss_sky.png}, and a field of faint pale-cyan and star-gold stars. Below the horizon it is the fog: the void.
+ * vanilla's flat grey-violet box: a round dome in the biome's sky colour (navy and abyss cyan, each biome its own), darker
+ * overhead, melting into the fog at the horizon so the islands stand in a cyan haze, with a fine
+ * grain, and a field of faint pale-cyan and star-gold stars. Below the horizon it is the fog: the void.
  * How alive a place is shifts it all: where living dragons give life the air leans to a brighter abyss cyan; where
  * there is none it greys toward a cold navy ({@code look.endSky.*}). The fog colour gets the same shift
  * ({@link #fog}, before the veils' own fogs, which win where they apply). Reads no world data but the life value.
+ *
+ * <p>The dome is worked out per pixel from the direction looked in (the {@code abyss_sky} shader), so it has no faces,
+ * edges or corners (Rowen 2026-12-22: the sky was "clearly a cube"). Without that shader it is a plain sphere, no grain.
  */
+@EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class AbyssSky {
     private AbyssSky() {}
 
-    private static final ResourceLocation GRAIN = EndOverhaul.id("textures/environment/abyss_sky.png");
     private static final float[] PALE = {0xC8 / 255F, 0xFF / 255F, 0xF6 / 255F}, GOLD = {0xE8 / 255F, 0xDF / 255F, 0xAE / 255F};
 
     /** The life at the camera, eased in time. */
@@ -50,6 +58,22 @@ public final class AbyssSky {
     private static float[] stars = new float[0];
     private static int starsFor = -1;
     private static float starsSize = Float.NaN, starsGold = Float.NaN;
+
+    @Nullable
+    private static ShaderInstance shader;
+    /** The box the shader is drawn on: it only carries the directions, its shape never shows. */
+    @Nullable
+    private static VertexBuffer box;
+
+    @SubscribeEvent
+    static void shaders(RegisterShadersEvent e) {
+        shader = null;
+        try {
+            e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("abyss_sky"), DefaultVertexFormat.POSITION), s -> shader = s);
+        } catch (Exception | LinkageError ex) {
+            EndOverhaul.LOGGER.warn("The End sky's shader did not load: the sky has no grain", ex);
+        }
+    }
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> release());
@@ -129,21 +153,21 @@ public final class AbyssSky {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         Matrix4f pose = new Matrix4f(modelView);
-        // The dome: a cube split into a grid so the colour can run from the zenith to the fog at the horizon.
         RenderSystem.disableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        dome(b, pose, s, fr, fg, fb, horizon, up, dark, grain, false);
-        BufferUploader.drawWithShader(b.buildOrThrow());
-        // Its grain, added over it: the colour again times the grain texture.
-        if (grain > 0.001F) {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO,
-                    GlStateManager.DestFactor.ONE);
-            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-            RenderSystem.setShaderTexture(0, GRAIN);
-            b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            dome(b, pose, s, fr, fg, fb, horizon, up, dark, grain, true);
+        if (shader != null) {
+            shader.safeGetUniform("SkyColor").set(s[0], s[1], s[2]);
+            shader.safeGetUniform("HazeColor").set(fr, fg, fb);
+            shader.safeGetUniform("Haze").set(horizon, up);
+            shader.safeGetUniform("Darken").set(dark);
+            shader.safeGetUniform("Grain").set(grain);
+            if (box == null) box = buildBox();
+            box.bind();
+            box.drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose), RenderSystem.getProjectionMatrix(), shader);
+            VertexBuffer.unbind();
+        } else {
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            sphere(b, pose, s, fr, fg, fb, horizon, up, dark);
             BufferUploader.drawWithShader(b.buildOrThrow());
         }
         // The stars, added: faint, pale cyan and star-gold, fading into the haze toward the horizon.
@@ -158,7 +182,7 @@ public final class AbyssSky {
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO,
                     GlStateManager.DestFactor.ONE);
-            var shader = GameRenderer.getPositionColorShader();
+            var starShader = GameRenderer.getPositionColorShader();
             float max = (float) LookConfig.STAR_BRIGHT.get() * (1 - deep), tw = (float) LookConfig.STAR_TWINKLE.get();
             double time = level.getGameTime() + partial;
             // the meshes are built in the sky's own space: draw them as the old per-frame vertices were (pose, then the model-view)
@@ -171,7 +195,7 @@ public final class AbyssSky {
                 if (a <= 0.001F) continue;
                 RenderSystem.setShaderColor(1, 1, 1, a);
                 vb.bind();
-                vb.drawWithShader(mv, RenderSystem.getProjectionMatrix(), shader);
+                vb.drawWithShader(mv, RenderSystem.getProjectionMatrix(), starShader);
             }
             VertexBuffer.unbind();
             RenderSystem.setShaderColor(1, 1, 1, 1);
@@ -193,13 +217,15 @@ public final class AbyssSky {
     /** The haze height the meshes were built for; NaN: they must be built. */
     private static float starMeshUp = Float.NaN;
 
-    /** Frees the stars' buffers on the graphics card (leaving a world); the next End sky builds them again. */
+    /** Frees the sky's buffers on the graphics card (leaving a world); the next End sky builds them again. */
     static void release() {
-        if (RenderSystem.isOnRenderThread()) closeStarMeshes();
-        else RenderSystem.recordRenderCall(AbyssSky::closeStarMeshes);
+        if (RenderSystem.isOnRenderThread()) closeMeshes();
+        else RenderSystem.recordRenderCall(AbyssSky::closeMeshes);
     }
 
-    private static void closeStarMeshes() {
+    private static void closeMeshes() {
+        if (box != null) box.close();
+        box = null;
         starMeshUp = Float.NaN;
         for (int g = 0; g < PHASES; g++) {
             if (starMeshes[g] != null) starMeshes[g].close();
@@ -267,70 +293,51 @@ public final class AbyssSky {
         starsGold = gold;
     }
 
-    private static final int GRID = 8;
-    /** How high over the horizon the grain is at full strength: the grid's first row above it. */
-    private static final float GRAIN_UP = (float) Math.asin(2.0 / GRID / Math.sqrt(1 + 4.0 / (GRID * GRID)));
-    private static final float R = 100F;
+    private static final float R = 100F, BOX = 50F;
 
-    /** The six faces of the sky cube, each a GRID x GRID of quads, coloured by height: the plain share, or the share its grain is drawn over ({@code tex}). */
-    private static void dome(BufferBuilder b, Matrix4f pose, float[] s, float fr, float fg, float fb, float horizon, float up, float dark, float grain, boolean tex) {
-        for (int face = 0; face < 6; face++)
-            for (int i = 0; i < GRID; i++)
-                for (int j = 0; j < GRID; j++) {
-                    vert(b, pose, face, i, j, s, fr, fg, fb, horizon, up, dark, grain, tex);
-                    vert(b, pose, face, i, j + 1, s, fr, fg, fb, horizon, up, dark, grain, tex);
-                    vert(b, pose, face, i + 1, j + 1, s, fr, fg, fb, horizon, up, dark, grain, tex);
-                    vert(b, pose, face, i + 1, j, s, fr, fg, fb, horizon, up, dark, grain, tex);
+    /** The six faces round the eye that the shader is drawn on, near enough that no far plane cuts a corner off. */
+    private static VertexBuffer buildBox() {
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        int[][] round = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (int axis = 0; axis < 3; axis++)
+            for (int side = -1; side <= 1; side += 2)
+                for (int[] c : round) {
+                    float[] p = new float[3];
+                    p[axis] = side * BOX;
+                    p[(axis + 1) % 3] = c[0] * BOX;
+                    p[(axis + 2) % 3] = c[1] * BOX;
+                    b.addVertex(p[0], p[1], p[2]);
                 }
+        VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        vb.bind();
+        vb.upload(b.buildOrThrow());
+        VertexBuffer.unbind();
+        return vb;
     }
 
-    /** Each dome corner's cube position and elevation, by (face, i, j): worked out once, not per vertex per frame. */
-    private static final float[] DOME = dome();
+    /** The fallback sphere's rows from nadir to zenith (even, so one lies on the horizon) and its columns. */
+    private static final int ROWS = 36, COLUMNS = 32;
+    /** How high over the horizon the haze is at its own strength, radians (the shader's GRAIN_UP). */
+    private static final float HAZE_IN = 0.245F;
 
-    private static float[] dome() {
-        float[] d = new float[6 * (GRID + 1) * (GRID + 1) * 4];
-        for (int face = 0; face < 6; face++)
-            for (int i = 0; i <= GRID; i++)
-                for (int j = 0; j <= GRID; j++) {
-                    float u = i / (float) GRID * 2 - 1, v = j / (float) GRID * 2 - 1;
-                    float x, y, z;
-                    switch (face) {
-                        case 0 -> { x = u; y = 1; z = v; }
-                        case 1 -> { x = u; y = -1; z = -v; }
-                        case 2 -> { x = u; y = v; z = 1; }
-                        case 3 -> { x = -u; y = v; z = -1; }
-                        case 4 -> { x = 1; y = v; z = -u; }
-                        default -> { x = -1; y = v; z = u; }
-                    }
-                    float len = (float) Math.sqrt(x * x + y * y + z * z);
-                    int o = ((face * (GRID + 1) + i) * (GRID + 1) + j) * 4;
-                    d[o] = x;
-                    d[o + 1] = y;
-                    d[o + 2] = z;
-                    d[o + 3] = (float) Math.asin(y / len);
-                }
-        return d;
+    private static void sphere(BufferBuilder b, Matrix4f pose, float[] s, float fr, float fg, float fb, float horizon, float up, float dark) {
+        for (int i = 0; i < ROWS; i++)
+            for (int j = 0; j < COLUMNS; j++) {
+                vert(b, pose, i, j, s, fr, fg, fb, horizon, up, dark);
+                vert(b, pose, i, j + 1, s, fr, fg, fb, horizon, up, dark);
+                vert(b, pose, i + 1, j + 1, s, fr, fg, fb, horizon, up, dark);
+                vert(b, pose, i + 1, j, s, fr, fg, fb, horizon, up, dark);
+            }
     }
 
-    private static void vert(BufferBuilder b, Matrix4f pose, int face, int i, int j, float[] s, float fr, float fg, float fb, float horizon, float up,
-            float dark, float grain, boolean tex) {
-        float u = i / (float) GRID * 2 - 1, v = j / (float) GRID * 2 - 1;
-        int o = ((face * (GRID + 1) + i) * (GRID + 1) + j) * 4;
-        float x = DOME[o], y = DOME[o + 1], z = DOME[o + 2];
-        float elev = DOME[o + 3];
-        // overhead a little darker than the biome's sky; toward the horizon into the fog; under it, the fog
-        float zen = Mth.clamp(elev / (float) (Math.PI / 2), 0, 1);
-        float r = s[0] * (1 - dark * zen), g = s[1] * (1 - dark * zen), bl = s[2] * (1 - dark * zen);
-        float t = elev <= 0 ? 1 : horizon * (1 - smooth(Mth.clamp(elev / up, 0, 1)));
-        r = Mth.lerp(t, r, fr);
-        g = Mth.lerp(t, g, fg);
-        bl = Mth.lerp(t, bl, fb);
-        // the grain comes in over the first row of the grid above the horizon; at and under it the dome is the plain fog
-        // colour, the same as the far sea (client/VoidSurface), so no ring shows between them
-        float gr = grain * Mth.clamp(elev / GRAIN_UP, 0, 1), kk = tex ? gr : 1 - gr;
-        var vx = b.addVertex(pose, x * R, y * R, z * R);
-        if (tex) vx.setUv((u + 1) * 4, (v + 1) * 4);
-        vx.setColor(r * kk, g * kk, bl * kk, 1.0F);
+    /** One corner of the fallback sphere, coloured as the shader does: darker overhead, into the fog at the horizon, the fog under it. */
+    private static void vert(BufferBuilder b, Matrix4f pose, int row, int column, float[] s, float fr, float fg, float fb, float horizon, float up,
+            float dark) {
+        float elev = (row / (float) ROWS - 0.5F) * Mth.PI, turn = column * Mth.TWO_PI / COLUMNS;
+        float y = Mth.sin(elev), h = Mth.cos(elev), shade = 1 - dark * Math.max(0, y);
+        float t = Mth.lerp(smooth(Mth.clamp(elev / HAZE_IN, 0, 1)), 1, horizon) * (1 - smooth(Mth.clamp(elev / up, 0, 1)));
+        b.addVertex(pose, Mth.cos(turn) * h * R, y * R, Mth.sin(turn) * h * R)
+                .setColor(Mth.lerp(t, s[0] * shade, fr), Mth.lerp(t, s[1] * shade, fg), Mth.lerp(t, s[2] * shade, fb), 1.0F);
     }
 
     private static float smooth(float t) {

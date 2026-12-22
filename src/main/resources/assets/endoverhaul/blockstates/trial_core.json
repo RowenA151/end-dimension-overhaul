@@ -1,13 +1,7 @@
 {
-  "variants": {
-    "state=idle": {
-      "model": "endoverhaul:block/trial_core_idle"
-    },
-    "state=active": {
-      "model": "endoverhaul:block/trial_core_active"
-    },
-    "state=cooling": {
-      "model": "endoverhaul:block/trial_core_cooling"
-    }
+ "variants": {
+  "": {
+   "model": "endoverhaul:block/trial_core"
   }
+ }
 }
