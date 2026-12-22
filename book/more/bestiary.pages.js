@@ -144,7 +144,7 @@ beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin
  ['Health','12 hearts'],
  ['Shedding','Well fed, it sheds Wyrm Scales: one makes a Phantom Membrane, four make leather. One you raised from an egg sheds twice as often, and at once for Breath Gel.'],
  ['Drops','1 or 2 Wyrm Scales and up to 2 Bones']]),
-beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with antler horns, a beard and a saddle plate behind its neck. It is the only one you can ride.', 'Climb on with an empty hand and feed it Coral Dust a few times to tame it. Steer with a Breathbloom on a Stick: forward flies where you look, jump climbs.'], [
+beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with antler horns, a beard and a saddle plate behind its neck. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
  ['Health','30 hearts'],
  ['Where it flies','In breath, or anywhere up in the sky biomes. Elsewhere it settles and slithers.'],
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],

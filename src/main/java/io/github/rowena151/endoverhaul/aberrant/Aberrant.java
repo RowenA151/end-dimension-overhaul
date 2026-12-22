@@ -52,6 +52,8 @@ public class Aberrant extends EnderMan {
 
     /** What its claws are doing, synced for the model: nothing, the right (or left) arm drawn back, raking, or a stumble after a miss. */
     public static final byte CLAW_REST = 0, CLAW_RIGHT_BACK = 1, CLAW_RIGHT = 2, CLAW_LEFT_BACK = 3, CLAW_LEFT = 4, CLAW_MISS = 5;
+    /** Where it will stand after the blink it winds up, for its half-there copy ({@link #MARKING} only). */
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_MARK = SynchedEntityData.defineId(Aberrant.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Byte> DATA_CLAW = SynchedEntityData.defineId(Aberrant.class, EntityDataSerializers.BYTE);
     /** Client side: when its claws last changed (tickCount). */
     private int clawAt;
@@ -89,13 +91,28 @@ public class Aberrant extends EnderMan {
         super.defineSynchedData(b);
         b.define(DATA_MOOD, NONE);
         b.define(DATA_CLAW, CLAW_REST);
+        b.define(DATA_MARK, new org.joml.Vector3f());
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_CLAW.equals(key)) clawAt = tickCount;
+        if (DATA_MOOD.equals(key)) moodAt = tickCount;
     }
+
+    /** Client: where its half-there copy stands while it winds up a blink, else null. */
+    @Nullable
+    public Vec3 copyAt() {
+        return mood() == MARKING ? new Vec3(entityData.get(DATA_MARK)) : null;
+    }
+
+    /** Client: how solid that copy is by now, 0 to 1. */
+    public float copySolid(float partial) {
+        return net.minecraft.util.Mth.clamp((tickCount - moodAt + partial) / AberrantConfig.blinkWindup(), 0, 1);
+    }
+
+    private int moodAt;
 
     /** What its claws are doing (synced). */
     public byte claw() {
@@ -224,6 +241,7 @@ public class Aberrant extends EnderMan {
             lastBlink = level().getGameTime() - AberrantConfig.blinkCooldown() / 2; // no room: try again a little later
             return false;
         }
+        entityData.set(DATA_MARK, spot.toVector3f());
         setMood(MARKING, AberrantConfig.blinkWindup());
         mark = spot;
         markTarget = target;
@@ -243,7 +261,10 @@ public class Aberrant extends EnderMan {
     /** Holds a mood with no end for the screenshot tour (its AI is off there, so timers never run). */
     public void holdMood(byte m, @Nullable Vec3 spot) {
         setMood(m, Integer.MAX_VALUE);
-        if (m == MARKING) mark = spot;
+        if (m == MARKING) {
+            mark = spot;
+            if (spot != null) entityData.set(DATA_MARK, spot.toVector3f());
+        }
     }
 
     /** A clear spot to land: {@code blinkBehind} blocks behind the target, else turned round it; null if none is clear. */
@@ -330,6 +351,7 @@ public class Aberrant extends EnderMan {
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.ABERRANT_SHRIEK.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.5F, 0.7F);
         for (int i = 0; i < 3; i++) sl.sendParticles(new ShriekParticleOption(i * 5), getX(), getEyeY() + 0.3, getZ(), 1, 0, 0, 0, 0);
+        sl.sendParticles(ParticleTypes.SQUID_INK, getX(), getEyeY(), getZ(), 60, 0.2, 0.2, 0.2, 0.35); // the dark pours out of it
         for (Player p : shriekVictims()) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, AberrantConfig.shriekTicks(), 0, false, false), this);
     }
 

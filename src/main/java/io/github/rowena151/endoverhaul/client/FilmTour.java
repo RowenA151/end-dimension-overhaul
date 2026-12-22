@@ -191,6 +191,7 @@ final class FilmTour {
             fixed = new Vec3(X + 0.5, Y + (f.dist() > 8 ? 2.6 : 0.9), Z + 2.5); // the flyers need sky
             prey[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 2.5, 90);
             pack.add(bring(end, f.type(), f.nbt(), X - 3.5, Z + 2.5, -90));
+            if (pack.getFirst() instanceof io.github.rowena151.endoverhaul.crawler.SeamCrawler c) c.setPounceCooldown(0); // else it is on its prey, and biting, before it may
             pack.forEach(m -> hunt(m, prey[0]));
         });
         sink.add(n + "-stand", List.of(), 220, () -> roll("fight-" + f.mob()));
