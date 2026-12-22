@@ -3,7 +3,7 @@
 const {scene, SET, TH, V3, ss, seg, cl, lerp, kf, line, hn} = window.TR, W = window.WK, L = window.LORE;
 scene('l01a', {dur:72, biome:'end_wastes', air:true, look:{...L.old},
   set(X){
-    X.A = L.isle(X, 24, [0,0,0], {seed:5, flat:9, hill:2.4, deep:17, well:[0,0], lamp:.42, lampR:14, chorus:[[-13,-9,1.3],[-16,3,1],[8,-15,1.1],[-6,15,1]], cells:() => { const c = []; for (let x=4;x<=22;x++) for (const z of [0,1]) if (hn(x,z,3) > .1) c.push([x, .02, z, hn(x,z,6) > .7 ? 'cracked_end_stone_bricks' : 'end_stone_bricks']); return c; }});
+    X.A = L.isle(X, 24, [0,0,0], {seed:5, flat:9, hill:2.4, deep:17, well:[0,0], posts:false, lamp:.42, lampR:14, chorus:[[-13,-9,1.3],[-16,3,1],[8,-15,1.1],[-6,15,1]], cells:() => { const c = []; for (let x=4;x<=22;x++) for (const z of [0,1]) if (hn(x,z,3) > .1) c.push([x, .02, z, hn(x,z,6) > .7 ? 'cracked_end_stone_bricks' : 'end_stone_bricks']); return c; }});
     X.B = L.isle(X, 9, [38,0,1], {seed:9, flat:5, hill:1, deep:9, well:[3,0], posts:false, lamp:.4, lampR:12, cells:() => { const c = []; for (let x=-8;x<=-1;x++) for (const z of [-1,0]) c.push([x,.02,z,'end_stone_bricks']); return c; }});
     X.F = L.field(X, [[-46,-8,-50,12,1],[14,-14,-62,15,1],[66,6,-44,11],[-78,10,-84,18,1],[96,-20,-96,20],[-30,22,-110,14],[44,18,-120,16],[0,-30,-40,7],[-60,-22,10,10],[60,-24,30,9],[20,-20,52,10],[120,14,-20,14]]);
     // the bricks that crossed the gap
@@ -19,7 +19,7 @@ scene('l01a', {dur:72, biome:'end_wastes', air:true, look:{...L.old},
     // the teller: at the well, then along the path with the jar, then looking out
     L.go(T, [[0,-2.8,0,1.6],[25,-2.8,0,1.6],[27,2.6,0,3],[33,12,0,.8],[37.5,19.6,0,.5],[72,19.6,0,.5]], t, {face:t < 25 ? V3(0,1,0) : t < 60.4 ? X.B.position : V3(5,0,-6), turn:t > 60 ? 3 : 2}, X);
     T.seq2([[0,'idle_mourner_vigil'],[25,'stretch_walk',1.15],[37.5,'consider'],[44,'idle_mourner_vigil'],[60.6,'idle_glance']], t, .7);
-    L.bend(T, {upper_arm_right:[-.7,0,.3], upper_arm_left:[-.7,0,-.3], forearm_right:[-.7,0,0], forearm_left:[-.7,0,0]}, ss(seg(t,36.8,38.6))); if (t > 25) X.J.hold(); else X.J.visible = false;
+    L.bend(T, {upper_arm_right:[.55,0,-.22], upper_arm_left:[.55,0,.22], forearm_right:[1.0,0,0], forearm_left:[1.0,0,0]}, ss(seg(t,36.8,38.6))); if (t > 25) X.J.hold(); else X.J.visible = false;
     // the one that rises from the well, and the one that leaves
     const rise = seg(t,16.4,20.5); X.U.g.visible = t > 16.2 && t < 40; X.U.at(V3(0, lerp(-3.4, 1, ss(rise)), 0), .6); X.U.fade(cl(rise*1.4)); X.U.seq2([[0,'idle_halo'],[17,'phase_in',.3],[19.4,'idle_reach']], t, .6);
     if (t > 25) X.U.at(line([[25,0,1,0],[28,-3,0,-3],[40,-3,0,-3]], t), -1.2);
@@ -40,7 +40,7 @@ scene('l01a', {dur:72, biome:'end_wastes', air:true, look:{...L.old},
     [35.6, {eye:[[15.6,3.5,3],[16.4,3.6,2.7]], at:[X => X.hr.clone().add(V3(0,-.4,0)), X => X.hr.clone().add(V3(0,-.4,0))], fov:40, ap:.3, foc:X => X.hr}],
     [40, {eye:[X => X.hr.clone().add(V3(-7.6,.2,3.4)), X => X.hr.clone().add(V3(-9.4,.6,4.2))], at:[X => X.hr.clone().add(V3(0,.5,0)), X => X.hr.clone().add(V3(0,.5,0))], fov:40, ap:.35, foc:X => X.hr}],
     [45.6, {eye:[[14.4,5,7],[13,5.4,8]], at:[[30,1.6,-6],[34,2.4,-10]], fov:44, ap:.1, foc:X => X.tp.clone().add(V3(0,2.4,0))}],
-    [51.6, {eye:[X => X.tp.clone().add(V3(3.1,2.7,-1.3)), X => X.tp.clone().add(V3(2.7,2.9,-1.1))], at:[X => X.sn.clone().add(V3(0,.25,0)), X => X.sn.clone().add(V3(0,.75,0))], fov:42, ap:.6, foc:X => X.sn}],
+    [51.6, {eye:[X => X.tp.clone().add(V3(3.9,2.5,-1.9)), X => X.tp.clone().add(V3(3.4,2.7,-1.6))], at:[X => X.tp.clone().add(V3(0,2.1,0)), X => X.tp.clone().add(V3(0,2.5,0))], fov:42, ap:.6, foc:X => X.sn}],
     [57.4, {eye:[[22.6,2.2,8],[22.2,2.4,7.4]], at:[[15,4.4,-3],[12,2.6,-3]], fov:54, ap:.08, foc:X => X.tp.clone().add(V3(0,2,0))}],
     [63, {eye:[[1.6,.85,-8.6],[2.4,.8,-8]], at:[[6,1.1,-5],[6.6,1.3,-4.6]], fov:42, ap:.5, foc:() => V3(5,.6,-6), fo:1.8}]],
   cues:[[16.6,X => X.snd('the_first/arrive',.6,.85)],[26.8,X => X.snd('fx/crack',.5,.9)],[28.2,X => X.snd('fx/crack',.35,1.2)],[34.4,X => X.snd('fx/crack',.5,.6)],[59,X => X.snd('fx/fall',.8,.8)],[60.4,X => { X.snd('fx/land',1.1,.7); X.shake(1.3); X.bits('end_stone', V3(5,.2,-6), 26, {sp:6, up:5}); X.emit('poof', V3(5,.2,-6), {n:34, flat:true, v:[0,.5,0], sp:4, r:.5, size:.7, life:1.4, col:'#d8cfe8', add:false, op:.5}); }]]});
