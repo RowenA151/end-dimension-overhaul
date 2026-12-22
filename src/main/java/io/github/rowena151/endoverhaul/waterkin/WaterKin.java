@@ -1,0 +1,274 @@
+package io.github.rowena151.endoverhaul.waterkin;
+
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.WaterKinConfig;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The water kin (docs/21, Rowen 2026-12-22: "a species that evolved for two different environements"): the sisters of the
+ * sky's Skyray, Puffwisp and Skylance that live in the Hanging Waters. This holds what they all share: they
+ * steer themselves a tick at a time, look ahead and never swim out of the water into the void, bolt when one of them is
+ * hurt, and flop like any fish on dry land. What each does with its day is {@link #drive}.
+ */
+public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+    /** Ways tried in turn when what lies ahead is no water: straight on, then turned and tilted, last of all back. */
+    private static final double[][] TURNS = {{0, 0}, {0.7, 0}, {-0.7, 0}, {0, 0.8}, {0, -0.8}, {1.5, 0.2}, {-1.5, 0.2}, {1.5, -0.6}, {-1.5, -0.6}, {Math.PI, 0}, {0, 1.5}, {0, -1.5}};
+
+    final String model;
+    /** Where it is swimming to, and the tick it gives that up. */
+    @Nullable
+    protected Vec3 goal;
+    private int goalUntil;
+    @Nullable
+    private Vec3 threat;
+    private int scaredUntil;
+    /** Which side it turned to last, so it follows a wall round instead of dithering before it. */
+    private int side = 1;
+
+    protected WaterKin(EntityType<? extends WaterKin> type, Level level, String model) {
+        super(type, level);
+        this.model = model;
+    }
+
+    public static AttributeSupplier.Builder createAttributes(double health) {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, 0.2);
+    }
+
+    // ---- steering ----
+
+    /** The velocity it wants this tick, blocks a tick. Called on the server while it is in water. */
+    protected abstract Vec3 drive(ServerLevel level);
+
+    /** Whether it means to touch what bounds the water just now (to lie down on a reef), so it isn't turned aside. */
+    protected boolean touching() {
+        return false;
+    }
+
+    /** How quickly it takes up a new course, 0 to 1. */
+    protected double grip() {
+        return scared() ? 0.35 : 0.14;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (!isInWater()) {
+            stranded();
+            return;
+        }
+        Vec3 want = drive(sl);
+        if (!touching()) want = keepIn(want);
+        setDeltaMovement(getDeltaMovement().lerp(want, grip()));
+        face(getDeltaMovement());
+    }
+
+    /** On dry land: it flops, as vanilla's fish do. */
+    protected void stranded() {
+        if (!onGround()) return;
+        setDeltaMovement(getDeltaMovement().add((random.nextFloat() * 2 - 1) * 0.05, 0.4, (random.nextFloat() * 2 - 1) * 0.05));
+        setOnGround(false);
+        hasImpulse = true;
+    }
+
+    /** {@code want}, turned aside where it would leave the water or run into rock. */
+    private Vec3 keepIn(Vec3 want) {
+        double fast = want.length();
+        if (fast < 0.004) return want;
+        double look = 0.7 + getBbWidth() / 2 + fast * 7;
+        Vec3 mid = position().add(0, getBbHeight() / 2, 0), dir = want.scale(1 / fast);
+        for (double[] t : TURNS) {
+            Vec3 d = turned(dir, t[0] * side, t[1]);
+            if (!clear(mid, d, look)) continue;
+            if (t[0] * side < 0) side = -side;
+            if (d != dir) goalUntil -= 4; // a goal behind a wall is soon given up
+            return d.scale(fast);
+        }
+        return want.scale(0.1);
+    }
+
+    private static Vec3 turned(Vec3 dir, double yaw, double tilt) {
+        if (yaw == 0 && tilt == 0) return dir;
+        Vec3 d = yaw == 0 ? dir : dir.yRot((float) yaw);
+        return tilt == 0 ? d : new Vec3(d.x * Math.max(0.05, Math.cos(tilt)), d.y + Math.sin(tilt), d.z * Math.max(0.05, Math.cos(tilt))).normalize();
+    }
+
+    private boolean clear(Vec3 from, Vec3 dir, double far) {
+        for (double d = 0.8; d < far; d += 0.8) if (!wet(from.add(dir.scale(d)))) return false;
+        return wet(from.add(dir.scale(far)));
+    }
+
+    /** Whether the block at {@code p} is water it can swim through (plants are no wall). */
+    protected boolean wet(Vec3 p) {
+        return wet(level(), BlockPos.containing(p));
+    }
+
+    static boolean wet(Level level, BlockPos p) {
+        return level.isLoaded(p) && level.getFluidState(p).is(FluidTags.WATER) && level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+    }
+
+    /** Toward {@code at}, at {@code speed}, easing off over the last blocks. */
+    protected Vec3 toward(Vec3 at, double speed) {
+        Vec3 to = at.subtract(position());
+        double far = to.length();
+        return far < 0.05 ? Vec3.ZERO : to.scale(speed * Math.min(1, far / 1.5) / far);
+    }
+
+    /** Sets a course for {@code at} that it keeps for at most {@code ticks}. */
+    protected void setGoal(Vec3 at, int ticks) {
+        goal = at;
+        goalUntil = tickCount + ticks;
+    }
+
+    protected boolean arrived(double within) {
+        return goal == null || tickCount > goalUntil || goal.distanceToSqr(position()) < within * within;
+    }
+
+    /** Somewhere to swim to within {@code range}, in open water; null if ten tries found none. */
+    @Nullable
+    protected Vec3 somewhere(double range, double rise) {
+        for (int i = 0; i < 10; i++) {
+            double a = random.nextDouble() * Math.PI * 2, d = range * (0.35 + 0.65 * random.nextDouble());
+            Vec3 p = position().add(Math.cos(a) * d, (random.nextDouble() * 2 - 1) * rise, Math.sin(a) * d);
+            if (wet(p) && wet(p.add(0, 1, 0)) && wet(p.add(0, -1, 0))) return p;
+        }
+        return null;
+    }
+
+    /** The first dry block over it, or {@code reach} blocks up if there is none; negative if that is rock. */
+    protected double surface(int reach) {
+        BlockPos.MutableBlockPos p = blockPosition().mutable();
+        for (int i = 0; i < reach; i++, p.move(0, 1, 0)) {
+            if (level().getFluidState(p).is(FluidTags.WATER)) continue;
+            return level().getBlockState(p).getCollisionShape(level(), p).isEmpty() ? p.getY() : -1000;
+        }
+        return p.getY();
+    }
+
+    /** The top of the rock under {@code at}, at most {@code reach} blocks down through water; NaN if there is none (the void, in a lake's middle). */
+    protected double floor(Vec3 at, int reach) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable();
+        for (int i = 0; i <= reach; i++, p.move(0, -1, 0)) {
+            if (wet(level(), p)) continue;
+            var shape = level().getBlockState(p).getCollisionShape(level(), p);
+            return shape.isEmpty() ? Double.NaN : p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+        }
+        return Double.NaN;
+    }
+
+    /** Nose along its way, turning no faster than a fish can. */
+    protected void face(Vec3 v) {
+        double flat = Math.sqrt(v.x * v.x + v.z * v.z);
+        if (flat > 0.01) setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90F, 12));
+        yBodyRot = yHeadRot = getYRot();
+        float pitch = v.length() < 0.012 ? 0 : (float) -(Mth.atan2(v.y, Math.max(flat, 0.02)) * Mth.RAD_TO_DEG);
+        setXRot(Mth.approach(getXRot(), Mth.clamp(pitch, -45, 45), 5));
+    }
+
+    // ---- fright ----
+
+    protected boolean scared() {
+        return tickCount < scaredUntil;
+    }
+
+    @Nullable
+    protected Vec3 threat() {
+        return threat;
+    }
+
+    /** It bolts from {@code from}. */
+    public void scare(Vec3 from) {
+        threat = from;
+        scaredUntil = tickCount + WaterKinConfig.scareTicks();
+        goal = null;
+    }
+
+    /** Away from what frightened it, at {@code speed}, each a little its own way. */
+    protected Vec3 bolt(double speed) {
+        Vec3 off = threat == null ? Vec3.ZERO : position().subtract(threat);
+        double own = getId() * 2.399963;
+        Vec3 d = (off.lengthSqr() < 1e-4 ? Vec3.ZERO : off.normalize()).add(Math.cos(own) * 0.5, Math.sin(own * 3) * 0.3, Math.sin(own) * 0.5);
+        return d.normalize().scale(speed);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide) {
+            if (isAlive()) triggerAnim(Anims.ACTION, "hurt");
+            Entity by = source.getEntity();
+            Vec3 from = by != null ? by.position() : position();
+            for (WaterKin k : level().getEntitiesOfClass(WaterKin.class, getBoundingBox().inflate(10), k -> k.getType() == getType())) k.scare(from);
+        }
+        return hit;
+    }
+
+    // ---- body ----
+
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && isInWater()) {
+            move(MoverType.SELF, getDeltaMovement());
+            calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(input);
+    }
+
+    /** Its death is its own clip, a second and a half long. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 28 && !level().isClientSide() && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Nullable
+    @Override
+    @SuppressWarnings("deprecation")
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType type, @Nullable SpawnGroupData data) {
+        if (type == MobSpawnType.SPAWN_EGG || type == MobSpawnType.DISPENSER) setPersistenceRequired();
+        return super.finalizeSpawn(level, difficulty, type, data);
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 500;
+    }
+
+    @Override
+    protected SoundEvent getSwimSound() {
+        return net.minecraft.sounds.SoundEvents.EMPTY;
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+}

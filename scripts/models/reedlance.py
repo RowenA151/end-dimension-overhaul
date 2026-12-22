@@ -118,7 +118,7 @@ a.wave('jaw', 'rotation', (5, 0, 0), 2)
 
 a = m.anim('lurk', 5.0)
 a.wave('root', 'rotation', (3, 0, 4), 1, base=(86, 0, 0))
-a.wave('root', 'position', (0, 0.6, 0), 2, base=(0, 10, 0))
+a.wave('root', 'position', (0, 0.6, 0), 2, base=(0, 16.5, 0))
 snake(a, 7, 1)
 leaves(a, 12, 1)
 fins(a, 10, 4)

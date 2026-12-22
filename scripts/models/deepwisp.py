@@ -79,7 +79,7 @@ ARMS, THREADS = [f'arm_{i + 1}' for i in range(4)], [f'thread_{i + 1}' for i in 
 def out(i, n, deg, start=0.0):
     """Rotation that swings a part hanging at the {i}th of {n} places outward by {deg}."""
     ang = 2 * math.pi * i / n + start
-    return (-deg * math.cos(ang), 0, deg * math.sin(ang))
+    return (deg * math.cos(ang), 0, -deg * math.sin(ang))
 
 
 def clench(a, t0, close, open_, end, hard=1.0):
@@ -98,7 +98,7 @@ def clench(a, t0, close, open_, end, hard=1.0):
             for j in range(links):
                 lag = 0.10 * (j + 1)
                 peak, last = min(end - 0.2, close + lag), min(end - 0.1, open_ + lag)
-                a.rot(f'{b}_{j + 1}', (t0, (0, 0, 0)), (peak, out(i, n, -amt * hard * 0.8, start)), (last, out(i, n, amt * (0.6 + 0.3 * j), start)), (end, (0, 0, 0)))
+                a.rot(f'{b}_{j + 1}', (t0, (0, 0, 0)), (peak, out(i, n, -amt * hard * 0.3, start)), (last, out(i, n, amt * (0.5 + 0.2 * j), start)), (end, (0, 0, 0)))
 
 
 a = m.anim('swim', 1.6)

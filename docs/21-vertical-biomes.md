@@ -161,6 +161,17 @@ is fed to it by `worldgen/HangingWatersSource`.
   cairn of the First and a chest (`chests/drowned_cairn`).
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.
+- **Water kin** (`waterkin/`, Rowen 2026-12-22: "variants of the flying air mobs for the water ... like a species that evolved for two
+  different environments"): sisters of the sky's creatures (docs/22). Same ancestor, same first idea of a body; water changed the rest.
+  They come near players by their own spawner (`WaterKinSpawner`, config `deepLayer.waterKin`), steer themselves, and turn before the
+  water ends.
+  - **Tideray** (the Skyray's): a round, rippling disc instead of wings. A few trail one another low over the reefs and lie down on
+    them; come close without sneaking and one lifts off in a cloud of silt. Its wake tows a swimmer (Dolphin's Grace), as the
+    Skyrays' slipstream carries a glider. Prismarine Shard, sometimes.
+  - **Deepwisp** (the Puffwisp's): no gas to float on, so a bell that clenches to rise and sinks between strokes. It throws up what
+    swims over it (sneak and it doesn't), and its long threads sting and slow what swims under it. Breath Gel.
+  - **Reedlance** (the Skylance's): no room to race, so it waits upright and nose down among Void Tendrils, draws back into an S and
+    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. Raw Cod.
 - **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
-  (stirs every open face of a lake), tour `waters`.
+  (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin), `WaterKinGameTests`.

@@ -2822,7 +2822,7 @@
 						"0.0": {
 							"vector": [
 								0,
-								10,
+								16.5,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2830,7 +2830,7 @@
 						"0.3125": {
 							"vector": [
 								0,
-								10.424,
+								16.924,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2838,7 +2838,7 @@
 						"0.625": {
 							"vector": [
 								0,
-								10.6,
+								17.1,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2846,7 +2846,7 @@
 						"0.9375": {
 							"vector": [
 								0,
-								10.424,
+								16.924,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2854,7 +2854,7 @@
 						"1.25": {
 							"vector": [
 								0,
-								10,
+								16.5,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2862,7 +2862,7 @@
 						"1.5625": {
 							"vector": [
 								0,
-								9.576,
+								16.076,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2870,7 +2870,7 @@
 						"1.875": {
 							"vector": [
 								0,
-								9.4,
+								15.9,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2878,7 +2878,7 @@
 						"2.1875": {
 							"vector": [
 								0,
-								9.576,
+								16.076,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2886,7 +2886,7 @@
 						"2.5": {
 							"vector": [
 								0,
-								10,
+								16.5,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2894,7 +2894,7 @@
 						"2.8125": {
 							"vector": [
 								0,
-								10.424,
+								16.924,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2902,7 +2902,7 @@
 						"3.125": {
 							"vector": [
 								0,
-								10.6,
+								17.1,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2910,7 +2910,7 @@
 						"3.4375": {
 							"vector": [
 								0,
-								10.424,
+								16.924,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2918,7 +2918,7 @@
 						"3.75": {
 							"vector": [
 								0,
-								10,
+								16.5,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2926,7 +2926,7 @@
 						"4.0625": {
 							"vector": [
 								0,
-								9.576,
+								16.076,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2934,7 +2934,7 @@
 						"4.375": {
 							"vector": [
 								0,
-								9.4,
+								15.9,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2942,7 +2942,7 @@
 						"4.6875": {
 							"vector": [
 								0,
-								9.576,
+								16.076,
 								0
 							],
 							"lerp_mode": "catmullrom"
@@ -2950,7 +2950,7 @@
 						"5.0": {
 							"vector": [
 								0,
-								10,
+								16.5,
 								0
 							],
 							"lerp_mode": "catmullrom"

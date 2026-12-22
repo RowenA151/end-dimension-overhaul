@@ -59,9 +59,27 @@ final class HangingWatersTour {
                 look(server, end, f.getX(), f.getY(), f.getZ(), 5, f.getY() + 0.7);
             }
         });
+        // the water kin: each called up where it can be seen, then looked at from close by
+        for (var kind : io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.kinds()) {
+            String name = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(kind.type()).getPath();
+            sink.add("waters-kin-" + name + "-go", List.of("effect give @s night_vision infinite 0 true"), 60, () -> {
+                for (int i = 0; i < 80; i++) io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.trySpawnNear(end, new BlockPos(cairn.x(), cairn.floor() + 5, cairn.z()), kind, true);
+                close(server, end, kind.type());
+            });
+            sink.add("waters-kin-" + name, List.of(), 40, () -> close(server, end, kind.type()));
+            sink.add("waters-kin-" + name + "-later", List.of("effect clear @s"), 140, () -> close(server, end, kind.type()));
+        }
+        sink.add("waters-kin-count", List.of(), 40, () -> count(end, "with the kin"));
         sink.add("waters-fall-load", List.of(), 900, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 22, (fallTop + fallBottom) / 2.0));
         sink.add("waters-fall", List.of(), 200, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 16, (fallTop + fallBottom) / 2.0 + 1));
         sink.add("waters-two", List.of(), 200, () -> look(server, end, fall.getX(), -32, fall.getZ(), 60, -11));
+    }
+
+    /** Looks at one of {@code type} near the cairn from a few blocks off. */
+    private static void close(MinecraftServer server, ServerLevel end, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Entity> type) {
+        var all = end.getEntities(type, new net.minecraft.world.phys.AABB(new BlockPos(cairn.x(), cairn.floor(), cairn.z())).inflate(100, 50, 100), net.minecraft.world.entity.Entity::isAlive);
+        EndOverhaul.LOGGER.info("TOUR waters {}: {}, {} in water", type, all.size(), all.stream().filter(net.minecraft.world.entity.Entity::isInWater).count());
+        if (!all.isEmpty()) look(server, end, all.get(0).getX(), all.get(0).getY() + 0.5, all.get(0).getZ(), 3.5, all.get(0).getY() + 1.2);
     }
 
     /** How many of the lake's fish and squid there are, and how many swim in water: they should stay in it. */

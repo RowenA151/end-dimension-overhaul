@@ -327,7 +327,10 @@
         "endoverhaul:skyray",
         "endoverhaul:moonfish",
         "endoverhaul:skylance",
-        "endoverhaul:gloamfish"
+        "endoverhaul:gloamfish",
+        "endoverhaul:tideray",
+        "endoverhaul:deepwisp",
+        "endoverhaul:reedlance"
       ],
       "items": []
     },

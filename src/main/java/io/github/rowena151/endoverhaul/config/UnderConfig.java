@@ -153,6 +153,7 @@ public final class UnderConfig {
         D_LIGHT = b.comment("Client: a faint glow on dark rock while you are in the deep layer (0: none). Lit places barely change.").defineInRange("deepLight", 0.4, 0.0, 1.0);
         LIGHT_COLOR = b.comment("Client: the colour of that glow, as 0xRRGGBB (default 0x8FD6E2).").defineInRange("deepLightColor", 0x8FD6E2, 0, 0xFFFFFF);
         HangingWatersConfig.define(b);
+        WaterKinConfig.define(b);
         HushedConfig.define(b);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",

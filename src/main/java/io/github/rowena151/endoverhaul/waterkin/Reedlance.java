@@ -1,0 +1,270 @@
+package io.github.rowena151.endoverhaul.waterkin;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.WaterKinConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.RawAnimation;
+
+/**
+ * The Reedlance, the Skylance's sister in the water. There is no room to race in a lake, so it waits: upright and nose down
+ * in a stand of Void Tendrils, swaying as they do. A small fish that comes by sees it draw into an S, and then it strikes.
+ * It never goes for a player, and slips off if one comes close without sneaking.
+ */
+public class Reedlance extends WaterKin {
+    /** The small fish it swallows whole. */
+    public static final TagKey<EntityType<?>> PREY = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("reedlance_prey"));
+    /** What it hides among. */
+    public static final TagKey<Block> COVER = TagKey.create(Registries.BLOCK, EndOverhaul.id("reedlance_cover"));
+    private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Reedlance.class, EntityDataSerializers.BYTE);
+    public static final byte SWIMS = 0, LURKS = 1, COILS = 2, STRIKES = 3;
+    private static final EntityDimensions UPRIGHT = EntityDimensions.scalable(0.5F, 2.4F).withEyeHeight(0.6F);
+    private static final String MODEL = "reedlance";
+    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), GLIDE = Anims.loop(MODEL, "glide"), LURK = Anims.loop(MODEL, "lurk"),
+            COIL = Anims.hold(MODEL, "coil"), DART = Anims.loop(MODEL, "dart"), DEATH = Anims.hold(MODEL, "death");
+
+    /** Ticks in this state, the tick it is hungry again, and the one it moves to another stand. */
+    private int since, hungryAt, moveAt;
+    @Nullable
+    private LivingEntity prey;
+    private Vec3 aim = Vec3.ZERO;
+    /** Whether it is on its way to a stand of tendrils, not just about. */
+    private boolean toStand;
+
+    public Reedlance(EntityType<? extends Reedlance> type, Level level) {
+        super(type, level, MODEL);
+        hungryAt = 100 + random.nextInt(300);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(STATE, SWIMS);
+    }
+
+    public byte state() {
+        return entityData.get(STATE);
+    }
+
+    private void enter(byte state) {
+        entityData.set(STATE, state);
+        since = 0;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (STATE.equals(key)) refreshDimensions();
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return state() == LURKS ? UPRIGHT : super.getDefaultDimensions(pose);
+    }
+
+    @Override
+    protected double grip() {
+        return switch (state()) {
+            case STRIKES -> 0.6;
+            case COILS -> 0.4;
+            default -> super.grip();
+        };
+    }
+
+    @Override
+    protected Vec3 drive(ServerLevel level) {
+        since++;
+        if (scared()) {
+            if (state() != SWIMS) enter(SWIMS);
+            return bolt(WaterKinConfig.dartSpeed());
+        }
+        switch (state()) {
+            case LURKS -> {
+                if (since % 10 == 0 && level.getNearestPlayer(getX(), getY(), getZ(), WaterKinConfig.shyRange(), p -> !p.isSpectator() && !p.isShiftKeyDown()) != null || tickCount > moveAt) {
+                    enter(SWIMS);
+                    goal = null;
+                    moveAt = tickCount + 100;
+                    return Vec3.ZERO;
+                }
+                if (tickCount > hungryAt && since % 5 == 0) hunt(level);
+                return Vec3.ZERO;
+            }
+            case COILS -> {
+                if (!onto()) {
+                    enter(SWIMS);
+                    return Vec3.ZERO;
+                }
+                aim = prey.getBoundingBox().getCenter();
+                turnTo(aim);
+                if (since < WaterKinConfig.coilTicks()) return Vec3.ZERO;
+                enter(STRIKES);
+                playSound(ModSounds.REEDLANCE_STRIKE.get(), 0.9F, 0.95F + random.nextFloat() * 0.1F);
+                return strike();
+            }
+            case STRIKES -> {
+                if (onto() && getBoundingBox().inflate(0.35).intersects(prey.getBoundingBox())) {
+                    swallow(level);
+                    return getDeltaMovement().scale(0.3);
+                }
+                if (since > 12) {
+                    hungryAt = tickCount + 100;
+                    enter(SWIMS);
+                }
+                return strike();
+            }
+            default -> {
+                if (tickCount > hungryAt && tickCount % 10 == 0 && hunt(level)) return Vec3.ZERO;
+                return toCover();
+            }
+        }
+    }
+
+    private boolean onto() {
+        return prey != null && prey.isAlive() && !prey.isRemoved() && prey.isInWater() && prey.distanceToSqr(this) < 14 * 14;
+    }
+
+    private Vec3 strike() {
+        Vec3 d = aim.subtract(position().add(0, getBbHeight() / 2, 0));
+        // straight at where the fish was: it can be missed
+        return (since <= 1 && d.lengthSqr() > 0.01 ? d.normalize() : getDeltaMovement().lengthSqr() > 1e-4 ? getDeltaMovement().normalize() : d.normalize()).scale(WaterKinConfig.strikeSpeed());
+    }
+
+    /** Picks out a small fish near it and draws back to strike. Public for tests and films. */
+    public boolean hunt(ServerLevel level) {
+        double r = WaterKinConfig.huntRange();
+        prey = null;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e != this && e.getType().is(PREY) && e.isAlive() && e.isInWater()
+                && !e.hasCustomName() && !(e instanceof Mob m && m.isPersistenceRequired()))) {
+            double d = e.distanceTo(this);
+            if (d < r && hasLineOfSight(e)) {
+                r = d;
+                prey = e;
+            }
+        }
+        if (prey == null) return false;
+        enter(COILS);
+        return true;
+    }
+
+    /** Down in one: the fish is gone, with nothing left over to drift into the void. */
+    private void swallow(ServerLevel level) {
+        Vec3 at = prey.getBoundingBox().getCenter();
+        prey.discard();
+        prey = null;
+        hungryAt = tickCount + WaterKinConfig.hungerTicks() / 2 + random.nextInt(WaterKinConfig.hungerTicks());
+        triggerAnim(Anims.ACTION, "gape");
+        playSound(ModSounds.REEDLANCE_SNAP.get(), 0.9F, 0.95F + random.nextFloat() * 0.1F);
+        level.sendParticles(ParticleTypes.BUBBLE, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.05);
+        enter(SWIMS);
+        goal = null;
+    }
+
+    /** To a stand of tendrils, and upright into it. */
+    private Vec3 toCover() {
+        if (toStand && goal != null && goal.distanceToSqr(position()) < 0.3) {
+            if (wet(position().add(0, 1.2, 0)) && wet(position().add(0, 2.2, 0))) {
+                setDeltaMovement(Vec3.ZERO);
+                enter(LURKS);
+                moveAt = tickCount + WaterKinConfig.lurkTicks() / 2 + random.nextInt(WaterKinConfig.lurkTicks());
+                return Vec3.ZERO;
+            }
+            goal = null;
+        }
+        if (arrived(0.3)) {
+            // not straight back to the one it just left
+            Vec3 at = tickCount > moveAt ? cover() : null;
+            toStand = at != null;
+            if (at == null) at = somewhere(WaterKinConfig.roam(), 3);
+            if (at != null) setGoal(at, 240);
+        }
+        return goal == null ? Vec3.ZERO : toward(goal, WaterKinConfig.reedlanceSpeed());
+    }
+
+    /** Open water beside a tendril, with room to hang upright; null if none is near. */
+    @Nullable
+    private Vec3 cover() {
+        BlockPos me = blockPosition();
+        for (int i = 0; i < 60; i++) {
+            BlockPos p = me.offset(random.nextInt(25) - 12, random.nextInt(11) - 5, random.nextInt(25) - 12);
+            if (!level().isLoaded(p) || !level().getBlockState(p).is(COVER)) continue;
+            BlockPos by = p.relative(net.minecraft.core.Direction.Plane.HORIZONTAL.getRandomDirection(random));
+            if (wet(level(), by) && wet(level(), by.above()) && wet(level(), by.above(2))) return Vec3.atBottomCenterOf(by).add(0, 0.1, 0);
+        }
+        return null;
+    }
+
+    private void turnTo(Vec3 at) {
+        Vec3 d = at.subtract(position().add(0, getBbHeight() / 2, 0));
+        setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 30));
+        setXRot(Mth.approach(getXRot(), Mth.clamp((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG), -60, 60), 12));
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    @Override
+    protected void face(Vec3 v) {
+        if (state() == COILS) return; // turnTo has it
+        if (state() == LURKS) {
+            yBodyRot = yHeadRot = getYRot();
+            setXRot(0);
+        } else super.face(v);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.REEDLANCE_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.REEDLANCE_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.REEDLANCE_DEATH.get();
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(Anims.gaitController(this, "base", 5, state -> {
+            RawAnimation pose = basePose();
+            state.setControllerSpeed(pose == SWIM ? Anims.gait(this, 2.2, 0.7F, 1.8F) : 1.0F);
+            return state.setAndContinue(pose);
+        }));
+        controllers.add(Anims.actions(this, MODEL, "hurt", "gape"));
+    }
+
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return DEATH;
+        String tour = Anims.tourPose(this);
+        if (tour != null) return Anims.loopOrHold(MODEL, tour);
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, v = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return switch (state()) {
+            case LURKS -> LURK;
+            case COILS -> COIL;
+            case STRIKES -> DART;
+            default -> v > 0.25 ? DART : v > 0.03 ? SWIM : GLIDE;
+        };
+    }
+}

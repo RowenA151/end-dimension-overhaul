@@ -506,6 +506,18 @@
           "zoom": 0.8
         },
         {
+          "page": "tideray_spawn_egg",
+          "zoom": 0.75
+        },
+        {
+          "page": "deepwisp_spawn_egg",
+          "zoom": 0.7
+        },
+        {
+          "page": "reedlance_spawn_egg",
+          "zoom": 0.65
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
         },
