@@ -118,6 +118,7 @@ public class Bellfish extends WaterKin {
             for (int up = 1; up < 5; up++) {
                 var p = net.minecraft.core.BlockPos.containing(getX() + ((i & 1) == 0 ? r : -r), getY() + up, getZ() + ((i & 2) == 0 ? r : -r));
                 if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return false;
+                if (!level().getFluidState(p).is(FluidTags.WATER)) break; // the surface: rock over the air above it is not in its way
             }
         return true;
     }
