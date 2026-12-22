@@ -94,11 +94,11 @@ design: [
   page('How it is designed', `<p class="lede">The End is a place to live in, cross and change. It is not a dungeon.</p>
 <p><b>Nothing is locked behind a kill.</b> Killing a dragon pays, and so does leaving it alone.</p>
 <p><b>The world shows what changed.</b> Coral bleaches, moss greys, chains fall, a light comes on in the sky. You never need a message to know.</p>
-<p><b>No screens.</b> Nothing out there opens one. You throw things into wells, hang them on crystals, give them to people. Every item says what it does in one line.</p>
+<p><b>No screens.</b> You hardly ever see one out there. You throw things into wells, hang them on crystals, give them to people. Every item says what it does in one line.</p>
 <p><b>Finding your way is a skill.</b> Read the clouds, the arches, which way a mote drifts.</p>
 <p><b>Everything has a use.</b> If a block or a creature has no job, it is not here.</p>
 <p><b>Cold, vast and old.</b> Most of the End is empty on purpose, so that a light in it means something.</p>`),
-  page('How big it is', `<p>One block in the End is eight in the Overworld, as one in the Nether is an eighth. Walking it is slow on purpose. Gates, wells and stars are how you cross it.</p>${tb(['One step','is worth'],[['In the Nether','8 blocks of Overworld, 64 of End'],['In the Overworld','8 blocks of End'],['In the End','An eighth of a block at home']])}<p>So the dragons’ islands, a short trip apart on a map of the Overworld, are tens of thousands of blocks apart out here. That distance is the point. It is what makes a road worth building.</p>`),
+  page('How big it is', `<p>One block in the Overworld is eight in the End, just as one block in the Nether is eight in the Overworld. Walking it is slow on purpose. Gates, wells and stars are how you cross it.</p>${tb(['One step','is worth'],[['In the Nether','8 blocks of Overworld, 64 of End'],['In the Overworld','8 blocks of End'],['In the End','An eighth of a block at home']])}<p>So the dragons’ islands, a short trip apart on a map of the Overworld, are tens of thousands of blocks apart out here. That distance is the point. It is what makes a road worth building.</p>`),
   {title:'One spot, three worlds', html:fig('scale','A Nether block, an 8x8 patch of Overworld, a 64x64 plate of End.','', 'tall')},
   reel('intro_sc_lattice', 'Where the dragons are', 'Every cluster is placed from the seed, so the Overworld and the End always agree.'),
   {title:'Roll a seed', html:fig('intro_sc_seed', 'Seven by seven clusters from one seed.', '<button type="button" data-act="seed">New seed</button><button type="button" data-act="space">Spacing 4,000 / 6,000</button><button type="button" data-act="dim">Overworld / End</button>', 'tall')},

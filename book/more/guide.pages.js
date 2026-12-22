@@ -1,6 +1,6 @@
 // The book, laid out round the in-game guide's own texts (guide.js, made by scripts/book-guide.py), real in-game shots
 // (shots/g-*.jpg) and the older films that still show the game as it is. This file decides every chapter and its order;
-// the bestiary (bestiary.pages.js) and the first session (session.pages.js) are the only pages written elsewhere.
+// the bestiary (bestiary.pages.js) and the pages without guide text (tales.pages.js) are the only pages written elsewhere.
 {
 const {tb, fig, pfilm, pfig, film} = window.CK, {entries:E, icons} = window.GUIDE;
 Object.keys(icons).forEach(k => { window.TEX.big['g:' + k] = icons[k]; });
@@ -53,25 +53,25 @@ const CH = [
   reel('cluster', 'A stronghold cluster', 'The main stronghold in the middle, Threshold Strongholds round it. An Eye flies to the nearest.', 'plain'),
   reel('entry_stronghold', 'Inside a Threshold Stronghold', 'From the pillagers’ camp at the stair down to the portal room.'),
   reel('entry_murals', 'The murals', 'The builders left pictures for whoever came next: the frame, the key, the wells.'),
-  reel('entry_frame', 'Filling the frame', 'The 2x2 frame, with two, three or four Eyes still missing, and the trip home.', 'pick'),
+  reel('entry_frame', 'Filling the frame', 'The 2x2 frame, with two, three or four sockets and always two Eyes missing, and the trip home.', 'pick'),
   reel('entry_arrival', 'The arrival room', 'A roofless hall on a satellite island: the frame home, and the gates.'),
   page('The way to the Eyrie', `${pic('g-arrival-gate', 'A Rift Gate still held by the dragon’s chains')}<p>The arrival room’s Rift Gate goes to the dragon’s island. Its chains come off in one of two ways: use a <b>Threshold Key</b> on it, or kill the dragon. A freed gate stays free, even if the dragon returns.</p><p>The other lit gates in the room lead to dungeon islands. Look at any gate and it tells you where it goes.</p>`),
   page('The Threshold Keeper', `${pic('g-keeper-hall', 'The Keeper risen in its hall')}<p>A Keeper’s Survey marks its hall with a red X, far out in the Wastes. A waystone on a satellite island may take you straight there.</p><p>Stand near it and it wakes. Break its line with the pillars, hit it when it opens up after a sweep, and watch for its Eye. It leaves each fighter a Threshold Key, and its vault holds a Rift Gate and a map to the next dungeon.</p>${who(['Threshold Keeper','Shellward','Chainbound Crawler'])}`),
   reel('entry_main_portal', 'The main stronghold', 'The other door. Its portal drops you on the Eyrie, right under the dragon.')]],
 ['biomes', 'The islands', () => [
   one('biomes', {shot:['land-grove-high', 'A Chorus Grove, with an Eyrie’s towers behind it']}),
-  page('A land that lives and dies', `<p>Every biome knows whether a dragon lives near. The same place is lush under a living one and grey once it is gone, and it changes slowly, even where you have already walked.</p><div class="shots">${[['life-1','Alive'],['life-2','Dying'],['life-3','Dead'],['life-4','Coming back']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div><p>Moss turns to ash, pools dry up, coral bleaches, Duskcaps dim and stop bouncing you. A reborn dragon or a placed Dragon Heart brings it all back.</p><p>Three places do not care: the Crystal Shelf, the Void Kelp Forest, and the First’s own wells.</p>`),
+  page('A land that lives and dies', `<p>Every biome knows whether a dragon lives near. The same place is lush under a living one and grey once it is gone, and it changes slowly, even where you have already walked.</p><div class="shots">${[['life-1','Alive'],['life-2','Dying'],['life-3','Dead'],['life-4','Coming back']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div><p>Moss turns to ash, pools dry up, coral bleaches, Duskcaps dim and stop bouncing you. A reborn dragon or a placed Dragon Heart brings it all back.</p><p>Two places do not care: the Crystal Shelf and the Void Kelp Forest.</p>`),
   land('End Wastes', 'land-wastes', 'Open Wastes, with a waymark arch', 'The commonest land, and the quietest: End Stone, scattered islands, a little chorus. It is where wild dragons nest and where the First live.', 'waymark_arches', null, ['Scutter','The Lith','Wild Dragon','The Hollow','The Onlooker']),
-  land('Obsidian Wastes', 'land-obsidian', 'Black glass over End Stone', 'Dark and jagged. The First quarried here, and their old lift frames still stand over the pits.', 'shard_crown', null, ['Shardmole','The Peeled','Scutter','The Onlooker','The Ingestor']),
-  land('The Ribbons', 'land-ribbons', 'Strips of stone in two layers, crossing over the void', 'Long, wide strips of End Stone that cross above and below one another, with almost nothing on them. Void Drifters run in the tears beneath.', 'waypost', null, ['Void Drifter','The Lith','The Vaulter','Scutter','Puffwisp']),
+  land('Obsidian Wastes', 'land-obsidian', 'Black glass over End Stone', 'Dark and jagged. The First quarried here, and their old lift frames still stand over the pits.', 'shard_crown', null, ['Shardmole','The Peeled','Scutter','The Onlooker']),
+  land('The Ribbons', 'land-ribbons', 'Strips of stone in two layers, crossing over the void', 'Long, wide strips of End Stone that cross above and below one another, with almost nothing on them. Void Drifters run in the tears beneath.', 'waypost', null, ['Void Drifter','The Lith','Puffwisp']),
   {title:'A Waypost', html:`<h2>A Waypost</h2>${pic('g-land-waypost', 'The upper door: walk in below, come out on the strip above')}${pic('g-land-arch', 'A Waymark Arch in the Wastes, its opening toward a well')}`},
   land('Chorus Grove', 'land-grove', 'Under the Parasols', 'Tall leaning pith trees with broad flat crowns, and all three kinds of chorus below. The only wood in the End comes from here.', 'elder_pith', null, ['Chorus Crawler','The Vaulter','Chorus Moth','Wyrm','Aberrant Enderman']),
   land('Breath Fen', 'land-fen', 'A living fen from above', 'A mossy hollow that steps down to pools of Void Tears. The biggest herds of Breath Grazers feed here. When its dragon dies the pools dry and the Peeled wander in.', 'rookery_stack', null, ['Breath Grazer','Tear Frog','Tear Cube','Void Mote','The Peeled']),
-  land('Duskcap Forest', 'land-duskcap', 'Lit caps, close enough to bounce between', 'Giant glowing mushrooms. A lit cap throws you up and takes your fall, so you cross the forest by jumping from one to the next. In a dead land they go dark and the bounce goes with them.', 'elder_duskcap', null, ['Chorus Moth','Puffwisp','Wyrm Shadow','Seam Crawler','Breath Grazer']),
-  land('Crystal Shelf', 'land-shelf', 'Spires on a high shelf', 'Cyan crystal in tall spires. Near a natural Drift Crystal everything falls slowly, and Shelf Crystal grows on every face.', 'crystal_cathedral', null, ['Shardmole','End Brewer','The Onlooker','Shellless Shulker','The Lith']),
-  land('Void Kelp Forest', 'land-kelp', 'Tendrils hanging from the islands’ edges', 'Long glowing tendrils hang from every island, all of them ladders. Their pods feed Void Drifters, so this is where to come for a ride.', 'kelp_bell', null, ['Void Drifter','Tear Frog','Void Mote','Tear Cube','Puffwisp']),
-  land('First Margin', 'land-well', 'A well with its Waymast', 'Quiet ground kept clear round the First’s wells. Causeways run out from each one toward the next.', 'waymast', null, ['The First','Void Mote','The Hollow','Aberrant Enderman','Scutter']),
-  one('inverted_shelf', {shot:['shelf-edge', 'Caught at the edge, just before you flip'], who:['Void Drifter','Shardmole','Seam Crawler','Puffwisp','Shellless Shulker']}),
+  land('Duskcap Forest', 'land-duskcap', 'Lit caps, close enough to bounce between', 'Giant glowing mushrooms. A lit cap throws you up and takes your fall, so you cross the forest by jumping from one to the next. In a dead land they go dark and the bounce goes with them.', 'elder_duskcap', null, ['Puffwisp','Wyrm Shadow','Seam Crawler','Breath Grazer']),
+  land('Crystal Shelf', 'land-shelf', 'Spires on a high shelf', 'Cyan crystal in tall spires. Near a natural Drift Crystal everything falls slowly, and Shelf Crystal grows on every face.', 'crystal_cathedral', null, ['Shardmole','The Onlooker','Shellless Shulker','The Lith']),
+  land('Void Kelp Forest', 'land-kelp', 'Tendrils hanging from the islands’ edges', 'Long glowing tendrils hang from every island, all of them ladders. Their pods feed Void Drifters, so this is where to come for a ride.', 'kelp_bell', null, ['Void Drifter','Tear Frog','Void Mote','Tear Cube']),
+  land('First Margin', 'land-well', 'A well with its Waymast', 'Quiet ground kept clear round the First’s wells. Causeways run out from each one toward the next.', 'waymast', null, ['The First','Void Mote','Aberrant Enderman']),
+  one('inverted_shelf', {shot:['shelf-edge', 'Caught at the edge, just before you flip'], who:['Void Drifter','Seam Crawler','Puffwisp']}),
   one('upfall_chandelier', {shot:['shelf-chandelier', 'The chandelier from right below'], more:pic('g-shelf-walk', 'Walking the ceiling, with End Rods below you')})]],
 ['caves', 'Under the islands', () => [
   page('Caves of the End', `${pic('g-cave-heart-mouth', 'Heartvein arches mark the way down to a Heart Hollow')}<p>Many big islands are hollow. Each kind of cave marks its own mouth, so you can tell what is below before you climb in.</p>${tb(['Look for','Below'],[
@@ -90,17 +90,17 @@ const CH = [
 ['void', 'The deep layer', () => [
   one('deep_layer', {shot:['deep-shoal', 'A shoal, moss on its back and the fog below']}),
   page('On a shoal', `${pic('g-deep-top', 'Abyss Moss is light enough to keep the dark things off')}<p>The deep is dim but not dangerous where the moss glows. Look on the rims for Hoard Crystal, and underneath for the long keels of stone that hang toward the sea.</p>${text(E.abyss_moss.x)}`),
-  one('hanging_waters', {shot:['waters-lake', 'A lake with nothing under it'], who:['Tear Frog','Void Drifter']}),
+  one('hanging_waters', {shot:['waters-lake', 'A lake with nothing under it'], who:['Void Drifter']}),
   page('Swimming in the air', `${pic('g-waters-swim', 'Void Tendrils grow up from a lake’s bed', 1)}${pic('g-waters-cairn', 'A drowned cairn of the First, one light still burning', 1)}${pic('g-waters-below', 'From below, light comes through the water', 1)}`),
-  one('hushed_shoals', {who:['Seam Crawler','The Hollow']}),
+  one('hushed_shoals', {who:['Seam Crawler']}),
   one('drowned_reliquary', {shot:['dg-reliquary', 'The Trial Core on the dais']}),
   page('The way back up', `<p>There are five ways out of the deep, and none of them needs an Ender Pearl.</p>${tb(['',''],[
     ['A Deep Breach','Ride its Breathing Slates from ledge to ledge.'],['A Great Spout','Stand in it and it carries you to the top of a big island.'],['Void Tendrils','Some of the Kelp Forest’s reach all the way down. Climb.'],['A Void Drifter','Leaps from the sea to a low island.'],['The sea','Fall in, and you are home in the Overworld.']], 'facts')}${who(['Void Drifter','Tear Cube','Seam Crawler'])}`)]],
 ['sky', 'The sky', () => [
   one('sky_layer', {shot:['sky-roost', 'A High Roost, with Sky Dragons round it']}),
   page('Getting up there', `<p>Until you have killed a cluster dragon, its chain drags you back if you try to glide up. So the first trip is on something else.</p>${tb(['',''],[
-    ['A living Eyrie','Something rises by the Roost while its dragon is calm. Step in and it lifts you all the way.'],
-    ['An Elder Wyrm','Three Dragon Scales on an Elder Perch’s nest call one, or tame your own.'],
+    ['A living Eyrie','Something rises by the Roost while its dragon is calm. Step in and it lifts you to just under the veil. Once you have killed a dragon it takes you all the way.'],
+    ['An Elder Wyrm','Tame one with Coral Dust and ride it up. No chain holds its rider.'],
     ['Stormglass','A Lift Pad set on it reaches 320 blocks: a road you build once.'],
     ['A Fixed Star','Once locked, a Sealed First Liquid lands you on its Halo.'],
     ['Wings','After your first kill, the sky is open. Fly.']], 'facts')}${pic('g-sky-glass', 'Stormglass on a Roost’s rim', 1)}${text(E.stormglass.x)}<p>To come down, jump. The veil catches you.</p>`),
@@ -142,7 +142,7 @@ const CH = [
   reel('cities_brewer', 'Caged and feral Brewers', 'On a city’s ship, loose in a ruin, and budding.', 'pick'),
   one('enchanting', {shot:['city-altar', 'A Void Altar. The crystal’s colour names its rune.']}),
   ...cards('Void enchantments', ['void_altar','void_enchantment','enchantment.voidstep','enchantment.first_sight','enchantment.voidbane','enchantment.homing','enchantment.pinning','golden_chorus_fruit']),
-  page('Vaults', `${pic('g-city-vault', 'A Guarded Vault, still chained')}<p>No chest in the End opens a screen. Loot sits in vaults and comes out as items, once for each player.</p>`),
+  page('Vaults', `${pic('g-city-vault', 'A Guarded Vault, still chained')}<p>Most loot out here sits in vaults. It comes out as items, once for each player, and no screen opens.</p>`),
   ...cards('Vaults and relays', ['guarded_vault','top_vault','cracked_vault','eyrie_vault','ruin_vault','ender_relay','crafted_ender_relay','ender_bundle','cracked_shulker_shell','hoard_crystal']),
   reel('cities_relay', 'Relays', 'Your ender chest, out in the End.', 'pick')]],
 ['vaults', 'Dungeons', () => [
@@ -152,7 +152,7 @@ const CH = [
   ...cards('The core and the vault', ['trial_core','trial_vault'])]],
 ['travel', 'Getting about', () => [
   one('rift_gates'),
-  reel('network_moves', 'One half’s life', 'Every move cracks it. The sixth is one too many.'),
+  reel('network_moves', 'One half’s life', 'Every move cracks it. It survives six, and breaks when you mine it after that.'),
   reel('network_altar', 'Mending a gate', 'An XP Altar burns sculk to make it whole.', 'pick'),
   reel('network_tune', 'Tuning a pair', 'Strike the fork with a material in your other hand, and the far end moves to that dimension.', 'pick'),
   reel('network_leash', 'Through the gate', 'With animals on leads, short of pearls, or with something following you.', 'pick'),
@@ -164,7 +164,7 @@ const CH = [
   reel('maybe_firstsight', 'Through First-sight', 'What the glass shows that your eyes do not.', 'pick'),
   page('What you can ride', `${pic('g-ride-drifter', 'Void Drifters at rest under the Inverted Shelf')}${tb(['',''],[
     ['Void Drifter','Swims the tears and leaps from them. Hold jump to charge the leap. Feed it Tendril Pods.'],
-    ['The Vaulter','A looping climber. Saddle one with a Chorus Saddle, steer with Chorus Fruit on a Stick.'],
+    ['The Vaulter','A looping climber. Tame one and it goes where you look. A Chorus Saddle makes it quicker and sharper to turn.'],
     ['Elder Wyrm','Flies through a dragon’s breath without harm. Steer with a Breathbloom on a Stick.'],
     ['The Lith','You do not steer it. Get on, and see where it goes.']], 'facts')}${who(['Void Drifter','The Vaulter','Elder Wyrm','The Lith'])}`),
   one('gravity_set'),

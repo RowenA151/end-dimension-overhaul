@@ -311,7 +311,7 @@ SC.intro_fs_vault = () => {
       [2.5,'It holds the Cluster Chart and a Keeper’s Survey, beside a spent Void Altar. Barrels round it hold supplies.'],
       [6.5,'The Chart is a 32:1 map drawn round the main stronghold, which stands under the Eyrie. Every satellite is a dot, and you are one of them.'],
       [10,'The Survey is a map of the End with a red X on the nearest Keeper’s hall, the islands round it drawn in from the seed.'],
-      [14,'In the portal room the 2×2 frame sits on a dais between lava pools and already holds two Eyes. It takes two to four.'],
+      [14,'In the portal room the 2×2 frame sits on a dais between lava pools and some of its Eyes are already in. Two are always missing.'],
       [18,'Add two more and it opens. Step in.']],
       cam(t){ return {p:kf([[0,3,3,6],[6.5,2.5,3.5,5.5],[13.5,2,3.4,4.6],[14,8,4,7],[18,11,5,6],[24,12,4,8]],t), t:kf([[0,0,1.2,-2.5],[6.5,2,3,1],[13.5,2,3.4,1],[14,11,1,0],[24,11,1,0]],t)}; }},
     update(T){ const t = this.ft, L = this.labels;

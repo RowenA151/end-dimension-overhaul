@@ -952,7 +952,7 @@ function mobBuild(D, id, root){
   });
   return {bones, rest};
 }
-// The viewer plays a creature two ways: a state (from creatures/states.js) chains its clips in game order, cross-fading
+// The viewer plays a creature two ways: a state chains its clips in game order, cross-fading
 // between them as GeckoLib does; a clip button drills into one clip on a loop. Clips no state names land in "Other".
 const MOB_FADE = .25, MOB_MIN = 2.4;
 
