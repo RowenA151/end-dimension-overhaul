@@ -121,7 +121,7 @@ public class ChimeNestBlock extends Block {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         double c = UnderConfig.nestHatchChance() * (DeepLife.quiet(level, pos) ? UnderConfig.quietHatchMultiplier() : 1.0);
-        if (r.nextDouble() < c && level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 32)) hatch(level, pos, false);
+        if (r.nextDouble() < c && level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 32) && !CrystalChoir.quiet(level, pos)) hatch(level, pos, false);
     }
 
     /**

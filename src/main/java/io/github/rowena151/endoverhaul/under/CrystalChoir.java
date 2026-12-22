@@ -13,14 +13,19 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -32,6 +37,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -42,8 +48,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  * The Crystal Hollow's voices (docs/21): every giant crystal rings a note of its own, the longest the lowest. Touch one, or
  * hit it with an arrow, and light runs out through it from that spot and stays for {@code choirHold}. While
  * {@code choirShare} of a hollow's crystals ring together the Choir Tree sings: the crystals sound in turn, lowest first,
- * and the tree takes up the chord. Its crawlers fall still, its nests don't answer a broken cache, and every bud in the
- * hollow opens. Then the tree rests. Left alone, a crystal now and then hums by itself and its neighbour answers.
+ * and the tree takes up the chord. Its crawlers fall still, its nests don't answer a broken cache, every bud on the
+ * crystals and the tree opens and new ones grow. Then the tree rests. Left alone, a crystal now and then hums by itself and its neighbour answers.
  *
  * <p>The crystals are planned from the seed ({@link CrystalHollowFeature#crystals}); what still stands of one is read from
  * the world each time. Server thread only. {@code client/CrystalSong} draws the light.
@@ -72,14 +78,9 @@ public final class CrystalChoir {
 
     /** Bounds on the work, not on the look: blocks lit for one voice, and how far out the tree's boughs are followed. */
     private static final int MOST_CELLS = 2048, TREE_REACH = 16;
-    /** A crystal dug down to fewer blocks than this has lost its voice. */
-    private static final int LEAST_CELLS = 4;
     /** Semitones over the lowest note: a scale in which any crystals sound well together. */
     private static final int[] SCALE = {0, 2, 4, 7, 9, 12, 14, 16, 19, 21};
     private static final double LOWEST = 0.55;
-    /** In the song a crystal is brighter than one that was only touched. */
-    private static final float SONG_GLOW = 1.5F;
-    private static final int OPENING_TICKS = 60, SEEN_FROM = 72;
 
     /** One hollow's crystals, longest first, and the foot of its Choir Tree. */
     public static final class Hollow {
@@ -88,7 +89,9 @@ public final class CrystalChoir {
         final double reach;
         final int low, high;
         final long[] ringing;
-        long rest = Long.MIN_VALUE / 2, song = -1, quiet = Long.MIN_VALUE / 2, answerAt = -1;
+        /** Who has been shown what rings here since coming in. */
+        final Set<UUID> shown = new HashSet<>();
+        long song = -1, answerAt = -1;
         int answer;
         /** What the song still has to open: buds, and bare faces for new ones. */
         List<BlockPos> opening = List.of();
@@ -128,6 +131,51 @@ public final class CrystalChoir {
         }
     }
 
+    /** Until when each hollow's tree rests and its nests sleep, by the tree's foot: {rest, quiet}. */
+    static final class Rests extends SavedData {
+        private static final String NAME = "endoverhaul_crystal_choirs";
+        private final Map<Long, long[]> until = new HashMap<>();
+
+        static Rests get(ServerLevel level) {
+            return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Rests::new, Rests::load), NAME);
+        }
+
+        boolean resting(Hollow h, long now) {
+            long[] t = until.get(h.trunk.asLong());
+            return t != null && now < t[0];
+        }
+
+        boolean quiet(Hollow h, long now) {
+            long[] t = until.get(h.trunk.asLong());
+            return t != null && now < t[1];
+        }
+
+        void sung(Hollow h, long now) {
+            until.values().removeIf(t -> t[0] <= now && t[1] <= now);
+            until.put(h.trunk.asLong(), new long[] {now + UnderConfig.choirRest(), now + UnderConfig.choirSleep()});
+            setDirty();
+        }
+
+        void forget(Hollow h) {
+            if (until.remove(h.trunk.asLong()) != null) setDirty();
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            CompoundTag t = new CompoundTag();
+            for (var e : until.entrySet()) t.putLongArray(Long.toString(e.getKey()), e.getValue());
+            tag.put("choirs", t);
+            return tag;
+        }
+
+        private static Rests load(CompoundTag tag, HolderLookup.Provider registries) {
+            Rests s = new Rests();
+            CompoundTag t = tag.getCompound("choirs");
+            for (String k : t.getAllKeys()) s.until.put(Long.parseLong(k), t.getLongArray(k));
+            return s;
+        }
+    }
+
     /** A giant crystal of a hollow. */
     public record Voice(Hollow hollow, int index) {
         CaveShapes.Crystal crystal() {
@@ -162,6 +210,7 @@ public final class CrystalChoir {
 
     public static void close(ServerLevel level, Hollow h) {
         known(level).remove(h.trunk);
+        Rests.get(level).forget(h);
     }
 
     /** The hollow whose room holds {@code pos}, or null. */
@@ -176,13 +225,15 @@ public final class CrystalChoir {
         int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.CRYSTAL_HOLLOW);
         CaveSites.Site s = k < 0 ? null : sites.near(k, pos.getX(), pos.getZ());
         if (s == null) return null;
-        Hollow h = new Hollow(CrystalHollowFeature.crystals(s), new BlockPos(s.x(), s.floor(), s.z()), Math.max(s.rx(), s.rz()) * 1.2 + 4, s.floor() - 4, s.top() + 6);
-        if (!h.holds(pos.getX(), pos.getY(), pos.getZ())) return null;
+        double reach = Math.max(s.rx(), s.rz()) * 1.2 + 4;
+        int low = s.floor() - 4, high = s.top() + 6;
+        if (pos.getY() < low || pos.getY() > high || Math.hypot(pos.getX() - s.x(), pos.getZ() - s.z()) > reach) return null; // before its crystals are planned
+        Hollow h = new Hollow(CrystalHollowFeature.crystals(s), new BlockPos(s.x(), s.floor(), s.z()), reach, low, high);
         known.put(h.trunk, h);
         return h;
     }
 
-    /** The giant crystal that the amethyst at {@code pos} is part of or grows on, or null. */
+    /** The giant crystal that the amethyst at {@code pos} is part of or grows on, or null; one dug down to a stump has no voice. */
     @Nullable
     public static Voice voice(ServerLevel level, BlockPos pos) {
         BlockState b = level.getBlockState(pos);
@@ -199,11 +250,15 @@ public final class CrystalChoir {
             least = past;
             best = i;
         }
-        return best < 0 ? null : new Voice(h, best);
+        return best < 0 || !stands(level, h.voices.get(best)) ? null : new Voice(h, best);
     }
 
     private static BlockPos middle(CaveShapes.Crystal c) {
         return BlockPos.containing(c.x() + c.ux() * c.length() / 2, c.y() + c.uy() * c.length() / 2, c.z() + c.uz() * c.length() / 2);
+    }
+
+    private static boolean stands(ServerLevel level, CaveShapes.Crystal c) {
+        return cells(level, c).length >= UnderConfig.choirLeastBlocks();
     }
 
     /** What still stands of a crystal. */
@@ -254,7 +309,20 @@ public final class CrystalChoir {
         if (cells.length == 0) return;
         Sing s = new Sing(from, cells, hold, glow);
         for (ServerPlayer p : level.players())
-            if (p.connection != null && p.connection.hasChannel(Sing.TYPE) && p.distanceToSqr(from.getCenter()) < SEEN_FROM * SEEN_FROM) PacketDistributor.sendToPlayer(p, s);
+            if (p.distanceToSqr(from.getCenter()) < UnderConfig.choirSeenFrom() * UnderConfig.choirSeenFrom()) tell(p, s);
+    }
+
+    private static void tell(ServerPlayer p, Sing s) {
+        if (p.connection != null && p.connection.hasChannel(Sing.TYPE)) PacketDistributor.sendToPlayer(p, s);
+    }
+
+    /** Shows someone who has just come in which crystals ring. */
+    private static void show(ServerLevel level, Hollow h, ServerPlayer p, long now) {
+        for (int i = 0; i < h.voices.size(); i++) {
+            if (h.ringing[i] <= now) continue;
+            long[] cells = cells(level, h.voices.get(i));
+            if (cells.length > 0) tell(p, new Sing(BlockPos.of(cells[0]), cells, (int) (h.ringing[i] - now), 1));
+        }
     }
 
     /** Rings a crystal from the spot touched, and wakes the Choir Tree when enough of them ring. */
@@ -265,17 +333,21 @@ public final class CrystalChoir {
         light(level, from, cells(level, v.crystal()), UnderConfig.choirHold(), 1);
         note(level, from, v.index(), 1.5F);
         if (h.singing()) return;
-        int standing = 0;
-        for (var c : h.voices) if (cells(level, c).length >= LEAST_CELLS) standing++;
-        if (standing < UnderConfig.choirLeast() || h.ringing(now) < Math.ceil(standing * UnderConfig.choirShare())) return;
-        if (now < h.rest) level.playSound(null, h.trunk.above(2), ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 1.0F, 0.5F); // it has sung and rests: a dull knock
+        int standing = 0, ringing = 0;
+        for (int i = 0; i < h.voices.size(); i++) {
+            if (!stands(level, h.voices.get(i))) continue; // dug out since it was rung
+            standing++;
+            if (h.ringing[i] > now) ringing++;
+        }
+        if (standing < UnderConfig.choirLeast() || ringing < Math.ceil(standing * UnderConfig.choirShare())) return;
+        if (Rests.get(level).resting(h, now)) level.playSound(null, h.trunk.above(2), ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 1.0F, 0.5F); // it has sung and rests: a dull knock
         else h.song = now + UnderConfig.choirBeat() * 2L;
     }
 
     /** Whether the hollow round {@code pos} was sung to sleep: its nests let a broken cache go by. */
     public static boolean quiet(ServerLevel level, BlockPos pos) {
         Hollow h = at(level, pos);
-        return h != null && h.quiet > level.getGameTime();
+        return h != null && Rests.get(level).quiet(h, level.getGameTime());
     }
 
     private static void tick(ServerLevel level) {
@@ -288,8 +360,11 @@ public final class CrystalChoir {
         }
         if (now % 20 != 7 || level.dimension() != Level.END && known == null) return;
         List<Hollow> done = new ArrayList<>();
+        if (known != null) for (Hollow h : known.values())
+            if (!h.shown.isEmpty()) h.shown.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !h.holds(p.getX(), p.getY(), p.getZ()));
         for (ServerPlayer p : level.players()) {
             Hollow h = at(level, p.blockPosition());
+            if (h != null && h.shown.add(p.getUUID())) show(level, h, p, now);
             if (h == null || done.contains(h) || h.voices.isEmpty()) continue;
             done.add(h);
             if (h.singing() || level.random.nextDouble() >= UnderConfig.choirMurmur()) continue;
@@ -299,7 +374,7 @@ public final class CrystalChoir {
             for (int k = 0, best = -1; k < h.voices.size(); k++) {
                 if (k == i || best >= 0 && middle(h.voices.get(k)).distSqr(at) >= middle(h.voices.get(best)).distSqr(at)) continue;
                 h.answer = best = k;
-                h.answerAt = now + 14 + level.random.nextInt(12);
+                h.answerAt = now + UnderConfig.choirAnswer() + level.random.nextInt(UnderConfig.choirAnswer());
             }
         }
     }
@@ -308,7 +383,7 @@ public final class CrystalChoir {
     private static void murmur(ServerLevel level, Hollow h, int i) {
         if (h.ringing[i] > level.getGameTime()) return;
         long[] cells = cells(level, h.voices.get(i));
-        if (cells.length < LEAST_CELLS) return;
+        if (cells.length < UnderConfig.choirLeastBlocks()) return;
         BlockPos from = BlockPos.of(cells[level.random.nextInt(cells.length)]);
         light(level, from, cells, 0, (float) UnderConfig.choirMurmurGlow());
         note(level, from, i, 0.35F);
@@ -326,23 +401,23 @@ public final class CrystalChoir {
         int i = (int) (t / beat), n = h.voices.size();
         if (i < n) {
             long[] cells = cells(level, h.voices.get(i));
-            if (cells.length < LEAST_CELLS) return;
+            if (cells.length < UnderConfig.choirLeastBlocks()) return;
             BlockPos from = BlockPos.of(cells[0]);
-            light(level, from, cells, (n - i) * beat + OPENING_TICKS * 2, SONG_GLOW);
+            light(level, from, cells, (n - i) * beat + UnderConfig.choirOpening() * 2, (float) UnderConfig.choirSongGlow());
             note(level, from, i, 2.0F);
             return;
         }
         h.song = -1;
-        h.rest = now + UnderConfig.choirRest();
-        h.quiet = now + UnderConfig.choirSleep();
+        java.util.Arrays.fill(h.ringing, now); // their notes are spent: the next song starts from silence
+        Rests.get(level).sung(h, now);
         LongOpenHashSet all = new LongOpenHashSet();
         for (var c : h.voices) all.addAll(new LongArrayList(cells(level, c)));
         long[] tree = tree(level, h, all);
-        light(level, h.trunk, tree, OPENING_TICKS * 2, SONG_GLOW);
+        light(level, h.trunk, tree, UnderConfig.choirOpening() * 2, (float) UnderConfig.choirSongGlow());
         for (int k = 0; k < n; k += 2) note(level, h.trunk.above(3), k, 1.2F);
         for (long c : tree) all.add(c);
         for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new net.minecraft.world.phys.AABB(h.trunk).inflate(h.reach), c -> c.isAlive() && h.holds(c.getX(), c.getY(), c.getZ())))
-            c.hush(UnderConfig.choirSleep());
+            c.sleep(UnderConfig.choirSleep());
         h.opening = toOpen(level, all, level.random);
         h.opened = 0;
         for (ServerPlayer p : level.players()) if (h.holds(p.getX(), p.getY(), p.getZ()))
@@ -372,7 +447,7 @@ public final class CrystalChoir {
 
     /** A bud opens into a cluster; a bare face of amethyst grows a bud for the next song. */
     private static void openSome(ServerLevel level, Hollow h) {
-        for (int k = Math.max(1, h.opening.size() / OPENING_TICKS); k > 0 && h.opened < h.opening.size(); k--) {
+        for (int k = Math.max(1, h.opening.size() / UnderConfig.choirOpening()); k > 0 && h.opened < h.opening.size(); k--) {
             BlockPos p = h.opening.get(h.opened++);
             if (!level.isLoaded(p)) continue;
             BlockState b = level.getBlockState(p);

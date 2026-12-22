@@ -46,6 +46,8 @@ import net.minecraft.world.phys.AABB;
 public class ChimeCrawler extends SeamCrawler {
     static final String MODEL = "chime_crawler";
     private int hushed;
+    /** The Choir Tree sang it to sleep: a blow wakes it, as it does not from a mere ring of amethyst. */
+    private boolean sungAsleep;
     private int burstCooldown = 40;
     /** Ticks left of the ringing before its burst (0: not ringing). */
     private int humming;
@@ -275,6 +277,12 @@ public class ChimeCrawler extends SeamCrawler {
         getNavigation().stop();
     }
 
+    /** Sung to sleep for {@code ticks} (the Choir Tree), or until it is hit. */
+    public void sleep(int ticks) {
+        hush(ticks);
+        sungAsleep = true;
+    }
+
     public boolean hushed() {
         return hushed > 0;
     }
@@ -298,7 +306,7 @@ public class ChimeCrawler extends SeamCrawler {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && hushed > UnderConfig.hushTicks()) hushed = 0; // sung to sleep by the Choir Tree: a blow wakes it
+        if (hit && sungAsleep) hushed = 0;
         if (hit && amount >= CrawlerCombatConfig.burstBreakDamage()) breakNote();
         if (hit && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ChimeCrawler)) chime(attacker);
         return hit;
@@ -321,6 +329,7 @@ public class ChimeCrawler extends SeamCrawler {
         super.aiStep();
         if (level().isClientSide) return;
         if (hushed > 0) hushed--;
+        else sungAsleep = false;
         if (burstCooldown > 0) burstCooldown--;
         if ((tickCount + getId()) % 20 == 0 && level() instanceof ServerLevel sl) tend(sl);
     }
@@ -411,11 +420,13 @@ public class ChimeCrawler extends SeamCrawler {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Hushed", hushed);
+        tag.putBoolean("SungAsleep", sungAsleep);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         hushed = tag.getInt("Hushed");
+        sungAsleep = tag.getBoolean("SungAsleep");
     }
 }

@@ -25,7 +25,6 @@ import org.joml.Matrix4f;
 public final class CrystalSong {
     private CrystalSong() {}
 
-    private static final int FADE = 40, RANGE = 64;
 
     /** The colour of a ringing crystal, and of the front that runs through it: red and green (blue is full in both). */
     private static final int HELD_RED = 142, HELD_GREEN = 84, FRONT_RED = 222, FRONT_GREEN = 200;
@@ -110,7 +109,7 @@ public final class CrystalSong {
     private static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (SONGS.isEmpty() || mc.level != of) return;
-        double front = UnderConfig.choirFrontGlow(), stay = UnderConfig.choirHoldGlow(), speed = UnderConfig.choirWaveSpeed(), tail = UnderConfig.choirWaveLength();
+        double fade = Math.max(1, UnderConfig.choirFade()), range = UnderConfig.choirSeenFrom(), front = UnderConfig.choirFrontGlow(), stay = UnderConfig.choirHoldGlow(), speed = UnderConfig.choirWaveSpeed(), tail = UnderConfig.choirWaveLength();
         if (front <= 0 && stay <= 0) return;
         var eye = e.getCamera().getPosition();
         Matrix4f pose = e.getPoseStack().last().pose();
@@ -119,7 +118,7 @@ public final class CrystalSong {
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (Song s : SONGS.values()) {
-            double age = s.age + partial, held = Math.max(0, Math.min(1, (s.hold - age) / FADE)), was = Math.max(0, Math.min(1, (s.before - age) / FADE));
+            double age = s.age + partial, held = Math.max(0, Math.min(1, (s.hold - age) / fade)), was = Math.max(0, Math.min(1, (s.before - age) / fade));
             for (int i = 0; i < s.cells.length; i++) {
                 double behind = age * speed - s.dist[i];
                 double wave = 0.75 + 0.25 * Math.sin(age * 0.12 - s.dist[i] * 0.6);
@@ -130,7 +129,7 @@ public final class CrystalSong {
                 if (alpha < 4) continue;
                 at.set(s.cells[i]);
                 float x = (float) (at.getX() + 0.5 - eye.x), y = (float) (at.getY() + 0.5 - eye.y), z = (float) (at.getZ() + 0.5 - eye.z);
-                if (x * x + y * y + z * z > RANGE * RANGE) continue;
+                if (x * x + y * y + z * z > range * range) continue;
                 if (!of.getBlockState(at).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)) continue; // dug out while it rang
                 int red = (int) (HELD_RED + (FRONT_RED - HELD_RED) * pale), green = (int) (HELD_GREEN + (FRONT_GREEN - HELD_GREEN) * pale);
                 if (c == null) c = buffers.getBuffer(RenderType.lightning());

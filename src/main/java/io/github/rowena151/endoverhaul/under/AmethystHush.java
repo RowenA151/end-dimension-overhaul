@@ -48,11 +48,16 @@ public final class AmethystHush {
 
     public static void onHit(ProjectileImpactEvent e) {
         if (e.getRayTraceResult() instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && e.getProjectile().level() instanceof ServerLevel level
-                && rings(level.getBlockState(hit.getBlockPos()))) ring(level, hit.getBlockPos());
+                && rings(level.getBlockState(hit.getBlockPos()))) ring(level, hit.getBlockPos(), false);
     }
 
     /** Rings the amethyst at {@code pos}: returns the crawlers hushed, or -1 when the block (or trunk) is still dull. Public for tests. */
     public static int ring(ServerLevel level, BlockPos pos) {
+        return ring(level, pos, true);
+    }
+
+    /** {@code knock}: whether dull amethyst answers with a knock (a rocket held against it hits it every tick). */
+    private static int ring(ServerLevel level, BlockPos pos, boolean knock) {
         BlockState s = level.getBlockState(pos);
         if (!rings(s)) return -1;
         Map<Long, Long> m = dull(level);
@@ -74,7 +79,7 @@ public final class AmethystHush {
         long now = level.getGameTime();
         Long until = m.get(key.asLong());
         if (until != null && until > now) {
-            level.playSound(null, pos, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.4F, 0.6F);
+            if (knock) level.playSound(null, pos, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.4F, 0.6F);
             return -1;
         }
         m.put(key.asLong(), now + dullFor);

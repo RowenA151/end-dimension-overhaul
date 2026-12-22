@@ -100,8 +100,8 @@ the site's seed; each chunk sets only its own columns.
   **The choir** (`under/CrystalChoir`, `choir*`, drawn by `client/CrystalSong`): every giant crystal rings a note of its own, the
   longest the lowest, so each hollow has its own tune. Touch one or shoot it (some hang out of reach): light runs out through it
   and it glows for `choirHold`. While `choirShare` of them ring at once the Choir Tree sings them all in turn: Chime Crawlers
-  sleep for `choirSleep` (a blow wakes one), the cache can be broken without waking the nests, every bud opens into a cluster and
-  `choirBuds` new ones grow. Then the tree rests for `choirRest`. Left alone, a crystal now and then hums and its neighbour answers.
+  sleep for `choirSleep` (a blow wakes one), the cache can be broken without waking the nests, every bud on the crystals
+  and the tree opens into a cluster and `choirBuds` new ones grow. Then the tree rests for `choirRest` (saved). Left alone, a crystal now and then hums and its neighbour answers.
 - **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
   pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
 - **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),

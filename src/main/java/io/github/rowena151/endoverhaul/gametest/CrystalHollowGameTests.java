@@ -96,13 +96,15 @@ public final class CrystalHollowGameTests {
         arrow.setNoGravity(true);
         arrow.setDeltaMovement(h.absoluteVec(new Vec3(0, 0, 0)).subtract(h.absoluteVec(new Vec3(1, 0, 0))));
         h.succeedWhen(() -> {
-            h.assertTrue(hollow.ringing(level.getGameTime()) == 3, "ringing: " + hollow.ringing(level.getGameTime()));
-            h.assertTrue(CrystalChoir.quiet(level, h.absolutePos(bud)), "the nests are not asleep");
+            h.assertTrue(CrystalChoir.quiet(level, h.absolutePos(bud)), "no song, and the nests are not asleep; ringing: " + hollow.ringing(level.getGameTime()));
             h.assertTrue(c.hushed(), "the crawler is not asleep");
             h.assertBlockPresent(Blocks.AMETHYST_CLUSTER, bud);
             c.invulnerableTime = 0;
             c.hurt(level.damageSources().generic(), 1);
             h.assertFalse(c.hushed(), "a blow did not wake it");
+            h.assertTrue(hollow.ringing(level.getGameTime()) == 0, "crystals still count as ringing after the song");
+            h.setBlock(new BlockPos(0, 3, 0), Blocks.AIR);
+            h.assertTrue(CrystalChoir.voice(level, h.absolutePos(new BlockPos(0, 1, 0))) == null, "a stump still has a voice");
             CrystalChoir.close(level, hollow);
         });
     }
