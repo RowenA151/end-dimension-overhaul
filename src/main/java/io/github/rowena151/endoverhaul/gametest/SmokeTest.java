@@ -4102,6 +4102,37 @@ public final class SmokeTest {
         require(end.getBlockState(out).getCollisionShape(end, out).isEmpty() && end.getBlockState(out.above()).getCollisionShape(end, out.above()).isEmpty(), "the hatch at " + out + " is blocked");
         // The steps up its tower: a slab or ladder on every level of the round shaft below the top.
         BlockPos mid = spot.top().getCenter();
+        // The way there from the city's foot: whole pieces, each against the next, and a floor all along its bridges.
+        var way = new java.util.ArrayList<net.minecraft.world.level.levelgen.structure.BoundingBox>();
+        int bridges = 0;
+        for (var p : pieces) {
+            if (!(p instanceof io.github.rowena151.endoverhaul.city.CityPiece cp) || !cp.endoverhaul$sound()) continue;
+            var b = p.getBoundingBox();
+            way.add(b);
+            if (!p.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end)).getString("Template").equals("bridge_piece")) continue;
+            bridges++;
+            boolean alongX = b.getXSpan() < b.getZSpan(); // 5 wide, 4 long
+            for (int i = 0; i < (alongX ? b.getXSpan() : b.getZSpan()); i++) {
+                boolean floor = false;
+                for (int k = 1; k <= 3; k++) floor |= !end.getBlockState(alongX ? new BlockPos(b.minX() + i, b.minY(), b.minZ() + k) : new BlockPos(b.minX() + k, b.minY(), b.minZ() + i)).isAir();
+                require(floor, "the bridge to the altar's tower is broken in " + b);
+            }
+        }
+        var reached = new java.util.ArrayDeque<>(java.util.List.of(pieces.get(0).getBoundingBox()));
+        boolean there = false;
+        way.remove(pieces.get(0).getBoundingBox());
+        while (!reached.isEmpty()) {
+            var at = reached.poll().inflatedBy(1);
+            there |= at.intersects(spot.top());
+            for (var it = way.iterator(); it.hasNext(); ) {
+                var b = it.next();
+                if (!at.intersects(b)) continue;
+                reached.add(b);
+                it.remove();
+            }
+        }
+        require(there && way.isEmpty(), "the altar's tower at " + spot.altar() + " is cut off from the city's foot");
+        EndOverhaul.LOGGER.info("SMOKE the way to that altar crosses {} spans of bridge", bridges);
         for (var p : pieces) {
             var b = p.getBoundingBox();
             if (!(p instanceof io.github.rowena151.endoverhaul.city.CityPiece cp) || !cp.endoverhaul$sound() || !b.isInside(new BlockPos(mid.getX(), b.minY(), mid.getZ()))

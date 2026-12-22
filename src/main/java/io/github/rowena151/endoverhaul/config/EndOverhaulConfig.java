@@ -968,7 +968,7 @@ public final class EndOverhaulConfig {
         b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
         CITY_EYRIE_CLEAR = b.comment("No End City starts within this many End blocks of a cluster's centre, so none stands on or over its Eyrie; the rest of a domain is theirs.").defineInRange("eyrieClearance", 500, 0, 10000);
         CITY_MIN_SURFACE = b.comment("Lowest ground, by its Y, an End City may start on. Vanilla's 60 rules out most of a domain's land, which lies just under it.").defineInRange("minSurface", 56, 0, 60);
-        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite island's edge.").defineInRange("satelliteClearance", 200, 0, 4000);
+        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite's or a wild nest's island edge.").defineInRange("satelliteClearance", 200, 0, 4000);
         CITY_EDGE = b.comment("A city within the domain radius times this is a Domain City (the domain's edge counts).").defineInRange("domainEdge", 1.15, 0.0, 4.0);
         CITY_DECAY_DAYS = b.comment("In-game days after a dragon's death before cities generating in its domain are Decaying.").defineInRange("decayDays", 10, 0, 1000);
         CITY_TOPS = b.comment("Chance a Decaying City tower loses its top.").defineInRange("topsLost", 0.6, 0.0, 1.0);

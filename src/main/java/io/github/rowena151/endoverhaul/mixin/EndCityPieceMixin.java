@@ -29,6 +29,7 @@ public abstract class EndCityPieceMixin implements CityPiece {
     @Unique private CityState endoverhaul$state;
     @Unique private boolean endoverhaul$altar;
     @Unique private boolean endoverhaul$sound;
+    @Unique private CityPiece endoverhaul$builtOn;
     @Unique private int endoverhaul$leanCut = CityPiece.NO_CUT;
 
     @Override
@@ -49,6 +50,16 @@ public abstract class EndCityPieceMixin implements CityPiece {
     @Override
     public void endoverhaul$setHoldsAltar() {
         endoverhaul$altar = true;
+    }
+
+    @Override
+    public CityPiece endoverhaul$builtOn() {
+        return endoverhaul$builtOn;
+    }
+
+    @Override
+    public void endoverhaul$setBuiltOn(CityPiece onto) {
+        endoverhaul$builtOn = onto;
     }
 
     @Override

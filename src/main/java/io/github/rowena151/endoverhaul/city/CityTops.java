@@ -28,9 +28,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 /**
  * Each End City's one Void Altar stands on the roof of its tallest tower (Rowen 2026-12-22: "void altars go in the top
  * of end cities"), four lit posts round it so it shows from below. A Chorus Ladder leads out of the room under it
- * through a hatch, so it can be climbed to as well as flown to. In a Decaying City that one tower stands: it crumbles
- * with the rest, but neither it nor the house under it breaks off or leans, and no hole opens in the tower's steps. The tower is chosen as
- * the city is laid out, from its pieces alone; placing writes only inside the chunk being placed.
+ * through a hatch, so it can be climbed to as well as flown to. In a Decaying City that one tower stands, and so
+ * does the way to it from the city's foot: the houses, towers and bridges it was built onto. They crumble with the rest,
+ * but none breaks off or leans, and no hole opens in the towers' steps or the bridges' floors. The tower is chosen as the
+ * city is laid out, from its pieces alone; placing writes only inside the chunk being placed.
  */
 public final class CityTops {
     private CityTops() {}
@@ -54,15 +55,15 @@ public final class CityTops {
         };
     }
 
-    /** Whether a template is part of a tower, as against the house it stands on. */
-    static boolean tower(String template) {
-        return template.startsWith("tower_") || template.startsWith("fat_tower_");
+    /** Whether a template is a stretch of tower or bridge, where one hole can cut the way, as against a house. */
+    static boolean narrow(String template) {
+        return template.startsWith("tower_") || template.startsWith("fat_tower_") || template.startsWith("bridge_");
     }
 
-    /** The boxes of the altar's tower, and of it with the house under it, for the runtime decay, which works block by block. */
-    static List<BoundingBox> sound(List<StructurePiece> pieces, boolean towerOnly) {
+    /** The boxes of the way to the altar, or only of its towers and bridges, for the runtime decay, which works block by block. */
+    static List<BoundingBox> sound(List<StructurePiece> pieces, boolean narrowOnly) {
         List<BoundingBox> out = new ArrayList<>();
-        for (StructurePiece p : pieces) if (p instanceof CityPiece cp && cp.endoverhaul$sound() && (!towerOnly || tower(name(p)))) out.add(p.getBoundingBox());
+        for (StructurePiece p : pieces) if (p instanceof CityPiece cp && cp.endoverhaul$sound() && (!narrowOnly || narrow(name(p)))) out.add(p.getBoundingBox());
         return out;
     }
 
@@ -75,7 +76,7 @@ public final class CityTops {
         return p instanceof TemplateStructurePiece t ? ((TemplateStructurePieceAccessor) t).endoverhaul$templateName() : "";
     }
 
-    /** Picks the tallest tower's top to hold the altar, and marks what carries it as sound. */
+    /** Picks the tallest tower's top to hold the altar, and marks the way to it from the city's foot as sound. */
     public static void choose(List<StructurePiece> pieces) {
         if (!EndOverhaulConfig.cityAltars()) return;
         StructurePiece top = null;
@@ -83,12 +84,11 @@ public final class CityTops {
             if (p instanceof CityPiece && altarLocal(name(p)) != null && (top == null || p.getBoundingBox().minY() > top.getBoundingBox().minY())) top = p;
         if (top == null) return;
         ((CityPiece) top).endoverhaul$setHoldsAltar();
-        BoundingBox roof = top.getBoundingBox();
-        int x = roof.getCenter().getX(), z = roof.getCenter().getZ();
-        for (StructurePiece p : pieces) {
-            BoundingBox b = p.getBoundingBox();
-            if (p instanceof CityPiece cp && b.minY() <= roof.minY() && x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) cp.endoverhaul$setSound();
-        }
+        for (CityPiece p = (CityPiece) top; p != null; p = p.endoverhaul$builtOn()) p.endoverhaul$setSound();
+        // A bridge's far end, the step into the house it leads to, is built onto the bridge after the house.
+        for (StructurePiece p : pieces)
+            if (p instanceof CityPiece cp && name(p).equals("bridge_end") && cp.endoverhaul$builtOn() instanceof StructurePiece on
+                    && ((CityPiece) on).endoverhaul$sound() && name(on).startsWith("bridge_")) cp.endoverhaul$setSound();
     }
 
     /**

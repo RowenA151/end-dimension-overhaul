@@ -167,17 +167,17 @@ public final class EndCities {
 
     /**
      * As {@link #decaying(StructurePlaceSettings, String, long, int)}, for a piece of a tower whose top leans or fell from
-     * {@code leanCut} up. A {@code sound} piece ({@link CityTops}) never breaks off; the altar's tower itself crumbles and is
-     * overgrown, but no hole opens in it, so the way up holds.
+     * {@code leanCut} up. A {@code sound} piece ({@link CityTops}) never breaks off; a tower or bridge on the way to the altar
+     * crumbles and is overgrown, but no hole opens in it, so the way holds.
      */
     public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY, int leanCut, boolean sound) {
-        boolean ship = "ship".equals(template), tower = sound && CityTops.tower(template);
+        boolean ship = "ship".equals(template), narrow = sound && CityTops.narrow(template);
         StructurePlaceSettings s = vanilla.copy();
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
-        var ruin = new CityDecayProcessor.Ruin(baseY, ship || sound ? 0f : (float) EndOverhaulConfig.cityCollapse(), tower ? 0f : (float) EndOverhaulConfig.citySag(),
+        var ruin = new CityDecayProcessor.Ruin(baseY, ship || sound ? 0f : (float) EndOverhaulConfig.cityCollapse(), narrow ? 0f : (float) EndOverhaulConfig.citySag(),
                 (float) EndOverhaulConfig.cityDebris(), ship ? 0f : (float) EndOverhaulConfig.cityOvergrowth(), leanCut);
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
-                tower ? 0f : (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
+                narrow ? 0f : (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
                 (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble(),
                 "base_floor".equals(template) ? (float) EndOverhaulConfig.cityTearPools() : 0f, false,
                 ship ? 0f : (float) EndOverhaulConfig.cityFirstGrowth(), ruin)); // a crashed ship is wreck, not a place the First build
