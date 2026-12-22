@@ -34,6 +34,20 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
         this(renderer, strength, false);
     }
 
+    /** How much brighter one is just now (1: as ever). */
+    @FunctionalInterface
+    public interface Lift<T> {
+        float of(T animatable, float partialTick);
+    }
+
+    @javax.annotation.Nullable private Lift<T> lift;
+
+    /** Brightens each one by {@code lift}. */
+    public GlowLayer<T> brighter(Lift<T> lift) {
+        this.lift = lift;
+        return this;
+    }
+
     /** With {@code far}, it brightens with distance ({@code look.glow.farBoost}): for what is seen from across an arena. */
     public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength, boolean far) {
         super(renderer);
@@ -54,6 +68,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             float partialTick, int light, int overlay) {
         if (!LookConfig.glowLayers() || animatable instanceof Entity e && e.isInvisible()) return;
         float s = (float) strength.getAsDouble();
+        if (lift != null) s *= lift.of(animatable, partialTick);
         if (s <= 0.001F) return;
         var mc = Minecraft.getInstance();
         if (mc.level != null && animatable instanceof Entity e) {

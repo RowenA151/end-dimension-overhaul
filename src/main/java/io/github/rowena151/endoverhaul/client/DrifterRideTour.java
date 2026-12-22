@@ -33,7 +33,7 @@ final class DrifterRideTour {
     private static BlockPos sea;
     /** Client: ticks jump is still held, whether forward is held, the look, and the flight's record. */
     private static volatile int jumpTicks;
-    private static volatile boolean forward, track, riding;
+    private static volatile boolean forward, back, sprint, track, riding;
     private static volatile float look;
     private static double startY, peak, lastY, topX, topZ;
     private static int ticks;
@@ -52,19 +52,31 @@ final class DrifterRideTour {
                 Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK);
             });
         });
+        sink.add("ride-fed", List.of(), 9, () -> server.execute(() -> mount.feedPip()));
+        sink.add("ride-fed-later", List.of(), 8, () -> server.execute(() -> mount.setFed(0)));
         sink.add("ride-rise", List.of(), 60, () -> { // held 40 ticks, then let go: 20 ticks into the rise
             jumpTicks = 40;
             track = true;
         });
         sink.add("ride-rise-later", List.of(), 5, null);
         sink.add("ride-top", List.of(), 57, null);
-        sink.add("ride-glide", List.of(), 60, () -> strand());
-        sink.add("ride-dive", List.of(), 40, () -> look = 60.0F);
-        sink.add("ride-down", List.of(), 260, () -> look = 0.0F);
+        for (int i = 0; i < 5; i++) sink.add("ride-flare-" + i, List.of(), 4, null);
+        sink.add("ride-glide", List.of(), 40, () -> strand());
+        sink.add("ride-dive", List.of(), 25, () -> look = 60.0F);
+        sink.add("ride-plunge", List.of(), 25, () -> { look = 45.0F; forward = sprint = true; });
+        sink.add("ride-swoop", List.of(), 14, () -> { look = -40.0F; forward = sprint = false; });
+        sink.add("ride-brake", List.of(), 40, () -> { look = 0.0F; back = true; });
+        sink.add("ride-down", List.of(), 200, () -> { back = false; mount.setChorusSaddled(true); });
         sink.add("ride-slab", List.of(), 40, () -> { track = false; slab(); });
         sink.add("ride-creep", List.of(), 240, () -> { aboard(); track = true; forward = true; });
         sink.add("ride-off-edge", List.of(), 200, null);
-        sink.add("ride-done", List.of("kill @e[type=endoverhaul:void_drifter]"), 10, () -> { track = false; forward = false; });
+        sink.add("ride-pool", List.of(), 60, () -> { track = forward = false; pool(); });
+        sink.add("ride-swim-top", List.of(), 40, () -> { aboard(); track = true; ticks = 0; look = 10.0F; });
+        sink.add("ride-swim-down", List.of(), 22, () -> { look = 45.0F; forward = true; });
+        sink.add("ride-swim-first", List.of(), 12, () -> { look = 0.0F; Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)); });
+        sink.add("ride-swim-up", List.of(), 14, () -> { look = -45.0F; Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK)); });
+        sink.add("ride-swim-out", List.of(), 22, () -> sprint = true);
+        sink.add("ride-done", List.of("kill @e[type=endoverhaul:void_drifter]"), 10, () -> { track = forward = sprint = false; });
     }
 
     private static void keys() {
@@ -78,6 +90,8 @@ final class DrifterRideTour {
         mc.options.keyJump.setDown(jumpTicks > 0);
         if (jumpTicks > 0) jumpTicks--;
         mc.options.keyUp.setDown(forward);
+        mc.options.keyDown.setDown(back);
+        mc.options.keySprint.setDown(sprint);
         mc.player.setYRot(0.0F);
         mc.player.setXRot(look);
         if (!track || !(mc.player.getVehicle() instanceof VoidDrifter d)) return;
@@ -135,6 +149,15 @@ final class DrifterRideTour {
     private static void aboard() {
         riding = true;
         var p = server.getPlayerList().getPlayers().get(0);
+        if (mount.isRemoved()) { // its chunk was put away before the player came: ride a new one
+            EndOverhaul.LOGGER.info("TOUR ride: the Drifter was gone ({})", mount.getRemovalReason());
+            VoidDrifter again = ModDrifters.VOID_DRIFTER.get().create(end);
+            again.setLarge(true);
+            again.setPersistenceRequired();
+            again.moveTo(mount.getX(), mount.getY(), mount.getZ(), 0.0F, 0.0F);
+            end.addFreshEntity(again);
+            mount = again;
+        }
         mount.ejectPassengers();
         end.getEntitiesOfClass(net.minecraft.world.entity.animal.Pig.class, mount.getBoundingBox().inflate(16.0)).forEach(net.minecraft.world.entity.Entity::discard);
         p.teleportTo(end, mount.getX(), mount.getY() + 1.5, mount.getZ(), 0.0F, 0.0F);
@@ -159,6 +182,23 @@ final class DrifterRideTour {
             s.append(n).append(' ');
         }
         EndOverhaul.LOGGER.info("TOUR ride curtain, strands left of 25, top to bottom: {} (mobGriefing {})", s, end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING));
+    }
+
+    /** A long pool of water hung in the air, the Drifter set down in one end of it. */
+    private static void pool() {
+        riding = false;
+        BlockPos at = sea.offset(0, 60, 260);
+        for (int x = -9; x <= 9; x++)
+            for (int z = -8; z <= 70; z++) {
+                load(at.getX() + x, at.getZ() + z);
+                for (int y = -16; y <= 12; y++) {
+                    boolean wall = Math.abs(x) == 9 || z == -8 || z == 70 || y == -16;
+                    end.setBlock(at.offset(x, y, z), (y > 0 ? Blocks.AIR : wall ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2);
+                }
+            }
+        mount.ejectPassengers();
+        server.getPlayerList().getPlayers().get(0).teleportTo(end, at.getX() + 0.5, at.getY() + 3.0, at.getZ() + 0.5, 0.0F, 0.0F);
+        mount.teleportTo(at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5);
     }
 
     /** A slab of End Stone well over the sea, the Drifter set down on it with its riders. */

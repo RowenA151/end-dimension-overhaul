@@ -1,10 +1,12 @@
 package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.mount.MountMath;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.util.Mth;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
@@ -20,14 +22,46 @@ public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> {
                 double drop = d.yo - d.getY();
                 if (d.isVehicle() && d.inAir() && drop > 0)
                     easePitch((float) (GLIDE_PITCH + (1.0 - GLIDE_PITCH) * MountMath.share(drop, 0.3, 1.5)), "root");
+                // Nor do its filaments stand up in front of the camera as it sinks: under riders they stream out behind.
+                if (d.isVehicle() && d.look().gliding()) easePitch(0.25F, FILAMENTS);
+                float partial = state.getPartialTick();
+                // Swimming, its whole body slants the way it goes.
+                if (d.inWater()) turn("root", -Mth.clamp(d.getViewXRot(partial) * 1.2F, d.isVehicle() ? -RIDDEN_RISE : -SWIM_SLANT, SWIM_SLANT), 0.0F);
+                // Its fins: flared a moment (each pair a little after the one before), or folded back for a plunge.
+                float tuck = d.look().tuck(partial), flare = LookConfig.DRIFTER_FLARE.f();
+                for (int i = 1; i <= 4; i++) {
+                    float up = d.look().flare(partial + (1 - i) * 1.5F) * flare - tuck * 14.0F, back = tuck * 38.0F;
+                    turn("fin_left_" + i, 0.0F, back, up);
+                    turn("fin_right_" + i, 0.0F, -back, -up);
+                }
+            }
+
+            private void turn(String bone, float x, float y) {
+                turn(bone, x, y, 0.0F);
+            }
+
+            private void turn(String bone, float x, float y, float z) {
+                if (x == 0 && y == 0 && z == 0) return;
+                getBone(bone).ifPresent(b -> {
+                    b.setRotX(b.getRotX() + x * Mth.DEG_TO_RAD);
+                    b.setRotY(b.getRotY() + y * Mth.DEG_TO_RAD);
+                    b.setRotZ(b.getRotZ() + z * Mth.DEG_TO_RAD);
+                    b.resetStateChanges(); // as the life layer does, so the clip still resets it next frame
+                });
             }
         });
         addRenderLayer(new SaddleLayer<>(this, "void_drifter"));
-        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRIFTER_GLOW::get)); // its markings, over its dark pool
+        addRenderLayer(new GlowLayer<VoidDrifter>(this, LookConfig.DRIFTER_GLOW::get)
+                .brighter((d, partial) -> 1.0F + 0.12F * d.fed() + 1.1F * d.look().fedLight(partial))); // its markings, over its dark pool; a berry lights them
     }
 
     /** The share of its falling pitch a ridden one shows in a level glide. */
     private static final double GLIDE_PITCH = 0.25;
+    /** Most degrees its body slants as it swims up or down. */
+    private static final float SWIM_SLANT = 35.0F;
+    /** As much nose up under a rider: more, and its tail fills the view behind and below them. */
+    private static final float RIDDEN_RISE = 12.0F;
+    private static final String[] FILAMENTS = {"filament_1_a", "filament_1_b", "filament_2_a", "filament_2_b", "filament_3_a", "filament_3_b"};
 
     @Override
     public void render(VoidDrifter entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -36,6 +70,7 @@ public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> {
         scaleHeight = s;
         shadowRadius = entity.isLarge() ? 1.0F : 0.3F;
         super.render(entity, yaw, partialTick, pose, buffers, light);
+        DrifterTrail.render(entity, partialTick, pose, buffers);
     }
 
     /** It sinks by its own death animation, not vanilla's sideways tip. */

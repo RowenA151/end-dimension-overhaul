@@ -84,17 +84,51 @@ public final class DrifterLeap {
         return pitch < 0 ? -p : p;
     }
 
+    /** Radians below level a rider's look at {@code pitch} degrees (+ down) takes a swimming Drifter: none within {@link #LEVEL_SWIM}, then easing into the look itself. */
+    public static double slant(double pitch) {
+        double p = Math.min(Math.abs(pitch), 85.0);
+        double s = p <= LEVEL_SWIM ? 0.0 : p >= 2 * LEVEL_SWIM ? p : 2 * (p - LEVEL_SWIM);
+        return Math.toRadians(pitch < 0 ? -s : s);
+    }
+
+    /** Degrees either side of level a rider's look counts as level when it swims. */
+    public static final double LEVEL_SWIM = 12.0;
+
     /**
      * One tick of a glide, a small slow cousin of the elytra's: it settles to {@code cruise} blocks a tick along {@code yaw}
      * (radians), sinking one block for every {@code ratio} forward. Tipped down ({@code dive} above 0) it steepens and
      * gathers speed, up to {@code diveSpeed} times cruise; tipped up it spends speed to sink less, until it is slow and
-     * sinks again. It never climbs. Everything eases, so nothing snaps. Returns the next {x, y, z} speed.
+     * sinks again. Everything eases, so nothing snaps. Returns the next {x, y, z} speed.
      */
     public static double[] glide(double vx, double vy, double vz, double yaw, double dive, double cruise, double ratio, double diveSpeed) {
-        double want = cruise * (dive > 0 ? 1 + (diveSpeed - 1) * dive : 1 + 0.4 * dive);
-        double x = vx + (-Math.sin(yaw) * want - vx) * 0.08, z = vz + (Math.cos(yaw) * want - vz) * 0.08;
+        return glide(vx, vy, vz, yaw, dive, cruise, ratio, diveSpeed, Trim.NONE);
+    }
+
+    /**
+     * What a rider does with a glide besides looking. {@code grip} is how quickly it answers (1 plain, more with a saddle);
+     * {@code tuck} above 1 folds the fins: it plunges, up to that many times faster; {@code brake} (0..1) spreads them
+     * against the air: it slows, to set down where it is wanted; {@code swoop} is the share of the speed gathered in a dive
+     * that nose up turns into climb (0: it only flattens out).
+     */
+    public record Trim(double grip, double tuck, double brake, double swoop) {
+        public static final Trim NONE = new Trim(1.0, 1.0, 0.0, 0.0);
+    }
+
+    /** As {@link #glide(double, double, double, double, double, double, double, double)}, trimmed. Height a swoop wins is always less than its dive lost. */
+    public static double[] glide(double vx, double vy, double vz, double yaw, double dive, double cruise, double ratio, double diveSpeed, Trim trim) {
+        double want = cruise * (dive > 0 ? 1 + (diveSpeed - 1) * dive : 1 + 0.4 * dive), ease = Math.min(0.5, 0.08 * trim.grip);
+        boolean tucked = trim.tuck > 1.0 && dive >= 0;
+        if (tucked) want *= 1 + (trim.tuck - 1) * (0.4 + 0.6 * dive);
+        want *= 1 - 0.65 * trim.brake;
+        double spare = Math.hypot(vx, vz) - cruise * 1.1;
+        boolean swoops = dive < 0 && spare > 0 && trim.swoop > 0 && trim.brake <= 0;
+        if (swoops) ease *= 0.5; // its speed carries it up before it is spent
+        double x = vx + (-Math.sin(yaw) * want - vx) * ease, z = vz + (Math.cos(yaw) * want - vz) * ease;
         double speed = Math.hypot(x, z), stall = Math.min(2.0, Math.max(1.0, cruise / Math.max(speed, 1.0E-6)));
         double sink = cruise / Math.max(1.0, ratio) * (dive > 0 ? 1 + 3 * dive : 1 + 0.6 * dive) * stall;
-        return new double[] {x, Math.min(0.0, vy + (-sink - vy) * 0.1), z};
+        if (tucked) sink *= 2.2;
+        if (trim.brake > 0) sink = Math.min(sink, cruise / Math.max(1.0, ratio)); // fins spread: slow, not stalling
+        if (swoops) return new double[] {x, vy + (spare * trim.swoop * -dive - vy) * (vy < 0 ? 0.25 : 0.12), z};
+        return new double[] {x, vy + (-sink - vy) * 0.1, z};
     }
 }
