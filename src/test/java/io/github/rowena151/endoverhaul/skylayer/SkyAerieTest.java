@@ -93,14 +93,20 @@ class SkyAerieTest {
             assertEquals(Mat.TRIAL_CORE, w.at(c[0], c[1], c[2]), a + " has no core");
             assertTrue(String.valueOf(w.at(v[0], v[1], v[2])).startsWith("TRIAL_VAULT"), a + " has no vault");
             assertTrue(Math.hypot(v[0] - c[0], v[2] - c[2]) <= 15 && Math.abs(v[1] - c[1]) <= 6, "the core can't find its vault");
-            int ring = 0, open = 0;
+            int ring = 0, open = 0, moved = 0;
             for (int x = -9; x <= 9; x++)
                 for (int z = -9; z <= 9; z++) {
                     double d = Math.hypot(x, z);
                     if (d < 4 || d > 9) continue;
                     ring++;
-                    if (w.stand(c[0] + x, c[1], c[2] + z) && !w.solid(c[0] + x, c[1] + 2, c[2] + z)) open++;
+                    for (int h = 3; h >= -3; h--)
+                        if (w.stand(c[0] + x, c[1] + h, c[2] + z) && !w.solid(c[0] + x, c[1] + h + 2, c[2] + z)) {
+                            open++;
+                            if (h != 0) moved++;
+                            break;
+                        }
                 }
+            assertTrue(moved > ring * 0.2, a.form() + ": a floor all but flat, " + moved + " of " + ring + " spots rise or sink");
             assertTrue(open > ring * 0.85, a.form() + ": a fight has " + open + " of " + ring + " spots to stand on");
         }
     }

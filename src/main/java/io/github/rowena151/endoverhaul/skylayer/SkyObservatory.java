@@ -16,12 +16,12 @@ public final class SkyObservatory {
     private SkyObservatory() {}
 
     /** What the layout is told of Observatories (config {@code skyLayer.observatory}). */
-    public record Params(double chance, int urns) {
-        public static final Params DEFAULT = new Params(1.0, 3);
+    public record Params(double chance, int urns, int relief) {
+        public static final Params DEFAULT = new Params(1.0, 3, 3);
     }
 
     /** One Observatory: the Halo's middle and platform height, its spoke's bearing, how high the spoke is where the stair leaves it, and which way round the stair goes. */
-    public record Observatory(int x, int y, int z, double spoke, int from, int turn, int urns, long seed) {
+    public record Observatory(int x, int y, int z, double spoke, int from, int turn, int urns, int relief, long seed) {
         /** The Trial Core's block, {x, y, z}. */
         public int[] core() {
             return new int[] {x, y + FLOOR + 1, z};
@@ -65,7 +65,7 @@ public final class SkyObservatory {
         if (SkyLayout.unit(s) >= p.chance()) return null;
         double spoke = SkyShapes.spoke(h);
         int from = (int) Math.round(SkyShapes.tilt(h, 0, spoke) * STAIR / SkyShapes.innerRing(h));
-        return new Observatory(h.x(), h.y(), h.z(), spoke, from, SkyLayout.unit(SkyLayout.mix(s + 1)) < 0.5 ? 1 : -1, p.urns(), SkyLayout.mix(s + 2));
+        return new Observatory(h.x(), h.y(), h.z(), spoke, from, SkyLayout.unit(SkyLayout.mix(s + 1)) < 0.5 ? 1 : -1, p.urns(), p.relief(), SkyLayout.mix(s + 2));
     }
 
     /** An Observatory as the feature draws it, a chunk at a time. */
@@ -112,6 +112,8 @@ public final class SkyObservatory {
             v.set(0, FLOOR, 0, Mat.END_STONE_BRICKS);
             v.set(0, FLOOR + 1, 0, Mat.OBSERVATORY_CORE);
             spheres();
+            // the floor is a dial: each hour a step higher, up from the glass on both sides and down again across from it
+            v.relief(FLOOR, INNER, o.relief(), Mat.END_STONE_BRICKS, (x, z) -> 3 - Math.abs(3 - Math.round(off(Math.atan2(z, x), o.glass()) / (Math.PI / 6))));
             return v.pack(o.x(), o.z(), o.y());
         }
 

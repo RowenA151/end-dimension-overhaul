@@ -22,9 +22,9 @@ const buf = n => BUF[n] || (BUF[n] = pack(n.startsWith('voice/') ? 'voices.json'
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
 // ---------- filmed trailers: the same trailer, filmed with the player and the game's own mobs on Fresh Moves and Fresh Animations ----------
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
-// uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given or the upload won't load.
+// uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/58e9f5f4cfa4f5812f0bb448b60ecfaa', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/02c357361612560829c063829db8d858', lith:'/_blob/e55ce59a16295f09dbf6d5299d882ce8', 'shellless-shulker':'', 'wyrm-shadow':'/_blob/daaefc60433957be0b8b46da399565b9'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/58e9f5f4cfa4f5812f0bb448b60ecfaa', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/908818c3aa9abecdf56e435055cc7c31', lith:'/_blob/2c0dd3b09d92ab8083ce653efd22ac8e', 'shellless-shulker':'/_blob/f260c9b4d7ea711084beecacf5f7aaf1', 'wyrm-shadow':'/_blob/daaefc60433957be0b8b46da399565b9'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -36,7 +36,7 @@ function tape(S, v, id){
   const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; v.cv.after(e);
   e.addEventListener('loadeddata', () => { if (S.tape || !e.isConnected || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); window.WORLD.mount(v.el); });
   // a host that won't play a film from memory gets it the plain way
-  const ways = [FILMS[id], `films/${id}.mp4`].filter(Boolean), plain = () => { const u = e.isConnected && ways.shift(); if (u) e.src = u; else e.remove(); };
+  const ways = [FILMS[id] || `films/${id}.mp4`], plain = () => { const u = e.isConnected && ways.shift(); if (u) e.src = u; else e.remove(); };
   e.addEventListener('error', plain); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else plain(); }), 400);
   const w = setInterval(() => { if (!e.isConnected) return clearInterval(w); if (S.tape === e && !e.paused && performance.now() - S.rolled > 500) e.pause(); }, 400); // out of sight: stop
 }

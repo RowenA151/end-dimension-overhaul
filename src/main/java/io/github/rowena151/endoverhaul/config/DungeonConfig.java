@@ -121,7 +121,7 @@ public final class DungeonConfig {
                 .defineInRange("shulkersPerWave", 1, 0, 16);
         LIFT_TOP = b.comment("Blocks over the Trial Core at which Levitation lets go of a fighter: an open arena has no ceiling, and Shulkers would lift them until the trial gives them up (0: never).")
                 .defineInRange("levitationTop", 7, 0, 64);
-        RELIEF = b.comment("Most blocks an arena's floor rises over or sinks under its core: ridges, pits, trenches and steps, each look its own (0: every floor flat; world gen).")
+        RELIEF = b.comment("Most blocks an arena's floor rises over or sinks under its core: ridges, pits, trenches and steps, each look its own (0: every floor flat; world gen). The sky's dungeons have aerieRelief and observatoryRelief.")
                 .defineInRange("arenaRelief", 3, 0, 3);
         SKIRT = b.comment("Width (blocks) of an arena's broken rim, where the floor steps down into the island's own ground (world gen).")
                 .defineInRange("arenaSkirt", 5, 0, 10);

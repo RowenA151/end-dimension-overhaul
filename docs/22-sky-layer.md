@@ -302,6 +302,10 @@ default, over a broken causeway, clear of the other crags, the thermals and the 
   hangs down a shaft in the roof, under an arch of bone.
 - **Claw Crown**: an open nest in nine great claws, some broken, with bone bridges to six perches; two hold eggs and urns.
 
+The arena floor of each lies its own way (`SkyVolume.relief`, up to `aerieRelief` 3 blocks, a block a step): wallows worn either
+side of the jaws (Ribcage), furrows raked in from the mouth and past the core (Crag), the ridge an elder pushed up lying coiled
+(Crown). A gust passes over a hollow two deep.
+
 The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
 and updrafts) and `elder_aerie_quiet` (scavengers, falling bone); the Stormglass there is bright or dim with the domain. A
 Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
@@ -326,6 +330,7 @@ the islet to each chest and urn and back. Tour: `skyx-ruins`.
 blocks under the platform: its floor is a star map (constellations of Shelf Crystal joined by slate), twelve pillars stand round
 the rim for the hours, one side has broken away. Two broken bands of an armillary sphere and four worlds stand round the star
 overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player on the way in.
+The floor is a dial too: each hour stands a step higher (up to `observatoryRelief`, 3), from the glass round both sides and down again.
 The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails), Endermites, Aberrant Endermen, Wyrm
 Shadows (the bowl is open, so they have the air they need), a Shellward last; crystal falls from the sphere. It pays no
