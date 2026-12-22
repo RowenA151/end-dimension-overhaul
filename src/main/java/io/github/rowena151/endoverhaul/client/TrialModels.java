@@ -52,14 +52,22 @@ final class TrialModels {
 
     /** A solid part in the world's light. */
     static void solid(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, int light) {
-        draw(buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)), pose, model, 1F, 1F, 1F, light);
+        draw(buffers.getBuffer(opaque()), pose, model, 1F, 1F, 1F, light);
+    }
+
+    /**
+     * Not {@code entityCutout}: with the block atlas that is one of the level renderer's fixed buffers, drawn after every
+     * block entity, so the crystal would paint over its own glow.
+     */
+    private static RenderType opaque() {
+        return RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
     }
 
     /** A solid part of the state's colour, full-bright once it glows ({@code bright} 0 to 1), its facets still shaded. */
     static void crystal(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float bright, int light) {
         int lit = Math.round(15 * Math.min(1F, bright));
         int l = LightTexture.pack(Math.max(LightTexture.block(light), lit), Math.max(LightTexture.sky(light), lit));
-        draw(buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)), pose, model, s.r, s.g, s.b, l);
+        draw(buffers.getBuffer(opaque()), pose, model, s.r, s.g, s.b, l);
     }
 
     /** Light: the part's shape in a colour, added over what is behind it, never shaded. */

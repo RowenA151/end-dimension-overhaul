@@ -73,9 +73,9 @@ public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEnti
     /** Twelve motes round the crystal: the trial's clock running down, or the winner's wait filling back up. Lilac in a keyed trial. */
     private static void ring(TrialCoreBlockEntity be, CoreLook look, TrialPose.State s, UUID viewer, long now, float time, PoseStack pose, MultiBufferSource buffers) {
         int lit;
-        if (look == CoreLook.FIGHTING) lit = TrialPose.motes(be.run().timeLeft(now), DungeonConfig.runTicks());
+        if (look == CoreLook.FIGHTING) lit = TrialPose.motes(be.run().timeLeft(now), be.clockTicks());
         else if (look == CoreLook.DONE && viewer != null && be.run().onCooldown(viewer, now))
-            lit = TrialPose.MOTES - TrialPose.motes(be.run().cooldownLeft(viewer, now), DungeonConfig.cooldownTicks());
+            lit = TrialPose.MOTES - TrialPose.motes(be.run().cooldownLeft(viewer, now), be.waitTicks());
         else return;
         boolean keyed = look == CoreLook.FIGHTING && be.run().keyed();
         float r = keyed ? (TrialPose.LILAC >> 16 & 255) / 255F : s.r, g = keyed ? (TrialPose.LILAC >> 8 & 255) / 255F : s.g, b = keyed ? (TrialPose.LILAC & 255) / 255F : s.b;

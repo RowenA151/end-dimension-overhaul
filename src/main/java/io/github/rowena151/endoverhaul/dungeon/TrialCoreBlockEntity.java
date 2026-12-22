@@ -57,6 +57,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private String theme = "";
     /** Whether the last run was won: a core at rest after it shows gold, not dark. */
     private boolean cleared;
+    /** Client only: the server's length of a run and of a winner's wait, ticks (its config is not the client's). */
+    private int clockTicks = DungeonConfig.runTicks(), waitTicks = DungeonConfig.cooldownTicks();
     /** Client only: the claws', crystal's and lights' eased pose. */
     public final TrialPose.State drawn = new TrialPose.State();
     private final List<UUID> mobs = new ArrayList<>();
@@ -78,6 +80,16 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     public TrialRun run() {
         return run;
+    }
+
+    /** Client side: the whole of a run's clock, ticks. */
+    public int clockTicks() {
+        return clockTicks;
+    }
+
+    /** Client side: the whole of a winner's wait, ticks. */
+    public int waitTicks() {
+        return waitTicks;
     }
 
     /** What this core means to {@code viewer} at {@code now} (null: to anyone). */
@@ -528,6 +540,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.remove("mobs"); // the clients have no use for these
         tag.remove("fighters");
         tag.put("hazards", hazards.write());
+        tag.putInt("clockTicks", DungeonConfig.runTicks());
+        tag.putInt("waitTicks", DungeonConfig.cooldownTicks());
         return tag;
     }
 
@@ -572,7 +586,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("hazards")) hazards.read(tag.getCompound("hazards")); // only in a client's update tag
+        if (tag.contains("hazards")) { // a client's update tag: what only it needs
+            hazards.read(tag.getCompound("hazards"));
+            clockTicks = tag.getInt("clockTicks");
+            waitTicks = tag.getInt("waitTicks");
+        }
         ground = tag.contains("ground") ? tag.getString("ground") : null;
         wild = tag.getBoolean("wild");
         TrialRun.Phase phase;

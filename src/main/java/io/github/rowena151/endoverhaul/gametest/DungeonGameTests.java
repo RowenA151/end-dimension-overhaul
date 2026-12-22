@@ -130,6 +130,9 @@ public class DungeonGameTests {
             TrialCoreBlockEntity client = new TrialCoreBlockEntity(core.getBlockPos(), core.getBlockState());
             client.loadWithComponents(sent, h.getLevel().registryAccess());
             h.assertTrue(client.look(p.getUUID(), later) == TrialPose.CoreLook.DONE && !sent.contains("mobs"), "a client is told " + sent);
+            TrialVaultBlockEntity clientVault = new TrialVaultBlockEntity(vault.getBlockPos(), vault.getBlockState());
+            clientVault.loadWithComponents(vault.getUpdateTag(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+            h.assertTrue(clientVault.look(p.getUUID(), later) == TrialPose.VaultLook.EMPTIED, "a client is not told the vault was emptied");
             for (ItemEntity i : drops) i.discard();
             h.getLevel().getServer().getPlayerList().remove(p);
         });
