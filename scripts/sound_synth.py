@@ -1,4 +1,4 @@
-"""The synthesizer behind scripts/mob-sounds.py: numpy only, every sound made from maths (no recordings).
+"""The synthesizer behind scripts/mob-sounds.py: numpy only, every sound here made from maths (recordings: sound_samples.py).
 
 Everything is mono at SR (a positional Minecraft sound must be mono). A signal is a float array; `R` is a seeded
 numpy Generator. A contour ("pts") is a number, or a list of (position 0..1, value) points joined by straight lines.
