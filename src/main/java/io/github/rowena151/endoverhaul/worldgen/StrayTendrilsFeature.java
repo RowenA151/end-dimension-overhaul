@@ -55,10 +55,10 @@ public class StrayTendrilsFeature extends Feature<NoneFeatureConfiguration> {
     private static int strand(WorldGenLevel level, int x, int z, int floor, int length, RandomSource r) {
         if (!EyrieGen.clear(level.getSeed(), x + 0.5, z + 0.5)) return 0; // nothing lives in the breath zone (T13)
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), under = Integer.MIN_VALUE;
-        for (int y = top; y > floor; y--) if (level.getBlockState(p.set(x, y, z)).isAir() && level.getBlockState(p.set(x, y + 1, z)).is(Blocks.END_STONE)) under = y;
-        if (under == Integer.MIN_VALUE) return 0;
-        // open to the void: with rock below, this is a hollow or the island is over another
+        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), under = floor;
+        while (under < top && level.getBlockState(p.set(x, under + 1, z)).isAir()) under++; // the first rock from below is the true underside
+        if (under >= top || !level.getBlockState(p.set(x, under + 1, z)).is(Blocks.END_STONE)) return 0;
+        // room to hang in: nothing of the deep layer close below
         for (int y = under; y > under - 2 * length; y--) if (!level.isOutsideBuildHeight(y) && !level.getBlockState(p.set(x, y, z)).isAir()) return 0;
         var tendril = ModWorldgen.VOID_TENDRIL.get().defaultBlockState();
         for (int i = 0; i < length; i++)

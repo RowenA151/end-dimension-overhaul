@@ -63,6 +63,11 @@ public class KelpForestGameTests {
         }
         h.assertValueEqual(n, placed, "tendrils found");
         h.assertTrue(n >= 3, "only " + n + " tendrils hang under the island");
+        // where the underside is another rock, none: the hollow's ceiling above it is no underside
+        for (int x = 8; x < 19; x++)
+            for (int z = 8; z < 19; z++) for (int y = 1; y <= 25; y++) h.setBlock(new BlockPos(x, y, z), y == 9 ? Blocks.OBSIDIAN : Blocks.AIR);
+        h.assertValueEqual(io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature.clump(level, at.getX(), at.getZ(), at.getY(), net.minecraft.util.RandomSource.create(5)), 0,
+                "tendrils in a hollow");
         h.succeed();
     }
 
