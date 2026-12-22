@@ -1790,9 +1790,9 @@ public final class EndOverhaulConfig {
         HOARD_RADIUS = b.comment("Hoard Crystal: largest radius of a vein in blocks (each is 1 to this; world gen).").defineInRange("hoardCrystalVeinRadius", 1.5, 1.0, 4.0);
         HOARD_FILL = b.comment("Hoard Crystal: share of a vein's blocks that are crystal (its centre always is; world gen).").defineInRange("hoardCrystalVeinFill", 0.6, 0.0, 1.0);
         HOARD_LIGHT = b.comment("Hoard Crystal: its light level.").defineInRange("hoardCrystalLight", 3, 0, 15);
-        HOARD_XP_MIN = b.comment("Hoard Crystal: least XP one block drops when mined without Silk Touch.").defineInRange("hoardCrystalXpMin", 8, 0, 1000);
-        HOARD_XP_MAX = b.comment("Hoard Crystal: most XP one block drops when mined without Silk Touch (before Fortune).").defineInRange("hoardCrystalXpMax", 16, 0, 1000);
-        HOARD_FORTUNE_XP = b.comment("Hoard Crystal: extra XP for each level of Fortune on the pickaxe.").defineInRange("hoardCrystalFortuneXp", 3, 0, 1000);
+        HOARD_XP_MIN = b.comment("Hoard Crystal: least XP one block drops when mined without Silk Touch.").defineInRange("hoardCrystalXpMin", 20, 0, 1000);
+        HOARD_XP_MAX = b.comment("Hoard Crystal: most XP one block drops when mined without Silk Touch (before Fortune).").defineInRange("hoardCrystalXpMax", 40, 0, 1000);
+        HOARD_FORTUNE_XP = b.comment("Hoard Crystal: extra XP for each level of Fortune on the pickaxe. The total never passes hoardCrystalSteepXp, so making and mining one can't gain XP.").defineInRange("hoardCrystalFortuneXp", 8, 0, 1000);
         HOARD_STEEP_XP = b.comment("Hoard Crystal: XP points poured into End Stone (crouch-use with an empty hand, a level at a time) to set it into a Hoard Crystal. 160 is about ten levels from zero.").defineInRange("hoardCrystalSteepXp", 160, 1, 100000);
         SOIL_RAMP = b.comment("End blocks into a Chorus Grove pocket (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 48.0, 1.0, 100000.0);
         SOIL_COVER = b.comment("Share of a Chorus Grove's open ground in soil patches (Crusted rim, Pebbled ring, Chorus Loam core) once past the ramp; the rest stays End Stone (world gen).").defineInRange("groveSoilCover", 0.15, 0.0, 1.0);
@@ -3556,9 +3556,9 @@ public final class EndOverhaulConfig {
     public static double hoardCrystalVeinRadius() { return safeD(HOARD_RADIUS, 1.5); }
     public static double hoardCrystalVeinFill() { return safeD(HOARD_FILL, 0.6); }
     public static int hoardCrystalLight() { return safe(HOARD_LIGHT, 3); }
-    public static int hoardCrystalXpMin() { return safe(HOARD_XP_MIN, 8); }
-    public static int hoardCrystalXpMax() { return safe(HOARD_XP_MAX, 16); }
-    public static int hoardCrystalFortuneXp() { return safe(HOARD_FORTUNE_XP, 3); }
+    public static int hoardCrystalXpMin() { return safe(HOARD_XP_MIN, 20); }
+    public static int hoardCrystalXpMax() { return safe(HOARD_XP_MAX, 40); }
+    public static int hoardCrystalFortuneXp() { return safe(HOARD_FORTUNE_XP, 8); }
     public static int hoardCrystalSteepXp() { return safe(HOARD_STEEP_XP, 160); }
     public static double groveSoilRamp() { return safeD(SOIL_RAMP, 48.0); }
     public static double groveSoilCover() { return safeD(SOIL_COVER, 0.15); }
