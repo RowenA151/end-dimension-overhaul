@@ -276,14 +276,41 @@ final class FirstHouseBuilder {
 
     // ---- the street ----
 
-    /** A worn street two stones wide from the well's rim to the door, and the lamp posts beside it. */
+    /** How far a street {@code len} long is off the straight line at {@code s}: it bends a little, bows out by {@code bow} and comes in straight. */
+    private static double sway(double s, double len, int i, double bow) {
+        return Math.sin(s * 0.55 + i * 2) * 0.7 * Math.min(1, (len - s) / 3) + bow * Math.sin(Math.PI * Math.max(0, Math.min(1, (s - 3.2) / (len - 3.2))));
+    }
+
+    /** The smallest bow, to either side, that takes the street round what the court holds: from the layout alone, so every chunk agrees. */
+    private double bow(FirstWellPiece.Layout plan, int i, double ux, double uz, double len) {
+        double best = 0;
+        int least = Integer.MAX_VALUE;
+        for (int k = 0; k <= 2 * MAX_BOW && least > 0; k++) {
+            double bow = (k + 1) / 2 * (k % 2 == 0 ? 1 : -1);
+            int hit = 0;
+            for (double s = 3.2; s <= len + 0.4; s += 0.2) {
+                double sway = sway(s, len, i, bow);
+                if (kept(plan, (int) Math.round(ux * s - uz * sway), (int) Math.round(uz * s + ux * sway), 0)) hit++;
+            }
+            if (hit < least) {
+                least = hit;
+                best = bow;
+            }
+        }
+        return best;
+    }
+
+    /** Most blocks a street bows out: enough to round the crop patch's 5x5. */
+    private static final int MAX_BOW = 6;
+
+    /** A worn street two stones wide from the well's rim to the door, round the court's own things, and the lamp posts beside it. */
     private void street(FirstWellPiece.Layout plan, int i) {
-        double tx = h.x() + h.dx() * 2, tz = h.z() + h.dz() * 2, len = Math.hypot(tx, tz), ux = tx / len, uz = tz / len;
+        double tx = h.x() + h.dx() * 2, tz = h.z() + h.dz() * 2, len = Math.hypot(tx, tz), ux = tx / len, uz = tz / len, bow = bow(plan, i, ux, uz, len);
         // The slate line first, each stone sharing a side with the last so it reads as one path, then what is trodden beside it.
         for (int pass = 0; pass < 2; pass++) {
             int px = Integer.MIN_VALUE, pz = 0;
             for (double s = 3.2; s <= len + 0.4; s += 0.2) {
-                double sway = Math.sin(s * 0.55 + i * 2) * 0.7 * Math.min(1, (len - s) / 3); // it bends a little and comes in straight
+                double sway = sway(s, len, i, bow);
                 int x = (int) Math.round(ux * s - uz * sway), z = (int) Math.round(uz * s + ux * sway);
                 if (pass == 1) {
                     for (int w = -1; w <= 1; w += 2) {
@@ -300,7 +327,7 @@ final class FirstHouseBuilder {
         }
         int lamps = VillageConfig.streetLamps();
         for (int k = 0; k < lamps; k++) {
-            double s = 6 + (len - 7.5) * (k + 0.75) / lamps, off = (k + i & 1) == 0 ? 2.2 : -2.2;
+            double s = 6 + (len - 7.5) * (k + 0.75) / lamps, off = sway(s, len, i, bow) + ((k + i & 1) == 0 ? 2.2 : -2.2);
             int x = (int) Math.round(ux * s - uz * off), z = (int) Math.round(uz * s + ux * off), top = piece.surface(x, z);
             if (top < -100 || kept(plan, x, z, 1)) continue;
             piece.clearAbove(x, top, z, 5);
@@ -319,10 +346,17 @@ final class FirstHouseBuilder {
         return false;
     }
 
-    /** One stone of the street, on open ground only: a slate line down its middle, trodden End Stone Bricks beside it. */
+    /** One stone of the street: a slate line down its middle, trodden End Stone Bricks beside it. */
     private void stone(int x, int z, boolean middle) {
         int top = piece.surface(x, z);
-        if (top < -100 || !piece.level().getBlockState(piece.at(x, top, z)).is(ModGround.END_GROUND) || !piece.level().getBlockState(piece.at(x, top + 1, z)).isAir()) return;
+        if (top < -100) return;
+        BlockState on = piece.level().getBlockState(piece.at(x, top, z)), over = piece.level().getBlockState(piece.at(x, top + 1, z));
+        // The slate line runs on over the court's own worn paving and sculk, so the street never breaks off part way; what is beside it stops there.
+        if (!on.is(ModGround.END_GROUND) && (!middle || on.is(Blocks.OBSIDIAN))) return;
+        if (!over.isAir()) {
+            if (!middle || !over.is(Blocks.SCULK_VEIN)) return;
+            piece.set(x, top + 1, z, Blocks.AIR.defaultBlockState());
+        }
         double r = piece.rand(salt + 3500 + x * 61 + z);
         piece.set(x, top, z, middle ? (r < 0.6 ? ModGround.COBBLED_VOID_SLATE : ModGround.VOID_SLATE_BRICKS).get().defaultBlockState()
                 : r < 0.5 ? Blocks.END_STONE_BRICKS.defaultBlockState() : r < 0.8 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState()

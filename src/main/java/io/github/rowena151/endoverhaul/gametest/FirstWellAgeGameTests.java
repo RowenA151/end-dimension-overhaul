@@ -49,7 +49,7 @@ public final class FirstWellAgeGameTests {
         for (int x = 0; x < 27; x++)
             for (int z = 0; z < 27; z++) {
                 h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
-                for (int y = 14; y < 48; y++) {
+                for (int y = 1; y < 48; y++) {
                     BlockPos p = h.absolutePos(new BlockPos(x, y, z));
                     if (!h.getLevel().getBlockState(p).isAir()) h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 }
@@ -126,16 +126,23 @@ public final class FirstWellAgeGameTests {
                 if (!level.getBlockState(heart.offset(house.cellX(u, v), 1, house.cellZ(u, v))).isAir()) walls++;
             }
         h.assertTrue(walls >= ring - 1, "the house has " + walls + " of " + ring + " blocks of its lowest wall");
-        int slate = 0;
-        for (int z = 4; z < 14; z++)
-            for (int x = -2; x <= 2; x++) {
-                var s = level.getBlockState(heart.offset(x, 0, z));
-                if (s.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICKS.get())) {
-                    slate++;
-                    break;
+        // The court is laid out anew for every seed, and on none of them may it break the street up.
+        for (int seed = 0; seed < 40; seed++) {
+            ground(h);
+            var court = new FirstWellPiece(heart, seed, false, FirstWellSites.Age.COMMON, FirstWellPiece.ALL_SIDES, List.of(house));
+            court.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                    net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b), new ChunkPos(heart), heart);
+            int slate = 0;
+            for (int z = 4; z < 14; z++)
+                for (int x = -7; x <= 7; x++) { // it may bow out round the crop patch
+                    var s = level.getBlockState(heart.offset(x, 0, z));
+                    if (s.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICKS.get())) {
+                        slate++;
+                        break;
+                    }
                 }
-            }
-        h.assertTrue(slate >= 6, "the street has slate in only " + slate + " of 10 rows");
+            h.assertTrue(slate >= 6, "with seed " + seed + " the street has slate in only " + slate + " of 10 rows");
+        }
         h.succeed();
     }
 
