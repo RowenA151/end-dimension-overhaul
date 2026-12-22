@@ -32,12 +32,13 @@ public final class WaterKinSpawner {
 
     public static List<Kind> kinds() {
         return List.of(new Kind(ModWaterKin.TIDERAY.get(), WaterKinConfig.tiderayCap(), WaterKinConfig.tiderayGroupMax()),
-                new Kind(ModWaterKin.DEEPWISP.get(), WaterKinConfig.deepwispCap(), 2),
-                new Kind(ModWaterKin.REEDLANCE.get(), WaterKinConfig.reedlanceCap(), 1));
+                new Kind(ModWaterKin.DEEPWISP.get(), WaterKinConfig.deepwispCap(), WaterKinConfig.deepwispGroupMax()),
+                new Kind(ModWaterKin.REEDLANCE.get(), WaterKinConfig.reedlanceCap(), WaterKinConfig.reedlanceGroupMax()));
     }
 
     public static void onLevelTick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
+        if (level.getGameTime() % 20 == 0) WaterKin.sweep();
         if (level.getGameTime() % WaterKinConfig.interval() != 0 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         var kinds = kinds();
         for (ServerPlayer p : level.players())

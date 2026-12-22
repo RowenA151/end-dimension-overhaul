@@ -35,6 +35,8 @@ public class Tideray extends WaterKin {
 
     /** The tick it next changes between resting and swimming. */
     private int turnAt;
+    /** The tick it gives up lying down here: the rock may be too uneven. */
+    private int settleBy;
     private boolean settling, towing;
     @Nullable
     private Tideray leader;
@@ -73,7 +75,10 @@ public class Tideray extends WaterKin {
         if (tickCount % 5 == 0) tow(level);
         if (tickCount % 40 == getId() % 40) follow(level);
         if (towing) turnAt = Math.max(turnAt, tickCount + 100); // no lying down on a passenger
-        if (!settling && tickCount > turnAt && !Double.isNaN(floor(position(), 8))) settling = true;
+        if (!settling && tickCount > turnAt && !Double.isNaN(floor(position(), 8))) {
+            settling = true;
+            settleBy = tickCount + 200;
+        }
         if (settling) return settle();
         if (leader != null && leader.isAlive() && !leader.resting()) {
             // One behind the other, a little to the side
@@ -84,7 +89,7 @@ public class Tideray extends WaterKin {
             if (at.distanceToSqr(position()) < 16 * 16) return toward(at, Math.max(speed() * 1.35, leader.speed()));
         }
         if (arrived(2)) {
-            Vec3 at = somewhere(WaterKinConfig.roam(), 3);
+            Vec3 at = searches() ? somewhere(WaterKinConfig.roam(), 3) : null;
             if (at != null) {
                 double floor = floor(at, 10);
                 if (!Double.isNaN(floor)) at = new Vec3(at.x, Math.min(at.y, floor + 1.2 + random.nextDouble() * 1.5), at.z);
@@ -120,8 +125,9 @@ public class Tideray extends WaterKin {
 
     private Vec3 settle() {
         double floor = floor(position().add(0, 0.05, 0), 9);
-        if (Double.isNaN(floor)) {
+        if (Double.isNaN(floor) || tickCount > settleBy) {
             settling = false;
+            goal = null;
             turnAt = tickCount + 200;
             return Vec3.ZERO;
         }

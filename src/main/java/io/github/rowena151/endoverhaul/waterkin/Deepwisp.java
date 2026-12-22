@@ -70,7 +70,7 @@ public class Deepwisp extends WaterKin {
 
     /** One soft clench of the bell, and up it goes. */
     private void stroke() {
-        strokeAt = tickCount + 32;
+        strokeAt = tickCount + WaterKinConfig.strokeEvery();
         rise = 12;
         triggerAnim(Anims.ACTION, "swim");
     }
@@ -109,7 +109,7 @@ public class Deepwisp extends WaterKin {
         var up = over();
         if (up.isEmpty()) return 0;
         throwAt = tickCount + WaterKinConfig.tossEvery();
-        strokeAt = tickCount + 32;
+        strokeAt = tickCount + WaterKinConfig.strokeEvery();
         triggerAnim(Anims.ACTION, "clench");
         playSound(ModSounds.DEEPWISP_CLENCH.get(), 1.0F, (0.95F + random.nextFloat() * 0.1F) / getScale());
         level.broadcastEntityEvent(this, THROW);
@@ -151,7 +151,7 @@ public class Deepwisp extends WaterKin {
             n++;
         }
         if (n > 0) {
-            stingAt = tickCount + 25;
+            stingAt = tickCount + WaterKinConfig.stingEvery();
             triggerAnim(Anims.ACTION, "sting");
             playSound(ModSounds.DEEPWISP_STING.get(), 0.8F, 0.95F + random.nextFloat() * 0.1F);
         }

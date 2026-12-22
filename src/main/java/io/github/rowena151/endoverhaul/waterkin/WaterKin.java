@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.waterkin;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -45,10 +46,23 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     private int scaredUntil;
     /** Which side it turned to last, so it follows a wall round instead of dithering before it. */
     private int side = 1;
+    /** The velocity it is taking up. Kept here because the game rounds a slow mob's velocity off to nothing every tick. */
+    private Vec3 course = Vec3.ZERO;
+    /** The wild ones in the world, and how many looks in a row each had nobody near (see {@link #sweep}). */
+    private static final java.util.Set<WaterKin> ALL = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final int STRANDED = 10;
+    private int stranded;
 
     protected WaterKin(EntityType<? extends WaterKin> type, Level level, String model) {
         super(type, level);
         this.model = model;
+        // it points its own nose: the usual look control would level it off again every tick
+        lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+            @Override
+            protected boolean resetXRotOnTick() {
+                return false;
+            }
+        };
     }
 
     public static AttributeSupplier.Builder createAttributes(double health) {
@@ -80,8 +94,11 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         }
         Vec3 want = drive(sl);
         if (!touching()) want = keepIn(want);
-        setDeltaMovement(getDeltaMovement().lerp(want, grip()));
-        face(getDeltaMovement());
+        Vec3 now = getDeltaMovement();
+        if (now.distanceToSqr(course) > 0.0004) course = now; // knocked, thrown or stopped by a wall
+        course = course.lerp(want, grip());
+        setDeltaMovement(course);
+        face(course);
     }
 
     /** On dry land: it flops, as vanilla's fish do. */
@@ -100,8 +117,10 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         Vec3 mid = position().add(0, getBbHeight() / 2, 0), dir = want.scale(1 / fast);
         for (double[] t : TURNS) {
             Vec3 d = turned(dir, t[0] * side, t[1]);
-            if (!clear(mid, d, look)) continue;
-            if (t[0] * side < 0) side = -side;
+            // straight on it need look no further than where it stops: a stand of tendrils may be close to the rock
+            double far = d == dir && goal != null && !scared() ? Math.min(look, Math.max(0.3, goal.distanceTo(position()))) : look;
+            if (!clear(mid, d, far)) continue;
+            if (t[0] < 0) side = -side;
             if (d != dir) goalUntil -= 4; // a goal behind a wall is soon given up
             return d.scale(fast);
         }
@@ -143,6 +162,11 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
 
     protected boolean arrived(double within) {
         return goal == null || tickCount > goalUntil || goal.distanceToSqr(position()) < within * within;
+    }
+
+    /** Whether to look for a new place to go this tick: at once after a trip, else now and then, so tight water costs little. */
+    protected boolean searches() {
+        return goal != null || tickCount % 10 == getId() % 10;
     }
 
     /** Somewhere to swim to within {@code range}, in open water; null if ten tries found none. */
@@ -230,6 +254,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     public void travel(Vec3 input) {
         if (isControlledByLocalInstance() && isInWater()) {
             move(MoverType.SELF, getDeltaMovement());
+            if (isDeadOrDying()) setDeltaMovement(getDeltaMovement().scale(0.85)); // nothing steers it any more
             calculateEntityAnimation(false);
             return;
         }
@@ -243,6 +268,34 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
+    }
+
+    // ---- coming and going ----
+
+    /** Wild ones are never saved (docs/THEME.md): they come when someone is near. */
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && (isPersistenceRequired() || requiresCustomPersistence() || hasCustomName());
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide) ALL.add(this);
+    }
+
+    /** Takes the wild ones with nobody left near them out of the world; the game keeps what it won't save in memory when its chunk unloads. Called once a second. */
+    static void sweep() {
+        ALL.removeIf(WaterKin::isRemoved);
+        for (WaterKin k : List.copyOf(ALL)) {
+            if (((ServerLevel) k.level()).isPositionEntityTicking(k.blockPosition())) k.stranded = 0;
+            else if (!k.shouldBeSaved() && ++k.stranded >= STRANDED) k.discard();
+        }
+    }
+
+    /** The server has stopped. */
+    public static void forget() {
+        ALL.clear();
     }
 
     @Nullable

@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.WaterKinConfig;
 import io.github.rowena151.endoverhaul.waterkin.Deepwisp;
 import io.github.rowena151.endoverhaul.waterkin.Reedlance;
 import io.github.rowena151.endoverhaul.waterkin.Tideray;
@@ -59,10 +60,11 @@ public final class ModWaterKin {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> {
-            e.put(TIDERAY.get(), WaterKin.createAttributes(8).build());
-            e.put(DEEPWISP.get(), WaterKin.createAttributes(10).build());
-            e.put(REEDLANCE.get(), WaterKin.createAttributes(12).build());
+            e.put(TIDERAY.get(), WaterKin.createAttributes(WaterKinConfig.tiderayHealth()).build());
+            e.put(DEEPWISP.get(), WaterKin.createAttributes(WaterKinConfig.deepwispHealth()).build());
+            e.put(REEDLANCE.get(), WaterKin.createAttributes(WaterKinConfig.reedlanceHealth()).build());
         });
         NeoForge.EVENT_BUS.addListener(WaterKinSpawner::onLevelTick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> WaterKin.forget());
     }
 }

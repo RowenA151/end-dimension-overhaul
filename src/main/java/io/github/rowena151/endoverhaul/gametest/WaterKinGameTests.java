@@ -51,16 +51,22 @@ public class WaterKinGameTests {
         tank(h);
         WaterKin[] all = {put(h, ModWaterKin.TIDERAY.get(), 4, 5, 4), put(h, ModWaterKin.REEDLANCE.get(), 10, 6, 10), put(h, ModWaterKin.DEEPWISP.get(), 7, 5, 10)};
         double[] gone = new double[all.length];
+        int[] sank = {0};
+        boolean[] tilted = {false};
         Vec3[] was = {all[0].position(), all[1].position(), all[2].position()};
         h.onEachTick(() -> {
             for (int i = 0; i < all.length; i++) {
                 gone[i] += all[i].position().distanceTo(was[i]);
+                if (i == 2 && all[i].getY() - was[i].y < -0.012) sank[0]++;
+                if (i < 2 && Math.abs(all[i].getXRot()) > 8) tilted[0] = true;
                 was[i] = all[i].position();
                 if (all[i].tickCount > 3) h.assertTrue(all[i].isInWater(), all[i].getType() + " left the water at " + h.relativeVec(was[i]));
             }
         });
         h.runAfterDelay(600, () -> {
             for (int i = 0; i < all.length; i++) h.assertTrue(gone[i] > 4, all[i].getType() + " only went " + gone[i] + " blocks");
+            h.assertTrue(sank[0] > 100, "the Deepwisp sank for only " + sank[0] + " of 600 ticks");
+            h.assertTrue(tilted[0], "none of them ever pitched up or down");
             h.succeed();
         });
     }
@@ -150,6 +156,9 @@ public class WaterKinGameTests {
                 .thenExecute(() -> {
                     h.assertTrue(l.getBbHeight() > 2, "it hangs in cover but its box lies flat");
                     h.assertFalse(l.hunt(h.getLevel()), "it hunts fish that were kept");
+                    var bucketed = new net.minecraft.world.entity.animal.Cod(EntityType.COD, h.getLevel());
+                    bucketed.setFromBucket(true);
+                    h.assertTrue(bucketed.requiresCustomPersistence() && !bucketed.isPersistenceRequired(), "a bucketed fish is told apart some other way now");
                     wild.discard();
                     var f = new net.minecraft.world.entity.animal.Cod(EntityType.COD, h.getLevel());
                     f.moveTo(l.position().add(h.relativeVec(l.position()).x > 7 ? -2 : 2, 1, 0));

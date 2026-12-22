@@ -5,7 +5,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class WaterKinConfig {
     private WaterKinConfig() {}
 
-    private static ModConfigSpec.IntValue INTERVAL, TRIES, RANGE, RAY_CAP, RAY_GROUP, WISP_CAP, LANCE_CAP;
+    private static ModConfigSpec.IntValue INTERVAL, TRIES, RANGE, RAY_CAP, RAY_GROUP, WISP_CAP, WISP_GROUP, LANCE_CAP, LANCE_GROUP, STROKE, STING_EVERY;
+    private static ModConfigSpec.DoubleValue RAY_HEALTH, WISP_HEALTH, LANCE_HEALTH;
     private static ModConfigSpec.IntValue SCARED, REST, SWIM, TOW_TICKS, STING_TICKS, TOSS_EVERY, COIL, LURK, HUNGER;
     private static ModConfigSpec.DoubleValue ROAM, DART, RAY_SPEED, TOW_SPEED, STIR, TOW_RANGE;
     private static ModConfigSpec.DoubleValue WISP_SPEED, WISP_RISE, WISP_SINK, WISP_SIZE, TOSS, STING;
@@ -19,7 +20,12 @@ public final class WaterKinConfig {
         RAY_CAP = b.comment("Tiderays near a player at most (0: none).").defineInRange("tiderayCap", 6, 0, 64);
         RAY_GROUP = b.comment("Tiderays in one group at most.").defineInRange("tiderayGroupMax", 4, 1, 16);
         WISP_CAP = b.comment("Deepwisps near a player at most (0: none).").defineInRange("deepwispCap", 4, 0, 64);
+        WISP_GROUP = b.comment("Deepwisps in one group at most.").defineInRange("deepwispGroupMax", 2, 1, 16);
         LANCE_CAP = b.comment("Reedlances near a player at most (0: none).").defineInRange("reedlanceCap", 2, 0, 64);
+        LANCE_GROUP = b.comment("Reedlances in one group at most.").defineInRange("reedlanceGroupMax", 1, 1, 16);
+        RAY_HEALTH = b.comment("Tideray's health.").defineInRange("tiderayHealth", 8.0, 1.0, 1024.0);
+        WISP_HEALTH = b.comment("Deepwisp's health.").defineInRange("deepwispHealth", 10.0, 1.0, 1024.0);
+        LANCE_HEALTH = b.comment("Reedlance's health.").defineInRange("reedlanceHealth", 12.0, 1.0, 1024.0);
         ROAM = b.comment("How far off they pick the next place to swim to, blocks.").defineInRange("roam", 18.0, 4.0, 64.0);
         SCARED = b.comment("Ticks one flees after it, or one of its kind close by, is hurt.").defineInRange("scareTicks", 80, 0, 1200);
         DART = b.comment("How fast they flee, blocks a tick.").defineInRange("dartSpeed", 0.42, 0.05, 2.0);
@@ -33,10 +39,12 @@ public final class WaterKinConfig {
         WISP_SPEED = b.comment("Deepwisp's drift, blocks a tick.").defineInRange("deepwispSpeed", 0.015, 0.0, 0.5);
         WISP_RISE = b.comment("How fast a stroke lifts it, blocks a tick.").defineInRange("deepwispRise", 0.09, 0.0, 1.0);
         WISP_SINK = b.comment("How fast it sinks between strokes, blocks a tick.").defineInRange("deepwispSink", 0.022, 0.0, 0.5);
+        STROKE = b.comment("Ticks between two strokes of its bell at least.").defineInRange("strokeEvery", 32, 13, 1200);
         WISP_SIZE = b.comment("Size of the biggest Deepwisps; the smallest are 0.8.").defineInRange("deepwispMaxSize", 1.6, 0.8, 4.0);
         TOSS = b.comment("Upward speed a Deepwisp throws a swimmer over its bell with, blocks a tick (0: never).").defineInRange("toss", 1.0, 0.0, 3.0);
         TOSS_EVERY = b.comment("Ticks between two throws.").defineInRange("tossEvery", 50, 5, 1200);
         STING = b.comment("Damage its threads do.").defineInRange("stingDamage", 1.0, 0.0, 20.0);
+        STING_EVERY = b.comment("Ticks between two stings.").defineInRange("stingEvery", 25, 5, 1200);
         STING_TICKS = b.comment("Ticks of Slowness from a sting.").defineInRange("stingTicks", 40, 0, 1200);
         LANCE_SPEED = b.comment("Reedlance's speed, blocks a tick.").defineInRange("reedlanceSpeed", 0.12, 0.01, 1.0);
         STRIKE = b.comment("Speed of its strike, blocks a tick.").defineInRange("strikeSpeed", 0.75, 0.05, 2.0);
@@ -63,6 +71,13 @@ public final class WaterKinConfig {
     public static int tiderayGroupMax() { return get(RAY_GROUP, 4); }
     public static int deepwispCap() { return get(WISP_CAP, 4); }
     public static int reedlanceCap() { return get(LANCE_CAP, 2); }
+    public static int deepwispGroupMax() { return get(WISP_GROUP, 2); }
+    public static int reedlanceGroupMax() { return get(LANCE_GROUP, 1); }
+    public static double tiderayHealth() { return get(RAY_HEALTH, 8.0); }
+    public static double deepwispHealth() { return get(WISP_HEALTH, 10.0); }
+    public static double reedlanceHealth() { return get(LANCE_HEALTH, 12.0); }
+    public static int strokeEvery() { return get(STROKE, 32); }
+    public static int stingEvery() { return get(STING_EVERY, 25); }
     public static double roam() { return get(ROAM, 18.0); }
     public static int scareTicks() { return get(SCARED, 80); }
     public static double dartSpeed() { return get(DART, 0.42); }

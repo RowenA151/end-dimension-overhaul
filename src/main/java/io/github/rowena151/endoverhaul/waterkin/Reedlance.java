@@ -155,7 +155,7 @@ public class Reedlance extends WaterKin {
         double r = WaterKinConfig.huntRange();
         prey = null;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e != this && e.getType().is(PREY) && e.isAlive() && e.isInWater()
-                && !e.hasCustomName() && !(e instanceof Mob m && m.isPersistenceRequired()))) {
+                && !e.hasCustomName() && !(e instanceof Mob m && (m.isPersistenceRequired() || m.requiresCustomPersistence())))) {
             double d = e.distanceTo(this);
             if (d < r && hasLineOfSight(e)) {
                 r = d;
@@ -191,11 +191,17 @@ public class Reedlance extends WaterKin {
             }
             goal = null;
         }
-        if (arrived(0.3)) {
-            // not straight back to the one it just left
-            Vec3 at = tickCount > moveAt ? cover() : null;
-            toStand = at != null;
-            if (at == null) at = somewhere(WaterKinConfig.roam(), 3);
+        if (toStand && arrived(0.3)) toStand = false; // it couldn't get there
+        // it keeps an eye out for a stand on the way, but not for the one it just left
+        if (!toStand && tickCount > moveAt && tickCount % 10 == getId() % 10) {
+            Vec3 at = cover();
+            if (at != null) {
+                toStand = true;
+                setGoal(at, 240);
+            }
+        }
+        if (!toStand && arrived(0.3) && searches()) {
+            Vec3 at = somewhere(WaterKinConfig.roam(), 3);
             if (at != null) setGoal(at, 240);
         }
         return goal == null ? Vec3.ZERO : toward(goal, WaterKinConfig.reedlanceSpeed());
