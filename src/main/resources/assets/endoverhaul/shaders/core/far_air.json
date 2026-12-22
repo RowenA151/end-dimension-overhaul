@@ -1,0 +1,19 @@
+{
+    "vertex": "endoverhaul:far_land",
+    "fragment": "endoverhaul:far_air",
+    "samplers": [
+        { "name": "FarSampler" },
+        { "name": "NearSampler" }
+    ],
+    "uniforms": [
+        { "name": "FarToWorld", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "NearToWorld", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "SkyColor", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "HazeColor", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Haze", "type": "float", "count": 2, "values": [ 1.0, 0.5 ] },
+        { "name": "Darken", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Grain", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Air", "type": "float", "count": 3, "values": [ 0.0, 1024.0, 2.0 ] },
+        { "name": "Strength", "type": "float", "count": 1, "values": [ 1.0 ] }
+    ]
+}
