@@ -19,7 +19,7 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** A potion clump and a glass bottle: the potion, bottled, its effects lasting longer than a brewing stand's. */
+/** A potion clump and a glass bottle: the potion (a splash one from a splash clump), bottled, its effects lasting longer than a brewing stand's. */
 public class ClumpBottlingRecipe extends CustomRecipe {
     public ClumpBottlingRecipe(CraftingBookCategory category) {
         super(category);
@@ -89,7 +89,8 @@ public class ClumpBottlingRecipe extends CustomRecipe {
 
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-        return bottle(clump(input).getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY));
+        ItemStack clump = clump(input), out = bottle(clump.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY));
+        return PotionClumpItem.splash(clump) ? out.transmuteCopy(Items.SPLASH_POTION, 1) : out;
     }
 
     @Override

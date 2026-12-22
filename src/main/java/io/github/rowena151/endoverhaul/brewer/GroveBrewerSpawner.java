@@ -56,7 +56,7 @@ public final class GroveBrewerSpawner {
         if (!level.noCollision(b) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(b, level, MobSpawnType.NATURAL)) return null;
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(b, level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
         if (b.isSpawnCancelled()) return null;
-        if (!ingestor) b.setFeral(true);
+        if (!ingestor && !Overfull.maybeWild(b, r)) b.setFeral(true);
         b.setGroveWild(true); // despawns like any wild creature until a player calms, leads, names or feeds it
         return level.addFreshEntity(b) ? b : null;
     }

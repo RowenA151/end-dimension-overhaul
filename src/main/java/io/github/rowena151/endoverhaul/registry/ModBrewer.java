@@ -76,6 +76,10 @@ public final class ModBrewer {
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<net.minecraft.core.Holder<Item>>> CULTURE =
             COMPONENTS.registerComponentType("culture", b -> b.persistent(net.minecraft.core.registries.BuiltInRegistries.ITEM.holderByNameCodec())
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.holderRegistry(Registries.ITEM)));
+    /** On a Potion Clump brewed with gunpowder: it is thrown, and works as a splash potion does. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<net.minecraft.util.Unit>> SPLASH =
+            COMPONENTS.registerComponentType("splash", b -> b.persistent(com.mojang.serialization.Codec.unit(net.minecraft.util.Unit.INSTANCE))
+                    .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
     /** A brewing ingredient in liquid form: it brews as the real one. */
     public static final DeferredItem<io.github.rowena151.endoverhaul.brewer.BottledCultureItem> BOTTLED_CULTURE = ITEMS.register("bottled_culture",
             () -> new io.github.rowena151.endoverhaul.brewer.BottledCultureItem(new Item.Properties().stacksTo(16).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE)));
