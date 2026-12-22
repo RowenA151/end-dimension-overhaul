@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Turns on the merge drivers for this clone and all its worktrees (scripts/merge/merge_driver.py). Run once per clone;
-# scripts/merge/land.sh runs it by itself. On a branch from before these files:
+# the merge train (land.yml) runs it by itself. On a branch from before these files:
 #   git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash
 # The driver and its file list are copied into .git, so they also work while a branch without them is checked out.
 set -euo pipefail

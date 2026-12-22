@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The Elder Wyrm (docs/19): it flies only in breath, is tamed only from its back in breath, and is steered only with the stick. */
+/** The Elder Wyrm (docs/19): it flies only in breath, is tamed only from its back in breath, and then answers its rider bare-handed. */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public class ElderWyrmGameTests {
@@ -156,17 +156,19 @@ public class ElderWyrmGameTests {
     }
 
     @GameTest(template = "empty5", batch = "elder_wyrm_steer", timeoutTicks = 60)
-    public static void onlyARiderHoldingABreathbloomOnAStickSteersATamedOne(GameTestHelper h) {
+    public static void aTamedOneAnswersItsRiderBareHandedAndAStickSpursIt(GameTestHelper h) {
         floor(h);
         BlockPos heart = heart(h);
         ElderWyrm w = elder(h, 1.0, false);
         w.refreshAirworthy();
         ServerPlayer p = rider(h, w);
         w.tame(p);
-        h.assertTrue(w.getControllingPassenger() == null, "a rider with an empty hand steers it");
-        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()));
-        h.assertTrue(w.getControllingPassenger() == p, "a rider with the stick in their off hand does not steer it");
-        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        h.assertTrue(w.needsStick() == io.github.rowena151.endoverhaul.config.RidingConfig.elderWyrmNeedsStick(), "its stick rule is not the config's");
+        h.assertTrue(w.getControllingPassenger() == (w.needsStick() ? null : p), "a rider with an empty hand does not steer it");
+        // Backing away looking down, it stays level rather than climbing backwards.
+        double y0 = w.getY();
+        for (int i = 0; i < 10; i++) w.fly(-0.4, 0, 60.0F, false);
+        h.assertTrue(Math.abs(w.getY() - y0) < 0.05, "backing away with its rider looking down took it from " + y0 + " to " + w.getY());
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModElderWyrms.BREATHBLOOM_ON_A_STICK.get()));
         h.assertTrue(w.getControllingPassenger() == p, "a rider with the stick does not steer it");
         // Used, the stick spurs it on and wears by one.

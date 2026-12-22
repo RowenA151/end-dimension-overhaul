@@ -26,10 +26,11 @@ import net.minecraft.world.level.Level;
 
 /**
  * The Ingestor (bestiary sphere 3): a Brewer grown huge on dragon's breath. It no longer brews; it cultivates one
- * ingredient. Fed a seed (right-click it holding one of {@code #endoverhaul:ingestor_seeds}; anything else it turns down,
- * naming what it takes) it grows another of it every
+ * ingredient. Fed a seed (right-click it holding one of {@code #endoverhaul:ingestor_seeds}, any brewing ingredient or a
+ * potion; anything else it turns down, saying what it takes) it grows another of it every
  * {@code brewer.ingestorGrowTicks}, up to {@code brewer.ingestorStock}; an empty hand takes them, sneaking with an empty
- * hand pours out its stock and its seed. Feeding it another seed loses the old culture. Too big for a lead, it stays
+ * hand pours out its stock and its seed. Ingredients and potions outside the tag it grows as a liquid ({@link Cultures}):
+ * no hand takes those, it pours them into a cauldron near it, to be bottled. Feeding it another seed loses the old culture. Too big for a lead, it stays
  * where it grew. Out of a living domain (or a Heart's zone) for long, it shrinks back into a Brewer (the destabilised
  * fate "shrink").
  */
@@ -38,6 +39,8 @@ public class Ingestor extends EndBrewer {
     private static final EntityDataAccessor<Integer> DATA_STOCK = SynchedEntityData.defineId(Ingestor.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> DATA_SEED = SynchedEntityData.defineId(Ingestor.class, EntityDataSerializers.ITEM_STACK);
 
+    /** The seed as it was fed (a potion, a bottled culture), spat back out when it is emptied. */
+    private ItemStack fed = ItemStack.EMPTY;
     /** Game time the culture last grew (or was seeded). */
     private long grownAt;
 
@@ -141,6 +144,12 @@ public class Ingestor extends EndBrewer {
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_POUR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
+        if (held.isEmpty() && !seed().isEmpty() && !Cultures.solid(seed())) {
+            // A liquid: no hand can take it. It says how it is taken.
+            if (!level().isClientSide && hand == InteractionHand.MAIN_HAND)
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.liquid", seed().getHoverName()), true);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (held.isEmpty()) {
             if (stock() <= 0) return InteractionResult.PASS;
             if (level().isClientSide) return InteractionResult.SUCCESS;
@@ -152,12 +161,13 @@ public class Ingestor extends EndBrewer {
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
-        if (!held.is(SEEDS)) {
+        ItemStack culture = Cultures.of(level(), held);
+        if (culture.isEmpty()) {
             // Playtest: anything but a seed was ignored without a word, so it seemed to accept nothing. It turns it down and says what it takes.
             // (Not when the seed is in the other hand: that hand is tried next and feeds it. Only the main hand turns things
             // down, so one click is refused once: the off hand is tried after it, or after an empty main hand, which offered nothing.)
             if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
-                    && !player.getOffhandItem().is(SEEDS)) {
+                    && Cultures.of(level(), player.getOffhandItem()).isEmpty()) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), true);
                 level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             }
@@ -165,20 +175,22 @@ public class Ingestor extends EndBrewer {
         }
         // The seed it already grows: nothing to do (checking on it never wipes the stock). It still takes the click, or a
         // real client would go on to use the item: eat the Chorus Fruit it offered, drink the Void Tears.
-        if (ItemStack.isSameItemSameComponents(held, seed())) {
+        if (ItemStack.isSameItemSameComponents(culture, seed())) {
             if (!level().isClientSide)
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.already", seed().getHoverName()), true);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(Cultures.solid(seed()) ? "message.endoverhaul.ingestor.already" : "message.endoverhaul.ingestor.liquid", seed().getHoverName()), true);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (level().isClientSide) return InteractionResult.SUCCESS;
         // A new seed: the old culture is lost, but what it grew and the old seed spill out, never vanish.
         pourOut();
-        entityData.set(DATA_SEED, held.copyWithCount(1));
+        entityData.set(DATA_SEED, culture);
+        fed = held.copyWithCount(1);
         entityData.set(DATA_STOCK, 0);
         grownAt = level().getGameTime();
-        setLiquidColor(seedColor(held));
+        setLiquidColor(Cultures.color(level(), culture));
         playAction("feed");
-        ItemStack remainder = held.getCraftingRemainingItem();
+        // A liquid's bottle goes down with it and comes back with the seed, so it is not handed back here.
+        ItemStack remainder = Cultures.solid(culture) && !held.is(ModBrewer.BOTTLED_CULTURE.get()) ? held.getCraftingRemainingItem() : ItemStack.EMPTY;
         held.consume(1, player);
         if (!remainder.isEmpty() && !player.hasInfiniteMaterials() && !player.getInventory().add(remainder)) player.drop(remainder, false);
         level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GULP.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -219,26 +231,97 @@ public class Ingestor extends EndBrewer {
         return 0x9A6BD0;
     }
 
-    /** Drops its stock and its seed, ready for a new culture. */
+    /** The nearest cauldron within {@code brewer.ingestorPourRange} that takes a dose of what it holds; null with nothing to pour or nowhere to. */
+    @javax.annotation.Nullable
+    public net.minecraft.core.BlockPos cauldronToFill() {
+        if (stock() <= 0 || !Cultures.brewable(level(), seed())) return null;
+        int r = EndOverhaulConfig.ingestorPourRange();
+        return net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> CultureCauldronBlock.takes(level(), p, seed())).orElse(null);
+    }
+
+    /** Ticks into a pour that the liquid leaves its mouth, and that the dose is in the cauldron. */
+    private static final int POUR_STARTS = 11, POUR_LANDS = 27;
+    /** The cauldron it is pouring into, and how far into the pour it is. */
+    @javax.annotation.Nullable
+    private net.minecraft.core.BlockPos pouringAt;
+    private int pourTicks, pourRest;
+
+    /** Tests: it may pour at once. */
+    public void restDone() {
+        pourRest = 0;
+    }
+
+    /** Rested, with a dose grown and a cauldron near, it turns to the cauldron and pours the dose in. */
+    private void tickPour(ServerLevel sl) {
+        if (pouringAt == null) {
+            if (pourRest > 0) pourRest--;
+            else if (tickCount % 20 == 0 && !isDeadOrDying() && (pouringAt = cauldronToFill()) != null) {
+                pourTicks = 0;
+                pourRest = EndOverhaulConfig.ingestorPourInterval();
+                playAction("pour");
+                sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_POUR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            }
+            return;
+        }
+        if (isDeadOrDying() || stock() <= 0 || !CultureCauldronBlock.takes(sl, pouringAt, seed())) {
+            pouringAt = null; // taken away, filled or emptied meanwhile: it keeps the dose
+            return;
+        }
+        getNavigation().stop();
+        var to = net.minecraft.world.phys.Vec3.atLowerCornerWithOffset(pouringAt, 0.5, 0.9, 0.5);
+        float yaw = (float) (net.minecraft.util.Mth.atan2(to.z - getZ(), to.x - getX()) * net.minecraft.util.Mth.RAD_TO_DEG) - 90;
+        setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 12));
+        yBodyRot = getYRot();
+        getLookControl().setLookAt(to);
+        if (++pourTicks >= POUR_STARTS && pourTicks <= POUR_LANDS) pourStream(sl, to);
+        if (pourTicks < POUR_LANDS) return;
+        fillCauldron(sl, pouringAt);
+        pouringAt = null;
+    }
+
+    /** The liquid falling in an arc from its mouth to {@code to}, in the culture's colour. */
+    private void pourStream(ServerLevel sl, net.minecraft.world.phys.Vec3 to) {
+        double yaw = Math.toRadians(getYRot());
+        var from = position().add(-Math.sin(yaw) * getBbWidth() * 0.5, getBbHeight() * 0.65, Math.cos(yaw) * getBbWidth() * 0.5);
+        var drop = new net.minecraft.core.particles.DustParticleOptions(net.minecraft.world.phys.Vec3.fromRGB24(liquidColor()).toVector3f(), 1.2F);
+        int n = 14;
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            sl.sendParticles(drop, net.minecraft.util.Mth.lerp(t, from.x, to.x), net.minecraft.util.Mth.lerp(t * t, from.y, to.y), net.minecraft.util.Mth.lerp(t, from.z, to.z), 1, 0.04, 0.04, 0.04, 0);
+        }
+        sl.sendParticles(drop, to.x, to.y + 0.15, to.z, 3, 0.15, 0.05, 0.15, 0); // splashing in the pot
+    }
+
+    /** A dose of its culture lands in the cauldron at {@code pos}; if that no longer takes it, it keeps the dose. */
+    public boolean fillCauldron(ServerLevel sl, net.minecraft.core.BlockPos pos) {
+        if (stock() <= 0 || !Cultures.brewable(sl, seed()) || !CultureCauldronBlock.pourInto(sl, pos, seed())) return false;
+        entityData.set(DATA_STOCK, stock() - 1);
+        sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 1.0);
+        return true;
+    }
+
+    /** Drops its stock and its seed, ready for a new culture. A liquid stock is lost: only what fed it comes back. */
     public void pourOut() {
         ItemStack seed = seed();
         if (!seed.isEmpty()) {
-            int n = stock();
+            int n = Cultures.solid(seed) ? stock() : 0;
             while (n > 0) {
                 int k = Math.min(n, seed.getMaxStackSize());
                 spawnAtLocation(seed.copyWithCount(k), 1.0F);
                 n -= k;
             }
-            spawnAtLocation(seed.copyWithCount(1), 1.0F);
+            spawnAtLocation(fed.isEmpty() ? seed.copyWithCount(1) : fed.copyWithCount(1), 1.0F);
         }
         entityData.set(DATA_STOCK, 0);
         entityData.set(DATA_SEED, ItemStack.EMPTY);
+        fed = ItemStack.EMPTY;
         setLiquidColor(BUD_COLOR);
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
+        if (level() instanceof ServerLevel server) tickPour(server);
         if (!(level() instanceof ServerLevel sl) || seed().isEmpty() || tickCount % 20 != 0) return;
         long now = sl.getGameTime(), period = Math.max(1, EndOverhaulConfig.ingestorGrowTicks());
         int cap = EndOverhaulConfig.ingestorStock();
@@ -282,6 +365,7 @@ public class Ingestor extends EndBrewer {
         tag.putInt("Stock", stock());
         tag.putLong("GrownAt", grownAt);
         if (!seed().isEmpty()) tag.put("Seed", seed().save(registryAccess()));
+        if (!fed.isEmpty()) tag.put("Fed", fed.save(registryAccess()));
     }
 
     @Override
@@ -291,7 +375,8 @@ public class Ingestor extends EndBrewer {
         ItemStack seed = tag.contains("Seed") ? ItemStack.parseOptional(registryAccess(), tag.getCompound("Seed")) : ItemStack.EMPTY;
         entityData.set(DATA_SEED, seed.isEmpty() ? ItemStack.EMPTY : seed.copyWithCount(1));
         entityData.set(DATA_STOCK, seed.isEmpty() ? 0 : Math.max(0, Math.min(EndOverhaulConfig.ingestorStock(), tag.getInt("Stock"))));
-        setLiquidColor(seed.isEmpty() ? BUD_COLOR : seedColor(seed));
+        fed = tag.contains("Fed") ? ItemStack.parseOptional(registryAccess(), tag.getCompound("Fed")) : ItemStack.EMPTY;
+        setLiquidColor(seed.isEmpty() ? BUD_COLOR : Cultures.color(level(), seed));
     }
 
     // Its own voice (T19): a deep churn, a gel's hurt, glass shattering; heavy, sticky steps. It had the Brewer's.
@@ -311,9 +396,7 @@ public class Ingestor extends EndBrewer {
     }
 
     @Override
-    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_STEP.get(), 0.4F, 1.0F);
-    }
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {} // its steps sound as its feet come down: sound/MotionSounds
 
     @Override
     public int getAmbientSoundInterval() {

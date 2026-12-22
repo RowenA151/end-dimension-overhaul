@@ -469,7 +469,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
                 int worth = orb.getValue() * Math.max(1, ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) orb).endoverhaul$count());
                 stray = Math.min(max, stray + worth);
                 orb.discard();
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, eye.x, eye.y, eye.z, 4, 0.3, 0.3, 0.3, 0.02);
+                level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), eye.x, eye.y, eye.z, 4, 0.3, 0.3, 0.3, 0.02);
                 if (stray >= max) return;
             } else {
                 orb.setDeltaMovement(to.normalize().scale(0.25));
@@ -544,7 +544,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             var ev = net.neoforged.neoforge.event.EventHooks.onEnderTeleport(this, x, y, z);
             if (ev.isCanceled()) return false;
             Vec3 from = position();
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 0.95, from.z, 20, 0.5, 0.5, 0.5, 0.05);
+            level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), from.x, from.y + 0.95, from.z, 20, 0.5, 0.5, 0.5, 0.05);
             level.playSound(null, from.x, from.y, from.z, ModOnlookers.BLINK.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             teleportTo(ev.getTargetX(), ev.getTargetY(), ev.getTargetZ());
             setDeltaMovement(Vec3.ZERO);

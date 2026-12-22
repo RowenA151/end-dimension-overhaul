@@ -24,6 +24,7 @@ public final class EndEmiPlugin implements EmiPlugin {
     public void register(EmiRegistry r) {
         r.setDefaultComparison(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get(), Comparison.compareComponents());
         r.setDefaultComparison(io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get(), Comparison.compareComponents());
+        r.setDefaultComparison(io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get(), Comparison.compareComponents());
         for (EndInfo.Page p : EndInfo.pages(net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess())) {
             String path = p.key();
             r.addRecipe(new EmiInfoRecipe(List.of(EmiStack.of(p.item())), List.of(p.text()), EndOverhaul.id("/info/" + path)));

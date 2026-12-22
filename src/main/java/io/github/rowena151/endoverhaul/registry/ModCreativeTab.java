@@ -95,8 +95,8 @@ public final class ModCreativeTab {
         List<Item> items = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(EndOverhaul.MODID)) continue;
-            // These need a potion or an enchantment to mean anything: added below, one per kind.
-            if (item == ModEnchanting.VOID_ENCHANTMENT_ITEM.get() || item == ModBrewer.POTION_CLUMP.get()) continue;
+            // These need a potion, an ingredient or an enchantment to mean anything: added below, one per kind.
+            if (item == ModEnchanting.VOID_ENCHANTMENT_ITEM.get() || item == ModBrewer.POTION_CLUMP.get() || item == ModBrewer.BOTTLED_CULTURE.get()) continue;
             if (tabOf(item) == t) items.add(item);
         }
         if (t == TabSort.Tab.BUILDING) {
@@ -115,6 +115,7 @@ public final class ModCreativeTab {
         }
         items.forEach(out::accept);
         if (t != TabSort.Tab.MAGIC) return;
+        io.github.rowena151.endoverhaul.brewer.Cultures.examples().forEach(out::accept);
         params.holders().lookup(Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
                 .ifPresent(tag -> tag.forEach(h -> {
                     ItemStack s = new ItemStack(ModEnchanting.VOID_ENCHANTMENT_ITEM.get());
