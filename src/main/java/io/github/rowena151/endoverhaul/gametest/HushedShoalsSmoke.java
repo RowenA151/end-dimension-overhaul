@@ -1,0 +1,55 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.HushedConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.under.HushedShoals;
+import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+
+/** The smoke test's check of the Hushed Shoals (2026-12-22): the nearest shoal in one wears sculk, in its biome. */
+public final class HushedShoalsSmoke {
+    private HushedShoalsSmoke() {}
+
+    private static void require(boolean ok, String message) {
+        if (!ok) throw new IllegalStateException(message);
+    }
+
+    /** The shoal nearest the spawn Eyrie, at least {@code minRadius} wide, that lies wholly in the Hushed Shoals; null within 60 cells. */
+    @Nullable
+    public static DeepLayer.Slab nearest(ClusterLattice l, double minRadius) {
+        DeepLayer layer = DeepLayerDensity.layer(l);
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale(), cell = layer.settings().cell(), ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
+        for (int r = 0; r < 60; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    DeepLayer.Slab s = layer.slab(ox + dx, oz + dz);
+                    if (s == null || s.r() < minRadius) continue;
+                    boolean in = HushedShoals.in(l, (int) s.x(), (int) s.z());
+                    for (int k = 0; k < 8 && in; k++) in = HushedShoals.in(l, (int) (s.x() + Math.cos(k * Math.PI / 4) * s.r()), (int) (s.z() + Math.sin(k * Math.PI / 4) * s.r()));
+                    if (in) return s;
+                }
+        return null;
+    }
+
+    public static void check(ServerLevel end, ClusterLattice l) {
+        if (HushedConfig.share() <= 0) return;
+        DeepLayer.Slab s = nearest(l, 12);
+        require(s != null, "no shoal in the Hushed Shoals within 60 cells");
+        int x = (int) s.x(), z = (int) s.z(), sculk = 0;
+        for (int cx = (x - 10) >> 4; cx <= (x + 10) >> 4; cx++) for (int cz = (z - 10) >> 4; cz <= (z + 10) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+        for (BlockPos p : BlockPos.betweenClosed(x - 10, (int) s.top() - 24, z - 10, x + 10, (int) s.top() + 6, z + 10)) if (end.getBlockState(p).is(Blocks.SCULK)) sculk++;
+        require(sculk > 60, "only " + sculk + " sculk on the hushed shoal at " + x + " " + z);
+        require(end.getBiome(new BlockPos(x, (int) s.top(), z)).is(UnderBiomes.HUSHED_KEY), "the hushed shoal's biome is wrong");
+        EndOverhaul.LOGGER.info("SMOKE hushed shoal at {} {} with {} sculk", x, z, sculk);
+    }
+}

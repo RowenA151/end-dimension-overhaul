@@ -51,6 +51,31 @@ public final class DeepLayerGameTests {
         h.succeed();
     }
 
+    /** The Hushed Shoals take their own columns of the band, and only those; deep_shelf keeps the rest. */
+    @GameTest(template = "empty5")
+    public static void theHushedShoalsTakeTheirOwnColumns(GameTestHelper h) {
+        var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var end = biomes.getHolderOrThrow(Biomes.THE_END);
+        var lat = EndLattice.activeOrNull();
+        h.assertTrue(lat != null, "no active lattice");
+        var src = new ClusterBiomeSource(end, end, end, end, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), List.of(new ClusterBiomeSource.Vertical(UnderBiomes.HUSHED_SHOALS, biomes.getHolderOrThrow(UnderBiomes.HUSHED_KEY)),
+                        new ClusterBiomeSource.Vertical(UnderBiomes.DEEP_SHELF, biomes.getHolderOrThrow(DEEP_SHELF))));
+        var s = net.minecraft.world.level.biome.Climate.empty();
+        int hushed = 0, plain = 0;
+        for (int qx = -600; qx < 600; qx += 9)
+            for (int qz = -600; qz < 600; qz += 9) {
+                int x = (qx << 2) + 2, z = (qz << 2) + 2;
+                var want = io.github.rowena151.endoverhaul.under.HushedShoals.in(lat, x, z) ? UnderBiomes.HUSHED_KEY : DEEP_SHELF;
+                if (want == UnderBiomes.HUSHED_KEY) hushed++;
+                else plain++;
+                var got = src.getNoiseBiome(qx, -10, qz, s);
+                h.assertTrue(got.is(want), "at " + x + " " + z + " the deep is " + got + ", not " + want);
+            }
+        h.assertTrue(hushed > 0 && plain > hushed, "hushed " + hushed + ", plain " + plain);
+        h.succeed();
+    }
+
     /** A mob standing in a Tearspout rises; one falling in is caught. */
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void aTearspoutLiftsAndCatches(GameTestHelper h) {
