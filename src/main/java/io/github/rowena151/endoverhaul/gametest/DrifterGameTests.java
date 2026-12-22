@@ -551,6 +551,7 @@ public class DrifterGameTests {
         double rest = d.getY();
         for (int i = 0; i < 40; i++) d.steer(Vec3.ZERO);
         h.assertTrue(Math.abs(d.getY() - rest) < 0.1, "let go under water it drifts from " + rest + " to " + d.getY());
+        d.setPos(h.absoluteVec(new Vec3(2.5, 0, 2.5)).x, rest, h.absoluteVec(new Vec3(2.5, 0, 2.5)).z); // the dive took it towards the glass
         p.setXRot(-85.0F); // any flatter and it swims out through the side of the tank
         for (int i = 0; i < 40 && d.getY() < surface - 0.6; i++) d.steer(new Vec3(0, 0, 1));
         h.assertTrue(d.getY() > rest + 2.0, "looking up does not bring it up: " + d.getY() + " from " + rest + " under " + surface + ", moving " + d.getDeltaMovement() + ", look " + p.getXRot());

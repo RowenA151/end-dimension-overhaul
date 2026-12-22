@@ -64,7 +64,7 @@ final class DrifterRideTour {
         sink.add("ride-glide", List.of(), 40, () -> strand());
         sink.add("ride-dive", List.of(), 25, () -> look = 60.0F);
         sink.add("ride-plunge", List.of(), 25, () -> { look = 45.0F; forward = sprint = true; });
-        sink.add("ride-swoop", List.of(), 14, () -> { look = -40.0F; forward = sprint = false; });
+        sink.add("ride-swoop", List.of(), 10, () -> { look = -40.0F; forward = sprint = false; });
         sink.add("ride-brake", List.of(), 40, () -> { look = 0.0F; back = true; });
         sink.add("ride-down", List.of(), 200, () -> { back = false; mount.setChorusSaddled(true); });
         sink.add("ride-slab", List.of(), 40, () -> { track = false; slab(); });
@@ -127,9 +127,9 @@ final class DrifterRideTour {
         }
         if (sea == null) throw new IllegalStateException("no open sea found");
         // The deep layer hangs shards nearly everywhere: clear the leap's way, so its full height is what gets measured.
-        for (int dz = -8; dz <= 80; dz++)
+        for (int dz = -8; dz <= 190; dz++)
             for (int dx = -14; dx <= 14; dx++)
-                for (int y = 1; y <= 140; y++) {
+                for (int y = 1; y <= (dz > 90 ? 100 : 140); y++) {
                     BlockPos b = sea.offset(dx, y, dz);
                     if (!end.getBlockState(b).isAir()) end.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
                 }

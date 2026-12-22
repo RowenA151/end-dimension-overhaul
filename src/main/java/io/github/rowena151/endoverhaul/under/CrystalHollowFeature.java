@@ -135,7 +135,8 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
                 double d = Math.hypot(dx - 0.5, dz - 0.5);
                 long h = mix(s.seed() ^ 0xC401L ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL));
                 if (trunk) {
-                    for (int y = f; y <= s.top() + 2 && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, am, Block.UPDATE_CLIENTS);
+                    // up to the roof, or short of the way in where that comes down over it
+                    for (int y = f; y <= s.top() + 2 && !CaveSites.inShaft(s, x, y, z, 1) && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, am, Block.UPDATE_CLIENTS);
                 } else if (d < 2.6) {
                     int hgt = 1 + (int) (h & 1) + (d < 1.8 ? 1 : 0);
                     for (int y = f; y < f + hgt && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, calcite, Block.UPDATE_CLIENTS);

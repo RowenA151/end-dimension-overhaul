@@ -431,6 +431,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
                     : a == RUN ? Anims.gaitFor(ground, RUN_BPS * size, 0.6F, 1.8F) : 1F);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
+        controllers.add(Anims.moods(this, MODEL, false, Scutter::curled));
         controllers.add(Anims.actions(this, MODEL, "forage", "eat", "love", "hurt"));
     }
 

@@ -121,9 +121,9 @@ public final class DrifterLook {
         return pos.add(Mth.cos(r) * side - Mth.sin(r) * ahead, d.getBbHeight() * up, Mth.sin(r) * side + Mth.cos(r) * ahead);
     }
 
-    /** The tip of its broad second fins, {@code side} 1 left or -1 right. */
+    /** The tip of its broad second fins, {@code side} 1 left or -1 right; drawn in with them in a plunge. */
     public Vec3 tip(int side, float partial) {
-        return on(d.getPosition(partial), Mth.rotLerp(partial, d.yBodyRotO, d.yBodyRot), side * size() * 0.5, -size() * 0.1, 0.6);
+        return on(d.getPosition(partial), Mth.rotLerp(partial, d.yBodyRotO, d.yBodyRot), side * size() * (0.5 - 0.15 * tuck(partial)), -size() * 0.1, 0.6);
     }
 
     /** Past the top of a leap or drop, until it is down. */

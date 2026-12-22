@@ -16,7 +16,7 @@ final class DrifterTrail {
     private DrifterTrail() {}
 
     /** Half its width at the fin, blocks, on a large one. */
-    private static final double HALF = 0.07;
+    private static final double HALF = 0.09;
 
     /** Drawn with {@code pose} at the Drifter's own place this frame. */
     static void render(VoidDrifter d, float partial, PoseStack pose, MultiBufferSource buffers) {
@@ -66,6 +66,6 @@ final class DrifterTrail {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f at, Vec3 p, float solid) {
-        out.addVertex(at, (float) p.x, (float) p.y, (float) p.z).setColor(0.55F, 0.95F, 0.92F, solid);
+        out.addVertex(at, (float) p.x, (float) p.y, (float) p.z).setColor(0.45F, 1.0F, 0.95F, solid);
     }
 }

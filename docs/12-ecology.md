@@ -16,7 +16,25 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 - **Hunting.** A Seam Crawler with no player about stalks Scutters and Shardmoles (entity tag `crawler_prey`), then is fed for five minutes.
 - **Light.** Chorus Moths come to a light held in the hand and circle it.
 
-A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut, head down and slow breath, or head up and quick.
+- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
+- **In the air.** Every Onlooker in range turns to a noise, and looks a long while at the place where a great creature died (entity tag `watched_over`). Void Motes are flung about by a runner, and hang over sleepers.
+
+Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encounters`, one row a pair). **The rarer the meeting, the more unusual what comes of it, and the likelier it is to happen**, so whoever comes on such a pair sees it. Nobody is hurt and nothing is gained.
+
+| Meeting | What happens | How rare |
+|---|---|---|
+| Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
+| Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
+| Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
+| Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
+| young Vaulter, small Tear Cube | it crouches and pounces, the cube hops out from under it | seldom |
+| Peeled, Enderman | they stand face to face and look | hardly ever |
+| Custodian, Peeled | what it was and what it became, face to face | hardly ever |
+| Shellless Shulker, shulker | it presses up against the shell and stays | hardly ever |
+
+A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.
+
+While no Scutter, Chorus Moth or Shardmole is near a player, a group is four times likelier to turn up (`mobLife.firstComerBoost`), so new ground is not left to the Endermen for long.
 
 Full entries with plates, behaviours, interaction tables and drops are in the [Bestiary of the End](../bestiary/README.md). The roster and its build status:
 
@@ -53,7 +71,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 
 Rowen's reworked maybes of 2026-12-15 are all built now: the Vaulter on 2026-12-16; Pinstone, the Peeled's First and the Elder Wyrm on 2026-12-18; the Custodian and the Onlooker on 2026-12-19. Their full designs are in [The maybes, reworked](19-maybes-reworked.md).
 
-Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight (built 2026-12-19, see Small life below); a large Drifter is ridden like a horse and seats two (two players, or a player and a creature); it sprints, its charged breach rises about 125 blocks, from the low sea up over the islands, tearing the hanging vines in its way, every fall is a small elytra-like glide steered by the rider's look, and on blocks it creeps very slowly, like a boat on land (Rowen, 2026-12-22), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows. (An Echo Shard making a Warden hesitate was cut on 2026-12-19: never built.) The Void Shard is cut along with its prismarine conversion: Drifters drop only fillets, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
+Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight (built 2026-12-19, see Small life below); a large Drifter is ridden like a horse and seats two (two players, or a player and a creature); it sprints, its charged breach rises about 125 blocks, from the low sea up over the islands, tearing the hanging vines in its way, every fall is a small elytra-like glide steered by the rider's look, and on blocks it creeps very slowly, like a boat on land (Rowen, 2026-12-22; its dives, swimming and looks are under "Riding the Void Drifter" below), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows. (An Echo Shard making a Warden hesitate was cut on 2026-12-19: never built.) The Void Shard is cut along with its prismarine conversion: Drifters drop only fillets, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
 
 ## Built (2026-12-17, feature audit B: drops and the End Furnace)
 
@@ -71,6 +89,10 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 - Tear Frog and Chorus Crawler (T11): the frog is remodelled with glowing sacs and eats Endermites (experience only). Crawlers walk and climb, phasing only over gaps or when fleeing; they chew a chorus block for six seconds and weave the lowest block of their hive's plant into Stabilised Chorus over twenty seconds. Only Crawlers of a crafted hive stabilise; wild nests, now also in pith-tree trunks, only speed growth.
 - Vaulter (T12): the Looper. Hold jump to arch and charge (spine nubs light), a full charge leaps five jumps high and glides about 20 blocks; no fall damage. Drops Husk Segments (four make a Chorus Bale).
 - Every other creature (T13a) has idle variations and active states; wild Brewers turn up in the Grove.
+- Riding the Void Drifter (Rowen, 2026-12-22: "more control with a saddle", "more controls on diving", "swim normally while in the water as if aquatic"):
+  - In the air: look down to dive; sprint folds the fins for a plunge (`drifterTuckSpeed` 1.7 times a dive's speed); looking up after either spends the extra speed on a swoop back up (`drifterSwoop`, never the whole height); back spreads the fins and brakes (`drifterGlideBrake`). A Chorus Saddle makes it answer 1.7 times closer (`mounts.saddleControlMultiplier`): turning, sideways, backing and braking.
+  - In water it swims any way its rider looks, floats when let go at the top and hangs still when let go deeper. Its riders keep their breath (`drifterKeepsBreath`), it never drowns, and a wild one wanders up and down. A charged jump from the top is the great leap; deep down it is one strong stroke (`drifterWaterSurge`). On the Void Tears it still floats: under them is the way home.
+  - Looks (`look.drifter`, all client side): two thin trails off the fins and a few sparks in a glide, a small flare of the fins as it starts to glide and now and then after, a pulse of light, a ring of sparks and crumbs when it is fed. In third person the camera follows an upward look only part way (`riding.drifterCameraRise`), so its body does not hide the rider.
 - Mounts (T17): the Chorus Saddle (optional by default) makes a Drifter or Vaulter handle better; the Tether Lead holds across blinks and pulls Drifters and Grazers after you; a Brewer's Cage carries a Brewer and lets you use it through the bars.
 - Riding (2026-12-22, config `riding`): a rider learns each control on the action bar, one line at a time and with their own keys' names, until they have done it once; then never again (`mount/RidingLessons`, kept with the player through death). A line also says why a mount is not answering (a wild Elder Wyrm, thin breath). No GUI; the guide book's Riding chapter holds it all. The third-person camera eases back to fit the creature, the view widens a little with speed, wind rises in the air, and a Vaulter's charge fills the jump bar. A ridden Vaulter's glide follows its rider's look (`vaulterGlideSteer`). Check it with `scripts/tour.sh mounts` and `ride` (real keys).
 - Puffwisp (T20): Claude's balloon mob. Floating for everything round it and Floating II for whoever holds its lead; a pulse lifts small creatures; breeds on Breath Gel.
@@ -152,4 +174,5 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Wyrm (`wyrmDive`): angered, it circles you a little above. In its turn it rears, neck drawn back into an S, hissing, with a strip marked on the ground; then it dives in a straight line through where you stood, bites once as it passes and climbs away. A dive you step out of or block leaves it reeling in the air, open to a blow. It bites no other way.
 - Wyrm-shadow (`shadowFlare`): before each swoop it stops dead in the air, upright, wings spread and trembling, for `flareTicks` or until it has its turn. Hurt it then and the swoop is off.
 - Tear Cube (`tearCubeSlam`): size 3 and up sinks into a wide crouch, a ring as wide as the blow closes on the spot, and it comes down there on everyone round it, then lies splatted for a moment. Every cube's touch hurts only as it hops into you (and `contactTicks` after), never while it merely stands against you.
+- Breath Grazer (`grazerPack`, Rowen 2026-12-22): peaceful until a player strikes one. Then it bellows and the herd in earshot (two at least, `packMax` at most) bunches up `distance` blocks off, facing them. They empty themselves and swell, mouths opening while the first dust stirs toward them, and breathe in together: grit off the ground and breath stream to the mouths, and whoever is in that rush is dragged to the mouths, harder the more there are, and is gulped and spat out. Step out of the rush, put a block between, or strike one (it chokes, and with fewer than `packMin` left the breath breaks). After each breath they hang winded. They never drag anyone over a drop. One that loses its second orb flees as ever, and a Grazer never turns on a player who has fed it or bred its parents, so a kept herd is safe to harvest. Tests: `GrazerPackGameTests`; film: `scripts/film.sh grazerpack`.
 - Tests: `TurnsTest`, `MobCombatGameTests`, `FlyerCombatGameTests` (the last three). Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.
