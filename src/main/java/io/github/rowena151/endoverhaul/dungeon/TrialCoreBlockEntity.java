@@ -46,7 +46,7 @@ import net.minecraft.world.phys.AABB;
  * The Trial Core's run in the world ({@link TrialRun} keeps the rules): picks the run's theme from the biome under the
  * core, the caves round its island and the dragon life there ({@link ThemeTable}, {@link DungeonThemes},
  * {@link DungeonCaves}), lays the theme's traps ({@link DungeonHazards}), brings each wave's creatures into the
- * arena, keeps them in it and on the fighters, speaks the clock on the fighters' action bars, and on a clear hands the
+ * arena, keeps them in it and on the fighters, shows the waves and the time left on the core itself, and on a clear hands the
  * fighters it owes to the nearest Trial Vault (or pays them itself when there is none).
  */
 public class TrialCoreBlockEntity extends BlockEntity {
@@ -68,6 +68,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private boolean cleared;
     /** Client only: the shutters', crystal's and lights' eased pose. */
     public final TrialPose.State drawn = new TrialPose.State();
+    /** Client only: how long the server's runs last. */
+    private int runTicks;
     private final List<UUID> mobs = new ArrayList<>();
     private final List<Arrival> arrivals = new ArrayList<>();
     /** The last tick the wave's arrivals were looked after (not saved: a gap means the arena was unloaded). */
@@ -99,6 +101,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** What this core means to {@code viewer} at {@code now} (null: to anyone). */
     public TrialPose.CoreLook look(UUID viewer, long now) {
         return TrialPose.core(run.phase() == TrialRun.Phase.ACTIVE, run.phase() == TrialRun.Phase.RESTING, cleared, viewer != null && run.onCooldown(viewer, now));
+    }
+
+    /** How long a run lasts, in ticks. */
+    public int runTicks() {
+        return runTicks > 0 ? runTicks : DungeonConfig.runTicks();
     }
 
     /** The current (or last) run's theme id, "" before the first run. */
@@ -166,7 +173,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         sl.playSound(null, worldPosition, keyed ? ModSounds.TRIAL_CORE_WAKE_KEYED.get() : ModSounds.TRIAL_CORE_WAKE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         Component name = themeName(t.id());
         for (ServerPlayer p : arenaPlayers(sl))
-            p.sendSystemMessage(Component.translatable(keyed ? "message.endoverhaul.dungeon.start_keyed" : "message.endoverhaul.dungeon.start", name, t.waves().size()));
+            p.sendSystemMessage(Component.translatable(keyed ? "message.endoverhaul.dungeon.start_keyed" : "message.endoverhaul.dungeon.start", name));
         sync();
         return true;
     }
@@ -305,14 +312,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         if (run.phase() == TrialRun.Phase.ACTIVE && (now / 10) % 2 == 0) {
             long left = run.timeLeft(now) / 20;
-            boolean last = left < DungeonConfig.lastSeconds();
-            if (last && left != lastTold) {
+            if (left < DungeonConfig.lastSeconds() && left != lastTold) {
                 sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_TICK.get(), SoundSource.BLOCKS, 1.5F, left < 10 ? 1.6F : 1.0F);
                 lastTold = left;
             }
-            Component clock = Component.translatable("message.endoverhaul.dungeon.clock", run.wave() + 1, run.waves(), String.format("%d:%02d", left / 60, left % 60))
-                    .withStyle(last ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.WHITE);
-            for (ServerPlayer p : here) p.displayClientMessage(clock, true);
         }
     }
 
@@ -320,12 +323,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public void waveDown(ServerLevel sl, long now, TrialRun.Rules rules) {
         Set<UUID> owed = new LinkedHashSet<>();
         boolean swift = run.timeLeft(now) >= rules.runTicks() * DungeonConfig.swiftClearShare();
+        int beaten = run.wave();
         TrialRun.Outcome o = run.waveCleared(now, rules, owed);
+        if (o == TrialRun.Outcome.NEXT_WAVE || o == TrialRun.Outcome.CLEARED) breakCrystal(sl, beaten);
         if (o == TrialRun.Outcome.NEXT_WAVE) {
             nextWaveAt = now + DungeonConfig.waveDelayTicks();
             sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_WAVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            Component msg = Component.translatable("message.endoverhaul.dungeon.wave", run.wave() + 1, run.waves());
-            for (ServerPlayer p : arenaPlayers(sl)) p.displayClientMessage(msg, true);
         } else if (o == TrialRun.Outcome.CLEARED) {
             hazards.clear();
             cleared = true;
@@ -346,7 +349,41 @@ public class TrialCoreBlockEntity extends BlockEntity {
         sync();
     }
 
+    /** The crystal of the wave just beaten bursts on the core's top (the renderer leaves its stub). */
+    private void breakCrystal(ServerLevel sl, int wave) {
+        int n = TrialPose.crystals(run.waves());
+        if (wave >= n) return;
+        float[] at = TrialPose.crystalSpot(wave, n);
+        double x = worldPosition.getX() + 0.5 + at[0], y = worldPosition.getY() + 1 + at[2] / 2, z = worldPosition.getZ() + 0.5 + at[1];
+        ItemStack shard = new ItemStack(run.keyed() ? net.minecraft.world.item.Items.AMETHYST_SHARD : net.minecraft.world.item.Items.PRISMARINE_CRYSTALS);
+        sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, shard), x, y, z, 24, 0.08, 0.14, 0.08, 0.12);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), x, y, z, 10, 0.1, 0.15, 0.1, 0.06);
+        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CRYSTAL.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+    }
+
+    /** The core itself was broken: a run it was fighting is over, unwon. Loot already won waits in the vault. */
+    void broken(ServerLevel sl) {
+        if (run.fail(sl.getGameTime(), DungeonConfig.rules()) != TrialRun.Outcome.FAILED) return;
+        dismiss(sl);
+        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        tellFighters(sl, "message.endoverhaul.dungeon.core_broken");
+    }
+
     private void failed(ServerLevel sl) {
+        dismiss(sl);
+        cleared = false;
+        setState(sl, TrialCoreBlock.CoreState.COOLING);
+        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        tellFighters(sl, "message.endoverhaul.dungeon.failed");
+        sync();
+    }
+
+    private void tellFighters(ServerLevel sl, String key) {
+        for (UUID f : run.fighters()) if (sl.getPlayerByUUID(f) instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable(key));
+    }
+
+    /** The run's creatures, arrivals and traps all go. */
+    private void dismiss(ServerLevel sl) {
         List<Entity> gone = liveMobs();
         // Also any of this core's creatures it lost track of (one that came back after its run had moved on).
         int leash = DungeonConfig.leashRadius();
@@ -361,12 +398,6 @@ public class TrialCoreBlockEntity extends BlockEntity {
         lead = null;
         hazards.clear();
         nextWaveAt = -1;
-        cleared = false;
-        setState(sl, TrialCoreBlock.CoreState.COOLING);
-        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        Component msg = Component.translatable("message.endoverhaul.dungeon.failed");
-        for (UUID f : run.fighters()) if (sl.getPlayerByUUID(f) instanceof ServerPlayer p) p.sendSystemMessage(msg);
-        sync();
     }
 
     /** Hands {@code owed} to the nearest Trial Vault round the core, or pays them at the core when there is none. */
@@ -602,6 +633,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         if (near == null || near.getAbilities().invulnerable) return;
         m.setTarget(near);
+        if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(near); // a calm Wyrm fights no one, target or not
         if (m instanceof NeutralMob n) {
             n.setPersistentAngerTarget(near.getUUID());
             n.startPersistentAngerTimer();
@@ -694,6 +726,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         CompoundTag tag = saveCustomOnly(registries);
         tag.remove("mobs"); // the clients have no use for these
         tag.remove("fighters");
+        tag.putInt("runTicks", DungeonConfig.runTicks()); // the server's own: the light in the cage is measured against it
         tag.put("hazards", hazards.write());
         return tag;
     }
@@ -753,6 +786,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         if (tag.contains("hazards")) { // a client's update tag: what only it needs
             hazards.read(tag.getCompound("hazards"));
+            runTicks = tag.getInt("runTicks");
         }
         ground = tag.contains("ground") ? tag.getString("ground") : null;
         wild = tag.getBoolean("wild");

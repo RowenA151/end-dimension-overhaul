@@ -43,6 +43,9 @@ public final class ModWeather {
     /** Dust a Dragon Storm's wind carries off the ground, and the sparks of its lightning (client/StormGround). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_DUST = PARTICLES.register("storm_dust", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_SPARK = PARTICLES.register("storm_spark", () -> new SimpleParticleType(true));
+    /** A Skyray's wingtip drawing a thread of light, and a Moonfish's bubble, while they carry a glider (client/CarryView). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> RAY_WAKE = PARTICLES.register("ray_wake", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MOON_BUBBLE = PARTICLES.register("moon_bubble", () -> new SimpleParticleType(true));
     /** Ash off a block whose life goes, and a mote off one that wakes (life/LifeCatchup). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIFE_ASH = PARTICLES.register("life_ash", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIFE_MOTE = PARTICLES.register("life_mote", () -> new SimpleParticleType(false));

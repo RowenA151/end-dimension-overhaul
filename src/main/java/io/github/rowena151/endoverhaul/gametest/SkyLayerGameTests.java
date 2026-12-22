@@ -175,7 +175,7 @@ public final class SkyLayerGameTests {
                 net.minecraft.core.Direction.UP, abs, false));
         var lock = StarLock.of(p);
         h.assertTrue(lock.isPresent() && lock.get().id() == FixedStarBlock.lockId(abs.getX(), abs.getZ()), "no lock on the star: " + lock);
-        h.assertTrue(h.getBlockState(at).getDestroySpeed(h.getLevel(), abs) < 0, "the Fixed Star can be broken");
+        h.assertTrue(h.getBlockState(at).getDestroySpeed(h.getLevel(), abs) >= 50, "the Fixed Star is not slow to break");
         h.succeed();
     }
 

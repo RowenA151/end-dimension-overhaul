@@ -45,6 +45,32 @@ public class KelpForestGameTests {
         h.succeed();
     }
 
+    /** The few tendrils under ordinary islands (Rowen 2026-12-22) hang from the island's very underside, not a cave's ceiling, and each is held. */
+    @GameTest(template = "empty27")
+    public static void strayTendrilsHangFromTheUnderside(GameTestHelper h) {
+        var level = h.getLevel();
+        // an island with a hollow in it: End Stone at 23 and 26, air between
+        for (int x = 8; x < 19; x++)
+            for (int z = 8; z < 19; z++) for (int y = 1; y <= 26; y++) h.setBlock(new BlockPos(x, y, z), y == 23 || y == 26 ? Blocks.END_STONE : Blocks.AIR); // the plot's barrier ceiling too
+        BlockPos at = h.absolutePos(new BlockPos(13, 0, 13));
+        int placed = io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature.clump(level, at.getX(), at.getZ(), at.getY(), net.minecraft.util.RandomSource.create(5));
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 26, 25, 26)) {
+            if (!h.getBlockState(p).is(ModWorldgen.VOID_TENDRIL.get())) continue;
+            n++;
+            h.assertTrue(p.getY() < 23, "a tendril hangs inside the island at " + p);
+            h.assertTrue(h.getBlockState(p).canSurvive(level, h.absolutePos(p)), "a tendril hangs from nothing at " + p);
+        }
+        h.assertValueEqual(n, placed, "tendrils found");
+        h.assertTrue(n >= 3, "only " + n + " tendrils hang under the island");
+        // where the underside is another rock, none: the hollow's ceiling above it is no underside
+        for (int x = 8; x < 19; x++)
+            for (int z = 8; z < 19; z++) for (int y = 1; y <= 25; y++) h.setBlock(new BlockPos(x, y, z), y == 9 ? Blocks.OBSIDIAN : Blocks.AIR);
+        h.assertValueEqual(io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature.clump(level, at.getX(), at.getZ(), at.getY(), net.minecraft.util.RandomSource.create(5)), 0,
+                "tendrils in a hollow");
+        h.succeed();
+    }
+
     /** The forest from above (2026-12-22): a Kelp Crown stands on its End Stone with tendrils off it, inside its reach, and kelp hangs over a rim. */
     @GameTest(template = "empty27")
     public static void kelpCrownsStandAndKelpHangsOverTheRim(GameTestHelper h) {
