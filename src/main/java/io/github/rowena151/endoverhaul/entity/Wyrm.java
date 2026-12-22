@@ -1033,10 +1033,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
 
     /** Ticks it lies dying: long enough for its death animation (2.4 s), not vanilla's one second. */
     private static final int DEATH_TICKS = 48;
+    private final DyingFall dying = new DyingFall();
 
     @Override
     protected void tickDeath() {
-        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+        deathTime++;
+        if (!level().isClientSide && !isRemoved() && dying.tick(this, DEATH_TICKS)) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
