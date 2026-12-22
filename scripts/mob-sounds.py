@@ -1042,9 +1042,11 @@ def _(R, v):
 
 
 @sound("tear_cube.drink", -20, 3, "Tear Cube drinks")
-def _(R, v):  # a long pull through a wet skin, then one deep swallow
-    pull = formants(noise(R, 0.42), [([(0, 500), (0.8, 1500), (1, 1900)], 380, 1)]) * curve([(0, 0), (0.7, 1), (0.95, 0.7), (1, 0)], n_of(0.42))
-    return mix((unit(pull), 0, 0.5), (unit(bubbles(R, 0.45, 14, 260, 1100, (0.02, 0.06))), 0.02, 0.8), (unit(bubble(R, 105, 0.24, 0.6)), 0.42, 1))
+def _(R, v):  # it draws the pool up through its skin (a pour, run backwards), then one deep swallow
+    p = R.uniform(0.95, 1.08)
+    pull = rec("gurgle_pour", [0.2, 0.8, 1.4][v], 0.5, 0.85 * p, back=True, fade=(0.12, 0.05))
+    gulp = rec("swallow", [1.55, 2.95, 4.05][v], 0.5, 0.6 * p)
+    return mix((pull, 0, 0.8), (gulp, 0.42, 1), (rec("squelch", 0.1, 0.35, 0.7 * p), 0.4, 0.4))
 
 
 @sound("tear_cube.attack", -21, 3, "Tear Cube slaps")
