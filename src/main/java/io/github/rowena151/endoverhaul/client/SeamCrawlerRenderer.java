@@ -13,6 +13,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * (scripts/models/seam_crawler.py, chime_crawler.py, chainbound_crawler.py). A hatchling's size comes from its scale.
  */
 public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRenderer<T> {
+    private final CrawlerGrip<T> grip = new CrawlerGrip<>(CrawlerGrip.HUNTER, SeamCrawler::isClimbing);
+
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, String model) {
         this(ctx, new NamedGeoModel<>(model));
     }
@@ -20,6 +22,7 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, NamedGeoModel<T> model) {
         super(ctx, model);
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        model.grip((e, id) -> grip.pose(model, e, id));
         shadowRadius = 0.7F;
     }
 
@@ -33,6 +36,12 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
 
     public static SeamCrawlerRenderer<io.github.rowena151.endoverhaul.under.ChimeCrawler> chime(EntityRendererProvider.Context ctx) {
         return new SeamCrawlerRenderer<>(ctx, "chime_crawler");
+    }
+
+    @Override
+    protected void applyRotations(T crawler, com.mojang.blaze3d.vertex.PoseStack pose, float age, float yaw, float partial, float scale) {
+        grip.lean(crawler, getInstanceId(crawler), pose, age, yaw, partial, scale);
+        super.applyRotations(crawler, pose, age, yaw, partial, scale);
     }
 
     @Override

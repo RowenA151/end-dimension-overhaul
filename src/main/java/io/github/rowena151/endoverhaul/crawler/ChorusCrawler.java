@@ -70,8 +70,10 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_WEAVING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
-    /** The side its stalk is on while it clings to one (a horizontal direction's 2D value), or -1. */
+    /** The side its stalk is on while it clings to one (a horizontal direction's 2D value, plus {@link #HEAD_DOWN} head down), or -1. */
     private static final EntityDataAccessor<Integer> DATA_STALK = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.INT);
+
+    private static final int HEAD_DOWN = 4;
 
     @Nullable private BlockPos hive;
     /** The hive's dimension: a Crawler that changes dimension forgets it. */
@@ -95,6 +97,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** Ticks it has rested on a stalk, and whether it is on its way down (until it stands). */
     private int stalkRest;
     private boolean comingDown;
+    /** Stood on something last tick. */
+    private boolean footing;
     /** Something here steers it this tick, so its navigation must not run on by itself. */
     private boolean steered;
     /** The free spot by a block it goes to, kept while it goes there. */
@@ -431,14 +435,18 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** Grips the stalk on side {@code d} for this tick, moving {@code dy} along it. */
     private void cling(Direction d, double dy) {
+        cling(d, dy, false);
+    }
+
+    private void cling(Direction d, double dy, boolean headDown) {
         getNavigation().stop();
         gripTicks = GRIP;
-        entityData.set(DATA_STALK, d.get2DDataValue());
+        entityData.set(DATA_STALK, d.get2DDataValue() + (headDown ? HEAD_DOWN : 0));
         // Centred on the stalk and pressed against it.
         double x = d.getStepX() != 0 ? d.getStepX() * 0.1 : (blockPosition().getX() + 0.5 - getX()) * 0.3;
         double z = d.getStepZ() != 0 ? d.getStepZ() * 0.1 : (blockPosition().getZ() + 0.5 - getZ()) * 0.3;
         setDeltaMovement(x, dy, z);
-        setYRot(d.toYRot());
+        setYRot(facing().toYRot());
         resetFallDistance();
     }
 
@@ -460,6 +468,17 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** One tick of a rest on the stalk, or of the way down from it. */
     private void tickStalk() {
+        boolean stepped = footing && !onGround();
+        footing = onGround();
+        // Walked off an edge with a drop under it: head first down the face it came over.
+        if (stepped && !clinging() && !isLeashed() && hurtTime == 0 && getDeltaMovement().y <= 0 && level().noCollision(this, getBoundingBox().move(0, -0.6, 0))) {
+            Vec3 v = getDeltaMovement();
+            Direction back = Direction.getNearest(-v.x, 0, -v.z);
+            if (back.getAxis().isHorizontal() && grips(level(), blockPosition().relative(back))) {
+                comingDown = true;
+                cling(back, 0, true);
+            }
+        }
         if (comingDown && onGround()) {
             comingDown = false;
             walkGoal = null; // it judges the way afresh from down here
@@ -484,7 +503,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         }
         Direction side = stalkSide();
         if (side == null || !grips(level(), blockPosition().relative(side)) || getY() - blockPosition().getY() < 0.05 && grips(level(), blockPosition().below())) letGo();
-        else cling(side, -EndOverhaulConfig.crawlerClimbSpeed() / 20);
+        else cling(side, -EndOverhaulConfig.crawlerClimbSpeed() / 20, headDown());
     }
 
     /** Whether it could stand or cling at {@code p}. */
@@ -504,6 +523,16 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     public Direction stalkSide() {
         int d = entityData.get(DATA_STALK);
         return d < 0 ? null : Direction.from2DDataValue(d);
+    }
+
+    private boolean headDown() {
+        return entityData.get(DATA_STALK) >= HEAD_DOWN;
+    }
+
+    /** Clinging: the way its body is turned, to the stalk as it climbs, or away from it to go down head first. */
+    private Direction facing() {
+        Direction d = Direction.from2DDataValue(entityData.get(DATA_STALK));
+        return headDown() ? d.getOpposite() : d;
     }
 
     public boolean clinging() {
@@ -869,8 +898,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             steered = false;
             if (gripTicks > 0 && --gripTicks == 0) letGo();
         }
-        Direction stalk = stalkSide();
-        if (stalk != null) yBodyRot = net.minecraft.util.Mth.approachDegrees(yBodyRotO, stalk.toYRot(), 30); // belly to the stalk
+        if (clinging()) yBodyRot = net.minecraft.util.Mth.approachDegrees(yBodyRotO, facing().toYRot(), 30); // belly to the stalk
         // A fresh nymph: once its spawn has reached watching clients, it unfolds.
         if (hatchPending && !level().isClientSide && tickCount >= 3) {
             hatchPending = false;

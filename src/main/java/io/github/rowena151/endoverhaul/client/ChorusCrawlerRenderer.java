@@ -19,6 +19,10 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> {
     private static final String[] SWELL = {"swell_tail_1", "swell_tail_2", "swell_tail_3", "swell_tail_4"};
     private static final float[] SWELL_BY = {0.12F, 0.28F, 0.34F, 0.22F};
 
+    /** Drawn size of a nymph. */
+    private static final float NYMPH_SIZE = 0.55F;
+    private final CrawlerGrip<ChorusCrawler> grip = new CrawlerGrip<>(CrawlerGrip.TWINER, c -> c.clinging() || c.onClimbable());
+
     public ChorusCrawlerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("chorus_crawler") {
             @Override
@@ -37,6 +41,8 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> {
             }
         });
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        NamedGeoModel<ChorusCrawler> model = (NamedGeoModel<ChorusCrawler>) getGeoModel();
+        model.grip((e, id) -> grip.pose(model, e, id));
         shadowRadius = 0.3F;
     }
 
@@ -50,7 +56,13 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> {
             net.minecraft.client.renderer.MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender,
             float partialTick, int light, int overlay, int colour) {
         super.preRender(pose, c, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
-        if (!isReRender && c.isBaby()) pose.scale(0.55F, 0.55F, 0.55F);
+        if (!isReRender && c.isBaby()) pose.scale(NYMPH_SIZE, NYMPH_SIZE, NYMPH_SIZE);
+    }
+
+    @Override
+    protected void applyRotations(ChorusCrawler c, com.mojang.blaze3d.vertex.PoseStack pose, float age, float yaw, float partial, float scale) {
+        grip.lean(c, getInstanceId(c), pose, age, yaw, partial, scale * (c.isBaby() ? NYMPH_SIZE : 1));
+        super.applyRotations(c, pose, age, yaw, partial, scale);
     }
 
     @Override

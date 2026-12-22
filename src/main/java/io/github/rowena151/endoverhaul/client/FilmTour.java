@@ -49,6 +49,8 @@ final class FilmTour {
             new Film("spider", "minecraft:spider", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("seam", "endoverhaul:seam_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("chorus", "endoverhaul:chorus_crawler", Set.CHORUS, null, 4, 1.6, ""),
+            new Film("nymph", "endoverhaul:chorus_crawler", Set.CHORUS, null, 4, 1.6, ",Age:-24000"),
+            new Film("hatchling", "endoverhaul:seam_crawler", Set.WALL, null, 5, 1.6, ",attributes:[{id:\"minecraft:generic.scale\",base:0.5}]"),
             new Film("chainbound", "endoverhaul:chainbound_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("chime", "endoverhaul:chime_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("scutter", "endoverhaul:scutter", Set.FLOOR, null, 4, 1.6, ""),
@@ -108,6 +110,8 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-stilled-work-".equals(o))) stilledWork(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
+        for (Film f : FILMS)
+            if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
         FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
@@ -164,6 +168,85 @@ final class FilmTour {
             EndOverhaul.LOGGER.info("FILM {}: {} ended {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
             cut();
         });
+    }
+
+    /**
+     * Corners (scripts/film.sh edge-seam): it goes up, over and down a wall three high, stands on the brink, comes back over
+     * a stair of single blocks and slabs, and climbs a lone pillar.
+     */
+    private static void edges(ServerLevel end, Film f, VisualPassTour.Sink sink) {
+        String n = "film-edge-" + f.mob();
+        double near = Math.min(6, f.dist() + 1);
+        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X - 1.5 - near * 0.7) + " " + (Y + 1.4) + " " + (Z + 0.5 - near * 0.7) + " 0 8"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+            BlockState stone = Blocks.END_STONE.defaultBlockState();
+            for (BlockPos p : BlockPos.betweenClosed(X - 1, Y, Z, X + 1, Y + 2, Z + 11)) end.setBlock(p, stone, 2);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            actor = bring(end, f.type(), f.nbt(), X - 3.5, Z + 1.0, -90);
+            actor.goalSelector.removeAllGoals(g -> true);
+            course = null;
+            // straight on, whatever stands in the way: its own paths would go round
+            Mob walker = actor;
+            walker.goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.Goal() {
+                @Override
+                public boolean canUse() {
+                    return course != null;
+                }
+
+                @Override
+                public boolean requiresUpdateEveryTick() {
+                    return true;
+                }
+
+                @Override
+                public void tick() {
+                    if (course != null) walker.getMoveControl().setWantedPosition(course.x, walker.getY(), course.z, 1.0);
+                }
+            });
+            fixed = null;
+            star = actor.getId();
+        });
+        for (int i = 0; i < 7; i++) {
+            int step = i;
+            sink.add(n + "-over-" + i, i != 2 ? List.of() : List.of(END + "tp @s " + (X + 2.5 + near * 0.7) + " " + (Y + 1.6) + " " + (Z + 0.5 - near * 0.7) + " 0 8"), 25, () -> {
+                if (step == 0) roll("edge-" + f.mob());
+                course = new Vec3(X + 4.5, Y, Z + 1);
+            });
+        }
+        sink.add(n + "-brink", List.of(), 60, () -> perch(X + 1.95, Y + 3, Z + 1.0, -90));
+        sink.add(n + "-corner", List.of(), 60, () -> perch(X + 1.9, Y + 3, Z + 0.1, -135));
+        sink.add(n + "-tail", List.of(), 60, () -> perch(X - 0.9, Y + 3, Z + 1.0, -90));
+        sink.add(n + "-stair", List.of(), 5, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(X - 4, Y, Z, X + 4, Y + 2, Z + 11)) {
+                int high = 2 - (Math.abs(p.getX() - X) + 1) / 2;
+                end.setBlock(p, (p.getY() - Y < high ? Blocks.END_STONE : p.getY() - Y == high && (p.getX() & 1) == 0 ? Blocks.PURPUR_SLAB : Blocks.AIR).defaultBlockState(), 2);
+            }
+            perch(X + 5.5, Y, Z + 1.0, 90);
+        });
+        for (int i = 0; i < 5; i++) sink.add(n + "-stair-" + i, List.of(), 25, () -> course = new Vec3(X - 5.5, Y, Z + 1));
+        sink.add(n + "-pillar", List.of(), 5, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(X - 4, Y, Z, X + 4, Y + 2, Z + 11)) end.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            for (int y = 0; y < 3; y++) end.setBlock(new BlockPos(X, Y + y, Z + 1), Blocks.END_STONE_BRICK_WALL.defaultBlockState(), 2);
+            perch(X - 2.5, Y, Z + 1.5, -90);
+        });
+        for (int i = 0; i < 4; i++) sink.add(n + "-pillar-" + i, List.of(), 25, () -> course = new Vec3(X + 3.5, Y, Z + 1.5));
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
+    }
+
+    /** Where the mob in {@link #edges} heads, or null to stand. */
+    @javax.annotation.Nullable
+    private static Vec3 course;
+
+    private static void perch(double x, double y, double z, float yaw) {
+        course = null;
+        actor.getNavigation().stop();
+        actor.setDeltaMovement(Vec3.ZERO);
+        actor.moveTo(x, y, z, yaw, 0);
+        actor.setYBodyRot(yaw);
+        actor.setYHeadRot(yaw);
     }
 
     /**
