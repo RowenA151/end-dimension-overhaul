@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.entity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.KeeperCombatConfig;
 import java.util.EnumSet;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.resources.ResourceLocation;
@@ -65,6 +66,13 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     { bossBar.setPlayBossMusic(true); } // its own piece (client/EndMusic)
     private int phase = DORMANT, shifting, pullCooldown = 40, sweepCooldown = 60, sweepWindup = -1, sweepsLeft, vulnerable;
     private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
+    /** Ticks left of the chain pull's wind-up and of a drawn-back fist (-1: neither), and before any chain move may start. */
+    private int pullWindup = -1, punchWindup = -1, rest;
+    /** The tick from which its fist may be drawn back again, and whether its last catch was followed by a sweep. */
+    private int nextPunch;
+    private boolean follows;
+    @javax.annotation.Nullable
+    private LivingEntity punching;
     /** The players who have attacked it: only they see its bar. */
     private final BossFighters fighters = new BossFighters();
     /** Rising from dormancy: invulnerable and not yet showing its bar. */
@@ -122,7 +130,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         goalSelector.addGoal(0, new SlamGoal());
         goalSelector.addGoal(0, new SweepGoal());
         goalSelector.addGoal(1, new PullGoal());
-        goalSelector.addGoal(2, new FightingGoal(new MeleeAttackGoal(this, 0.9, true)));
+        goalSelector.addGoal(2, new FightingGoal(new MeleeAttackGoal(this, 0.9, true) {
+            @Override
+            protected void checkAndPerformAttack(LivingEntity target) {
+                if (punchWindup >= 0 || tickCount < nextPunch || !canPerformAttack(target)) return;
+                resetAttackCooldown();
+                punch(target);
+            }
+        }));
         goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.8));
         goalSelector.addGoal(7, new FightingGoal(new LookAtPlayerGoal(this, Player.class, 12.0F)));
         goalSelector.addGoal(8, new FightingGoal(new RandomLookAroundGoal(this)));
@@ -159,12 +174,32 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     }
 
     public boolean isWindingUp() {
-        return sweepWindup >= 0 || slamWindup >= 0 || glareWindup >= 0;
+        return pullWindup >= 0 || sweepWindup >= 0 || slamWindup >= 0 || glareWindup >= 0;
+    }
+
+    /** Its fist is drawn back: a blow is coming. */
+    public boolean isPunching() {
+        return punchWindup >= 0;
     }
 
     /** Awake, not mid phase change, and not on Peaceful: free to act. */
     public boolean canAct() {
         return phase != DORMANT && shifting <= 0 && !peaceful();
+    }
+
+    /** Free to begin a chain move: rested, and neither open, winding one up nor in the middle of a blow. */
+    private boolean mayBegin() {
+        return canAct() && rest <= 0 && vulnerable <= 0 && punchWindup < 0 && !isWindingUp();
+    }
+
+    /** A chain move is over: it stands off a while, shorter in each phase. */
+    private void rest() {
+        rest = KeeperRules.rest(phase, KeeperCombatConfig.restGuard(), KeeperCombatConfig.restUnbound(), KeeperCombatConfig.restBared());
+    }
+
+    /** What it was winding up will not land: its warnings go. */
+    private void brokenOff() {
+        if (level() instanceof ServerLevel sl) Telegraph.cancel(sl, this);
     }
 
     /** Test and admin hook: set the attack cooldowns (ticks). */
@@ -217,7 +252,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             return state.setAndContinue(fighting ? STANCE : IDLES.pick(this));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "emerge", "chain_pull", "sweep", "vulnerable", "hurt",
-                "slam", "glare", "phase_shift"));
+                "slam", "glare", "phase_shift", "punch"));
     }
 
     @Override
@@ -228,6 +263,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /** A one-shot under way must not cover the fall: a kill in the Eye's opening is the likeliest kill. */
     @Override
     public void die(DamageSource source) {
+        if (isWindingUp()) brokenOff();
         super.die(source);
         if (!level().isClientSide) stopTriggeredAnim(ACTION, null);
         if (!level().isClientSide && !isRemoved()) KeeperCompanions.onDeath(this);
@@ -287,7 +323,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
         if (hit && isAlive() && !level().isClientSide) {
             checkPhase();
-            if (sweepWindup < 0 && slamWindup < 0 && glareWindup < 0 && vulnerable <= 0 && actionLock <= 0) play("hurt"); // never over a telegraph
+            if (!isWindingUp() && punchWindup < 0 && vulnerable <= 0 && actionLock <= 0) play("hurt"); // never over a telegraph
         }
         return hit;
     }
@@ -322,6 +358,24 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_ATTACK.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
         return hit;
+    }
+
+    /** Draws its fist back at {@code target}: the blow lands {@code punchWindup} ticks later, if they are still in reach. */
+    private void punch(LivingEntity target) {
+        punching = target;
+        punchWindup = KeeperCombatConfig.punchWindup();
+        nextPunch = tickCount + punchWindup + KeeperCombatConfig.punchRest() + 6; // room for a chain move between two blows
+        play("punch");
+        if (punchWindup == 0) land();
+    }
+
+    private void land() {
+        LivingEntity t = punching;
+        punching = null;
+        punchWindup = -1;
+        rest = Math.max(rest, KeeperCombatConfig.punchRest());
+        if (t != null && t.isAlive() && t.level() == level() && isWithinMeleeAttackRange(t) && hasLineOfSight(t)) doHurtTarget(t);
+        else playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_ATTACK.get(), 0.7F, 1.25F); // it swings at air
     }
 
     /** Co-op (audit 2026-12-19): max health × {@link KeeperRules#healthMultiplier} for the players counted; keeps its share. */
@@ -399,7 +453,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (next == UNBOUND) setHealth(Math.max(getHealth(), KeeperRules.floor(GUARD, getMaxHealth(), EndOverhaulConfig.keeperPhase3(), 0)));
         shifting = EndOverhaulConfig.keeperShiftTicks();
         play("phase_shift");
-        sweepWindup = slamWindup = glareWindup = -1;
+        if (isWindingUp()) brokenOff();
+        pullWindup = punchWindup = sweepWindup = slamWindup = glareWindup = -1;
+        vulnerable = 0;
         sweepsLeft = 0;
         getNavigation().stop();
         level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_BREAK_CHAINS.get(), SoundSource.HOSTILE, 2.5F, 1.0F);
@@ -433,12 +489,15 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             if (tickCount % 4 == 0 && level() instanceof ServerLevel sl)
                 sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.4, getZ(), 8, 0.5, 0.8, 0.5, 0.05);
         }
+        if (punchWindup > 0 && canAct() && --punchWindup == 0) land();
+        if (rest > 0 && !isWindingUp() && vulnerable <= 0) rest--; // its rest comes after its opening
         if (pullCooldown > 0) pullCooldown--;
         if (sweepCooldown > 0) sweepCooldown--;
         if (slamCooldown > 0) slamCooldown--;
         if (glareCooldown > 0) glareCooldown--;
         if (vulnerable > 0) {
             vulnerable--;
+            getNavigation().stop(); // open, it stands where it is and does nothing: this is the time to strike
             if (tickCount % 5 == 0 && level() instanceof ServerLevel sl)
                 sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.2, getZ(), 6, 0.4, 0.3, 0.4, 0.1);
         }
@@ -572,12 +631,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public boolean canUse() {
-            return canAct() && !isWindingUp() && inner.canUse();
+            return canAct() && !isWindingUp() && vulnerable <= 0 && inner.canUse();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return canAct() && !isWindingUp() && inner.canContinueToUse();
+            return canAct() && !isWindingUp() && vulnerable <= 0 && inner.canContinueToUse();
         }
 
         @Override
@@ -598,41 +657,97 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public void tick() {
             inner.tick();
+            if (punchWindup >= 0) getNavigation().stop(); // it plants its feet to strike
         }
     }
 
-    /** Chain pull: at pullMinRange–pullMaxRange blocks (config), yank the target toward the Keeper. */
+    /**
+     * Chain pull: at pullMinRange to pullMaxRange blocks (config) it draws back and a gold line runs to its target; the
+     * chain flies and its lane stays put for the last {@code pullLock} ticks, then whoever is still in it is hauled in.
+     * Step aside or put a pillar between you. Unbound, every second chain that catches is followed close by its sweep.
+     */
     private class PullGoal extends Goal {
+        private LivingEntity aim;
+        private Vec3 dir = Vec3.ZERO;
+        private double length;
+
         PullGoal() {
-            setFlags(EnumSet.noneOf(Flag.class));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            if (t == null || !canAct() || pullCooldown > 0 || isWindingUp()) return false;
+            if (t == null || !mayBegin() || pullCooldown > 0) return false;
             double d = distanceTo(t);
             return d >= EndOverhaulConfig.keeperPullMin() && d <= EndOverhaulConfig.keeperPullMax() && hasLineOfSight(t);
         }
 
         @Override
+        public boolean canContinueToUse() {
+            return pullWindup >= 0 && canAct() && aim != null && aim.isAlive() && aim.level() == level();
+        }
+
+        @Override
         public void start() {
-            LivingEntity t = getTarget();
-            Vec3 dir = position().subtract(t.position()).normalize();
+            aim = getTarget();
+            pullWindup = KeeperCombatConfig.pullWindup();
+            dir = Vec3.ZERO;
+            length = 0;
+            getNavigation().stop();
             play("chain_pull");
-            double pull = KeeperCombatConfig.pullStrength();
-            t.push(dir.x * pull, KeeperCombatConfig.pullLift(), dir.z * pull);
-            t.hurtMarked = true;
+            int follow = pullWindup - KeeperCombatConfig.pullLock();
+            if (level() instanceof ServerLevel sl && follow > 0) Telegraph.beam(sl, ThresholdKeeper.this, position().add(0, 1.8, 0), aim, 0.2, Telegraph.GOLD, follow);
+        }
+
+        @Override
+        public void stop() {
+            if (pullWindup >= 0) brokenOff();
+            pullWindup = -1;
+            aim = null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (pullWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
+            getNavigation().stop();
+            int lock = KeeperCombatConfig.pullLock();
+            if (pullWindup > lock) getLookControl().setLookAt(aim, 30.0F, 30.0F);
+            else if (pullWindup == lock) {
+                Vec3 to = aim.position().subtract(position()).multiply(1, 0, 1);
+                length = Math.min(EndOverhaulConfig.keeperPullMax(), to.length()) + 1.0;
+                dir = to.normalize();
+                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
+                if (level() instanceof ServerLevel sl && lock > 0)
+                    Telegraph.strip(sl, ThresholdKeeper.this, position(), position().add(dir.scale(length)), KeeperCombatConfig.pullWidth(), Telegraph.GOLD, lock);
+            }
+            if (--pullWindup >= 0) return;
             int cd = EndOverhaulConfig.keeperPullCooldown();
             pullCooldown = phase >= UNBOUND ? cd * 7 / 10 : cd;
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
-            if (level() instanceof ServerLevel sl) {
-                for (int i = 0; i <= 10; i++) {
-                    Vec3 p = position().add(0, 1.5, 0).lerp(t.position().add(0, 1, 0), i / 10.0);
-                    sl.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0);
-                }
+            boolean caught = KeeperRules.inLane(aim.getX(), aim.getZ(), getX(), getZ(), dir.x, dir.z, length, KeeperCombatConfig.pullWidth() / 2 + aim.getBbWidth() / 2)
+                    && hasLineOfSight(aim);
+            rest();
+            if (!caught) return; // the chain comes back empty
+            Vec3 in = position().subtract(aim.position()).normalize();
+            double pull = KeeperCombatConfig.pullStrength();
+            aim.push(in.x * pull, KeeperCombatConfig.pullLift(), in.z * pull);
+            aim.hurtMarked = true;
+            follows = phase >= UNBOUND && !follows; // every second catch, so that being caught is no way to call for an opening
+            if (follows) {
+                rest = Math.min(rest, 10); // hauled in, it has a moment to run before the sweep that follows
+                sweepCooldown = 0;
             }
         }
+    }
+
+    /** A circle round it fills up: everyone in it is hit in {@code ticks}. */
+    private void warn(double radius, int ticks) {
+        if (level() instanceof ServerLevel sl) Telegraph.disc(sl, this, position(), radius, Telegraph.CYAN, ticks);
     }
 
     /** Chain sweep: wind up (stand still, rattle), then hit everyone close; unbound, it sweeps twice; then the Eye opens. */
@@ -644,7 +759,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            return t != null && canAct() && sweepCooldown <= 0 && slamWindup < 0 && glareWindup < 0
+            return t != null && mayBegin() && sweepCooldown <= 0
                     && distanceTo(t) < EndOverhaulConfig.keeperSweepRadius();
         }
 
@@ -659,6 +774,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             sweepWindup = EndOverhaulConfig.keeperSweepWindup();
             getNavigation().stop();
             play("sweep");
+            warn(EndOverhaulConfig.keeperSweepRadius(), sweepWindup);
             swingSound();
         }
 
@@ -670,6 +786,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void stop() {
+            if (sweepWindup >= 0) brokenOff();
             sweepWindup = -1;
         }
 
@@ -680,12 +797,13 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void tick() {
+            if (sweepWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
             getNavigation().stop();
-            if (level() instanceof ServerLevel sl && sweepWindup % 4 == 0)
-                sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.2, getZ(), 10, 1.2, 0.2, 1.2, 0.01);
             if (--sweepWindup >= 0) return;
             level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4); // the golem's swing
-            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EndOverhaulConfig.keeperSweepRadius()), e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly))) {
+            double r = EndOverhaulConfig.keeperSweepRadius();
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 1, r),
+                    e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly) && Math.hypot(e.getX() - getX(), e.getZ() - getZ()) <= r)) {
                 e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSweepDamage());
                 Vec3 away = e.position().subtract(position()).normalize();
                 e.push(away.x * KeeperCombatConfig.sweepKnockback(), KeeperCombatConfig.sweepLift(), away.z * KeeperCombatConfig.sweepKnockback());
@@ -695,6 +813,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 sweepsLeft--;
                 sweepWindup = Math.max(4, EndOverhaulConfig.keeperSweepWindup() / 2); // the second sweep comes quicker
                 play("sweep");
+                warn(r, sweepWindup);
                 swingSound();
                 return;
             }
@@ -702,6 +821,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             int open = EndOverhaulConfig.keeperVulnerableTicks();
             vulnerable = phase >= BARED ? open * 3 / 2 : open;
             play("vulnerable");
+            rest();
         }
     }
 
@@ -714,7 +834,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            return t != null && canAct() && phase >= UNBOUND && slamCooldown <= 0 && sweepWindup < 0 && glareWindup < 0
+            return t != null && mayBegin() && phase >= UNBOUND && slamCooldown <= 0
                     && distanceTo(t) <= EndOverhaulConfig.keeperSlamRadius() + 2;
         }
 
@@ -728,12 +848,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             slamWindup = EndOverhaulConfig.keeperSlamWindup();
             getNavigation().stop();
             play("slam");
+            warn(EndOverhaulConfig.keeperSlamRadius(), slamWindup);
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), SoundSource.HOSTILE, 1.0F,
                     io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), slamWindup));
         }
 
         @Override
         public void stop() {
+            if (slamWindup >= 0) brokenOff();
             slamWindup = -1;
         }
 
@@ -744,13 +866,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void tick() {
+            if (slamWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
             getNavigation().stop();
             double r = EndOverhaulConfig.keeperSlamRadius();
-            if (level() instanceof ServerLevel sl && slamWindup % 3 == 0)
-                for (int i = 0; i < 24; i++) {
-                    double a = Math.PI * 2 * i / 24;
-                    sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX() + Math.cos(a) * r, getY() + 0.1, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
-                }
             if (--slamWindup >= 0) return;
             level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4);
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 2, r),
@@ -765,6 +883,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 3, r / 3, 0.1, r / 3, 0);
             slamCooldown = EndOverhaulConfig.keeperSlamCooldown();
             slamsLanded++;
+            rest();
         }
     }
 
@@ -779,7 +898,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            return t != null && canAct() && phase >= BARED && glareCooldown <= 0 && sweepWindup < 0 && slamWindup < 0
+            return t != null && mayBegin() && phase >= BARED && glareCooldown <= 0
                     && distanceTo(t) > EndOverhaulConfig.keeperSweepRadius() && distanceTo(t) <= EndOverhaulConfig.keeperGlareRange() && hasLineOfSight(t);
         }
 
@@ -794,12 +913,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             glareWindup = EndOverhaulConfig.keeperGlareWindup();
             getNavigation().stop();
             play("glare");
+            if (level() instanceof ServerLevel sl) Telegraph.beam(sl, ThresholdKeeper.this, position().add(0, 2.2, 0), aim, 0.35, Telegraph.CYAN, glareWindup);
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), SoundSource.HOSTILE, 1.5F,
                     io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), glareWindup));
         }
 
         @Override
         public void stop() {
+            if (glareWindup >= 0) brokenOff();
             glareWindup = -1;
             aim = null;
         }
@@ -811,17 +932,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void tick() {
+            if (glareWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
             getNavigation().stop();
             getLookControl().setLookAt(aim, 30.0F, 30.0F);
-            int total = Math.max(1, EndOverhaulConfig.keeperGlareWindup());
-            if (level() instanceof ServerLevel sl && glareWindup % 2 == 0) {
-                Vec3 from = position().add(0, 2.2, 0), to = aim.position().add(0, aim.getBbHeight() / 2, 0);
-                double reach = 1.0 - Math.max(0, glareWindup) / (double) total; // the line grows toward the target
-                for (int i = 0; i <= 12; i++) {
-                    Vec3 p = from.lerp(to, reach * i / 12.0);
-                    sl.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-                }
-            }
             if (--glareWindup >= 0) return;
             if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.keeperGlareRange() + 2) {
                 aim.hurt(damageSources().indirectMagic(ThresholdKeeper.this, ThresholdKeeper.this), (float) EndOverhaulConfig.keeperGlareDamage());
@@ -830,6 +943,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE_MISS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             }
             glareCooldown = EndOverhaulConfig.keeperGlareCooldown();
+            rest();
         }
     }
 

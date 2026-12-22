@@ -217,7 +217,7 @@ public final class ClientTour {
             else
                 for (BlockPos pot : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES) {
                     var st = end.getBlockState(pot);
-                    if (!st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) continue;
+                    if (!st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) continue;
                     var facing = st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
                     // Caches sit in tight deep cracks: open a viewing room in front of the mark (plain stone only, so its
                     // sacs stay), 1 to 5 blocks out, 3 wide and 3 tall from the mark's level.
@@ -1409,6 +1409,7 @@ public final class ClientTour {
         if (has(onlys, "textures")) TextureTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // redrawn block and item textures
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
+        if (has(onlys, "play")) PlayTour.stops(server, onlys, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a survival bot plays the End
         if (has(onlys, "distant")) DistantTour.stops(server, first(onlys, "distant"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: Distant Horizons and C2ME
         if (has(onlys, "v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (all || has(onlys, "dead")) deadStops(mc, server);

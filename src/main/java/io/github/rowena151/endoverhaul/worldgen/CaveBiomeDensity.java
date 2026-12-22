@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * <p>Thread safe: the sites are pure and cached per lattice; the island is read through the caves' per-thread column
  * cache. Never touches a level.
  */
-public record CaveBiomeDensity(DensityFunction island) implements DensityFunction {
+public record CaveBiomeDensity(DensityFunction island) implements CellFold {
     public static final MapCodec<CaveBiomeDensity> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("island").forGetter(CaveBiomeDensity::island)).apply(i, CaveBiomeDensity::new));
     public static final KeyDispatchDataCodec<CaveBiomeDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
@@ -199,17 +199,45 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         return Integer.MIN_VALUE;
     }
 
+    /** No floor lies under this (floorYMin's range), nor a breach's drop. */
+    private static final int LOWEST = -42;
+
     @Override
     public double compute(FunctionContext ctx) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return 1;
         int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
-        if (y < -42) return 1; // no floor lies this low (floorYMin's range), nor a breach's drop
+        if (y < LOWEST) return 1;
+        CaveSites.Site[] near = Columns.near(COLUMNS.get(), sites(l), x, z);
+        return near == null ? 1 : at(near, x, y, z);
+    }
+
+    @Override
+    public boolean foldsMax() {
+        return false;
+    }
+
+    @Override
+    public void fold(double[] a, Cell cell) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null || cell.yTop() < LOWEST) return;
         CaveSites sites = sites(l);
-        int n = sites.kinds().size();
-        CaveSites.Site[] near = Columns.near(COLUMNS.get(), sites, x, z);
-        if (near == null) return 1;
-        for (int k = 0; k < n; k++) {
+        Columns columns = COLUMNS.get();
+        for (int dx = 0; dx < cell.w; dx++)
+            for (int dz = 0; dz < cell.w; dz++) {
+                int x = cell.x0 + dx, z = cell.z0 + dz;
+                CaveSites.Site[] near = Columns.near(columns, sites, x, z);
+                if (near == null || !CaveSites.mayCut(near, x, z)) continue;
+                for (int dy = Math.max(0, LOWEST - cell.y0); dy < cell.h; dy++) {
+                    int k = cell.index(dx, dy, dz);
+                    a[k] = Math.min(a[k], at(near, x, cell.y0 + dy, z));
+                }
+            }
+    }
+
+    /** -1 where one of {@code near} is cut at (x, y, z), else 1. */
+    private double at(CaveSites.Site[] near, int x, int y, int z) {
+        for (int k = 0; k < near.length; k++) {
             CaveSites.Site s = near[k];
             if (s == null) continue;
             if (CaveSites.inShaft(s, x, y, z, 0)) return -1;
@@ -238,6 +266,11 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
      */
     static final class Columns {
         CaveSites sites;
+        /** The last block {@link CaveBiomeDensity#siteAt} was asked for and its answer: five biome rules ask for each quart in turn. */
+        CaveSites atSites;
+        int atX, atY, atZ;
+        double atGrow;
+        CaveSites.Site at;
         int cx = Integer.MIN_VALUE, cz = Integer.MIN_VALUE, n;
         final boolean[] valid = new boolean[256];
         CaveSites.Site[][] near = new CaveSites.Site[256][];
@@ -269,6 +302,22 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
             }
             return c.near[i];
         }
+    }
+
+    /** {@link CaveSites#at} for the biome source, off this thread's columns: null at once in a column with no site near. */
+    public static CaveSites.Site siteAt(ClusterLattice l, int x, int y, int z, double grow) {
+        CaveSites sites = sites(l);
+        Columns c = COLUMNS.get();
+        if (c.atSites == sites && c.atX == x && c.atY == y && c.atZ == z && c.atGrow == grow) return c.at;
+        CaveSites.Site[] near = Columns.near(c, sites, x, z);
+        CaveSites.Site s = near == null ? null : CaveSites.at(near, x, y, z, grow);
+        c.atSites = sites;
+        c.atX = x;
+        c.atY = y;
+        c.atZ = z;
+        c.atGrow = grow;
+        c.at = s;
+        return s;
     }
 
     static final ThreadLocal<Columns> COLUMNS = ThreadLocal.withInitial(Columns::new);
