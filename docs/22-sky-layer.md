@@ -158,12 +158,27 @@ when the island is mined, and a client decal needs the seed (the client has none
 island, for a shadow that would be very soft 150-250 blocks down and is hidden under the storm deck over every Roost
 anyway. Not built.
 
+## Life in the open air (`skylife`, Rowen 2026-12-22)
+Creatures that need no land, each group in its own patch of air (`SkyHome`). `SkySpawner` places them near players over the
+veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder Perch. Every number is in `SkyFlyersConfig`.
+- **Skyray** (`Skyfish`, `School`): a small manta, in wedges of a dozen or so. **Moonfish**: a see-through bubble with a small
+  fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
+  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. Both are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
+- **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you.
+  The school closes in round a glider inside its patch.
+- **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
+- **Puffwisp drifts**: 30% have a giant, 5 to 9 times the size. It throws up what lands on it (sneak to sink through), spares
+  the fall, and pops into 8 more Breath Gel. No lead, no breeding.
+- **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 448-block squares, most with one Lith, on a
+  closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the
+  seed alone, off the server thread. Ride it; brought down with a rider aboard, it lasts to its next island.
+
 ## Not built yet
 The Elder Aerie and Starward Observatory dungeons, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests
 Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
-the sky band, Halos only in the wild Wastes, an empty chunk costs nothing). Game tests: `SkyLayerGameTests`. Smoke: the
+the sky band, Halos only in the wild Wastes, an empty chunk costs nothing). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
 sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
-Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close).

@@ -63,8 +63,8 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL_NAME, "idle", "idle_look", "idle_curl", "idle_shiver");
     /** The gaits' own speeds at controller speed 1 (scripts/models/shellless_shulker_anims.py prints them). */
-    private static final double WALK_BPS = 3.12, RUN_BPS = 6.63;
-    /** Client side: whether it is running (a bound) rather than trotting, with hysteresis. */
+    private static final double WALK_BPS = 1.53, RUN_BPS = 2.98;
+    /** Client side: whether it is running (a bound, when it chases) rather than trotting, with hysteresis. */
     private boolean running;
 
     @Override
@@ -81,7 +81,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 12.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.32)
+                .add(Attributes.MOVEMENT_SPEED, EndOverhaulConfig.shelllessSpeed())
                 .add(Attributes.ATTACK_DAMAGE, 4.0)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
     }
@@ -263,7 +263,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             running = false;
             return null;
         }
-        running = ground > (running ? 4.4 : 5.2);
+        running = ground > (running ? 1.8 : 2.1);
         return running ? "run" : "walk";
     }
 

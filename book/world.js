@@ -608,7 +608,7 @@ const PGEO = {};
 function mobPartGeo(D, e, pv){
   const i = e.i || 0, s = [0,1,2].map(k => Math.max(e.t[k] - e.f[k] + i*2, .001));
   const geo = new TH.BoxGeometry(s[0], s[1], s[2]), uv = geo.attributes.uv;
-  e.u.forEach((f,n) => { if (!f) return; const u1 = f[0]/D.tw, v1 = 1 - f[1]/D.th, u2 = f[2]/D.tw, v2 = 1 - f[3]/D.th;
+  e.u.forEach((f,n) => { if (!f){ const p = geo.attributes.position; for (let k=0;k<4;k++) p.setXYZ(n*4+k, 0, 0, 0); return; } const u1 = f[0]/D.tw, v1 = 1 - f[1]/D.th, u2 = f[2]/D.tw, v2 = 1 - f[3]/D.th;
     uv.setXY(n*4, u1, v1); uv.setXY(n*4+1, u2, v1); uv.setXY(n*4+2, u1, v2); uv.setXY(n*4+3, u2, v2); });
   geo.translate((e.f[0]+e.t[0])/2 - pv[0], (e.f[1]+e.t[1])/2 - pv[1], (e.f[2]+e.t[2])/2 - pv[2]);
   geo.rotateY(Math.PI); geo.scale(1/16, 1/16, 1/16); return geo;
@@ -2090,7 +2090,7 @@ function mobBuild(D, id, root){
   D.els.forEach((e, ei) => {
     if (!GC[ei]){ const i = e.i || 0, s = [0,1,2].map(k => Math.max(e.t[k] - e.f[k] + i*2, .001));
       const geo = GC[ei] = new TH.BoxGeometry(s[0], s[1], s[2]), uv = geo.attributes.uv;
-      e.u.forEach((f,n) => { if (!f) return; const u1 = f[0]/D.tw, v1 = 1 - f[1]/D.th, u2 = f[2]/D.tw, v2 = 1 - f[3]/D.th;
+      e.u.forEach((f,n) => { if (!f){ const p = geo.attributes.position; for (let k=0;k<4;k++) p.setXYZ(n*4+k, 0, 0, 0); return; } const u1 = f[0]/D.tw, v1 = 1 - f[1]/D.th, u2 = f[2]/D.tw, v2 = 1 - f[3]/D.th;
         uv.setXY(n*4, u1, v1); uv.setXY(n*4+1, u2, v1); uv.setXY(n*4+2, u1, v2); uv.setXY(n*4+3, u2, v2); }); }
     const geo = GC[ei];
     const mesh = new TH.Mesh(geo, e.tr ? matT : mat); if (e.tr) mesh.renderOrder = 1;

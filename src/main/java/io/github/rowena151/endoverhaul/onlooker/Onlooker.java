@@ -556,6 +556,34 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         return false;
     }
 
+    // ---- the sky's flocks (docs/22): small eyes circling a patch of air of their own ----
+
+    @Nullable
+    private io.github.rowena151.endoverhaul.skylife.SkyHome skyHome;
+    private double skyPhase;
+    private Vec3 skyOffset = Vec3.ZERO;
+
+    /** Makes it one of a flock that circles {@code home} together ({@code phase}), {@code offset} from the flock's middle. */
+    public void setSkyHome(io.github.rowena151.endoverhaul.skylife.SkyHome home, double phase, Vec3 offset) {
+        skyHome = home;
+        skyPhase = phase;
+        skyOffset = offset;
+    }
+
+    /** The patch of sky its flock circles; null for one of the Wastes' eyes. */
+    @Nullable
+    public io.github.rowena151.endoverhaul.skylife.SkyHome skyHome() {
+        return skyHome;
+    }
+
+    /** Where its flock's loop has it now. */
+    private Vec3 inFlock(ServerLevel level) {
+        double t = level.getGameTime() / 20.0;
+        double turn = t * 0.12 + skyPhase, c = Math.cos(turn), s = Math.sin(turn);
+        return skyHome.loop(t, io.github.rowena151.endoverhaul.config.SkyFlyersConfig.ONLOOKERS.lap(), skyPhase)
+                .add(skyOffset.x * c - skyOffset.z * s, skyOffset.y + Math.sin(t * 0.7 + skyOffset.x) * 0.8, skyOffset.x * s + skyOffset.z * c);
+    }
+
     // ---- where it drifts ----
 
     @Nullable
@@ -569,7 +597,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
         // Never inside a living domain: a wild eye caught in one (a dragon called back round it) fades.
-        if (sl.dimension() == Level.END && (tickCount + getId()) % 40 == 0 && !isPersistenceRequired() && !hasCustomName() && !lingering()
+        if (skyHome == null && sl.dimension() == Level.END && (tickCount + getId()) % 40 == 0 && !isPersistenceRequired() && !hasCustomName() && !lingering()
                 && Domains.isActive(sl, getX(), getZ())) {
             discard();
             return;
@@ -601,6 +629,16 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     private Vec3 steer(ServerLevel level) {
         Vec3 pos = position();
         Vec3 out;
+        if (skyHome != null) {
+            out = inFlock(level);
+            // An island in the way: over it.
+            if (horizontalCollision || verticalCollision) out = new Vec3(out.x, Math.max(out.y, pos.y + 6), out.z);
+            BlockPos paid = lingerAt();
+            if (paid == null) return out;
+            Vec3 c = Vec3.atCenterOf(paid), off = out.subtract(c);
+            double lr = OnlookerConfig.lingerRange();
+            return off.length() > lr ? c.add(off.scale(lr / off.length())) : out;
+        }
         if (wellNear != null) {
             Vec3 away = pos.subtract(Vec3.atCenterOf(wellNear));
             away = new Vec3(away.x, 0, away.z);
@@ -645,6 +683,8 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     public static double cruiseY(Level level, int x, int z, double now, double u) {
         int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         int lo = OnlookerConfig.cruiseMin(), hi = OnlookerConfig.cruiseMax();
+        // Up in the sky layer (one from an egg there) it keeps its height: the ground is far below.
+        if (level.dimension() == Level.END && now > io.github.rowena151.endoverhaul.config.SkyConfig.veilBottom() + 40) return now + (u * 2 - 1) * 3;
         if (ground <= level.getMinBuildHeight() + 1 || !level.getFluidState(new BlockPos(x, ground - 1, z)).isEmpty()) return now + (u * 2 - 1) * 3;
         return Math.min(level.getMaxBuildHeight() - 4, ground + lo + u * (hi - lo));
     }
@@ -655,6 +695,10 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Stray", stray);
+        if (skyHome != null) {
+            tag.put("SkyHome", skyHome.save());
+            tag.putDouble("SkyPhase", skyPhase);
+        }
         if (lingerAt != null) {
             tag.putLong("LingerAt", lingerAt.asLong());
             tag.putLong("LingerUntil", lingerUntil);
@@ -665,6 +709,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         stray = Math.max(0, tag.getInt("Stray"));
+        if (tag.contains("SkyHome")) setSkyHome(io.github.rowena151.endoverhaul.skylife.SkyHome.load(tag.getCompound("SkyHome")), tag.getDouble("SkyPhase"), Vec3.ZERO);
         if (tag.contains("LingerAt")) {
             lingerAt = BlockPos.of(tag.getLong("LingerAt"));
             lingerUntil = tag.getLong("LingerUntil");

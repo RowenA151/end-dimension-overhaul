@@ -68,8 +68,8 @@ public final class VoidSurface {
     private static void render(RenderLevelStageEvent e) {
         // After the translucent layer: the tears are drawn by then, and the wash and stars lie over them. (A known gap:
         // seen through glass or another translucent block, the sea shows bare there; drawing earlier would put the
-        // tears over the wash.) Colour blends normally, but the target's alpha is kept as the tears left it, so the
-        // Fabulous composite treats the sea the same as Fancy.
+        // tears over the wash.) The alpha blends too: Fabulous composites the layer this is drawn on, and drops every pixel
+        // left at alpha 0, which cut the wash off with a hard rim where the loaded tears end (seen 2026-12-22).
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !EndOverhaulConfig.voidSurface() || PackPass.deferred()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.dimension() != Level.END) return;
@@ -93,8 +93,8 @@ public final class VoidSurface {
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ZERO,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
