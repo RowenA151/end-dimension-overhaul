@@ -107,13 +107,15 @@ final class TrialModels {
     }
 
     /**
-     * Light: the part's shape in the state's colour, added over what is behind it, never shaded. Some packs (Photon) lay it over
-     * what is behind instead, and by its alpha: as strong as the light is, or faint light would cover the crystal in dark.
+     * Light: the part's shape in the state's colour, added over what is behind it, never shaded. Under a pack its strength is its
+     * alpha, not a darker colour: Iris adds such light by alpha, packs take its colour to a power, and Photon lays it over what
+     * is behind, where a dark colour covered the crystal.
      */
     static void glow(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float k) {
         if (k <= 0.004F) return;
         VertexConsumer c = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
-        float lit = PackGlow.fade(Math.min(1F, k)), alpha = lit == k ? 1F : Math.min(1F, k);
+        boolean pack = PackGlow.world() && DeckMesh.shaderPackInUse();
+        float lit = pack ? 1F : k, alpha = pack ? Math.min(1F, k) : 1F;
         for (BakedQuad q : Minecraft.getInstance().getModelManager().getModel(model).getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null))
             c.putBulkData(pose.last(), q, s.r * lit, s.g * lit, s.b * lit, alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
