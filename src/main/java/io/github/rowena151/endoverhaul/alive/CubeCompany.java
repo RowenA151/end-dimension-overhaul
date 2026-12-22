@@ -130,8 +130,10 @@ public final class CubeCompany extends Goal {
     @Nullable
     private Player intruder() {
         int r = MobLifeConfig.wakeRange();
-        Player p = r <= 0 ? null : cube.level().getNearestPlayer(cube, r + cube.getBbWidth() / 2);
-        return p == null || p.isDiscrete() && p.distanceToSqr(cube) > Mth.square(1.5 + cube.getBbWidth() / 2) ? null : p;
+        if (r <= 0) return null;
+        for (Player p : cube.level().players())
+            if (!p.isSpectator() && p.distanceToSqr(cube) < Mth.square((p.isDiscrete() ? Math.min(r, 1.5) : r) + cube.getBbWidth() / 2)) return p;
+        return null;
     }
 
     private boolean chance(int every) {
@@ -156,7 +158,8 @@ public final class CubeCompany extends Goal {
 
     /** Finds one near it to keep company with. */
     private boolean company() {
-        for (TearCube c : cube.level().getEntitiesOfClass(TearCube.class, cube.getBoundingBox().inflate(9, 3, 9), c -> c != cube && !cube.canJoin(c))) {
+        int r = MobLifeConfig.cubeCompanyRange();
+        for (TearCube c : cube.level().getEntitiesOfClass(TearCube.class, cube.getBoundingBox().inflate(r, 3, r), c -> c != cube && !cube.canJoin(c))) {
             CubeCompany o = c.company();
             if (o == null || c.tickCount < o.companyReady || !cube.hasLineOfSight(c) || !TearCubeSeekGoal.footing(cube.level(), cube.position(), c.position())) continue;
             boolean small = cube.getSize() <= 2 && c.getSize() <= 2;
@@ -366,15 +369,17 @@ public final class CubeCompany extends Goal {
 
     /** Whether there is ground beside {@code v} to hop down to, the way it would go. */
     private boolean clear(TearCube v) {
-        return v.onGround() && TearCubeSeekGoal.footing(cube.level(), v.position(), v.position().add(off(v)));
+        return v.onGround() && TearCubeSeekGoal.footing(cube.level(), v.position(), v.position().add(off(v, 1)));
     }
 
-    private Vec3 off(TearCube v) {
-        return Vec3.directionFromRotation(0, v.getYRot() + 90).scale(v.getBbWidth() / 2 + 1.5);
+    /** Beside it: on its right (1) or its left (-1). */
+    private static Vec3 off(TearCube v, int side) {
+        return Vec3.directionFromRotation(0, v.getYRot() + 90 * side).scale(v.getBbWidth() / 2 + 1.5);
     }
 
     private void hopOff(TearCube v) {
-        Vec3 to = off(v);
+        Vec3 to = Vec3.ZERO; // no ground on either side: only up, and down onto it again
+        for (int side = -1; side <= 1; side += 2) if (TearCubeSeekGoal.footing(cube.level(), v.position(), v.position().add(off(v, side)))) to = off(v, side);
         cube.stopRiding();
         cube.setDeltaMovement(to.x * 0.09, 0.32, to.z * 0.09);
         cube.hasImpulse = true;

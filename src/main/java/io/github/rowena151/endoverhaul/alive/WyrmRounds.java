@@ -34,6 +34,9 @@ public final class WyrmRounds {
         /** The side the first one comes from, so neither has to push through the other to its place. */
         final double from;
         int t;
+        /** Which of the two have joined in; ticks one has hung there without the other. */
+        boolean aIn, bIn;
+        int alone;
 
         Dance(Wyrm a, Wyrm b) {
             this.a = a;
@@ -42,16 +45,28 @@ public final class WyrmRounds {
             from = Math.atan2(a.getZ() - middle.z, a.getX() - middle.x);
         }
 
+        /** Both free for it still, and neither left hanging. */
+        boolean on() {
+            return t < MobLifeConfig.wyrmDanceTicks() && alone < 20 && still(a) && still(b);
+        }
+
+        private boolean still(Wyrm w) {
+            return w.isAlive() && w.dance == this && w.free() && w.hurtTime == 0;
+        }
+
+        void end() {
+            if (a.dance == this) a.dance = null;
+            if (b.dance == this) b.dance = null;
+        }
+
         /** Where {@code w} should be now. */
         Vec3 place(Wyrm w) {
             double most = MobLifeConfig.wyrmDanceTicks(), u = Math.min(1, t / most);
             double r = Mth.lerp(Math.min(1, u * 2), 3.2, 1.5) + (u > 0.85 ? (u - 0.85) * 12 : 0);
             double turn = from + t * 0.075 + (w == a ? 0 : Math.PI);
-            return middle.add(Math.cos(turn) * r, Math.max(0, u - 0.2) * RISE / 0.8, Math.sin(turn) * r);
+            return middle.add(Math.cos(turn) * r, Math.max(0, u - 0.2) * MobLifeConfig.wyrmDanceRise() / 0.8, Math.sin(turn) * r);
         }
     }
-
-    private static final double RISE = 6;
 
     /** Now and then two that meet spiral up round each other, and part with a shake. */
     public static final class DanceGoal extends Goal {
@@ -66,21 +81,20 @@ public final class WyrmRounds {
 
         @Override
         public boolean canUse() {
-            if (self.dance != null) return true;
+            if (self.dance != null) {
+                if (self.dance.on()) return true;
+                self.dance.end();
+            }
             int every = MobLifeConfig.greetInterval();
-            if (every <= 0 || !MobLifeConfig.enabled() || self.tickCount < ready || self.getRandom().nextInt(reducedTickDelay(every)) != 0 || !self.idle()) return false;
-            for (Wyrm w : self.level().getEntitiesOfClass(Wyrm.class, self.getBoundingBox().inflate(14, 8, 14), w -> w != self)) if (self.hasLineOfSight(w) && begin(self, w)) return true;
+            if (every <= 0 || !MobLifeConfig.enabled() || self.tickCount < ready || self.getRandom().nextInt(reducedTickDelay(every)) != 0 || !self.free()) return false;
+            int r = MobLifeConfig.wyrmDanceRange();
+            for (Wyrm w : self.level().getEntitiesOfClass(Wyrm.class, self.getBoundingBox().inflate(r, r / 2.0, r), w -> w != self)) if (self.hasLineOfSight(w) && begin(self, w)) return true;
             return false;
         }
 
         @Override
         public boolean canContinueToUse() {
-            Dance d = self.dance;
-            return d != null && d.t < MobLifeConfig.wyrmDanceTicks() && still(d.a, d) && still(d.b, d);
-        }
-
-        private static boolean still(Wyrm w, Dance d) {
-            return w.isAlive() && w.dance == d && w.idle() && w.hurtTime == 0;
+            return self.dance != null && self.dance.on();
         }
 
         @Override
@@ -90,6 +104,10 @@ public final class WyrmRounds {
 
         @Override
         public void start() {
+            dance = self.dance;
+            if (dance == null) return;
+            if (self == dance.a) dance.aIn = true;
+            else dance.bIn = true;
             self.getNavigation().stop();
         }
 
@@ -97,6 +115,10 @@ public final class WyrmRounds {
         public void tick() {
             Dance d = self.dance;
             if (d == null) return;
+            if (!d.aIn || !d.bIn) {
+                d.alone++;
+                return;
+            }
             if (self == d.a) {
                 // it begins once both are at their places
                 boolean there = d.a.distanceToSqr(d.place(d.a)) < 4 && d.b.distanceToSqr(d.place(d.b)) < 4;
@@ -111,14 +133,16 @@ public final class WyrmRounds {
         }
 
         private int waited;
+        @Nullable private Dance dance;
 
         @Override
         public void stop() {
-            Dance d = self.dance;
-            self.dance = null;
+            Dance d = dance;
+            dance = null;
             waited = 0;
             ready = self.tickCount + MobLifeConfig.greetCooldown() / 2 + self.getRandom().nextInt(MobLifeConfig.greetCooldown() + 1);
             if (d == null) return;
+            d.end();
             if (d.t >= MobLifeConfig.wyrmDanceTicks()) self.play(self == d.a ? "shake" : "stretch");
             self.getNavigation().stop();
         }
@@ -126,9 +150,9 @@ public final class WyrmRounds {
 
     /** Sets {@code a} and {@code b} dancing, if both are free to and there is room. For tests and films too. */
     public static boolean begin(Wyrm a, Wyrm b) {
-        if (a.dance != null || b.dance != null || !a.idle() || !b.idle() || a.isHatchling() || b.isHatchling()) return false;
+        if (a.dance != null || b.dance != null || !a.free() || !b.free() || a.isHatchling() || b.isHatchling()) return false;
         Dance d = new Dance(a, b);
-        if (!a.level().noBlockCollision(null, new AABB(d.middle, d.middle).inflate(4, 0.5, 4).expandTowards(0, RISE + 1, 0))) return false;
+        if (!a.level().noBlockCollision(null, new AABB(d.middle, d.middle).inflate(4, 0.5, 4).expandTowards(0, MobLifeConfig.wyrmDanceRise() + 1, 0))) return false;
         a.dance = b.dance = d;
         return true;
     }
@@ -141,6 +165,9 @@ public final class WyrmRounds {
         /** Until when somebody near it is no news. */
         private int known;
         private double at;
+        /** Somebody it had not seen for long, and when it saw them. */
+        @Nullable private Player news;
+        private int newsAt;
 
         public WelcomeGoal(Wyrm self) {
             this.self = self;
@@ -149,15 +176,22 @@ public final class WyrmRounds {
 
         @Override
         public boolean canUse() {
+            if (news == null || self.tickCount > newsAt + 20 || !self.free() || self.isHatchling() || news.isPassenger() || news.isRemoved()) return false;
+            who = news;
+            return true;
+        }
+
+        /** Once a server tick, whatever it is doing: whoever it sees all along is no news. */
+        public void watch() {
             int again = MobLifeConfig.wyrmWelcomeAfter();
-            if (again <= 0 || !MobLifeConfig.enabled() || !self.isTended() || (self.tickCount + self.getId()) % 10 > 1) return false;
+            if (again <= 0 || !MobLifeConfig.enabled() || !self.isTended() || (self.tickCount + self.getId()) % 10 != 0) return;
             Player p = self.level().getNearestPlayer(self, MobLifeConfig.curiousRange() * 1.5);
-            if (p == null || p.isSpectator() || p.isPassenger() || !self.hasLineOfSight(p)) return false;
-            boolean news = self.tickCount >= known;
-            if (!self.idle() || self.isHatchling()) return false;
+            if (p == null || p.isSpectator() || !self.hasLineOfSight(p)) return;
+            if (self.tickCount >= known) {
+                news = p;
+                newsAt = self.tickCount;
+            }
             known = self.tickCount + again;
-            who = p;
-            return news;
         }
 
         @Override
@@ -174,6 +208,8 @@ public final class WyrmRounds {
         @Override
         public void start() {
             t = there = 0;
+            news = null;
+            self.welcoming = true;
             self.getNavigation().stop();
             self.playAmbientSound();
             at = Math.atan2(self.getZ() - who.getZ(), self.getX() - who.getX());
@@ -196,6 +232,7 @@ public final class WyrmRounds {
 
         @Override
         public void stop() {
+            self.welcoming = false;
             if (there >= 130) self.play("tail_flick");
             who = null;
             known = self.tickCount + MobLifeConfig.wyrmWelcomeAfter();

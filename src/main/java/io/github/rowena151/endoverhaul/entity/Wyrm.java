@@ -222,6 +222,17 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return isAlive() && !isNoAi() && state() == STATE_CALM && !isFalling() && !isLeashed() && !isPassenger();
     }
 
+    /** Calm, and neither on its way to a nook nor circling somebody. */
+    public boolean free() {
+        return idle() && seeking == null && !welcoming;
+    }
+
+    /** The nook it is on its way to, if it is. */
+    @Nullable private BlockPos seeking;
+    private io.github.rowena151.endoverhaul.alive.WyrmRounds.WelcomeGoal welcome;
+    /** Circling whoever came home. */
+    public boolean welcoming;
+
     /** Plays one of its actions, for the goals in alive/. */
     public void play(String clip) {
         playAction(clip);
@@ -262,6 +273,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         wake();
         Vec3 off = position().subtract(from).multiply(1, 0, 1);
         off = off.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : off.normalize().scale(7);
+        if (!(level() instanceof ServerLevel sl && overLand(sl, getX() + off.x, getZ() + off.z))) off = Vec3.ZERO;
         getNavigation().moveTo(getX() + off.x, getY() + 6, getZ() + off.z, 1.5);
     }
 
@@ -273,11 +285,18 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         }
         if ((tickCount + getId()) % 10 != 0 || !io.github.rowena151.endoverhaul.config.MobLifeConfig.enabled()) return;
         int r = io.github.rowena151.endoverhaul.config.MobLifeConfig.wakeRange();
-        Player p = r <= 0 ? null : level().getNearestPlayer(this, r);
-        if (p == null || p.isSpectator()) return;
-        boolean loud = !p.isDiscrete() && p.getKnownMovement().horizontalDistanceSqr() > 1.0E-3;
-        if (loud && !tended && distanceToSqr(p) < r * r / 4.0 && !(level() instanceof ServerLevel sl && stormy(sl))) riseFrom(p.position());
-        else if (loud || distanceToSqr(p) < 3 * 3) lift(p.getEyePosition());
+        Player seen = null;
+        for (Player p : level().players()) {
+            double d = distanceToSqr(p);
+            if (p.isSpectator() || d >= r * r) continue;
+            boolean loud = !p.isDiscrete() && p.getKnownMovement().horizontalDistanceSqr() > 1.0E-3;
+            if (loud && !tended && d < r * r / 4.0 && !(level() instanceof ServerLevel sl && stormy(sl))) {
+                riseFrom(p.position());
+                return;
+            }
+            if (loud || d < 3 * 3) seen = p;
+        }
+        if (seen != null) lift(seen.getEyePosition());
     }
 
     /** Another that lies curled near it, whose company it seeks; null for none. */
@@ -309,7 +328,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         BlockPos best = null;
         Wyrm beside = sleeper(); // by one that already sleeps, if there is one: then the hollow nearest to that
         BlockPos by = beside == null ? blockPosition() : beside.blockPosition();
-        java.util.List<BlockPos> taken = level.getEntitiesOfClass(Wyrm.class, getBoundingBox().inflate(range + 2, 64, range + 2), w -> w != this && w.isCurled()).stream().map(Wyrm::blockPosition).toList();
+        java.util.List<BlockPos> taken = level.getEntitiesOfClass(Wyrm.class, getBoundingBox().inflate(range + 2, 64, range + 2), w -> w != this && (w.isCurled() || w.seeking != null))
+                .stream().map(w -> w.isCurled() ? w.blockPosition() : w.seeking).toList();
         // Every column in range (a few hundred heightmap reads, once in a long while): the nearest nook wins.
         for (int dx = -range; dx <= range; dx++)
             for (int dz = -range; dz <= range; dz++) {
@@ -520,7 +540,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (stormy(sl)) {
                 // A Dragon Storm sends every Wyrm to hide in a nook (T14).
                 if ((tickCount + getId()) % 20 != 0) return false;
-            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance() * (sleeper() != null ? 3 : 1)) return false;
+            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance() * (sleeper() != null ? io.github.rowena151.endoverhaul.config.MobLifeConfig.wyrmRestCompany() : 1)) return false;
             target = findNook(sl);
             return target != null;
         }
@@ -538,12 +558,13 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         @Override
         public void start() {
             travel = 0;
+            seeking = target;
             if (target != null && !isCurled()) getNavigation().moveTo(target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5, 1.0);
         }
 
         @Override
         public void stop() {
-            target = null;
+            target = seeking = null;
         }
 
         @Override
@@ -571,7 +592,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (distanceToSqr(c) < 2.0) {
                 int lo = EndOverhaulConfig.wyrmRestMinTicks(), hi = Math.max(lo, EndOverhaulConfig.wyrmRestMaxTicks());
                 curlUp(target, lo + random.nextInt(hi - lo + 1));
-                target = null;
+                target = seeking = null;
             } else if (getNavigation().isDone()) {
                 // The last stretch straight down into the hollow, where the path ends above it.
                 Vec3 to = c.subtract(position());
@@ -642,7 +663,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         goalSelector.addGoal(1, new AttackGoal());
         goalSelector.addGoal(2, new RestGoal());
         goalSelector.addGoal(2, new CoilGoal());
-        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.alive.WyrmRounds.WelcomeGoal(this));
+        welcome = new io.github.rowena151.endoverhaul.alive.WyrmRounds.WelcomeGoal(this); // no initializer: goals are registered before a field's would run
+        goalSelector.addGoal(2, welcome);
         goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.alive.WyrmRounds.DanceGoal(this));
         goalSelector.addGoal(3, new DriftGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F) {
@@ -817,13 +839,17 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         // Reposition: away from the player and up, but never out over the void or the tear ocean (then only up).
         double d = 12 + random.nextInt(6);
         double tx = getX() - away.x * d, tz = getZ() - away.z * d;
-        boolean land = level.hasChunk(Mth.floor(tx) >> 4, Mth.floor(tz) >> 4)
-                && (level.dimension() != Level.END || io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, Mth.floor(tx), Mth.floor(tz)) > Math.max(level.getMinBuildHeight(), 0) + 1);
-        if (!land) {
+        if (!overLand(level, tx, tz)) {
             tx = getX();
             tz = getZ();
         }
         getNavigation().moveTo(tx, getY() + 3 + random.nextInt(4), tz, 1.6);
+    }
+
+    /** Whether there is land there, not the void or the tear ocean. */
+    private static boolean overLand(ServerLevel level, double x, double z) {
+        return level.hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4)
+                && (level.dimension() != Level.END || io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)) > Math.max(level.getMinBuildHeight(), 0) + 1);
     }
 
     public int burstCooldown() {
@@ -864,6 +890,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
+        welcome.watch();
         if (isFalling()) {
             getNavigation().stop();
             return;

@@ -42,9 +42,9 @@ public final class LithManners {
     boolean holds(ServerLevel level, LithLanes.Lane lane, long now) {
         if (!MobLifeConfig.enabled()) return false;
         boolean aboard = step(level);
-        if (dead(aboard)) return true;
-        greet(level);
         boolean docked = Lith.state(lane, now).dock() != LithPath.Dock.NONE;
+        if (dead(aboard, docked)) return true;
+        greet(level);
         if (!docked) {
             waited = 0;
             return false;
@@ -84,16 +84,16 @@ public final class LithManners {
         return laden = now;
     }
 
-    /** Under a dragon, with nobody on its back to carry on for. */
-    private boolean dead(boolean aboard) {
+    /** Under a dragon, with nobody on its back to carry on for. Not at a shore: there a Mooring may hold its clock too. */
+    private boolean dead(boolean aboard, boolean docked) {
         if (dread == null) {
-            if (aboard || self.tickCount < dreadReady || (self.tickCount + self.getId()) % 10 != 0) return false;
+            if (aboard || docked || self.tickCount < dreadReady || (self.tickCount + self.getId()) % 10 != 0) return false;
             dread = Minds.terrorOver(self);
             if (dread == null) return false;
             dead = 0;
             self.playSound(ModSounds.LITH_DOCK.get(), 0.5F, 0.7F);
         }
-        if (++dead < MobLifeConfig.dreadTicks() && !aboard && self.hurtTime == 0 && Minds.over(self, dread, MobLifeConfig.dreadRange() + 8.0)) return true;
+        if (++dead < MobLifeConfig.dreadTicks() && !aboard && !docked && self.hurtTime == 0 && Minds.over(self, dread, MobLifeConfig.dreadRange() + 8.0)) return true;
         dread = null;
         dreadReady = self.tickCount + MobLifeConfig.dreadCooldown();
         self.triggerAnim(Anims.ACTION, "settle"); // it shakes itself loose

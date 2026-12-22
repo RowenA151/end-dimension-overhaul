@@ -105,6 +105,24 @@ public class MobLifeWaterGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "moblife_podshore", timeoutTicks = 300)
+    public static void aDrifterFacingTheShoreTurnsToLeapAfterItsPod(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 18, 180), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 26, 0);
+        a.setLarge(false);
+        b.setLarge(false);
+        h.runAfterDelay(25, () -> {
+            b.swimTo(0, 10);
+            for (int i = 0; i < 8; i++) a.pod().follow();
+            h.assertTrue(b.pod().rising(), "it does not mean to follow");
+        });
+        double rest = h.absoluteVec(new Vec3(0, 1.8, 0)).y;
+        h.succeedWhen(() -> {
+            h.assertTrue(b.getY() > rest + 1.5, "it never leapt: at " + h.relativeVec(b.position()) + " yaw " + b.getYRot());
+            clear(h);
+        });
+    }
+
     @GameTest(template = "empty5", batch = "moblife_podlead", timeoutTicks = 200)
     public static void aPodSwimsTheWayItsLeaderGoesAndMakesOffTogether(GameTestHelper h) {
         pool(h);

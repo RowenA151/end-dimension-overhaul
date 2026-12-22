@@ -238,6 +238,22 @@ public class OddLifeGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "oddlife_wyrm_alone", timeoutTicks = 100)
+    public static void noWyrmDancesAlone(GameTestHelper h) {
+        MobLifeGameTests.pen(h, 7);
+        Wyrm a = wyrm(h, new Vec3(-1.5, 4, 2.5)), b = wyrm(h, new Vec3(6.5, 4, 2.5));
+        b.welcoming = true;
+        h.assertFalse(WyrmRounds.begin(a, b), "it danced with one that circles somebody");
+        b.welcoming = false;
+        h.runAfterDelay(5, () -> h.assertTrue(WyrmRounds.begin(a, b), "they would not"));
+        h.runAfterDelay(15, () -> b.curlUp(b.blockPosition(), 4000));
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(a.dance == null && b.dance == null, "one still dances with a partner that lies curled up");
+            sweep(h);
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5", batch = "oddlife_wyrm_welcome", timeoutTicks = 400)
     public static void aTendedWyrmCirclesWhoeverComesHome(GameTestHelper h) {
         MobLifeGameTests.pen(h, 6);
