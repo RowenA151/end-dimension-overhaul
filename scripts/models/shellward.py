@@ -15,7 +15,7 @@ Bones (front toward -z, geo +x the creature's left):
 Clips (every one written here; legs are solved by numeric IK over the real model, animcheck.Rig, so the feet stay put
 whatever the box does). Base controller: dormant, settle (shutting down at its post), wake, idle, idle_peek,
 idle_shift, idle_rattle, walk, run, brace (planted while it charges), death. Shell controller (lid and Shellless, over
-the base): open, open_idle, close, charge, charge_hold, death. Actions: bash, fire, hurt_shut, hurt_open.
+the base): open, open_idle, close, charge, charge_hold, death. Actions: bash_windup, bash, bash_miss, fire, hurt_shut, hurt_open.
 Textures: shellward.png, shellward_glowmask.png (the Eye, always lit) and shellward_seams.png (the seams, whose
 brightness ShellwardRenderer drives: a faint pulse while dormant, bright while it charges).
 
@@ -863,19 +863,52 @@ def fire(t):
     return p
 
 
-def bash(t):
-    """The shove: it rocks back on its hind legs (the front feet lighten), lunges with the whole box, front corner first,
-    and rocks back to stand; a judder of the stone at the blow."""
-    p = {}
-    back = window(t, 0.0, 0.22, 0.24, 0.3)
-    lunge = window(t, 0.24, 0.32, 0.38, 0.62)
-    rec = settle(t, 0.5, 1.0, 1.8, 5.0)
-    hit = math.exp(-((t - 0.32) / 0.03) ** 2)
-    pos(p, "body", 0, -CROUCH - 0.5 * back - 0.2 * lunge - 0.2 * rec, 1.0 * back - 2.0 * lunge + 0.4 * rec)
-    rot(p, "body", -6 * back + 9 * lunge + 2 * rec, 0, 0.8 * hit * math.sin(TAU * t / 0.04))
+def tip(p, back, lunge, shake=0.0):
+    """The box rocked back on its hind legs (back) or thrown forward over its front ones (lunge)."""
+    pos(p, "body", 0, -CROUCH + 0.9 * back - 0.5 * lunge, 1.8 * back - 3.4 * lunge)
+    rot(p, "body", -17 * back + 15 * lunge, 0, 1.2 * shake)
+    chains(p, -20 * back + 34 * lunge, 8 * shake)
     feet = {n: {} for n in LEGS}
     for n in FRONT:
-        feet[n] = dict(up=0.8 * back, fwd=-0.3 * back)
+        feet[n] = dict(up=2.6 * back, fwd=-0.6 * back + 0.8 * lunge)
+    for n in LEGS:
+        if n not in FRONT:
+            feet[n] = dict(up=0.6 * lunge, fwd=1.8 * lunge)
+    p["_feet"] = feet
+
+
+def bash_windup(t):
+    """The shove's warning (combat/SwingGoal): it rocks back until its front feet leave the ground and hangs there, stone
+    grinding; it settles again by itself if no shove comes."""
+    p = {}
+    w = sst(0.0, 0.3, t) * (1 - sst(1.6, 2.0, t))
+    tip(p, w, 0, w * math.sin(TAU * t / 0.09))
+    return p
+
+
+def bash(t):
+    """The shove: the whole box thrown forward, front edge first, the blow 0.15 s in; a judder of the stone, and it rocks
+    back to stand."""
+    p = {}
+    lunge = sst(0.04, 0.15, t) * (1 - sst(0.26, 0.6, t))
+    tip(p, 1 - sst(0.0, 0.11, t), lunge, math.exp(-((t - 0.17) / 0.04) ** 2) * math.sin(TAU * t / 0.04))
+    rot(p, "body", 2 * settle(t, 0.5, 1.0, 1.8, 5.0), 0, 0)
+    return p
+
+
+def bash_miss(t):
+    """Nothing to stop it: it tips on over its front feet, hind ones off the ground, teeters there, and drops back."""
+    p = {}
+    o = sst(0.0, 0.16, t) * (1 - sst(0.75, 0.95, t))
+    teeter = window(t, 0.15, 0.3, 0.6, 0.75) * math.sin(TAU * t / 0.24)
+    land = settle(t, 0.95, 1.0, 3.0, 8.0) if t > 0.95 else 0.0
+    pos(p, "body", 0.6 * teeter, -CROUCH + 0.8 * o - 0.6 * land, -2.6 * o)
+    rot(p, "body", 21 * o + 3 * teeter - 3 * land, 0, 7 * teeter)
+    chains(p, 40 * o + 10 * teeter, 14 * teeter)
+    feet = {n: {} for n in LEGS}
+    for n in LEGS:
+        if n not in FRONT:
+            feet[n] = dict(up=2.6 * o, fwd=1.6 * o)
     p["_feet"] = feet
     return p
 
@@ -1010,7 +1043,9 @@ def main():
         "charge": compose(CHARGE_L, charge, loop="hold", fps=30),
         "charge_hold": compose(0.6, charge_hold, fps=40),
         "fire": compose(0.75, fire, loop=False, fps=30),
-        "bash": compose(0.7, bash, loop=False, fps=30),
+        "bash_windup": compose(2.0, bash_windup, loop=False, fps=30),
+        "bash": compose(0.7, bash, loop=False, fps=60),
+        "bash_miss": compose(1.2, bash_miss, loop=False, fps=30),
         "hurt_shut": compose(0.45, hurt_shut, loop=False, fps=30),
         "hurt_open": compose(0.55, hurt_open, loop=False, fps=30),
         "death": compose(DEATH_L, death, loop="hold", fps=24),

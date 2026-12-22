@@ -3798,5 +3798,159 @@
       "endoverhaul:entity/tear_cube/drink2",
       "endoverhaul:entity/tear_cube/drink3"
     ]
+  },
+  "entity.seam_crawler.rear": {
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.rear",
+    "sounds": [
+      "endoverhaul:entity/seam_crawler/rear1",
+      "endoverhaul:entity/seam_crawler/rear2",
+      "endoverhaul:entity/seam_crawler/rear3"
+    ]
+  },
+  "entity.seam_crawler.bite": {
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.bite",
+    "sounds": [
+      "endoverhaul:entity/seam_crawler/bite1",
+      "endoverhaul:entity/seam_crawler/bite2",
+      "endoverhaul:entity/seam_crawler/bite3"
+    ]
+  },
+  "entity.chime_crawler.rear": {
+    "subtitle": "subtitles.endoverhaul.entity.chime_crawler.rear",
+    "sounds": [
+      "endoverhaul:entity/chime_crawler/rear1",
+      "endoverhaul:entity/chime_crawler/rear2",
+      "endoverhaul:entity/chime_crawler/rear3"
+    ]
+  },
+  "entity.chime_crawler.bite": {
+    "subtitle": "subtitles.endoverhaul.entity.chime_crawler.bite",
+    "sounds": [
+      "endoverhaul:entity/chime_crawler/bite1",
+      "endoverhaul:entity/chime_crawler/bite2",
+      "endoverhaul:entity/chime_crawler/bite3"
+    ]
+  },
+  "entity.chainbound_crawler.rear": {
+    "subtitle": "subtitles.endoverhaul.entity.chainbound_crawler.rear",
+    "sounds": [
+      "endoverhaul:entity/chainbound_crawler/rear1",
+      "endoverhaul:entity/chainbound_crawler/rear2",
+      "endoverhaul:entity/chainbound_crawler/rear3"
+    ]
+  },
+  "entity.chainbound_crawler.bite": {
+    "subtitle": "subtitles.endoverhaul.entity.chainbound_crawler.bite",
+    "sounds": [
+      "endoverhaul:entity/chainbound_crawler/bite1",
+      "endoverhaul:entity/chainbound_crawler/bite2",
+      "endoverhaul:entity/chainbound_crawler/bite3"
+    ]
+  },
+  "entity.shellless_shulker.windup": {
+    "subtitle": "subtitles.endoverhaul.entity.shellless_shulker.windup",
+    "sounds": [
+      "endoverhaul:entity/shellless_shulker/windup1",
+      "endoverhaul:entity/shellless_shulker/windup2",
+      "endoverhaul:entity/shellless_shulker/windup3"
+    ]
+  },
+  "entity.shellless_shulker.bite": {
+    "subtitle": "subtitles.endoverhaul.entity.shellless_shulker.bite",
+    "sounds": [
+      "endoverhaul:entity/shellless_shulker/bite1",
+      "endoverhaul:entity/shellless_shulker/bite2",
+      "endoverhaul:entity/shellless_shulker/bite3"
+    ]
+  },
+  "entity.shellless_shulker.leap": {
+    "subtitle": "subtitles.endoverhaul.entity.shellless_shulker.leap",
+    "sounds": [
+      "endoverhaul:entity/shellless_shulker/leap1",
+      "endoverhaul:entity/shellless_shulker/leap2",
+      "endoverhaul:entity/shellless_shulker/leap3"
+    ]
+  },
+  "entity.shellless_shulker.splat": {
+    "subtitle": "subtitles.endoverhaul.entity.shellless_shulker.splat",
+    "sounds": [
+      "endoverhaul:entity/shellless_shulker/splat1",
+      "endoverhaul:entity/shellless_shulker/splat2",
+      "endoverhaul:entity/shellless_shulker/splat3"
+    ]
+  },
+  "entity.shellward.rear": {
+    "subtitle": "subtitles.endoverhaul.entity.shellward.rear",
+    "sounds": [
+      "endoverhaul:entity/shellward/rear1",
+      "endoverhaul:entity/shellward/rear2",
+      "endoverhaul:entity/shellward/rear3"
+    ]
+  },
+  "entity.shellward.lunge": {
+    "subtitle": "subtitles.endoverhaul.entity.shellward.lunge",
+    "sounds": [
+      "endoverhaul:entity/shellward/lunge1",
+      "endoverhaul:entity/shellward/lunge2",
+      "endoverhaul:entity/shellward/lunge3"
+    ]
+  },
+  "entity.peeled.windup": {
+    "subtitle": "subtitles.endoverhaul.entity.peeled.windup",
+    "sounds": [
+      "endoverhaul:entity/peeled/windup1",
+      "endoverhaul:entity/peeled/windup2",
+      "endoverhaul:entity/peeled/windup3"
+    ]
+  },
+  "entity.peeled.swipe": {
+    "subtitle": "subtitles.endoverhaul.entity.peeled.swipe",
+    "sounds": [
+      "endoverhaul:entity/peeled/swipe1",
+      "endoverhaul:entity/peeled/swipe2",
+      "endoverhaul:entity/peeled/swipe3",
+      "endoverhaul:entity/peeled/swipe4"
+    ]
+  },
+  "entity.peeled.stretch": {
+    "subtitle": "subtitles.endoverhaul.entity.peeled.stretch",
+    "sounds": [
+      "endoverhaul:entity/peeled/stretch1",
+      "endoverhaul:entity/peeled/stretch2",
+      "endoverhaul:entity/peeled/stretch3"
+    ]
+  },
+  "entity.peeled.whip": {
+    "subtitle": "subtitles.endoverhaul.entity.peeled.whip",
+    "sounds": [
+      "endoverhaul:entity/peeled/whip1",
+      "endoverhaul:entity/peeled/whip2",
+      "endoverhaul:entity/peeled/whip3"
+    ]
+  },
+  "entity.aberrant.windup": {
+    "subtitle": "subtitles.endoverhaul.entity.aberrant.windup",
+    "sounds": [
+      "endoverhaul:entity/aberrant/windup1",
+      "endoverhaul:entity/aberrant/windup2",
+      "endoverhaul:entity/aberrant/windup3"
+    ]
+  },
+  "entity.aberrant.claw": {
+    "subtitle": "subtitles.endoverhaul.entity.aberrant.claw",
+    "sounds": [
+      "endoverhaul:entity/aberrant/claw1",
+      "endoverhaul:entity/aberrant/claw2",
+      "endoverhaul:entity/aberrant/claw3",
+      "endoverhaul:entity/aberrant/claw4"
+    ]
+  },
+  "entity.the_first.strike": {
+    "subtitle": "subtitles.endoverhaul.entity.the_first.strike",
+    "sounds": [
+      "endoverhaul:entity/the_first/strike1",
+      "endoverhaul:entity/the_first/strike2",
+      "endoverhaul:entity/the_first/strike3"
+    ]
   }
 }
