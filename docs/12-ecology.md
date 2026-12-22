@@ -51,6 +51,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
+| The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -154,6 +155,16 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 - It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
 - Numbers: STARTUP section `stilled` (`config/StilledConfig`), blows in `mobCombat`. Model and clips: `scripts/models/stilled.py`, `stilled_anims.py`. Tests: `StilledGameTests`; the smoke test counts them in both kinds of city.
 
+The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
+
+- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`).
+- The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
+- It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
+- Walk toward a drop of `warnDrop` (8) blocks or more and it stands at the edge with its arm across your way. Crouch and it stands aside.
+- Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you. While you are out of its world it waits about where it last saw you, and nobody else's lead takes it.
+- It never fights. Near a monster on the hunt it folds up over its light. Your own swings don't hurt it, and you walk through it.
+- Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
+
 ## Fights you can read (2026-12-22)
 
 Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to feel ALIVE". No common creature bites on touch any more. Numbers are in the STARTUP config section `mobCombat` (`config/MobCombatConfig`); the code is the package `combat/` (`SwingGoal`, `LeapGoal`, `Turns`).
@@ -163,7 +174,7 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
 - Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, its feet dig in and throw the ground out behind it, and it springs at where you stood (`shelllessLeap`): it bounces off you, or splats.
 - The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches back, sparks running into it, and whips out over three blocks; a miss drags it to one knee.
-- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead and brought down on marked ground (a marked blow hits only what stands on its mark); a miss leaves it bent over them for a second and a half.
+- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead, grit sifting off them, and brought down in a line that cracks the floor; it hits only what stands in that line, so one step to the side is enough. Nothing is drawn on the ground (Rowen 2026-12-22: effects are part of the creature); a miss leaves it bent over them for a second and a half.
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
 - Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.
