@@ -29,7 +29,7 @@ def hide(face, x, y, w, h, r):
     return (c[0] + n, c[1] + n, c[2] + n, 255)
 
 
-HIDE = Material(NAVY, fn=hide, edge=0, glow_fn=lambda f, x, y, w, h: (*PALE[:3], 235) if spot(f, x, y, w, h) else None)
+HIDE = Material(NAVY, fn=hide, edge=0, glow_fn=lambda f, x, y, w, h: (*PALE[:3], 255) if spot(f, x, y, w, h) else None)
 LAMP = Material(PALE, var=4, edge=0, fn=lambda f, x, y, w, h, r: WHITE if 0 < x < w - 1 and 0 < y < h - 1 else PALE, glow=(*PALE[:3], 255))
 STALK = Material(NAVY, var=6, edge=0, fn=lambda f, x, y, w, h, r: mix(NAVY, CYAN, 0.5) if r.random() < 0.2 else None)
 
@@ -77,7 +77,7 @@ jaw.box((0, MID - 1.8, -4.0), (3.0, 0.9, 3.4), HIDE)
 jaw.box((0, MID - 0.8, -5.6), (2.8, 1.4, 0), teeth(True), faces=('north', 'south'))
 for s, k in (('l', 1), ('r', -1)):
     jaw.box((k * 1.45, MID - 0.9, -4.4), (0, 1.0, 2.2), teeth(True), faces=('west',))
-    head.box((k * 1.42, MID + 1.0, -4.0), (0.3, 1.0, 1.0), Material(PALE, var=0, edge=0, fn=lambda f, x, y, w, h, r: DUSK if (x + y) % 2 and f in ('east', 'west') else PALE, glow=(*PALE[:3], 70)))
+    head.box((k * 1.42, MID + 1.0, -4.0), (0.3, 1.0, 1.0), Material(PALE, var=0, edge=0, fn=lambda f, x, y, w, h, r: DUSK if (x + y) % 2 and f in ('east', 'west') else PALE))
     v = m.bone(f'veil_{s}', body, pivot=(k * 1.5, MID - 0.6, -0.8), rotation=(0, -k * 34, -k * 18))
     v.box((k * 3.3, MID - 0.6, 0.0), (3.6, 0, 3.2), veil('x+' if k > 0 else 'x-'), faces=('up',))
     v2 = m.bone(f'veil_{s}_tip', v, pivot=(k * 5.0, MID - 0.6, 0.2), rotation=(0, -k * 20, -k * 14))

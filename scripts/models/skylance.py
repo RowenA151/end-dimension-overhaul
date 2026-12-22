@@ -36,7 +36,7 @@ def hide(back=0.0):
             return CYAN
         c = mix(PALE, SILVER, min(1, fy * 2.2)) if fy < 0.62 else mix(SILVER, NAVY, min(1, (fy - 0.62) * 3.6))
         return lit(mix(c, DUSK, back * 0.35), r, 1.05 if (x + y) % 5 == 0 else 1.0)
-    return Material(SILVER, fn=f, edge=0, glow_fn=lambda face, x, y, w, h: (*CYAN[:3], 200) if side_line(face, x, y, w, h) else None)
+    return Material(SILVER, fn=f, edge=0, glow_fn=lambda face, x, y, w, h: (*CYAN[:3], 255) if side_line(face, x, y, w, h) else None)
 
 
 def fin(base, tip, axis, torn=0.4, ribs=2, glow=True):
@@ -50,9 +50,10 @@ def fin(base, tip, axis, torn=0.4, ribs=2, glow=True):
         along = x if axis[0] == 'y' else y
         return lit(mix(base, tip, t ** 1.4), r, 0.72 if along % ribs == 0 else 1.0)
     def lit_edge(face, x, y, w, h):
+        # opaque or nothing: GeckoLib cuts lit pixels out of the skin, so a faint one is a hole
         fx, fy, fz = where(face, x, y, w, h)
         t = {'x+': fx, 'x-': 1 - fx, 'y+': fy, 'y-': 1 - fy, 'z': fz}[axis]
-        return (*CYAN[:3], int(170 * t * t)) if glow else None
+        return (*CYAN[:3], 255) if t > 0.68 else None
     return Material(base, fn=f, edge=0, glow_fn=lit_edge if glow else None)
 
 
@@ -97,9 +98,9 @@ for s, k in (('u', 1), ('d', -1)):
     lobe = m.bone(f'lobe_{s}', tail, pivot=(0, MID, 9.8), rotation=(k * 44, 0, 0))
     lobe.box((0, MID, 12.4), (0, 1.5, 5.2), fin(DUSK, CYAN, 'z', torn=0.2), faces=('west',))
     s1 = m.bone(f'streamer_{s}', lobe, pivot=(0, MID, 14.8), rotation=(-k * 30, 0, 0))
-    s1.box((0, MID, 17.0), (0, 0.6, 4.6), Material(CYAN, var=6, edge=0, glow=(*CYAN[:3], 120)), faces=('west',))
+    s1.box((0, MID, 17.0), (0, 0.6, 4.6), Material(CYAN, var=6, edge=0, glow=(*CYAN[:3], 255)), faces=('west',))
     s2 = m.bone(f'streamer_{s}_tip', s1, pivot=(0, MID, 19.2))
-    s2.box((0, MID, 21.2), (0, 0.5, 4.0), Material(PALE, var=6, edge=0, glow=(*CYAN[:3], 160)), faces=('west',))
+    s2.box((0, MID, 21.2), (0, 0.5, 4.0), Material(PALE, var=6, edge=0, glow=(*CYAN[:3], 255)), faces=('west',))
 
 
 def stroke(a, amp, cycles, phase=0.0):
