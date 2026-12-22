@@ -55,7 +55,7 @@ public final class LanternHollowSmoke {
         BlockPos mid = new BlockPos(s.x(), s.floor() + 6, s.z());
         var biome = end.getBiome(mid);
         require(biome.is(ResourceKey.create(Registries.BIOME, EndOverhaul.id("lantern_hollow"))), "the hollow at " + mid + " is in " + biome.unwrapKey().orElse(null));
-        int open = 0, roosts = 0, lit = 0, garden = 0;
+        int open = 0, roosts = 0, lit = 0, garden = 0, sacs = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int x = s.x() - 24; x <= s.x() + 24; x++)
             for (int z = s.z() - 24; z <= s.z() + 24; z++) {
@@ -66,7 +66,8 @@ public final class LanternHollowSmoke {
                     if (b.is(ModUnder.MOTH_ROOST.get())) {
                         roosts++;
                         if (b.getValue(io.github.rowena151.endoverhaul.under.MothRoostBlock.MOTHS) > 0) lit++;
-                    } else if (b.is(ModChorus.PLAIN_LITTER_SET.block().get())) garden++;
+                    } else if (b.is(io.github.rowena151.endoverhaul.registry.ModCaves.CRAWLER_SAC.get())) sacs++;
+                    else if (b.is(ModChorus.PLAIN_LITTER_SET.block().get())) garden++;
                 }
             }
         require(open > 100, "the hollow at " + mid + " is not hollow (" + open + " open columns)");
@@ -95,6 +96,26 @@ public final class LanternHollowSmoke {
         require(roosts >= Math.min(spots.size(), io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin()) && spots.size() >= io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin(),
                 "only " + found + " Moth Roosts at their " + spots.size() + " planned spots in the hollow at " + mid + " (roostsMin "
                         + io.github.rowena151.endoverhaul.config.UnderConfig.roostsMin() + "); first missing " + missing);
+        // counted over a wider box than the scan above: a sac sits in the wall, just past the chamber
+        for (int x = s.x() - 32; x <= s.x() + 32; x++)
+            for (int z = s.z() - 32; z <= s.z() + 32; z++)
+                for (int y = s.floor(); y <= s.floor() + 20 && !CaveSites.inChamber(s, x, s.floor() + 2, z, 0); y++)
+                    if (end.getBlockState(m.set(x, y, z)).is(io.github.rowena151.endoverhaul.registry.ModCaves.CRAWLER_SAC.get())) {
+                        boolean face = false;
+                        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) face |= !end.getBlockState(new BlockPos(x, y, z).relative(side)).isSolidRender(end, new BlockPos(x, y, z).relative(side));
+                        if (face) sacs++;
+                    }
+        int sacsMin = Math.min(io.github.rowena151.endoverhaul.config.UnderConfig.lanternAliveSacs(), io.github.rowena151.endoverhaul.config.UnderConfig.lanternQuietSacs());
+        require(sacs >= Math.min(1, sacsMin), "no Crawler Sac with an open face in the walls of the hollow at " + mid);
+        int hollows = 0, living = 0;
+        for (int dx = -48; dx <= 48; dx++)
+            for (int dz = -48; dz <= 48; dz++) {
+                var q = sites.site(k, ox + dx, oz + dz);
+                if (q == null) continue;
+                hollows++;
+                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.potential(l, q.x(), q.z()) >= io.github.rowena151.endoverhaul.config.UnderConfig.lanternAlivePotential()) living++;
+            }
+        EndOverhaul.LOGGER.info("SMOKE lantern hollows in 97x97 cells: {}, {} of them alive; {} sacs in the one checked", hollows, living, sacs);
         // the garden spreads over the floor: at least a third of gardenFloorShare's disc is litter
         double share = io.github.rowena151.endoverhaul.config.UnderConfig.gardenFloorShare() * Math.min(s.rx(), s.rz());
         require(garden >= Math.PI * share * share / 3, "the chorus garden in the hollow at " + mid + " is sparse: " + garden + " litter blocks");

@@ -56,5 +56,6 @@ public final class ModLith {
         bus2.addListener(io.github.rowena151.endoverhaul.lith.LithMoorings::onPositionCheck);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(LITH.get(), Lith.createAttributes().build()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LithManager::onLevelTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LithManager::onLogout);
     }
 }
