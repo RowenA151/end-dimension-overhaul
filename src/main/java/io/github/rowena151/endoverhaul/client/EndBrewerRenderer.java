@@ -72,6 +72,12 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
     }
 
     @Override
+    public void render(T brewer, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.render(brewer, yaw, partialTick, pose, buffers, light);
+        if (brewer instanceof Ingestor i && i.pourTo() instanceof net.minecraft.world.phys.Vec3 to) PourStream.draw(i, to, partialTick, pose, buffers, light);
+    }
+
+    @Override
     public void renderRecursively(PoseStack pose, T brewer, GeoBone bone, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
             boolean isReRender, float partialTick, int light, int overlay, int colour) {
         if ("liquid".equals(bone.getName())) {
