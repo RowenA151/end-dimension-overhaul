@@ -100,11 +100,16 @@ public final class CityLoadSmoke {
             BoundingBox b = s.getBoundingBox();
             for (int x = (b.minX() >> 4) - 1; x <= (b.maxX() >> 4) + 1; x++) for (int z = (b.minZ() >> 4) - 1; z <= (b.maxZ() >> 4) + 1; z++) all.add(new ChunkPos(x, z));
         }
+        load(end, all, cities.size() + " cities");
+    }
+
+    /** Has these chunks made all at once, so that C2ME makes them side by side. */
+    static void load(ServerLevel end, Set<ChunkPos> all, String what) {
         long t = System.nanoTime();
         for (ChunkPos p : all) end.getChunkSource().addRegionTicket(TicketType.FORCED, p, 0, p);
         for (ChunkPos p : all) end.getChunk(p.x, p.z);
         for (ChunkPos p : all) end.getChunkSource().removeRegionTicket(TicketType.FORCED, p, 0, p);
-        EndOverhaul.LOGGER.info("SMOKE city load: {} chunks of {} cities at once in {} ms", all.size(), cities.size(), (System.nanoTime() - t) / 1_000_000);
+        EndOverhaul.LOGGER.info("SMOKE load: {} chunks of {} at once in {} ms", all.size(), what, (System.nanoTime() - t) / 1_000_000);
     }
 
     private static void look(ServerLevel end, StructureStart s, List<String> bad) {

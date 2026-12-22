@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lift.WindLift;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
@@ -110,6 +111,7 @@ public final class OpenAir {
 
     /** Dust streaming up the walls the wind meets, only where it would lift a glider. */
     private static void updraft(ClientLevel level, double px, double py, double pz, double wx, double wz) {
+        if (py - 24 > SkyConfig.groundCeiling() + 1) return; // up in the sky: no wall's top is within sight
         int range = OpenLandConfig.gustRange();
         var r = level.random;
         for (int i = 0, n = Mth.ceil(OpenLandConfig.gustDust() * 2); i < n; i++) { // most tries miss: only the strip along a wall's foot counts
