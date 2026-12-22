@@ -36,6 +36,71 @@ public final class FirstWell {
     public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> SMALL = net.minecraft.tags.TagKey.create(
             net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("first_small_offerings"));
 
+    /** Persistent tags on an item the well holds up: since when, and the tick it was last held (it may touch two blocks at once). */
+    private static final String HELD_SINCE = "endoverhaul_well_held", HELD_LAST = "endoverhaul_well_held_last";
+
+    /**
+     * An item lies in the well. One the First here would answer is first held up over the liquid for
+     * {@code firstDays.offeringHoldTicks}, turning slowly in a closing ring of light, while they stop and turn to it; then
+     * the well answers ({@link #offer}). Anything else, and anything with no one to hear it, goes straight to the answer.
+     */
+    public static void receive(ServerLevel level, BlockPos pos, ItemEntity item) {
+        int hold = io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks();
+        var data = item.getPersistentData();
+        long now = level.getGameTime();
+        if (hold <= 0 || isAnswered(item) || !(item.getOwner() instanceof net.minecraft.world.entity.player.Player) || !exchanged(item.getItem())) {
+            offer(level, pos, item);
+            return;
+        }
+        if (data.contains(HELD_LAST) && data.getLong(HELD_LAST) == now) return;
+        // Held no longer than a moment ago: the same offering. Otherwise it is only now offered (or was picked up and thrown again).
+        boolean held = data.contains(HELD_SINCE) && now - data.getLong(HELD_LAST) <= 5 && now > data.getLong(HELD_LAST);
+        if (!held) {
+            var heart = io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(level, pos);
+            List<TheFirst> near = level.getEntitiesOfClass(TheFirst.class, new AABB(pos).inflate(EndOverhaulConfig.firstOfferRadius()), TheFirst::isAlive);
+            if (heart == null || near.isEmpty() || !heart.heard(now, near)) {
+                offer(level, pos, item);
+                return;
+            }
+            data.putLong(HELD_SINCE, now);
+            Vec3 at = Vec3.atCenterOf(pos).add(0, 0.4, 0);
+            for (TheFirst f : near) if (f.getTarget() == null) f.attend(at, null, hold + 50, TheFirst.Doing.STAND);
+            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SURFACE.get(), SoundSource.BLOCKS, 0.8F, 0.6F);
+        }
+        data.putLong(HELD_LAST, now);
+        long t = now - data.getLong(HELD_SINCE);
+        if (t >= hold) {
+            data.remove(HELD_SINCE);
+            data.remove(HELD_LAST);
+            offer(level, pos, item);
+            return;
+        }
+        // Up off the liquid and in to the middle of its block, against its own weight.
+        item.setPickUpDelay(10);
+        item.setDeltaMovement((pos.getX() + 0.5 - item.getX()) * 0.15, item.getGravity() + (pos.getY() + 0.6 - item.getY()) * 0.15, (pos.getZ() + 0.5 - item.getZ()) * 0.15);
+        item.hasImpulse = true;
+        if (t % 2 == 0) {
+            double k = t / (double) hold, r = 1.3 * (1 - k) + 0.15, a = t * 0.35;
+            for (int i = 0; i < 3; i++) {
+                double b = a + i * Math.PI * 2 / 3;
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5 + Math.cos(b) * r, pos.getY() + 0.6 + k * 0.5, pos.getZ() + 0.5 + Math.sin(b) * r, 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    /** Whether the First have an answer to {@code stack} worth waiting for (living coral they recoil from at once). */
+    private static boolean exchanged(ItemStack stack) {
+        return stack.is(WELCOME) || stack.is(SMALL) || stack.is(ModFirst.ARCHITECTURAL_FRAGMENT.get())
+                || Offerings.row(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), EndOverhaulConfig.offerings()) != null;
+    }
+
+    /** Those at the well take an offering with one gesture, from the nearest outward. */
+    private static void gesture(List<TheFirst> first, BlockPos pos) {
+        List<TheFirst> near = new java.util.ArrayList<>(first);
+        near.sort(Comparator.comparingDouble(f -> f.distanceToSqr(Vec3.atCenterOf(pos))));
+        for (int i = 0; i < near.size(); i++) near.get(i).playSoon("offering", i * 7);
+    }
+
     public static void offer(ServerLevel level, BlockPos pos, ItemEntity item) {
         ItemStack stack = item.getItem();
         if (stack.isEmpty()) return;
@@ -74,7 +139,7 @@ public final class FirstWell {
             }
             Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
             if (stack.is(WELCOME)) {
-                for (TheFirst f : first) f.playAction("offering");
+                gesture(first, pos);
                 io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
                 if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
                 stack.shrink(1);
@@ -112,7 +177,7 @@ public final class FirstWell {
                 return;
             }
             Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
-            for (TheFirst f : first) f.playAction("offering");
+            gesture(first, pos);
             io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
             if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
             take(level, pos, item, stack);
@@ -131,7 +196,7 @@ public final class FirstWell {
                 return;
             }
             Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
-            for (TheFirst f : first) f.playAction("offering");
+            gesture(first, pos);
             io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
             if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
             take(level, pos, item, stack);
@@ -181,7 +246,7 @@ public final class FirstWell {
                 floatOut(level, pos, item);
             }
             default -> {
-                for (TheFirst f : first) f.playAction("offering");
+                gesture(first, pos);
                 if (xp) VillageSculk.bloom(level, pos, EndOverhaulConfig.catalystOfferingCharge()); // XP spent: the catalyst drinks (T19)
                 if (hoard) VillageSculk.bloom(level, pos, io.github.rowena151.endoverhaul.config.FirstConfig.hoardCatalystCharge());
                 io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));

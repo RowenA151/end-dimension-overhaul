@@ -288,6 +288,21 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         attendDoing = d;
     }
 
+    /** A gesture to make in {@link #soonIn} ticks, so a group's do not all come at once. */
+    @Nullable
+    private String soon;
+    private int soonIn;
+
+    /** Plays {@code anim} in {@code ticks} (now for 0). */
+    public void playSoon(String anim, int ticks) {
+        if (ticks <= 0) {
+            playAction(anim);
+            return;
+        }
+        soon = anim;
+        soonIn = ticks;
+    }
+
     /** Whether it is attending to {@code e} now. */
     public boolean attending(net.minecraft.world.entity.Entity e) {
         return attending > 0 && attended == e;
@@ -330,7 +345,6 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
         @Override
         public void tick() {
-            attending--;
             if (attended != null && (!attended.isAlive() || attended.level() != level())) {
                 attending = 0;
                 return;
@@ -516,6 +530,11 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         if (mourning > 0 && --mourning == 0) {
             mournAt = null;
             entityData.set(MOURNING, false);
+        }
+        if (attending > 0) attending--;
+        if (soon != null && --soonIn <= 0) {
+            playAction(soon);
+            soon = null;
         }
         if (listening > 0) {
             listening--;

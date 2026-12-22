@@ -26,8 +26,13 @@ import net.minecraft.world.phys.Vec3;
 public final class FirstDays {
     private FirstDays() {}
 
+    /** Dev only (films of a well): every well keeps this part of the day; null for its own time. */
+    @Nullable
+    public static volatile FirstDay.Phase forced;
+
     /** The part of the day it is at the well whose Heart is at {@code well}. */
     public static FirstDay.Phase phase(ServerLevel sl, BlockPos well) {
+        if (forced != null) return forced;
         if (!FirstDaysConfig.daysOn()) return FirstDay.Phase.WORK;
         int day = FirstDaysConfig.dayTicks();
         return FirstDay.phase(FirstDay.time(sl.getGameTime(), well.getX(), well.getZ(), day), day, FirstDaysConfig.vigilTicks(), FirstDaysConfig.stillTicks());

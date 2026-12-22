@@ -11,7 +11,7 @@ public final class FirstDaysConfig {
     private FirstDaysConfig() {}
 
     private static ModConfigSpec.BooleanValue DAYS_ON, REGARD_ON;
-    private static ModConfigSpec.IntValue DAY, VIGIL, STILL, VIGIL_ROUND, RIM, MEET, MEND, KIN_MOURN, GREET_COOLDOWN;
+    private static ModConfigSpec.IntValue DAY, VIGIL, STILL, VIGIL_ROUND, RIM, MEET, MEND, KIN_MOURN, GREET_COOLDOWN, HOLD;
     private static ModConfigSpec.DoubleValue VIGIL_GEN, MEND_HEAL, GREET_RANGE, GIFT, ASK, TRINKET, ABERRANT, PER_DAY, HURT, KILL, FADE, MAX, WRONGED, KNOWN, FRIEND,
             WRONGED_GEN, KNOWN_GEN, FRIEND_GEN;
 
@@ -28,6 +28,7 @@ public final class FirstDaysConfig {
         MEET = b.comment("Average ticks between one First walking over to greet another (0: never).").defineInRange("meetIntervalTicks", 900, 0, 1000000);
         MEND = b.comment("Average ticks between a Mender looking for hurt kin to mend (0: never).").defineInRange("mendIntervalTicks", 160, 0, 1000000);
         MEND_HEAL = b.comment("Health a Mender gives back each time.").defineInRange("mendHealth", 8.0, 0.0, 1000.0);
+        HOLD = b.comment("Ticks an offering hangs over the liquid while the First turn to it, before the well answers (0: it answers at once).").defineInRange("offeringHoldTicks", 50, 0, 1200);
         KIN_MOURN = b.comment("Ticks the First near one that dies stand and mourn it (0: they don't).").defineInRange("kinMournTicks", 240, 0, 24000);
         b.pop();
         b.comment("What a well's First remember of each player: gifts raise it (over days), harm lowers it, and it fades with time. It shows in how",
@@ -71,6 +72,7 @@ public final class FirstDaysConfig {
     public static int meetIntervalTicks() { return get(MEET, 900); }
     public static int mendIntervalTicks() { return get(MEND, 160); }
     public static double mendHealth() { return get(MEND_HEAL, 8.0); }
+    public static int offeringHoldTicks() { return get(HOLD, 50); }
     public static int kinMournTicks() { return get(KIN_MOURN, 240); }
     public static boolean regardOn() { return get(REGARD_ON, true); }
     public static double greetRange() { return get(GREET_RANGE, 8.0); }

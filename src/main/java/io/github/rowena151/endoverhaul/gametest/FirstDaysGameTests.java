@@ -127,4 +127,34 @@ public class FirstDaysGameTests {
             h.getLevel().getServer().getPlayerList().remove(p);
         });
     }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty27", batch = "first_hold", timeoutTicks = 300)
+    public static void anOfferingIsHeldUpBeforeTheFirstThenAnswered(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst k = first(h, be, FirstRole.WELLKEEPER, 16, 13);
+        be.promote(h.getLevel());
+        var p = h.makeMockServerPlayerInLevel();
+        Vec3 far = h.absoluteVec(new Vec3(1.5, 2, 1.5));
+        p.moveTo(far.x, far.y, far.z);
+        Vec3 at = h.absoluteVec(new Vec3(14.5, 2.2, 13.5));
+        var item = new net.minecraft.world.entity.item.ItemEntity(h.getLevel(), at.x, at.y, at.z,
+                new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModCoral.BLEACHED_DOMAIN_CORAL_ITEM.get()));
+        item.setDeltaMovement(Vec3.ZERO);
+        item.setThrower(p);
+        h.getLevel().addFreshEntity(item);
+        int[] held = new int[1];
+        boolean[] faced = new boolean[1];
+        h.onEachTick(() -> {
+            if (!item.isAlive()) return;
+            if (k.doing() == TheFirst.Doing.STAND) faced[0] = true;
+            if (faced[0]) held[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(!item.isAlive(), "the offering was never taken: at " + item.position() + ", the Wellkeeper " + k.doing());
+            h.assertTrue(faced[0] && held[0] >= FirstDaysConfig.offeringHoldTicks() - 10, "it was held only " + held[0] + " ticks before the First");
+            h.assertTrue(be.regard(p.getUUID(), h.getLevel().getGameTime()) == Regard.Tier.STRANGER, "one gift made a friend");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
 }

@@ -101,6 +101,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
     }
 
@@ -185,6 +186,58 @@ final class FilmTour {
         });
         sink.add("film-cubes-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
+            cut();
+        });
+    }
+
+    /**
+     * The First about their well (scripts/film.sh well): the Wellkeeper's round, two meeting, a Mender at hurt kin, the
+     * vigil, an offering, and one that dies mourned.
+     */
+    private static void well(ServerLevel end, VisualPassTour.Sink sink) {
+        BlockPos heart = new BlockPos(X, Y, Z + 4);
+        var roles = io.github.rowena151.endoverhaul.first.FirstRole.values();
+        var kin = new java.util.EnumMap<io.github.rowena151.endoverhaul.first.FirstRole, io.github.rowena151.endoverhaul.entity.TheFirst>(io.github.rowena151.endoverhaul.first.FirstRole.class);
+        sink.add("film-well-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 3.4) + " " + (Z - 6.5) + " 0 14"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) end.setBlock(heart.offset(x, 0, z), io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get().defaultBlockState(), 2);
+            end.setBlock(heart, io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get().defaultBlockState(), 3);
+            io.github.rowena151.endoverhaul.first.FirstDays.forced = io.github.rowena151.endoverhaul.first.FirstDay.Phase.WORK;
+        });
+        sink.add("film-well-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 1.4, Z + 4.5);
+            var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
+            for (int i = 1; i < roles.length; i++) {
+                double a = i * Math.PI / 3;
+                var f = (io.github.rowena151.endoverhaul.entity.TheFirst) bring(end, "endoverhaul:the_first", "", X + 0.5 + Math.cos(a) * 5, Z + 4.5 + Math.sin(a) * 5, (float) Math.toDegrees(a));
+                be.adopt(f);
+                f.setRole(roles[i]);
+                kin.put(roles[i], f);
+            }
+        });
+        sink.add("film-well-work", List.of(), 260, () -> {
+            roll("well");
+            kin.get(io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER).hurry(io.github.rowena151.endoverhaul.first.FirstDays.RimGoal.class);
+            kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER).hurry(io.github.rowena151.endoverhaul.first.FirstDays.MeetGoal.class);
+            kin.get(io.github.rowena151.endoverhaul.first.FirstRole.MOURNER).setHealth(12);
+            kin.get(io.github.rowena151.endoverhaul.first.FirstRole.MENDER).hurry(io.github.rowena151.endoverhaul.first.FirstDays.MendKinGoal.class);
+        });
+        sink.add("film-well-vigil", List.of(), 520, () -> {
+            kin.values().forEach(f -> f.hurry(io.github.rowena151.endoverhaul.first.FirstDays.VigilGoal.class));
+            io.github.rowena151.endoverhaul.first.FirstDays.forced = io.github.rowena151.endoverhaul.first.FirstDay.Phase.VIGIL;
+        });
+        sink.add("film-well-offering", List.of(), 200, () -> {
+            var star = new net.minecraft.world.entity.item.ItemEntity(end, X + 0.5, Y + 2, Z + 3.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR));
+            star.setDeltaMovement(Vec3.ZERO);
+            star.setThrower(end.getServer().getPlayerList().getPlayers().get(0));
+            end.addFreshEntity(star);
+        });
+        sink.add("film-well-death", List.of(), 200, () -> kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER).hurt(end.damageSources().genericKill(), 1.0E6F));
+        sink.add("film-well-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            io.github.rowena151.endoverhaul.first.FirstDays.forced = null;
             cut();
         });
     }
