@@ -197,7 +197,7 @@ SC.cities_decay = () => {
   const boom = burst(s,'#c58cff'), shedB = burst(s,'#e6bcd0');
   const pl = holder('#3d7fd0'); s.add(pl);
   const bl = [0,1,2,3].map(() => orb(s,'#f2e6ff',.25));
-  const shells = SHULK.map(() => { const g = new TH.Group(); const m = itemModel('ct-cracked-shell',.05); m.rotation.set(-1.2,0,.3); g.add(m); s.add(g); g.visible = false; return g; });
+  const shells = SHULK.map(() => { const g = new TH.Group(); const m = itemModel('ct-shell',.05); m.rotation.set(-1.2,0,.3); g.add(m); s.add(g); g.visible = false; return g; });
   const fog = new TH.Mesh(new TH.SphereGeometry(60,16,10), new TH.MeshBasicMaterial({color:'#9a5ad0', transparent:true, opacity:0, side:TH.BackSide, depthWrite:false})); s.add(fog);
   const L = L5(6), H = hudL('');
   const day = t => t < 7 ? 0 : t < 13 ? Math.floor(1 + (t-7)/6*6) : t < 19 ? 7 + Math.floor((t-13)/6*3) : 10;
@@ -205,7 +205,7 @@ SC.cities_decay = () => {
     [0,'Day 0. A Domain City while its dragon lives: amethyst on the purpur, shulkers on the walls, the vaults chained.'],
     [4,'The dragon dies. The domain is dead from this moment, and every clock below starts now.'],
     [7,'Days 1 to 6: outside a living domain an unnamed shulker loses its aim. About a third of its bullets lose their lock and fall away.'],
-    [13,'Day 7: the shulkers’ grace runs out. Each sheds a Cracked Shulker Shell, and a Shellless Shulker crawls out of it. A placed Dragon Heart within 48 blocks would have sheltered them.'],
+    [13,'Day 7: the shulkers’ grace runs out. Each sheds its shell, now and then a whole one, and a Shellless Shulker crawls out of it. A placed Dragon Heart within 48 blocks would have sheltered them.'],
     [19,'Day 10: the city decays where it stands, a couple of chunks at a time, wherever a player comes near.'],
     [25,'Purpur crumbles (35%) or falls away (7%), most lights go out (70%), the ship crumbles 1.8 times as hard. The amethyst crumbles with the purpur.'],
     [31,'The Guarded Vaults rust through and become Cracked Vaults.'],
@@ -229,7 +229,7 @@ SC.cities_decay = () => {
       const shed = t >= 15, cracked = gen;
       K.sh.forEach((o,i) => { const sheds = t > 14 + i*.35; o.m.visible = !gen && !sheds; o.b.visible = gen ? i % 2 === 0 : sheds; o.c.visible = gen && i % 2 === 1;
         o.m.userData.anim(T+i); o.c.userData.anim(T+i); o.b.userData.anim(T+i);
-        const sp = shells[i]; sp.visible = (!gen && sheds) || (gen && i % 2 === 0); sp.position.copy(o.p).add(V3(.9,.1,-.5)); });
+        const sp = shells[i]; sp.visible = !gen && sheds && i === 0; sp.position.copy(o.p).add(V3(.9,.1,-.5)); });
       showBurst(shedB, K.sh[0].p.clone().add(V3(0,.6,0)), (t-14)/.8);
       bl.forEach((b,i) => { const src = K.sh[[0,1,5,0][i]].p.clone().add(V3(0,.9,0)), u = ((T*.4 + i*.25) % 1), to = pl.position.clone().add(V3(0,1.2,0));
         const miss = t > 7 && (i === 1 || i === 3);
@@ -242,7 +242,7 @@ SC.cities_decay = () => {
       L.forEach(l => l.hide = true);
       if (t < 4) { lab(L,0,'Amethyst pillars',-4,3.6,4); lab(L,1,'Guarded Vault, chained',10,9.4,-1); }
       if (t > 7 && t < 13) lab(L,0,'Bullets lose their lock and fall away',K.sh[1].p.clone().add(V3(0,3,0)));
-      if (t > 13 && t < 19) { lab(L,0,'Cracked Shulker Shell',K.sh[0].p.clone().add(V3(.9,1,-.5))); lab(L,1,'Shellless Shulker',K.sh[1].p.clone().add(V3(0,2,0))); }
+      if (t > 13 && t < 19) { lab(L,0,'Shulker Shell',K.sh[0].p.clone().add(V3(.9,1,-.5))); lab(L,1,'Shellless Shulker',K.sh[1].p.clone().add(V3(0,2,0))); }
       if (t > 19 && t < 37) lab(L,2,'You: chunks near you decay',pl.position.clone().add(V3(0,2.6,0)));
       if (t > 29 && t < 37) { lab(L,3, K.vA.st === 'cracked' ? 'Cracked Vault: chains rusted through' : 'Still chained',10,9.4,-1); }
       if (t > 35 && t < 42){ lab(L,5,'First stonework over the purpur',-11,14,3.5); lab(L,4,'The altar is left as it was',-11,26,0); }

@@ -57,6 +57,28 @@ public class LithGameTests {
         h.succeed();
     }
 
+    /** Its swimming clips would throw about whoever is on its back, so it only swims with nobody there. */
+    @GameTest(template = "empty5")
+    public static void aLithKnowsWhenItIsLaden(GameTestHelper h) {
+        LithLanes.Lane lane = lane(h);
+        Lith bare = LithManager.spawn(h.getLevel(), lane, h.getLevel().getGameTime(), false);
+        h.assertFalse(bare.laden(), "an empty Lith thinks it is laden");
+        ServerPlayer p = survivor(h);
+        p.startRiding(bare, true);
+        h.assertTrue(bare.laden(), "it did not feel its rider");
+        p.stopRiding();
+        p.discard();
+        bare.discard();
+        Lith lith = LithManager.spawn(h.getLevel(), lane, h.getLevel().getGameTime(), false);
+        var pig = net.minecraft.world.entity.EntityType.PIG.create(h.getLevel());
+        pig.moveTo(lith.getX() + 1, lith.getBoundingBox().maxY, lith.getZ());
+        h.getLevel().addFreshEntity(pig);
+        h.assertTrue(lith.laden(), "it did not feel what stands on it");
+        pig.discard();
+        lith.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void killCommandDamageKillsADyingLith(GameTestHelper h) {
         LithLanes.Lane lane = lane(h);

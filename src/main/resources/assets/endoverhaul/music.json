@@ -382,7 +382,7 @@
         "minecraft:shulker"
       ],
       "items": [
-        "endoverhaul:cracked_shulker_shell"
+        "minecraft:shulker_shell"
       ]
     },
     "tear": {

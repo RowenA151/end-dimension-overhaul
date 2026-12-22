@@ -276,6 +276,145 @@ clips["still"] = fresh(L, mods, loop="hold", steps=24)
 
 
 
+# ------------------------------------------------------------------ swimming (nobody aboard)
+# With nobody on its back it swims like an old turtle. Its loose corner rocks are its flippers: they reach out forward,
+# take hold and sweep back while the slab surges and lifts its brow, then feather home over the glide. The rock at its
+# stern sculls, the one under its brow hangs and lifts like a jaw, and its lit seams are its eyes: they widen, and blink.
+# Riders are placed by the server, so with anybody on it Lith.java keeps to the calm drift clips above.
+SL = 10.0  # two strokes
+OARS = {1: (-1, 1, 0.0), 4: (1, 1, 0.0), 3: (-1, -1, 0.13), 2: (1, -1, 0.13)}  # chunk: side, fore or aft, how late (of a stroke)
+
+
+def oar(u):
+    """(out, fore, lift, turn) of a flipper through a stroke: reach, sweep back, glide home."""
+    u %= 1.0
+    reach = ease(u / 0.22) * (1 - ease((u - 0.24) / 0.34))
+    swept = ease((u - 0.24) / 0.30) * (1 - ease((u - 0.60) / 0.40))
+    out = ease(u / 0.2) * (1 - ease((u - 0.62) / 0.36))
+    lift = ease(u / 0.18) * (1 - ease((u - 0.22) / 0.14)) + 0.45 * bump(0.76, 0.16)(u)
+    return out, reach - swept, lift, reach - 0.9 * swept
+
+
+def blink(t, *ats):
+    return 1 - 0.95 * sum(bump(a, 0.11)(t) for a in ats)
+
+
+def rows(power=lambda t: 1.0, late=0.0):
+    """The flippers', stern's and jaw's mods over strokes of SL / 2; power(t) scales them."""
+    m = {}
+    for k, (side, fore, lag_) in OARS.items():
+        at = lambda t, lag_=lag_: oar(2 * t / SL - lag_ - late)
+        big = 1.0 if fore > 0 else 0.7
+        m[f"chunk_{k}"] = {
+            "position": add(lambda t, at=at, side=side, big=big: [side * big * 12 * at(t)[0] * power(t), big * (5.5 * at(t)[2] - 3.0 * max(0.0, -at(t)[1])) * power(t), -big * 11 * at(t)[1] * power(t)]),
+            "rotation": add(lambda t, at=at, side=side, big=big: [big * (16 * at(t)[2] - 14 * at(t)[3]) * power(t), side * big * 36 * at(t)[3] * power(t), side * big * (22 * at(t)[2] - 12 * at(t)[0]) * power(t)])}
+    m["chunk_5"] = {"position": add(lambda t: [2.2 * sn(SL / 2, t, 0.6) * power(t), 1.4 * sn(SL / 2, t, 2.0) * power(t), (5 + 2.5 * sn(SL / 2, t, -0.6)) * power(t)]),
+                    "rotation": add(lambda t: [8 * sn(SL / 2, t, 1.1) * power(t), 24 * sn(SL / 2, t, 0.2) * power(t), 6 * sn(SL / 2, t, -0.8) * power(t)])}
+    m["chunk_6"] = {"position": add(lambda t: [0, (-1.6 - 1.6 * sn(SL / 2, t, 2.4)) * power(t), 0]),
+                    "rotation": add(lambda t: [(4 + 6 * sn(SL / 2, t, 2.0)) * power(t), 0, 2.5 * sn(SL, t, 1.0) * power(t)])}
+    return m
+
+
+def surge(t):
+    """How far the last stroke has thrown it ahead of its even pace, and how much its brow is up."""
+    u = (2 * t / SL) % 1.0
+    return ease((u - 0.22) / 0.4) - u, ease((u - 0.2) / 0.24) * (1 - ease((u - 0.5) / 0.45))
+
+
+def swim_root(t):
+    ahead, brow = surge(t)
+    return {"position": [0.8 * sn(SL, t, 0.4), 5.0 * brow - 2.0 + 0.5 * sn(SL, t), -9 * ahead], "rotation": [1.6 - 6.5 * brow, 1.4 * sn(SL, t, 0.9), 1.9 * sn(SL, t, 2.0)]}
+
+
+def swim(over=None, power=lambda t: 1.0, eyes=lambda t: 1.0, loop=True):
+    """The stroke, with over(t) -> {bone: {channel: [x, y, z]}} added to it and `eyes` its seams' opening."""
+    m = merge({"root": {ch: add(lambda t, ch=ch: swim_root(t)[ch]) for ch in ("position", "rotation")}}, rows(power),
+              chorus(SL, lambda t: 1.9 * sn(SL, t, 2.0) - 0.8 * surge(t)[1], amp=5), tendrils(SL, amp=1.1, lag=lambda t: 7 * surge(t - 0.25)[1]))
+    m["seams"] = {"scale": mul(lambda t: [1, max(0.05, (1 + 0.45 * surge(t)[1]) * eyes(t)), 1])}
+    if over:
+        extra = over(0.0)
+        for bone, chans in extra.items():
+            for ch in chans:
+                was = m.setdefault(bone, {}).get(ch, add(lambda t: [0, 0, 0]))
+                m[bone][ch] = (lambda was, bone, ch: lambda t, b: [x + y for x, y in zip(was(t, b), over(t)[bone][ch])])(was, bone, ch)
+    return fresh(SL, m, loop=loop, steps=200)
+
+
+clips["swim"] = swim(eyes=lambda t: blink(t, 3.4, 3.75, 8.6))
+
+# Peer: it stops rowing, lifts its brow and turns it a little, one way and then the other, its eyes wide and its jaw
+# hanging; blinks slowly, twice; and rows on.
+stop = lambda t: 1 - env(SL, 0.12, 0.14, start=0.9, end=8.2)(t)
+gaze = lambda t: ease((t - 1.2) / 1.0) - 2 * ease((t - 3.6) / 1.1) + ease((t - 6.6) / 1.2)
+clips["swim_peer"] = swim(lambda t: {"body": {"rotation": [-5.5 * (1 - stop(t)), -7 * gaze(t), 2.5 * gaze(t - 0.2)], "position": [0, 2.0 * (1 - stop(t)), 0]},
+                                     "chunk_6": {"position": [0, -3.4 * (1 - stop(t)), 0], "rotation": [13 * (1 - stop(t)), 0, 5 * gaze(t - 0.3)]},
+                                     "chunk_1": {"position": [-3.5 * (1 - stop(t)), 0.8 * sn(2.5, t) * (1 - stop(t)), 0], "rotation": [0, 0, 7 * sn(5.0, t) * (1 - stop(t))]},
+                                     "chunk_4": {"position": [3.5 * (1 - stop(t)), 0.8 * sn(2.5, t, 1.0) * (1 - stop(t)), 0], "rotation": [0, 0, 7 * sn(5.0, t, 1.0) * (1 - stop(t))]}},
+                          power=stop, eyes=lambda t: (1 + 0.9 * (1 - stop(t))) * blink(t, 3.55, 6.4, 6.8), loop=False)
+
+# Shake: grit in its seams. It draws every loose rock in, screws its eyes shut, and shakes itself like a wet dog, front
+# to back; the rocks fly out as it stops, and rattle home one by one.
+quiet = lambda t: 1 - env(SL, 0.1, 0.16, start=0.8, end=7.0)(t)
+shiver = lambda t, d=0.0: ease((t - d - 1.9) / 0.3) * (1 - ease((t - d - 3.4) / 0.5)) * math.sin(TAU * (t - d) * 2.4)
+flung = lambda t, k: ease((t - 3.1 - 0.05 * k) / 0.28) * (1 - ease((t - 4.4 - 0.22 * k) / 0.35))
+
+
+def shaken(t):
+    q = 1 - quiet(t)
+    tight = ease((t - 0.9) / 0.8) * (1 - ease((t - 3.0) / 0.2))
+    out = {"body": {"rotation": [1.5 * tight + 1.2 * shiver(t, 0.1), 5.5 * shiver(t), 5.0 * shiver(t, 0.08)], "position": [0, -1.6 * tight + 0.8 * abs(shiver(t)), 0]}}
+    for i, (k, (x, y, z)) in enumerate(sorted(CHUNKS.items())):
+        n = math.hypot(x, z)
+        f = flung(t, i)
+        drop = jiggle_drop(t, 4.4 + 0.22 * i + 0.35)
+        out[f"chunk_{k}"] = {"position": [x / n * (9 * f - 1.5 * tight), 4.0 * f + 1.2 * drop + 1.5 * shiver(t, 0.12) * q, z / n * (9 * f - 1.5 * tight)],
+                             "rotation": [14 * f * (1 if k % 2 else -1) + 5 * drop, 40 * f * (1 if k % 3 else -1) + 7 * shiver(t, 0.1), 12 * f * (1 if k % 2 else -1) - 4 * drop]}
+    return out
+
+
+def jiggle_drop(t, at):
+    return math.exp(-6 * (t - at)) * math.sin(TAU * 3.0 * (t - at)) if t > at else 0.0
+
+
+clips["swim_shake"] = swim(shaken, power=quiet, eyes=lambda t: 1 - 0.93 * ease((t - 1.0) / 0.4) * (1 - ease((t - 3.5) / 0.25)) + 0.7 * bump(4.2, 0.6)(t), loop=False)
+
+# Bank: it leans right over on one side to feel the air, that side's flippers trailing down and the other's held high,
+# slides, and rolls level past where it was.
+glide = lambda t: 1 - env(SL, 0.14, 0.16, start=0.7, end=8.4)(t)
+lean = lambda t: ease((t - 0.9) / 2.2) * (1 - ease((t - 5.0) / 2.0)) - 0.22 * bump(7.3, 0.8)(t)
+
+
+def banked(t):
+    out = {"root": {"rotation": [-2.0 * lean(t), 4.0 * lean(t - 0.4), 12 * lean(t)], "position": [0, -1.0 * lean(t), 0]}}
+    for k, (side, fore, _) in OARS.items():
+        up = lean(t - 0.25 - 0.12 * (fore < 0))
+        out[f"chunk_{k}"] = {"position": [side * 6.5 * abs(up), 2.0 * side * up, 2.0 * abs(up) * -fore], "rotation": [0, side * 10 * fore * abs(up), 16 * up]}
+    out["chunk_5"] = {"position": [0, 0, 2.5 * abs(lean(t))], "rotation": [0, -16 * lean(t - 0.5), 8 * lean(t - 0.5)]}
+    return out
+
+
+clips["swim_bank"] = swim(banked, power=glide, eyes=lambda t: blink(t, 2.2, 7.9) * (1 + 0.3 * lean(t)), loop=False)
+
+# Docked: held against the shore after `dock`, it is not switched off: it breathes, chews, blinks, and shifts a rock.
+DL = 12.0
+hush = env(DL, 0.1, 0.1)
+mods = {"root": {"position": add(lambda t: [0, -2.2 + 0.45 * sn(DL / 3, t) * hush(t), 0]), "rotation": add(lambda t: [-0.5 + 0.3 * sn(DL / 3, t, -0.6) * hush(t), 0, 0.4 + 0.25 * sn(DL / 2, t) * hush(t)])},
+        "seams": {"scale": mul(lambda t: [1, max(0.05, (1 + 0.3 * sn(DL / 3, t, -0.3) * hush(t)) * blink(t, 2.7, 6.9, 7.25, 10.6)), 1])}}
+for i, k in enumerate(CHUNKS):
+    mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 1.3 * sn(DL / 3, t, -0.7 - 0.35 * k) * hush(t), 0]),
+                          "rotation": add(lambda t, k=k: [2.5 * sn(DL / 3, t, -0.7 - 0.35 * k) * hush(t), 0, 2 * sn(DL / 2, t, k) * hush(t)])}
+chew = lambda t: env(DL, 0.05, 0.05, start=3.4, end=6.2)(t) * math.sin(TAU * t / 0.7)
+mods["chunk_6"] = {"position": add(lambda t: [0.8 * chew(t - 0.15), -0.9 * abs(chew(t)) - 0.6 * sn(DL / 3, t, -1.0) * hush(t), 0]), "rotation": add(lambda t: [5 * chew(t), 0, 3 * chew(t - 0.15)])}
+turned = lambda t: ease((t - 8.0) / 0.7) * (1 - ease((t - 9.3) / 0.5))
+mods["chunk_1"] = {"position": add(lambda t: [-3.5 * turned(t), 2.8 * turned(t) + 0.9 * jiggle_drop(t, 9.8), -2.5 * turned(t)]), "rotation": add(lambda t: [9 * turned(t) + 5 * jiggle_drop(t, 9.8), 24 * turned(t), -7 * turned(t)])}
+for s_, n in TENDRILS.items():
+    for j in range(1, n + 1):
+        mods[f"tendril_{s_}_{j}"] = {"rotation": add(lambda t, s_=s_, j=j: [3 + (2.5 + 0.8 * j) * sn(DL / 3, t, -0.6 * j - s_) * hush(t), 0, 1 + 0.3 * j + (1.5 + 0.6 * j) * sn(DL / 3, t, -0.5 * j - 1.6 * s_) * hush(t)])}
+for i in (1, 2, 3):
+    mods[f"chorus_{i}"] = {"rotation": add(lambda t, i=i: [2.5 * sn(DL / 3, t, i) * hush(t), 0, 3 * sn(DL / 2, t, 1.3 * i) * hush(t)])}
+clips["docked"] = fresh(DL, mods, steps=180)
+
+
 def seams_open_where_they_are(clip):
     """The seams only ever open and shut, each about its own line: scaled out sideways they came loose from the rock."""
     bones = clip["bones"]

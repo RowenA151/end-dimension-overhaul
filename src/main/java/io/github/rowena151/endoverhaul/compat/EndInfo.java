@@ -74,7 +74,6 @@ public final class EndInfo {
             "bottled_void_mote",
             "anchored_upgrade_smithing_template",
             "dragonwing_elytra",
-            "cracked_shulker_shell",
             "end_brewer_spawn_egg",
             "ingestor_spawn_egg",
             "puffwisp_spawn_egg",

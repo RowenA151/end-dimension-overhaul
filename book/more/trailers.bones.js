@@ -56,7 +56,7 @@ const K = {
     for (const [n,o] of [['eye_left',0],['eye_right',.05]]){ const u = ((t+sd*1.7+o)%3.3)/.16; if (u < 1) A.bone(n).scale.y *= 1-.88*Math.sin(u*PI); } },
   set(A, h, p, y){ A.still = true; A.g.visible = true; A.hurt(0); K.house(A, h); A.at(p.clone().setY(.015), y); },
   // shut in, nothing of it moves; the stage's own weight is taken off it too
-  play(A, L, t, bl=.18){ A.seq2(L, t, bl); A.stiff = /hid/.test(A.cur) || A.cur === 'move'; if (A.ready) A.bone('tail').visible = A.cur !== 'hidden'; },
+  play(A, L, t, bl=.18){ A.seq2(L, t, bl); A.stiff = /hid|move|trade/.test(A.cur); if (A.ready) A.bone('tail').visible = A.cur !== 'hidden'; },
   // a second clip over the one it stands in, as the game's action controller lays it
   over(A, clip, t, t0, k=1){ const c = A.an[clip], lt = t-t0; if (!A.ready || !c || lt < 0 || lt > c.len) return; const was = A.last, L = c.bones.map(b => b.n).filter(n => A.bone(n)), keep = L.map(n => { const b = A.bone(n); return [b.position.clone(), b.rotation.clone()]; }); k *= 1-seg(lt,c.len-.12,c.len);
     A.pose(clip, lt); const d = L.map(n => { const b = A.bone(n), r = A.M.rest[n]; return [b.position.clone().sub(r.p), b.rotation.x-r.r.x, b.rotation.y-r.r.y, b.rotation.z-r.r.z]; }); A.pose(...was); L.forEach((n,i) => { const b = A.bone(n), q = d[i]; b.position.copy(keep[i][0]).addScaledVector(q[0],k); b.rotation.copy(keep[i][1]); b.rotation.x += q[1]*k; b.rotation.y += q[2]*k; b.rotation.z += q[3]*k; }); },
@@ -87,21 +87,70 @@ const quiet = X => { for (const A of X.skulls) if (A.ready && !A.cut){ A.cut = t
 const eA = K.way([[-.6,14.7,6.5],[.2,15.6,6.15],[2.0,17.2,5.5]]), eC = K.way([[-.6,21.3,3.75],[.2,20.6,4.15],[1.85,19.2,4.85]]), eC2 = K.way([[4.9,19.2,4.85],[5.4,19.35,5.1],[6.4,19.5,5.95],[7.4,19.3,6.8],[9,18.6,8.0],[13,17,11]]), eL = K.way([[4.4,13.1,3.4],[6.6,14.6,4.6],[8.6,16.0,5.72],[9.2,16.38,5.76],[9.7,16.5,5.73]]);
 const MEET = {dur:13.2, uses:X => [X.A, X.C],
   set(X){ X.L = X.mob('shellless-shulker'); },
-  upd(t, X){ const {A, C, L} = X, yA = yaw(V3(17.2,0,5.5),V3(19.2,0,4.85)); quiet(X); const pa = eA.p(t); K.set(A, 'knuckle', pa, K.aim(eA.y(t), t, [[1.9,99,yA,.3]])); K.play(A, [K.step(0,'walk',eA,t),[1.95,'idle',1,.5],[5.1,'idle_sift',1,.1],[9.0,'idle_look',1,.15],[12.6,'idle']], t);
-    const c = t < 4.9 ? eC : eC2, pc = c.p(t); K.set(C, 'block', pc, K.aim(c.y(t), t, [[1.8,4.8,yA+PI,.3]])); K.play(C, [K.step(0,'walk',eC,t),[1.8,'idle',1,2.2],K.step(4.9,'walk',eC2,t)], t);
-    // they tick at each other, the one and then the other: up on their legs, feelers over feelers
-    for (const [q, k] of [[A,2.35],[C,3.3]]) if (q.ready){ const u = seg(t,k,k+.18)*(1-seg(t,k+.75,k+1.1)); q.bone('body').rotation.x -= .16*u; q.bone('body').position.y += .7*u; q.bone('shell').rotation.x -= .06*u; for (const s of ['l','r']) q.bone('antenna_'+s).rotation.x += .5*u*Math.sin((t-k)*34); }
+  upd(t, X){ const {A, C, L} = X, yA = yaw(V3(17.2,0,5.5),V3(19.2,0,4.85)); quiet(X); const pa = eA.p(t); K.set(A, 'knuckle', pa, K.aim(eA.y(t), t, [[1.9,99,yA,.3]])); K.play(A, [K.step(0,'walk',eA,t),[1.95,'idle',1,.5],[2.3,'greet'],[4.2,'idle'],[5.1,'idle_sift',1,.1],[9.0,'idle_look',1,.15],[12.6,'idle']], t);
+    const c = t < 4.9 ? eC : eC2, pc = c.p(t); K.set(C, 'block', pc, K.aim(c.y(t), t, [[1.8,4.8,yA+PI,.3]])); K.play(C, [K.step(0,'walk',eC,t),[1.8,'idle',1,2.2],[2.95,'greet'],K.step(4.9,'walk',eC2,t)], t);
     X.a = pa.clone().add(V3(0,.32,0)); X.c = pc.clone().add(V3(0,.34,0)); X.hd = A.ready ? A.wpos('head') : X.a; X.hc = C.ready ? C.wpos('head') : X.c; K.eyes(A, t < 6.6 ? X.hc : L.g.position.clone().add(V3(0,.3,0)), t < 5.1 ? .9 : .5*seg(t,8.8,9.3), 1, t); K.eyes(C, X.hd, t < 4.9 ? .9 : 0, 2.4, t);
     L.still = true; L.g.visible = t > 4.3; const pl = eL.p(t); L.at(pl, eL.y(t)); L.seq2([[0,'idle'],[4.4,'walk',1e-9,eL.d(t)/.36],[9.6,'idle_curl',1,.3]], t, .4); if (t > 9.6) L.g.position.add(V3(.025*Math.sin(t*2.1),0,0)); X.l = pl.clone().add(V3(0,.3,0));
     draw(X, [[pc,.75],[pa,.6]]); },
   shots:film([
     [0, {at:(X,t,u) => V3(18.0,.62-u*.1,9.7-u*1.5), on:(X,t) => X.a.clone().lerp(X.c,.5).add(V3(0,.06,0)), fov:46, fov2:42, dof:.4}],
-    [2.15, {at:(X,t,u) => V3(18.65,.42,6.75-u*.05), on:X => X.hd.clone().lerp(X.hc,.5).add(V3(0,.04,0)), fov:50, hand:.6, dof:.4, focus:(X,t) => X.hd.clone().lerp(X.hc, seg(t,3.05,3.3))}],
+    [2.15, {at:(X,t,u) => V3(18.65,.42,6.75-u*.05), on:X => X.hd.clone().lerp(X.hc,.5).add(V3(0,.04,0)), fov:50, hand:.6, dof:.4, focus:(X,t) => X.hd.clone().lerp(X.hc, seg(t,3.3,3.6))}],
     [4.75, {at:(X,t,u) => V3(18.3,.5,8.5+u*.1), on:X => X.c.clone().lerp(V3(20,.7,6),.35), fov:46, follow:7, dof:.5}],
     [6.75, {at:(X,t,u) => V3(16.6+u*.1,.45,8.0-u*.3), on:X => X.l.clone().lerp(X.a,.55).add(V3(0,.08,0)), fov:50, follow:5, dof:.4, focus:X => X.l}],
     [9.3, {at:(X,t,u) => V3(15.7+u*.15,.42,7.3-u*.25), on:X => X.a.clone().lerp(X.l,.4).add(V3(.1,.02,0)), fov:44, hand:.7, dof:.5, focus:(X,t) => X.l.clone().lerp(X.hd, .7*seg(t,10.4,10.9))}]]),
-  caps:[[.4,'Two that meet stop nose to nose'],[2.3,'and tick at each other.'],[5.0,''],[6.8,'Now and then one has a visitor.'],[9.4,'A Shellless Shulker has no house of its own.'],[12.8,'']],
-  cues:[...K.steps(eA,0,2,.45),...K.steps(eC,.05,1.9,.35),[2.35,X => X.snd('knucklebone/ambient')],[3.3,X => X.snd('knucklebone/ambient',.9,1.14)],[4.2,X => X.snd('knucklebone/fidget',.6)],...K.steps(eC2,4.9,7.0,.5),...[4.9,5.25,5.6,5.95,6.3,6.65,7.0,7.35,7.7,8.05,8.4,8.75,9.1].map((k,i) => [k, X => X.snd('shellless_shulker/step', .2+.03*Math.min(i,8))]),[7.1,X => X.snd('knucklebone/fidget',.5)],[10.2,X => X.snd('shellless_shulker/ambient',.7)],[11.4,X => X.snd('knucklebone/murmur',.6)]]};
+  caps:[[.4,'Two that meet stop nose to nose'],[2.3,'and each waves a claw.'],[5.0,''],[6.8,'Now and then one has a visitor.'],[9.4,'A Shellless Shulker has no house of its own.'],[12.8,'']],
+  cues:[...K.steps(eA,0,2,.45),...K.steps(eC,.05,1.9,.35),[2.35,X => X.snd('knucklebone/ambient')],[2.95,X => X.snd('knucklebone/ambient',.9,1.14)],[4.2,X => X.snd('knucklebone/fidget',.6)],...K.steps(eC2,4.9,7.0,.5),...[4.9,5.25,5.6,5.95,6.3,6.65,7.0,7.35,7.7,8.05,8.4,8.75,9.1].map((k,i) => [k, X => X.snd('shellless_shulker/step', .2+.03*Math.min(i,8))]),[7.1,X => X.snd('knucklebone/fidget',.5)],[10.2,X => X.snd('shellless_shulker/ambient',.7)],[11.4,X => X.snd('knucklebone/murmur',.6)]]};
+
+// ---------- in company: they change houses, knock as the breath goes by, watch a dragon over, and one comes to look (boneshoals/CrabCompany) ----------
+const TA = V3(16.8,0,4.7), TC = V3(19.2,0,4.7), TR0 = 2.95, BR = 9.4, OVER = 14.6, LK = 19.6; // the clip of the trade is drawn for two that stand 2.4 blocks apart
+const cV = K.way([[LK-.4,19.9,3.7],[LK,19.75,3.85],[LK+3.3,18.05,5.75]]), VP = V3(16.7,0,7.0);
+const BEATS = [.36,.76,1.12,1.32,1.52];
+const COMPANY = {dur:27.2, uses:X => [X.A, X.C, X.P],
+  set(X){ X.D = X.mob('wild-dragon', {s:.6}); X.D.way = window.TR.SV.RAG; X.D.still = true; X.D.c = V3(); X.bl = X.lamp(V3(), '#ffe9a8', 0, 5);
+    // a rib sunk in the ground behind them, with marrow showing all along it: dark, and lit
+    X.rib = new TH.Group(); X.s.add(X.rib); X.lit = []; for (let x=14;x<=23;x++){ if (hn(x,1,2) < .35 && x > 14 && !X.has(x,1,1)){ X.blk('bone_block_x', x, .5, 1, {g:X.rib}); continue; } if (!X.has(x,1,1)) X.blk('marrow_bone_x', x, .5, 1, {g:X.rib}); const l = X.blk('marrow_bone_lit_x', x, .5, 1, {g:X.rib, s:1.012}); X.lit.push([x, l]); } X.things.push(X.rib); },
+  upd(t, X){ const {A, C, D, P} = X, b = t > LK-.3; quiet(X); X.rib.visible = !b; const E = PI/2;
+    // the breath's light, along the rib and by them
+    const bx = lerp(12, 26, cl((t-BR)/3)); for (const [x, l] of X.lit) l.visible = Math.abs(x-bx) < 1.6 && t > BR; X.bl.position.set(bx, 1.1, 2.1); X.bl.intensity = t > BR && t < BR+3 && !b ? 2.2 : 0; const dA = BR+1.05, dC = BR+1.65;
+    K.set(A, 'knuckle', TA, E); A.g.visible = !b; K.play(A, [[0,'idle',1,.6],[.25,'greet'],[2.15,'idle'],[TR0,'trade'],[TR0+4.55,'hidden'],[TR0+4.9,'come_out',1.35],[TR0+6.1,'idle',1,.5],[dA,'drum'],[dA+2,'idle',1,.8],[OVER+.6,'look_up'],[OVER+2.4,'hide'],[OVER+2.8,'hidden']], t, .14);
+    const p = b ? cV.p(t) : TC; K.set(C, 'block', p, b ? K.aim(cV.y(t), t, [[LK+3.0,99,yaw(V3(18.05,0,5.75),VP),.4]]) : -E);
+    K.play(C, b ? [K.step(LK-.4,'walk',cV,t),[LK+3.3,'idle',1,.4],[LK+4.3,'greet'],[LK+6.2,'idle_look',1,.2]] : [[0,'idle',1,2],[.85,'greet'],[2.75,'idle'],[TR0,'trade'],[TR0+4.55,'hidden'],[TR0+5.1,'come_out',1.35],[TR0+6.3,'idle',1,1.5],[dC,'drum'],[dC+2,'idle',1,.2],[OVER+.75,'look_up'],[OVER+2.55,'hide'],[OVER+2.95,'hidden']], t, .14);
+    X.a = TA.clone().add(V3(0,.32,0)); X.c = p.clone().add(V3(0,.34,0)); X.hd = A.ready ? A.wpos('head') : X.a; X.hc = C.ready ? C.wpos('head') : X.c;
+    if (t > OVER-.6 && !b){ D.g.visible = true; window.TR.SV.fly(D, t, {id:'co', s:.6, K:[[OVER-.6,-6,19,-26],[OVER+1,12,13,-8],[OVER+2.4,22,12.5,8],[OVER+4,36,15,26],[OVER+6,50,20,44]], st:[[OVER-.6,'FLY']]}); }
+    // him: down low, and still
+    if (b){ P.g.visible = true; P.g.rotation.order = 'YXZ'; P.g.position.copy(VP); P.g.rotation.set(0, yaw(VP,V3(18.4,0,5.4)), 0); P.walk(t, 0); P.hurt(0); P.sneak = 1; P.look(X.c); X.ph = VP.clone().add(V3(0,1.25,0)); K.eyes(C, X.ph, .9*seg(t,LK+.6,LK+1.2), .7, t); }
+    else { K.eyes(A, X.hc, t < TR0 || t > TR0+6.2 && t < dA ? .8 : 0, 1, t); K.eyes(C, X.hd, t < TR0 || t > TR0+6.4 && t < dC ? .8 : 0, 2.4, t); }
+    draw(X, [[p,.75]].concat(b ? [] : [[TA,.6]])); },
+  shots:film([
+    [0, {at:(X,t,u) => V3(18.0-u*.1,.75-u*.12,8.2-u*.35), on:X => V3(18,.38,4.6), fov:46, fov2:43, dof:.35}],
+    [TR0-.1, {at:(X,t,u) => V3(17.75+u*.45,.62+u*.25,7.25), on:X => V3(18,.3,4.65), fov:50, hand:.8, dof:.35}],
+    [TR0+4.0, {at:(X,t,u) => V3(18.0,.5,7.4+u*.2), on:X => V3(18,.38,4.6), fov:46, hand:.7, dof:.4}],
+    [BR-.3, {at:(X,t,u) => V3(16.2+u*.35,1.15,7.7), on:X => V3(18.0,.5,3.2), fov:52, fov2:48, dof:.25}],
+    [BR+1.5, {at:(X,t,u) => V3(18.0-u*.2,.5,6.35), on:(X,t) => X.a.clone().lerp(X.c, .5+.3*seg(t,BR+2,BR+2.6)).add(V3(0,.06,0)), fov:56, fov2:52, hand:.7, dof:.4}],
+    [OVER-.5, {at:(X,t,u) => V3(18.1,.3,6.1), on:(X,t) => V3(16.8,.85+.25*seg(t,OVER+.6,OVER+1.6),4.75), fov:72, fov2:76, hand:1, dof:.12}],
+    [OVER+2.1, {at:(X,t,u) => V3(18.1,.55,7.2), on:X => V3(18,.4,4.6), fov:50, hand:.8, dof:.4}],
+    [LK-.3, {at:(X,t,u) => V3(19.0-u*.1,.7,7.9-u*.4), on:X => X.c.clone().lerp(X.ph,.42), fov:52, follow:5, dof:.35, focus:(X,t) => X.ph.clone().lerp(X.c, seg(t,LK+.5,LK+1.1))}],
+    [LK+3.5, {at:(X,t,u) => V3(16.75,.62,5.1+u*.1), on:X => X.hc.clone().add(V3(.05,.06,-.05)), fov:46, fov2:42, hand:.7, dof:.55, focus:X => X.hc}]]),
+  caps:[[.4,'Two that have different houses'],[3.1,'may change over, to see how it is.'],[6.9,''],[9.4,'When the breath goes by in the marrow,'],[11.6,'each knocks on its house.'],[13.8,''],[14.7,'A dragon overhead, and they are bones again.'],[18.6,''],[19.8,'Keep low and still,'],[22.6,'and one comes to look at you.'],[26.8,'']],
+  cues:[[.25,X => X.snd('knucklebone/ambient')],[.85,X => X.snd('knucklebone/ambient',.9,1.14)],[TR0,X => X.snd('knucklebone/move',.7,1.15)],...[.7,1.0,1.3,1.6,1.9,2.2,2.6,2.9,3.2].map((k,i) => [TR0+k, X => X.snd('knucklebone/step',.45,.95+.1*hn(i,3,3))]),[TR0+4.15,X => { X.snd('knucklebone/hide',.7); for (const q of [TA,TC]) K.dust(X, q, 5); }],[TR0+4.9,X => X.snd('knucklebone/out',.8)],[TR0+5.1,X => X.snd('knucklebone/out',.6,1.1)],
+    [BR+.1,X => X.snd('knucklebone/murmur',.4,.8)],[BR+1.05,X => X.snd('knucklebone/clack',.7,.9)],[BR+1.65,X => X.snd('knucklebone/clack',.6,1.02)],...BEATS.map(k => [BR+1.05+k, X => { X.shake(.05); K.dust(X, TA.clone().add(V3(-.3,.1,0)), 2); }]),
+    [OVER+.3,X => X.snd('wild_dragon/flap',.35,.9)],[OVER+1.5,X => X.snd('wild_dragon/flap',.45,.9)],[OVER+1.9,X => X.snd('wild_dragon/growl',.35,.9)],[OVER+2.4,X => X.snd('knucklebone/hide',.9)],[OVER+2.55,X => X.snd('knucklebone/hide',.7,1.1)],...K.steps(cV,LK,LK+3.3,.45),[LK+4.3,X => X.snd('knucklebone/ambient',.9)],[LK+6.4,X => X.snd('knucklebone/fidget',.6)]]};
+
+// ---------- a Seam Crawler has seen that bone walk (alive/Encounters, "prod") ----------
+const cw = K.way([[-.6,-13.6,1.2],[.4,-14.4,1.9],[2.7,-17.85,4.81],[3.0,-17.93,4.89],[9,-17.93,4.89]]), cw2 = K.way([[8.2,-17.93,4.89],[8.7,-16.9,4.9],[11.4,-12.6,9.6]]), G1 = 3.45, G2 = 5.75;
+const PROD = {dur:10.8, uses:X => [X.A],
+  set(X){ X.Z = X.mob('seam-crawler'); X.zl = X.lamp(V3(), '#a25cff', 0, 4); },
+  upd(t, X){ const {A, Z} = X, q0 = V3(-18.55,0,5.45), y0 = yaw(q0, V3(-17.45,0,4.45)); quiet(X); K.set(A, 'knuckle', q0, y0); K.play(A, [[0,'idle_sift',1,.4],[1.55,'idle',1,.3],[1.95,'hide'],[2.35,'hidden']], t); X.a = q0.clone().add(V3(0,.34,0)); X.hd = A.ready ? A.wpos('head') : X.a; const off = t > 8.2, w = off ? cw2 : cw, p = w.p(t); X.z = p.clone().add(V3(0,.6,0)); K.eyes(A, X.z, t < 1.95 ? seg(t,1.2,1.5) : 0, 1, t);
+    for (const g of [G1,G2]) for (const k of [.55,.8]) if (A.ready && t > g+k && t < g+k+.3) A.bone('shell').rotation.z += .05*Math.exp(-(t-g-k)*10)*Math.cos((t-g-k)*44);
+    Z.g.visible = true; Z.hurt(0); Z.still = false; Z.at(p, off ? K.aim(w.y(t), t, [[8,8.25,y0+PI,.3]]) : K.aim(w.y(t), t, [[2.7,99,y0+PI,.3]])); Z.seq2([[0,'walk',.8],[2.95,'freeze'],[G1,'greet'],[G1+1.2,'freeze'],[G2,'greet'],[G2+1.2,'idle_taste',1.4],[8.2,'walk',.9]], t, .16);
+    X.zl.position.copy(p).add(V3(0,.9,0)); X.zl.intensity = .25; draw(X, [[p,1.2],[q0,.6]]); },
+  shots:film([
+    [0, {at:(X,t,u) => V3(-20.1+u*.1,.55,5.2), on:X => X.a.clone().lerp(X.z,.3).add(V3(0,.1,0)), fov:54, fov2:50, follow:5, dof:.45, focus:(X,t) => X.z.clone().lerp(X.a, seg(t,1.4,1.8))}],
+    [2.6, {at:(X,t,u) => V3(-16.5-u*.15,.85,7.2-u*.1), on:X => X.a.clone().lerp(X.z,.55).add(V3(0,.12,0)), fov:54, hand:1, dof:.4}],
+    [5.3, {at:(X,t,u) => V3(-19.65,.62,3.7), on:X => X.a.clone().lerp(X.z,.5).add(V3(0,.12,0)), fov:56, fov2:50, hand:1, dof:.45}],
+    [7.9, {at:(X,t,u) => V3(-19.5-u*.2,.6,6.6), on:(X,t) => X.a.clone().lerp(X.z, .45*(1-seg(t,9.0,10))).add(V3(0,.05,0)), fov:54, fov2:48, follow:5, dof:.4, focus:(X,t) => X.z.clone().lerp(X.a, seg(t,9.0,9.6))}]]),
+  caps:[[.5,'A Seam Crawler has seen that bone walk.'],[3.4,'It drums on it, and listens,'],[5.7,'and drums again.'],[8.0,'Nobody home.'],[10.3,'']],
+  cues:[...[.2,.7,1.2,1.7,2.2,2.6].map((k,i) => [k, X => X.snd('seam_crawler/step',.3+.04*i,1+.08*hn(i,1,1))]),[1.95,X => X.snd('knucklebone/hide',.9)],[2.1,X => K.dust(X, V3(-18.55,0,5.45), 6)],[G1,X => X.snd('seam_crawler/rear',.4,1.15)],...[G1,G2].flatMap(g => [.55,.8].map(k => [g+k, X => { X.snd('knucklebone/clack',.45,.8); X.shake(.08); K.dust(X, V3(-18.4,.5,5.3), 3, {flat:false}); }])),[7.1,X => X.snd('seam_crawler/ambient',.5)],...[8.3,8.7,9.1,9.5,9.9].map((k,i) => [k, X => X.snd('seam_crawler/step',.4-.05*i)])]};
 
 // ---------- hurt one ----------
 const HIT = 2.72, UP = 3.0, PIN = 6.75, PIN2 = 8.95, RUN = 10.0, R0 = V3(-19,0,3.0);
@@ -220,6 +269,6 @@ trailer('knucklebone', {...LOOK, title:'Knucklebone', dur:31.6, still:17.9, slow
   caps:[[.6,'The Bone Shoals, where a great dragon fell.'],[4.3,'Its loose bones lie about.'],[6.3,'Some of them have legs.'],[8.4,''],[10.3,'Walk up, and it is only a bone.'],[13.6,'Sneak, or hold out a better house,'],[17.0,'and it looks out.'],[19.8,'A Bone Block will do. It moves in,'],[22.0,'and leaves all it had hoarded in the old one:'],[26.0,'more often than not, Dragon Marrow.'],[28.4,'It hoards for a day before it will move again.'],[31.3,'']],
   cues:[...PLY.steps(mP,.1,2.7,.35),[1.2,X => X.snd('knucklebone/murmur',.3)],[4.4,X => X.snd('knucklebone/out',.9)],[6.1,X => X.snd('knucklebone/fidget',.7)],[7.1,X => X.snd('knucklebone/ambient',.8)],...K.steps(mA,8.2,9.9),...PLY.steps(mP,9.2,11.3,.6),[HID+.02,X => X.snd('knucklebone/hide')],[HID+.2,X => { K.dust(X, V3(.45,0,1.2), 9); X.shake(.12); X.A.jolt(.5); }],[13.4,X => X.snd('void_slate/step',.3)],[OUT2,X => X.snd('knucklebone/out')],...K.steps(mA2,18.5,19.6),[19.5,X => X.snd('knucklebone/ambient',.7,1.1)],
     [MV,X => X.snd('knucklebone/move')],[SWAP,X => { K.burst(X, V3(.93,0,2.0)); X.flash(V3(1,.8,2.2),'#ffe9a8',1.2,.5); }],[24.5,X => X.snd('knucklebone/shift',.7)],...K.steps(mA3,25.6,31.4,.4),[27.2,X => X.emit('end_rod', X.mh, {n:7, r:.12, sp:.25, v:[0,.35,0], size:.08, life:1.1, col:'#ffe9a8'})],[29.6,X => X.snd('knucklebone/ambient',.6)]],
-  more:[MEET, ROUSE, SKULL, LAST]
+  more:[MEET, COMPANY, PROD, ROUSE, SKULL, LAST]
 });
 }

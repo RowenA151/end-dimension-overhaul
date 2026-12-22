@@ -115,7 +115,7 @@ final class JadeLines {
         }
     }
 
-    /** A Decaying City's shulker: it is still a Shulker, but its shell is cracked and drops as a Cracked Shulker Shell. */
+    /** A Decaying City's shulker: it is still a Shulker, but its shell is cracked and seldom drops whole. */
     enum CrackedInfo implements IEntityComponentProvider {
         INSTANCE;
 
