@@ -27,7 +27,7 @@ public final class BreathLayer {
     private static final double WISPS_WITHIN = 96;
 
     /**
-     * Breath clouds on the ground (settled Breath and the dragon's own) draw only a thin scatter of vanilla particles,
+     * Breath clouds on the ground (the breath storm's and the dragon's own) draw only a thin scatter of vanilla particles,
      * lost against the End's dark at any distance: give each a rising plume so it reads from across an Eyrie.
      */
     private static void wisps(Minecraft mc) {

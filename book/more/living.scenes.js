@@ -954,7 +954,7 @@ SC.living_coral = () => {
   return {scene:s, labels:L, cam:{fov:48},
     film:{dur:46, steps:[
       [0,'Domain Coral grows on End Stone in a living domain and glows while the dragon lives.'],
-      [3,'Fed coral spreads to bare End Stone nearby: 4% a random tick, four times that within 8 blocks of a breath cloud. So it grows toward a Grazer pen.'],
+      [3,'Fed coral spreads to bare End Stone nearby: 4% a random tick, four times that within 8 blocks of a Breath Grazer. So it grows toward a Grazer pen.'],
       [10,'It grows in patches, not carpets: no more than 8 within 3 blocks. A quarter of what spreads comes up as fans (light 4).'],
       [15,'Use a bottle of dragon’s breath on coral: one more grows at once. A Phantom Membrane makes three surge, and a Wyrm Scale feeds it too.'],
       [22,'Shears take a fan. One fan crafts one Coral Dust: it stretches a triple Potion of Ascent, feeds a tamed Elder Wyrm, and wakes bleached coral at once where coral can live.'],

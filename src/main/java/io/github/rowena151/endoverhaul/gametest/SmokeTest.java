@@ -2764,6 +2764,32 @@ public final class SmokeTest {
                 if (server.getPlayerList().getPlayer(fp.getUUID()) != null) server.getPlayerList().remove(fp);
             }
         }));
+        add.accept(new Check("a wild Elder Wyrm carrying a rider climbs to the breath layer, where it can be tamed", () -> {
+            var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            int[] spot = eyrieLifeSpot(server, end, gl.cluster(0, 0), gl.settings().endScale());
+            int x = spot[0], z = spot[1];
+            for (int cx = -5; cx <= 5; cx++) for (int cz = -5; cz <= 5; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
+            var w = io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get().create(end);
+            var rider = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end);
+            try {
+                double from = top(end, x, z) + 15;
+                w.moveTo(x + 0.5, from, z + 0.5, 0, 0);
+                rider.moveTo(w.position());
+                end.addFreshEntity(w);
+                end.addFreshEntity(rider);
+                require(rider.startRiding(w, true), "nothing could ride it");
+                int t = 0;
+                while (t < 6000 && !w.inBreath(end)) {
+                    w.tick();
+                    t++;
+                }
+                EndOverhaul.LOGGER.info("SMOKE Elder Wyrm carried its rider from y {} to {} in {} ticks", from, w.getY(), t);
+                require(w.inBreath(end), "after " + t + " ticks it is at y " + w.getY() + " (from " + from + "), the layer at " + io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end));
+            } finally {
+                rider.discard();
+                w.discard();
+            }
+        }));
         add.accept(new Check("Domain Coral grows in patches on the End Stone around the Eyrie", () -> {
             var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
             var gc = gl.cluster(0, 0);

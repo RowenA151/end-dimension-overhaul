@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.dragon;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.domain.PostReplant;
 import io.github.rowena151.endoverhaul.lattice.Cluster;

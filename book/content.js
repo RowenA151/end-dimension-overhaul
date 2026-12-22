@@ -402,7 +402,7 @@ ${fig('domain','The domain: Eyrie and pillars, satellites, Chain Posts, the brea
 <p>Grounding comes from Chain Posts scattered through the domain, densest near the Eyrie and along the dragon’s routes. A post is an <b>iron anchor with living chains</b>: a Void Slate plinth, a dark anchor stone with breathing violet veins, an iron band and collar, and four chains swaying out of step from its corner bosses round a heart crystal that spins and beats in a glass shell. Come within 10 blocks and the chains perk up and lean toward you. Fall-fly below the cloud layer in range of one and they reach for you, taut and shivering with every link lit, the dragon roars, and you are dragged to the ground (“Grounded”). Short bursts of flight work; sustained flight doesn’t. Above the clouds there is no grounding, and the Potion of Ascent is the fast way up.</p>
 <p>Posts are breakable: clear an area and it is free to fly in, until they are replanted: on a timer, on resummon, and by the dragon in person, which flies to a broken post and sets it back. ${st('Built')} When a domain clears they go inert and crumble. Range and density are the two balance levers. A grounded player crosses the void on a large Void Drifter, or pearl-hops between dense islands.</p>
 <h3>Breath and the Roost</h3>
-<p>Breath clouds generate slowly and can be bottled: farm dragon’s breath without killing anything. The storm over the Eyrie is soft layered cloud, spiralling in over three days with no dark eye at its centre. The Roost, 64–96 blocks around the perch, is the ecosystem at full strength: Grazer herds, Wyrms, coral on every surface, clouds thick enough to bottle by walking through, and an End storm of lightning on the pillars. The most dangerous and most valuable place in the cluster is the same place.</p>
+<p>Use a glass bottle on an open Breathbloom: farm dragon’s breath without killing anything. The storm over the Eyrie is soft layered cloud, spiralling in over three days with no dark eye at its centre. The Roost, 64–96 blocks around the perch, is the ecosystem at full strength: Grazer herds, Wyrms, coral on every surface, and an End storm of lightning on the pillars. The most dangerous and most valuable place in the cluster is the same place.</p>
 <h3>Endermen</h3>
 <p>Eye contact has to be held for three seconds before an Enderman takes offence, and a worn dragon head makes them all but ignore you, everywhere. ${st('Built')}</p>`},
 {ch:'domains', title:'Chain Posts in game', html:`
@@ -428,7 +428,7 @@ ${shots([['storm-above','The Dragon Storm from above'],['storm-wall-outside','Th
 ${tb(['Service','How'],[
 ['Falling XP','Trails XP orbs while flying over the Roost'],
 [I('dragon-scale')+' Dragon Scales','One per perch cycle (5–8 min); an hour matches a kill'],
-['The Roost','Full density, the storm, breath to bottle'],
+['The Roost','Full density, the storm'],
 ['Breathblooms','Open and glow across the living domain, brightest near the Eyrie'],
 ['Heal-spill XP','Each crystal heal spills 3 XP round its pillar’s foot'],
 ['Farms','Grazers, Wyrm Scales and eggs, coral, intact Domain Cities, Breathbloom XP',st('Built')]])}`},
@@ -874,7 +874,7 @@ ${blk('chorus-litter','Litter palette','Built','Each kind’s litter packs into 
 ${shots([['v1-chorus-trees','Pith candelabras and stalks under the storm deck'],['pith-trees','Older, plainer trees'],['pith-joint-driftvine','Pith Joints with chorus on top and Driftvine below'],['unstable-chorus','Unstable trees and chorus'],['litter-palettes','The three litter palettes']])}`},
 {ch:'ecosystem', title:'Breath Gel and materials', html:`
 <h3>New materials, all from creatures ${st('Built')}</h3>
-${blk('breath-gel','Breath Gel','Built','What a Grazer’s orb pops into. Grazers give no Dragon’s Breath, and the gel never crafts into it: bottled breath comes only from the dragon and the domain breath clouds. It is the base of the Floating potions, breeds Grazers and Puffwisps, and eight of it grow a Brewer into an Ingestor.')}
+${blk('breath-gel','Breath Gel','Built','What a Grazer’s orb pops into. Grazers give no Dragon’s Breath, and the gel never crafts into it: bottled breath comes only from the dragon and open Breathblooms. It is the base of the Floating potions, breeds Grazers and Puffwisps, and eight of it grow a Brewer into an Ingestor.')}
 ${blk('potion-floating','Potion of Floating','Built','Awkward Potion + Breath Gel: 45% less gravity a level and no fall damage, 3 minutes (8 with redstone, Floating II with glowstone). It ends Levitation.')}
 ${blk('gel-block','Breath Gel Block','Built','Nine gel. A soft pink jelly that glows, cancels all fall damage and bounces you back up at about 60% of your landing speed; sneak to land without a bounce.')}
 ${blk('grazer-flank','Grazer Flank','Built','Raw or cooked like mutton, one or two from a Grazer. The End has meat.')}

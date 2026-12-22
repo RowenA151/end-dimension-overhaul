@@ -127,11 +127,19 @@ public class BreathbloomBlock extends TooltipBlock {
         level.scheduleTick(pos, state.getBlock(), EndOverhaulConfig.bloomRecheckTicks());
     }
 
-    /** A newly set bud reads its domain at once. */
+    /** A spent bloom broken and set down again is still spent (its item carries the state), and its day starts over. */
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        Boolean spent = ctx.getItemInHand().getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                net.minecraft.world.item.component.BlockItemStateProperties.EMPTY).get(SPENT);
+        return defaultBlockState().setValue(SPENT, Boolean.TRUE.equals(spent));
+    }
+
+    /** A newly set bud reads its domain at once; a spent one waits out its day. */
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
-        if (!old.is(state.getBlock()) && !state.getValue(SPENT)) level.scheduleTick(pos, this, 1);
+        if (!old.is(state.getBlock())) level.scheduleTick(pos, this, state.getValue(SPENT) ? EndOverhaulConfig.bloomSpentTicks() : 1);
     }
 
     @Override
@@ -288,7 +296,7 @@ public class BreathbloomBlock extends TooltipBlock {
 
     /**
      * A glass bottle on an open bloom draws its breath: the bottle fills with dragon's breath and the bloom shuts for
-     * {@code bloom.spentTicks}, keeping any XP it holds. The way to farm breath without a kill. True if it filled.
+     * {@code breathbloom.spentTicks}, keeping any XP it holds. The way to farm breath without a kill. True if it filled.
      */
     public static boolean bottle(ServerLevel level, BlockPos pos, Player player, InteractionHand hand) {
         BlockState state = level.getBlockState(pos);
@@ -317,7 +325,7 @@ public class BreathbloomBlock extends TooltipBlock {
         if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;
         BlockPos at = plantSpot(sl, pos, sl.random);
         if (at == null) return ItemInteractionResult.FAIL;
-        sl.setBlock(at, defaultBlockState(), Block.UPDATE_ALL);
+        sl.setBlock(at, defaultBlockState().setValue(SPENT, true), Block.UPDATE_ALL); // a new bud opens after a day
         sl.sendParticles(ParticleTypes.DRAGON_BREATH, at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.0);
         sl.playSound(null, at, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
         player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(Items.GLASS_BOTTLE)));

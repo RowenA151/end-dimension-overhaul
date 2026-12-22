@@ -1910,7 +1910,7 @@ public final class EndOverhaulConfig {
         CRAWLER_KILL_MIN = b.comment("Fewest fruit a full Crawler drops when killed.").defineInRange("killFruitMin", 1, 0, 64);
         CRAWLER_KILL_MAX = b.comment("Most fruit a full Crawler drops when killed.").defineInRange("killFruitMax", 2, 0, 64);
         CRAWLER_LITTER = b.comment("Chance a feed drops a Chorus Litter under the plant.").defineInRange("litterChance", 0.15, 0.0, 1.0);
-        CRAWLER_BOOST_TICKS = b.comment("Ticks a hive's Crawlers fill faster after a breath cloud drifts over it.").defineInRange("breathBoostTicks", 1200, 0, 72000);
+        CRAWLER_BOOST_TICKS = b.comment("Ticks a hive's Crawlers fill faster after a Breath Grazer or a breath cloud drifts over it.").defineInRange("breathBoostTicks", 1200, 0, 72000);
         CRAWLER_BOOST_FACTOR = b.comment("How much faster they fill then (each feed counts this many times).").defineInRange("breathBoostFactor", 2, 1, 16);
         CRAWLER_NEST_PLAYER = b.comment("A natural nest lets its Crawlers out only while a player is within this many blocks.").defineInRange("nestPlayerRange", 32, 4, 128);
         CRAWLER_NEST_REGROW = b.comment("Ticks an under-filled natural nest takes to gain a Crawler (a wild colony renews itself).").defineInRange("nestRegrowTicks", 24000, 20, 720000);
