@@ -169,6 +169,16 @@ final class PlayUses {
         return false;
     }
 
+    /** A free spot with ground under it right by the player, or null. */
+    private static BlockPos beside() {
+        var world = Minecraft.getInstance().level;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos q = me().blockPosition().relative(d);
+            if (world.getBlockState(q).canBeReplaced() && world.getBlockState(q.below()).isSolid() && !me().getBoundingBox().intersects(new AABB(q))) return q;
+        }
+        return null;
+    }
+
     private static double off(Entity e) {
         return Math.sqrt(e.getBoundingBox().distanceToSqr(me().getEyePosition()));
     }
@@ -408,10 +418,7 @@ final class PlayUses {
         step("put amethyst down and ring it as it comes", 300, () -> {
             var world = Minecraft.getInstance().level;
             if (rung[0] == null) {
-                for (Direction d : Direction.Plane.HORIZONTAL) {
-                    BlockPos q = me().blockPosition().relative(d);
-                    if (world.getBlockState(q).canBeReplaced() && world.getBlockState(q.below()).isSolid()) rung[0] = q;
-                }
+                rung[0] = beside();
                 return false;
             }
             hold(2);
@@ -470,7 +477,11 @@ final class PlayUses {
         step("ring amethyst for it", 80, () -> {
             var world = Minecraft.getInstance().level;
             hold(2);
-            if (bell[0] == null) bell[0] = me().blockPosition().relative(me().getDirection());
+            if (bell[0] == null) bell[0] = beside();
+            if (bell[0] == null) {
+                PlayTour.walk(Minecraft.getInstance(), me(), me().getYRot());
+                return false;
+            }
             if (!world.getBlockState(bell[0]).is(Blocks.AMETHYST_BLOCK)) {
                 click(bell[0].below());
                 return false;
@@ -572,6 +583,7 @@ final class PlayUses {
                 if (since == 1) taken = had;
                 if (had < taken) return true;
                 Shardmole m = nearest(Shardmole.class);
+                hold(2); // dug in from a stranger, it comes out for the shard
                 if (m != null && !m.burrowed()) use(m, 2, 20);
                 return false;
             });
