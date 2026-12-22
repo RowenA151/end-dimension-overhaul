@@ -71,6 +71,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
+- **So do blocks, biomes and weather** (2026-12-22): no block, bed or storm of the mod plays a vanilla sound. Made from CC0
+  recordings by `scripts/block-sounds.py` and `scripts/world-sounds.py`; nothing loud outside the Roost and the fight.
 - **Music is lonely first** (Rowen 2026-12-22): every biome has its own pieces, loosely picked, some of them nearly empty.
   A new biome needs a mood in `scripts/music/tracks.py`. Recorded CC0 instruments, never bare synths.
 - **Every creature is alive to what is round it** (Rowen 2026-12-22: "ALIVE ALIVE ALIVE"): its own kind, its hunters, noise,

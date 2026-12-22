@@ -6,6 +6,18 @@ Every cluster has its own dragon and its own fight. Vanilla's dragon fight is a 
 
 The design goal is that a server argues about whether to kill it. The living dragon gives services; the kill gives objects. Neither is the wrong answer.
 
+## The four dragons (Rowen, 2026-12-22)
+
+Each kind has a name, a silhouette and a manner of its own, on one shared set of bones (`scripts/models/dragon_rig.py`).
+Ids and config keys keep the old words.
+
+| Name | In the code | Told apart by | Manner |
+|---|---|---|---|
+| Eyrie Sovereign | `cluster_dragon` | Crown of tines, spiked shoulders, a mace on its tail; black and purpur | Vast and unhurried |
+| Ragwing | `cluster_dragon`, `isWild()`; model `wild_dragon` | Ram's horns, frills, a mane of quills, torn wings; sand grey and violet | Quick, wary, always looking |
+| Veilwing | `sky_dragon` | Very long narrow wings, a second small pair at the hips, one tall crest, two tail streamers; storm blue | Calm, seldom beats its wings, aloof on a perch |
+| Eyas (a Ragwing's young) | `young_dragon` | Big head and eyes, white down, stub wings, tail tuft; cream | Clumsy: practises its wings, begs, nods off |
+
 ## What a living dragon gives
 
 | Service | How | Status |

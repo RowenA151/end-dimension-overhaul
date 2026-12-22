@@ -10,10 +10,16 @@ than animal. It hangs in the air breathing slowly, the tendrils swaying in waves
 its heart pulses, its tendrils curl up and unfurl one by one, it turns lazily about, stretches tall, or lets itself
 sink and puffs back up. It moves as a jellyfish swims: the sac squeezes (a quick stroke) and slowly refills, the
 tendrils streaming behind. On a lead it strains upward against the line. Its lift pulse is an inhale and a hard puff.
+
+Moods (from and to the idle's first pose): doze, doze_in, wake, perk, look_up, cower, greet, play. It has no face, so
+its sac, its heart and its tendrils do the talking.
 """
 import math
 
-from animlib import TAU, bump, env, fresh, write
+from animlib import TAU, Base, bump, env, fresh, write
+from clipends import pin, report
+import posekit as pk
+from posekit import arrive, pos, rot, scl, settle, ss, sst, window
 
 M = "puffwisp"
 TENDRILS = [(0.0, -3.2), (3.0, -1.0), (1.9, 2.6), (-1.9, 2.6), (-3.0, -1.0)]  # as puffwisp.py
@@ -247,10 +253,298 @@ def breed():
     return clip(L, b, loop=False)
 
 
+# ------------------------------------------------------------------ moods
+# Pose functions (posekit): the idle's first pose with a gesture on top that starts and ends at nothing.
+DL = 5.6
+
+
+def rest_pose(idle_clip):
+    b = Base(idle_clip)
+    out = {}
+    for bone, ch in b.tracks:
+        out.setdefault(bone, {})[ch] = b.at(bone, ch, 0.0)
+    return out
+
+
+def arm(p, i, out, side=0.0):
+    """Tendril i's three joints bent outward by out = (a, b, c) degrees (negative: in under it), swung `side` sideways."""
+    x, z = TENDRILS[i]
+    ang = math.atan2(x, -z)
+    for j, a in enumerate(out):
+        sd = side * (0.5 + 0.35 * j)
+        rot(p, tb(i, j), -a * math.cos(ang) + sd * math.sin(ang), 0, a * math.sin(ang) + sd * math.cos(ang))
+
+
+def asleep(r, t):
+    """Let down soft on its own tendrils, which lie spread round it: the sac slack and wide, its heart low and slow, a
+    long breath filling it now and then, one tendril twitching."""
+    p = pk.merge(r)
+    b = math.sin(TAU * t / DL)
+    late = lambda d: math.sin(TAU * t / DL - d)
+    for i in range(5):  # still the idle's own sway, so the tendrils lie where they are put
+        for j in range(3):
+            p[tb(i, j)] = {}
+    pos(p, "root", 0, -4.0 + 0.55 * b, 0)
+    p["body"] = {}
+    rot(p, "body", 5 + 1.5 * late(0.6), 24, -7 + 2.2 * late(1.2))
+    scl(p, "sac", 1.11 + 0.035 * late(0.2), 0.82 + 0.07 * late(0.2), 1.11 + 0.035 * late(0.2))
+    rot(p, "cap", 0, 0, 7 + 2 * late(1.0))
+    pos(p, "cap", 0.4, -0.35, 0)
+    beat = 0.5 + 0.5 * math.sin(2 * TAU * t / DL - 0.6)
+    scl(p, "heart", *[0.80 + 0.13 * beat ** 3] * 3)
+    pos(p, "heart", 0.3, -1.7 + 0.35 * late(0.5), 0)
+    scl(p, "frill", 1.08 + 0.03 * late(0.8), 1, 1.08 + 0.03 * late(0.8))
+    lie = ((76, 16, -8), (74, 14, 0), (55, 26, -2), (60, 22, 2), (64, 14, 8))
+    for i in range(5):
+        dream = 9 * (bump(3.3, 0.16)(t) - 0.7 * bump(3.62, 0.16)(t)) if i == 1 else 0.0
+        a, c, d = lie[i]
+        arm(p, i, (a + 2.0 * b, c - 1.0 * late(0.3), d - 1.5 * late(0.6) + 1.5 * dream), (7, -9, 10, 5, -8)[i] + 2.5 * late(0.9 + 0.5 * i) + dream)
+    return p
+
+
+def doze(r):
+    return pk.clip(DL, lambda t: asleep(r, t), fps=15)
+
+
+def between(a, b, w):
+    """Pose a to pose b, each bone by its own weight w(bone)."""
+    out = {}
+    for bone in set(a) | set(b):
+        k = w(bone)
+        out.update(pk.merge({bone: a.get(bone, {})}, {bone: b.get(bone, {})}, weights=[1 - k, k]))
+    return out
+
+
+def doze_in(r):
+    """It fills itself right up (its yawn), holds, and lets go: it comes down like a leaf, a swing one way and a smaller
+    one back, turning as it goes, and its tendrils fold out under it one after another as they touch."""
+    d = asleep(r, 0.0)
+    land = {i: 0.70 + 0.09 * k for k, i in enumerate((3, 0, 2, 4, 1))}
+
+    def f(t):
+        def w(bone):
+            if bone.startswith("tendril"):
+                i = int(bone[8]) - 1
+                return arrive(t, land[i], land[i] + 0.55, 0.07, 1.8, 7.0) if t < 1.9 else 1.0
+            return sst(0.72, 1.72, t) if bone != "heart" else sst(0.85, 1.9, t)
+        p = between(r, d, w)
+        yawn = window(t, 0.05, 0.5, 0.62, 0.92)
+        fall = ss(0.7, 1.9, t)
+        swing = math.sin(TAU * fall * 1.25) * (1 - fall) ** 0.8 if fall > 0 else 0.0
+        scl(p, "sac", 1 + 0.10 * yawn, 1 + 0.16 * yawn, 1 + 0.10 * yawn)
+        scl(p, "heart", *[1 + 0.35 * yawn] * 3)
+        pos(p, "cap", 0, 0.8 * yawn, 0)
+        pos(p, "root", 5.0 * swing, 2.4 * yawn + 1.2 * bump(1.15, 0.4)(t), 0)
+        rot(p, "body", -7 * yawn, 0, 15 * math.sin(TAU * fall * 1.25 + 0.7) * (1 - fall) * fall * 3)
+        sq = bump(1.78, 0.16)(t)
+        scl(p, "sac", 1 + 0.05 * sq, 1 - 0.07 * sq, 1 + 0.05 * sq)
+        for i in range(5):
+            lag = window(t - 0.03 * i, 0.12, 0.55, 0.66, 0.95)
+            arm(p, i, (-9 * lag, -7 * lag, 16 * lag), -16 * math.sin(TAU * ss(0.8, 2.0, t - 0.1) * 1.25) * (1 - ss(1.1, 1.7, t)))
+        return p
+    return pk.clip(2.0, f, loop="hold", fps=36)
+
+
+def wake(r):
+    """A start: the heart leaps, it claps in and shoots up off its tendrils, which are dragged up straight behind it; at
+    the top it draws out tall, then shakes itself round, tendrils flying, and bobs to where it hangs."""
+    d = asleep(r, 0.0)
+    L = 1.5
+
+    def f(t):
+        out = 1 - sst(1.25, L, t)
+        def w(bone):
+            if bone.startswith("tendril"):
+                j = int(bone[-1]) - 1
+                return ss(0.05 + 0.04 * j, 0.32 + 0.05 * j, t)
+            return ss(0.0, 0.12, t) if bone == "heart" else sst(0.03, 0.42, t)
+        p = between(d, r, w)
+        clap = window(t, 0.02, 0.1, 0.12, 0.3)
+        tall = window(t, 0.34, 0.54, 0.62, 0.86)
+        scl(p, "sac", 1 - 0.17 * clap - 0.10 * tall, 1 + 0.10 * clap + 0.17 * tall, 1 - 0.17 * clap - 0.10 * tall)
+        scl(p, "heart", *[1 + 0.8 * window(t, 0.0, 0.06, 0.12, 0.4)] * 3)
+        scl(p, "frill", 1 - 0.2 * clap, 1, 1 - 0.2 * clap)
+        pos(p, "root", 0, 5.2 * window(t, 0.08, 0.42, 0.52, 1.05) - 1.0 * settle(t, 1.0, 1.0, 2.0, 5.0) * out, 0)
+        pos(p, "cap", 0, 1.1 * tall, 0)
+        sh = lambda dt: window(t - dt, 0.72, 0.84, 0.98, 1.3) * math.sin(TAU * (t - dt - 0.72) / 0.24) * out
+        rot(p, "body", 0, 34 * sh(0.0), 7 * sh(0.05))
+        for i in range(5):
+            up = window(t, 0.1, 0.3, 0.42, 0.72)
+            fly = window(t, 0.78, 0.92, 1.0, 1.36) * out
+            arm(p, i, (-13 * up + 22 * fly, -8 * up + 9 * fly, -4 * up - 8 * fly), 0)
+            for j in range(3):
+                rot(p, tb(i, j), 0, -13 * sh(0.06 + 0.05 * j), 0)
+            arm(p, i, (0, 0, 0), 22 * sh(0.10 + 0.012 * i))
+        return p
+    return pk.clip(L, f, loop=False, fps=40)
+
+
+def perk(r):
+    """Something heard: it pulls itself up tall and thin, tendrils snapped in straight and still, the heart lit; it hangs
+    dead still, leaning at the sound, and lets go."""
+    def f(t):
+        let = 1 - sst(0.36, 0.6, t)
+        k = (ss(0.0, 0.07, t) + 0.3 * settle(t, 0.07, 1.0, 5.0, 13.0)) * let
+        p = pk.merge(r)
+        scl(p, "sac", 1 - 0.13 * k, 1 + 0.17 * k, 1 - 0.13 * k)
+        scl(p, "heart", *[1 + 0.55 * k] * 3)
+        pos(p, "heart", 0, 1.3 * k, -0.7 * k)
+        pos(p, "root", 0, 1.6 * k, 0)
+        pos(p, "cap", 0, 0.9 * k, 0)
+        rot(p, "body", 8 * k, 16 * k, -6 * k)
+        for i in range(5):
+            q = (ss(0.015 + 0.008 * i, 0.09 + 0.008 * i, t) + 0.3 * settle(t, 0.09 + 0.008 * i, 1.0, 5.0, 11.0)) * (1 - sst(0.4, 0.6, t))
+            for j in range(3):  # the sway stops: they hang like wires
+                v = r[tb(i, j)]["rotation"]
+                rot(p, tb(i, j), *[-0.85 * x * min(1.0, q) for x in v])
+            arm(p, i, (17 * q, -10 * q, -12 * q))
+        return p
+    return pk.clip(0.6, f, loop=False, fps=50)
+
+
+def look_up(r):
+    """Something passes over it: it settles lower, tips its crown back and rolls after it from one side to the other, the
+    heart pressed up against the skin on that side, its tendrils trailing the turn."""
+    L = 2.5
+
+    def f(t):
+        e = arrive(t, 0.0, 0.5, 0.08, 1.5, 5.0) * (1 - sst(1.9, 2.42, t))
+        tr = lambda q: (-1 + 2 * sst(0.45, 1.75, q)) * sst(0.1, 0.5, q) * (1 - sst(1.9, 2.4, q))
+        fade = 1 - sst(2.25, 2.5, t)
+        p = pk.merge(r)
+        pos(p, "root", 1.4 * tr(t), -1.0 * e, 1.0 * e)
+        rot(p, "body", -27 * e, -14 * tr(t), 23 * tr(t))
+        scl(p, "sac", 1 + 0.05 * e, 1 - 0.05 * e, 1 + 0.05 * e)
+        pos(p, "heart", -1.5 * tr(t + 0.08), 1.3 * e, -1.7 * e)
+        scl(p, "heart", *[1 + 0.18 * e + 0.12 * e * math.sin(TAU * t / 0.5)] * 3)
+        rot(p, "cap", -7 * e, 0, 9 * tr(t - 0.1) * fade)
+        for i in range(5):
+            for j in range(3):
+                q = tr(t - 0.10 - 0.09 * j - 0.02 * i) * fade
+                rot(p, tb(i, j), (17 - 4 * j) * e + 4 * e * math.sin(TAU * t / 0.8 - 0.9 * j - 1.1 * i), 0, -13 * q)
+        return p
+    return pk.clip(L, f, loop=False, fps=24)
+
+
+def cower(r):
+    """Afraid: shrunk to a tight little ball and dropped low, cap pulled down, tendrils knotted up underneath, its heart
+    small and racing; it quivers all over."""
+    def f(t):
+        sh = lambda ph=0.0: math.sin(TAU * 10 * t + ph)
+        h = lambda ph=0.0: math.sin(TAU * 2 * t + ph)
+        p = pk.merge(r)
+        for i in range(5):
+            for j in range(3):
+                p[tb(i, j)] = {}
+        p["body"] = {}
+        pos(p, "root", 0.45 * sh(), -4.2 + 0.4 * h() + 0.15 * sh(1.4), 0.2 * sh(2.2))
+        rot(p, "body", 9 + 0.8 * h(0.5), 3 * h(1.0) * 0.5, 1.6 * sh(0.7))
+        k = 0.80 + 0.03 * h(-0.4)
+        scl(p, "sac", k + 0.012 * sh(0.9), 0.76 + 0.03 * h(2.6), k - 0.012 * sh(0.9))
+        pos(p, "cap", 0, -0.9, 0)
+        pos(p, "sac", 0, -0.9, 0)
+        scl(p, "cap", 1.12, 1, 1.12)
+        scl(p, "heart", *[0.72 + 0.16 * max(0.0, math.sin(TAU * 3 * t)) ** 2] * 3)
+        pos(p, "heart", 0, -1.2, 0.5)
+        scl(p, "frill", 0.86 + 0.02 * h(), 1, 0.86 + 0.02 * h())
+        for i in range(5):
+            arm(p, i, (-34 - 3 * (i % 2) + 2 * sh(1.1 * i), -76 + 6 * (i % 3) + 2.5 * sh(1.1 * i + 0.8), -72 + 3 * sh(1.1 * i + 1.6)), (12, 16, 10, 15, 13)[i])
+        return p
+    return pk.clip(1.0, f, fps=50)
+
+
+def greet(r):
+    """To another of its kind: it dips and rises twice, leaning in, its heart lighting on each rise for the other to
+    answer, the near tendrils held out toward it and stirring."""
+    L = 1.2
+
+    def f(t):
+        out = 1 - sst(1.0, L, t)
+        lean = window(t, 0.05, 0.32, 0.82, 1.15)
+        dip, rise = bump(0.16, 0.16)(t) + 0.8 * bump(0.6, 0.15)(t), bump(0.4, 0.17)(t) + 0.85 * bump(0.82, 0.17)(t)
+        p = pk.merge(r)
+        pos(p, "root", 0, -1.2 * dip + 3.2 * rise, -2.6 * lean)
+        rot(p, "body", 15 * lean - 13 * rise + 6 * dip, 0, 4 * math.sin(TAU * t / 0.6) * lean)
+        scl(p, "sac", 1 + 0.10 * dip - 0.08 * rise, 1 - 0.12 * dip + 0.11 * rise, 1 + 0.10 * dip - 0.08 * rise)
+        scl(p, "heart", *[1 + 0.75 * rise] * 3)
+        pos(p, "heart", 0, 0, -1.1 * lean)
+        for i in range(5):
+            near = (1.0, 0.7, 0.0, 0.0, 0.7)[i]
+            reach = window(t - 0.03 * i, 0.12, 0.38, 0.8, 1.12) * out
+            stir = math.sin(TAU * t / 0.4 - 0.8 * i)
+            for j in range(3):  # -X swings a hanging tip forward
+                rot(p, tb(i, j), (-(40, 16, 4)[j] * near + (13, 8, 6)[j] * (1 - near)) * reach + (7 + 5 * j) * near * reach * math.sin(TAU * (t - 0.06 * j) / 0.4 - 0.8 * i), 0, 5 * stir * near * reach)
+            arm(p, i, [-10 * (bump(0.48, 0.17)(t - 0.05 * j) + 0.8 * bump(0.9, 0.16)(t - 0.05 * j)) * out for j in range(3)])
+        return p
+    return pk.clip(L, f, loop=False, fps=40)
+
+
+LOOP0, LOOP1 = 0.42, 1.3  # play's loop in the air
+
+
+def play(r):
+    """It squashes down, puffs, and swims a whole loop the loop, over backwards with its crown to the middle and its
+    tendrils flung out behind, comes out of it too fast, bounces, and wobbles till it hangs still."""
+    L = 2.0
+
+    def f(t):
+        out = 1 - sst(1.75, L, t)
+        u = pk.clamp((t - LOOP0) / (LOOP1 - LOOP0))
+        g = u + 0.05 * math.sin(TAU * u)  # quickest at the bottom, floating over the top
+        a = TAU * (0.35 * g + 0.65 * (g * g * (3 - 2 * g)))
+        speed = math.sin(math.pi * u)
+        p = pk.merge(r)
+        crouch = window(t, 0.0, 0.26, 0.3, 0.46)
+        puff = window(t, 0.36, 0.46, 0.5, 0.75)
+        pos(p, "root", 0, -1.6 * crouch + 7.5 * (1 - math.cos(a)), -7.5 * math.sin(a))
+        rot(p, "root", -math.degrees(a), 0, 0)
+        rot(p, "body", 13 * crouch, 0, 0)
+        land = settle(t, LOOP1 - 0.04, 1.0, 1.9, 4.2) * out
+        pos(p, "root", 0, -3.2 * land, 0)
+        scl(p, "sac", 1 + 0.15 * crouch - 0.17 * puff - 0.07 * speed + 0.13 * land, 1 - 0.20 * crouch + 0.15 * puff + 0.09 * speed - 0.15 * land,
+            1 + 0.15 * crouch - 0.17 * puff - 0.07 * speed + 0.13 * land)
+        scl(p, "heart", *[1 + 0.6 * puff + 0.3 * speed + 0.3 * max(0.0, land)] * 3)
+        rot(p, "body", 0, 0, 13 * settle(t, LOOP1 + 0.05, 1.0, 2.1, 4.0) * out)
+        for i in range(5):
+            arm(p, i, (22 * crouch - 12 * puff, 14 * crouch - 6 * puff, -10 * crouch))
+            for j in range(3):  # dragged behind the turn, each joint a beat later
+                q = pk.clamp((t - LOOP0 - 0.05 * j - 0.015 * i) / (LOOP1 - LOOP0 + 0.1))
+                rot(p, tb(i, j), (21 + 5 * j) * math.sin(math.pi * q) ** 0.8, 0, 0)
+                lag = settle(t, LOOP1 + 0.04 + 0.06 * j + 0.02 * i, 1.0, 1.9, 4.0) * out
+                x, z = splay(i, (24 - 3 * j) * lag)
+                rot(p, tb(i, j), x - 9 * lag, 0, z)
+        return p
+    return pk.clip(L, f, loop=False, fps=40)
+
+
+def end_turn(clip, bone, at):
+    """A whole turn is over at `at`: from there the bone stands at 0 (the same pose), so nothing has a turn to unwind."""
+    keys = clip["bones"][bone]["rotation"]
+    flat = lambda v: {"post": {"vector": v}, "lerp_mode": "linear"}
+    before = {k: v for k, v in keys.items() if float(k) < at - 0.001}
+    last = [round(x / 360) * 360 for x in keys[max(keys, key=float)]["post"]["vector"]]
+    before.update({"%.4f" % at: flat(last), "%.4f" % (at + 0.0002): flat([0, 0, 0]), "%.4f" % clip["animation_length"]: flat([0, 0, 0])})
+    clip["bones"][bone]["rotation"] = before
+    return clip
+
+
+def moods(main_idle):
+    r = rest_pose(main_idle)
+    c = {"doze": doze(r), "cower": cower(r)}
+    c["doze_in"] = pin(doze_in(r), main_idle, c["doze"])
+    c["wake"] = pin(wake(r), c["doze"], main_idle)
+    for name, fn in (("perk", perk), ("look_up", look_up), ("greet", greet), ("play", play)):
+        c[name] = pin(fn(r), main_idle, main_idle)
+    end_turn(c["play"], "root", LOOP1 + 0.02)
+    report({**c, "idle": main_idle})
+    return c
+
+
 def main():
-    write(M, {"idle": idle(), "idle_pulse": idle_pulse(), "idle_curl": idle_curl(), "idle_twirl": idle_twirl(),
+    main_idle = idle()
+    write(M, {"idle": main_idle, "idle_pulse": idle_pulse(), "idle_curl": idle_curl(), "idle_twirl": idle_twirl(),
               "idle_stretch": idle_stretch(), "idle_sink": idle_sink(), "drift": drift(), "tethered": tethered(),
-              "pulse": pulse(), "hurt": hurt(), "breed": breed()})
+              "pulse": pulse(), "hurt": hurt(), "breed": breed(), **moods(main_idle)})
 
 
 if __name__ == "__main__":

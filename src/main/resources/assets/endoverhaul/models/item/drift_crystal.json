@@ -1,1 +1,1 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "endoverhaul:block/drift_crystal"}}
+{"parent":"minecraft:item/generated","textures":{"layer0":"endoverhaul:item/drift_crystal"}}

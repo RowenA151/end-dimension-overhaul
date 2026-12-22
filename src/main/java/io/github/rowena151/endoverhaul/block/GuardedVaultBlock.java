@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.block;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -9,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -73,7 +73,7 @@ public class GuardedVaultBlock extends CrackedVaultBlock {
         if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && !(sp instanceof net.neoforged.neoforge.common.util.FakePlayer)
                 && level.getBlockEntity(pos) instanceof GuardedVaultBlockEntity v) {
             if (v.check(sl)) {
-                sl.playSound(null, pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 1.0F, 0.7F);
+                sl.playSound(null, pos, ModSounds.CHAIN_RATTLE.get(), SoundSource.BLOCKS, 1.0F, 0.9F);
                 sp.displayClientMessage(v.sealedMessage(sl), true);
             } else v.open(sl, sp, state.getValue(FACING));
         }

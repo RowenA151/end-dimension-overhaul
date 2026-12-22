@@ -13,7 +13,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -440,7 +439,7 @@ public final class FirstDays {
             if (held < 60) return;
             kin.heal((float) FirstDaysConfig.mendHealth());
             sl.sendParticles(ParticleTypes.SCULK_SOUL, kin.getX(), kin.getY() + 1.4, kin.getZ(), 6, 0.3, 0.6, 0.3, 0.02);
-            sl.playSound(null, kin.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.NEUTRAL, 0.6F, 1.4F);
+            sl.playSound(null, kin.blockPosition(), ModSounds.FIRST_MEND.get(), SoundSource.NEUTRAL, 0.6F, 1.0F);
             // Unless a rite or an offering has called it away meanwhile.
             if (kin.attending(f)) {
                 kin.attend(null, 0, Doing.NONE);
