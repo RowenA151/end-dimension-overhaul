@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.brewer;
 
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -8,7 +9,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
@@ -71,7 +71,7 @@ public class BrewerCageItem extends BlockItem {
                 b.setYHeadRot(yaw);
                 b.yBodyRot = yaw;
                 sl.addFreshEntity(b);
-                sl.playSound(null, at, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
+                sl.playSound(null, at, ModSounds.CHAIN_RATTLE.get(), SoundSource.BLOCKS, 0.8F, 1.2F);
             }
         }
         return r;

@@ -3,12 +3,12 @@ package io.github.rowena151.endoverhaul.under;
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -148,7 +148,7 @@ public class PulsePodBlock extends HorizontalDirectionalBlock {
         if (!level.isClientSide) {
             Block.popResourceFromFace(level, pos, hit.getDirection(), new ItemStack(ModUnder.PULSE_POD_ITEM.get()));
             level.setBlock(pos, state.setValue(AGE, 0), Block.UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, 0.8F + level.random.nextFloat() * 0.3F);
+            level.playSound(null, pos, ModSounds.CHORUS_PICK.get(), SoundSource.BLOCKS, 1.0F, 0.8F + level.random.nextFloat() * 0.3F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

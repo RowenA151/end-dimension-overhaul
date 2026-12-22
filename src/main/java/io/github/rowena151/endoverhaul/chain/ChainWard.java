@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.fx.ChainRearParticle;
 import io.github.rowena151.endoverhaul.dragon.MarkParticle;
 import io.github.rowena151.endoverhaul.registry.ModChains;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -12,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -100,7 +100,7 @@ public final class ChainWard {
         if (best == null) return;
         w.target = best.getUUID();
         w.windup = Math.max(1, ChainConfig.crystalWardTelegraphTicks());
-        level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 2.0F, 0.6F);
+        level.playSound(null, c.blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 2.0F, 0.6F);
     }
 
     /** Whether the crystal's ward goes for {@code p}: in reach and sight, and flying, riding, or well above it. */
@@ -122,7 +122,7 @@ public final class ChainWard {
         double range = LookConfig.STIR_RANGE.get();
         for (ServerPlayer p : level.players())
             if (p.distanceToSqr(c) <= range * range) level.sendParticles(p, chain, true, c.getX(), c.getY() + 1.0, c.getZ(), 1, 0, 0, 0, 0);
-        if (left % 5 == 0) level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 1.5F, 0.6F + 0.06F * (20 - Math.min(20, left)));
+        if (left % 5 == 0) level.playSound(null, c.blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 1.5F, 0.6F + 0.06F * (20 - Math.min(20, left)));
     }
 
     /**
@@ -145,7 +145,7 @@ public final class ChainWard {
             if (level.getBlockState(at).isAir() && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
                 level.setBlock(at, ModChains.CHAIN_ANCHOR.get().defaultBlockState(), Block.UPDATE_ALL);
                 level.sendParticles(new MarkParticle(GOLD, 1.5F), at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0);
-                level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8F, 0.7F);
+                level.playSound(null, at, ModSounds.CHAIN_ANCHOR_READY.get(), SoundSource.BLOCKS, 1.2F, 0.8F);
                 return at;
             }
         }
