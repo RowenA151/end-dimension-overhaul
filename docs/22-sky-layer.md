@@ -195,6 +195,10 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Skyray** (`Skyfish`, `School`): a small manta, in wedges of a dozen or so. **Moonfish**: a see-through bubble with a small
   fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
   `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
+- **The Moonfish plays** (Rowen 2026-12-22: "a more whimsical death effect and probably idle"): between swims it blows a
+  bubble of its own, rolls belly up, chases its streamers dizzy, or the small fish in it swims laps. Hurt past holding, it
+  hiccups up until it pops into a ring of little bubbles (`sky_bubble`); the small fish blinks, swims up and is a star.
+  Clips: `scripts/models/skyfish_moods.py`; film: `scripts/film.sh moonfish`.
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.

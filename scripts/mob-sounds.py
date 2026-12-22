@@ -1685,7 +1685,9 @@ def _(R, v):
 @sound("moonfish.death", -21, 3, "Moonfish pops")
 def _(R, v):
     p = [1, 0.92, 1.08][v]
-    return mix((rec("cork", 0.65, 0.2, 1.35 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 1.0), 0.02, 0.5), (rec("bubble_a", 0.2, 0.7, 1.25 * p), 0.05, 0.7))
+    return mix((rec("cork", 0.65, 0.2, 1.35 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 1.0), 0.02, 0.5), (rec("bubble_a", 0.2, 0.7, 1.25 * p), 0.05, 0.7),
+               # the fish that was in it swims up (skylife/Skyfish.STAR) and is a star
+               (rec("bubble_b", 0.12, 0.5, [(0, 1.3 * p), (1, 2.2 * p)]), 0.55, 0.35), (rec("chime_one", 0.05, 0.9, 2.3 * p, fade=(0.01, 0.6)), 1.12, 0.4), (rec("chime_one", 0.05, 0.9, 3.4 * p, fade=(0.01, 0.6)), 1.22, 0.25))
 
 
 @sound("skylance.ambient", -33, 5, "Skylance sings")
