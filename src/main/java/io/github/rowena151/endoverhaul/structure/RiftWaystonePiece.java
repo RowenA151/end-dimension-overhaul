@@ -36,10 +36,11 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * An extra Rift Gate's half in the open ({@link RiftExtras}), its lit gate floating over the middle:
  * <ul>
  * <li>a <b>waystone</b> (the near half, side 0) just outside a satellite's arrival room: a 3x3 of void slate on an End
- * Stone footing, slate posts with end rods at its corners and a shelf crystal budding under the gate, an arrow of
- * slabs pointing the way it leads. The <b>Keeper's waystone</b> (a {@link RiftExtras.Kind#TARGET} gate's) is built
- * otherwise, so it reads from afar: banded End Stone Bricks round a chiselled heart with obsidian corners, purpur posts
- * carrying soul lanterns (blue, where every other waystone burns white), and in place of the arrow a soul-lit post
+ * Stone footing, a shelf crystal budding under the gate, and a pair of stone claws curving up over it from either side,
+ * so the way through them is the way it leads ({@link #claws}); end rods on their tips and on two posts at the back, an
+ * arrow of slabs on the ground in front. The <b>Keeper's waystone</b> (a {@link RiftExtras.Kind#TARGET} gate's) is built
+ * otherwise, so it reads from afar: banded End Stone Bricks round a chiselled heart with obsidian corners, claws of the
+ * same brick and purpur posts carrying soul lanterns (blue, where every other waystone burns white), and in place of the arrow a soul-lit post
  * with the Keeper's broken chain lying at its foot. The <b>Well waystone</b> (a {@link RiftExtras.Kind#WELL} gate's, w5)
  * is the ordinary one ringed with sculk where the First have stood, and in place of the arrow a two-high cairn of the
  * First's own stacking with an End Rod on top pointing out, the way to their well;</li>
@@ -55,6 +56,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 public class RiftWaystonePiece extends BuildPiece {
     /** Height of the gate over the floor. */
     public static final int GATE_DY = 2;
+    /** Height of the claws' tips (their lights) over the floor. */
+    private static final int CLAW_TOP = 6;
 
     private final boolean far;
     private final UUID pair;
@@ -77,7 +80,7 @@ public class RiftWaystonePiece extends BuildPiece {
     public RiftWaystonePiece(BlockPos origin, long seed, RiftExtras.Extra x, boolean far, boolean floating) {
         super(ModStructures.RIFT_WAYSTONE_PIECE.get(), origin, seed, far
                 ? new BoundingBox(origin.getX() - 5, origin.getY() - 14, origin.getZ() - 5, origin.getX() + 5, origin.getY() + 8, origin.getZ() + 5)
-                : new BoundingBox(origin.getX() - 2, origin.getY() - 12, origin.getZ() - 2, origin.getX() + 2, origin.getY() + 4, origin.getZ() + 2));
+                : new BoundingBox(origin.getX() - 2, origin.getY() - 12, origin.getZ() - 2, origin.getX() + 2, origin.getY() + CLAW_TOP, origin.getZ() + 2));
         this.far = far;
         this.pair = x.pair(seed);
         this.ref = x.ref();
@@ -165,6 +168,7 @@ public class RiftWaystonePiece extends BuildPiece {
                 set(x, 0, z, x == ex && z == ez ? Blocks.END_STONE.defaultBlockState() : Blocks.SCULK.defaultBlockState());
                 set(x, 1, z, Blocks.AIR.defaultBlockState());
             }
+        plainClaws(); // again: the sculk ring was laid over their feet
         BlockPos base = at(ex, 1, ez);
         // Stacked as the lower two of a three-high cairn: a two-high one's top may be a dead chorus flower, and the rod
         // stands on stone.
@@ -176,14 +180,15 @@ public class RiftWaystonePiece extends BuildPiece {
 
     /**
      * The dungeon waystone (change plan, Dec 21: the arrival room must show which gate goes to the dragon and which to the
-     * offshoots): the ordinary waystone, but its corner posts carry Teal Void Froglights (abyss cyan, where an ordinary waystone
-     * burns white end rods) and a void slate post with another stands where the arrow lies, so the dungeon gates read
+     * offshoots): the ordinary waystone, but Teal Void Froglights are set in its claws, two beside each side of the gate
+     * (abyss cyan, where an ordinary waystone burns white end rods), and a void slate post with another stands where the arrow lies, so the dungeon gates read
      * apart from the satellite's own way to the Eyrie.
      */
     private void dungeonWaystone() {
-        waystone();
-        for (int x = -1; x <= 1; x += 2)
-            for (int z = -1; z <= 1; z += 2) set(x, 2, z, ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState());
+        platform(b(ModGround.VOID_SLATE_BRICKS.get()), b(ModGround.POLISHED_VOID_SLATE.get()), b(ModGround.VOID_SLATE_TILES.get()));
+        claws(b(ModGround.VOID_SLATE_BRICKS.get()), ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(), ModGround.VOID_SLATE_BRICK_STAIRS.get(),
+                b(ModGround.VOID_SLATE_BRICK_WALL.get()), null);
+        gate(this, 0, GATE_DY, 0, pair, 0, ref);
         int dx = (int) Math.round(Math.cos(bearing) * 2), dz = (int) Math.round(Math.sin(bearing) * 2);
         int ex = Math.max(-2, Math.min(2, dx)), ez = Math.max(-2, Math.min(2, dz));
         if (Math.abs(ex) < 2 && Math.abs(ez) < 2) {
@@ -197,21 +202,59 @@ public class RiftWaystonePiece extends BuildPiece {
         set(ex, 3, ez, Blocks.AIR.defaultBlockState());
     }
 
-    private void waystone() {
-        BlockState tiles = b(ModGround.VOID_SLATE_TILES.get()), bricks = b(ModGround.VOID_SLATE_BRICKS.get()), wall = b(ModGround.VOID_SLATE_BRICK_WALL.get());
-        BlockState rod = Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP);
+    /** The 3x3 floor on its footing, the room over it cleared, a shelf crystal budding where the gate will float. */
+    private void platform(BlockState corner, BlockState middle, BlockState edge) {
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) {
-                boolean corner = x != 0 && z != 0;
                 foundation(x, -1, z, Blocks.END_STONE.defaultBlockState(), 12);
-                set(x, 0, z, corner ? bricks : x == 0 && z == 0 ? b(ModGround.POLISHED_VOID_SLATE.get()) : tiles);
-                for (int y = 1; y <= 4; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
-                if (corner) {
-                    set(x, 1, z, wall);
-                    set(x, 2, z, rod);
-                }
+                set(x, 0, z, x != 0 && z != 0 ? corner : x == 0 && z == 0 ? middle : edge);
+                for (int y = 1; y <= CLAW_TOP; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
             }
         set(0, 1, 0, ModShelf.SMALL_SHELF_CRYSTAL_BUD.get().defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP));
+    }
+
+    /** The cardinal nearest the way the gate leads. */
+    private Direction ahead() {
+        return Direction.fromYRot(Math.toDegrees(bearing) - 90);
+    }
+
+    /**
+     * A pair of stone claws standing either side of the gate, across the way it leads: each rises two blocks out from
+     * the middle past the gate and curves in over it, never meeting its fellow. {@code beside} is set in the two courses
+     * beside the gate, {@code tip} is the claw's point and {@code light} stands on it (null for none).
+     */
+    private void claws(BlockState stone, BlockState beside, Block stairs, BlockState tip, @javax.annotation.Nullable BlockState light) {
+        Direction out = ahead().getClockWise();
+        for (int s = 0; s < 2; s++, out = out.getOpposite()) {
+            int dx = out.getStepX(), dz = out.getStepZ();
+            foundation(dx * 2, -1, dz * 2, Blocks.END_STONE.defaultBlockState(), 12);
+            for (int y = 0; y <= 4; y++) set(dx * 2, y, dz * 2, y == 2 || y == 3 ? beside : stone);
+            set(dx * 2, 5, dz * 2, stairs(stairs, out.getOpposite(), false));
+            set(dx, 4, dz, stairs(stairs, out, true));
+            set(dx, 5, dz, tip);
+            if (light != null) set(dx, CLAW_TOP, dz, light);
+        }
+    }
+
+    private void plainClaws() {
+        claws(b(ModGround.VOID_SLATE_BRICKS.get()), b(ModGround.POLISHED_VOID_SLATE.get()), ModGround.VOID_SLATE_BRICK_STAIRS.get(),
+                b(ModGround.VOID_SLATE_BRICK_WALL.get()), Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+    }
+
+    /** The two posts at the back corners, where a traveller walks up: {@code post} with {@code light} on it. */
+    private void backPosts(BlockState post, BlockState light) {
+        Direction back = ahead().getOpposite(), side = back.getClockWise();
+        for (int s = -1; s <= 1; s += 2) {
+            int x = back.getStepX() + side.getStepX() * s, z = back.getStepZ() + side.getStepZ() * s;
+            set(x, 1, z, post);
+            set(x, 2, z, light);
+        }
+    }
+
+    private void waystone() {
+        platform(b(ModGround.VOID_SLATE_BRICKS.get()), b(ModGround.POLISHED_VOID_SLATE.get()), b(ModGround.VOID_SLATE_TILES.get()));
+        plainClaws();
+        backPosts(b(ModGround.VOID_SLATE_BRICK_WALL.get()), Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
         gate(this, 0, GATE_DY, 0, pair, 0, ref);
         // Two slabs on the ground beyond the platform, on the side it leads, as an arrow.
         int dx = (int) Math.round(Math.cos(bearing) * 2), dz = (int) Math.round(Math.sin(bearing) * 2);
@@ -230,18 +273,15 @@ public class RiftWaystonePiece extends BuildPiece {
     private void keeperWaystone() {
         BlockState bricks = b(Blocks.END_STONE_BRICKS), chiselled = b(ModEndStone.CHISELED_END_STONE_BRICKS.get()), obsidian = b(Blocks.OBSIDIAN);
         BlockState lantern = Blocks.SOUL_LANTERN.defaultBlockState();
-        for (int x = -1; x <= 1; x++)
-            for (int z = -1; z <= 1; z++) {
-                boolean corner = x != 0 && z != 0;
-                foundation(x, -1, z, Blocks.END_STONE.defaultBlockState(), 12);
-                set(x, 0, z, corner ? obsidian : x == 0 && z == 0 ? chiselled : bricks);
-                for (int y = 1; y <= 4; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
-                if (corner) {
-                    set(x, 1, z, b(Blocks.PURPUR_PILLAR));
-                    set(x, 2, z, lantern);
-                }
-            }
-        set(0, 1, 0, ModShelf.SMALL_SHELF_CRYSTAL_BUD.get().defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP));
+        platform(obsidian, chiselled, bricks);
+        claws(bricks, chiselled, Blocks.END_STONE_BRICK_STAIRS, b(Blocks.END_STONE_BRICK_WALL), null);
+        // A soul lantern hangs from each claw, over the gate's shoulders, and one stands on each post at the back.
+        Direction across = ahead().getClockWise();
+        for (int s = -1; s <= 1; s += 2) {
+            set(across.getStepX() * s, 4, across.getStepZ() * s, bricks); // a whole block: a lantern won't hang from a stair
+            set(across.getStepX() * s, 3, across.getStepZ() * s, lantern.setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+        }
+        backPosts(b(Blocks.PURPUR_PILLAR), lantern);
         gate(this, 0, GATE_DY, 0, pair, 0, ref);
         // The way it leads: a soul-lit post of End Stone Brick wall, the Keeper's chain lying broken at its foot.
         int dx = (int) Math.round(Math.cos(bearing) * 2), dz = (int) Math.round(Math.sin(bearing) * 2);

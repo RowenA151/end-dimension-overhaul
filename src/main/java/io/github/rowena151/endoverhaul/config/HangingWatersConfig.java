@@ -11,7 +11,7 @@ public final class HangingWatersConfig {
     private static ModConfigSpec.BooleanValue ON, HELD;
     private static ModConfigSpec.IntValue LEVEL, FALL_CELL, CAIRN_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
     private static ModConfigSpec.DoubleValue SHARE, SCALE, SWING, LAKE_SHARE, LAKE_SCALE, LAKE_DEPTH, LANE_SCALE, LANE_WIDTH, LANE_DEPTH, UPPER_SHARE, UPPER_RISE, LOWER_DROP,
-            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, SHADE, SHEEN, SHEEN_SPEED, SHEEN_SIZE;
+            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, SHADE, SHEEN, FALL_GLOW, FALL_SPEED, FALL_SPRAY, SHEEN_SPEED, SHEEN_SIZE;
 
     static void define(ModConfigSpec.Builder b) {
         HangingWaters.Settings d = HangingWaters.Settings.DEFAULT;
@@ -59,6 +59,9 @@ public final class HangingWatersConfig {
         SHADE = b.comment("Client: how much its open faces are darkened, seen from the air (0: vanilla's water).").defineInRange("shade", 0.35, 0.0, 1.0);
         SHADE_COLOR = b.comment("Client: the colour they are darkened with, 0xRRGGBB.").defineInRange("shadeColor", 0x0E3640, 0, 0xFFFFFF);
         SHEEN = b.comment("Client: brightness of the slow ripples of light on its surface and underside (0: none).").defineInRange("sheen", 0.18, 0.0, 1.0);
+        FALL_GLOW = b.comment("Client: brightness of the streaks of light that run down the falls (0: none).").defineInRange("fallGlow", 0.7, 0.0, 1.0);
+        FALL_SPEED = b.comment("Client: how fast those streaks run, blocks a tick.").defineInRange("fallGlowSpeed", 0.35, 0.0, 4.0);
+        FALL_SPRAY = b.comment("Client: chance a tick, for each side of a falling column near you, of a drop of spray at its foot.").defineInRange("fallSpray", 0.2, 0.0, 1.0);
         SHEEN_SPEED = b.comment("Client: how fast those ripples drift, blocks a tick.").defineInRange("sheenSpeed", 0.02, 0.0, 1.0);
         SHEEN_SIZE = b.comment("Client: size of one repeat of the ripple pattern, blocks.").defineInRange("sheenSize", 40.0, 4.0, 512.0);
         b.pop();
@@ -108,6 +111,9 @@ public final class HangingWatersConfig {
     public static double sheenShade() { return get(SHADE, 0.35); }
     public static int sheenShadeColor() { return get(SHADE_COLOR, 0x0E3640); }
     public static double sheen() { return get(SHEEN, 0.18); }
+    public static double fallGlow() { return get(FALL_GLOW, 0.7); }
+    public static double fallGlowSpeed() { return get(FALL_SPEED, 0.35); }
+    public static double fallSpray() { return get(FALL_SPRAY, 0.2); }
     public static double sheenSpeed() { return get(SHEEN_SPEED, 0.02); }
     public static double sheenSize() { return get(SHEEN_SIZE, 40.0); }
 }

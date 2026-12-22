@@ -13,6 +13,7 @@ src/main/resources/endoverhaul.mixins.json merge=eo-json
 book/creatures/index.js merge=eo-json
 **/endoverhaul/config/EndOverhaulConfig.java merge=eo-append
 **/endoverhaul/EndOverhaul.java merge=eo-append
+**/endoverhaul/registry/*.java merge=eo-append
 **/endoverhaul/client/EndOverhaulClient.java merge=eo-append
 **/endoverhaul/client/ClientTour.java merge=eo-append
 **/endoverhaul/compat/EndInfo.java merge=eo-append

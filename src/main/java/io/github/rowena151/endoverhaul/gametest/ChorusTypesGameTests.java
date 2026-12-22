@@ -298,4 +298,21 @@ public final class ChorusTypesGameTests {
         z.discard();
         h.succeed();
     }
+
+    /** Clearing the trunk's top for a Wyrm's egg once left a frond of a limb's crown floating beside it, in this very tree. */
+    @GameTest(template = "empty5", batch = "pith_tree_top", timeoutTicks = 100)
+    public static void clearingATreesTopLeavesNoFrondFloating(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos abs = treeSpace(h, new BlockPos(2, 1, 2));
+        try {
+            for (int dx = -4; dx <= 4; dx++)
+                for (int dz = -4; dz <= 4; dz++) level.setBlock(abs.offset(dx, -1, dz), Blocks.END_STONE.defaultBlockState(), 2);
+            clearTree(h, abs);
+            h.assertTrue(ChorusTreeFeature.grow(level, abs, net.minecraft.util.RandomSource.create(1244), ChorusType.PLAIN, ChorusTreeFeature.Shape.GREAT, true), "the tree did not grow");
+            loose(h, abs, "GREAT PLAIN, seed 1244");
+        } finally {
+            clearTree(h, abs);
+        }
+        h.succeed();
+    }
 }

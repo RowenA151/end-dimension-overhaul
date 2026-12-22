@@ -40,7 +40,7 @@ final class FilmTour {
     private FilmTour() {}
 
     /** Where a mob is filmed: on the bare floor, or with a wall to climb, or with chorus to work. */
-    private enum Set { FLOOR, WALL, CHORUS }
+    enum Set { FLOOR, WALL, CHORUS }
 
     /** One mob's film: what it hunts (null: nothing), camera distance in blocks and its height over the floor. */
     private record Film(String mob, String type, Set set, String prey, double dist, double eye, String nbt) {}
@@ -62,6 +62,9 @@ final class FilmTour {
             new Film("ingestor", "endoverhaul:ingestor", Set.FLOOR, null, 9, 1.6, ""),
             new Film("frog", "endoverhaul:tear_frog", Set.FLOOR, null, 4, 1.6, ""),
             new Film("cube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 5, 1.6, ",Size:1"),
+            new Film("bigcube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Size:3,MergeCooldown:9999,DrinkCooldown:9999"),
+            new Film("wyrm", "endoverhaul:wyrm", Set.FLOOR, "minecraft:pig", 10, 1.6, ""),
+            new Film("shadow", "endoverhaul:wyrm_shadow", Set.FLOOR, "minecraft:pig", 11, 1.6, ""),
             // No Lith: it lives only on a lane LithManager laid, and leaves at once anywhere else (tour: anim-lith).
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
@@ -72,8 +75,8 @@ final class FilmTour {
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
 
-    private static final int FPS = 30, X = 1400, Y = 100, Z = 300;
-    private static final String END = "execute in minecraft:the_end run ";
+    static final int FPS = 30, X = 1400, Y = 100, Z = 300;
+    static final String END = "execute in minecraft:the_end run ";
     private static boolean registered;
 
     /** The film being shot: its folder (null: camera off), the mob's entity id, and the game time of its first frame. */
@@ -84,7 +87,7 @@ final class FilmTour {
     private static int frames;
     private static Vec3 aim;
     /** A spot the camera looks at instead of the mob (a film of several); null: it follows the mob. */
-    private static volatile Vec3 fixed;
+    static volatile Vec3 fixed;
     private static ExecutorService writer;
 
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
@@ -101,6 +104,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
@@ -165,17 +169,17 @@ final class FilmTour {
         String n = "film-fight-" + f.mob();
         Mob[] prey = new Mob[1];
         List<Mob> pack = new ArrayList<>();
-        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 4.5) + " 0 12"), 30, () -> {
+        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z + 1.5 - Math.max(6, f.dist())) + " 0 12"), 30, () -> {
             cut();
             strike(end);
             pack.clear();
             build(end, Set.FLOOR);
         });
         sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
-            fixed = new Vec3(X + 0.5, Y + 0.9, Z + 2.5);
+            fixed = new Vec3(X + 0.5, Y + (f.dist() > 8 ? 2.6 : 0.9), Z + 2.5); // the flyers need sky
             prey[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 2.5, 90);
             pack.add(bring(end, f.type(), f.nbt(), X - 3.5, Z + 2.5, -90));
-            pack.forEach(m -> m.setTarget(prey[0]));
+            pack.forEach(m -> hunt(m, prey[0]));
         });
         sink.add(n + "-stand", List.of(), 220, () -> roll("fight-" + f.mob()));
         for (int i = 0; i < 9; i++) {
@@ -188,7 +192,7 @@ final class FilmTour {
             pack.add(bring(end, f.type(), f.nbt(), X + 3.5, Z - 0.5, 45));
         });
         for (int i = 0; i < 18; i++) sink.add(n + "-pack-" + i, List.of(), 20, () -> pack.forEach(m -> {
-            if (m.isAlive() && m.getTarget() == null) m.setTarget(prey[0]);
+            hunt(m, prey[0]);
         }));
         sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
@@ -199,9 +203,13 @@ final class FilmTour {
     /** The villager's sidestep: two blocks to one side of where it stood, then back ({@code i} < 0: to the middle). */
     private static void step(Mob prey, int i, List<Mob> pack) {
         prey.moveTo(X + 0.5, Y, Z + 2.5 + (i < 0 ? 0 : i % 2 == 0 ? 2.2 : -0.6), prey.getYRot(), 0);
-        pack.forEach(m -> {
-            if (m.isAlive() && m.getTarget() == null) m.setTarget(prey);
-        });
+        pack.forEach(m -> hunt(m, prey));
+    }
+
+    private static void hunt(Mob m, Mob prey) {
+        if (!m.isAlive() || m.getTarget() != null) return;
+        if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(prey); // it hunts no one who left it alone
+        else m.setTarget(prey);
     }
 
     /** Tear Cubes together (scripts/film.sh cubes): they gather and join, drink a pool of tears and a block of water, and burst. */
@@ -304,7 +312,7 @@ final class FilmTour {
         end.setBlock(new BlockPos(x, Y - 1, z), liquid, 2);
     }
 
-    private static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
+    static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
         EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type));
         Mob m = (Mob) t.create(end);
         try {
@@ -327,13 +335,19 @@ final class FilmTour {
         actor.getNavigation().moveTo(X + 0.5 + dx, Y, Z + 0.5 + dz, speed);
     }
 
-    private static void strike(ServerLevel end) {
+    static void strike(ServerLevel end) {
         List<Entity> all = new ArrayList<>();
         for (Entity e : end.getAllEntities()) if (!(e instanceof net.minecraft.world.entity.player.Player)) all.add(e);
         all.forEach(Entity::discard);
     }
 
-    private static void build(ServerLevel end, Set set) {
+    static void strikeDragons(ServerLevel end) {
+        List<Entity> all = new ArrayList<>();
+        for (Entity e : end.getAllEntities()) if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) all.add(e);
+        all.forEach(Entity::discard);
+    }
+
+    static void build(ServerLevel end, Set set) {
         BlockState floor = Blocks.END_STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         for (BlockPos p : BlockPos.betweenClosed(X - 12, Y - 3, Z - 16, X + 12, Y + 14, Z + 12)) {
             boolean wall = set == Set.WALL && p.getZ() >= Z + 7 && p.getY() < Y + 5;
@@ -345,7 +359,7 @@ final class FilmTour {
 
     // ---- camera (render thread) ----
 
-    private static void roll(String name) {
+    static void roll(String name) {
         File dir = new File(Minecraft.getInstance().gameDirectory, "film/" + name);
         dir.mkdirs();
         File[] old = dir.listFiles((d, s) -> s.endsWith(".jpg"));
@@ -359,7 +373,7 @@ final class FilmTour {
         });
     }
 
-    private static void cut() {
+    static void cut() {
         onClient(() -> {
             if (folder == null) return;
             EndOverhaul.LOGGER.info("FILM {}: {} frames", folder.getName(), frames);

@@ -69,6 +69,12 @@ public final class CrystalHollowSmoke {
         for (int y = s.floor(); y <= s.top(); y++) if (end.getBlockState(m.set(s.x(), y, s.z())).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)) trunk++;
         require(open > 100, "the hollow at " + mid + " is not hollow (" + open + " open columns)");
         require(trunk >= 8, "no Choir Tree trunk at " + mid + " (" + trunk + " amethyst blocks in the middle column)");
+        var giants = io.github.rowena151.endoverhaul.under.CrystalHollowFeature.crystals(s);
+        require(giants.size() >= 3, "only " + giants.size() + " giant crystals in the hollow at " + mid);
+        for (var c : giants) {
+            BlockPos half = BlockPos.containing(c.x() + c.ux() * c.length() / 2, c.y() + c.uy() * c.length() / 2, c.z() + c.uz() * c.length() / 2);
+            require(!end.getBlockState(half).isAir(), "the giant crystal through " + half + " is missing");
+        }
         require(nests > 0, "no Chime Nest in the hollow at " + mid);
         double[] a = CaveSites.axis(s, s.top() + 6);
         BlockPos flue = BlockPos.containing(a[0], s.top() + 6, a[1]);
