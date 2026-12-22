@@ -38,15 +38,9 @@ final class MawLight extends GeoRenderLayer<Wyrm> {
 
     /** The light of this frame that waits for the shader pack to finish: a pack paints its sky over light that hangs in the open air. */
     private static final List<Corner> WAITING = new ArrayList<>();
-    /** The world is being drawn now, not a screen with a Wyrm in it. */
-    private static boolean world;
-
     static void register() {
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
-            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-                world = true;
-                WAITING.clear();
-            } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) world = false;
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) WAITING.clear();
         });
         PackPass.replay(MawLight::drawWaiting);
     }
@@ -54,7 +48,12 @@ final class MawLight extends GeoRenderLayer<Wyrm> {
     private static void drawWaiting(RenderLevelStageEvent e) {
         if (WAITING.isEmpty() || !PackPass.afterPack()) return;
         BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (Corner c : WAITING) out.addVertex(c.at().x, c.at().y, c.at().z).setColor(c.r(), c.g(), c.b(), 1);
+        float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd();
+        for (Corner c : WAITING) {
+            // light is added, so it fades to black in the fog, as vanilla's does
+            float t = Mth.clamp((c.at().length() - start) / Math.max(0.01F, end - start), 0, 1), left = 1 - t * t * (3 - 2 * t);
+            out.addVertex(c.at().x, c.at().y, c.at().z).setColor(c.r() * left, c.g() * left, c.b() * left, 1);
+        }
         WAITING.clear();
         MeshData mesh = out.build();
         if (mesh == null) return;
@@ -96,7 +95,7 @@ final class MawLight extends GeoRenderLayer<Wyrm> {
         // it fills the wedge between the roof of the mouth and the jaw, which turns about its hinge
         float cos = Mth.cos(open), sin = Mth.sin(open), down = FLOOR - HINGE_Y, out = TIP - HINGE_Z;
         float tipY = HINGE_Y + down * cos - out * sin, tipZ = HINGE_Z + down * sin + out * cos;
-        boolean waits = world && PackPass.packToCome();
+        boolean waits = PackGlow.world() && PackPass.packToCome();
         if (waits && DeckMesh.shadowPass()) return;
         VertexConsumer glow = waits ? null : buffers.getBuffer(GLOW);
         for (float x : new float[] {-HALF, HALF}) {

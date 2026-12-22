@@ -80,7 +80,7 @@ public final class LookConfig {
     public static final Num CLOUD_FOOT = d("clouds", "footShade", 0.3, 0.0, 1.0, "How much darker each box's sides are at the foot than at the top.");
     public static final Num CLOUD_AIR = d("clouds", "airDistance", 1100.0, 0.0, 16384.0, "How far off a cloud has mostly melted into the sky behind it, blocks (0: never).");
     public static final Num CLOUD_CONTACT = d("clouds", "contact", 7.0, 0.0, 64.0, "A cloud thins over this many blocks before the land it touches (0: cut off in a line).");
-    public static final Num CLOUD_NEAR_LAND = d("clouds", "nearLand", 64.0, 0.0, 512.0, "Land and creatures up to half this many blocks from the eye show through the clouds before them, and less so out to the whole of it: a storm that drifts through a dungeon never hides a fight (0: clouds hide them).");
+    public static final Num CLOUD_NEAR_LAND = d("clouds", "nearLand", 64.0, 0.0, 512.0, "Land and creatures up to half this many blocks from the eye show through the clouds before them, and less so out to the whole of it: so that a storm drifting through a dungeon does not hide a fight (0: clouds hide them; needs light 1).");
     public static final Num CLOUD_NEAR_LEFT = d("clouds", "nearLeft", 0.15, 0.0, 1.0, "How much of a cloud is left before what is that near.");
     public static final Num FAR_AIR = d("endSky", "farAir", 1.0, 0.0, 1.0,
             "With Distant Horizons: the End's own air over its far land, which fades with distance into the sky behind it in place of that mod's fog (0: that mod's own fog; between, thinner air).");
