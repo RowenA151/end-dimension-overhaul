@@ -92,6 +92,9 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private static final int GRIP = 5;
     /** Ticks its grip still lasts: whatever holds it there renews it every tick. */
     private int gripTicks;
+    /** Ticks it has rested on a stalk, and whether it is on its way down (until it stands). */
+    private int stalkRest;
+    private boolean comingDown;
     /** Something here steers it this tick, so its navigation must not run on by itself. */
     private boolean steered;
     /** The free spot by a block it goes to, kept while it goes there. */
@@ -288,6 +291,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (best == null) return false;
         Vec3 from = position();
         letGo();
+        comingDown = false;
         playAction("hop");
         level.playSound(null, from.x, from.y, from.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         teleportTo(best.x, best.y, best.z);
@@ -312,12 +316,13 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
      */
     public void moveToward(ServerLevel level, Vec3 to) {
         steered = true;
+        if (comingDown) return;
         BlockPos goal = BlockPos.containing(to);
         double d = position().distanceTo(to);
         // Up or down: by a stalk (or a wall) that runs all the way beside the spot's column.
         Direction stalk = Math.abs(to.y - getY()) > 0.1 || clinging() && !onGround() ? stalkBy(level, goal) : null;
         boolean inColumn = blockPosition().getX() == goal.getX() && blockPosition().getZ() == goal.getZ();
-        if (clinging() && !inColumn) stalk = null; // it holds on somewhere else, and can't step across
+        if (isLeashed() || clinging() && !inColumn) stalk = null; // it holds on somewhere else, and can't step across
         if (!goal.equals(walkGoal)) {
             // A path is only found from the ground: in the air it judges once it stands again.
             boolean footing = onGround();
@@ -340,15 +345,17 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         // A last resort, long after: stuck for stuckLastResortTicks it phases even over a narrow gap, so a spot it can
         // never walk to does not hold it for good.
         boolean hopeless = stuckTicks >= EndOverhaulConfig.crawlerStuckLastResortTicks();
-        // Clinging with no way along its stalk: it phases across rather than drop off.
+        // Clinging with no way along its stalk: it phases across a wide gap; a narrow one (or where it can't phase) it
+        // climbs down and goes on foot.
         boolean across = clinging() && stalk == null;
-        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || across || !walkable && (far || rise))) {
+        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || (across || !walkable) && (far || rise && !across))) {
             if (hopTo(level, to)) return;
             hopCooldown = 10;
+            if (across) comingDown = true;
         }
         if (across) {
-            if (Pinstone.pinned(this)) letGo(); // it can't phase here: down, and on foot
-            else clingHere();
+            if (far && !comingDown) clingHere();
+            else comingDown = true;
             return;
         }
         if (stalk != null) {
@@ -438,7 +445,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** Off the ground with something to grip beside it: it holds on there. */
     private void clingHere() {
         steered = true;
-        if (onGround()) return;
+        if (onGround() || comingDown || isLeashed()) return;
         Direction now = stalkSide();
         if (now != null && grips(level(), blockPosition().relative(now))) {
             cling(now, 0);
@@ -449,6 +456,35 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             cling(d, 0);
             return;
         }
+    }
+
+    /** One tick of a rest on the stalk, or of the way down from it. */
+    private void tickStalk() {
+        if (comingDown && onGround()) {
+            comingDown = false;
+            walkGoal = null; // it judges the way afresh from down here
+        }
+        if (!clinging()) {
+            stalkRest = 0;
+            return;
+        }
+        boolean called = goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && (g.getGoal() instanceof TemptGoal || g.getGoal() instanceof BreedGoal));
+        if (isLeashed() || called) {
+            letGo();
+            return;
+        }
+        if (gripTicks >= GRIP && !comingDown) {
+            stalkRest = 0; // it is busy there
+            return;
+        }
+        if (++stalkRest > EndOverhaulConfig.crawlerStalkRestTicks()) comingDown = true;
+        if (!comingDown) {
+            clingHere();
+            return;
+        }
+        Direction side = stalkSide();
+        if (side == null || !grips(level(), blockPosition().relative(side)) || getY() - blockPosition().getY() < 0.05 && grips(level(), blockPosition().below())) letGo();
+        else cling(side, -EndOverhaulConfig.crawlerClimbSpeed() / 20);
     }
 
     /** Whether it could stand or cling at {@code p}. */
@@ -940,8 +976,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (feedCooldown > 0) feedCooldown--;
         if (hopCooldown > 0) hopCooldown--;
         if (level() instanceof ServerLevel here) tickPuff(here);
-        // It rests where it clings, unless a flower or a mate calls it down.
-        if (clinging() && gripTicks < GRIP && goalSelector.getAvailableGoals().stream().noneMatch(g -> g.isRunning() && (g.getGoal() instanceof TemptGoal || g.getGoal() instanceof BreedGoal))) clingHere();
+        tickStalk();
         // An idle moment now and then: it grooms its antennae.
         if (!isFeeding() && !isWeaving() && getNavigation().isDone() && random.nextInt(400) == 0) playAction("groom");
         // Too far from home, or in another dimension: it forgets the hive (and never loads chunks looking for it).
