@@ -101,6 +101,13 @@ ol.brew li .ic svg{width:2.1em;height:2.1em}
 ol.brew small{display:block;color:var(--mute)}
 ol.brew li+li::before{content:"›";margin-right:.1em;color:var(--pur);font-weight:700}
 .toc{list-style:none;padding:0;margin:.4em 0;columns:1}
+.story video{display:block;width:100%;aspect-ratio:20/9;background:#0b0813;border-radius:8px}
+.story{position:relative}.story .big{all:unset;cursor:pointer;position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:#0b0813c0;color:#fff;font-size:26px;text-align:center;line-height:64px}.story .big:focus-visible{outline:3px solid #7fe0d0}
+.story .wait{margin:.3em 0 0;font-size:.8em;min-height:0}.story .wait:empty{display:none}
+.scenes{list-style:none;margin:.6em 0;padding:0}
+.scenes button,.scenes span{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:1em;align-items:center;width:100%;min-height:36px;padding:.2em .4em;border-bottom:1px solid #0002;font-size:.88em}
+.scenes button{cursor:pointer}.scenes button:focus-visible{outline:2px solid #6a3f8f}.scenes button[aria-pressed=true]{background:#1f7a6c;color:#fff;border-radius:6px}
+.scenes i{font-style:normal;opacity:.8}.scenes .soon{opacity:.65}
 .tunes{list-style:none;margin:.5em 0 0;padding:0}
 .tunes button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:28px 1fr;gap:0 .6em;align-items:center;width:100%;min-height:34px;padding:.18em .3em;border-bottom:1px solid #0002;font-size:.84em;line-height:1.25}
 .tunes button:focus-visible{outline:2px solid #6a3f8f}
@@ -242,6 +249,8 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 <script src="more/bestiary.pages.js"></script>
 <script src="guide.js"></script>
 <script src="more/tales.pages.js"></script>
+<script src="stories.js"></script>
+<script src="more/stories.pages.js"></script>
 <script src="more/guide.pages.js"></script>
 <script src="book.js"></script>
 <script src="zoom.js"></script>
@@ -264,6 +273,7 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 <script src="more/trailers.sky.js"></script>
 <script src="more/trailers.wastes.js"></script>
 <script src="more/trailers.grove.js"></script>
+<script src="player.js"></script>
 <script src="tunes.js"></script>
 <script src="boot.js"></script>
 </body>
