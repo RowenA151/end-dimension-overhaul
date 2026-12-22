@@ -100,6 +100,7 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
     private static CaveSites make(ClusterLattice l) {
         BigLand land = new BigLand(l);
+        IslandRock rock = new IslandRock(l);
         return new CaveSites(l.seed(), UnderConfig.caveKinds(), new CaveSites.Probe() {
             @Override
             public double chance(CaveSites.Kind kind, int x, int z, double r) {
@@ -108,7 +109,7 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
             @Override
             public int[] fit(CaveSites.Kind kind, int x, int z, double r, int floor, int h) {
-                return kind.breach() != null ? new int[] {floor, h} : room(l, kind, x, z, r, floor, h); // a breach's keel brings its own rock
+                return kind.breach() != null ? new int[] {floor, h} : room(rock, kind, x, z, r, floor, h); // a breach's keel brings its own rock
             }
         }, UnderConfig.caveSiteTries());
     }
@@ -144,32 +145,43 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         return c;
     }
 
-    /** How far the island's true underside and top stray from {@link io.github.rowena151.endoverhaul.terrain.TallTerrain#vanillaBottom its mean}: its 3D noise. */
-    private static final int UNDER_SLACK = 4, TOP_SLACK = 2;
+    /** The share of a room's half-widths out to which its island is looked at: past it the wall comes down anyway. */
+    private static final double LOOK = 0.85;
 
     /**
      * The room the island holds at a spot: a dome is cut only where rock reaches {@code caveFloorThickness} under its floor
      * and {@code caveRoofThickness} over its roof ({@link #compute}). So the floor lies over the island's underside and
-     * the roof under its top across the room's middle, moved no further from the drawn ones than that takes; null where
+     * the dome under its top all across the room, moved no further from the drawn ones than that takes; null where
      * the kind's own range has no such room (Dec 21, seed -42: a Lantern Hollow mostly uncut; Dec 22: a Crystal Hollow
-     * whose tree hung under its island, a Heart Hollow left part solid).
+     * whose tree hung under its island, a Heart Hollow with a pillar through its cradle).
      */
-    private static int[] room(ClusterLattice l, CaveSites.Kind kind, int x, int z, double r, int floor, int h) {
-        double low = Double.NEGATIVE_INFINITY, top = Double.POSITIVE_INFINITY;
-        for (int k = 0; k <= 8; k++) {
-            double a = k * Math.PI / 4, rr = k == 8 ? 0 : r * 0.6;
-            double f = ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * rr), (int) (z + Math.sin(a) * rr * kind.zScale()));
-            double under = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(f);
-            if (Double.isNaN(under)) return null;
-            low = Math.max(low, under);
-            // the dome is a fifth lower out there
-            top = Math.min(top, io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaTop(f) + (k == 8 ? 0 : 0.2 * kind.hMin()));
-        }
-        int least = (int) Math.ceil(low) + UnderConfig.caveFloorThickness() + UNDER_SLACK, most = (int) Math.floor(top) - UnderConfig.caveRoofThickness() - TOP_SLACK;
+    private static int[] room(IslandRock rock, CaveSites.Kind kind, int x, int z, double r, int floor, int h) {
+        double rx = r * LOOK, rz = r * kind.zScale() * LOOK, low = kind.floorMin();
+        int w = IslandRock.WIDE, thick = UnderConfig.caveFloorThickness() + UnderConfig.caveFloorSlack(), over = UnderConfig.caveRoofThickness() + UnderConfig.caveRoofSlack();
+        java.util.List<double[]> tops = new java.util.ArrayList<>(); // {highest the dome may reach there, the dome's height there as a share}
+        for (int cx = Math.floorDiv((int) (x - rx), w) * w; cx <= x + rx + w; cx += w)
+            for (int cz = Math.floorDiv((int) (z - rz), w) * w; cz <= z + rz + w; cz += w) {
+                double ax = (cx - x) / rx, az = (cz - z) / rz, q = ax * ax + az * az;
+                if (q > 1) continue;
+                double[] span = rock.span(cx, cz);
+                if (span == null) return null;
+                low = Math.max(low, span[0] + thick);
+                tops.add(new double[] {span[1] - over, Math.sqrt(1 - q * LOOK * LOOK)});
+            }
+        int least = (int) Math.ceil(low);
         floor = Math.max(floor, least);
-        if (floor + h > most) floor = Math.max(least, most - h);
-        h = Math.min(h, most - floor);
+        int fits = tallest(tops, floor, h);
+        if (fits < h) {
+            floor = Math.max(least, floor - (h - fits));
+            h = tallest(tops, floor, h);
+        }
         return floor > kind.floorMax() || h < kind.hMin() ? null : new int[] {floor, h};
+    }
+
+    private static int tallest(java.util.List<double[]> tops, int floor, int h) {
+        double most = h;
+        for (double[] t : tops) most = Math.min(most, (t[0] - floor) / t[1]);
+        return (int) Math.floor(most);
     }
 
     /**

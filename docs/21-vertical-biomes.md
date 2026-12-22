@@ -48,12 +48,12 @@ nearest way in):
 
 | | Before | Now |
 |---|---|---|
-| Any cave biome | 1,310 | 200 |
+| Any cave biome | 1,310 | 210 |
 | Weeping Grotto | 2,560 | 430 |
-| Crystal Hollow | 1,890 | 470 |
-| Lantern Hollow | 5,220 | 490 |
-| Deep Breach | 2,920 | 730 |
-| Heart Hollow | 7,990 | 1,620 |
+| Crystal Hollow | 1,890 | 490 |
+| Lantern Hollow | 5,220 | 530 |
+| Deep Breach | 2,920 | 720 |
+| Heart Hollow | 7,990 | 1,690 |
 
 Far out in the Wastes, where there is less than half as much land, the nearest of any kind is about 400 off (was 1,640).
 - **Why they were rare**: a site needs a big island, and those cover about 1% of the End. Each grid cell tried 8 spots
@@ -67,8 +67,10 @@ Far out in the Wastes, where there is less than half as much land, the nearest o
   clusters), and chorus trees and giant Duskcaps stand back so their crowns don't roof a mouth
   (`mouthTreeClearance`; a pocket's one Elder keeps its place).
 - **They fit their island**: a site's floor and height are drawn, then moved to where the island's underside and top leave
-  room (`CaveBiomeDensity.room`; no site where there is none). Where the island's noise still differs, the roof sinks with
-  the ground over it and Void Slate foots the floor (`CaveWalls.footing`), so no tree or pool hangs over the void.
+  room (`CaveBiomeDensity.room`, which reads the island's own noise through `IslandRock`; no site where there is none).
+  Where a dip between the points it reads still bites, the roof sinks with the ground over it and Void Slate foots the floor (`CaveWalls.footing`), so no tree or pool hangs over the void.
+- **No geode in the way**: End geodes keep `geodeClearance` 10 from every room and way in (`CaveClearFilter`); a geode's
+  shell fills open air, and one had plugged a Crystal Hollow's vent.
 - To change how common one is, set the `chance...` keys of its own config section.
 - The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
 

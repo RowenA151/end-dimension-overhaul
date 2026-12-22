@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.IslandRock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -25,6 +26,10 @@ final class CaveSitesSmoke {
     private static final int EACH = Integer.getInteger("endoverhaul.caveSites", 2);
     /** The least share of a chamber's planned columns that must be open (a Weeping Grotto fills much of its own with its stair). */
     private static final double WHOLE = 0.75, STAIR = 0.3;
+    /** The air that counts a grotto's column as open: its stair climbs from floor to roof, so half the height is too much to ask over it. */
+    private static final int HEADROOM = 3;
+    /** The share of a room's middle that must stand on something, over the void and over natural caves alike. */
+    private static final double FOOTED = 0.98;
     /** How far over the chamber the way in is followed (past the island's top in most places), and the thickest thing in it that isn't a stop: a ledge or a root. */
     private static final int WAY_IN = 16, LEDGE = 2;
 
@@ -46,7 +51,7 @@ final class CaveSitesSmoke {
                     }
             found.sort(Comparator.comparingDouble(s -> Math.hypot(s.x() - ox, s.z() - oz)));
             if (found.isEmpty()) bad.add("no " + kind.id() + " within 40 cells of the spawn Eyrie");
-            planned(end, sites, k, ox, oz, bad);
+            planned(end, l, sites, k, ox, oz, bad);
             for (CaveSites.Site s : found.subList(0, Math.min(EACH, found.size()))) {
                 String line = look(end, s, bad);
                 EndOverhaul.LOGGER.info("SMOKE cave {} at {} {}, {} from the Eyrie: {}", kind.id(), s.x(), s.z(), (int) Math.hypot(s.x() - ox, s.z() - oz), line);
@@ -57,16 +62,15 @@ final class CaveSitesSmoke {
 
     /** Sites of each kind measured by the noise alone, and the share of a room's middle that must have rock under its floor and over its roof. */
     private static final int MEASURED = 60;
-    private static final double SOUND = 0.75, MOST = 0.8;
+    private static final double SOUND = 0.75, MOST = 0.95;
 
     /**
      * The nearest {@link #MEASURED} rooms of a kind against the island's own noise, without generating them: a floor
      * planned under the island's underside hangs over the void, a roof planned over its top leaves the room uncut
      * (Dec 22, seeds 77 and 123456789: a Choir Tree under its island, half a Heart Hollow solid).
-     * The island's 3D noise can't be read where sites are planned, so a few still miss: their roof sinks with the ground
-     * over it and slate foots their floor ({@code CaveWalls.footing}).
+     * Where a column still misses, the roof sinks with the ground over it and slate foots the floor ({@code CaveWalls.footing}).
      */
-    private static void planned(ServerLevel end, CaveSites sites, int k, double ox, double oz, List<String> bad) {
+    private static void planned(ServerLevel end, ClusterLattice l, CaveSites sites, int k, double ox, double oz, List<String> bad) {
         CaveSites.Kind kind = sites.kinds().get(k);
         if (kind.breach() != null) return; // its keel brings its own rock
         DensityFunction[] island = {null};
@@ -77,6 +81,12 @@ final class CaveSitesSmoke {
                 return f;
             }
         });
+        IslandRock plan = new IslandRock(l);
+        for (int i = 0; i < 64; i++) { // the plans read the same rock the world is made of
+            int x = (int) ox + i * 88, y = 8 + i % 12 * 4, z = (int) oz - i * 56;
+            double real = island[0].compute(new DensityFunction.SinglePointContext(x, y, z)), planned = plan.density(x, y, z);
+            if (Math.abs(real - planned) > 1e-3) throw new IllegalStateException("IslandRock reads " + planned + " at " + x + " " + y + " " + z + ", the world has " + real);
+        }
         int cx = Math.floorDiv((int) ox, kind.cell()), cz = Math.floorDiv((int) oz, kind.cell()), seen = 0, sound = 0, floors = 0, roofs = 0, columns = 0;
         CaveSites.Site worst = null;
         double least = 1;
@@ -119,7 +129,7 @@ final class CaveSitesSmoke {
         for (int cx = (s.x() - reach) >> 4; cx <= (s.x() + reach) >> 4; cx++)
             for (int cz = (s.z() - reach) >> 4; cz <= (s.z() + reach) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        int planned = 0, open = 0;
+        int planned = 0, open = 0, middle = 0, footed = 0;
         if (s.kind().breach() == null)
             for (int x = s.x() - reach; x <= s.x() + reach; x++)
                 for (int z = s.z() - reach; z <= s.z() + reach; z++) {
@@ -128,7 +138,11 @@ final class CaveSitesSmoke {
                     planned++;
                     int air = 0;
                     for (int y = s.floor(); y <= roof; y++) if (!end.getBlockState(m.set(x, y, z)).isSolidRender(end, m)) air++;
-                    if (air >= 3) open++;
+                    // at least half the planned height: neither left solid nor sunk to a crawl
+                    if (s.kind().form() == CaveSites.Form.PLAIN ? air >= HEADROOM : air * 2 >= roof - s.floor()) open++;
+                    if (CaveSites.out(s, x, z) > 0.6) continue;
+                    middle++;
+                    if (!end.getBlockState(m.set(x, s.floor() - 1, z)).isAir()) footed++;
                 }
         double share = planned == 0 ? 1 : open / (double) planned;
         int run = 0, stop = 0;
@@ -142,7 +156,9 @@ final class CaveSitesSmoke {
         }
         String at = s.kind().id() + " at " + s.x() + " " + s.floor() + " " + s.z();
         if (share < (s.kind().form() == CaveSites.Form.PLAIN ? STAIR : WHOLE)) bad.add(at + " is only " + (int) (share * 100) + "% cut");
-        if (stop > LEDGE) bad.add(at + ": its way in is blocked:" + in);
-        return "floor " + s.floor() + ", top " + s.top() + ", " + (int) (share * 100) + "% of " + planned + " columns open, in the way in:" + in;
+        if (footed < middle * FOOTED) bad.add(at + " has a floor under only " + footed + " of its " + middle + " middle columns");
+        if (stop > LEDGE) bad.add(at + ": its way in is blocked:" + in + " (built here: " + end.structureManager().getAllStructuresAt(new BlockPos(s.sx(), s.top() + 6, s.sz())).keySet().stream()
+                .map(q -> String.valueOf(end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(q))).toList() + ")");
+        return "floor " + s.floor() + ", top " + s.top() + ", " + (int) (share * 100) + "% of " + planned + " columns open, " + footed + " of " + middle + " footed, in the way in:" + in;
     }
 }

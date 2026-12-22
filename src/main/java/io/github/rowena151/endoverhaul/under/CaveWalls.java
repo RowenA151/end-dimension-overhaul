@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.under;
 
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
@@ -77,19 +78,24 @@ final class CaveWalls {
     }
 
     /**
-     * Rock under a room's floor where the island's underside hangs over the plan: Void Slate from the floor up to that
-     * underside, ragged below, so no tree, stair or pool stands over the void. Before anything else is placed.
+     * Rock under a room's floor where it has none, so no tree, stair or pool stands over a drop. Over the void the island's
+     * underside hangs above the plan: Void Slate from the floor up to that underside, ragged below. Over a natural cave
+     * (rock again further down) the room itself is cut whole: only a floor across it. Before anything else is placed.
      */
     static void footing(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int lowest = EndOverhaulConfig.cavesMinY() - EndOverhaulConfig.cavesFloor(); // the rock under the deepest natural cave
         for (int x = x0; x < x0 + 16; x++)
             for (int z = z0; z < z0 + 16; z++) {
                 int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
                 if (roof < s.floor() || !level.getBlockState(m.set(x, s.floor() - 1, z)).isAir()) continue;
-                int under = s.floor();
-                while (under <= roof && level.getBlockState(m.set(x, under, z)).isAir()) under++;
-                if (under > roof) continue; // open right through: no rock here to grow from
+                int under = s.floor(), down = s.floor() - 2;
+                while (down >= lowest && level.getBlockState(m.set(x, down, z)).isAir()) down--;
+                if (down < lowest) {
+                    while (under <= roof && level.getBlockState(m.set(x, under, z)).isAir()) under++;
+                    if (under > roof) continue; // open right through: no rock here to grow from
+                }
                 int foot = s.floor() - 2 - (int) Math.round(1 + n(s, x, 0, z, 5, 7));
                 for (int y = under - 1; y >= foot; y--) if (level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, slate, Block.UPDATE_CLIENTS);
             }

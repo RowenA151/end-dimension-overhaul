@@ -64,6 +64,10 @@ public final class ModBloom {
     public static final DeferredHolder<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>,
             net.minecraft.world.level.levelgen.placement.PlacementModifierType<io.github.rowena151.endoverhaul.worldgen.WellClearFilter>> WELL_CLEAR =
             PLACEMENT_MODIFIERS.register("well_clear", () -> () -> io.github.rowena151.endoverhaul.worldgen.WellClearFilter.CODEC);
+    /** No geode in a cave biome's room or way in. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>,
+            net.minecraft.world.level.levelgen.placement.PlacementModifierType<io.github.rowena151.endoverhaul.worldgen.CaveClearFilter>> CAVE_CLEAR =
+            PLACEMENT_MODIFIERS.register("cave_clear", () -> () -> io.github.rowena151.endoverhaul.worldgen.CaveClearFilter.CODEC);
     /** Breath Moss: a full block of glowing moss, the only ground blooms and sprouts root in (see BreathMossBlock). */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.ground.BreathMossBlock> BREATH_MOSS = BLOCKS.register("breath_moss",
             () -> new io.github.rowena151.endoverhaul.ground.BreathMossBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.1F)

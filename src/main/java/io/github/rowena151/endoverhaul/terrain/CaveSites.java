@@ -226,6 +226,21 @@ public final class CaveSites {
         return false;
     }
 
+    /** Whether column (x, z) lies within {@code clear} blocks of any site's room or way in: no geode or the like may grow into either. */
+    public boolean nearRoom(int x, int z, double clear) {
+        if (nearMouth(x, z, clear)) return true;
+        for (int k = 0; k < kinds.size(); k++) {
+            Kind kind = kinds.get(k);
+            int reach = (int) Math.ceil(kind.rMax() * 1.2 + clear), cell = kind.cell();
+            for (int cx = Math.floorDiv(x - reach, cell); cx <= Math.floorDiv(x + reach, cell); cx++)
+                for (int cz = Math.floorDiv(z - reach, cell); cz <= Math.floorDiv(z + reach, cell); cz++) {
+                    Site s = site(k, cx, cz);
+                    if (s != null && Math.hypot(s.x() - x, s.z() - z) < Math.max(s.rx(), s.rz()) * 1.2 + clear) return true;
+                }
+        }
+        return false;
+    }
+
     /** Any site (of any kind) whose chamber or shaft (or a breach's landing slab) holds End block (x, y, z), grown by {@code grow} blocks, or null. */
     public Site at(int x, int y, int z, double grow) {
         for (int k = 0; k < kinds.size(); k++) {

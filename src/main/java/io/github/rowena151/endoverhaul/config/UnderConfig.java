@@ -168,13 +168,16 @@ public final class UnderConfig {
         WILD_CLEAR = b.comment("End blocks a chamber's wall keeps from a wild dragon's nest.").defineInRange("wildNestClearance", 64, 0, 2048);
         SITE_CLEAR = b.comment("Blocks a chamber's wall keeps from End cities, relays, Keeper dungeons, rift outposts, First wells and Big Spires (a Deep Breach has its own structureClearance).").defineInRange("structureClearance", 12, 0, 256);
         TREE_CLEAR = b.comment("Blocks between a cave biome's mouth and the farthest a chorus tree's or giant Duskcap's crown may reach, so none roofs the way in.").defineInRange("mouthTreeClearance", 0, 0, 64);
+        GEODE_CLEAR = b.comment("Blocks between a cave biome\'s room or way in and the middle of the nearest End geode (one is about 9 blocks to its rim).").defineInRange("geodeClearance", 10, 0, 64);
         CRAGS_MIN = b.comment("Fewest crags standing round the mouth of a Weeping Grotto (Weeping Stone) or a Crystal Hollow (amethyst), so the way in shows from afar.").defineInRange("mouthCragsMin", 4, 0, 16);
         CRAGS_MAX = b.comment("Most crags round such a mouth.").defineInRange("mouthCragsMax", 6, 0, 16);
         CRAG_H_MIN = b.comment("Lowest crag, blocks.").defineInRange("mouthCragHeightMin", 2, 1, 16);
         CRAG_H_MAX = b.comment("Tallest crag, blocks.").defineInRange("mouthCragHeightMax", 6, 1, 16);
         FLOOR_THICK = b.comment("Solid island a cave biome's chamber keeps under its floor (where the island's underside comes nearer, the floor rises with it).").defineInRange("floorThickness", 4, 1, 20);
         SITE_TRIES = b.comment("Spots tried in each grid cell for one that fits a cave biome (big islands cover about 1% of the End, so few tries miss most of them); the cell's chance is kept.").defineInRange("siteTries", 100, 1, 1024);
-        ROOF_THICK = b.comment("Solid island a chamber keeps over its roof (columns without it are left uncut); the shaft is the one opening.").defineInRange("roofThickness", 6, 2, 30);
+        ROOF_THICK = b.comment("Solid island a chamber keeps over its roof (where the ground dips the roof sinks with it); the shaft is the one opening.").defineInRange("roofThickness", 6, 2, 30);
+        FLOOR_SLACK = b.comment("Blocks more than floorThickness a room's floor is planned over the island's underside, for what bumps lie between the points looked at. With roofSlack: a room that finds no height between them inside its kind's floorY and chamberHeight ranges does not stand.").defineInRange("floorSlack", 1, 0, 20);
+        ROOF_SLACK = b.comment("Blocks more than roofThickness its roof is planned under the island's top.").defineInRange("roofSlack", 1, 0, 20);
         b.pop();
         grotto(b);
         lantern(b);
@@ -185,7 +188,7 @@ public final class UnderConfig {
 
     // ---- small cave biomes ----
     private static ModConfigSpec.DoubleValue MIN_ISLAND_EXTRA, RIM_ISLAND_EXTRA;
-    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, SITE_TRIES, EYRIE_CLEAR, SATELLITE_CLEAR, WILD_CLEAR, SITE_CLEAR, TREE_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_H_MIN, CRAG_H_MAX;
+    private static ModConfigSpec.IntValue FLOOR_THICK, ROOF_THICK, FLOOR_SLACK, ROOF_SLACK, SITE_TRIES, EYRIE_CLEAR, SATELLITE_CLEAR, WILD_CLEAR, SITE_CLEAR, TREE_CLEAR, GEODE_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_H_MIN, CRAG_H_MAX;
 
     /** One kind's shape keys, defined in its own section. */
     private record KindSpec(ModConfigSpec.IntValue cell, ModConfigSpec.IntValue rMin, ModConfigSpec.IntValue rMax, ModConfigSpec.DoubleValue zScale,
@@ -273,12 +276,15 @@ public final class UnderConfig {
     public static int caveWildNestClearance() { return get(WILD_CLEAR, 64); }
     public static int caveStructureClearance() { return get(SITE_CLEAR, 12); }
     public static int mouthTreeClearance() { return get(TREE_CLEAR, 0); }
+    public static int caveGeodeClearance() { return get(GEODE_CLEAR, 10); }
     public static int mouthCragsMin() { return get(CRAGS_MIN, 4); }
     public static int mouthCragsMax() { return Math.max(mouthCragsMin(), get(CRAGS_MAX, 6)); }
     public static int mouthCragHeightMin() { return get(CRAG_H_MIN, 2); }
     public static int mouthCragHeightMax() { return Math.max(mouthCragHeightMin(), get(CRAG_H_MAX, 6)); }
     public static int caveFloorThickness() { return get(FLOOR_THICK, 4); }
     public static int caveSiteTries() { return get(SITE_TRIES, 100); }
+    public static int caveFloorSlack() { return get(FLOOR_SLACK, 1); }
+    public static int caveRoofSlack() { return get(ROOF_SLACK, 1); }
     public static int caveRoofThickness() { return get(ROOF_THICK, 6); }
 
     // ---- Weeping Grotto ----
