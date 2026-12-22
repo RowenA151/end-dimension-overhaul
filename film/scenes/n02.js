@@ -100,7 +100,7 @@ scene('n02e', place('satellite', X => { cast(X, [[4,'h_made','bett'],[6.2,'b_tel
     [6, {eye:[[-2,1.75,36.1],[-1.95,1.75,36.05]], at:[[-.55,1.55,35.5],[-.55,1.55,35.5]], fov:40, foc:at('bett'), under:1}],
     [8, {eye:[[-3.7,1.5,34.85],[-3.6,1.5,34.8]], at:[X => X.L.position.clone().add(V3(0,.6,0)), X => X.L.position.clone().add(V3(0,.7,0))], fov:38, foc:X => X.L.position.clone().add(V3(0,.5,0)), under:1}],
     [11.5, {eye:[[-3.7,1.75,34.6],[-3.6,1.7,34.6]], at:[[-1.2,1.35,34.9],[-1.3,1.35,34.8]], fov:44, foc:at('bett'), under:1}],
-    [14.6, {eye:[[-3.2,1.6,34.6],[-2.95,1.6,34.55]], at:[[-1.8,1.5,34.45],[-1.8,1.5,34.45]], fov:40, foc:at('hob'), under:1, fo:1.2}]]}));
+    [14.6, {eye:[[-3.2,1.6,34.6],[-3.08,1.6,34.58]], at:[[-1.8,1.5,34.45],[-1.8,1.5,34.45]], fov:40, foc:at('hob'), under:1, fo:1.2}]]}));
 
 // ---------- the frame ----------
 scene('n02f', place('satellite', X => { cast(X, [[4,'c_missing'],[6.6,'h_leave','corrie'],[8.4,'c_fits','hob'],[17.6,'t_sky','bett'],[20.4,'b_home','corrie'],[25,'c_never2','bett'],[32.9,'b_know','corrie'],[34.9,'c_since','bett'],[36.7,'b_sea','corrie'],[41.6,'h_corrie','corrie'],[43,'c_look','bett'],[45.6,'b_shout']]); hammer(X); EYE(X); X.lt = X.F.C.bett.lantern('lantern', '#ffc27a', .24, 9); X.st.power = .55;
