@@ -10,7 +10,7 @@ cache = {}
 def load(f, rate=1.0):
     k = (f, round(rate, 3))
     if k not in cache:
-        p = f if f.startswith('/') else next((q for q in (f'{HERE}/audio/{f}', f'{HERE}/../book/sounds/{f}', MUSIC + f) if os.path.exists(q)), None)
+        p = f if f.startswith('/') else next((q for q in (f'{HERE}/audio/{f}', f'{HERE}/../book/sounds/{f}', MUSIC + f, f'{HERE}/../src/main/resources/assets/endoverhaul/sounds/entity/' + f[:-4].replace('-', '/', 1) + '1.ogg') if os.path.exists(q)), None)
         if not p: print('missing sound', f); cache[k] = np.zeros((1, 2), 'f4'); return cache[k]
         af = ['-af', f'asetrate={int(SR*rate)},aresample={SR}'] if abs(rate-1) > .004 else []
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ar', str(SR), '-ac', '2', *af, '-f', 'f32le', '-'], capture_output=True, check=True).stdout
