@@ -156,4 +156,46 @@ public final class StilledGameTests {
             h.assertTrue(now.is(Blocks.PURPUR_STAIRS) && now.getValue(StairBlock.FACING) == Direction.NORTH, "the crumbled stairs are still " + now + "; it is at " + h.relativePos(s.blockPosition()) + ", carrying " + s.isCarrying() + ", home " + h.relativePos(s.home()));
         }));
     }
+
+    /** A crumbled block it can't get to, the nearest one, does not keep it from the rest. */
+    @GameTest(template = "empty27", batch = "stilled", timeoutTicks = 900)
+    public static void itPassesOverACrumbledBlockItCannotReach(GameTestHelper h) {
+        room(h);
+        BlockPos at = new BlockPos(9, 1, 6), outside = new BlockPos(14, 1, 6), inside = new BlockPos(9, 2, 11);
+        h.setBlock(outside, ModCities.CRUMBLED_PURPUR_STAIRS.get());
+        h.setBlock(inside, ModCities.CRUMBLED_PURPUR_STAIRS.get());
+        Stilled s = stilled(h, at);
+        s.setFree();
+        Pig holder = h.spawn(EntityType.PIG, at.west());
+        holder.setNoAi(true);
+        s.setLeashedTo(holder, true);
+        h.runAfterDelay(5, () -> {
+            s.dropLeash(true, false);
+            holder.discard();
+        });
+        h.runAfterDelay(7, () -> h.succeedWhen(() -> {
+            s.hurryUp();
+            h.assertTrue(h.getBlockState(inside).is(Blocks.PURPUR_STAIRS), "it never got to the crumbled stairs in its own wall; home " + h.relativePos(s.home()) + ", at " + h.relativePos(s.blockPosition()));
+            h.assertTrue(ModCities.isCrumbled(h.getBlockState(outside)), "it mended a block through the wall and three blocks beyond it");
+        }));
+    }
+
+    /** Carried far off, a held one leaves its walls alone and a free one makes itself a new place. */
+    @GameTest(template = "empty27", batch = "stilled", timeoutTicks = 60)
+    public static void carriedOffItDoesNotReachForItsOldRooms(GameTestHelper h) {
+        room(h);
+        Stilled held = stilled(h, MIDDLE), free = stilled(h, new BlockPos(9, 1, 9));
+        BlockPos old = h.absolutePos(MIDDLE).offset(0, 0, 400);
+        held.setHome(old);
+        free.setFree();
+        free.setHome(old);
+        h.onEachTick(() -> {
+            held.hurryUp();
+            h.assertFalse(held.isCarrying() || h.getLevel().hasChunkAt(old), "it still works at rooms 400 blocks away");
+        });
+        h.runAfterDelay(40, () -> {
+            h.assertTrue(held.home().equals(old) && free.home().closerThan(free.blockPosition(), 12), "the held one changed its place, or the free one did not");
+            h.succeed();
+        });
+    }
 }

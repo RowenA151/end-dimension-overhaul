@@ -17,6 +17,8 @@ import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +33,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
@@ -104,6 +108,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     /** The place it keeps to; null until it has one. */
     @Nullable
     private BlockPos home;
+    /** The dimension its place is in. */
+    private ResourceKey<Level> homeDimension = Level.END;
     /** The registry key of the domain whose dragon holds it; worked out once, in the End, from its home. */
     private long domainKey = UNKNOWN;
     /** Freed, and let off its lead somewhere: it mends what is round there. */
@@ -177,10 +183,18 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     /** Gives it its place: it works round it and goes back to it. */
     public void setHome(BlockPos at) {
         home = at.immutable();
+        homeDimension = level().dimension();
         restrictTo(home, StilledConfig.homeRadius());
     }
 
-    /** For tests and commands: the domain whose dragon holds it (by registry key), instead of the one it stands in. */
+    /** Whether something (a boat, a gate) has carried it off from its place, further than it goes by itself. */
+    private boolean carriedOff() {
+        if (home == null) return false;
+        double r = 2 * (StilledConfig.homeRadius() + StilledConfig.chaseBeyond());
+        return level().dimension() != homeDimension || home.distSqr(blockPosition()) > r * r;
+    }
+
+    /** The domain whose dragon holds it (by registry key): its city's, which it can't tell from its own room at a domain's edge. */
     public void setDomainKey(long key) {
         domainKey = key;
     }
@@ -195,7 +209,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     /** In a fight it leaves its rooms, but not far. */
     @Override
     public boolean isWithinRestriction(BlockPos pos) {
-        if (getTarget() == null || home == null) return super.isWithinRestriction(pos);
+        if (getTarget() == null || home == null || carriedOff()) return super.isWithinRestriction(pos);
         double r = StilledConfig.homeRadius() + StilledConfig.chaseBeyond();
         return home.distSqr(pos) < r * r;
     }
@@ -208,7 +222,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         if (freedLeft > 0) freedLeft--;
         led();
         LivingEntity t = getTarget();
-        if (t != null && (!t.isAlive() || t.isRemoved() || t.level() != sl || !canAttack(t) || !isWithinRestriction(t.blockPosition()))) setTarget(null);
+        if (t != null && (!t.isAlive() || t.isRemoved() || t.level() != sl || !canAttack(t) || !isWithinRestrictionInAnger(t.blockPosition()))) setTarget(null);
         if (!isFree() && (tickCount + getId()) % StilledConfig.checkTicks() == 0 && !held(sl)) release(sl);
     }
 
@@ -221,7 +235,9 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             wasLed = false;
             settled = true;
             setHome(blockPosition());
-        } else if (home == null || !hasRestriction()) setHome(home == null ? blockPosition() : home);
+        } else if (home == null) setHome(blockPosition());
+        else if (isFree() && carriedOff()) setHome(blockPosition()); // nothing ties a free one to where it was
+        else if (!hasRestriction()) restrictTo(home, StilledConfig.homeRadius());
     }
 
     /**
@@ -270,6 +286,11 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         return mends.size();
     }
 
+    /** The key {@link #setDomainKey} gave it, or the one it worked out. */
+    public long domainKey() {
+        return domainKey;
+    }
+
     /** For tests: it has rested and waited enough. */
     public void hurryUp() {
         restUntil = 0;
@@ -311,7 +332,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
 
     private boolean isWithinRestrictionInAnger(BlockPos at) {
         double r = StilledConfig.homeRadius() + StilledConfig.chaseBeyond();
-        return home == null || home.distSqr(at) < r * r;
+        return home == null || carriedOff() || home.distSqr(at) < r * r;
     }
 
     private void dropLoad() {
@@ -366,6 +387,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         /** The broken block it is on its way to put back. */
         @Nullable
         private Mend mend;
+        /** Crumbled blocks a free one could not get to, and when it will try them again. */
+        private final Map<BlockPos, Long> failed = new HashMap<>();
 
         WorkGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -373,19 +396,21 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
 
         @Override
         public boolean canUse() {
-            if (home == null || getTarget() != null || isLeashed() || !onGround() || level().getGameTime() < restUntil) return false;
+            if (home == null || carriedOff() || getTarget() != null || isLeashed() || !onGround() || level().getGameTime() < restUntil) return false;
             if (choose()) return true;
             restUntil = level().getGameTime() + 40; // nothing to do here: look again in a while
             return false;
         }
 
         private boolean choose() {
+            long now = level().getGameTime();
+            failed.values().removeIf(until -> until <= now);
             mend = null;
             state = null;
             if (isFree()) {
                 if (!settled || StilledConfig.freeMendRadius() <= 0 || !mayBuild()) return false;
                 int r = StilledConfig.freeMendRadius();
-                var found = BlockPos.findClosestMatch(home, r, Math.min(r, StilledConfig.homeHeight()), p -> ModCities.isCrumbled(level().getBlockState(p)));
+                var found = BlockPos.findClosestMatch(home, r, Math.min(r, StilledConfig.homeHeight()), p -> ModCities.isCrumbled(level().getBlockState(p)) && !failed.containsKey(p));
                 if (found.isEmpty()) return false;
                 place = found.get().immutable();
                 state = ModCities.wholeShape(level().getBlockState(place));
@@ -498,9 +523,10 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             if (time % 20 == 1) getNavigation().moveTo(getNavigation().createPath(place, 1), WORK_PACE);
         }
 
-        /** It can't get there: a gap goes to the back of what it remembers, and is forgotten after three tries. */
+        /** It can't get there: a gap goes to the back of what it remembers, and is forgotten after three tries; a free one turns to the next crumbled block. */
         private void giveUp() {
             if (mend != null && mends.remove(mend) && mend.tries() < 2) mends.add(new Mend(mend.at(), mend.state(), mend.tries() + 1));
+            if (isFree()) failed.put(place, level().getGameTime() + StilledConfig.freeRetryTicks());
             place = null;
         }
 
@@ -522,7 +548,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             boolean still = isFree() ? ModCities.isCrumbled(there) : there.canBeReplaced();
             // Never into someone standing there: it only looks as if it were done, and the block stays out.
             if (!still || !mayBuild() || !level().isUnobstructed(state, place, CollisionContext.empty())) return;
-            if (EventHooks.onBlockPlace(Stilled.this, BlockSnapshot.create(level().dimension(), level(), place.below()), Direction.UP)) return;
+            if (EventHooks.onBlockPlace(Stilled.this, BlockSnapshot.create(level().dimension(), level(), place), Direction.UP)) return;
             level().setBlockAndUpdate(place, Block.updateFromNeighbourShapes(state, level(), place));
         }
     }
@@ -597,6 +623,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (home != null) tag.put("Home", NbtUtils.writeBlockPos(home));
+        tag.putString("HomeDimension", homeDimension.location().toString());
         if (domainKey != UNKNOWN) tag.putLong("Domain", domainKey);
         tag.putBoolean("Free", isFree());
         tag.putBoolean("Carrying", isCarrying());
@@ -618,6 +645,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         NbtUtils.readBlockPos(tag, "Home").ifPresent(this::setHome);
+        ResourceLocation dim = ResourceLocation.tryParse(tag.getString("HomeDimension"));
+        if (dim != null && !dim.getPath().isEmpty()) homeDimension = ResourceKey.create(Registries.DIMENSION, dim);
         if (tag.contains("Domain")) domainKey = tag.getLong("Domain");
         entityData.set(FREE, tag.getBoolean("Free"));
         setCarrying(tag.getBoolean("Carrying"));

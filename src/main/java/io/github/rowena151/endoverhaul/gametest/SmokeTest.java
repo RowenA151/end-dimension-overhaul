@@ -1980,6 +1980,7 @@ public final class SmokeTest {
                     require(stilled.size() <= rooms, stilled.size() + " Stilled in " + rooms + " rooms");
                     for (var s : stilled) {
                         require(s.isFree() != alive && s.isPersistenceRequired() && s.blockPosition().equals(s.home()), "the Stilled at " + s.blockPosition() + " is " + (s.isFree() ? "free" : "held") + ", or off its place, or may despawn");
+                        require(!alive || s.domainKey() == c.cell().key(), "the Stilled at " + s.blockPosition() + " is held by " + s.domainKey() + ", not by its city's domain");
                         require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in a block");
                     }
                     if (alive) {

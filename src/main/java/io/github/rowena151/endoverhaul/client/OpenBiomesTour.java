@@ -1,0 +1,155 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.patchbiome.PatchSearch;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+
+/**
+ * Dev-only stops for the open biomes (Dec 22): End Wastes, First Margin, Ribbons, Obsidian Wastes and Crystal Shelf, each
+ * from off and up, from beside the ground and at eye height, in the End's own light. The spots come from the seed's zone
+ * maths, so two runs on one seed show the same land. Run with {@code scripts/tour.sh open} (or {@code open-<biome>}).
+ */
+final class OpenBiomesTour {
+    private OpenBiomesTour() {}
+
+    private static final String END = "execute in minecraft:the_end run ";
+
+    static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
+        ServerLevel end = server.getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(server);
+        sink.add("open-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear", "gamerule doMobSpawning false",
+                "effect clear @s"), 40, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+        sink.add("open-gust", List.of(), 5, () -> OpenAir.tourGust = 1);
+        Object[][] biomes = {{"end_wastes", EndZones.Zone.WASTES}, {"first_margin", EndZones.Zone.MARGIN}, {"ribbons", EndZones.Zone.RIBBON},
+                {"obsidian_wastes", EndZones.Zone.OBSIDIAN}, {"crystal_shelf", EndZones.Zone.SHELF}};
+        for (Object[] b : biomes) {
+            String biome = (String) b[0], n = "open-" + biome.replace('_', '-');
+            if (!onlys.isEmpty() && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
+            for (int k = 0; k < 2; k++) {
+                int[] at = spot(end, l, (EndZones.Zone) b[1], biome, k);
+                EndOverhaul.LOGGER.info("TOUR open {} {} at {}", biome, k, java.util.Arrays.toString(at));
+                if (at == null) continue;
+                double x = at[0] + 0.5, y = at[1], z = at[2] + 0.5;
+                String s = n + "-" + (k + 1);
+                sink.add(s + "-wide", List.of(view(end, x, y + 2, z, 58, 26, 225)), 320, null);
+                if (k == 1 && b[1] == EndZones.Zone.MARGIN) sink.add(s + "-cairn", List.of(view(end, x, y - 1, z, 9, 3, 100)), 160, null);
+                sink.add(s + "-side", List.of(view(end, x, y + 3, z, 30, 7, 135)), 160, null);
+                sink.add(s + "-eye", List.of(tp(x, y + 0.2, z, x - 30, y + 4, z - 30)), 120, null);
+                if (k == 1) sink.add(s + "-gust", List.of(tp(x, y + 1.2, z, x - 20, y + 2, z + 30)), 140, null);
+                sink.add(s + "-eye-back", List.of(tp(x, y + 0.2, z, x + 30, y + 3, z + 20)), 80, null);
+            }
+        }
+        sink.add("open-done", List.of("gamerule doMobSpawning true"), 5, () -> {
+            OpenAir.tourGust = -1;
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+        });
+    }
+
+    /** The {@code k}th place looked at for a biome: an island top well inside it (x, feet y, z), or null. */
+    private static int[] spot(ServerLevel end, ClusterLattice l, EndZones.Zone zone, String biome, int k) {
+        var c = l.cluster(k, 0);
+        int e = l.settings().endScale();
+        int[] p;
+        long seed = end.getSeed();
+        if (zone == EndZones.Zone.RIBBON) p = io.github.rowena151.endoverhaul.gametest.VerticalTerrainSmoke.ribbonSpot(l);
+        // the second First Margin spot lies on the walk out from a well, the second Wastes spot in a field of wind stacks
+        else p = PatchSearch.nearest(l, c.centerX() * e, c.centerZ() * e, zone, 120000, 40, (x, z) -> !EndBiomes.inDomain(l, x, z)
+                && (k == 0 || zone != EndZones.Zone.MARGIN || !EndLattice.wells(seed).near(x, z, 90).isEmpty())
+                && (k == 0 || zone != EndZones.Zone.WASTES || io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.stackField(seed, x, z)));
+        if (p == null) return null;
+        if (k == 1 && zone == EndZones.Zone.RIBBON) return find(end, p, 80, (x, y, z) -> rise(end, x, y, z) >= 4 ? y : Integer.MIN_VALUE);
+        if (k == 1 && zone == EndZones.Zone.MARGIN) {
+            int[] cairn = find(end, p, 96, (x, y, z) -> {
+                for (int d = 0; d < 4; d++) if (end.getBlockState(new BlockPos(x, y - d, z)).is(io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get())) return y;
+                return Integer.MIN_VALUE;
+            });
+            if (cairn != null) return cairn;
+        }
+        int[] best = null;
+        double bd = Double.MAX_VALUE;
+        for (int x = p[0] - 40; x <= p[0] + 40; x += 2)
+            for (int z = p[1] - 40; z <= p[1] + 40; z += 2) {
+                end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+                int y = SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, x, z);
+                if (y < 40 || !end.getBiome(new BlockPos(x, y, z)).unwrapKey().map(b -> b.location().getPath().equals(biome)).orElse(false)) continue;
+                double d = Math.hypot(x - p[0], z - p[1]);
+                if (d < bd) {
+                    bd = d;
+                    best = new int[] {x, y, z};
+                }
+            }
+        return best;
+    }
+
+    /** What a search wants of a column whose top is {@code y}: the height to look at, or MIN_VALUE. */
+    private interface Want {
+        int at(int x, int y, int z);
+    }
+
+    /** The wanted column nearest {@code p} within {@code range}, generating the land as it goes, or null. */
+    private static int[] find(ServerLevel end, int[] p, int range, Want want) {
+        int[] best = null;
+        double bd = Double.MAX_VALUE;
+        for (int x = p[0] - range; x <= p[0] + range; x++)
+            for (int z = p[1] - range; z <= p[1] + range; z++) {
+                double d = Math.hypot(x - p[0], z - p[1]);
+                if (d >= bd) continue;
+                end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+                int y = SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, x, z), to = y < 40 ? Integer.MIN_VALUE : want.at(x, y, z);
+                if (to == Integer.MIN_VALUE) continue;
+                bd = d;
+                best = new int[] {x, to, z};
+            }
+        return best;
+    }
+
+    /** How far the Ribbon's rock at a column stands over the walk 7 blocks off, if a curl joins the two. */
+    private static int rise(ServerLevel end, int x, int y, int z) {
+        if (!end.getBiome(new BlockPos(x, y, z)).unwrapKey().map(b -> b.location().getPath().equals("ribbons")).orElse(false)) return 0;
+        for (int d = 1; d < 5; d++) if (end.getBlockState(new BlockPos(x, y - d, z)).isAir()) return 0;
+        int walk = 0;
+        for (int[] s : new int[][] {{7, 0}, {-7, 0}, {0, 7}, {0, -7}}) {
+            int h = SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, x + s[0], z + s[1]);
+            if (h < y - 3 && h > y - 12) walk = Math.max(walk, y - h);
+        }
+        return walk;
+    }
+
+    /** A tp that sees the target from {@code dist} off and {@code up} higher, turning round from {@code yaw0} until the line is clear. */
+    private static String view(ServerLevel end, double tx, double ty, double tz, double dist, double up, double yaw0) {
+        Vec3 to = new Vec3(tx, ty, tz);
+        String first = null;
+        for (int k = 0; k < 12; k++) {
+            double a = Math.toRadians(yaw0 + k * 30), ex = tx + Math.cos(a) * dist, ez = tz + Math.sin(a) * dist, ey = ty + up;
+            end.getChunk((int) Math.floor(ex) >> 4, (int) Math.floor(ez) >> 4, ChunkStatus.FULL, true);
+            Vec3 eye = new Vec3(ex, ey, ez);
+            String cmd = tp(ex, ey - 1.62, ez, tx, ty, tz);
+            if (first == null) first = cmd;
+            if (!end.getBlockState(BlockPos.containing(eye)).isAir()) continue;
+            var hit = end.clip(new ClipContext(eye, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+            if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(to) < 4) return cmd;
+        }
+        return first;
+    }
+
+    private static String tp(double x, double y, double z, double fx, double fy, double fz) {
+        return String.format(Locale.ROOT, "%stp @s %.2f %.2f %.2f facing %.2f %.2f %.2f", END, x, y, z, fx, fy, fz);
+    }
+}

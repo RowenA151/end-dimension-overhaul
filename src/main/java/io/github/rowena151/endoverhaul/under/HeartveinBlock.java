@@ -29,7 +29,7 @@ import org.joml.Vector3f;
  * Heartvein (plan "Heart Hollow", Dec 21): a log of living vessels. It lives within {@code heartHollow.veinReach} of a
  * Dragon Heart (light 4, flaring on a cradle's beat); out of a Heart's reach it goes {@link #SPENT} (grey, dark) after
  * about {@code veinDieTicks}. Any cut drops a spent vein. A Dragon Scale used on a spent vein within a Heart's reach
- * wakes it (one scale a vein); a natural tree's veins ({@link #NATURAL}) wake by themselves once a Heart is back. A
+ * wakes it (one scale a vein); a Heart Hollow's own veins ({@link #NATURAL}) live all through it while its Heart is in its cradle, and wake by themselves once a Heart is back. A
  * Heart on a 3x3 plate of living Heartvein is cradled: a life source ({@link HeartHollows}).
  */
 public class HeartveinBlock extends RotatedPillarBlock {
@@ -81,13 +81,14 @@ public class HeartveinBlock extends RotatedPillarBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
-        boolean near = heartNear(level, pos);
+        // a Heart Hollow's own veins reach far past veinReach (roots, limbs, the walls): they live and die with its cradled Heart
+        boolean near = heartNear(level, pos) || state.getValue(NATURAL) && HeartHollows.fedByHollow(level, pos);
         if (!state.getValue(SPENT) && !near) {
             // a random tick comes about every 1365 ticks: this chance makes the vein last about veinDieTicks
             if (r.nextDouble() < Math.min(1, 1365.0 / Math.max(1, UnderConfig.veinDieTicks())))
                 level.setBlock(pos, state.setValue(SPENT, true).setValue(BEAT, false), Block.UPDATE_ALL);
         } else if (state.getValue(SPENT) && state.getValue(NATURAL) && near) level.setBlock(pos, state.setValue(SPENT, false), Block.UPDATE_ALL);
-        else if (!state.getValue(SPENT) && near && r.nextDouble() < UnderConfig.pulsePodSproutChance()) sprout(level, pos, state, r);
+        else if (!state.getValue(SPENT) && heartNear(level, pos) && r.nextDouble() < UnderConfig.pulsePodSproutChance()) sprout(level, pos, state, r);
     }
 
     /**

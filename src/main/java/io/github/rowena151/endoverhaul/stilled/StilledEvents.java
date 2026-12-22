@@ -7,9 +7,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
-/** City blocks a player breaks near one of the Stilled: the nearest one remembers it, and comes to put it back. */
+/** City blocks a player (never a machine) breaks near one of the Stilled: the nearest one remembers it, and comes to put it back. */
 public final class StilledEvents {
     private StilledEvents() {}
 
@@ -18,7 +19,7 @@ public final class StilledEvents {
     }
 
     private static void onBreak(BlockEvent.BreakEvent e) {
-        if (!(e.getLevel() instanceof ServerLevel sl) || e.getPlayer().getAbilities().instabuild) return;
+        if (!(e.getLevel() instanceof ServerLevel sl) || e.getPlayer().getAbilities().instabuild || e.getPlayer() instanceof FakePlayer) return;
         remember(sl, e.getPos(), e.getState());
     }
 

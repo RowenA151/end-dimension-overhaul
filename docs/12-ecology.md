@@ -6,6 +6,18 @@ The End has three biospheres, oldest to newest, that push against each other, an
 
 The ethereal rule: no ambient End creature persists. Density is computed from the registry at spawn time (domain age, active state, distance to the dragon's routes), creatures fade in when observed and out when not, and nothing is saved. This sidesteps the loaded-chunk problem that would otherwise make density-as-age meaningless, and it suits the tone. The exceptions are what players deliberately keep: leashed Grazers, tamed Drifters, tamed Vaulters, leashed or fed Puffwisps, Brewers, the First, and Chorus Crawlers living in a crafted hive.
 
+Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Which kind does what is one table, `alive/Nature`:
+
+- **Hearing.** A block broken, a door, a landing or a blast (game event tag `startling`) turns the heads of every creature in range, the near ones first. Sneaking is silent.
+- **Alarm.** Hurt one of a herd, or let a hunter turn on it, and the rest bolt in a wave outward from it.
+- **Dread.** A dragon passing over (entity tag `overhead_terror`) stills small life: it watches, a Scutter curls up, a Shardmole digs in. A few minutes must pass before the next one does, so a herd under a nest still lives.
+- **Sleep.** Left in peace they lie down near each other and sleep; in a herd of three or more one stays awake. Noise, or a player who is not sneaking, wakes them.
+- **Company.** Herds follow the one that leads, call and answer, and greet face to face; wild groups now have young, which chase each other. Vaulters, Brewers, Puffwisps and Chorus Crawlers come to look at a player who stands still, and shy from a sudden move.
+- **Hunting.** A Seam Crawler with no player about stalks Scutters and Shardmoles (entity tag `crawler_prey`), then is fed for five minutes.
+- **Light.** Chorus Moths come to a light held in the hand and circle it.
+
+A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut, head down and slow breath, or head up and quick.
+
 Full entries with plates, behaviours, interaction tables and drops are in the [Bestiary of the End](../bestiary/README.md). The roster and its build status:
 
 | Entity | Sphere | Role in one line | Status |

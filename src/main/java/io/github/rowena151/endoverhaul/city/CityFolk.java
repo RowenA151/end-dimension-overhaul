@@ -34,7 +34,8 @@ public final class CityFolk {
     /** Each room template's open floor, in its own coordinates; a template goes when its resources are reloaded. */
     private static final Map<StructureTemplate, List<BlockPos>> FLOORS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, StructurePlaceSettings settings, CityState state) {
+    /** {@code cityAt}: where the whole city stands, which decides whose it is; its outer rooms can lie past the domain's edge. */
+    public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, BlockPos cityAt, StructurePlaceSettings settings, CityState state) {
         if (!ROOMS.contains(name)) return;
         long seed = level.getSeed();
         int x = at.getX(), y = at.getY(), z = at.getZ();
@@ -53,7 +54,10 @@ public final class CityFolk {
         s.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, (float) (CityState.roll(seed, x, y, z, TURN) * 360), 0);
         s.setHome(spot);
         if (decaying) s.setFree();
-        else if (CityState.roll(seed, x, y, z, LADEN) < LADEN_SHARE) s.setCarrying(true);
+        else {
+            s.setDomainKey(EndCities.nearestKey(seed, cityAt.getX(), cityAt.getZ()));
+            if (CityState.roll(seed, x, y, z, LADEN) < LADEN_SHARE) s.setCarrying(true);
+        }
         level.addFreshEntity(s);
     }
 
