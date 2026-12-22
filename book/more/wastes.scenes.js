@@ -830,7 +830,7 @@ SC.wastes_babies = () => {
         lab(Ls,0, hatched ? 'A hatchling: a healthy domain' : 'An egg in the chorus crown', 0,13.5,0); lab(Ls,1,'Laid by two Wyrms sharing one large chorus tree in an old domain; no player breeding',0,-3,0); }},
     crawler:{name:'Chorus Crawler nymphs', cam:{t:V3(0,2,0), d:12}, build(g){ ground(g,7); W.chorusPlant(g,-2,.5,-1,1); W.chorusPlant(g,3,.5,-2,.9); const hv = new TH.Group(); blk(hv,'chorus_hive',0,0,0,{s:1.5}); hv.position.set(0,2.2,-2.6); g.add(hv); bx(g,0,1.2,-2.6,.2,1.4,.2,'chorus_plant');
         this.ad = [mob(g,'chorus-crawler',1.6,-1.6,.5,1), mob(g,'chorus-crawler',1.6,2.6,.5,.6)]; this.ny = [mob(g,'chorus-crawler',.8,-.5,.5,-.8), mob(g,'chorus-crawler',.8,.8,.5,-1)]; },
-      upd(T,Ls){ this.ad.forEach((R,i) => R.play('tend', T+i)); this.ny.forEach((R,i) => { R.g.rotation.y = Math.sin(T*.5+i)*1.2; R.play(i ? 'idle' : 'walk', T); }); lab(Ls,0,'Nymphs: half size and pale, staying by the hive for a day',0,1.8,-.8); lab(Ls,1,'Adults tend chorus up to 8 blocks out',-1.6,1.9,1); }},
+      upd(T,Ls){ this.ad.forEach((R,i) => R.play('chew', T+i)); this.ny.forEach((R,i) => { R.g.rotation.y = Math.sin(T*.5+i)*1.2; R.play(i ? 'idle' : 'walk', T); }); lab(Ls,0,'Nymphs: half size and pale, staying by the hive for a day',0,1.8,-.8); lab(Ls,1,'Adults tend chorus up to 8 blocks out',-1.6,1.9,1); }},
     brewer:{name:'Brewer buds', cam:{t:V3(0,1,0), d:7}, build(g){ ground(g,6,C.pur); this.a = mob(g,'end-brewer',1,-.6,.5,0,.4); this.b = mob(g,'end-brewer',.5,.9,.5,.6,-.4); },
       upd(T,Ls){ this.a.play('idle',T); this.b.play('walk',T); this.b.g.position.x = .9 + Math.sin(T*.5)*.4; lab(Ls,0,'Fed its own Residue, a Brewer buds once a day',-.6,2.1,0); lab(Ls,1,'The bud grows up over a day',.9,1.3,.6); }},
     seam:{name:'Seam Crawler hatchlings', cam:{t:V3(0,1,0), d:11}, build(g){ const vb = new VB(); for (let x=-6;x<=6;x++) for (let z=-5;z<=2;z++){ vb.add(x,0,z,C.es); if (z === -5) for (let y=1;y<=4;y++) vb.add(x,y,z, hn(x,y,1) > .8 ? 'pinstone' : C.es2); } vb.add(-3,2,-4,'crawler_sac'); vb.build(g); bx(g,-3,2,-3.48,.3,.3,.02,'#6a3fd0',{glow:1});
@@ -1042,7 +1042,7 @@ SC.wastes_beasts = () => {
         this.c.forEach((R,i) => { const tgt = i ? p2 : p1; let pos, an = 'idle', ta = T;
           if (t < 3.5 + i*.6) { pos = home.clone(); R.g.visible = false; }
           else if (t < 4.6 + i*.6) { const u = seg(t,3.5+i*.6,4.6+i*.6); pos = home.clone().lerp(tgt,u); pos.y += Math.sin(u*Math.PI)*2; an = 'hop'; ta = (t-3.5-i*.6)*.4; R.g.visible = true; }
-          else if (t < 16.5) { pos = tgt.clone(); an = 'tend'; R.g.visible = true; }
+          else if (t < 16.5) { pos = tgt.clone(); an = 'chew'; R.g.visible = true; }
           else if (t < 17.6) { const u = seg(t,16.5,17.6); pos = tgt.clone().lerp(home,u); pos.y += Math.sin(u*Math.PI)*2; an = 'hop'; ta = (t-16.5)*.4; R.g.visible = true; }
           else { pos = home; an = 'enter_hive'; ta = t-17.6; R.g.visible = t < 18.4; }
           R.g.position.copy(pos); R.g.rotation.y = i ? -1 : 1; R.play(an, ta); });

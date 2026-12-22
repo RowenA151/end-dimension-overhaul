@@ -295,7 +295,7 @@ final class FilmTour {
     }
 
     /** Saves a frame, repeated for any the machine was too slow to draw. */
-    private static void write(File dir, NativeImage shot, int from, int to) {
+    static void write(File dir, NativeImage shot, int from, int to) {
         try (shot) {
             int w = shot.getWidth(), h = shot.getHeight();
             BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);

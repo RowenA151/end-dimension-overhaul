@@ -28,14 +28,16 @@ window.MOBSTATES = {
   ['Hurt and death', 'It pops', ['hurt','death']]],
 'chainbound-crawler': [
   ['Idle', 'Main idle and its variations', ['idle','idle_groom','idle','idle_taste','idle','idle_twitch']],
-  ['Moving', 'Steady: stalks, walks, turns, climbs walls (no bursts, not light-shy)', ['stalk','walk','turn_left','walk','turn_right','climb']],
-  ['Hunting', 'Leaps, bites, spins on a wall (freeze is inherited, rarely seen)', ['leap','attack','spin','freeze']],
-  ['Chain lash', 'Rears and swings the chain up, lashes, hauls the target in', ['lash_windup','lash','yank']],
+  ['Moving', 'Stalks, walks, turns, climbs walls; light doesn’t bother it', ['stalk','walk','turn_left','walk','turn_right','climb']],
+  ['Hunting', 'Leaps and bites, spins on a wall, holds dead still', ['leap','attack','spin','freeze']],
+  ['Chain lash', 'Rears and swings the chain up, its front open, lashes, hauls the target in', ['lash_windup','lash','yank']],
+  ['Deflecting', 'An arrow from the front glances off its plates', ['deflect']],
   ['Hurt and death', '', ['hurt','death']]],
 'chorus-crawler': [
   ['Idle', 'Still: main idle and its variations', ['idle','idle_scan','idle','idle_tap','idle','idle_settle','groom']],
-  ['Moving', 'Walks, turns, scurries when fast, climbs stalks', ['walk','turn_left','walk','turn_right','scurry','climb','hop']],
-  ['Working the grove', 'Chews chorus, weaves, tends the hive', ['chew','weave','tend','enter_hive']],
+  ['Moving', 'Walks, turns, scurries when fast, twines up stalks', ['walk','turn_left','walk','turn_right','scurry','climb','hop']],
+  ['Working the grove', 'Chews chorus, weaves, goes home to its nest', ['chew','weave','enter_hive']],
+  ['The puff', 'One is hurt: it and those near it swell, then puff, blinking whoever is close a few blocks away', ['swell','puff']],
   ['Hatching', '', ['hatch','idle']],
   ['Hurt and death', '', ['hurt','death']]],
 'cluster-dragon': [
@@ -98,7 +100,17 @@ window.MOBSTATES = {
 'seam-crawler': [
   ['Idle', 'Main idle and its variations', ['idle','idle_groom','idle','idle_taste','idle','idle_twitch']],
   ['Moving', 'Walks, turns, climbs seams', ['walk','turn_left','walk','turn_right','climb']],
-  ['Hunting', 'Freezes when seen, stalks, leaps, bites and spins', ['freeze','stalk','leap','attack','spin']],
+  ['Stalking', 'Creeps up and freezes when seen', ['stalk','freeze','stalk']],
+  ['Pouncing', 'Crouches, springs at where you stood; a miss leaves it sprawled', ['pounce_windup','leap','sprawl']],
+  ['Dropping', 'Clings over you with dust falling from under it, then lets go', ['drop_windup','leap']],
+  ['Biting', 'Bites; spins round on a wall', ['attack','spin']],
+  ['Hurt and death', '', ['hurt','death']]],
+'chime-crawler': [
+  ['Idle', 'Main idle and its variations', ['idle','idle_groom','idle','idle_taste','idle','idle_twitch']],
+  ['Moving', 'Walks, turns, climbs; on Amethyst Blocks it grows buds', ['walk','turn_left','walk','turn_right','climb']],
+  ['Hunting in a pack', 'Two bite while the rest circle', ['stalk','leap','attack','spin']],
+  ['The burst', 'Rings its crystals, rising, then bursts; a hard enough hit breaks the note', ['hum','burst']],
+  ['Rung still', 'An Amethyst Block rung near it: it freezes for 3 seconds', ['freeze']],
   ['Hurt and death', '', ['hurt','death']]],
 'shardmole': [
   ['Idle', 'Main idle and its variations', ['idle','idle_sniff','idle','idle_scratch','idle','idle_shake','idle_eat']],
@@ -198,5 +210,10 @@ window.MOBSTATES = {
   ['Circling', '', ['circle_left','circle_right','climb']],
   ['Attacking', 'Swoops, bites, recoils', ['swoop','bite','recoil']],
   ['Spawning', '', ['spawn']],
+  ['Hurt and death', '', ['hurt','death']]],
+'wild-dragon@sky': [
+  ['Soaring', 'Wide circles round a crag, a Halo or an islet', ['soar','glide','bank_left','soar','bank_right']],
+  ['Perching', 'Comes down, sits, looks about, rises, sometimes leaving a Dragon Scale', ['land','perch_idle','perch_look','perch_wing_stretch','takeoff']],
+  ['Hunting', 'Hurt, it roars, spits breath and stoops at its attacker', ['roar','hover','spit','charge']],
   ['Hurt and death', '', ['hurt','death']]]
 };

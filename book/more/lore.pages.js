@@ -2,7 +2,7 @@
 // Chapters: the maybes (all built now), lore and the Sift, sound, naming and compatibility, how it was built, cut and resolved.
 // As of Dec 20, 2026, main through PR 330.
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 const B = st('Built');
 // a Jade-style tooltip and a JEI/EMI-style information panel, drawn in HTML
 const jade = (name, lines, icon) => `<div style="display:inline-flex;gap:.5em;align-items:center;background:#1b1b22ee;border:1px solid #3d3d4a;border-radius:4px;padding:.35em .6em;margin:.2em .3em .2em 0;color:#eee;font:500 .82em/1.3 'Pixelify Sans',sans-serif;vertical-align:top">${icon ? I(icon) : ''}<span><span style="color:#fff">${name}</span>${lines.map(l => `<br><span style="color:#b9b9c4">${l}</span>`).join('')}<br><span style="color:#5b8cff;font-style:italic">End Overhaul</span></span></div>`;

@@ -1,6 +1,6 @@
 // Pages for the wastes area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 ICONDEF('xp-bottle','bottle',{L:'#9ee35a',D:'#4f8a2a',l:'#efffb0'});
 ICONDEF('xp-orb','orb',{A:'#c6ff6a',B:'#6aa82a',h:'#ffffff',p:'#efffb0'});
 ICONDEF('glass-bottle','bottle',{L:'#d8eef4',D:'#a9c7d2',l:'#ffffff'});
@@ -250,50 +250,5 @@ ${fig('wastes_light','A torch at the left of a cave passage. Its light falls by 
 </ul>
 <p>Natural spawns are separate: up to 4 crawlers within 40 blocks, on dark cave floors at least 6 blocks under the surface, never on it.</p>
 ${hear(['Seam Crawler clicks','Seam Crawler drops'])}`},
-]);
-
-BOOK.add('bestiary', [
-{title:'More behaviours', html:`
-<h2>The newer creatures, filmed</h2>
-<p>The films a few pages back cover the first set of creatures. These cover the ones that came later, each built around something a player can see and use.</p>
-<ul>
-<li><b>Tear Cube</b>: the shove, the split, the merge, frog food and froglights.</li>
-<li><b>Seam Crawler</b>: bursts and freezes, the drop from a wall, flight from light, string.</li>
-<li><b>Chorus Crawler</b>: the nest’s eyes, hops, feeds, tended chorus and the full hive.</li>
-<li><b>Shellless Shulker</b>: shedding, the cracked shell, and bullets that lose their lock.</li>
-<li><b>Aberrant hunt</b>: a blink-strike to step out of, a shriek an Echo Shard wards off, and the First’s own hunt of their kin.</li>
-<li><b>Hollow fading</b>: coming loose, the Echo Shard for a witness, and the rescue.</li>
-</ul>
-<p>The Ingestor, the Lith and baby mobs have their own films in the chapter on the Wastes, and the roles of the First have one each there too.</p>
-<p class="small">Every film uses the mod’s own GeckoLib model and its animations where it has one.</p>`},
-{title:'The newer creatures', html:`
-${pfilm('wastes_beasts','Six behaviour films. Pick one; drag to turn the camera; the slider scrubs.')}`},
-{title:'Pools and caves, in numbers', html:`
-<h3>Tear Frog and Tear Cube ${st('Built')}</h3>
-${tb(['','Value'],[['Where','Void-tear pools in the Wastes and Void Kelp Forest'],['Frogs near a player','Up to 4, in groups of 2 or 3'],['Cubes near a player','Up to 2, rare and alone'],['Cube sizes','1, 2, 4; a kill always splits in two'],['Merge','Two of one size touching; 100 ticks after spawning, 600 after a split'],['Bottle of Void Tears','10% from a small cube killed, never eaten; or catch a tiny cube in a glass bottle'],['In a Drift field','Bounces 1.3× higher'],['Endermites','Tear Frogs eat them: their XP, and an Ender Pearl 25% of the time'],['Void Froglight','Draws up to 2 Void Motes within 8 blocks; they fade at a quarter speed']])}
-<h3>Seam Crawler ${st('Built')}</h3>
-${tb(['','Value'],[['Health, bite','16, 3 (hatchling: 8 health, 0.45 size)'],['Burst, freeze','16 ticks moving, 10 still'],['Drop','Onto a target up to 3 blocks aside and 2 or more below'],['Light limit','Never into light 10+; flees up to 8 blocks'],['Spawns','Up to 4 within 40 blocks, 6+ blocks under the surface'],['Drops','0 to 2 String']])}`},
-{title:'Colonies and shells, in numbers', html:`
-<h3>Chorus Crawler ${st('Built')}</h3>
-${tb(['','Value'],[['Per nest or hive','3'],['Hop','Up to 8 blocks (doubled in a Drift field, halved for a nymph)'],['Feed','60 ticks clinging; 100 ticks between'],['Tended chorus','4 feeds turn the plant’s lowest block Stabilised'],['Full','After 4 feeds it goes home; 5 deposits fill a hive'],['Shearing a full hive','2 to 4 fruit; scatter for 24,000 ticks unless a lit campfire is under it'],['Breath cloud over a hive','Feeds count double for 1,200 ticks'],['Nests','20% of grove chunks with chorus, 2% elsewhere; 2 or 3 Crawlers']])}
-<h3>Shellless Shulker ${st('Built')}</h3>
-<p>A shulker sheds when space stops holding: unnamed shulkers in the Wastes now and then, and those in a dead domain when their grace runs out. Some of a Decaying City’s shulkers have already shed when it generates; the rest keep cracked shells and always drop Cracked Shulker Shells. Two cracked shells make one whole one.</p>
-${hear(['Shellless Shulker lurks','Chorus Crawler phases'])}`},
-{title:'Sphere 1 and the hunt, in numbers', html:`
-<h3>The Hollow ${st('Built')}</h3>
-${tb(['','Value'],[['Appears','5% a minute near a player in the Wastes, at least 96 blocks from any Void Well'],['Drift','0.04 blocks a tick, one way'],['Fades','Over 12,000 ticks; flakes off past halfway'],['Steadied','By a mote freed within 16 blocks, for 1,200 ticks; follows you at 0.12'],['Restored','Within 4 blocks of a Void Well inside that window'],['Witness','An Echo Shard for anyone within 32 blocks when it fades']])}
-<h3>The Aberrant hunt ${st('Built')}</h3>
-${tb(['','Value (config aberrant.*, firstTable.*)'],[['Conversion','A First held inside an active domain for 3 checks (100 ticks apart)'],['Hunts','Any player it sees within 16 blocks; no stare needed'],['Blink-strike','3.5 to 14 blocks away: marks a spot 1.4 behind you for 14 ticks, then lands and swings; 100 ticks between'],['Dodged','More than 2.8 from the mark: dazed 30 ticks, takes 1.5× damage'],['Shriek','30 ticks of wail, then 60 ticks of Darkness within 8 blocks, every 300 ticks; an Echo Shard in either hand wards it off'],['Silence','The First stand still 100 ticks on first seeing it'],['Leader','With a Mourner within 24 blocks the others wait for it'],['Drops','0 to 1 Ender Pearl, as an Enderman'],['Laid to rest','Killed within 32 blocks of the First: their well +0.4 for a day, an Echo Shard half the time']])}
-${hear(['Hollow falls apart','Aberrant Enderman screams'])}`},
-{title:'Who eats, follows and hunts whom', html:`
-<h3>The Wastes as a web</h3>
-<p>None of these creatures stands alone. Each arrow is a behaviour in the mod.</p>
-${web([
-['Tear Frog','eats','small Tear Cube',1],['Tear Frog','eats','Seam Crawler hatchling',1],['Tear Cube eaten','leaves','Void Froglight'],
-['Void Froglight','lights','a cave, so Crawlers keep away',1],['Void Drifter','follows','a Lith’s shadow',1],['Shellless Shulker','lodges in','a Lith’s pit',1],
-['Gatherer','carries','stray XP to the well',1],['Mourner and the First','hunt','an Aberrant',1],['Bottled Void Mote','steadies','a Hollow'],
-['Chorus Crawler','tends','chorus into Stabilised Chorus',1],['The First nearby','empty','a Chorus Hive'],['Peeled at a well','supercharges','it'],
-['Tear Frog','eats','an Endermite, sometimes for a pearl',1],['The First','hunt','Scutters and Shardmoles',1],['Fed Scutter','digs up','finds, now and then a fragment',1]])}
-<p class="small">Bold: a creature from this chapter acting on another. The rest are items or blocks in between.</p>`},
 ]);
 }
