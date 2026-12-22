@@ -75,6 +75,12 @@ public final class CrystalHollowSmoke {
             BlockPos half = BlockPos.containing(c.x() + c.ux() * c.length() / 2, c.y() + c.uy() * c.length() / 2, c.z() + c.uz() * c.length() / 2);
             require(!end.getBlockState(half).isAir(), "the giant crystal through " + half + " is missing");
         }
+        // its voices: every crystal answers to a touch, and together they wake the Choir Tree
+        var hollow = io.github.rowena151.endoverhaul.under.CrystalChoir.at(end, mid);
+        require(hollow != null && hollow.size() == giants.size(), "the hollow at " + mid + " has no choir");
+        int rang = 0;
+        for (int i = 0; i < hollow.size(); i++) if (io.github.rowena151.endoverhaul.under.AmethystHush.ring(end, hollow.middle(i)) >= 0) rang++;
+        require(hollow.singing(), "ringing " + rang + " of " + hollow.size() + " crystals did not wake the Choir Tree at " + mid);
         require(nests > 0, "no Chime Nest in the hollow at " + mid);
         double[] a = CaveSites.axis(s, s.top() + 6);
         BlockPos flue = BlockPos.containing(a[0], s.top() + 6, a[1]);

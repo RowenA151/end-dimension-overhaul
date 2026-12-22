@@ -89,9 +89,19 @@ public final class HeartPulse {
     private static byte[] open(ClientLevel level, long[] veins) {
         byte[] out = new byte[veins.length];
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < veins.length; i++)
-            for (Direction d : Direction.values())
-                if (!level.getBlockState(m.set(veins[i]).move(d)).isSolidRender(level, m)) out[i] |= (byte) (1 << d.get3DDataValue());
+        for (int i = 0; i < veins.length; i++) out[i] = open(level, veins[i], m);
+        return out;
+    }
+
+    /** A bit for each side (by 3D data value) of the block at {@code pos} that can be seen. */
+    static byte open(ClientLevel level, long pos) {
+        return open(level, pos, new BlockPos.MutableBlockPos());
+    }
+
+    private static byte open(ClientLevel level, long pos, BlockPos.MutableBlockPos m) {
+        byte out = 0;
+        for (Direction d : Direction.values())
+            if (!level.getBlockState(m.set(pos).move(d)).isSolidRender(level, m)) out |= (byte) (1 << d.get3DDataValue());
         return out;
     }
 
@@ -120,22 +130,26 @@ public final class HeartPulse {
                 for (int v = 0; v < veins.length; v++) {
                     float x = (float) (BlockPos.getX(veins[v]) + 0.5 - eye.x), y = (float) (BlockPos.getY(veins[v]) + 0.5 - eye.y), z = (float) (BlockPos.getZ(veins[v]) + 0.5 - eye.z);
                     if (x * x + y * y + z * z > range * range) continue;
-                    for (Direction d : Direction.values()) if ((faces[v] & 1 << d.get3DDataValue()) != 0) face(c, pose, x, y, z, d, alpha);
+                    for (Direction d : Direction.values()) if ((faces[v] & 1 << d.get3DDataValue()) != 0) face(c, pose, x, y, z, d, 63, 230, 210, alpha);
                 }
             }
         }
         if (c != null) buffers.endBatch(RenderType.lightning());
     }
 
-    /** One side of the block centred on (x, y, z), a hair off its face, wound to be seen from outside. */
-    private static void face(VertexConsumer c, Matrix4f pose, float x, float y, float z, Direction d, int alpha) {
+    /**
+     * One side of the block centred on (x, y, z), a hair off its face, wound to be seen from outside. Shader packs with
+     * temporal antialiasing shift the terrain and this light by different parts of a pixel, which hides whole sides of it
+     * behind the block: under a pack it stands off by more than a pixel's width at its distance.
+     */
+    static void face(VertexConsumer c, Matrix4f pose, float x, float y, float z, Direction d, int red, int green, int blue, int alpha) {
         float nx = d.getStepX(), ny = d.getStepY(), nz = d.getStepZ();
         float ux = ny, uy = nz, uz = nx; // any side across the normal, and the other across both
         float vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
-        float o = 0.505F, h = 0.5F;
+        float o = 0.505F + (DeckMesh.shaderPackInUse() ? 0.003F * (float) Math.sqrt(x * x + y * y + z * z) : 0), h = 0.5F;
         for (int k = 0; k < 4; k++) {
             float a = k == 1 || k == 2 ? h : -h, b = k >= 2 ? h : -h;
-            c.addVertex(pose, x + nx * o + ux * a + vx * b, y + ny * o + uy * a + vy * b, z + nz * o + uz * a + vz * b).setColor(63, 230, 210, alpha);
+            c.addVertex(pose, x + nx * o + ux * a + vx * b, y + ny * o + uy * a + vy * b, z + nz * o + uz * a + vz * b).setColor(red, green, blue, alpha);
         }
     }
 

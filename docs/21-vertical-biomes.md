@@ -97,6 +97,11 @@ the site's seed; each chunk sets only its own columns.
   loose shell pieces outward.
 - **Crystal Hollow** (`under.crystalHollow`): `crystalsMin`-`crystalsMax` giant six-sided amethyst crystals lean in from the walls'
   foot, some from the roof (`crystalHangShare`); a higher room; little amethyst left in the walls, so the crystals stand out.
+  **The choir** (`under/CrystalChoir`, `choir*`, drawn by `client/CrystalSong`): every giant crystal rings a note of its own, the
+  longest the lowest, so each hollow has its own tune. Touch one or shoot it (some hang out of reach): light runs out through it
+  and it glows for `choirHold`. While `choirShare` of them ring at once the Choir Tree sings them all in turn: Chime Crawlers
+  sleep for `choirSleep` (a blow wakes one), the cache can be broken without waking the nests, every bud on the crystals
+  and the tree opens into a cluster and `choirBuds` new ones grow. Then the tree rests for `choirRest` (saved). Left alone, a crystal now and then hums and its neighbour answers.
 - **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
   pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
 - **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
@@ -105,7 +110,7 @@ the site's seed; each chunk sets only its own columns.
   standing round the pool (`fallenFangs*`), clear of the Reliquary's door.
 - **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
   live life value; the Breach's draft carries flecks up the shaft.
-- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`.
+- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`.
 
 ## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")
 About one cave in ten holds a **stray doorway** (`strayedHalls.chance`, before the few caves with no level ground for it): a frame of

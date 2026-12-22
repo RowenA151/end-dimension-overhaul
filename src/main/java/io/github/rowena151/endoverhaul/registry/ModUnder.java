@@ -128,6 +128,8 @@ public final class ModUnder {
         bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
                 e.put(CHIME_CRAWLER.get(), io.github.rowena151.endoverhaul.under.ChimeCrawler.createAttributes().build()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onUse);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onHit);
+        io.github.rowena151.endoverhaul.under.CrystalChoir.register(bus);
         UnderBiomes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HangingWatersLife::onLevelTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HangingWatersLife::onEntityTick);

@@ -12246,5 +12246,11 @@
         "attenuation_distance": 9
       }
     ]
+  },
+  "block.crystal.note": {
+    "subtitle": "subtitles.endoverhaul.block.crystal.note",
+    "sounds": [
+      "endoverhaul:block/crystal/note1"
+    ]
   }
 }
