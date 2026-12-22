@@ -44,6 +44,8 @@ public final class WingsInHand {
         if (onlyWings(e.getEntity())) e.setUseBlock(TriState.TRUE);
         if (!wings(e.getItemStack())) return;
         e.setUseItem(TriState.FALSE);
+        // the Gravity Crystal in the off hand gets the click next (onItem)
+        if (e.getHand() == InteractionHand.MAIN_HAND && crystalReady(e.getEntity())) return;
         // a crystal with nothing to give: the click was still for it, so the wings aren't put on
         if (s.is(ModGravity.UPFALL_CLUSTER.get()) ? !s.getValue(UpfallClusterBlock.RIPE) : s.getValue(DriftCrystalBlock.NATURAL)) {
             e.setCanceled(true);
@@ -51,12 +53,14 @@ public final class WingsInHand {
         }
     }
 
+    /** Whether {@code p} has a Gravity Crystal in the off hand that can do something here; where it can't, the wings go on as usual. */
+    private static boolean crystalReady(Player p) {
+        return p.getOffhandItem().is(ModGravity.GRAVITY_CRYSTAL.get())
+                && (Upfall.flipped(p) || GravityCrystalItem.allowed(p.level()) && GravityCrystalItem.ceilingAbove(p.level(), p));
+    }
+
     private static void onItem(PlayerInteractEvent.RightClickItem e) {
-        if (e.getHand() != InteractionHand.MAIN_HAND || !wings(e.getItemStack())
-                || !e.getEntity().getOffhandItem().is(ModGravity.GRAVITY_CRYSTAL.get())) return;
-        // where the crystal can do nothing, the wings go on as usual
-        Player p = e.getEntity();
-        if (!Upfall.flipped(p) && (!GravityCrystalItem.allowed(e.getLevel()) || !GravityCrystalItem.ceilingAbove(e.getLevel(), p))) return;
+        if (e.getHand() != InteractionHand.MAIN_HAND || !wings(e.getItemStack()) || !crystalReady(e.getEntity())) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.PASS); // on to the off hand
     }
