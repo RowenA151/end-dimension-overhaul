@@ -43,7 +43,7 @@ public class AbyssMossBlock extends Block {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         boolean quiet = DeepLife.quiet(level, pos);
-        if (quiet != state.getValue(TearspoutBlock.QUIET)) level.setBlock(pos, state.setValue(TearspoutBlock.QUIET, quiet), Block.UPDATE_ALL);
+        if (quiet != state.getValue(TearspoutBlock.QUIET) && !io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, pos)) level.setBlock(pos, state.setValue(TearspoutBlock.QUIET, quiet), Block.UPDATE_ALL);
     }
 
     @Override
