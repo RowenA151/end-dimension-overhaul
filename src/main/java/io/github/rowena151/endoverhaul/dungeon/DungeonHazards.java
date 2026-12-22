@@ -23,8 +23,14 @@ import net.minecraft.world.phys.Vec3;
  *   <li><b>Pushing beams</b>: a lane across the arena lights for {@code dungeons.beamWarnTicks}, chevrons on it running
  *       the way it will shove, then fires: every player within {@code dungeons.beamWidth} of it is shoved away from the
  *       core, toward the rim and the drop past it.</li>
+ *   <li><b>Pulses</b>: the core's ring glows, then a low wall of light runs out from it over the floor; whoever has their
+ *       feet on the ground as it passes is hurt and knocked outward. Jump it.</li>
+ *   <li><b>Falls</b>: a spot by a fighter is marked and a loose block of the arena comes down on it, on players and
+ *       creatures alike.</li>
+ *   <li><b>Lifts</b>: a marked spot throws whoever stands on it into the air, players and creatures alike.</li>
  * </ul>
- * Kept in memory only (a reload or restart lays fresh traps); runs on the server thread with the core's tick, and is
+ * Beams, pulses, falls and lifts take turns ({@code dungeons.volleyIntervalSeconds}), from the run's second wave on
+ * ({@code volleysFromWave}). Kept in memory only (a reload or restart lays fresh traps); runs on the server thread with the core's tick, and is
  * sent to clients in the core's update tag, where {@code client.DungeonHazardRenderer} draws it.
  */
 public final class DungeonHazards {
@@ -55,6 +61,30 @@ public final class DungeonHazards {
     /** One pushing beam: a line through the arena (ends {@code a}, {@code b} at floor height, where fighters' feet are) that fires at {@code firesAt}. */
     public record Beam(Vec3 a, Vec3 b, long firesAt) {}
 
+    public enum Kind {
+        PULSE, FALL, LIFT
+    }
+
+    /** A pulse, fall or lift: its middle on the floor, the tick its mark showed, and the tick it lands (a pulse: leaves the core). */
+    public record Strike(Kind kind, Vec3 at, long marked, long lands) {
+        /** How far from the core a pulse's front is at {@code now} (under 0 before it leaves). */
+        public double front(double now) {
+            return now < lands ? -1 : PULSE_START + (now - lands) * DungeonConfig.pulseSpeed();
+        }
+    }
+
+    /** How far from the core's middle a pulse starts, just past the core's own corners. */
+    public static final double PULSE_START = 1.0;
+
+    /** The floor at a column of the arena: the block a creature would stand in, or null. */
+    @FunctionalInterface
+    public interface Floor {
+        BlockPos at(int x, int z);
+    }
+
+    private final List<Strike> strikes = new ArrayList<>();
+    /** Players each pulse has already caught (by its landing tick). */
+    private final java.util.Map<Strike, java.util.Set<java.util.UUID>> caught = new java.util.HashMap<>();
     /** Beams that have fired and are still drawn (firing tick on each). */
     private final List<Beam> fired = new ArrayList<>();
     private boolean changed;
@@ -62,7 +92,10 @@ public final class DungeonHazards {
     private final List<Trap> traps = new ArrayList<>();
     private final List<Beam> beams = new ArrayList<>();
     private ThemeTable.Hazards kind = ThemeTable.Hazards.NONE;
-    private long nextBeamAt = -1;
+    private long nextVolleyAt = -1;
+    /** Which kind the next volley is, counted through the theme's kinds. */
+    private int turn;
+    private long lastTick = -1;
 
     public List<Trap> traps() {
         return traps;
@@ -70,6 +103,16 @@ public final class DungeonHazards {
 
     public List<Beam> beams() {
         return beams;
+    }
+
+    /** Pulses, falls and lifts marked or under way. */
+    public List<Strike> strikes() {
+        return strikes;
+    }
+
+    /** The block this arena's falls drop. */
+    public String fall() {
+        return kind.fall();
     }
 
     /** Beams that just fired, still to be drawn. */
@@ -100,6 +143,19 @@ public final class DungeonHazards {
         for (Beam b : beams) bs.add(write(b, false));
         for (Beam b : fired) bs.add(write(b, true));
         tag.put("beams", bs);
+        net.minecraft.nbt.ListTag ss = new net.minecraft.nbt.ListTag();
+        for (Strike s : strikes) {
+            net.minecraft.nbt.CompoundTag c = new net.minecraft.nbt.CompoundTag();
+            c.putInt("kind", s.kind.ordinal());
+            c.putDouble("x", s.at.x);
+            c.putDouble("y", s.at.y);
+            c.putDouble("z", s.at.z);
+            c.putLong("marked", s.marked);
+            c.putLong("lands", s.lands);
+            ss.add(c);
+        }
+        tag.put("strikes", ss);
+        tag.putString("fall", kind.fall());
         return tag;
     }
 
@@ -121,6 +177,13 @@ public final class DungeonHazards {
         traps.clear();
         beams.clear();
         fired.clear();
+        strikes.clear();
+        kind = new ThemeTable.Hazards(0, 0, 0, 0, 0, tag.getString("fall"));
+        for (net.minecraft.nbt.Tag e : tag.getList("strikes", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            net.minecraft.nbt.CompoundTag c = (net.minecraft.nbt.CompoundTag) e;
+            strikes.add(new Strike(Kind.values()[Math.floorMod(c.getInt("kind"), Kind.values().length)], new Vec3(c.getDouble("x"), c.getDouble("y"), c.getDouble("z")),
+                    c.getLong("marked"), c.getLong("lands")));
+        }
         for (net.minecraft.nbt.Tag e : tag.getList("traps", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             net.minecraft.nbt.CompoundTag c = (net.minecraft.nbt.CompoundTag) e;
             Trap t = new Trap(BlockPos.of(c.getLong("at")));
@@ -139,7 +202,7 @@ public final class DungeonHazards {
         return kind.any();
     }
 
-    /** Lays the traps of {@code h} round {@code core} (blink traps on standing spots; the first beams after one interval). */
+    /** Lays the traps of {@code h} round {@code core} (blink traps on standing spots; the first volley after one interval). */
     public void lay(ServerLevel sl, BlockPos core, ThemeTable.Hazards h, java.util.function.Supplier<BlockPos> spot) {
         clear();
         kind = h == null ? ThemeTable.Hazards.NONE : h;
@@ -149,16 +212,20 @@ public final class DungeonHazards {
             traps.add(new Trap(p));
         }
         changed = true;
-        nextBeamAt = kind.beams() > 0 ? sl.getGameTime() + DungeonConfig.beamIntervalTicks() : -1;
+        nextVolleyAt = kind.volleys() ? sl.getGameTime() + DungeonConfig.volleyIntervalTicks() : -1;
+        turn = 0;
     }
 
     public void clear() {
-        changed |= !traps.isEmpty() || !beams.isEmpty() || !fired.isEmpty();
+        changed |= !traps.isEmpty() || !beams.isEmpty() || !fired.isEmpty() || !strikes.isEmpty();
+        strikes.clear();
+        caught.clear();
         traps.clear();
         beams.clear();
         fired.clear();
         kind = ThemeTable.Hazards.NONE;
-        nextBeamAt = -1;
+        nextVolleyAt = -1;
+        lastTick = -1;
     }
 
     /** Starts a beam along a–b that fires {@code warn} ticks from now (game tests aim one with this). */
@@ -170,8 +237,11 @@ public final class DungeonHazards {
         return beam;
     }
 
-    /** One check of the traps: sets off blink traps under {@code players}, glows and fires beams. */
-    public void tick(ServerLevel sl, BlockPos core, List<ServerPlayer> players) {
+    /**
+     * One check of the traps: sets off blink traps under {@code players}, marks a volley when it is due ({@code volleys}:
+     * a wave is being fought that has them), and lands what was marked on {@code players} and {@code creatures}.
+     */
+    public void tick(ServerLevel sl, BlockPos core, List<ServerPlayer> players, List<net.minecraft.world.entity.Entity> creatures, Floor floor, boolean volleys) {
         if (!kind.any()) return;
         long now = sl.getGameTime();
         double r = DungeonConfig.blinkTrapRadius();
@@ -191,16 +261,18 @@ public final class DungeonHazards {
             t.armedAt = now + DungeonConfig.blinkRearmTicks();
             changed = true;
         }
-        if (kind.beams() > 0 && nextBeamAt >= 0 && now >= nextBeamAt) {
-            int arena = DungeonConfig.arenaRadius();
-            for (int i = 0; i < kind.beams(); i++) {
-                double ang = sl.random.nextDouble() * Math.PI, off = (sl.random.nextDouble() * 2 - 1) * DungeonConfig.beamOffset() * arena;
-                Vec3 c = Vec3.atBottomCenterOf(core).add(-Math.sin(ang) * off, 0, Math.cos(ang) * off);
-                Vec3 along = new Vec3(Math.cos(ang), 0, Math.sin(ang)).scale(Math.min(arena, halfLength(off)));
-                aim(sl, c.subtract(along), c.add(along), DungeonConfig.beamWarnTicks());
-            }
-            nextBeamAt = now + DungeonConfig.beamWarnTicks() + DungeonConfig.beamIntervalTicks();
+        if (nextVolleyAt >= 0 && now >= nextVolleyAt) {
+            if (volleys && !players.isEmpty()) nextVolleyAt = volley(sl, core, players, floor) + DungeonConfig.volleyIntervalTicks();
+            else nextVolleyAt = now + DungeonConfig.volleyIntervalTicks() / 2; // a breath after a wave comes in
         }
+        long before = lastTick < 0 ? now - DungeonConfig.hazardTicks() : lastTick;
+        lastTick = now;
+        strikes.removeIf(s -> {
+            if (now < s.lands) return false;
+            if (s.kind == Kind.PULSE) return pulse(sl, s, before, now, players);
+            land(sl, s, players, creatures);
+            return changed = true;
+        });
         beams.removeIf(b -> {
             if (now < b.firesAt()) return false;
             fire(sl, core, b, players);
@@ -209,6 +281,115 @@ public final class DungeonHazards {
             return true;
         });
         if (fired.removeIf(b -> now > b.firesAt() + DungeonConfig.beamShowTicks() + 20)) changed = true;
+    }
+
+    /** Marks the next of the theme's kinds in turn; returns the tick the last of it lands. */
+    private long volley(ServerLevel sl, BlockPos core, List<ServerPlayer> players, Floor floor) {
+        List<Runnable> kinds = new ArrayList<>();
+        long now = sl.getGameTime();
+        long[] last = {now};
+        if (kind.beams() > 0) kinds.add(() -> {
+            int arena = DungeonConfig.arenaRadius();
+            for (int i = 0; i < kind.beams(); i++) {
+                double ang = sl.random.nextDouble() * Math.PI, off = (sl.random.nextDouble() * 2 - 1) * DungeonConfig.beamOffset() * arena;
+                Vec3 c = Vec3.atBottomCenterOf(core).add(-Math.sin(ang) * off, 0, Math.cos(ang) * off);
+                Vec3 along = new Vec3(Math.cos(ang), 0, Math.sin(ang)).scale(Math.min(arena, halfLength(off)));
+                last[0] = aim(sl, c.subtract(along), c.add(along), DungeonConfig.beamWarnTicks()).firesAt();
+            }
+        });
+        if (kind.pulses() > 0) kinds.add(() -> {
+            for (int i = 0; i < kind.pulses(); i++)
+                last[0] = mark(sl, Kind.PULSE, Vec3.atBottomCenterOf(core), DungeonConfig.pulseWarnTicks() + i * DungeonConfig.pulseGapTicks()).lands();
+        });
+        if (kind.falls() > 0) kinds.add(() -> last[0] = scatter(sl, Kind.FALL, kind.falls(), DungeonConfig.fallWarnTicks(), DungeonConfig.fallRadius(), players, floor, now));
+        if (kind.lifts() > 0) kinds.add(() -> last[0] = scatter(sl, Kind.LIFT, kind.lifts(), DungeonConfig.liftWarnTicks(), DungeonConfig.liftRadius(), players, floor, now));
+        if (kinds.isEmpty()) return now;
+        kinds.get(turn++ % kinds.size()).run();
+        return last[0];
+    }
+
+    /** Marks {@code n} strikes, the first under a fighter and the rest round the fighters, none over another, landing one after the other. */
+    private long scatter(ServerLevel sl, Kind k, int n, int warn, double radius, List<ServerPlayer> players, Floor floor, long now) {
+        long last = now;
+        List<Vec3> taken = new ArrayList<>();
+        for (int i = 0; i < n; i++)
+            for (int tries = 0; tries < 8; tries++) {
+                ServerPlayer p = players.get((i + tries) % players.size());
+                double a = sl.random.nextDouble() * Math.PI * 2, r = i < players.size() && tries == 0 ? 0 : radius * (1.5 + sl.random.nextDouble() * 2.5);
+                BlockPos at = floor.at(net.minecraft.util.Mth.floor(p.getX() + Math.cos(a) * r), net.minecraft.util.Mth.floor(p.getZ() + Math.sin(a) * r));
+                if (at == null) continue;
+                Vec3 v = Vec3.atBottomCenterOf(at);
+                if (taken.stream().anyMatch(t -> t.distanceTo(v) < radius * 2)) continue;
+                taken.add(v);
+                last = mark(sl, k, v, warn + (taken.size() - 1) * DungeonConfig.strikeStaggerTicks()).lands();
+                break;
+            }
+        return last;
+    }
+
+    /** Marks a strike of {@code k} at {@code at} that lands {@code warn} ticks from now (game tests place one with this). */
+    public Strike mark(ServerLevel sl, Kind k, Vec3 at, int warn) {
+        long now = sl.getGameTime();
+        Strike s = new Strike(k, at, now, now + Math.max(0, warn));
+        strikes.add(s);
+        changed = true;
+        switch (k) {
+            case PULSE -> sl.playSound(null, BlockPos.containing(at), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 0.7F);
+            case FALL -> sl.playSound(null, BlockPos.containing(at), SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 1.0F, 0.6F);
+            case LIFT -> sl.playSound(null, BlockPos.containing(at), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 1.9F);
+        }
+        return s;
+    }
+
+    /** A pulse's front has run from where it was at {@code before} to where it is at {@code now}: catches players on the ground it passed. True once it is past the rim. */
+    private boolean pulse(ServerLevel sl, Strike s, long before, long now, List<ServerPlayer> players) {
+        double from = before < s.lands ? 0 : s.front(before), to = s.front(now), rim = DungeonConfig.islandRadius() + 1.0;
+        if (before < s.lands) sl.playSound(null, BlockPos.containing(s.at), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.BLOCKS, 1.0F, 1.3F);
+        java.util.Set<java.util.UUID> hit = caught.computeIfAbsent(s, x -> new java.util.HashSet<>());
+        for (ServerPlayer p : players) {
+            if (!hazardous(p) || hit.contains(p.getUUID())) continue;
+            double dx = p.getX() - s.at.x, dz = p.getZ() - s.at.z, d = Math.hypot(dx, dz), up = p.getY() - s.at.y;
+            if (d < from - 0.3 || d > to + 0.3 || up > DungeonConfig.pulseHeight() || up < -1.1) continue;
+            hit.add(p.getUUID());
+            p.hurt(sl.damageSources().magic(), (float) DungeonConfig.pulseDamage());
+            if (d > 0.01) p.push(dx / d * DungeonConfig.pulsePush(), DungeonConfig.pulseToss(), dz / d * DungeonConfig.pulsePush());
+            p.hurtMarked = true;
+        }
+        if (to < rim) return false;
+        caught.remove(s);
+        return changed = true;
+    }
+
+    /** A fall or lift lands on whoever is within its mark. */
+    private void land(ServerLevel sl, Strike s, List<ServerPlayer> players, List<net.minecraft.world.entity.Entity> creatures) {
+        BlockPos at = BlockPos.containing(s.at);
+        double r = s.kind == Kind.FALL ? DungeonConfig.fallRadius() : DungeonConfig.liftRadius();
+        List<net.minecraft.world.entity.Entity> in = new ArrayList<>(creatures);
+        for (ServerPlayer p : players) if (hazardous(p)) in.add(p);
+        in.removeIf(e -> Math.hypot(e.getX() - s.at.x, e.getZ() - s.at.z) > r || Math.abs(e.getY() - s.at.y) > 2.5);
+        if (s.kind == Kind.FALL) {
+            sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, fallState(kind.fall())), s.at.x, s.at.y + 0.3, s.at.z, 40, r * 0.5, 0.25, r * 0.5, 0.15);
+            sl.playSound(null, at, fallState(kind.fall()).getSoundType(sl, at, null).getBreakSound(), SoundSource.BLOCKS, 1.4F, 0.7F);
+            // nobody's doing: with the victim as its own attacker, a player would shrug it off
+            var squash = new net.minecraft.world.damagesource.DamageSource(sl.registryAccess().holderOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_BLOCK));
+            for (var e : in) e.hurt(squash, (float) DungeonConfig.fallDamage());
+            return;
+        }
+        sl.sendParticles(ParticleTypes.GUST, s.at.x, s.at.y + 0.6, s.at.z, 2, 0.3, 0.3, 0.3, 0);
+        sl.playSound(null, at, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.1F, 1.1F);
+        for (var e : in) {
+            Vec3 v = e.getDeltaMovement();
+            e.setDeltaMovement(v.x, Math.max(v.y, DungeonConfig.liftSpeed()), v.z);
+            e.hasImpulse = true;
+            e.hurtMarked = true;
+        }
+    }
+
+    /** The block of {@code id}, End Stone when there is none by that name. */
+    public static net.minecraft.world.level.block.state.BlockState fallState(String id) {
+        var rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+        return (rl == null ? java.util.Optional.<net.minecraft.world.level.block.Block>empty() : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(rl))
+                .orElse(net.minecraft.world.level.block.Blocks.END_STONE).defaultBlockState();
     }
 
     /** Half the length of a beam that passes {@code off} blocks from the core: the stretch over the arena's floor, where it is drawn and where it catches. */
