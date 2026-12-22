@@ -184,6 +184,8 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BREATH_BAND.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {
@@ -206,6 +208,11 @@ public final class EndOverhaulClient {
                     net.minecraft.util.Mth.lerp(t, (a & 255), (b & 255)) / 255F);
             return p;
         };
+    }
+
+    @SubscribeEvent
+    static void musicBook(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) {
+        e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EndMusic::load);
     }
 
     @SubscribeEvent

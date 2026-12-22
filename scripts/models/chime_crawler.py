@@ -47,7 +47,7 @@ for sg in (1, -1):
 f.legs(4, [(8, 2.2, 40), (9, 1.8, -52), (3, 1.2, -84)], [femur, shin, claw], [[(0, 2, 3, joint)], [(0, 3, 2.4, shin)], []])
 write_model(m)
 
-clips = crawler_clips(M, belly_up=12.0)
+clips = crawler_clips(M, belly_up=12.0, idle=(0.9, 0.6, 7.0, 10.0))
 SIDES = (('left', 1), ('right', -1))
 
 # Hum (burstWindup, 30 ticks): it plants its feet and tips its abdomen up at you; the crystals shake, faster and wider.
