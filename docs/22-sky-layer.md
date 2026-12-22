@@ -106,8 +106,10 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
     (`dragonWaryDistance`).
-  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, spits a dragon's
-    fireball, and stoops for `dragonDamage` 8. It gives up on whoever drops out of the sky.
+  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
+    `dragonAttackInterval` it draws breath (a cyan line on its quarry) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
+    rears up, hangs there roaring for `dragonRearTicks`, and stoops at a marked circle for `dragonDamage` 8: step out of it and it
+    misses, then labours back up for `dragonMissTicks`, slow and near. Below `dragonFuryBelow` half its health it stoops twice in a row. It gives up on whoever drops out of the sky.
   - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
     mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
     past `dragonDespawnDistance`, never saved unless named.

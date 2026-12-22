@@ -16,6 +16,11 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class EndOverhaulClient {
     private EndOverhaulClient() {}
 
+    @SubscribeEvent
+    static void onRegisterModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional e) {
+        DragonHeartRenderer.models(e);
+    }
+
     /** Amethyst's soft glow in the End. */
     @SubscribeEvent
     static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e) {
@@ -192,6 +197,8 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_SPARK.get(), sprites -> new StormParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.DRIFT_MOTE.get(), DriftMoteParticle.Provider::new);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_ASH.get(), sprites -> new LifeParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_MOTE.get(), sprites -> new LifeParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));

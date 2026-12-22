@@ -106,6 +106,14 @@ public final class Destabilisation {
         return nearHeart(HeartRegistry.get(level.getServer()).in(level.dimension().location().toString()), at);
     }
 
+    /** A placed Dragon Heart whose radius holds {@code at}, or null. */
+    public static BlockPos heartOver(ServerLevel level, Vec3 at) {
+        double r2 = (double) EndOverhaulConfig.heartRadius() * EndOverhaulConfig.heartRadius();
+        for (BlockPos h : HeartRegistry.get(level.getServer()).in(level.dimension().location().toString()))
+            if (Vec3.atCenterOf(h).distanceToSqr(at) <= r2) return h;
+        return null;
+    }
+
     private static boolean nearHeart(List<BlockPos> hearts, Vec3 at) {
         double r2 = (double) EndOverhaulConfig.heartRadius() * EndOverhaulConfig.heartRadius();
         for (BlockPos h : hearts) if (Vec3.atCenterOf(h).distanceToSqr(at) <= r2) return true;
