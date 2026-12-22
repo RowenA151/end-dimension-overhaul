@@ -381,7 +381,7 @@ public class BrewerGameTests {
         });
     }
 
-    /** Rowen: an Ingestor pours its ingredient into Brewers near it. One of its stock goes, and the Brewer brews it; a feral or busy one is left alone. */
+    /** Rowen: an Ingestor pours its ingredient into Brewers near it. One of its stock goes, and the Brewer brews it; a feral or busy one is left alone, and one that can't come holds up nobody. */
     @GameTest(template = "empty5", batch = "ingestor_pour", timeoutTicks = 260)
     public static void anIngestorPoursIntoABrewerNearIt(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
@@ -391,6 +391,8 @@ public class BrewerGameTests {
         i.setNoAi(true);
         b.setNoAi(true);
         b.setFeral(true);
+        EndBrewer stuck = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(1, 1, 0)); // nearer, but too near to fill, and it can't move
+        stuck.setNoAi(true);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PHANTOM_MEMBRANE));
         p.interactOn(i, InteractionHand.MAIN_HAND);
         i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 2L + 5);
@@ -399,6 +401,7 @@ public class BrewerGameTests {
             b.setFeral(false);
             h.succeedWhen(() -> {
                 h.assertTrue(b.state() == EndBrewer.BREWING, "the Brewer was not filled");
+                h.assertTrue(stuck.state() == EndBrewer.IDLE, "it filled the one under its feet");
                 h.assertTrue(i.stock() == 1 && i.seed().is(Items.PHANTOM_MEMBRANE), "it poured " + (2 - i.stock()) + ", not 1");
                 h.assertTrue(b.potion() != null && b.potion().is(net.minecraft.world.item.alchemy.Potions.SLOW_FALLING), "it brews something else");
                 float want = (float) Math.toDegrees(Math.atan2(b.getZ() - i.getZ(), b.getX() - i.getX())) - 90F;

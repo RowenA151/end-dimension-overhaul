@@ -326,10 +326,21 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     // ---- fed by an Ingestor ----
 
-    /** Whether an Ingestor may pour {@code seed} into it now: calm, empty, grown, out of a cage, and able to brew it. */
+    /** Whether it can take a pour from an Ingestor now: calm, empty, grown and out of a cage. */
     public boolean takesPour() {
         return !(this instanceof Ingestor) && isAlive() && state() == IDLE && change() == STEADY && !feral() && !isBaby() && !isPassenger()
                 && !level().getBlockState(blockPosition()).is(ModBrewer.BREWER_CAGE.get());
+    }
+
+    /** Server: whether an Ingestor is pouring for it already. */
+    boolean catching() {
+        return catchTicks > 0;
+    }
+
+    /** No lead while it changes: what it turns into is another animal, and the lead would be lost. */
+    @Override
+    public boolean canBeLeashed() {
+        return change() == STEADY && super.canBeLeashed();
     }
 
     /** Server: stand and catch a pour for {@code ticks} (0 lets it go). */
@@ -606,6 +617,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     /** Swollen with enough breath: it becomes an Ingestor where it stands. */
     private void growUp(ServerLevel sl) {
+        if (!sl.noCollision(this, ModBrewer.INGESTOR.get().getDimensions().makeBoundingBox(position()))) return; // walled in meanwhile: it stays small, and the next gel tries again
         Ingestor i = become(ModBrewer.INGESTOR.get());
         if (i == null) return;
         sl.playSound(null, i.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_SWELL.get(), SoundSource.NEUTRAL, 1.4F, 1.0F);

@@ -63,6 +63,9 @@ public class Ingestor extends EndBrewer {
     private long grownAt;
     /** Server: ticks into a pour (from -AIM; POUR_TICKS and past, none), ticks until it looks for a Brewer again, calls left unanswered, and tries to back off from a cauldron. */
     private int pourTicks = POUR_TICKS, pourWait, calls, backing;
+    /** The Brewer it called last, and those that didn't come (forgotten every 30 s). */
+    private int called, forget;
+    private final it.unimi.dsi.fastutil.ints.IntSet silent = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     /** Client: its own tick when the pour began. */
     private int pourBegan;
 
@@ -414,20 +417,26 @@ public class Ingestor extends EndBrewer {
         }
         int range = EndOverhaulConfig.ingestorPourRange();
         if (range <= 0 || tickCount % 20 != 0 || !canPour()) return;
+        if (tickCount >= forget) {
+            silent.clear();
+            forget = tickCount + 600;
+        }
         EndBrewer near = null;
-        for (EndBrewer b : sl.getEntitiesOfClass(EndBrewer.class, getBoundingBox().inflate(range, 2, range), b -> b.takesPour() && (b.onGround() || b.isNoAi()) && Math.abs(b.getY() - getY()) < 1.5))
-            if ((near == null || distanceToSqr(b) < distanceToSqr(near)) && hasLineOfSight(b)) near = b;
+        for (EndBrewer b : sl.getEntitiesOfClass(EndBrewer.class, getBoundingBox().inflate(range, 2, range), this::callable))
+            if ((near == null || inReach(b) && !inReach(near) || inReach(b) == inReach(near) && distanceToSqr(b) < distanceToSqr(near)) && hasLineOfSight(b)) near = b;
         if (near == null || brew(sl, seed()).isEmpty()) {
             pourIntoCauldron(sl);
             return;
         }
+        if (near.getId() != called) calls = 0;
+        called = near.getId();
         double dx = near.getX() - getX(), dz = near.getZ() - getZ(), d = Math.sqrt(dx * dx + dz * dz);
-        if (d >= POUR_NEAR && d <= POUR_FAR) {
+        if (inReach(near)) {
             calls = 0;
             pourIntoBrewer(near, dx / d, dz / d);
             return;
         }
-        // Too near or too far: the Brewer comes when it is called, to where the stream will fall. One that can't is left alone a while.
+        // Too near or too far: the Brewer comes when it is called, to where the stream will fall. One that can't is left alone a while, and the others get their turn.
         if (d < 0.1) {
             dx = -Math.sin(Math.toRadians(yBodyRot));
             dz = Math.cos(Math.toRadians(yBodyRot));
@@ -439,9 +448,20 @@ public class Ingestor extends EndBrewer {
         if (++calls <= 12 && !nav.isDone() && nav.getTargetPos() != null && nav.getTargetPos().closerThan(spot, 1.5)) return;
         if (calls > 12 || !nav.moveTo(nav.createPath(spot, 0), 1.2)) { // to that very block: moveTo(x, y, z) stops one short, where it may stand already
             calls = 0;
-            pourWait = 600;
+            silent.add(near.getId());
             pourIntoCauldron(sl);
         }
+    }
+
+    /** A Brewer it could fill where it stands or call over: free, not above its lip, and not one that didn't come when called. */
+    private boolean callable(EndBrewer b) {
+        double up = b.getY() - getY();
+        return b.takesPour() && !b.catching() && (b.onGround() || b.isNoAi()) && up > -1.5 && up <= SPOUT_UP - FUNNEL_UP && !silent.contains(b.getId());
+    }
+
+    private boolean inReach(EndBrewer b) {
+        double d = b.position().subtract(position()).horizontalDistance();
+        return d >= POUR_NEAR && d <= POUR_FAR;
     }
 
     private static net.minecraft.world.phys.Vec3 opening(net.minecraft.core.BlockPos pot) {
