@@ -25,6 +25,7 @@
     "StructurePieceInvoker",
     "StrongholdPortalRoomMixin",
     "BetterStrongholdPortalRoomMixin",
+    "BetterStrongholdRetryMixin",
     "StructurePlacementInvoker",
     "VaultServerDataInvoker",
     "EnderDragonAccessor",

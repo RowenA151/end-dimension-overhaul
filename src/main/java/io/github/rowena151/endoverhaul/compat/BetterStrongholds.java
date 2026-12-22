@@ -12,6 +12,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
@@ -41,6 +42,16 @@ public final class BetterStrongholds {
                 e.addPackFinders(EndOverhaul.id("resourcepacks/better_strongholds"), PackType.SERVER_DATA,
                         Component.literal("End Overhaul: Better Strongholds"), PackSource.BUILT_IN, true, Pack.Position.TOP);
         });
+    }
+
+    /** How often a stronghold laid out without a portal room is tried again (a data pack may have taken the room out altogether). */
+    public static final int RETRIES = 16;
+
+    /** Whether {@code start} is one of its strongholds, laid out without its portal room. */
+    public static boolean lacksPortalRoom(StructureStart start) {
+        if (!loaded() || !start.isValid() || !(start.getPieces().getFirst() instanceof PoolElementStructurePiece first)
+                || !first.getElement().toString().contains(MODID + ":")) return false;
+        return start.getPieces().stream().noneMatch(BetterStrongholds::isPortalRoom);
     }
 
     /** Whether {@code piece} is its portal room. */

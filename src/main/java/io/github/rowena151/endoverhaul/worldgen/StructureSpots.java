@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.mixin.StructurePlacementInvoker;
+import java.util.Objects;
+import java.util.stream.Stream;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -47,10 +49,10 @@ public final class StructureSpots {
         }
     }
 
-    /** The four sets' spots. {@code cities} and {@code relays} are null when nothing of theirs is placed by a random spread. */
+    /** The four sets' spots. {@code cities} and {@code relays} are null when their set is missing or no random spread; {@code both} holds those that place something. */
     private record Spots(Spread cities, Spread relays, Spread[] both, int keeperSalt, int quarrySalt) {
         Spots(Spread cities, Spread relays, int keeperSalt, int quarrySalt) {
-            this(cities, relays, java.util.stream.Stream.of(cities, relays).filter(java.util.Objects::nonNull).toArray(Spread[]::new), keeperSalt, quarrySalt);
+            this(cities, relays, new Spread[] {cities, relays}, keeperSalt, quarrySalt);
         }
     }
 
@@ -60,20 +62,23 @@ public final class StructureSpots {
 
     private static volatile Spots spots = DEFAULT;
 
-    /** Reads the sets of the world about to start. Call before any of its chunks or biomes are asked for. */
+    /** Reads the sets of the world about to start. Call before any of its chunks or biomes are asked for, then {@link WorldGenCaches#clear}. */
     public static void read(RegistryAccess access) {
         var sets = access.registryOrThrow(Registries.STRUCTURE_SET);
-        spots = new Spots(spread(sets.get(CITIES), CITIES), spread(sets.get(id("ender_relay")), id("ender_relay")),
+        StructureSet cities = sets.get(CITIES), relays = sets.get(id("ender_relay"));
+        Spread c = spread(cities, CITIES), r = spread(relays, id("ender_relay"));
+        // A set with nothing in it still keeps others off through their exclusion zones (vanilla asks only its placement), but needs no ground.
+        spots = new Spots(c, r, Stream.of(empty(cities) ? null : c, empty(relays) ? null : r).filter(Objects::nonNull).toArray(Spread[]::new),
                 salt(sets.get(id("keeper_dungeon")), DEFAULT.keeperSalt), salt(sets.get(id("obsidian_quarry")), DEFAULT.quarrySalt));
-        FirstSites.clearCaches();
-        CausewayStones.clearCaches();
     }
 
     /** Back to the sets' own numbers (when the server has stopped). */
     public static void reset() {
         spots = DEFAULT;
-        FirstSites.clearCaches();
-        CausewayStones.clearCaches();
+    }
+
+    private static boolean empty(StructureSet set) {
+        return set == null || set.structures().isEmpty();
     }
 
     private static ResourceLocation id(String path) {
@@ -81,7 +86,7 @@ public final class StructureSpots {
     }
 
     private static Spread spread(StructureSet set, ResourceLocation id) {
-        if (set == null || set.structures().isEmpty()) return null;
+        if (set == null) return null;
         if (!(set.placement() instanceof RandomSpreadStructurePlacement p)) {
             EndOverhaul.LOGGER.warn("Structure set {} is not placed by a random spread ({}): the End's land can't keep clear of it", id, set.placement());
             return null;

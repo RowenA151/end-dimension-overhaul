@@ -36,7 +36,7 @@ public final class CausewayStones {
                         && !StructureSpots.nearEndCity(seed, (int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, cityClear));
     }
 
-    /** Forgets the causeways (when the world's End City spots are read anew). */
+    /** Forgets the causeways ({@link WorldGenCaches}). */
     static void clearCaches() {
         BY_LATTICE.clear();
     }

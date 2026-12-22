@@ -111,8 +111,9 @@ public final class FirstSites {
         return StructureSpots.nearEndCity(seed, cx, cz, CITY_EXCLUSION);
     }
 
-    /** Forgets which wells stand (when the world's End City spots are read anew). */
+    /** Forgets which wells stand. The biome layer gets a new {@link EndZones.Sites} too, so no thread keeps a zone worked out with the old one. */
     static void clearCaches() {
         STANDS.clear();
+        lastSites = new Object[] {null, null};
     }
 }

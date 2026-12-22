@@ -1025,12 +1025,18 @@ public final class SmokeTest {
             require(ow.getBlockState(chest.above()).isAir() && ow.getBlockState(chest.below()).isSolid(), "the Rift Gate chest at " + chest + " is shut in or hangs in the air");
         }));
         add.accept(new Check("every main stronghold round the spawn cluster stands at its cluster's center and has a portal room", () -> {
-            for (int i = -1; i <= 1; i++)
-                for (int j = -1; j <= 1; j++) {
+            int reach = Integer.getInteger("endoverhaul.strongholds", 1), without = 0, all = 0; // -PsmokeJvmArgs=-Dendoverhaul.strongholds=8 for 289
+            StringBuilder where = new StringBuilder();
+            for (int i = -reach; i <= reach; i++)
+                for (int j = -reach; j <= reach; j++) {
                     Cluster c = l.cluster(i, j);
+                    all++;
                     require(io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c) != null, "no stronghold start at the center of cluster " + i + "," + j);
-                    require(io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c) != null, "the stronghold of cluster " + i + "," + j + " has no portal room");
+                    if (io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c) != null) continue;
+                    without++;
+                    where.append(' ').append(i).append(',').append(j);
                 }
+            require(without == 0, without + " of " + all + " main strongholds have no portal room: clusters" + where);
             // Better Strongholds' own spread is shut off: its strongholds stand only here.
             require(ow.getChunkSource().getGeneratorState().getPlacementsForStructure(server.registryAccess()
                     .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(io.github.rowena151.endoverhaul.structure.MainStronghold.key())).size() == 1,
