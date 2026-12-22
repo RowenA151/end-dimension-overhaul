@@ -181,7 +181,7 @@ final class PlayTour {
                         scene(sink, scene, () -> keeper(ax, az, name.equals("keeper2") ? 1 : name.equals("keeper3") ? 2 : 0), 1700, Bot.HUNT);
                 // the trial hall under an End City, and the arenas' Core or Vault broken: mid-fight, or with loot still owed
                 case "undercroft" -> scene(sink, scene, () -> undercroft(c), 2400, Bot.HUNT);
-                case BREAK_CORE, BREAK_VAULT -> scene(sink, scene, () -> trial(ArenaStyle.CHAIN_FORGE, c), 5000, Bot.HUNT);
+                case BREAK_CORE, BREAK_VAULT -> scene(sink, scene, () -> trial(name.equals(BREAK_CORE) ? ArenaStyle.CHAIN_FORGE : ArenaStyle.WAYFARER, c), name.equals(BREAK_CORE) ? 1200 : 3600, Bot.HUNT);
                 // from a cave through a stray doorway, by the drawing doors to the last platform, and its fight
                 case "stray" -> scene(sink, scene, () -> stray(c), 4000, Bot.WALK);
                 case "cocoon" -> scene(sink, scene, () -> cocoon(ax, az), 2400, Bot.FEED);
@@ -230,6 +230,7 @@ final class PlayTour {
             dodge = null;
             crouch = false;
             dodgeTicks = 0;
+            dug = 0;
             unreached = drawTicks = blocked = detour = 0;
             lastTrial = "";
             where = end;
@@ -250,6 +251,8 @@ final class PlayTour {
                 "item replace entity @s hotbar.1 with bow[enchantments={levels:{'minecraft:power':4,'minecraft:infinity':1}}]",
                 "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
         if (scene.contains(IRON)) gear.replaceAll(g -> g.startsWith("item replace") && g.contains("diamond_") ? g.replaceAll("\\[enchantments.*", "").replace("diamond_", "iron_") : g);
+        if (scene.startsWith(BREAK_CORE)) gear.addAll(List.of("effect give @s resistance 600 4", "effect give @s haste 600 19")); // or six creatures kill it long before the Core gives
+        if (how == Bot.SEEK) gear.add("advancement grant @s only minecraft:end/kill_dragon"); // or the dragon's chain pulls it down from the sky
         if (how == Bot.FEED) gear.add("item replace entity @s hotbar.3 with endoverhaul:stabilised_chorus_fruit 16");
         if (how == Bot.GLIDE || how == Bot.SEEK) {
             gear.add("item replace entity @s armor.chest with elytra");
@@ -449,6 +452,7 @@ final class PlayTour {
                         BlockPos p = doorway.relative(d.door().face(), out).above(dy);
                         if (!free(p) || !free(p.above()) || free(p.below())) continue;
                         player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                        home = player().position();
                         EndOverhaul.LOGGER.info("PLAY {} blocks before the stray doorway at {} ({})", out, doorway, d.site().kind().id());
                         return;
                     }
@@ -742,7 +746,7 @@ final class PlayTour {
         lastDragonHealth = d.getHealth();
     }
 
-    /** What there is to do at a Trial Core besides fighting: break it once the second wave is on, or open or break the vault that owes loot. */
+    /** What there is to do at a Trial Core besides fighting: break it as its fight goes on, or open or break the vault that owes loot. */
     private static void chores(ServerPlayer p) {
         ServerLevel l = where;
         BlockPos at = core.getBlockPos(), was = errand;
@@ -768,6 +772,7 @@ final class PlayTour {
             goal = Vec3.atBottomCenterOf(doorway);
             return;
         }
+        if (!io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(p.level())) return; // died on the way: on its way back
         where = p.serverLevel();
         if (hall == null) {
             var halls = io.github.rowena151.endoverhaul.stray.StrayHalls.halls(server);
@@ -881,7 +886,7 @@ final class PlayTour {
             // the server has a new player for it now: back to where it died, to carry on
             Vec3 at = fell;
             fell = null;
-            boolean inside = bot == Bot.HUNT && home != null || where != end; // an arena or a hall, maybe under the ground
+            boolean inside = (bot == Bot.HUNT || bot == Bot.WALK) && home != null || where != end; // an arena or a hall, maybe under the ground
             server.execute(() -> {
                 if (inside) beside(BlockPos.containing(home), 8);
                 else stand(at.x, at.z);
@@ -996,9 +1001,9 @@ final class PlayTour {
                 var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(job), net.minecraft.core.Direction.UP, job, false);
                 if (dig) {
                     me.getInventory().selected = 0;
-                    if (mc.gameMode.continueDestroyBlock(job, net.minecraft.core.Direction.UP)) me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    dig(mc, me, job);
                 } else if (ticks % 20 == 0) mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-            }
+            } else dug = 0;
             return;
         }
         Mob foe = null;
@@ -1132,6 +1137,22 @@ final class PlayTour {
         } else mc.options.keyUse.setDown(true);
     }
 
+    /** How far through a block it is. */
+    private static float dug;
+
+    /** One tick of mining, told to the server as a client's own is: the game's mining stops by itself while the mouse isn't held in its window. */
+    private static void dig(Minecraft mc, LocalPlayer me, BlockPos at) {
+        var tell = net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK;
+        boolean start = dug == 0;
+        dug += mc.level.getBlockState(at).getDestroyProgress(me, mc.level, at);
+        if (dug >= 1) {
+            tell = net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK;
+            dug = 0;
+        }
+        if (start || dug == 0) me.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(tell, at, net.minecraft.core.Direction.UP));
+        me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
     /** Walks up to a block, looking at it; true once it is within reach. */
     private static boolean reach(Minecraft mc, LocalPlayer me, BlockPos at) {
         Vec3 to = Vec3.atCenterOf(at);
@@ -1184,6 +1205,7 @@ final class PlayTour {
         for (Entity e : mc.level.entitiesForRendering())
             if ((e instanceof io.github.rowena151.endoverhaul.puffwisp.Puffwisp w && w.giant() || e.getType() == io.github.rowena151.endoverhaul.skylife.Skyfish.type(io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY))
                     && e.getId() != sought && e.distanceTo(me) < 110 && (to == null || e.distanceTo(me) < to.distanceTo(me))) to = e;
+        if (perched != null && me.getY() < perched.y - 70) lift(); // too low for anything that lives up there
         if (!me.isFallFlying() || to == null) {
             glide(mc, me);
             return;
