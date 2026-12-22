@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
 import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.prey.HoldStillGoal;
@@ -99,7 +100,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     /** Ticks the {@code move}, {@code come_out} and {@code death} clips last, and when in the first the old house gives way to the new. */
     public static final int MOVE_TICKS = 80, SWAP_AT = 36;
-    private static final int OUT_TICKS = 32, DEATH_TICKS = 40;
+    private static final int HIDE_TICKS = 12, OUT_TICKS = 32, DEATH_TICKS = 40;
 
     private int shutLeft, angerLeft, hoardWait, moveLeft;
     /** Until when it is still getting its legs out, and does nothing else. */
@@ -171,7 +172,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     }
 
     /** Out on its legs with nothing in hand. */
-    private boolean free() {
+    public boolean free() {
         return !shut() && !moving() && tickCount >= outUntil;
     }
 
@@ -196,9 +197,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     private void rouse(LivingEntity who) {
         if (moving() || !canAttack(who)) return;
         angerLeft = KnuckleboneConfig.angerTicks();
-        if (getTarget() == who) return;
-        comeOut();
+        boolean fighting = getTarget() != null;
         setTarget(who);
+        if (fighting) return;
+        comeOut();
         triggerAnim(Anims.ACTION, "clack");
         playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 1.0F, getVoicePitch());
     }
@@ -296,9 +298,9 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
                 alone = false;
             }
         if (!isAlive() || moving()) return hit;
-        triggerAnim(Anims.ACTION, "hurt");
-        // the one that is hit leaves it to the others, if there are others
-        if (alone || getTarget() == who) rouse(who);
+        if (!WindUp.of(this)) triggerAnim(Anims.ACTION, "hurt"); // never over the pose that warns of its pinch
+        // the one that is hit leaves it to the others, if there are others and it is not in the fight already
+        if (alone || getTarget() != null) rouse(who);
         else hide(KnuckleboneConfig.shutTicks());
         return hit;
     }
@@ -349,7 +351,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return distance > 128 * 128;
+        return !isPersistenceRequired() && !hasCustomName() && !isLeashed() && distance > 128 * 128;
     }
 
     @Override
@@ -412,9 +414,14 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     /** The clips' own speeds, blocks a second (scripts/models/knucklebone_anims.py prints them), and the speed from which it runs. */
     private static final double WALK_BPS = 0.75, RUN_BPS = 1.823, RUNS_FROM = 1.7;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
-    /** Client side: whether it was shut when the animations last looked, whether it was first seen so, and until when it is coming out. */
-    private boolean wasShut, foundShut;
-    private int comingUntil;
+    /** Client side: when it last shut or opened. One that was so when it came into view makes no show of it. */
+    private int turnedAt = -100;
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SHUT.equals(key) && level().isClientSide && tickCount > 0) turnedAt = tickCount;
+    }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
@@ -431,17 +438,9 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     private RawAnimation basePose(double speed) {
         if (isDeadOrDying()) return DEATH;
-        if (shut()) {
-            if (!wasShut) foundShut = tickCount < 5; // never seen out: no show of going in
-            wasShut = true;
-            return foundShut ? HIDDEN : HIDE;
-        }
-        if (wasShut) {
-            wasShut = false;
-            comingUntil = tickCount + OUT_TICKS;
-        }
-        if (moving()) comingUntil = 0;
-        if (tickCount < comingUntil) return OUT;
+        int since = tickCount - turnedAt;
+        if (shut()) return since < HIDE_TICKS ? HIDE : HIDDEN;
+        if (since < OUT_TICKS && !moving()) return OUT;
         if (speed <= 0.08) return IDLES.pick(this);
         return speed > RUNS_FROM ? RUN : WALK;
     }

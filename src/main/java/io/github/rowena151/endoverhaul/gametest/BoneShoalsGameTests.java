@@ -6,7 +6,6 @@ import io.github.rowena151.endoverhaul.boneshoals.DragonMarrow;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
 import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
-import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
 import io.github.rowena151.endoverhaul.registry.ModDrifters;
@@ -237,12 +236,56 @@ public class BoneShoalsGameTests {
                 .thenExecuteAfter(25, () -> {
                     hit.hurt(h.getLevel().damageSources().playerAttack(p), 2);
                     h.assertTrue(hit.getTarget() == p && !hit.shut(), "alone, it does not fight");
-                    h.assertTrue(KnuckleboneConfig.angerTicks() > 0, "it is never angry");
                     p.discard();
                 })
                 .thenExecuteAfter(5, () -> {
                     h.assertTrue(hit.getTarget() == null, "it is still angry at someone who has gone");
                     hit.discard();
+                })
+                .thenSucceed();
+    }
+
+    /** In a fight already, one that somebody else hits turns on them: it does not shut itself in, though others stand by. */
+    @GameTest(template = "empty5", batch = "knucklebone_two")
+    public static void anAngryKnuckleboneTurnsOnWhoeverHitsIt(GameTestHelper h) {
+        Knucklebone k = knucklebone(h, AT), other = knucklebone(h, new BlockPos(0, 1, 0));
+        ServerPlayer a = player(h, new Vec3(2.5, 1, 4.5)), b = player(h, new Vec3(4.5, 1, 2.5));
+        other.hurt(h.getLevel().damageSources().playerAttack(a), 1);
+        h.assertTrue(k.getTarget() == a, "it did not get up");
+        k.hurt(h.getLevel().damageSources().playerAttack(b), 1);
+        h.assertTrue(k.getTarget() == b && !k.shut(), "it shut itself in mid-fight");
+        a.discard();
+        b.discard();
+        k.discard();
+        other.discard();
+        h.succeed();
+    }
+
+    /** Killed while it moves house, it drops every house it was given, also when it was saved and loaded in between. */
+    @GameTest(template = "empty5", timeoutTicks = 200, batch = "knucklebone_dies")
+    public static void aKnuckleboneKilledMovingHouseLosesNoHouse(GameTestHelper h) {
+        Knucklebone before = knucklebone(h, AT);
+        before.setHouse(Knucklebone.House.BLOCK);
+        before.startMoving(Knucklebone.House.SKULL, null);
+        CompoundTag tag = new CompoundTag();
+        before.addAdditionalSaveData(tag);
+        before.discard();
+        Knucklebone k = knucklebone(h, AT);
+        k.readAdditionalSaveData(tag);
+        h.assertTrue(k.moving() && k.house() == Knucklebone.House.BLOCK, "a saved one stops moving house");
+        k.kill();
+        h.assertItemEntityCountIs(Items.BONE_BLOCK, AT, 4, 1);
+        h.assertItemEntityCountIs(Items.SKELETON_SKULL, AT, 4, 1);
+        h.killAllEntitiesOfClass(ItemEntity.class);
+        Knucklebone after = knucklebone(h, AT);
+        after.readAdditionalSaveData(tag);
+        h.startSequence()
+                .thenExecuteAfter(Knucklebone.SWAP_AT + 6, () -> {
+                    h.assertTrue(after.house() == Knucklebone.House.SKULL, "loaded, it never gets into its new house");
+                    h.assertItemEntityCountIs(Items.BONE_BLOCK, AT, 4, 1);
+                    after.kill();
+                    h.assertItemEntityCountIs(Items.BONE_BLOCK, AT, 4, 1);
+                    h.assertItemEntityCountIs(Items.SKELETON_SKULL, AT, 4, 1);
                 })
                 .thenSucceed();
     }

@@ -209,7 +209,7 @@ _Creature (Enderman-kin, hollowed out for a light) · Passive · **Built** (2026
 ## The Knucklebone
 _Creature (a crab of the deep) · Neutral · **Built** (2026-12-22)_ — A crab that wears a loose bone of the dragon that fell in the Bone Shoals.
 
-**Look.** A dragon's knuckle on eight slate-blue legs, one great claw, two gold eyes on stalks. Some wear a Bone Block; one that was given a skull looks out from under it.
+**Look.** A dragon's knuckle on six slate-blue legs, one great claw, two gold eyes on stalks. Some wear a Bone Block; one that was given a skull looks out from under it.
 
 **Habitat.** The Bone Shoals, among the bones it looks like.
 

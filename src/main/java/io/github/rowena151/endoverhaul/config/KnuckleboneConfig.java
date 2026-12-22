@@ -14,7 +14,7 @@ public final class KnuckleboneConfig {
         b.comment("The Knucklebone: a crab of the Bone Shoals that wears a loose bone of the fallen dragon, and hides in it.").push("knucklebone");
         INTERVAL = b.comment("Ticks between tries to bring one out near a player among a fallen dragon's bones (0: never).").defineInRange("spawnInterval", 600, 0, 1728000);
         CHANCE = b.comment("Chance such a try has of doing so.").defineInRange("spawnChance", 0.7, 0.0, 1.0);
-        MOST = b.comment("Most of them about one skeleton at a time.").defineInRange("spawnCap", 7, 0, 256);
+        MOST = b.comment("Most of them about one skeleton at a time, of those in loaded chunks.").defineInRange("spawnCap", 7, 0, 256);
         SPAWN_NEAR = b.comment("Nearest to a player one turns up, blocks.").defineInRange("spawnNear", 14, 1, 128);
         SPAWN_FAR = b.comment("Farthest.").defineInRange("spawnFar", 48, 1, 128);
         BLOCK_CHANCE = b.comment("Share of them that turn up in a Bone Block rather than a knuckle of the dragon.").defineInRange("boneBlockShare", 0.2, 0.0, 1.0);
