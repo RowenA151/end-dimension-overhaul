@@ -10,7 +10,7 @@ name: Build
 # merged with main: the merge train does that (land.yml). A hung step times out as a failure, not a cancelled job.
 # Every job first asks .github/scripts/ci_scope.py what the change can affect: the book, docs and tools skip all of it
 # and edited models, animations and textures skip the game tests. The jobs still run and pass, so the four checks are
-# always there. Anything else, or any doubt, runs everything.
+# always there. Anything else, any doubt, and every push to main run everything.
 on:
   push:
   workflow_dispatch:
@@ -39,6 +39,8 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
+    # Takes 2 to 4 minutes, longer with a cold cache; past this the server is stuck.
+    timeout-minutes: 20
     steps:
       # Only what the build reads: the book, research shots and history are most of the checkout.
       - uses: actions/checkout@v4
@@ -54,7 +56,6 @@ jobs:
         run: python3 .github/scripts/ci_scope.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
           TEST_REF: ${{ inputs.ref }}
       - uses: actions/setup-java@v4
         if: steps.scope.outputs.build == 'true'
@@ -78,6 +79,8 @@ jobs:
   gametest:
     name: game tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    # Takes 2 to 4 minutes, longer with a cold cache; past this the server is stuck.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -96,7 +99,6 @@ jobs:
         run: python3 .github/scripts/ci_scope.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
           TEST_REF: ${{ inputs.ref }}
       - uses: actions/setup-java@v4
         if: steps.scope.outputs.gametest == 'true'

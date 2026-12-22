@@ -54,8 +54,8 @@ class Merge:
         b, o, t = named
         twins = [len(d) for d in named] != [len(base), len(ours), len(theirs)]  # entries that can't be told apart
         moved = [k for k in t if k in b] != [k for k in b if k in t]
-        # Both dropped an entry and wrote another: most likely two edits of one line.
-        rewritten = any(k not in o and k not in t for k in b) and any(k not in b for k in o) and any(k not in b for k in t)
+        # Both dropped an entry and either wrote another: most likely an edit against a deletion, or two edits.
+        rewritten = any(k not in o and k not in t for k in b) and any(k not in b for k in [*o, *t])
         if twins or moved or rewritten:
             return self.clash(at, base, ours, theirs)
         return list(self.dicts(b, o, t, at).values())
