@@ -28,7 +28,6 @@ import org.joml.Matrix4f;
 public final class DeepVeil {
     private DeepVeil() {}
 
-
     /** The veil sheets' own navy (they hide the layer from above, so they stay dark whatever the fog below). */
     private static final float NR = 0x0E / 255F, NG = 0x2A / 255F, NB = 0x3A / 255F;
 
@@ -37,9 +36,9 @@ public final class DeepVeil {
         PackPass.replay(DeepVeil::render);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, true, ViewportEvent.RenderFog.class, e -> {
             if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || !below(e.getCamera())) return;
-            float far = Math.min(e.getFarPlaneDistance(), UnderConfig.deepFogEnd());
-            e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * (float) UnderConfig.deepFogStart()));
-            e.setFarPlaneDistance(far);
+            float deep = depth(e.getCamera()), far = Math.min(e.getFarPlaneDistance(), UnderConfig.deepFogEnd());
+            e.setNearPlaneDistance(Mth.lerp(deep, e.getNearPlaneDistance(), Math.min(e.getNearPlaneDistance(), far * (float) UnderConfig.deepFogStart())));
+            e.setFarPlaneDistance(Mth.lerp(deep, e.getFarPlaneDistance(), far));
             e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
@@ -48,17 +47,41 @@ public final class DeepVeil {
             int sea = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL, top = UnderConfig.veilBottom();
             float t = (float) Mth.clamp((top - e.getCamera().getPosition().y) / Math.max(1, top - sea), 0, 1);
             int a = UnderConfig.deepFogColor(), b = UnderConfig.deepFogColorSea();
-            e.setRed(Mth.lerp(t, (a >> 16 & 255) / 255F, (b >> 16 & 255) / 255F));
-            e.setGreen(Mth.lerp(t, (a >> 8 & 255) / 255F, (b >> 8 & 255) / 255F));
-            e.setBlue(Mth.lerp(t, (a & 255) / 255F, (b & 255) / 255F));
+            float deep = depth(e.getCamera());
+            e.setRed(Mth.lerp(deep, e.getRed(), Mth.lerp(t, (a >> 16 & 255) / 255F, (b >> 16 & 255) / 255F)));
+            e.setGreen(Mth.lerp(deep, e.getGreen(), Mth.lerp(t, (a >> 8 & 255) / 255F, (b >> 8 & 255) / 255F)));
+            e.setBlue(Mth.lerp(deep, e.getBlue(), Mth.lerp(t, (a & 255) / 255F, (b & 255) / 255F)));
         });
     }
 
     /** The camera in the End's open air under the veil. */
     private static boolean below(net.minecraft.client.Camera camera) {
         var level = Minecraft.getInstance().level;
-        return level != null && level.dimension() == Level.END && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
-                && camera.getPosition().y < UnderConfig.veilBottom();
+        // the height first: the fluid is the costly one, and the lightmap asks 256 times a tick
+        return level != null && level.dimension() == Level.END && camera.getPosition().y < UnderConfig.veilBottom() && UnderConfig.deepOn()
+                && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE;
+    }
+
+    /**
+     * How far into the deep layer's own look the camera is: 0 over the veil's lower face, 1 from {@code deepBlend} blocks
+     * under it. The fog, the sky ({@link AbyssSky}), the sea ({@link DeepSea}) and the light all ease in by it together.
+     */
+    static float depth(net.minecraft.client.Camera camera) {
+        if (!below(camera)) return 0;
+        return Mth.clamp((float) ((UnderConfig.veilBottom() - camera.getPosition().y) / UnderConfig.deepBlend()), 0, 1);
+    }
+
+    /**
+     * The sea's glow on the rock: lifts the darkest light toward {@code deepLightColor} while the camera is in the deep
+     * layer, and leaves lit places alone, so lamps and moss still stand out.
+     */
+    static void light(org.joml.Vector3f colors) {
+        float k = (float) UnderConfig.deepLight() * depth(Minecraft.getInstance().gameRenderer.getMainCamera());
+        if (k <= 0) return;
+        int c = UnderConfig.deepLightColor();
+        colors.x += (1 - Mth.clamp(colors.x, 0, 1)) * k * (c >> 16 & 255) / 255F;
+        colors.y += (1 - Mth.clamp(colors.y, 0, 1)) * k * (c >> 8 & 255) / 255F;
+        colors.z += (1 - Mth.clamp(colors.z, 0, 1)) * k * (c & 255) / 255F;
     }
 
     private static void render(RenderLevelStageEvent e) {

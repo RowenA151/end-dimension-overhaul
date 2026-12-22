@@ -206,6 +206,7 @@ public final class EndOverhaulClient {
         // and the dome wall must draw over them.
         PackPass.register();
         VoidSurface.register();
+        DeepSea.register(); // after VoidSurface: it fades in over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         Starveil.register(); // docs/22: the Starveil over the sky layer
         AbyssSky.register(); // polish Dec 21: the End's abyss-cyan sky and fog
