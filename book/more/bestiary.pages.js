@@ -180,7 +180,7 @@ beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal
  ['Health','6 hearts'],
  ['The shell','A Cracked Shulker Shell stays behind. Two make a whole one.'],
  ['Drops','Up to 1 Cracked Shulker Shell']]),
-beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and armoured. Look away and it blinks to you with its plates open. Stare, and let a friend strike.'], [
+beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
  ['Health','40 hearts'],
  ['Pinning or Pinstone','Stops the blink, and its plates never open.'],
  ['Its death','Opens the top vault.'],

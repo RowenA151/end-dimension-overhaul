@@ -280,19 +280,139 @@ def provoked(t):
     return p
 
 
-def attack(t):
-    """A swipe: the right arm cocks back and up (anticipation), whips across and down, follows through low across the
-    body, and recovers; the torso winds and unwinds behind it."""
+def reach_back(p, w, side="right", s=1):
+    """One arm drawn up and back behind its head, elbow bent, the torso wound round after it; w = how far."""
+    other = "left" if side == "right" else "right"
+    rot(p, "upper_arm_" + side, -150 * w, 0, s * 38 * w)
+    rot(p, "forearm_" + side, -62 * w, 0, 0)
+    rot(p, "hand_" + side, 34 * w, 0, 0)
+    rot(p, "torso", -13 * w, s * 26 * w, s * 5 * w)
+    rot(p, "head", 12 * w, -s * 20 * w, 0)
+    rot(p, "jaw", 14 * w, 0, 0)
+    rot(p, "upper_arm_" + other, -34 * w, 0, -s * 12 * w)
+    rot(p, "forearm_" + other, -24 * w, 0, 0)
+    pos(p, "pelvis", 0, -0.8 * w, 1.2 * w)
+
+
+def through(p, h, side="right", s=1):
+    """That arm brought down and across, low past its other knee, the whole body thrown after it; h = how far."""
+    other = "left" if side == "right" else "right"
+    rot(p, "upper_arm_" + side, -58 * h, -s * 30 * h, -s * 34 * h)
+    rot(p, "forearm_" + side, -10 * h, 0, 0)
+    rot(p, "hand_" + side, -34 * h, 0, 0)
+    rot(p, "torso", 26 * h, -s * 34 * h, -s * 6 * h)
+    rot(p, "head", -14 * h, s * 22 * h, 0)
+    rot(p, "jaw", 34 * h, 0, 0)
+    rot(p, "upper_arm_" + other, 34 * h, 0, -s * 22 * h)
+    pos(p, "pelvis", 0, -1.4 * h, -2.0 * h)
+    for b in PEELS:
+        rot(p, b, 26 * h, 0, 0)
+
+
+def windup(side, s, rise=0.25):
+    """The swipe's warning (combat/SwingGoal): the arm goes up and back and hangs there shaking; it lowers it by itself
+    if no strike comes."""
+    def f(t):
+        p = {}
+        w = arrive(t, 0.0, rise, 0.1) * (1 - sst(1.9, 2.4, t))
+        reach_back(p, w, side, s)
+        rot(p, "hand_" + side, 9 * w * wave(t, 0.09), 0, 0)
+        rot(p, "head", 0, 0, 3 * w * wave(t, 0.13))
+        return p
+    return f
+
+
+def swipe(side, s):
+    """The strike: from the raised arm down and across, the blow 0.15 s in, following through and slowly up again."""
+    def f(t):
+        p = {}
+        reach_back(p, 1 - sst(0.02, 0.13, t), side, s)
+        through(p, sst(0.05, 0.16, t) * (1 - sst(0.3, 0.7, t)), side, s)
+        return p
+    return f
+
+
+def swipe_miss(t):
+    """Nothing there: its own swing turns it half round, it staggers, arms flailing for balance, and straightens."""
     p = {}
-    wind = sst(0.0, 0.22, t) * (1 - sst(0.22, 0.32, t))
-    hit = sst(0.22, 0.32, t) * (1 - sst(0.45, 0.7, t))
-    rot(p, "upper_arm_right", -100 * wind - 60 * hit, 20 * wind - 30 * hit, 40 * wind - 20 * hit)
-    rot(p, "forearm_right", -50 * wind - 10 * hit, 0, 0)
-    rot(p, "hand_right", 20 * wind - 30 * hit, 0, 0)
-    rot(p, "torso", -6 * wind + 16 * hit, 16 * wind - 22 * hit, 0)
-    rot(p, "head", 6 * wind - 10 * hit, -10 * wind + 12 * hit, 0)
-    rot(p, "jaw", 26 * hit, 0, 0)
-    rot(p, "upper_arm_left", 20 * hit, 0, -10 * hit)
+    o = sst(0.0, 0.12, t) * (1 - sst(0.6, 1.0, t))
+    st = window(t, 0.1, 0.2, 0.5, 0.9) * wave(t, 0.36)
+    rot(p, "torso", 30 * o, -34 * o, 10 * st)
+    rot(p, "head", -10 * o, 20 * o, -14 * st)
+    rot(p, "upper_arm_right", -40 * o, 0, -30 * o + 24 * st)
+    rot(p, "upper_arm_left", 30 * o, 0, -46 * o + 20 * st)
+    rot(p, "forearm_left", -30 * o, 0, 0)
+    pos(p, "pelvis", 1.4 * st, -1.6 * o, -1.6 * o)
+    rot(p, "jaw", 20 * o, 0, 0)
+    for b in PEELS:
+        rot(p, b, 14 * st, 0, 0)
+    return p
+
+
+def whip_windup(t):
+    """Out of reach, it remembers how to stretch: the right arm sinks back and down and lengthens, hand dragging, the
+    body coiling low the other way; it quivers harder as it nears."""
+    p = {}
+    w = sst(0.0, 0.55, t) * (1 - sst(2.0, 2.5, t))
+    q = w * min(1.0, t / 0.8) * wave(t, 0.08)
+    rot(p, "upper_arm_right", 62 * w + 2 * q, 0, 24 * w)
+    rot(p, "forearm_right", -14 * w, 0, 0)
+    rot(p, "hand_right", 30 * w + 8 * q, 0, 0)
+    scl(p, "upper_arm_right", 1 - 0.12 * w, 1 + 0.45 * w, 1 - 0.12 * w)
+    rot(p, "torso", 12 * w, 40 * w, 0)
+    rot(p, "head", -6 * w, -34 * w, 4 * q)
+    rot(p, "jaw", 24 * w, 0, 0)
+    rot(p, "upper_arm_left", -58 * w, 0, -10 * w)  # the other points at you
+    rot(p, "forearm_left", -16 * w, 0, 0)
+    rot(p, "thigh_right", 14 * w, 0, 0)
+    rot(p, "thigh_left", -16 * w, 0, 0)
+    rot(p, "shin_left", 16 * w, 0, 0)
+    pos(p, "pelvis", 0, -1.6 * w, 1.4 * w)
+    return p
+
+
+def whip(t):
+    """It throws the arm straight out at you, three times its length at the crack (0.15 s), and reels it in slack."""
+    p = {}
+    w = 1 - sst(0.0, 0.1, t)
+    o = sst(0.04, 0.15, t) * (1 - sst(0.24, 0.62, t))
+    slack = window(t, 0.25, 0.35, 0.5, 0.85)
+    rot(p, "upper_arm_right", 62 * w - 88 * o - 30 * slack, 0, 24 * w)
+    rot(p, "forearm_right", -14 * w - 2 * o - 30 * slack, 0, 0)
+    rot(p, "hand_right", 30 * w - 10 * o + 40 * slack, 0, 0)
+    scl(p, "upper_arm_right", 1 - 0.12 * w - 0.3 * o, 1 + 0.45 * w + 2.1 * o, 1 - 0.12 * w - 0.3 * o)
+    rot(p, "torso", 12 * w + 24 * o, 40 * w - 30 * o, 0)
+    rot(p, "head", -6 * w - 16 * o, -34 * w + 24 * o, 0)
+    rot(p, "jaw", 24 * w + 42 * o, 0, 0)
+    rot(p, "upper_arm_left", -58 * w + 40 * o, 0, -10 * w - 20 * o)
+    rot(p, "thigh_right", 14 * w + 20 * o, 0, 0)
+    rot(p, "thigh_left", -16 * w - 26 * o, 0, 0)
+    rot(p, "shin_left", 16 * w + 20 * o, 0, 0)
+    pos(p, "pelvis", 0, -1.6 * w - 2.2 * o, 1.4 * w - 2.4 * o)
+    for b in PEELS:
+        rot(p, b, 34 * o, 0, 0)
+    return p
+
+
+def whip_miss(t):
+    """The arm has nothing to stop it: it is dragged over after it, on one knee, and hauls the long limp arm back in."""
+    p = {}
+    d = sst(0.0, 0.15, t) * (1 - sst(1.1, 1.5, t))
+    haul = sst(0.35, 1.1, t)
+    tug = window(t, 0.35, 0.45, 1.0, 1.1) * wave(t, 0.3)
+    rot(p, "torso", 46 * d + 6 * tug, -24 * d, 0)
+    rot(p, "head", -30 * d, 20 * d, 0)
+    rot(p, "jaw", 26 * d, 0, 0)
+    rot(p, "upper_arm_right", -70 * d + 10 * tug, 0, 0)
+    rot(p, "hand_right", 30 * d, 0, 0)
+    scl(p, "upper_arm_right", 1 - 0.2 * d * (1 - haul), 1 + 1.3 * d * (1 - haul), 1 - 0.2 * d * (1 - haul))
+    rot(p, "upper_arm_left", -50 * d, 0, 20 * d)
+    rot(p, "forearm_left", -30 * d + 12 * tug, 0, 0)
+    pos(p, "pelvis", 0, -5.5 * d, -1.5 * d)
+    rot(p, "thigh_left", -62 * d, 0, 0)
+    rot(p, "shin_left", 78 * d, 0, 0)
+    rot(p, "thigh_right", 22 * d, 0, 0)
+    rot(p, "shin_right", 46 * d, 0, 0)
     return p
 
 
@@ -365,7 +485,14 @@ def main():
     c["run"] = clip(RUN_T, run, steps=22)
     c["led"] = clip(LED_T, led, steps=32)
     c["provoked"] = clip(1.2, provoked, loop=False, fps=30)
-    c["attack"] = clip(0.7, attack, loop=False, fps=40)
+    c["swipe_windup"] = clip(2.4, windup("right", 1), loop=False, fps=40)
+    c["swipe"] = clip(0.7, swipe("right", 1), loop=False, fps=60)
+    c["backhand_windup"] = clip(2.4, windup("left", -1, 0.15), loop=False, fps=40)
+    c["backhand"] = clip(0.7, swipe("left", -1), loop=False, fps=60)
+    c["swipe_miss"] = clip(1.0, swipe_miss, loop=False, fps=40)
+    c["whip_windup"] = clip(2.5, whip_windup, loop=False, fps=40)
+    c["whip"] = clip(0.85, whip, loop=False, fps=60)
+    c["whip_miss"] = clip(1.5, whip_miss, loop=False, fps=40)
     c["stretch_glimpse"] = clip(1.4, glimpse, loop=False, fps=40)
     c["hurt"] = clip(0.45, hurt, loop=False, fps=40)
     c["death"] = clip(2.2, death, loop="hold", fps=20)
