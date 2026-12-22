@@ -66,6 +66,11 @@ public final class PackPass {
         return replaying;
     }
 
+    /** Whether a shader pack draws the world and a replay follows it: what the pack would lose can wait for that. */
+    static boolean packToCome() {
+        return !replaying && on();
+    }
+
     /** Whether they are being drawn after a shader pack, whose own sky and fog they must meet. */
     static boolean afterPack() {
         return replaying && packReplay;

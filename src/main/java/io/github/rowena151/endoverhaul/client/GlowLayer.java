@@ -101,7 +101,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
             s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
         }
-        s += flares;
+        s = PackGlow.strength(s + flares);
         ResourceLocation texture = own != null ? own : glowOf(getTextureResource(animatable));
         RenderType glow = RenderType.eyes(texture);
         QuickCubes.onlyLit(texture);

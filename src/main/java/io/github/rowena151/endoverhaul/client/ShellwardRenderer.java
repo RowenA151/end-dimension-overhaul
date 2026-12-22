@@ -46,7 +46,7 @@ public class ShellwardRenderer extends GeoEntityRenderer<Shellward> implements Q
         public void render(PoseStack pose, Shellward ward, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
                 float partialTick, int light, int overlay) {
             if (ward.isInvisible()) return;
-            int v = Math.round(255 * Math.max(0, Math.min(1, ward.seamGlow(partialTick))));
+            int v = Math.round(255 * PackGlow.fade(Math.max(0, Math.min(1, ward.seamGlow(partialTick)))));
             if (v <= 0) return;
             RenderType glow = RenderType.eyes(SEAMS);
             getRenderer().reRender(model, pose, buffers, ward, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT,
