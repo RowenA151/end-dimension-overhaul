@@ -20,6 +20,7 @@ public final class WildDragonLife {
                 .twitch("jaw", X, 4, 6)
                 .twitch("frill_left", Y, 6, 4).twitch("frill_right", Y, 6, 4)
                 .twitch("fin_left", Y, 8, 6).twitch("fin_right", Y, 8, 6)
+                .blink(4.5F, 0.2F, "eye_left", "eye_right")
                 .runSpeed(18)
                 .build();
     }

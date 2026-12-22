@@ -72,6 +72,18 @@ public final class Mounts {
         for (Entity e : mount.getPassengers()) e.resetFallDistance();
     }
 
+    /**
+     * Undoes the 2% a tick vanilla drags off everything a client drives (LivingEntity.aiStep), up and down too: a mount
+     * with flight maths of its own would otherwise fly slower and lower than its config says, for riders only. Call it
+     * once a tick on the side that moves it, before that maths.
+     */
+    public static void undoClientDrag(Mob mount) {
+        if (mount.level().isClientSide) mount.setDeltaMovement(mount.getDeltaMovement().scale(1.0 / CLIENT_DRAG));
+    }
+
+    /** The share of its motion LivingEntity.aiStep leaves a creature whose rider is this client. */
+    private static final double CLIENT_DRAG = 0.98;
+
     /** Drops its saddle where it stands (on death, or shorn). */
     public static void dropSaddle(Mob mount) {
         if (mount instanceof ChorusSaddleable s && s.isChorusSaddled()) {

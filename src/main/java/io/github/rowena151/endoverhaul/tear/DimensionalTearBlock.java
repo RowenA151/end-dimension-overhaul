@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -160,7 +159,7 @@ public class DimensionalTearBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         if (r.nextInt(4) == 0)
-            level.addParticle(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.3, pos.getY() + r.nextDouble(),
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.3, pos.getY() + r.nextDouble(),
                     pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.3, 0, 0.02, 0);
     }
 }

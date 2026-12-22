@@ -3,11 +3,13 @@ package io.github.rowena151.endoverhaul.elder;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.ElderWyrmSafetyConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.RidingConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.mixin.LivingEntityJumpingAccessor;
 import io.github.rowena151.endoverhaul.mount.MountMath;
 import io.github.rowena151.endoverhaul.mount.Mounts;
+import io.github.rowena151.endoverhaul.mount.RidingLessons;
 import io.github.rowena151.endoverhaul.registry.ModCoral;
 import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import io.github.rowena151.endoverhaul.registry.ModMaterials;
@@ -68,9 +70,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * for reaching heights (the breath cloud layer, chorus crowns, the Eyrie's pillars) rather than distance. It flies only
  * where the breath holds it up, in a living domain or a Heart's zone; anywhere else it settles to the ground and
  * slithers, and will not leave it. A wild one lets a player climb on; fed Coral Dust while it carries them through
- * breath (a breath cloud, or the cloud layer overhead) it takes them as its rider. A tamed one is steered by a rider
- * holding a Breathbloom on a Stick: forward goes where the rider looks, jump climbs straight up; let go, it hovers.
- * Without the stick it goes where it likes. Neither it nor its rider takes fall damage. Sheds Wyrm Scales like a Wyrm.
+ * breath (a breath cloud, or the cloud layer overhead) it takes them as its rider. A tamed one answers its
+ * rider bare-handed (Rowen 2026-12-22; config riding.elderWyrmNeedsStick asks for the stick again): forward goes where the
+ * rider looks, jump climbs straight up; let go, it hovers. A Breathbloom on a Stick spurs it. A wild one goes where it likes. Neither it nor its rider takes fall damage. Sheds Wyrm Scales like a Wyrm.
  */
 public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final String MODEL = "elder_wyrm";
@@ -98,6 +100,9 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
      */
     private static final EntityDataAccessor<Vector3f> DATA_EDGE_TARGET = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Float> DATA_EDGE_SPEED = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.FLOAT);
+
+    /** Whether the server's config has it obey only a rider holding a Breathbloom on a Stick (synced: the rider's client asks too). */
+    private static final EntityDataAccessor<Boolean> DATA_NEEDS_STICK = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** Coral Dust eaten in breath toward its taming. */
@@ -129,6 +134,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         var walk = getAttribute(Attributes.MOVEMENT_SPEED);
         if (walk != null) walk.setBaseValue(EndOverhaulConfig.elderWyrmWalkSpeed());
         if (!level.isClientSide) {
+            entityData.set(DATA_NEEDS_STICK, RidingConfig.elderWyrmNeedsStick());
             entityData.set(DATA_TUNE_A, new Vector3f((float) EndOverhaulConfig.elderWyrmFlySpeed(), (float) EndOverhaulConfig.elderWyrmRiseSpeed(),
                     (float) EndOverhaulConfig.elderWyrmFlyEase()));
             entityData.set(DATA_TUNE_B, new Vector3f((float) EndOverhaulConfig.elderWyrmLandSpeed(), (float) EndOverhaulConfig.elderWyrmTurnDegrees(),
@@ -145,6 +151,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_AIRWORTHY, false);
+        b.define(DATA_NEEDS_STICK, false);
         b.define(DATA_TUNE_A, new Vector3f(0.2F, 0.3F, 0.12F));
         b.define(DATA_TUNE_B, new Vector3f(0.25F, 8.0F, 1.6F));
         b.define(DATA_BOOST, 0);
@@ -358,12 +365,17 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         return super.mobInteract(player, hand);
     }
 
-    /** Whoever rides a tamed one steers it, while they hold a Breathbloom on a Stick; else it goes its own way. */
+    /** Whoever rides a tamed one steers it (holding a Breathbloom on a Stick, if the server asks for one); a wild one goes its own way. */
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
-        if (isTame() && getFirstPassenger() instanceof Player p && holdsStick(p)) return p;
+        if (isTame() && getFirstPassenger() instanceof Player p && (!needsStick() || holdsStick(p))) return p;
         return super.getControllingPassenger();
+    }
+
+    /** Whether it obeys only a rider holding a Breathbloom on a Stick. */
+    public boolean needsStick() {
+        return entityData.get(DATA_NEEDS_STICK);
     }
 
     public static boolean holdsStick(Player p) {
@@ -372,6 +384,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     @Override
     protected void tickRidden(Player player, Vec3 input) {
+        if (flying() && isControlledByLocalInstance()) Mounts.undoClientDrag(this); // it flew an eighth slower than its config
         // It turns toward where its rider looks, slowly and easing out; flying, its nose follows their pitch a little.
         Vector3f b = entityData.get(DATA_TUNE_B);
         if (!edgeReturning()) setYRot(MountMath.turn(getYRot(), player.getYRot(), b.y, (float) Math.max(0.05, EndOverhaulConfig.mountTurnEase())));
@@ -418,7 +431,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     /**
      * One tick of ridden flight, on the side that moves it (the rider's client; tests call it directly): forward
-     * ({@code forward} -1..1) goes where the rider looks, pitch and all, a sidestep at half speed, {@code rise} climbs
+     * ({@code forward} -1..1) goes where the rider looks, pitch and all, back backs away level, a sidestep at half speed, {@code rise} climbs
      * straight up; it eases toward that speed and, let go, eases to a hover. Nothing here once it may not fly.
      */
     public void fly(double forward, double strafe, float pitchDeg, boolean rise) {
@@ -433,7 +446,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         }
         Vector3f a = entityData.get(DATA_TUNE_A);
         double speed = a.x * (boostLeft > 0 ? entityData.get(DATA_TUNE_B).z : 1.0);
-        double yaw = getYRot() * Mth.DEG_TO_RAD, pitch = pitchDeg * Mth.DEG_TO_RAD;
+        double yaw = getYRot() * Mth.DEG_TO_RAD, pitch = forward < 0 ? 0.0 : pitchDeg * Mth.DEG_TO_RAD;
         double f = forward * speed, s = strafe * speed * 0.5;
         double horiz = f * Math.cos(pitch);
         double tx = s * Math.cos(yaw) - horiz * Math.sin(yaw), tz = horiz * Math.cos(yaw) + s * Math.sin(yaw);
@@ -504,6 +517,26 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
                 l.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, EndOverhaulConfig.elderWyrmDismountSlowFall(), 0, false, false, true));
         }
         boostLeft = 0;
+    }
+
+    // ---- learning to ride it ----
+
+    private final RidingLessons lessons = new RidingLessons(this, java.util.List.of(
+            new RidingLessons.Step("elder_wyrm.wild", p -> !isTame() && RidingLessons.pushing(p), null, 0),
+            new RidingLessons.Step("elder_wyrm.stick", p -> isTame() && needsStick() && !holdsStick(p) && RidingLessons.pushing(p), null, 0),
+            new RidingLessons.Step("elder_wyrm.grounded", p -> isTame() && !flying() && RidingLessons.jumping(p), null, 0),
+            new RidingLessons.Step("elder_wyrm.fly", this::flownBy, p -> flownBy(p) && RidingLessons.forward(p), 30, RidingLessons.FORWARD),
+            new RidingLessons.Step("elder_wyrm.climb", this::flownBy, p -> flownBy(p) && RidingLessons.jumping(p), 15, RidingLessons.JUMP),
+            new RidingLessons.Step("elder_wyrm.sink", this::flownBy, p -> flownBy(p) && RidingLessons.forward(p) && p.getXRot() > 30.0F, 15, RidingLessons.FORWARD),
+            new RidingLessons.Step("elder_wyrm.spur", p -> flownBy(p) && holdsStick(p), p -> boostLeft > 0, 1)));
+
+    private boolean flownBy(Player p) {
+        return flying() && !edgeReturning() && getControllingPassenger() == p;
+    }
+
+    /** What it teaches its rider (tests). */
+    public RidingLessons lessons() {
+        return lessons;
     }
 
     @Override
@@ -621,8 +654,9 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
             if (grounded && !wasGrounded) landedAt = tickCount;
             if (grounded != wasGrounded) groundPose = null;
             wasGrounded = grounded;
-        } else if (boostLeft > 0 && getControllingPassenger() == null) {
-            boostLeft--;
+        } else {
+            if (boostLeft > 0 && getControllingPassenger() == null) boostLeft--;
+            lessons.tick();
         }
     }
 

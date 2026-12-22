@@ -67,20 +67,6 @@ def ashen_moss():
     return img
 
 
-def fen_ash():
-    r = random.Random(73)
-    img = Image.new('RGBA', (16, 16))
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            n = r.random()
-            c = ramp(n, [(0.0, (118, 116, 114)), (0.5, (152, 150, 146)), (0.9, (178, 176, 172)), (1.0, (200, 198, 194))])
-            if r.random() < 0.05:
-                c = (84, 82, 82)
-            px[x, y] = c + (255,)
-    return img
-
-
 def fen_silt():
     mud = load(os.path.join(VAN, 'mud.png'))
     l = norm(mud)
@@ -133,6 +119,6 @@ def fen_silt_dry():
     return img
 
 
-for name, img in [('ashen_moss', ashen_moss()), ('fen_ash', fen_ash()), ('fen_silt', fen_silt()), ('fen_silt_dry', fen_silt_dry())]:
+for name, img in [('ashen_moss', ashen_moss()), ('fen_silt', fen_silt()), ('fen_silt_dry', fen_silt_dry())]:
     img.save(os.path.join(OUT, name + '.png'))
     print('wrote', name)

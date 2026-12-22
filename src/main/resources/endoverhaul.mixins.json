@@ -85,6 +85,7 @@
     "UpfallMouseMixin",
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
+    "LocalPlayerJumpBarAccessor",
     "SpyglassImprovementsHotkeyMixin",
     "SpyglassImprovementsCuriosMixin",
     "ItemRendererOverchargeMixin",
@@ -94,6 +95,7 @@
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin",
-    "SodiumSkyCullMixin"
+    "SodiumSkyCullMixin",
+    "LevelRendererRiderMixin"
   ]
 }

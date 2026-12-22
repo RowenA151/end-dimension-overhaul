@@ -78,3 +78,41 @@ def soften(x, cut):
 
 def shape(x, pts):
     return x * curve(pts, len(x))
+
+
+@lru_cache(maxsize=None)
+def onsets(name):
+    """Where each separate hit in a recording starts (s): a step, a knock, a click."""
+    x = np.abs(recording(name))
+    h = n_of(0.005)
+    e = x[: len(x) // h * h].reshape(-1, h).max(axis=1)
+    out = []
+    for i in range(len(e)):
+        before = e[max(0, i - 8) : i]
+        if e[i] > 0.16 * e.max() and (len(before) == 0 or e[i] > 2.2 * before.mean()) and (not out or i - out[-1] > 14):
+            out.append(i)
+    return [max(0, i * h / SR - 0.006) for i in out]
+
+
+def hit(name, i, dur=0.25, pitch=1.0, fade=(0.002, 0.08)):
+    """The i-th separate hit of a recording (it wraps round), so a step or a knock never lands on the gap between two."""
+    at = onsets(name)
+    start = at[i % len(at)]
+    return rec(name, start, min(dur, len(recording(name)) / SR - start), pitch, fade=fade)
+
+
+def hits(R, name, count, gap, dur=0.12, pitch=1.0, slow=1.0, spread=0.08):
+    """Several hits one after the other, never quite even: legs, clicks, shards."""
+    parts, t = [], 0.0
+    for _ in range(count):
+        parts.append((hit(name, int(R.integers(1000)), dur, pitch * R.uniform(1 - spread, 1 + spread)), t, R.uniform(0.5, 1)))
+        t += gap * R.uniform(0.65, 1.35)
+        gap *= slow
+    return unit(sum_(parts))
+
+
+def sum_(parts):
+    out = np.zeros(max(len(s) + int(t * SR) for s, t, _ in parts))
+    for s, t, g in parts:
+        out[int(t * SR) : int(t * SR) + len(s)] += s * g
+    return out

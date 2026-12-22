@@ -25,7 +25,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
 | Breath Grazer | 3 | Filter feeder; Domain Coral and Chorus Hives near it grow and work faster; needs an active domain or a Heart | Core |
 | Wyrm | 3 | Wingless lesser draconic; sheds Wyrm Scales (a scale crafts into Phantom Membrane); curls up in ground hollows; warns for a second before it fights back | Core |
-| Elder Wyrm | 3 | A rare, long, pale Wyrm of old living domains and the only ridable one: slow vertical flight in breath, lands and slithers outside it; tamed with Coral Dust fed from its back in breath, steered with a Breathbloom on a Stick | Built (2026-12-18) |
+| Elder Wyrm | 3 | A rare, long, pale Wyrm of old living domains and the only ridable one: slow vertical flight in breath, lands and slithers outside it; tamed with Coral Dust fed from its back in breath, steered bare-handed, spurred with a Breathbloom on a Stick | Built (2026-12-18) |
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
 | Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
@@ -59,6 +59,7 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 - Vaulter (T12): the Looper. Hold jump to arch and charge (spine nubs light), a full charge leaps five jumps high and glides about 20 blocks; no fall damage. Drops Husk Segments (four make a Chorus Bale).
 - Every other creature (T13a) has idle variations and active states; wild Brewers turn up in the Grove.
 - Mounts (T17): the Chorus Saddle (optional by default) makes a Drifter or Vaulter handle better; the Tether Lead holds across blinks and pulls Drifters and Grazers after you; a Brewer's Cage carries a Brewer and lets you use it through the bars.
+- Riding (2026-12-22, config `riding`): a rider learns each control on the action bar, one line at a time and with their own keys' names, until they have done it once; then never again (`mount/RidingLessons`, kept with the player through death). A line also says why a mount is not answering (a wild Elder Wyrm, thin breath). No GUI; the guide book's Riding chapter holds it all. The third-person camera eases back to fit the creature, the view widens a little with speed, wind rises in the air, and a Vaulter's charge fills the jump bar. A ridden Vaulter's glide follows its rider's look (`vaulterGlideSteer`). Check it with `scripts/tour.sh mounts` and `ride` (real keys).
 - Puffwisp (T20): Claude's balloon mob. Floating for everything round it and Floating II for whoever holds its lead; a pulse lifts small creatures; breeds on Breath Gel.
 
 ## Uses for one-use items (audit 2026-12-17, ticket A)
@@ -109,3 +110,17 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 - Wing Membranes piled up once a player had a Dragonwing Elytra: one now crafts into two Phantom Membranes.
 - Checked and left: Drift Crystal and Lift Pad feeding store exactly the level taken and spill only what players fed; Steeped End Stone gives back what was poured; a part-drawn Hoard Crystal floats back at a well; the Onlooker's death cover skips keepInventory and grave mods; a resummon farm costs four End Crystals and a full fight per kill.
 - Tests: `DailyTallyTest`, `BloomXpTest.aCrowdedBedCondensesNoMoreThanItsShare`, `FirstTableGameTests.aWellDrinksOnlySoManyHoardCrystalsAndClustersADay`, `BloomGameTests.aPackedBloomBedSharesTheDragonsPresence`.
+
+## Fights you can read (2026-12-22)
+
+Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to feel ALIVE". No common creature bites on touch any more. Numbers are in the STARTUP config section `mobCombat` (`config/MobCombatConfig`); the code is the package `combat/` (`SwingGoal`, `LeapGoal`, `Turns`).
+
+- A blow has three parts: a wind-up pose with its own sound, still turning with you; a commit, where it stops turning, steps in and strikes along that line; and an ending. A blow that lands is followed by a short breath. One you step out of, back away from or catch on a shield leaves it stumbling, open, two to three times as long. A flinch never wipes a wind-up pose, so no blow comes from nothing.
+- Groups take turns: at most `attackersEasy`/`Normal`/`Hard` (1/2/3) attack one target at a time, and no two of their blows start or land closer than `attackGap` ticks (nearer than that, vanilla swallows the second). The others prowl round the target at `ringRadius`, each away from its nearest fellow. Pounces, lashes, bursts, blinks and Glares take a turn too. A boss's own attacks do not, so its helpers can't hold it back.
+- Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
+- Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, a ring closes on the spot, and it springs there (`shelllessLeap`): it bounces off you, or splats.
+- The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches, the ground marked in a line, and whips out over three blocks; a miss drags it to one knee.
+- Aberrant Enderman: rakes with one arm, then the other, between its blinks.
+- Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
+- The First: the blow falls when its raised arm comes down, not before.
+- Tests: `TurnsTest`, `MobCombatGameTests`. Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.

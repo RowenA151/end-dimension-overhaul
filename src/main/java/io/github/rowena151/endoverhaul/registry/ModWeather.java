@@ -47,6 +47,9 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.BreathBandParticle>> BREATH_BAND = PARTICLES.register("breath_band",
             io.github.rowena151.endoverhaul.dragon.BreathBandParticle::type);
 
+    /** The void at work: vanilla's reversed portal mote, but bright enough for the End's dark (client/VoidSpark). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_SPARK = PARTICLES.register("void_spark", () -> new SimpleParticleType(false));
+
     /** Any attack's warning: a filling disc, ring, lane or beam drawn whole on the client (telegraph/Telegraph). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.telegraph.TelegraphParticle>> TELEGRAPH = PARTICLES.register("telegraph",
             io.github.rowena151.endoverhaul.telegraph.TelegraphParticle::type);
