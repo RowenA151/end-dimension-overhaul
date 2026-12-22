@@ -119,8 +119,8 @@ def scorched_end_stone():
         if all(abs((x - a + 8) % 16 - 8) + abs((y - b + 8) % 16 - 8) > 6 for a, b in chosen):
             chosen.append((x, y))
     for x, y in chosen:
-        put(im, x, y, 'd0661f')
-        put(im, x + 1, y, '7a3418', True)
+        put(im, x, y, 'c46834')
+        put(im, x + 1, y, '965432', True)
     save(im, 'block/scorched_end_stone')
 
 
