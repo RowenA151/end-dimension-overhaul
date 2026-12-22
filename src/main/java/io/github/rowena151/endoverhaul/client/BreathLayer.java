@@ -50,6 +50,7 @@ public final class BreathLayer {
         DomainSync.clientLayerRadius = 0;
         DomainSync.clientLayerX = 0;
         DomainSync.clientLayerZ = 0;
+        DomainSync.clientStorm = DomainSync.Storm.WHOLE;
         DomainSync.clientSources = java.util.List.of();
     }
 

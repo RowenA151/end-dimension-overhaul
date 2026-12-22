@@ -1292,6 +1292,8 @@ public final class ClientTour {
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "bl")) BiomeLifeTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: thin biomes (w3-biomes)
         if (has(onlys, "life")) LifeTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21: life catch-up
+        if (has(onlys, "dsky-break")) DomainSkyTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a storm at its dragon's death and return
+        if (has(onlys, "dsky-storm")) DomainSkyTour.ground(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a Dragon Storm on the ground
         if (has(onlys, "fen")) FenTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: the Breath Fen
         if (has(onlys, "onlooker")) OnlookerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/19: onlooker
         if (has(onlys, "young")) YoungDragonTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: young dragons, ages
