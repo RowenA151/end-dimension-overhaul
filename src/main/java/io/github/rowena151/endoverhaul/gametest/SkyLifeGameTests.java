@@ -120,6 +120,50 @@ public final class SkyLifeGameTests {
         h.succeed();
     }
 
+    /** It takes a skyfish out of the air, carries it off and eats it; one with a name it never touches. */
+    @GameTest(template = "empty5", batch = "sky_dragon7")
+    public static void aSkyDragonFeedsOnSkyfish(GameTestHelper h) {
+        SkyDragon d = dragon(h, 40);
+        var type = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get();
+        var fish = type.create(h.getLevel());
+        fish.moveTo(d.getX() + 30, d.getY() - 14, d.getZ() + 6);
+        fish.setNoAi(true);
+        h.getLevel().addFreshEntity(fish);
+        try {
+            fish.setCustomName(net.minecraft.network.chat.Component.literal("Kept"));
+            h.assertFalse(d.goFeed(h.getLevel()), "it goes for a named fish");
+            fish.setCustomName(null);
+            h.assertTrue(d.goFeed(h.getLevel()), "it sees no fish");
+            h.assertTrue(fly(d, SkyLifeConfig.feedTicks(), () -> d.getFirstPassenger() == fish), "it caught nothing (mode " + d.mode() + ", " + d.distanceTo(fish) + " off)");
+            h.assertTrue(fly(d, SkyLifeConfig.carryTicks() + 5, fish::isRemoved) && d.mode() == SkyDragon.SOARING, "it never eats its catch");
+        } finally {
+            fish.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "sky_dragon8")
+    public static void twoSkyDragonsFlyTogether(GameTestHelper h) {
+        SkyDragon a = dragon(h, 40), b = dragon(h, 60);
+        try {
+            a.soar(); // the first to circle, the other yet to choose
+            h.assertTrue(b.pairUp(h.getLevel()) && b.mode() == SkyDragon.WINGING, "it finds no partner");
+            h.assertFalse(a.pairUp(h.getLevel()), "it falls in beside the one that follows it");
+            double near = 0;
+            for (int i = 0; i < 500; i++) {
+                fly(a, 1, () -> false);
+                fly(b, 1, () -> false);
+                if (i >= 300 && a.distanceTo(b) < 28) near++;
+            }
+            h.assertTrue(near > 160, "together " + near + " of 200 ticks, now " + a.distanceTo(b) + " apart (mode " + b.mode() + ")");
+        } finally {
+            a.discard();
+            b.discard();
+        }
+        h.succeed();
+    }
+
     /** Hurt on its last stretch to a perch, it is solid again soon: it never hunts through the crags. Its kin's hits it lets pass. */
     @GameTest(template = "empty5", batch = "sky_dragon4")
     public static void aSkyDragonCalledOffItsPerchIsSolidAgain(GameTestHelper h) {
