@@ -211,7 +211,7 @@ public final class SkyDressing {
         return r.extra() == 0 && u < p.sporePuffs() ? Growth.SPORE_PUFF : Growth.NONE;
     }
 
-    /** What a large islet is shaped like, past its low back: seen from far off, no two of a chain look alike. */
+    /** What a large islet is shaped like, past its sloping back: seen from far off, no two of a chain look alike. */
     public enum Form { PLAIN, ARCH, NEEDLES, CLEFT }
 
     /**

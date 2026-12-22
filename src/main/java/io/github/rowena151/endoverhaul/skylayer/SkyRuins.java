@@ -31,7 +31,7 @@ public final class SkyRuins {
 
     /** What the layout is told of ruins (config {@code skyLayer.ruins}). */
     public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns) {
-        public static final Params DEFAULT = new Params(0.3, 1, 1, 2, 2);
+        public static final Params DEFAULT = new Params(0.33, 1, 1, 2, 2);
     }
 
     /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, and what is in it. */
@@ -82,12 +82,12 @@ public final class SkyRuins {
         int cell = p.shoalCell();
         double first = SkyLayout.unit(SkyLayout.mix(h + 2)) * Math.PI * 2;
         next:
-        for (int k = 0; k < 24; k++) {
-            double a = first + k * Math.PI / 12;
+        for (int k = 0; k < 48; k++) {
+            double a = first + k * Math.PI / 24;
             // off a flank, where the rim lies about level with the islet's middle: the stepping stones come in a step over it
             double rim = SkyShapes.reach(by, a);
             int off = (int) Math.ceil(rim) + 13, edge = SkyShapes.isletTop(by, by.x() + (int) Math.round(Math.cos(a) * (rim - 1)), by.z() + (int) Math.round(Math.sin(a) * (rim - 1)));
-            if (Math.abs(edge - by.top()) > 2) continue;
+            if (Math.abs(edge - by.top()) > 3) continue;
             int x = by.x() + (int) Math.round(Math.cos(a) * off), z = by.z() + (int) Math.round(Math.sin(a) * off);
             // inside its own cell, so no two ruins ever meet
             if (x - kind.reach < i * cell || x + kind.reach >= (i + 1) * cell || z - kind.reach < j * cell || z + kind.reach >= (j + 1) * cell) continue;
@@ -178,7 +178,7 @@ public final class SkyRuins {
         private void stones() {
             double x = Math.cos(r.toward()), z = Math.sin(r.toward());
             for (int d = 9; d <= 15; d += 3) {
-                int cx = (int) Math.round(x * d), cz = (int) Math.round(z * d), h = d == 15 ? -1 : 0; // an islet's rim is worn down
+                int cx = (int) Math.round(x * d), cz = (int) Math.round(z * d), h = d == 15 ? -1 : 0; // the last level with the islet's rim, a step down
                 for (int i = -1; i <= 1; i++)
                     for (int j = -1; j <= 1; j++) {
                         if (Math.abs(i) + Math.abs(j) == 2 && SkyLayout.unit(SkyLayout.hash(s + d, i, j, 5)) < 0.6 || v.get(cx + i, h, cz + j) != null) continue;

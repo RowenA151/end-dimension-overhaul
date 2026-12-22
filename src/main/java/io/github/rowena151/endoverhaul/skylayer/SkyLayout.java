@@ -365,7 +365,11 @@ public final class SkyLayout {
     // ---- cradle rocks and shoal islets ----
 
     /** A small floating rock: middle, top y, radius, depth; {@code extra}: a Drift Crystal (shoals) or eggs (cradle); {@code head}: the bearing an islet noses along. */
-    public record Rock(int x, int z, int top, int radius, int depth, boolean cradle, int extra, double head, long seed) {}
+    public record Rock(int x, int z, int top, int radius, int depth, boolean cradle, int extra, double head, long seed) {
+        private Rock at(double nx, double nz, double ntop) {
+            return new Rock((int) Math.round(nx), (int) Math.round(nz), (int) Math.round(ntop), radius, depth, cradle, extra, head, seed);
+        }
+    }
 
     /** The brood rock of Wyrm Cradle cell (i, j), or null. */
     public static Rock cradleRock(ClusterLattice lattice, Params p, int i, int j) {
@@ -382,7 +386,7 @@ public final class SkyLayout {
     }
 
     /** Farthest an islet's middle lies from its chain's own spot, and with its rim the farthest the chain reaches. */
-    static final int CHAIN_SPAN = 72, CHAIN_REACH = CHAIN_SPAN + 26;
+    static final int CHAIN_SPAN = 72, CHAIN_REACH = CHAIN_SPAN + 33;
     private static final ConcurrentHashMap<Long, List<Rock>> CHAINS = new ConcurrentHashMap<>();
 
     /**
@@ -438,21 +442,32 @@ public final class SkyLayout {
             long q = mix(h + 100 + k);
             int r = k == big ? 7 + (int) (unit(q) * 4) : k == big2 ? 5 + (int) (unit(q) * 3) : 3 + (int) (unit(q) * unit(mix(q + 7)) * 4);
             double gap = p.shoalGapMin() + unit(mix(q + 1)) * (p.shoalGapMax() - p.shoalGapMin());
-            Rock next = new Rock(0, 0, 0, r, 0, false, 0, star + (unit(mix(q + 8)) - 0.5) * 0.3, mix(q + 6));
+            Rock next = new Rock(0, 0, 0, r, 0, false, 0, star + (unit(mix(q + 8)) - 0.5) * 0.3, mix(q + 6)).at(x, z, top);
             if (last != null) {
                 a += bend * 0.5 + (unit(mix(q + 2)) - 0.5) * 2.2;
                 double far = SkyShapes.reach(last, a) + SkyShapes.reach(next, a + Math.PI) + gap;
                 x += Math.cos(a) * far;
                 z += Math.sin(a) * far;
-                top += (unit(mix(q + 3)) - 0.45) * gap * 0.9;
+                next = next.at(x, z, top);
+                // long stones met at an angle lie nearer than their reaches say: out until the hop is there
+                double[] hop = SkyShapes.hop(last, next);
+                for (int n1 = 0; n1 < 24 && hop[0] < p.shoalGapMin(); n1++) {
+                    x += Math.cos(a);
+                    z += Math.sin(a);
+                    next = next.at(x, z, top);
+                    hop = SkyShapes.hop(last, next);
+                }
+                // and from rim to rim, whatever nose or tail faces the other
+                top += SkyShapes.isletTop(last, (int) hop[1], (int) hop[2]) - SkyShapes.isletTop(next, (int) hop[3], (int) hop[4]) + (unit(mix(q + 3)) - 0.45) * gap * 0.9;
             }
+            top = Math.max(p.shoalTopMin(), Math.min(p.shoalTopMax(), top));
+            next = next.at(x, z, top);
             last = next;
             if (Math.hypot(x - mx, z - mz) > CHAIN_SPAN) break;
             int ix = (int) Math.round(x), iz = (int) Math.round(z);
             if (nearRoost(lattice, p, ix, iz, 16) || haloAt(lattice, p, ix, iz, 16) != null || SkyMoult.at(lattice, p, ix, iz, 16) != null) continue;
-            int t = (int) Math.round(Math.max(p.shoalTopMin(), Math.min(p.shoalTopMax(), top)));
             boolean crystal = (out.isEmpty() || k == big || unit(mix(q + 4)) < p.shoalCrystal()) && !inDomain(lattice, ix, iz);
-            out.add(new Rock(ix, iz, t, r, (int) Math.round(r * (1.2 + unit(mix(q + 5)) * 0.8)) + 1, false, crystal ? 1 : 0, next.head(), next.seed()));
+            out.add(new Rock(ix, iz, next.top(), r, (int) Math.round(r * (1.2 + unit(mix(q + 5)) * 0.8)) + 1, false, crystal ? 1 : 0, next.head(), next.seed()));
         }
         return List.copyOf(out);
     }

@@ -321,7 +321,7 @@ above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the ma
 
 ## Ruins in the Shoals
 `skylayer/SkyRuins`, config `skyLayer.ruins`; `/endoverhaul locate skyruin`. A chain of islets has a ruin a few stepping stones
-off its largest one by `ruinChance` (0.3, where there is room: about one every 420 blocks), never in a Roost or a Halo.
+off its largest one by `ruinChance` (0.33, where there is room: about one every 420 blocks), never in a Roost or a Halo.
 - **Torn Tower**: three storeys of an End City tower on the ground it tore loose with, each slid a block off the one under it,
   its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to a chest with a city's treasure on the open top
   floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way.

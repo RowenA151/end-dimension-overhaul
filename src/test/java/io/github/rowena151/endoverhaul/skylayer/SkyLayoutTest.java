@@ -177,19 +177,28 @@ class SkyLayoutTest {
     @Test
     void shoalsLieInChainsAHopApart() {
         ClusterLattice l = lattice(20261214L);
-        int chains = 0, islets = 0, crystals = 0;
+        int chains = 0, islets = 0, crystals = 0, hops = 0, easy = 0;
         for (int i = -40; i <= 40; i++)
             for (int j = -40; j <= 40; j++) {
                 List<SkyLayout.Rock> c = SkyLayout.shoals(l, P, i, j);
                 if (c.isEmpty()) continue;
                 chains++;
                 islets += c.size();
+                for (int k = 1; k < c.size(); k++) {
+                    SkyLayout.Rock from = c.get(k - 1), to = c.get(k);
+                    double[] hop = SkyShapes.hop(from, to);
+                    hops++;
+                    int rise = Math.abs(SkyShapes.isletTop(from, (int) hop[1], (int) hop[2]) - SkyShapes.isletTop(to, (int) hop[3], (int) hop[4]));
+                    if (hop[0] >= P.shoalGapMin() - 1 && hop[0] <= P.shoalGapMax() + 1 && rise <= 5) easy++;
+                }
                 for (SkyLayout.Rock r : c) {
                     crystals += r.extra();
                     assertTrue(r.top() >= P.shoalTopMin() && r.top() <= P.shoalTopMax(), "islet top " + r.top());
                     if (r.extra() > 0) assertFalse(SkyLayout.inDomain(l, r.x(), r.z()), "a Drift Crystal lies still over a domain");
                 }
             }
+        System.out.println("shoal hops: " + easy + " of " + hops + " in reach");
+        assertTrue(easy > hops * 0.95, easy + " of " + hops + " hops in reach");
         assertTrue(chains > 1500, "chains " + chains);
         assertTrue(islets > chains * 4, islets + " islets in " + chains + " chains");
         assertTrue(crystals > 500, "crystals " + crystals);
@@ -392,6 +401,8 @@ class SkyLayoutTest {
                             var n = held(w, k.x(), k.z(), 1);
                             if (grows && n.containsKey(SkyShapes.Mat.CHORUS)) grown++;
                             w.forEach((at, m) -> {
+                                if (m == SkyShapes.Mat.END_ROD) assertTrue(w.get(List.of(at.get(0), at.get(1) - 1, at.get(2))) != null && !w.containsKey(List.of(at.get(0), at.get(1) + 1, at.get(2))),
+                                        "a light on nothing or under rock at " + at);
                                 if (m == SkyShapes.Mat.DRIFT_CRYSTAL) assertFalse(w.containsKey(List.of(at.get(0), at.get(1) + 1, at.get(2))), "a crystal under rock at " + at);
                             });
                         }
