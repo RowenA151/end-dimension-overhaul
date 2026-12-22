@@ -172,6 +172,11 @@ public final class LifeRules {
         return where.inFen(pos) || spot.end && LifeCatchupConfig.mossGreysEverywhere();
     }
 
+    /** A fen willow's frond: Stabilised, or withered. Plain fronds there were set down by a player and stay as they are, like any other chorus. */
+    private static boolean willowFrond(BlockState s) {
+        return s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock && ChorusType.living(s) != ChorusType.PLAIN;
+    }
+
     /** Brings the block at {@code pos} to the look {@code spot} asks for, at once. Returns the blocks changed. */
     public static int settle(ServerLevel level, BlockPos pos, BlockState s, Spot spot, Where where) {
         Block b = s.getBlock();
@@ -216,7 +221,12 @@ public final class LifeRules {
         // Grove chorus.
         ChorusType t = ChorusType.living(s);
         if (t != null) {
-            if (!where.inGrove(pos)) return 0;
+            if (!where.inGrove(pos)) {
+                if (!where.inFen(pos) || !willowFrond(s)) return 0;
+                if (grove == LifeLook.DEAD && t != ChorusType.UNSTABLE) return GroveWither.turn(level, pos, ChorusType.UNSTABLE, LifeRules::willowFrond);
+                if (grove == LifeLook.ALIVE && t == ChorusType.UNSTABLE && LifeCatchupConfig.groveRevives()) return GroveWither.turn(level, pos, ChorusType.STABLE, LifeRules::willowFrond);
+                return 0;
+            }
             if (grove == LifeLook.DEAD && t != ChorusType.UNSTABLE) return GroveWither.turn(level, pos, ChorusType.UNSTABLE);
             if (grove == LifeLook.ALIVE && t == ChorusType.UNSTABLE && LifeCatchupConfig.groveRevives()) return GroveWither.turn(level, pos, ChorusType.PLAIN);
             return 0;

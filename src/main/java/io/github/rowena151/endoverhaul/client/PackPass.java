@@ -15,7 +15,10 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
 /**
- * Our see-through sky effects (the storm and breath deck, the void sea's shade, the dome's edge) drawn after an Iris
+ * Draws our see-through sky effects later than their own stage when another mod draws the world: after an Iris shader pack,
+ * or after Distant Horizons has laid its far land (below).
+ *
+ * <p><b>Shader packs.</b> Our see-through sky effects (the storm and breath deck, the void sea's shade, the dome's edge) drawn after an Iris
  * shader pack has finished the frame, instead of inside its pipeline. Inside it a real pack (Complementary, BSL, ...)
  * runs everything drawn with vanilla's programs through its own gbuffers programs: lit by a lightmap our geometry lacks
  * and fogged by the pack's fog, the deck a hundred blocks up came out the colour of the pack's sky, gone, and the void
@@ -24,6 +27,10 @@ import org.joml.Matrix4fStack;
  * (Iris's depthtex0 is the main target's own): there the effects are drawn again as their own stage, with that stage's
  * matrices and fog as captured during it, exactly as without a pack. A renderer skips its stage inside the pack
  * ({@link #deferred}) and is replayed here. Iris is only looked up by reflection ({@link DeckMesh#shaderPackInUse}).
+ *
+ * <p><b>Distant Horizons.</b> Its far land has a depth of its own, and it fades the loaded chunks' rim into that land right
+ * after the translucent stage, over whatever was drawn there. So the effects wait for the next stage, and the far land's
+ * depth is written into the game's first ({@link FarLand#merge}): the land then hides them, and they it, as near land does.
  */
 public final class PackPass {
     private PackPass() {}
@@ -35,8 +42,8 @@ public final class PackPass {
     /** The stage's fog colour, and the AFTER_LEVEL one kept across the replay (filled in place: no per-frame garbage). */
     private static final float[] fogColour = new float[4], oldColour = new float[4];
     private static FogShape fogShape = FogShape.SPHERE;
-    /** The translucent stage ran this frame under a pack (its matrices are captured); the replay is on now; it ran last frame. */
-    private static boolean captured, replaying, ranLast;
+    /** The translucent stage ran this frame and its effects wait (its matrices are captured); the replay is on now; it is the one after a pack; that one ran last frame. */
+    private static boolean captured, replaying, packReplay, ranLast;
 
     /** Adds {@code handler} (a {@code RenderLevelStageEvent} listener of its own) to the effects replayed after a pack. */
     static void replay(Consumer<RenderLevelStageEvent> handler) {
@@ -49,14 +56,19 @@ public final class PackPass {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, PackPass::stage);
     }
 
-    /** Whether a replayed effect skips its stage now: a pack draws the world and this is not the replay. */
+    /** Whether a replayed effect skips its stage now: a pack or Distant Horizons draws the world and this is not the replay. */
     static boolean deferred() {
-        return !replaying && on();
+        return !replaying && (on() || overFarLand());
     }
 
-    /** Whether the effects are being drawn after the pack (a renderer with a pack-only path then takes vanilla's). */
+    /** Whether the effects are being drawn later than their own stage, onto the main target. */
     static boolean replaying() {
         return replaying;
+    }
+
+    /** Whether they are being drawn after a shader pack, whose own sky and fog they must meet. */
+    static boolean afterPack() {
+        return replaying && packReplay;
     }
 
     /**
@@ -71,9 +83,14 @@ public final class PackPass {
         return EndOverhaulConfig.packPostEffects() && DeckMesh.shaderPackInUse();
     }
 
+    /** Distant Horizons drew far land this frame, and no pack stands between it and the frame. */
+    private static boolean overFarLand() {
+        return FarLand.drawn() && !DeckMesh.shaderPackInUse();
+    }
+
     private static void stage(RenderLevelStageEvent e) {
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-            captured = on();
+            captured = on() || overFarLand();
             if (!captured) return;
             stageModelView.set(RenderSystem.getModelViewMatrix());
             stageProjection.set(RenderSystem.getProjectionMatrix());
@@ -83,12 +100,25 @@ public final class PackPass {
             fogShape = RenderSystem.getShaderFogShape();
             return;
         }
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
+            if (!captured || !overFarLand() || Minecraft.getInstance().level == null) return;
+            captured = false;
+            packReplay = false;
+            run(e);
+            return;
+        }
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
-        boolean run = captured && on() && Minecraft.getInstance().level != null;
+        ranLast = captured && on() && Minecraft.getInstance().level != null;
         captured = false;
-        ranLast = run;
-        if (!run) return;
+        if (!ranLast) return;
+        packReplay = true;
+        run(e);
+    }
+
+    /** Draws the waiting effects onto the main target, as their own stage would have. */
+    private static void run(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
+        FarLand.merge(stageProjection, stageModelView);
         mc.getMainRenderTarget().bindWrite(true);
         Matrix4fStack mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
@@ -108,11 +138,21 @@ public final class PackPass {
         // The pack's final pass may leave its own depth function; the effects expect vanilla's (BreathSky and DomeEdge
         // do not set one), and vanilla's is what the hand and GUI expect after this stage too.
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+        // A pack shakes the picture by part of a pixel every frame (its anti-aliasing), and its depth with it: seen at a slant,
+        // our sheets on the tears and the water then fell behind them in ragged patches. Draw them that much nearer.
+        if (packReplay) {
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-3, -3);
+        }
         replaying = true;
         try {
             for (Consumer<RenderLevelStageEvent> r : REPLAYED) r.accept(translucent);
         } finally {
             replaying = false;
+            if (packReplay) {
+                RenderSystem.polygonOffset(0, 0);
+                RenderSystem.disablePolygonOffset();
+            }
             RenderSystem.setShaderFogStart(oldStart);
             RenderSystem.setShaderFogEnd(oldEnd);
             RenderSystem.setShaderFogColor(oldColour[0], oldColour[1], oldColour[2], oldColour[3]);

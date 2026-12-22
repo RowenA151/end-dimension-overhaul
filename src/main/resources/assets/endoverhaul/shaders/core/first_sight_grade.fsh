@@ -38,7 +38,7 @@ void main() {
     float depth = texture(DepthSampler, texCoord).r;
     float lum = dot(c, vec3(0.299, 0.587, 0.114));
     vec3 g;
-    if (depth >= 0.99999) {
+    if (depth >= 0.9999999) { // exactly the sky: far land (Distant Horizons') lies just inside the far plane
         // Deep violet whatever the hour: a bright day sky only lifts it a little; the sun, moon and stars stay bright.
         vec3 deep = vec3(0.10, 0.03, 0.22);
         vec3 lit = vec3(0.30, 0.13, 0.56);

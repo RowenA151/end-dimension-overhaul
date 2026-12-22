@@ -474,7 +474,7 @@ public final class SkyLayout {
 
     private static void addRock(List<SkyShapes.Shape> out, Rock r, Params p, int x0, int z0) {
         if (r == null) return;
-        int rr = r.radius() + (r.cradle() ? 13 : 3);
+        int rr = r.radius() + (r.cradle() ? 13 : r.radius() >= 6 ? 10 : 3);
         if (r.x() + rr < x0 || r.x() - rr > x0 + 15 || r.z() + rr < z0 || r.z() - rr > z0 + 15) return;
         out.add(new SkyShapes.RockShape(r, p.dressing()));
     }

@@ -14,6 +14,7 @@ public final class ChorusCrawlerLife {
     public static LifeProfile profile() {
         return LifeProfile.of("chorus_crawler")
                 .look("head", 0.8F, 0.6F).lookLimits(40, 25, 6)
+                .blink(6F, 0.15F, "eye_left", "eye_right")
                 .breathe("husk_tail_1", 2.2F, 0.03F)
                 .chain("antenna_left").turn(Y, 0.04F, 1).drag(-5, 0).sway(X, 4, 1.7F, 0).feel(3, 0.35F, 1, 20).done()
                 .chain("antenna_right").turn(Y, 0.04F, 1).drag(-5, 0).sway(X, 4, 1.9F, 0).feel(3, 0.35F, 1, 20).done()

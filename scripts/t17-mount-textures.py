@@ -1,4 +1,4 @@
-"""Mount textures (T17): the Chorus Saddle and Tether Lead items, and the saddle overlays drawn over the Void Drifter
+"""Mount textures (T17): the Tether Lead item (the Chorus Saddle's is in item-texture-pass.py), and the saddle overlays drawn over the Void Drifter
 and the Vaulter (painted onto the faces of their saddle bones, read from the geo models, so they follow the UVs).
 
 Usage: python3 scripts/t17-mount-textures.py   (from the repository root)
@@ -17,35 +17,6 @@ HUSK = (222, 206, 232, 255)
 HUSK_DARK = (176, 152, 194, 255)
 ROD = (244, 240, 255, 255)
 CLEAR = (0, 0, 0, 0)
-
-
-def saddle_item():
-    im = Image.new("RGBA", (16, 16), CLEAR)
-    px = im.load()
-    # The seat: a rounded slab, pale husk cantle at the back and pommel at the front.
-    rows = {3: (5, 10), 4: (3, 12), 5: (2, 13), 6: (2, 13), 7: (2, 13), 8: (3, 12), 9: (4, 11)}
-    for y, (a, b) in rows.items():
-        for x in range(a, b + 1):
-            edge = x in (a, b) or y in (3, 9)
-            px[x, y] = HIDE_DARK if edge else (HIDE_LIGHT if y == 4 else HIDE)
-    for x in range(5, 11):
-        px[x, 3] = HUSK
-    for x in (2, 13):
-        for y in (5, 6, 7):
-            px[x, y] = HUSK_DARK
-    # Stitching along the seat.
-    for x in range(4, 12, 2):
-        px[x, 6] = HUSK_DARK
-    # Straps down to end-rod stirrups.
-    for y in range(10, 13):
-        px[4, y] = HIDE_DARK
-        px[11, y] = HIDE_DARK
-    for x in (3, 4, 5):
-        px[x, 13] = ROD
-    for x in (10, 11, 12):
-        px[x, 13] = ROD
-    px[3, 12] = px[5, 12] = px[10, 12] = px[12, 12] = ROD
-    im.save(f"{ASSETS}/textures/item/chorus_saddle.png")
 
 
 def tether_item():
@@ -136,7 +107,6 @@ def paint(model, picks):
     im.save(f"{ASSETS}/textures/entity/{model}_saddle.png")
 
 
-saddle_item()
 tether_item()
 # The Vaulter's rider sits on the plate of its middle segment (seg_mid cube 1); the girth runs down its sides.
 paint("vaulter", {

@@ -127,10 +127,6 @@ def vowels(word, scale=1.0, bw=1.0, gains=(1.0, 0.6, 0.25)):
             for i in range(3)]
 
 
-def shaped(x, pts, power=1.0):
-    return x * curve(pts, len(x)) ** power
-
-
 def ad(x, attack=0.005, decay=None, curve_=5.0):
     """Fast rise, exponential fall over the whole length (or `decay` seconds to -60 dB)."""
     n = len(x)
@@ -155,10 +151,7 @@ def modal(R, dur, freqs, t60, amps=None, strike=0.002, spread=0.0):
 
 
 CHITIN = np.array([1.0, 1.62, 2.41, 3.3, 4.7])
-GLASS = np.array([1.0, 2.32, 4.25, 6.63, 9.38])
-BAR = np.array([1.0, 2.756, 5.404, 8.933])
 STONE = np.array([1.0, 1.41, 1.93, 2.62, 3.37, 4.4])
-WOOD = np.array([1.0, 2.05, 3.4, 5.1])
 
 
 def tick(R, f, d=0.02, body=CHITIN, hiss=0.5):
@@ -192,14 +185,6 @@ def bubbles(R, dur, count, lo, hi, d=(0.03, 0.1), rise=1.2, dens=None):
     return fit(mix(*parts), dur)
 
 
-def whoosh(R, dur, centre, width=0.8, amp=((0, 0), (0.4, 1), (1, 0))):
-    """Air moving: noise in a band that sweeps. width is the bandwidth over the centre."""
-    n = n_of(dur)
-    c = centre if np.isscalar(centre) else [(p, v) for p, v in centre]
-    w = centre * width if np.isscalar(centre) else [(p, v * width) for p, v in centre]
-    return curve(amp, n) ** 1.4 * formants(R.standard_normal(n), [(c, w, 1.0)])
-
-
 def grit(R, dur, count, lo, hi, d=(0.008, 0.03), body=STONE, dens=None, fall=0.0):
     """Many small knocks: gravel, crumbling, rattling. fall lowers the later ones."""
     parts = []
@@ -208,25 +193,6 @@ def grit(R, dur, count, lo, hi, d=(0.008, 0.03), body=STONE, dens=None, fall=0.0
         f = np.exp(R.uniform(np.log(lo), np.log(hi))) * (1 - fall * p)
         parts.append((tick(R, f, R.uniform(*d), body, 0.8), p * dur * 0.92, R.uniform(0.15, 1) ** 1.5))
     return fit(mix(*parts), dur)
-
-
-def rasp(R, dur, rate, f, body=CHITIN, d=0.008, amp=((0, 0.2), (0.3, 1), (1, 0)), loose=0.12):
-    """A file drawn over ridges (an insect's voice): ticks at `rate` a second, ringing at `f`."""
-    n = n_of(dur)
-    r, fc, a = curve(rate, n), curve(f, n), curve(amp, n)
-    out = np.zeros(n + n_of(0.1))
-    grains = [tick(R, 1000.0, d * 1000 / 1000, body, 0.7) for _ in range(3)]
-    t = 0.0
-    while t < dur - 0.002:
-        i = int(t * SR)
-        g = grains[R.integers(3)]
-        k = fc[i] / 1000 * R.uniform(0.96, 1.04)
-        m = max(8, int(len(g) / k))
-        s = np.interp(np.linspace(0, len(g) - 1, m), np.arange(len(g)), g)
-        e = min(len(out), i + m)
-        out[i:e] += s[: e - i] * a[i] * R.uniform(0.6, 1)
-        t += max(0.0015, (1 + loose * R.normal()) / r[i])
-    return out[:n]
 
 
 def thump(R, f=70, d=0.25, drop=0.6, click=0.3):
@@ -278,10 +244,6 @@ def unit(x):
     a = np.abs(x)
     live = x[a > a.max() * 0.03] if a.max() > 0 else x
     return x / (np.std(live) + 1e-9)
-
-
-def repitch(x, k):
-    return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
 
 
 def space(R, x, secs=0.6, wet=0.2, dark=2500):

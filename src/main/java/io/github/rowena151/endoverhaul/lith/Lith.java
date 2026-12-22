@@ -350,6 +350,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             return;
         }
         placeParts();
+        lessons.tick();
         if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling on the shore it was put on
         if (io.github.rowena151.endoverhaul.anim.Anims.tourPose(this) != null) return; // a dev tour's laneless model
         LithLanes lanes = LithLanes.get(sl);
@@ -434,6 +435,12 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
     }
 
     // ---- riders: two seats, like a boat ----
+
+    /** Its rider has nothing to steer: it says so once, and how to get off. */
+    private final io.github.rowena151.endoverhaul.mount.RidingLessons lessons = new io.github.rowena151.endoverhaul.mount.RidingLessons(this, java.util.List.of(
+            new io.github.rowena151.endoverhaul.mount.RidingLessons.Step("lith", p -> true, p -> true,
+                    io.github.rowena151.endoverhaul.config.RidingConfig.lessonDelay() + io.github.rowena151.endoverhaul.config.RidingConfig.lessonShow(),
+                    io.github.rowena151.endoverhaul.mount.RidingLessons.SNEAK)));
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {

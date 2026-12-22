@@ -296,6 +296,19 @@ def plain_bottle(ctx, seed):
                   [c(6, 3), c(10, 3)], seed)
 
 
+def bottled_culture(ctx):
+    """The same flask with a grey liquid the game tints (tint 0, the sprite's layer0), stopped with chorus pith."""
+    g = lambda *vs: [(v, v, v, 255) for v in vs]
+    m = bottle(ctx, [g(235, 215, 205), g(205, 190, 180), g(130, 115, 95)], g(255, 245),
+               [(0x8a, 0x5e, 0xa0, 255), (0x6a, 0x42, 0x80, 255)], [(0xc9, 0xa0, 0xd8, 255), (0x8a, 0x5e, 0xa0, 255)],
+               [(0xc4, 0xb4, 0xdc, 255), (0xb3, 0xcf, 0xec, 255)], 31)
+    for e in m['elements']:
+        for f in e['faces'].values():
+            if f['texture'] == '#t' and max(f['uv'][1], f['uv'][3]) <= 12:  # the liquid's rows; pith and lip sit below them
+                f['tintindex'] = 0
+    return m
+
+
 def sealed_first_liquid(ctx):
     c = sprite_px(ctx)
     darks, brights = body_colours(ctx, (4, 8, 12, 14), skip=[c(4, 9)[:3]], dark=60)
@@ -765,11 +778,11 @@ def moth_dust(ctx):
 
 
 def coral_dust(ctx):
-    """A low pinch of violet grit with cyan and violet glitter hanging over it."""
+    """A low pinch of magenta grit with cyan and pink glitter hanging over it."""
     c = sprite_px(ctx)
-    grit = [c(2, 9), c(2, 9), c(4, 10), c(8, 8), c(7, 5)]
+    grit = [c(5, 10), c(6, 10), c(5, 8), c(4, 10), c(6, 6)]
     im = blank()
-    gradient(im, (0, 0, 16, 16), [grit + [c(8, 7)], grit, [c(2, 9), c(4, 10)]], 95)
+    gradient(im, (0, 0, 16, 16), [grit + [c(7, 4)], grit, [c(5, 10), c(2, 11)]], 95)
     tex = ctx.save_texture(ctx.name, im)
     prof = [(0.4, 1.2, 4.2), (1.2, 2.0, 2.8), (2.0, 2.6, 1.4)]
     els = turn('t', 8, 8, prof, side=band(0, 16, 3.0, 0.4, 0, 16), top=(0, 0, 16, 8), bottom=(0, 8, 16, 16))
@@ -783,8 +796,8 @@ def coral_dust(ctx):
         els.append(cube('g', (x - r, y - r, z - r), (x + r, y + r, z + r), uv,
                         rotation=((x, y, z), 'y', 45) if i % 2 else None))
     g = blank()
-    fill(g, (0, 0, 16, 8), [c(8, 7), c(4, 11)], 97)
-    fill(g, (0, 8, 16, 16), [c(7, 5), c(10, 8)], 98)
+    fill(g, (0, 0, 16, 8), [c(7, 4), c(11, 5)], 97)
+    fill(g, (0, 8, 16, 16), [c(6, 5), c(5, 6)], 98)
     gt = ctx.save_texture(ctx.name + '_glitter', g)
     return model({'t': tex, 'g': gt, 'particle': tex}, els, D_PILE)
 
@@ -793,8 +806,8 @@ def brewer_residue(ctx):
     """A crumbly cake of dried residue: flaky slabs piled at angles."""
     c = sprite_px(ctx)
     im = blank()
-    gradient(im, (0, 0, 16, 16), [[c(7, 6), c(8, 6), c(7, 7)], [c(7, 7), c(7, 6), c(8, 7)],
-                                  [c(8, 7), c(8, 8), c(4, 8)]], 101)
+    gradient(im, (0, 0, 16, 16), [[c(6, 8), c(7, 8), c(8, 8)], [c(7, 8), c(6, 9), c(7, 9)],
+                                  [c(7, 9), c(8, 9), c(7, 8)]], 101)
     tex = ctx.save_texture(ctx.name, im)
     els = []
     flakes = [((3.0, 0.4, 4.0), (11.0, 1.8, 11.5), 22.5), ((5.0, 1.6, 3.0), (12.6, 3.0, 9.0), -22.5),
@@ -862,6 +875,7 @@ MODELS = {
     'bottled_void_mote': lambda ctx: plain_bottle(ctx, 11),
     'first_liquid': lambda ctx: plain_bottle(ctx, 12),
     'void_tears_bottle': lambda ctx: plain_bottle(ctx, 13),
+    'bottled_culture': bottled_culture,
     'sealed_first_liquid': sealed_first_liquid,
     'void_tears_bucket': void_tears_bucket,
     'void_drifter_bucket': void_drifter_bucket,

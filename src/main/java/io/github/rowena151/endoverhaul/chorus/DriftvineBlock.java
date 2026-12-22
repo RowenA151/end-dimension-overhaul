@@ -110,4 +110,9 @@ public class DriftvineBlock extends GrowingPlantHeadBlock {
     public void appendHoverText(ItemStack stack, Item.TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.endoverhaul.driftvine").withStyle(ChatFormatting.GRAY));
     }
+
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        io.github.rowena151.endoverhaul.registry.ModGrowth.stir(level, pos, entity, io.github.rowena151.endoverhaul.registry.ModGrowth.PALE_BLUE);
+    }
 }

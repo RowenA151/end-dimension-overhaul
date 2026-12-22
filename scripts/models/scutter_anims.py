@@ -13,7 +13,7 @@ fold back under the head shield, and the ball is set down so its lowest point is
 Directions in the JSON: +X pitches a bone nose-down (a front plate curls under), -Y turns it to the creature's left.
 
 Clips: idle, idle_groom, idle_ripple, idle_sniff (idles), walk, run, curl_in > curled, curled_roll, uncurl (state),
-forage, eat, love, hurt (actions), death.
+forage, eat, love, hurt (actions), death, and the moods: doze, doze_in, wake, perk, look_up, greet, play.
 """
 import math
 
@@ -103,21 +103,22 @@ def rest_feet():
     return REST_FEET
 
 
-def placed_legs(L, steps, pose, off=None, free=None):
+def placed_legs(L, steps, pose, off=None, free=None, cyclic=True):
     """IK for every leg so its foot sits on its rest point plus off(k, t) -> (x, y, z) in the root frame (feet
     planted when that is zero). free(k, t) -> (weight, (femur y, femur z, shin z)): blend toward a free pose (a leg
-    lifted into the air, waving). Returns animlib mods for every leg bone."""
+    lifted into the air, waving). cyclic=False for a clip that ends in another pose than it starts. Returns animlib mods
+    for every leg bone."""
     rest = rest_feet()
     vals = {b: [] for leg in LEGS for b, _ in leg}
-    ts = [L * i / steps for i in range(steps)]
+    ts = [L * i / steps for i in range(steps if cyclic else steps + 1)]
     mats = [rig.matrices({}, t, overrides(pose, t)) for t in ts]
     for k, leg in enumerate(LEGS):
         parent = rig.bones[leg[0][0]]["parent"]
         targets = [rest[k] + np.array(off(k, t) if off else (0, 0, 0)) for t in ts]
-        sols, miss = solve_path(limb_foot(rig, leg, [m[parent] for m in mats]), targets, [0.0, 0.0, 0.0], STIFF, -85, 85)
+        sols, miss = solve_path(limb_foot(rig, leg, [m[parent] for m in mats]), targets, [0.0, 0.0, 0.0], STIFF, -85, 85, cyclic=cyclic)
         MISS.append(max(miss))
-        for i, t in enumerate(ts + [ts[0]]):  # every idle ends where it starts
-            sol = sols[i % steps]
+        for i, t in enumerate(ts + [ts[0]] if cyclic else ts):  # every idle ends where it starts
+            sol = sols[i % len(ts)]
             if free:
                 w, fp = free(k, t)
                 sol = [a + (b - a) * w for a, b in zip(sol, fp)]
@@ -557,6 +558,290 @@ def death(t):
 
 
 clips["death"] = table_clip(L, 40, death, loop="hold")
+
+# ------------------------------------------------------------------ moods (played by mood name; no cower: its curl is that)
+IDLE0 = {b: {c: list(fn(0.0)) for c, fn in ch.items()} for b, ch in base_pose(4.0).items()}
+UNIT = {"rotation": [0.0] * 3, "position": [0.0] * 3, "scale": [1.0] * 3}
+
+
+def fold(*parts):
+    """Poses (absolute-valued parts first) summed channel by channel (scales multiply)."""
+    out = {}
+    for part in parts:
+        for b, chans in part.items():
+            for c, fn in chans.items():
+                old = out.setdefault(b, {}).get(c)
+                out[b][c] = fn if old is None else (
+                    (lambda f, g: lambda t: [x * y for x, y in zip(f(t), g(t))])(old, fn) if c == "scale" else
+                    (lambda f, g: lambda t: [x + y for x, y in zip(f(t), g(t))])(old, fn))
+    return out
+
+
+def held(values):
+    return {b: {c: (lambda v: lambda t: v)(v) for c, v in ch.items()} for b, ch in values.items()}
+
+
+def pin(clip, start=None, end=None, ease=0.12):
+    """Bend a clip's first and last keys onto given poses exactly ({bone: {channel: vec}}), over `ease` seconds: what the
+    leg solver leaves over is a fraction of a degree."""
+    ln = clip["animation_length"]
+    for goal, near in ((start, lambda t: t), (end, lambda t: ln - t)):
+        if goal is None:
+            continue
+        for b in set(clip["bones"]) | set(goal):
+            for c in UNIT:
+                want = goal.get(b, {}).get(c, UNIT[c])
+                fr = clip["bones"].setdefault(b, {}).get(c)
+                if not fr:
+                    if max(abs(x - y) for x, y in zip(want, UNIT[c])) < 1e-3:
+                        continue
+                    fr = {"0.0": {"post": {"vector": list(UNIT[c])}, "lerp_mode": "catmullrom"}}
+                if len(fr) == 1:
+                    v = next(iter(fr.values()))["post"]["vector"]
+                    fr = {("%.4f" % (ln * i / 20) if i else "0.0"): {"post": {"vector": list(v)}, "lerp_mode": "catmullrom"} for i in range(21)}
+                clip["bones"][b][c] = fr
+                key = min(fr, key=lambda k: near(float(k)))
+                gap = [w - v for w, v in zip(want, fr[key]["post"]["vector"])]
+                for k, f in fr.items():
+                    w = 1 - seg(near(float(k)), 0.0, ease)
+                    if w > 0:
+                        f["post"]["vector"] = [round(v + g * w, 3) for v, g in zip(f["post"]["vector"], gap)]
+        clip["bones"] = {b: ch for b, ch in clip["bones"].items() if ch}
+    return clip
+
+
+def first_keys(clip):
+    return {b: {c: next(iter(fr.values()))["post"]["vector"] for c, fr in ch.items()} for b, ch in clip["bones"].items()}
+
+
+def mood(L, pose, steps, gap=None, off=None, free=None, loop=False, cyclic=True, start="idle", end="idle"):
+    """A whole-body clip on its feet; the shell stays gap(t) px clear of the ground (0.35 standing, about 0 lying)."""
+    pose = nested(pose)
+    root = pose.setdefault("root", {})
+    old = root.get("position", lambda t: (0, 0, 0))
+    gap = gap or (lambda t: 0.35)
+    ts = [L * i / steps for i in range(steps + 1)]
+    need = [0.12 * math.log(1 + math.exp((gap(t) - shell_low(rig.matrices({}, 0, overrides(pose, t)))[0]) / 0.12)) for t in ts]
+    tab = Table(L, need)
+    root["position"] = lambda t: [a + b for a, b in zip(old(t), (0, tab(t), 0))]
+    clip = fresh(L, merge(absolute(pose), placed_legs(L, steps, pose, off, free, cyclic)), loop=loop, steps=steps)
+    if loop is True:
+        return clip
+    main = first_keys(clips["idle"])
+    return pin(clip, main if start == "idle" else start, main if end == "idle" else end)
+
+
+def both(fn_l, y_out=True):
+    """The same motion for a left and right pair: fn(t) -> (x, outward y, z); the right side mirrors Y and Z."""
+    return (lambda t: list(fn_l(t)), lambda t: [fn_l(t)[0], -fn_l(t)[1], -fn_l(t)[2]])
+
+
+# Doze (5 s): settled flat on its belly, bent in a loose crescent, the feelers laid out over the ground; one long
+# breath rolls up the plates and lifts them, a feeler tip and the mandibles twitch at a dream.
+L = 5.0
+DOZE = {
+    "root": {"position": [0, -1.35, 0]},
+    "body": {"rotation": [0, 0, 1]},
+    "plate_2": {"rotation": [0.5, 5, 0]}, "plate_1": {"rotation": [0, 7, 0]}, "plate_0": {"rotation": [-1, 8, 0]},
+    "head": {"rotation": [-3, 14, 3]},
+    "plate_4": {"rotation": [-0.5, -5, 0]}, "plate_5": {"rotation": [-0.5, -7, 0]}, "plate_6": {"rotation": [-1, -8, 0]},
+    "tail": {"rotation": [-4, -12, 0]},
+    "antenna_l": {"rotation": [21, -30, 0]}, "antenna_r": {"rotation": [18, 40, 0]},
+    "antenna_l_tip": {"rotation": [-14, -26, 0]}, "antenna_r_tip": {"rotation": [-12, 30, 0]},
+    "uropod_l": {"rotation": [0, 10, 0]}, "uropod_r": {"rotation": [0, -10, 0]},
+}
+
+
+def breathing(L, depth=0.13):
+    out = {p: {"scale": (lambda k: lambda t: [1 + 0.045 * sn(L, t, -k * 0.35), 1 + depth * (0.5 + 0.5 * sn(L, t, -k * 0.35)), 1])(k),
+               "rotation": (lambda k: lambda t: [(0.5 if k < MID else -0.5 if k > MID else 0) * sn(L, t, -k * 0.35 - 0.5), 0, 0])(k)}
+           for k, p in enumerate(PLATES)}
+    out["head"] = {"rotation": lambda t: [-3 * sn(L, t, -0.5), 0, 0]}
+    out["antenna_l"] = {"rotation": lambda t: [0, 2.5 * sn(L, t, -0.9), 0]}
+    out["antenna_r"] = {"rotation": lambda t: [0, -2.5 * sn(L, t, -1.3), 0]}
+    out["antenna_r_tip"] = {"rotation": lambda t: [0, 14 * bump(3.0, 0.12)(t) - 9 * bump(3.24, 0.12)(t), 0]}
+    out["antenna_l_tip"] = {"rotation": lambda t: [0, -8 * bump(3.45, 0.13)(t), 0]}
+    for s, sx in (("l", -1), ("r", 1)):
+        out[f"mandible_{s}"] = {"rotation": (lambda sx: lambda t: [0, sx * 15 * (bump(3.1, 0.1)(t) + bump(3.4, 0.1)(t) + 0.7 * bump(3.65, 0.1)(t)), 0])(sx)}
+    return out
+
+
+def sprawl(k, w):
+    """The feet slid out from under it (w 0..1) as it lies down; bone x is geo x negated."""
+    return np.array([(-1.3 if LEG_IDS[k][1] == "l" else 1.3) * w, 0.42 * w, (LEG_IDS[k][0] - 1) * 0.7 * w])
+
+
+doze_pose = fold(held(DOZE), breathing(L))
+clips["doze"] = mood(L, doze_pose, 50, gap=lambda t: 0.0, off=lambda k, t: sprawl(k, 1), loop=True)
+DOZE0 = first_keys(clips["doze"])
+DOZE_AT0 = {b: {c: list(fn(0.0)) for c, fn in ch.items()} for b, ch in fold(held(DOZE), breathing(5.0)).items()}
+
+
+def between(a, b, w):
+    """Pose a to pose b, each bone by its own weight w(bone, t)."""
+    out = {}
+    for bone in set(a) | set(b):
+        for c in UNIT:
+            if c in a.get(bone, {}) or c in b.get(bone, {}):
+                va, vb = a.get(bone, {}).get(c, UNIT[c]), b.get(bone, {}).get(c, UNIT[c])
+                out.setdefault(bone, {})[c] = (lambda va, vb, bone: lambda t: [x + (y - x) * w(bone, t) for x, y in zip(va, vb)])(va, vb, bone)
+    return out
+
+
+# Doze in (1.8 s): it shuffles its weight round (two steps a side, the tail wagging), gapes and stretches its feelers,
+# then lets itself down back end first, bounces a hair on its belly, and the feelers sink last.
+L = 1.8
+LAG = {"root": 0.0, "body": 0.0, "tail": 0.0, "plate_6": 0.02, "plate_5": 0.04, "plate_4": 0.06, "plate_3": 0.08, "plate_2": 0.1,
+       "plate_1": 0.13, "plate_0": 0.16, "head": 0.2, "antenna_l": 0.24, "antenna_r": 0.3, "antenna_l_tip": 0.32, "antenna_r_tip": 0.38}
+down = lambda b, t: seg(t, 0.85 + LAG.get(b, 0.1), 1.35 + LAG.get(b, 0.1)) + (0.1 * bump(1.42, 0.12)(t) if b == "root" else 0)
+shuffle = lambda t: math.sin(TAU * t / 0.42) * env(0.86, 0.15, 0.3)(t)
+yawn = bump(0.82, 0.32)
+ex = {
+    "body": {"rotation": lambda t: [0, 8 * shuffle(t), -3 * shuffle(t - 0.05)], "position": lambda t: [0.7 * shuffle(t), 0, 0]},
+    "plate_1": {"rotation": lambda t: [-4 * yawn(t), 4 * shuffle(t - 0.05), 0]},
+    "plate_0": {"rotation": lambda t: [-6 * yawn(t), 4 * shuffle(t - 0.08), 0]},
+    "head": {"rotation": lambda t: [-13 * yawn(t), 4 * shuffle(t - 0.1), 0]},
+    "tail": {"rotation": lambda t: [-6 * yawn(t), -9 * shuffle(t - 0.09), 0]},
+    "mandible_l": {"rotation": lambda t: [0, -30 * yawn(t), 0]}, "mandible_r": {"rotation": lambda t: [0, 30 * yawn(t), 0]},
+    "antenna_l": {"rotation": lambda t: [-24 * yawn(t), -14 * yawn(t), 0]}, "antenna_r": {"rotation": lambda t: [-24 * yawn(t - 0.05), 14 * yawn(t - 0.05), 0]},
+    "antenna_l_tip": {"rotation": lambda t: [-22 * yawn(t - 0.08), 0, 0]}, "antenna_r_tip": {"rotation": lambda t: [-22 * yawn(t - 0.13), 0, 0]},
+}
+
+
+def shuffle_off(k, t):
+    i, s = LEG_IDS[k]
+    j = (i + (s == "r")) % 2      # one tripod, then the other
+    return (0, 0.9 * (win(t, 0.06 + 0.21 * j, 0.26 + 0.21 * j) + win(t, 0.48 + 0.21 * j, 0.68 + 0.21 * j)), 0)
+
+
+clips["doze_in"] = mood(L, fold(between(IDLE0, DOZE_AT0, down), ex), 60, gap=lambda t: 0.35 * (1 - seg(t, 0.85, 1.35)),
+                        off=lambda k, t: np.array(shuffle_off(k, t)) + sprawl(k, seg(t, 0.9, 1.4)),
+                        loop="hold", cyclic=False, end=DOZE0)
+
+# Wake (1.3 s): a start (it pops up off its belly, feelers snapping forward), a stretch bowed low in front with the tail up,
+# and a shake that runs down the plates and flicks out at the uropods.
+L = 1.3
+RISE = {"antenna_l": 0.0, "antenna_r": 0.01, "antenna_l_tip": 0.03, "antenna_r_tip": 0.04}
+up = lambda b, t: 1 - seg(t, 0.02 + RISE.get(b, 0.02), 0.14 + RISE.get(b, 0.02))
+jolt, bow, shake = bump(0.12, 0.12), bump(0.5, 0.27), lambda t, k: 1.7 * math.sin(TAU * t / 0.12 - k * 0.7) * bump(0.9 + 0.02 * k, 0.24)(t)
+ex = {"root": {"position": lambda t: [0, 3.0 * jolt(t), 0]},
+      "head": {"rotation": lambda t: [-14 * jolt(t) - 17 * bow(t), 9 * shake(t, 0), 5 * shake(t, 0)]},
+      "body": {"rotation": lambda t: [8 * bow(t), 0, 0], "position": lambda t: [0, 0, 1.3 * bow(t)]},
+      "tail": {"rotation": lambda t: [22 * bow(t), 9 * shake(t, 7), 0]}}
+for k, p in enumerate(PLATES):
+    ex[p] = {"rotation": (lambda k: lambda t: [(-2.5 if k < MID else -2 if k > MID else 0) * bow(t), 2 * shake(t, k), 3.2 * shake(t, k) if k == MID else 0.8 * shake(t, k)])(k),
+             "scale": (lambda k: lambda t: [1, 1 + 0.12 * bump(0.1 + 0.015 * k, 0.1)(t), 1])(k)}
+for s, sx in (("l", -1), ("r", 1)):
+    ex[f"antenna_{s}"] = {"rotation": (lambda sx, d: lambda t: [-26 * jolt(t) + 20 * bow(t) + 9 * shake(t, 1 + d), sx * 14 * bow(t), 0])(sx, sx)}
+    ex[f"antenna_{s}_tip"] = {"rotation": (lambda sx, d: lambda t: [-20 * bump(0.17, 0.13)(t) - 16 * bump(0.58, 0.24)(t) + 15 * shake(t, 3 + d), 0, 0])(sx, sx)}
+    ex[f"uropod_{s}"] = {"rotation": (lambda sx: lambda t: [0, -sx * 22 * (bump(0.16, 0.12)(t) + bump(1.08, 0.1)(t)), 0])(sx)}
+    ex[f"mandible_{s}"] = {"rotation": (lambda sx: lambda t: [0, sx * 24 * bow(t), 0])(sx)}
+clips["wake"] = mood(L, fold(between(IDLE0, DOZE_AT0, up), ex), 65, gap=lambda t: 0.35 * seg(t, 0.0, 0.12), cyclic=False, start=DOZE0,
+                     off=lambda k, t: np.array([0, 2.2 * jolt(t), 0]) + sprawl(k, 1 - seg(t, 0.03, 0.2)))
+
+# Perk (0.6 s): the feelers whip up and spread, the front jerks up off its forelegs' knees, everything stops dead but the
+# feeler tips, and it eases back.
+L = 0.6
+snap = lambda t: seg(t, 0.0, 0.07) * (1 - seg(t, 0.36, 0.6)) + 0.28 * bump(0.085, 0.045)(t)
+late = lambda t: seg(t, 0.03, 0.11) * (1 - seg(t, 0.4, 0.6)) + 0.35 * bump(0.13, 0.05)(t)
+quiver = lambda t, p: math.sin(TAU * t / 0.07 + p) * bump(0.26, 0.16)(t)
+ex = {"root": {"position": lambda t: [0, 0.35 * snap(t), 0]},
+      "plate_2": {"rotation": lambda t: [-3 * snap(t), 0, 0]}, "plate_1": {"rotation": lambda t: [-5 * snap(t), 0, 0]},
+      "plate_0": {"rotation": lambda t: [-6 * snap(t), 3 * snap(t), 0]},
+      "head": {"rotation": lambda t: [-9 * snap(t), 9 * snap(t), -5 * snap(t)]},
+      "antenna_l": {"rotation": lambda t: [-34 * snap(t), -12 * snap(t), 0]}, "antenna_r": {"rotation": lambda t: [-26 * snap(t - 0.01), 20 * snap(t - 0.01), 0]},
+      "antenna_l_tip": {"rotation": lambda t: [-20 * late(t) + 5 * quiver(t, 0), 0, 0]}, "antenna_r_tip": {"rotation": lambda t: [-16 * late(t) + 5 * quiver(t, 2), 0, 0]},
+      "tail": {"rotation": lambda t: [-7 * late(t), 0, 0]},
+      "uropod_l": {"rotation": lambda t: [0, 16 * late(t), 0]}, "uropod_r": {"rotation": lambda t: [0, -16 * late(t), 0]},
+      "mandible_l": {"rotation": lambda t: [0, -12 * snap(t), 0]}, "mandible_r": {"rotation": lambda t: [0, 12 * snap(t), 0]}}
+clips["perk"] = mood(L, fold(held(IDLE0), ex), 36)
+
+# Look up (2.5 s): its back end sinks, the front bends up until its eyes find the sky, and it follows something across it
+# from one side to the other, both feelers trained on it, before it settles back onto its feet.
+L = 2.5
+w = lambda t: seg(t, 0.05, 0.5) * (1 - seg(t, 1.95, 2.42)) + 0.08 * bump(0.55, 0.15)(t)
+track = lambda t: (18 * seg(t, 0.25, 0.6) - 36 * seg(t, 0.8, 1.85)) * (1 - seg(t, 1.95, 2.4))
+ex = {"root": {"position": lambda t: [0, -0.5 * w(t), 0]},
+      "body": {"rotation": lambda t: [-3.5 * w(t), 0, -0.12 * track(t)]},
+      "plate_2": {"rotation": lambda t: [-6 * w(t), 0.12 * track(t - 0.1), 0]}, "plate_1": {"rotation": lambda t: [-9 * w(t - 0.03), 0.25 * track(t - 0.07), 0]},
+      "plate_0": {"rotation": lambda t: [-10 * w(t - 0.05), 0.35 * track(t - 0.04), 0]},
+      "head": {"rotation": lambda t: [-27 * w(t - 0.07), 0.8 * track(t), -0.35 * track(t)]},
+      "plate_5": {"rotation": lambda t: [2.5 * w(t), 0, 0]}, "plate_6": {"rotation": lambda t: [3 * w(t), 0, 0]},
+      "tail": {"rotation": lambda t: [5 * w(t), -0.4 * track(t - 0.12), 0]},
+      "antenna_l": {"rotation": lambda t: [-14 * w(t - 0.1) + 3 * sn(0.5, t) * w(t), 0.5 * track(t - 0.1), 0]},
+      "antenna_r": {"rotation": lambda t: [-14 * w(t - 0.15) + 3 * sn(0.45, t) * w(t), 0.5 * track(t - 0.14), 0]},
+      "antenna_l_tip": {"rotation": lambda t: [-16 * w(t - 0.16) + 5 * sn(0.5, t, -0.8) * w(t), 0.4 * track(t - 0.18), 0]},
+      "antenna_r_tip": {"rotation": lambda t: [-16 * w(t - 0.2) + 5 * sn(0.45, t, -0.8) * w(t), 0.4 * track(t - 0.22), 0]},
+      "mandible_l": {"rotation": lambda t: [0, -9 * w(t), 0]}, "mandible_r": {"rotation": lambda t: [0, 9 * w(t), 0]}}
+clips["look_up"] = mood(L, fold(held(IDLE0), ex), 60)
+
+# Greet (1.2 s): two of a kind meet feeler to feeler: it draws back, leans in, and drums both feelers down on the other's
+# in turn (left, right, both), a foreleg raised, then wags its tail end.
+L = 1.2
+back, lean = bump(0.12, 0.13), lambda t: seg(t, 0.14, 0.32) * (1 - seg(t, 0.8, 1.05))
+tapl = lambda t: bump(0.34, 0.1)(t) + bump(0.72, 0.11)(t)
+tapr = lambda t: bump(0.52, 0.1)(t) + bump(0.74, 0.11)(t)
+wag = lambda t: math.sin(TAU * (t - 0.75) / 0.17) * bump(0.95, 0.2)(t)
+ex = {"root": {"position": lambda t: [0, 0.5 * lean(t), 0.9 * back(t) - 1.5 * lean(t)]},
+      "body": {"rotation": lambda t: [4 * back(t) - 5 * lean(t), 4 * wag(t), 0]},
+      "plate_1": {"rotation": lambda t: [-5 * lean(t), 0, 0]}, "plate_0": {"rotation": lambda t: [-5 * lean(t), 0, 0]},
+      "head": {"rotation": lambda t: [8 * back(t) - 5 * lean(t) + 7 * (tapl(t) + tapr(t)), 5 * tapl(t) - 5 * tapr(t), 0]},
+      "tail": {"rotation": lambda t: [-10 * bump(0.92, 0.25)(t), 15 * wag(t - 0.03), 0]},
+      "antenna_l": {"rotation": lambda t: [-26 * back(t) - 22 * lean(t) + 44 * tapl(t), 7 * lean(t), 0]},
+      "antenna_r": {"rotation": lambda t: [-26 * back(t) - 22 * lean(t) + 44 * tapr(t), -7 * lean(t), 0]},
+      "antenna_l_tip": {"rotation": lambda t: [-16 * lean(t) + 26 * tapl(t - 0.05), 0, 0]},
+      "antenna_r_tip": {"rotation": lambda t: [-16 * lean(t) + 26 * tapr(t - 0.05), 0, 0]},
+      "uropod_l": {"rotation": lambda t: [0, 14 * wag(t - 0.06), 0]}, "uropod_r": {"rotation": lambda t: [0, 14 * wag(t - 0.06), 0]},
+      "mandible_l": {"rotation": lambda t: [0, -14 * (tapl(t) + tapr(t)), 0]}, "mandible_r": {"rotation": lambda t: [0, 14 * (tapl(t) + tapr(t)), 0]}}
+paw = lambda t: seg(t, 0.2, 0.32) * (1 - seg(t, 0.78, 0.92))
+clips["greet"] = mood(L, fold(held(IDLE0), ex), 60, off=lambda k, t: (0, (1.5 + 0.5 * math.sin(TAU * t / 0.2)) * paw(t), -1.4 * paw(t)) if LEG_IDS[k] == (0, "l") else (0, 0, 0))
+
+# Play (2 s): it wiggles its tail end, springs, balls up in the air and turns right over, opens to land in a heap on its
+# belly, bounces up and shakes itself. Both sides land where they started.
+L = 2.0
+T0, T1 = 0.46, 1.06                       # off the ground, down again
+air = lambda t: max(0.0, min(1.0, (t - T0) / (T1 - T0)))
+hop = lambda t: 11 * 4 * air(t) * (1 - air(t))
+crouch, squash = bump(0.36, 0.16), bump(T1 + 0.06, 0.12)
+ball = lambda t: seg(t, T0 - 0.02, T0 + 0.17) * (1 - seg(t, T1 - 0.2, T1 - 0.01))
+tuck = lambda t: seg(t, T0, T0 + 0.12) * (1 - seg(t, T1 - 0.17, T1 - 0.02))
+wig = lambda t: math.sin(TAU * t / 0.16) * bump(0.2, 0.2)(t)
+bounce = lambda t: 2.6 * max(0.0, math.sin(math.pi * (t - T1 - 0.16) / 0.24)) if T1 + 0.16 < t < T1 + 0.4 else 0.0
+shiver = lambda t, k: math.sin(TAU * t / 0.12 - k * 0.7) * bump(1.62 + 0.02 * k, 0.24)(t)
+ex = {"root": {"position": lambda t: [0, -0.7 * crouch(t) - 1.0 * squash(t), 0.8 * crouch(t)]},
+      "body": {"rotation": lambda t: [-4 * crouch(t), 7 * wig(t), 0]},
+      "tail": {"rotation": lambda t: [-10 * crouch(t), 14 * wig(t - 0.04) + 11 * shiver(t, 7), 0]},
+      "head": {"rotation": lambda t: [-8 * bump(1.33, 0.14)(t), 9 * shiver(t, 0), 5 * shiver(t, 0)]}}
+for k, p in enumerate(PLATES):
+    ex[p] = {"scale": (lambda k: lambda t: [1 + 0.1 * bump(T1 + 0.05 + 0.01 * k, 0.1)(t), 1 - 0.26 * bump(T1 + 0.05 + 0.01 * k, 0.1)(t) - 0.12 * crouch(t) + 0.12 * bump(1.3, 0.1)(t), 1])(k),
+             "rotation": (lambda k: lambda t: [0, 1.6 * shiver(t, k), 3 * shiver(t, k) if k == MID else 0.6 * shiver(t, k)])(k)}
+for s, sx in (("l", -1), ("r", 1)):
+    ex[f"antenna_{s}"] = {"rotation": (lambda sx: lambda t: [12 * crouch(t) + 12 * bump(T1 + 0.08, 0.13)(t) - 22 * bump(1.34, 0.16)(t) + 9 * shiver(t, 1 + sx), 0, 0])(sx)}
+    ex[f"antenna_{s}_tip"] = {"rotation": (lambda sx: lambda t: [18 * bump(0.44, 0.15)(t) + 26 * bump(T1 + 0.15, 0.14)(t) - 22 * bump(1.42, 0.16)(t) + 14 * shiver(t, 3 + sx), 0, 0])(sx)}
+    ex[f"uropod_{s}"] = {"rotation": (lambda sx: lambda t: [0, -sx * 20 * (bump(T1 + 0.08, 0.14)(t) + bump(1.8, 0.12)(t)), 0])(sx)}
+CURLED = {b: {"rotation": list(v[0]), "scale": list(v[2])} for b, v in curl_pose(1, 1, 1, 1).items() if not b.startswith(("leg_", "shin_"))}
+stand = between(IDLE0, {**{b: {"rotation": ch["rotation"]} for b, ch in IDLE0.items() if "rotation" in ch}, **CURLED}, lambda b, t: ball(t))
+play_pose = fold(stand, ex)
+steps = 100
+clip = mood(L, play_pose, steps, gap=lambda t: 0.35 - 0.3 * squash(t),
+            free=lambda k, t: (tuck(t), (0, 70 * (1 if LEG_IDS[k][1] == "l" else -1), 80 * (1 if LEG_IDS[k][1] == "l" else -1))))
+# the turn itself: the root pitches a whole turn about the ball's middle while it rises and falls
+base_root = clip["bones"]["root"]["position"]
+rows_r, rows_p = {}, {}
+for key, f in base_root.items():
+    t = float(key)
+    a = -360.0 * seg(t, T0 + 0.03, T1 - 0.05)
+    p = f["post"]["vector"]
+    c = shell_low(rig.matrices({}, 0, overrides(play_pose, t)))[1] - np.array(play_pose["root"]["position"](t))
+    q = rig.local("root", (a, 0, 0), (0, 0, 0), (1, 1, 1)) @ np.array([*c, 1.0])
+    rows_p[key] = {"post": {"vector": [round(p[0], 3), round(p[1] + hop(t) + bounce(t) + (c[1] - q[1]) - 0.0, 3), round(p[2] + (c[2] - q[2]), 3)]}, "lerp_mode": "catmullrom"}
+    rows_r[key] = {"post": {"vector": [round(a, 3), 0, 0]}, "lerp_mode": "catmullrom"}
+# the turn is whole by T1: snap back to 0 there (the same pose), so what plays next has no turn to blend out of
+flat = lambda v: {"post": {"vector": v}, "lerp_mode": "linear"}
+rows_r = {k: f for k, f in rows_r.items() if float(k) < T1 - 0.02}
+rows_r.update({"%.4f" % (T1 - 0.02): flat([-360, 0, 0]), "%.4f" % (T1 - 0.0199): flat([0, 0, 0]), "%.4f" % L: flat([0, 0, 0])})
+clip["bones"]["root"] = {"rotation": rows_r, "position": rows_p}
+clips["play"] = clip
 
 write(M, clips)
 
