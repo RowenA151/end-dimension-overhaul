@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=false": {
+      "model": "endoverhaul:block/slough_tatters"
+    },
+    "tip=true": {
+      "model": "endoverhaul:block/slough_tatters_tip"
+    }
+  }
+}

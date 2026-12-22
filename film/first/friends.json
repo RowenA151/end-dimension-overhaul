@@ -1,0 +1,9 @@
+{
+"n4a":{"who":"gatherer","lines":["This one is loud."]},
+"n4b":{"who":"gatherer","lines":["Walk behind the light."]},
+"n4c":{"who":"wellkeeper","lines":["We count what comes through the door.","This one is two hundred and seven."]},
+"n4d":{"who":"wellkeeper","lines":["Two hundred and seven."],"seed":3},
+"n4e":{"who":"wellkeeper","lines":["The door here is whole. The door there is empty.","It opens from there."]},
+"n4f":{"who":"mourner","lines":["It leaks. Two hundred and six leaks also."]},
+"n4g":{"who":"wellkeeper","lines":["It is your size. It has the yellow cloth.","It is in the trees."],"seed":2}
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": {
+      "item": "endoverhaul:dragon_slough"
+    },
+    "S": {
+      "item": "endoverhaul:dragon_scale"
+    }
+  },
+  "pattern": [
+    "###",
+    "#S#",
+    "# #"
+  ],
+  "result": {
+    "count": 2,
+    "id": "endoverhaul:second_skin"
+  }
+}

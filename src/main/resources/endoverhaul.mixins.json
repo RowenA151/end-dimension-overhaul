@@ -49,6 +49,7 @@
     "PlayerWingsMixin",
     "EndCityPlacementMixin",
     "EndCityPieceMixin",
+    "EndCityPiecesMixin",
     "EndCityStructureMixin",
     "DragonDeathRoarMixin",
     "DragonVoiceMixin",

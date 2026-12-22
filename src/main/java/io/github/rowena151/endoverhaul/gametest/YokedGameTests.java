@@ -143,9 +143,11 @@ public final class YokedGameTests {
         BlockPos barrel = new BlockPos(11, 2, 8);
         h.setBlock(barrel, Blocks.BARREL);
         h.setBlock(new BlockPos(11, 2, 9), Blocks.FURNACE);
+        var beside = y.position();
         for (var i : new net.minecraft.world.item.Item[] {Items.COAL, Items.IRON_ORE, Items.DIAMOND, Items.END_STONE}) use(p, y, new ItemStack(i, 20));
         h.runAfterDelay(40, () -> {
             h.assertTrue(y.carried() == 4, "it put things away without being told to");
+            y.moveTo(beside); // it may have strolled off meanwhile
             use(p, y, ItemStack.EMPTY);
             h.assertTrue(y.isKneeling(), "it does not kneel");
         });
