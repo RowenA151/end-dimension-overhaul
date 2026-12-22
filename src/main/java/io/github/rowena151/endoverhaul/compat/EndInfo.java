@@ -89,6 +89,7 @@ public final class EndInfo {
             "deepwisp_spawn_egg",
             "reedlance_spawn_egg",
             "sky_dragon_spawn_egg",
+            "rasp_spawn_egg",
             "scutter_spawn_egg",
             "chorus_moth_spawn_egg",
             "shardmole_spawn_egg",

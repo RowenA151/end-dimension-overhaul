@@ -699,6 +699,11 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         return !SkyHold.inSky(server, position()) ? null : SkyMoult.at(EndLattice.get(server.getServer()), SkyConfig.layout(), getX(), getZ(), 0);
     }
 
+    /** A Rasp's work at its loose skin: worth {@code ticks} of its own rubbing. */
+    public void groomed(int ticks) {
+        if (isPerched()) rubbed += ticks;
+    }
+
     /** On a perch in a Moult it rubs its old skin off: dry flakes come away and drift down the wind. */
     private void rub(ServerLevel server) {
         if (modeTicks % 20 != 5 || moultHere(server) == null) return;

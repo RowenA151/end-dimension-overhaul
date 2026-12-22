@@ -563,6 +563,9 @@
           "zoom": 2.2
         },
         {
+          "page": "rasp_spawn_egg"
+        },
+        {
           "page": "sky_dragon_spawn_egg",
           "zoom": 1.6
         }
