@@ -5,20 +5,30 @@ import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * One Void Drifter's place in its pod (server only, never saved): it swims with the others near it, the way the one they
  * go by is going; when one leaps clear of the tears the rest follow it up one after another; hurt one and all of them
- * make off from there together. A Drifter with a rider leads any wild ones it passes.
+ * make off from there together. A Drifter with a rider leads any wild ones it passes. Now and then two draw up nose to nose
+ * and greet; small ones play, and go up out of the tears after it; and under a dragon each lies still and folds itself up.
  */
 public final class Pod {
     private final VoidDrifter self;
     private List<VoidDrifter> near = List.of();
     private int breachIn, tries, boltTicks;
+    /** Whom it has turned to, to greet or to play with; how long they have been together, and until when it tries (its own ticks). */
+    @Nullable private VoidDrifter friend;
+    private boolean plays, asked;
+    private int met, until, companyReady;
+    /** Ticks into lying low under a dragon (0: it isn't), and when it may again. */
+    private int low, lowReady;
+    @Nullable private Entity dread;
 
     public Pod(VoidDrifter self) {
         this.self = self;
+        companyReady = 200 + self.getRandom().nextInt(400);
     }
 
     /** Others of its kind close enough to swim with, as of its last look round. */
@@ -48,6 +58,9 @@ public final class Pod {
     public void tick() {
         if ((self.tickCount + self.getId()) % 20 == 0) look();
         if (boltTicks > 0) boltTicks--;
+        cower();
+        company();
+        if (still()) return;
         if (breachIn > 0 && --breachIn == 0 && !self.breach() && tries-- > 0) breachIn = 8; // no room just now: it turns, and tries again
         int every = MobLifeConfig.breachInterval(), lith = MobLifeConfig.lithBreachInterval();
         if (lith > 0 && self.underLith()) every = every <= 0 ? lith : Math.min(every, lith); // they go up to it as it passes
@@ -64,15 +77,130 @@ public final class Pod {
             }
     }
 
+    /** It lies where it is: folded up under a dragon, or face to face with another. */
+    public boolean still() {
+        return low > 0 || friend != null && met > 0;
+    }
+
+    /** Lying low under a dragon. */
+    public boolean cowering() {
+        return low >= FOLD;
+    }
+
+    /** Face to face with another. */
+    public boolean meeting() {
+        return friend != null && met > 0;
+    }
+
+    private static final int GLIDE_OUT = 8, FOLD = 34;
+
+    private boolean free() {
+        return self.isAlive() && !self.isNoAi() && !self.isVehicle() && !self.isLeashed() && !self.isInLove() && !self.underLith() && self.hurtTime == 0 && !bolting()
+                && breachIn == 0 && low == 0;
+    }
+
+    /** A dragon goes over: it stops, looks up, and folds itself small till it has gone. */
+    private void cower() {
+        if (low == 0) {
+            if ((self.tickCount + self.getId()) % 10 != 0 || self.tickCount < lowReady || !MobLifeConfig.enabled() || self.isVehicle() || bolting()) return;
+            dread = Minds.terrorOver(self);
+            if (dread == null) return;
+            drop();
+        }
+        low++;
+        if (low == GLIDE_OUT) self.mood("look_up"); // once it has lost its way
+        if (low == FOLD) self.mood("cower");
+        if (low < MobLifeConfig.dreadTicks() && dread != null && Minds.over(self, dread, MobLifeConfig.dreadRange() + 8.0) && !self.isVehicle() && self.hurtTime == 0) return;
+        if (low >= FOLD) self.endMood("cower");
+        low = 0;
+        dread = null;
+        lowReady = self.tickCount + MobLifeConfig.dreadCooldown();
+    }
+
+    /** Draws up to another and greets it, or, both of them small, plays with it. */
+    private void company() {
+        if (friend == null) {
+            int every = Math.min(rate(MobLifeConfig.greetInterval()), small(self) ? rate(MobLifeConfig.playInterval()) : Integer.MAX_VALUE);
+            if (near.isEmpty() || every == Integer.MAX_VALUE || self.tickCount < companyReady || self.getRandom().nextInt(every) != 0) return;
+            for (VoidDrifter d : near)
+                if (d.distanceToSqr(self) < 12 * 12 && d.tickCount >= d.pod().companyReady && meet(d)) return;
+            return;
+        }
+        Pod o = friend.pod();
+        if (o.friend != self || !free() || !friend.isAlive() || self.tickCount > until && met == 0) {
+            drop();
+            return;
+        }
+        double want = room(friend) + 0.4;
+        self.swimTo(toward(friend.position().subtract(self.position())), 20);
+        if (met == 0 && friend.distanceToSqr(self) > want * want) return;
+        met++;
+        if (plays) {
+            if (met == (asked ? 14 : 50) || met == (asked ? 86 : 122)) self.mood("play"); // by turns
+            if (met < 160) return;
+            Vec3 away = self.position().subtract(friend.position());
+            drop();
+            self.swimTo(toward(away), 90); // they swing round, and up they go one after the other
+            breachIn = asked ? 60 : 72;
+            tries = 12;
+        } else {
+            if (met == (asked ? 14 : 40)) {
+                self.mood("greet");
+                self.playAmbientSound();
+            }
+            if (met > MobLifeConfig.greetTicks() + 30) {
+                Vec3 away = self.position().subtract(friend.position());
+                drop();
+                self.swimTo(toward(away), 60);
+            }
+        }
+    }
+
+    private static int rate(int every) {
+        return every <= 0 ? Integer.MAX_VALUE : every;
+    }
+
+    private static boolean small(VoidDrifter d) {
+        return d.isBaby() || !d.isLarge();
+    }
+
+    /** Sets the two drawing up to each other: to play if both are small, else to greet. Returns whether both were free to. */
+    public boolean meet(VoidDrifter d) {
+        if (friend != null || d.pod().friend != null || !free() || !d.pod().free()) return false;
+        turnTo(d, true);
+        d.pod().turnTo(self, false);
+        return true;
+    }
+
+    private void turnTo(VoidDrifter d, boolean first) {
+        friend = d;
+        asked = first;
+        plays = small(self) && small(d) && MobLifeConfig.playInterval() > 0;
+        met = 0;
+        until = self.tickCount + MobLifeConfig.greetWait();
+    }
+
+    private void drop() {
+        if (friend == null) return;
+        friend = null;
+        companyReady = self.tickCount + MobLifeConfig.greetCooldown() / 2 + self.getRandom().nextInt(MobLifeConfig.greetCooldown() + 1);
+    }
+
+    /** How far apart the two lie so that neither's head is in the other: a head reaches a third of its body's width past the hit box. */
+    private double room(VoidDrifter d) {
+        return (self.getBbWidth() + d.getBbWidth()) * 0.9 + 0.8;
+    }
+
     /** The heading that keeps it with its pod; NaN when it leads, is alone, or is in its place. */
     public float heading() {
+        if (friend != null) return toward(friend.position().subtract(self.position()));
         VoidDrifter lead = leader();
         if (lead == null || self.isLeashed()) return Float.NaN;
         for (VoidDrifter d : near) { // room for each one's body
-            double want = (self.getBbWidth() + d.getBbWidth()) / 2 + 1;
+            double want = room(d);
             if (d.distanceToSqr(self) < want * want) return toward(self.position().subtract(d.position()));
         }
-        double keep = 4 + (self.getBbWidth() + lead.getBbWidth()) / 2;
+        double keep = 4 + room(lead);
         return lead.distanceToSqr(self) > keep * keep ? toward(lead.position().subtract(self.position())) : lead.getYRot();
     }
 
@@ -89,6 +217,7 @@ public final class Pod {
 
     private void flee(Vec3 from) {
         if (!MobLifeConfig.enabled()) return;
+        drop();
         boltTicks = MobLifeConfig.podBoltTicks();
         self.swimTo(toward(self.position().subtract(from)), boltTicks);
     }

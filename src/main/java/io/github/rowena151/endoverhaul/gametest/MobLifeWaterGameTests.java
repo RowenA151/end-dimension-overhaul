@@ -278,4 +278,54 @@ public class MobLifeWaterGameTests {
             m.discard();
         });
     }
+
+    @GameTest(template = "empty5", batch = "moblife_podmeet", timeoutTicks = 600)
+    public static void twoDriftersDrawUpAndPart(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 12, 0), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 20, 180);
+        a.setLarge(false);
+        b.setLarge(false);
+        boolean[] asked = {false}, met = {false};
+        double[] moved = {0};
+        Vec3[] at = {null};
+        h.onEachTick(() -> {
+            if (h.getTick() >= 25 && !asked[0]) asked[0] = a.pod().meet(b);
+            if (a.pod().meeting() && b.pod().meeting()) {
+                met[0] = true;
+                if (at[0] == null) at[0] = a.position();
+                moved[0] = Math.max(moved[0], a.position().distanceTo(at[0]));
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(met[0], "they never drew up to each other: " + a.distanceTo(b));
+            h.assertTrue(!a.pod().meeting() && !b.pod().meeting(), "they never parted");
+            h.assertTrue(moved[0] < 2, "it drifted off by " + moved[0] + " in the middle of it");
+            clear(h);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "moblife_podlow", timeoutTicks = 300)
+    public static void aDrifterLiesLowUnderADragon(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 0);
+        a.setLarge(false);
+        var d = EntityType.ENDER_DRAGON.create(h.getLevel());
+        for (int y = 3; y < 30; y++) for (int x = -1; x < 6; x++) for (int z = 11; z < 18; z++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        Vec3 up = h.absoluteVec(new Vec3(2, 16, 14));
+        d.moveTo(up.x, up.y, up.z);
+        d.setNoAi(true);
+        h.getLevel().addFreshEntity(d);
+        boolean[] low = {false};
+        h.onEachTick(() -> {
+            if (!low[0] && a.pod().cowering()) {
+                low[0] = true;
+                d.discard();
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(low[0], "it swam on under the dragon");
+            h.assertTrue(!a.pod().still(), "it lies there with the dragon gone");
+            clear(h);
+        });
+    }
 }
