@@ -475,6 +475,14 @@
           "page": "onlooker_spawn_egg"
         },
         {
+          "page": "skyray_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "moonfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
         },

@@ -106,6 +106,7 @@ public final class LithMoorings {
     public static String retarget(ServerLevel end, Lith lith, LithLanes.Lane lane, BlockPos m, Player player) {
         LithLanes lanes = LithLanes.get(end);
         long now = end.getGameTime();
+        if (lane.wanders()) return say(player, "wanders");
         LithPath.Dock dock = Lith.state(lane, now).dock();
         if (dock == LithPath.Dock.NONE) return say(player, "not_docked");
         if (lane.dying) return say(player, "dying");
