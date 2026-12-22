@@ -988,6 +988,8 @@ public final class ClientTour {
                         if (f.getNavigation().isDone()) f.getNavigation().moveTo(ax0 + 10.5, ay0 + 1, az0 - 2.5, 1.0);
                 }));
         }
+        // The Crawlers, their attacks and nests: CrawlerTour.
+        if (has(onlys, "crawl")) CrawlerTour.stops(ox + 80, 200, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         // Animation pass (fliers): AnimFlyTour.
         if (has(onlys, "anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "pilgrim")) {

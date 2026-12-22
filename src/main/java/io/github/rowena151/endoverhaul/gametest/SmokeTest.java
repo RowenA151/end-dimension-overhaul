@@ -705,8 +705,8 @@ public final class SmokeTest {
             }
             require(urns == 4, urns + " urns round the Keeper's vault at " + v);
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
-                BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.SPAWNER);
-                require(end.getBlockState(sp).is(net.minecraft.world.level.block.Blocks.SPAWNER), "no spawner at " + sp);
+                BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.COCOON);
+                require(end.getBlockState(sp).is(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.BOUND_COCOON.get()), "no Bound Cocoon at " + sp);
             }
             BlockPos mouth = piece.mouth();
             require(end.getBlockState(mouth).isAir()

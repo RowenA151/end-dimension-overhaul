@@ -163,12 +163,6 @@ def _(R, v):
     return legs(R, 3, 0.032, 2700, 0.05, GLASS, 0.3)
 
 
-@sound("chime_crawler.drop", -19, 3, "Chime Crawler drops")
-def _(R, v):
-    r = rasp(R, 0.42, [(0, 25), (1, 120)], [(0, 1300), (1, 3000)], GLASS, 0.02, [(0, 0.1), (0.85, 1), (1, 0)])
-    return mix((unit(r), 0, 0.9), (unit(legs(R, 3, 0.022, 1900, 0.12, GLASS)), 0.42, 1))
-
-
 @sound("chime_crawler.chime", -17, 2, "Chime Crawler rings for its pack")
 def _(R, v):
     ring = mix(*[(modal(R, 1.5, f * GLASS[:4], [1.4, 0.9, 0.5, 0.3], [1, .5, .3, .15], 0.004), 0.11 * i, 0.9) for i, f in enumerate((622, 784, 1109, 1175))])
@@ -252,6 +246,24 @@ def _(R, v):  # 0.4 s overhead
 @sound("chainbound_crawler.clank", -17, 4, "Chainbound Crawler's plates turn a blow")
 def _(R, v):
     return mix((iron(R, R.uniform(620, 780), 0.4, 1.2, 0.3), 0, 1), (unit(chain(R, 0.25, 2200, 2, 0.05)), 0.03, 0.4), (unit(tick(R, 1500, 0.02, BAR, 1)), 0, 0.6))
+
+
+@sound("chime_crawler.break", -17, 3, "Chime Crawler's note breaks")
+def _(R, v):  # the ringing cut short: a crack, shards, and the tone falling away
+    sag = tone(0.45, [(0, 900), (1, 310)], [(0, 1), (0.3, 0.6), (1, 0)], ((1, 1), (2.32, 0.35)), beat=11)
+    return mix((unit(ad(highpass(noise(R, 0.08), 1800), 0.0005, 0.05)), 0, 0.8), (unit(grit(R, 0.5, 14, 1900, 5200, (0.02, 0.08), GLASS, (1, 2.5))), 0.01, 0.9), (unit(sag), 0, 0.6))
+
+
+@sound("chainbound_crawler.stir", -20, 3, "Bound Cocoon stirs")
+def _(R, v):  # its chain takes the weight, something scrapes inside
+    r = rasp(R, 0.9, [(0, 9), (1, 34)], [(0, 500), (1, 1000)], STONE, 0.03, [(0, 0.2), (0.8, 1), (1, 0)])
+    return mix((unit(chain(R, 0.9, 1300, 8, 0.35)), 0, 0.8), (unit(r), 0.05, 0.8), (unit(thump(R, 95, 0.15)), 0.35, 0.5), (unit(thump(R, 85, 0.15)), 0.75, 0.6))
+
+
+@sound("chainbound_crawler.hatch", -17, 3, "Bound Cocoon opens")
+def _(R, v):
+    crack = grit(R, 0.45, 20, 700, 3200, (0.008, 0.04), STONE, (1, 2))
+    return mix((unit(thump(R, 80, 0.2)), 0, 0.7), (unit(crack), 0.01, 1), (unit(chain(R, 0.7, 1600, 13, 0.25)), 0.15, 0.7), (unit(legs(R, 5, 0.035, 1500, 0.02, STONE)), 0.4, 0.6))
 
 
 # ---------------------------------------------------------------- The First and what became of them
@@ -1368,11 +1380,6 @@ def _(R, v):
 @sound("wyrm.egg_hatch", -20, 3, "Wyrm egg hatches")
 def _(R, v):
     return mix((unit(grit(R, 0.55, 26, 1100, 4200, (0.006, 0.03), STONE, (1, 2))), 0, 1), (gel(R, 0.25, 220, 7, 0.7), 0.12, 0.6), (throat(R, 0.35, [(0, 420), (0.4, 640), (1, 480)], 0.25, word="ie", breath=0.6, growl=0.3, rate=40), 0.42, 0.6))
-
-
-@sound("chainbound_crawler.drop", -18, 3, "Chainbound Crawler drops")
-def _(R, v):
-    return mix((unit(whoosh(R, 0.35, [(0, 500), (1, 1500)], 0.9)), 0, 0.5), (unit(chain(R, 0.6, 1300, 12, 0.3)), 0.12, 0.9), (unit(legs(R, 5, 0.03, 1500, 0.02, CHITIN, 0.3)), 0.05, 0.4))
 
 
 @sound("onlooker.ambient", -31, 5, "Onlooker hums")

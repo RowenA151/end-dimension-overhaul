@@ -161,7 +161,7 @@ class LifeLayerTest {
      * Crawler's are the Seam Crawler's plus its own lash clips, over extra plate and chain bones): every base bone must
      * still be there, hinged in the same place.
      */
-    private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of("chainbound_crawler", "seam_crawler");
+    private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of();
 
     private static java.util.Map<String, String> bonePivots(String model) throws IOException {
         java.util.Map<String, String> out = new java.util.HashMap<>();

@@ -1,19 +1,29 @@
 package io.github.rowena151.endoverhaul.under;
 
+import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
@@ -24,12 +34,18 @@ import net.minecraft.world.phys.AABB;
 /**
  * The Chime Crawler (plan Dec 21, Crystal Hollow): an amethyst-plated Seam Crawler that lives in the Crystal Hollows.
  * It keeps the Seam Crawler's light-shy ways, but it is tougher and hunts as a pack: hurt one and every Chime Crawler
- * within {@code chimeRange} turns on the attacker. It tends the amethyst: standing on or climbing an Amethyst Block, it
+ * within {@code chimeRange} turns on the attacker; {@code biters} of them close in while the rest circle; and one at a
+ * time rings its crystals, a ring of motes showing the reach, into a burst that is stronger for each packmate near
+ * ({@code crawlerCombat.chime}). A hard hit or a ring of amethyst breaks the note. It tends the amethyst: standing on or climbing an Amethyst Block, it
  * grows a bud a stage on a free face of it, at most once per {@code tendInterval} per block (the only way buds grow on
  * a plain Amethyst Block). Ringing amethyst near it ({@link AmethystHush}) freezes it for a while.
  */
 public class ChimeCrawler extends SeamCrawler {
+    static final String MODEL = "chime_crawler";
     private int hushed;
+    private int burstCooldown = 40;
+    /** Ticks left of the ringing before its burst (0: not ringing). */
+    private int humming;
 
     public ChimeCrawler(EntityType<? extends ChimeCrawler> type, Level level) {
         super(type, level);
@@ -44,8 +60,187 @@ public class ChimeCrawler extends SeamCrawler {
                 .add(Attributes.MOVEMENT_SPEED, UnderConfig.chimeSpeed());
     }
 
-    /** Freezes it for {@code ticks} (a ring of amethyst near it). */
+    @Override
+    protected void addAttackGoals() {
+        goalSelector.addGoal(3, new BurstGoal(this));
+        goalSelector.addGoal(4, new CircleGoal(this));
+    }
+
+    // ---- the burst ----
+
+    public boolean isHumming() {
+        return humming > 0;
+    }
+
+    /** Test hook: ticks before it may ring its crystals again. */
+    public void setBurstCooldown(int ticks) {
+        burstCooldown = ticks;
+    }
+
+    public int burstCooldown() {
+        return burstCooldown;
+    }
+
+    /** The others of its pack within {@code range} blocks of it. */
+    private java.util.List<ChimeCrawler> pack(double range) {
+        return level().getEntitiesOfClass(ChimeCrawler.class, getBoundingBox().inflate(range), e -> e != this && e.isAlive() && e.distanceToSqr(this) <= range * range);
+    }
+
+    /** Whom the burst hits: its target and any player in reach and in sight, never its own kind. Returns how many. Public for tests. */
+    public int burst() {
+        if (!(level() instanceof ServerLevel sl)) return 0;
+        double r = CrawlerCombatConfig.burstRadius();
+        playAction("burst");
+        playSound(ModSounds.CHIME_CRAWLER_BURST.get(), 1.5F, 1.0F);
+        ring(sl, r, ParticleTypes.END_ROD, 40);
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), getX(), getY() + 0.8, getZ(), 40, 0.4, 0.3, 0.4, 0.2);
+        int echo = Math.min(CrawlerCombatConfig.burstEchoMax(), pack(r).size());
+        float damage = (float) (CrawlerCombatConfig.burstDamage() + CrawlerCombatConfig.burstEcho() * echo);
+        int n = 0;
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
+                e -> e != this && !(e instanceof ChimeCrawler) && (e == getTarget() || e instanceof Player) && fair(e) && e.distanceToSqr(this) <= r * r && hasLineOfSight(e))) {
+            if (!e.hurt(damageSources().mobAttack(this), damage)) continue;
+            e.knockback(CrawlerCombatConfig.burstKnockback(), getX() - e.getX(), getZ() - e.getZ());
+            n++;
+        }
+        return n;
+    }
+
+    /** {@code n} motes in a ring of radius {@code r} on the ground round it. */
+    private void ring(ServerLevel level, double r, ParticleOptions mote, int n) {
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2 * i / n;
+            level.sendParticles(mote, getX() + Math.cos(a) * r, getY() + 0.15, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Stops with its crystals up and ringing for {@code burstWindup} ticks, the pitch rising, then bursts. */
+    static final class BurstGoal extends Goal {
+        private static final DustParticleOptions MOTE = new DustParticleOptions(new org.joml.Vector3f(0.79F, 0.70F, 0.96F), 1.0F);
+        private final ChimeCrawler crawler;
+        private int windup;
+
+        BurstGoal(ChimeCrawler crawler) {
+            this.crawler = crawler;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity t = crawler.getTarget();
+            double reach = CrawlerCombatConfig.burstTrigger();
+            return reach > 0 && crawler.burstCooldown <= 0 && crawler.hushed <= 0 && !crawler.isHatchling() && crawler.onGround() && fair(t)
+                    && crawler.distanceToSqr(t) <= reach * reach && crawler.hasLineOfSight(t);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return crawler.humming > 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            windup = CrawlerCombatConfig.burstWindup();
+            crawler.humming = windup;
+            crawler.burstCooldown = CrawlerCombatConfig.burstCooldown();
+            // one at a time: the rest of the pack holds its note
+            for (ChimeCrawler c : crawler.pack(UnderConfig.chimeRange())) c.burstCooldown = Math.max(c.burstCooldown, CrawlerCombatConfig.burstStagger());
+            crawler.getNavigation().stop();
+            crawler.playAction("hum");
+            crawler.playSound(ModSounds.CHIME_CRAWLER_HUM.get(), 1.2F, 1.0F);
+        }
+
+        @Override
+        public void stop() {
+            crawler.humming = 0;
+        }
+
+        @Override
+        public void tick() {
+            if (crawler.humming <= 0) return;
+            LivingEntity t = crawler.getTarget();
+            if (t != null) crawler.getLookControl().setLookAt(t, 30.0F, 30.0F);
+            int done = windup - crawler.humming;
+            if (crawler.level() instanceof ServerLevel sl && done % 4 == 0) crawler.ring(sl, CrawlerCombatConfig.burstRadius(), MOTE, 28);
+            if (--crawler.humming <= 0) crawler.burst();
+        }
+    }
+
+    /** Breaks off its ringing: no burst, and it flinches. */
+    private void breakNote() {
+        if (humming <= 0) return;
+        humming = 0;
+        playAction("hurt");
+        level().playSound(null, blockPosition(), ModSounds.CHIME_CRAWLER_BREAK.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+    }
+
+    // ---- the circling ----
+
+    /** Are there already {@code biters} of the pack nearer the target than it? Then it keeps its distance. */
+    public boolean shouldCircle() {
+        LivingEntity t = getTarget();
+        int biters = CrawlerCombatConfig.biters();
+        if (biters <= 0 || !fair(t)) return false;
+        double mine = distanceToSqr(t), near = CrawlerCombatConfig.circleRadius() + 3;
+        if (mine > near * near) return false;
+        int ahead = 0;
+        for (ChimeCrawler c : pack(near * 2)) {
+            if (c.getTarget() != t || c.hushed()) continue;
+            double d = c.distanceToSqr(t);
+            if (d < mine || d == mine && c.getId() < getId()) ahead++;
+        }
+        return ahead >= biters;
+    }
+
+    /** Round its target at {@code circleRadius}, one way or the other, while others bite. */
+    static final class CircleGoal extends Goal {
+        private final ChimeCrawler crawler;
+        private int look;
+
+        CircleGoal(ChimeCrawler crawler) {
+            this.crawler = crawler;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (--look > 0) return false;
+            look = reducedTickDelay(10);
+            return crawler.shouldCircle();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            if (--look > 0) return crawler.getTarget() != null;
+            look = reducedTickDelay(10);
+            return crawler.shouldCircle();
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity t = crawler.getTarget();
+            if (t == null) return;
+            crawler.getLookControl().setLookAt(t, 30.0F, 30.0F);
+            if (!crawler.getNavigation().isDone()) return;
+            double r = CrawlerCombatConfig.circleRadius();
+            double a = Math.atan2(crawler.getZ() - t.getZ(), crawler.getX() - t.getX()) + ((crawler.getId() & 1) == 0 ? 0.7 : -0.7);
+            crawler.getNavigation().moveTo(t.getX() + Math.cos(a) * r, t.getY(), t.getZ() + Math.sin(a) * r, 1.0);
+        }
+
+        @Override
+        public void stop() {
+            crawler.getNavigation().stop();
+        }
+    }
+
+    /** Freezes it for {@code ticks} (a ring of amethyst near it), and breaks its note. */
     public void hush(int ticks) {
+        if (ticks > 0) breakNote();
         hushed = Math.max(hushed, ticks);
         getNavigation().stop();
     }
@@ -67,6 +262,7 @@ public class ChimeCrawler extends SeamCrawler {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && amount >= CrawlerCombatConfig.burstBreakDamage()) breakNote();
         if (hit && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ChimeCrawler)) chime(attacker);
         return hit;
     }
@@ -88,6 +284,7 @@ public class ChimeCrawler extends SeamCrawler {
         super.aiStep();
         if (level().isClientSide) return;
         if (hushed > 0) hushed--;
+        if (burstCooldown > 0) burstCooldown--;
         if ((tickCount + getId()) % 20 == 0 && level() instanceof ServerLevel sl) tend(sl);
     }
 
@@ -141,6 +338,38 @@ public class ChimeCrawler extends SeamCrawler {
         return null;
     }
 
+    // ---- model and voice ----
+
+    @Override
+    protected String model() {
+        return MODEL;
+    }
+
+    @Override
+    protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
+        return actions("hum", "burst");
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.CHIME_CRAWLER_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.CHIME_CRAWLER_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.CHIME_CRAWLER_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(ModSounds.CHIME_CRAWLER_STEP.get(), 0.15F, 1.0F);
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
@@ -151,35 +380,5 @@ public class ChimeCrawler extends SeamCrawler {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         hushed = tag.getInt("Hushed");
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_AMBIENT.get();
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_HURT.get();
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DEATH.get();
-    }
-
-    @Override
-    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_STEP.get(), 0.2F, 1.0F);
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent dropSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent pounceSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
     }
 }

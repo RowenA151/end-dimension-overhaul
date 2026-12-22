@@ -196,6 +196,7 @@ public final class EndInfo {
             "weeping_stone",
             "moth_roost",
             "chime_nest",
+            "bound_cocoon",
             "breathing_slate",
             "heartvein",
             "pulse_pod",

@@ -2500,14 +2500,6 @@
       "endoverhaul:entity/chime_crawler/step5"
     ]
   },
-  "entity.chime_crawler.drop": {
-    "subtitle": "subtitles.endoverhaul.entity.chime_crawler.drop",
-    "sounds": [
-      "endoverhaul:entity/chime_crawler/drop1",
-      "endoverhaul:entity/chime_crawler/drop2",
-      "endoverhaul:entity/chime_crawler/drop3"
-    ]
-  },
   "entity.chime_crawler.chime": {
     "subtitle": "subtitles.endoverhaul.entity.chime_crawler.chime",
     "sounds": [
@@ -3203,12 +3195,28 @@
       "endoverhaul:entity/wyrm/egg_hatch3"
     ]
   },
-  "entity.chainbound_crawler.drop": {
-    "subtitle": "subtitles.endoverhaul.entity.chainbound_crawler.drop",
+  "entity.chime_crawler.break": {
+    "subtitle": "subtitles.endoverhaul.entity.chime_crawler.break",
     "sounds": [
-      "endoverhaul:entity/chainbound_crawler/drop1",
-      "endoverhaul:entity/chainbound_crawler/drop2",
-      "endoverhaul:entity/chainbound_crawler/drop3"
+      "endoverhaul:entity/chime_crawler/break1",
+      "endoverhaul:entity/chime_crawler/break2",
+      "endoverhaul:entity/chime_crawler/break3"
+    ]
+  },
+  "entity.chainbound_crawler.stir": {
+    "subtitle": "subtitles.endoverhaul.entity.chainbound_crawler.stir",
+    "sounds": [
+      "endoverhaul:entity/chainbound_crawler/stir1",
+      "endoverhaul:entity/chainbound_crawler/stir2",
+      "endoverhaul:entity/chainbound_crawler/stir3"
+    ]
+  },
+  "entity.chainbound_crawler.hatch": {
+    "subtitle": "subtitles.endoverhaul.entity.chainbound_crawler.hatch",
+    "sounds": [
+      "endoverhaul:entity/chainbound_crawler/hatch1",
+      "endoverhaul:entity/chainbound_crawler/hatch2",
+      "endoverhaul:entity/chainbound_crawler/hatch3"
     ]
   },
   "music.end.sky": {

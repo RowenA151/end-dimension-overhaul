@@ -1,11 +1,18 @@
 package io.github.rowena151.endoverhaul.crawler;
 
+import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,7 +23,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -31,6 +37,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -40,15 +47,22 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Seam Crawler (bestiary sphere 2): a pale crawler of the End caves. A vanilla spider underneath (wall climbing,
- * leap), but light-shy: its paths never step into light of {@code seamCrawler.lightLimit} or more, it never leaps or
+ * but light-shy: its paths never step into light of {@code seamCrawler.lightLimit} or more, it never pounces or
  * drops onto a target standing in such light, and one caught in light (a torch placed by it) runs for the dark first.
- * It moves in short bursts with freezes between, lets go of a wall to drop onto a target below, and drops string.
+ * It is an ambusher ({@code crawlerCombat.seam}): it moves in short bursts with freezes between, crouches and pounces at
+ * where its target stood (a miss leaves it sprawled, a hit pins the target a moment and sends it back to the dark), and
+ * lets go of a wall, dust falling first, to drop onto a target below. It drops string.
  * A hatchling (from a Crawler Sac) is small and weak, and frogs eat it until it grows up.
  */
 public class SeamCrawler extends Spider implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private boolean hatchling;
     private int grownIn;
     private int dropCooldown;
+    private int pounceCooldown = 30;
+    /** Ticks it still lies sprawled after a missed pounce, and ticks it still runs from the one it pounced on. */
+    private int sprawled, retreating;
+    /** Clinging to a wall with its grip loosening (server side): it neither slides nor lets go until the warning ends. */
+    private boolean hanging;
 
     public SeamCrawler(EntityType<? extends SeamCrawler> type, Level level) {
         super(type, level);
@@ -80,27 +94,25 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new FleeLightGoal(this));
-        goalSelector.addGoal(3, new DropOntoTargetGoal(this));
-        goalSelector.addGoal(4, new LeapAtTargetGoal(this, 0.4F) {
-            @Override
-            public void start() {
-                super.start();
-                playAction("leap");
-                playSound(pounceSound(), 1.0F, 1.0F);
-            }
-
-            @Override
-            public boolean canUse() {
-                LivingEntity t = getTarget();
-                return t != null && !isBright(t.blockPosition()) && super.canUse();
-            }
-        });
+        addAttackGoals();
         goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0, true));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    /** Its kind's own ways to attack, at priorities 3 and 4 (above the plain bite). The other Crawlers replace these. */
+    protected void addAttackGoals() {
+        goalSelector.addGoal(3, new RetreatGoal(this));
+        goalSelector.addGoal(3, new DropOntoTargetGoal(this));
+        goalSelector.addGoal(4, new PounceGoal(this));
+    }
+
+    /** May a Crawler's special attacks (not its bite) touch {@code e}? Not creative or spectating players. */
+    public static boolean fair(@Nullable LivingEntity e) {
+        return e != null && e.isAlive() && !(e instanceof Player p && (p.getAbilities().invulnerable || p.isSpectator()));
     }
 
     @Override
@@ -127,6 +139,13 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             this.nodeEvaluator = new DarkNodeEvaluator();
             this.nodeEvaluator.setCanPassDoors(true);
             return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
+        }
+
+        /** Stops it dead: vanilla's drops only the path, and the climber would go on heading for its straight-line target. */
+        @Override
+        public void stop() {
+            super.stop();
+            pathTo = null;
         }
 
         /** May the crawler steer straight at {@code pos}? Not into light, unless it is in light already. */
@@ -236,9 +255,181 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         }
     }
 
-    /** Clinging to a wall above its target, it lets go and drops onto it (never into light). */
+    /**
+     * The pounce: at {@code pounceMinRange}-{@code pounceMaxRange} blocks it crouches for {@code pounceWindup} ticks, stops
+     * following its target {@code pounceLock} ticks before the end, and springs at that spot. Touching the target on the way
+     * is a bite and a moment of Slowness; coming down without it, it lies sprawled.
+     */
+    static final class PounceGoal extends Goal {
+        private final SeamCrawler crawler;
+        private LivingEntity aim;
+        private Vec3 spot = Vec3.ZERO;
+        /** Counts the crouch down to 0, then the flight below it. */
+        private int time;
+        private boolean over;
+
+        PounceGoal(SeamCrawler crawler) {
+            this.crawler = crawler;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return crawler.canPounce(crawler.getTarget());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !over;
+        }
+
+        @Override
+        public boolean isInterruptable() {
+            return time > 0; // not in mid-air
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            aim = crawler.getTarget();
+            spot = aim.position();
+            time = CrawlerCombatConfig.pounceWindup();
+            over = false;
+            crawler.pounceCooldown = CrawlerCombatConfig.pounceCooldown();
+            crawler.getNavigation().stop();
+            crawler.playAction("pounce_windup");
+            crawler.playSound(ModSounds.SEAM_CRAWLER_WINDUP.get(), 1.0F, 1.0F);
+        }
+
+        @Override
+        public void stop() {
+            aim = null;
+        }
+
+        @Override
+        public void tick() {
+            if (time > 0) {
+                if (!crawler.inReach(aim, CrawlerCombatConfig.pounceMax()) || crawler.isBright(aim.blockPosition())) {
+                    over = true; // its prey is gone, far off or safe in the light
+                    crawler.playAction("hurt");
+                    return;
+                }
+                if (time > CrawlerCombatConfig.pounceLock()) spot = aim.position();
+                crawler.getLookControl().setLookAt(spot.x, spot.y + 0.5, spot.z, 60.0F, 30.0F);
+            }
+            if (--time > 0) return;
+            if (time == 0) {
+                crawler.spring(spot);
+                return;
+            }
+            if (crawler.inReach(aim, CrawlerCombatConfig.pounceMax()) && crawler.getBoundingBox().inflate(0.35).intersects(aim.getBoundingBox())) {
+                over = true;
+                crawler.pinned(aim);
+            } else if (time < -3 && (crawler.onGround() || crawler.isInWater()) || time < -40) {
+                over = true;
+                crawler.sprawl();
+            }
+        }
+    }
+
+    /** Is {@code t} still fair game, in this world and no further than half as far again as {@code range}? (It may have teleported.) */
+    private boolean inReach(@Nullable LivingEntity t, double range) {
+        return fair(t) && t.level() == level() && distanceTo(t) <= range * 1.5;
+    }
+
+    /** May it pounce at {@code t} now? In range on the ground, in sight, in the dark; hatchlings are too small. */
+    public boolean canPounce(@Nullable LivingEntity t) {
+        if (!fair(t) || pounceCooldown > 0 || retreating > 0 || hatchling || !onGround() || isBright(t.blockPosition())) return false;
+        double d = distanceTo(t);
+        return d >= CrawlerCombatConfig.pounceMin() && d <= CrawlerCombatConfig.pounceMax() && Math.abs(t.getY() - getY()) <= 2.5 && hasLineOfSight(t);
+    }
+
+    /** Test hook: ticks before it may pounce again. */
+    public void setPounceCooldown(int ticks) {
+        pounceCooldown = ticks;
+    }
+
+    /** Springs so that it comes down about at {@code spot}: up at {@code pounceLift}, along at the speed that covers the way. */
+    private void spring(Vec3 spot) {
+        Vec3 way = spot.subtract(position());
+        double up = CrawlerCombatConfig.pounceLift() + Math.max(0, way.y) * 0.12;
+        // How far 1 block/tick carries it before it falls back to the spot's height (vanilla's gravity and air drag).
+        double y = 0, vy = up, reach = 0, vx = 1;
+        for (int i = 0; i < 40 && (vy > 0 || y > way.y); i++) {
+            y += vy;
+            reach += vx;
+            vy = (vy - getGravity()) * 0.98;
+            vx *= 0.91;
+        }
+        setDeltaMovement(way.x / Math.max(1, reach), up, way.z / Math.max(1, reach));
+        hasImpulse = true;
+        playAction("leap");
+        playSound(ModSounds.SEAM_CRAWLER_POUNCE.get(), 1.0F, 1.0F);
+    }
+
+    /** A pounce that landed: a bite, a moment of Slowness, and it runs for the dark. */
+    private void pinned(LivingEntity t) {
+        setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+        if (!doHurtTarget(t)) return;
+        int slow = CrawlerCombatConfig.pounceSlowTicks();
+        if (slow > 0) t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, CrawlerCombatConfig.pounceSlowLevel() - 1), this);
+        retreating = CrawlerCombatConfig.retreatTicks();
+    }
+
+    /** A pounce that missed: it lies sprawled for {@code pounceMissTicks}, open to a blow. */
+    private void sprawl() {
+        sprawled = CrawlerCombatConfig.pounceMissTicks();
+        getNavigation().stop();
+        if (sprawled > 0) playAction("sprawl");
+    }
+
+    public boolean isSprawled() {
+        return sprawled > 0;
+    }
+
+    public boolean isRetreating() {
+        return retreating > 0;
+    }
+
+    /** After a pounce that landed it runs from its target, by dark ground only (its navigation sees to that). */
+    static final class RetreatGoal extends Goal {
+        private final SeamCrawler crawler;
+
+        RetreatGoal(SeamCrawler crawler) {
+            this.crawler = crawler;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return crawler.retreating > 0 && crawler.getTarget() != null;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity from = crawler.getTarget();
+            if (from == null || !crawler.getNavigation().isDone()) return;
+            Vec3 v = DefaultRandomPos.getPosAway(crawler, CrawlerCombatConfig.retreatRange(), 4, from.position());
+            if (v != null && !crawler.isBright(BlockPos.containing(v))) crawler.getNavigation().moveTo(v.x, v.y, v.z, 1.35);
+        }
+
+        @Override
+        public void stop() {
+            crawler.getNavigation().stop();
+        }
+    }
+
+    /**
+     * Clinging to a wall above its target, it loosens its grip for {@code dropWarning} ticks, dust falling from under it,
+     * then lets go and drops onto it (never into light).
+     */
     static final class DropOntoTargetGoal extends Goal {
         private final SeamCrawler crawler;
+        private int warn;
 
         DropOntoTargetGoal(SeamCrawler crawler) {
             this.crawler = crawler;
@@ -255,33 +446,62 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
         @Override
         public boolean canContinueToUse() {
-            return false;
+            return warn > 0 && crawler.getTarget() != null && !crawler.isBright(crawler.getTarget().blockPosition());
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
         public void start() {
-            LivingEntity t = crawler.getTarget();
+            warn = CrawlerCombatConfig.dropWarning();
             crawler.getNavigation().stop();
+            if (warn <= 0) {
+                letGo();
+                return;
+            }
+            crawler.hanging = true;
+            crawler.playAction("drop_windup");
+            crawler.playSound(ModSounds.SEAM_CRAWLER_WINDUP.get(), 1.0F, 1.0F);
+        }
+
+        @Override
+        public void stop() {
+            crawler.hanging = false;
+            crawler.dropCooldown = Math.max(crawler.dropCooldown, 20);
+        }
+
+        @Override
+        public void tick() {
+            if (warn <= 0) return;
+            crawler.setDeltaMovement(Vec3.ZERO);
+            if (crawler.level() instanceof ServerLevel sl && warn % 2 == 0) {
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.END_STONE.defaultBlockState()),
+                        crawler.getX(), crawler.getY() - 0.1, crawler.getZ(), 3, 0.4, 0.05, 0.4, 0.0);
+            }
+            if (--warn <= 0) letGo();
+        }
+
+        private void letGo() {
+            LivingEntity t = crawler.getTarget();
+            crawler.hanging = false;
             crawler.setClimbing(false);
             crawler.playAction("leap");
-            crawler.setDeltaMovement(new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ()).scale(0.2));
-            crawler.playSound(crawler.dropSound(), 1.0F, 1.0F);
+            Vec3 way = t == null || t.level() != crawler.level() ? Vec3.ZERO : new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ());
+            double reach = EndOverhaulConfig.crawlerDropReach();
+            if (way.lengthSqr() > reach * reach) way = way.normalize().scale(reach); // it moved off during the warning
+            crawler.setDeltaMovement(way.scale(0.2));
+            crawler.playSound(ModSounds.SEAM_CRAWLER_DROP.get(), 1.0F, 1.0F);
             crawler.dropCooldown = 60;
         }
     }
 
-    /** Letting go of a ceiling onto prey. */
-    protected net.minecraft.sounds.SoundEvent dropSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP.get();
-    }
-
-    /** Springing at prey along the ground. */
-    protected net.minecraft.sounds.SoundEvent pounceSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_POUNCE.get();
-    }
-
     /** Frozen between bursts: only while it isn't about to bite, and only on the ground (never let go of a wall by it). */
     public boolean isFrozen() {
+        if (sprawled > 0) return true;
+        if (retreating > 0) return false; // no stopping while it runs
         int burst = EndOverhaulConfig.crawlerBurstTicks(), freeze = EndOverhaulConfig.crawlerFreezeTicks();
         if (freeze <= 0 || !onGround() || isClimbing()) return false;
         LivingEntity t = getTarget();
@@ -295,11 +515,25 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (hanging && !level().isClientSide) setClimbing(true); // the spider only counts as climbing while it pushes at the wall
+    }
+
+    @Override
+    public boolean isNoGravity() {
+        return hanging || super.isNoGravity();
+    }
+
+    @Override
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
         setAggressive(getTarget() != null); // synced: the client shows its hunting freeze
         if (dropCooldown > 0) dropCooldown--;
+        if (pounceCooldown > 0) pounceCooldown--;
+        if (sprawled > 0) sprawled--;
+        if (retreating > 0) retreating--;
         // Waiting on a wall, now and then it works its spinnerets.
         if (isClimbing() && getTarget() == null && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(600) == 0) playAction("spin");
         if (hatchling && --grownIn <= 0) setHatchling(false);
@@ -307,14 +541,14 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
     // ---- model (GeckoLib) ----
 
-    /** The model, clips and life layer (a Chainbound Crawler has its own: the same bones and clips, and some of its own). */
+    /** The model, clips and life layer (the other Crawlers have their own: the same bones and shared clips, and some of their own). */
     static final String MODEL = "seam_crawler";
 
     /** The GeckoLib model (geo, clips and life layer) it plays. */
     protected String model() {
         return MODEL;
     }
-    /** The clips' own speeds at controller speed 1 (scripts/models/seam_crawler_anims.py prints them). */
+    /** The shared clips' own speeds at controller speed 1 (scripts/models/crawler_clips.py: each model's script prints them). */
     private static final double WALK_BPS = 3.37, STALK_BPS = 0.39, CLIMB_BPS = 2.01, TURN_DPS = 70;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** Client side: smoothed body turn (degrees/second, + to the right) and whether it is bursting (with hysteresis). */
@@ -339,7 +573,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
                 case "walk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, WALK_BPS, 0.4F, 2.0F));
                 case "stalk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, STALK_BPS, 0.5F, 2.5F));
                 case "climb" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(
-                        Math.max(ground, Math.abs(getY() - yo) * 20 / size), CLIMB_BPS, 0.5F, 2.5F));
+                        Math.max(ground, Math.abs(getY() - yo) * 20 / size), CLIMB_BPS, 0.02F, 2.5F));
                 case "turn_left", "turn_right" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(Math.abs(turnRate), TURN_DPS, 0.6F, 2.5F));
                 default -> { }
             }
@@ -350,15 +584,22 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
     /** Its one-shot actions (triggered by {@link #playAction}), over the base clip. */
     protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
-        return io.github.rowena151.endoverhaul.anim.Anims.actions(this, model(), "leap", "attack", "spin", "hurt");
+        return actions("pounce_windup", "sprawl", "drop_windup");
+    }
+
+    /** The one-shots every Crawler has, and {@code own}. */
+    protected final software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions(String... own) {
+        var c = io.github.rowena151.endoverhaul.anim.Anims.actions((SeamCrawler) this, model(), "leap", "attack", "spin", "hurt");
+        for (String a : own) c.triggerableAnim(a, io.github.rowena151.endoverhaul.anim.Anims.once(model(), a));
+        return c;
     }
 
     /** The base clip now, or null for an idle (client side, from the base controller every frame). Hunting, it
      *  freezes dead still between bursts; at peace it grooms, tastes the air, twitches (T13a). */
     private String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
-        // on a wall it climbs even straight up (no sideways motion, so GeckoLib doesn't call it moving)
-        if (isClimbing() && !onGround() && (moving || Math.abs(getY() - yo) > 0.01)) return "climb";
+        // on a wall it climbs even straight up (no sideways motion, so GeckoLib doesn't call it moving), and clings there still
+        if (isClimbing() && !onGround()) return "climb";
         double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / Math.max(0.1, getScale());
         if (moving || ground > 0.1) {
             if (isClimbing()) return "climb";
@@ -384,6 +625,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (sprawled > 0) return false; // on its back
         boolean hit = super.doHurtTarget(target);
         if (hit) playAction("attack");
         return hit;
@@ -444,21 +686,21 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
     @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_AMBIENT.get();
+        return ModSounds.SEAM_CRAWLER_AMBIENT.get();
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_HURT.get();
+        return ModSounds.SEAM_CRAWLER_HURT.get();
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DEATH.get();
+        return ModSounds.SEAM_CRAWLER_DEATH.get();
     }
 
     @Override
     protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_STEP.get(), 0.15F, 1.0F);
+        playSound(ModSounds.SEAM_CRAWLER_STEP.get(), 0.15F, 1.0F);
     }
 }

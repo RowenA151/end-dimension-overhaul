@@ -23,8 +23,29 @@ import net.neoforged.neoforge.event.EventHooks;
  * (its loot table). Near a sealed seam cache, breaking the cache hatches every sac at once ({@link SeamCaches#alarm}).
  */
 public class CrawlerSacBlock extends Block {
+    /** The solid shape of a nest set in a wall (this and the Chime Nest). */
+    public static final net.minecraft.world.phys.shapes.VoxelShape NEST_SHAPE = Block.box(0, 0, 0, 16, 15.9, 16);
+
     public CrawlerSacBlock(Properties props) {
         super(props);
+    }
+
+    /** A hair short of a full block, so faces of eggs that stick out are lit from here and not black from the wall beside it. */
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                                                                           net.minecraft.world.phys.shapes.CollisionContext ctx) {
+        return NEST_SHAPE;
+    }
+
+    /** But things still stand on it and hang from it as on a full block, and nothing paths into it (as Soul Sand). */
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return net.minecraft.world.phys.shapes.Shapes.block();
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return false;
     }
 
     /** String from the broken eggs, unless Silk Touch moved the sac (its loot table drops the sac then). */
