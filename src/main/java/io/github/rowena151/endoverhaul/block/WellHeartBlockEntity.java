@@ -674,6 +674,49 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    // ---- what the First here make of each player (2026-12-22) ----
+
+    private final java.util.Map<java.util.UUID, io.github.rowena151.endoverhaul.first.Regard> regards = new java.util.HashMap<>();
+    /** When each player was last greeted here (not saved). */
+    private final java.util.Map<java.util.UUID, Long> greeted = new java.util.HashMap<>();
+
+    private io.github.rowena151.endoverhaul.first.Regard regardOf(java.util.UUID player, long now) {
+        regards.values().removeIf(r -> r.spent(now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade())); // the forgotten
+        return regards.computeIfAbsent(player, k -> new io.github.rowena151.endoverhaul.first.Regard(0, now, now, 0));
+    }
+
+    /** How the First here hold {@code player} now. */
+    public io.github.rowena151.endoverhaul.first.Regard.Tier regard(java.util.UUID player, long now) {
+        var r = regards.get(player);
+        if (r == null || !io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardOn()) return io.github.rowena151.endoverhaul.first.Regard.Tier.STRANGER;
+        return io.github.rowena151.endoverhaul.first.Regard.tier(r.score(now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade()),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.wrongedAt(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.knownAt(),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.friendAt());
+    }
+
+    /** {@code by} (a player; anyone else is ignored) did the First here a kindness worth {@code worth}. */
+    public void pleased(@javax.annotation.Nullable net.minecraft.world.entity.Entity by, long now, double worth) {
+        if (!(by instanceof Player p) || worth <= 0) return;
+        regardOf(p.getUUID(), now).please(now, worth, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardPerDay(),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardMax(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade());
+        setChanged();
+    }
+
+    /** {@code p} harmed one of the First here. */
+    public void wronged(Player p, long now, double worth) {
+        if (worth <= 0) return;
+        regardOf(p.getUUID(), now).wrong(now, worth, io.github.rowena151.endoverhaul.config.FirstDaysConfig.wrongedAt(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardMax(),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade());
+        setChanged();
+    }
+
+    /** Whether the First here greet {@code player} now; if so, not again for a while. */
+    public boolean greets(java.util.UUID player, long now) {
+        long every = io.github.rowena151.endoverhaul.config.FirstDaysConfig.greetCooldownTicks();
+        greeted.values().removeIf(at -> now - at >= every || at > now);
+        return greeted.putIfAbsent(player, now) == null;
+    }
+
     /** Whether the well takes one more Dragon Scale today; counts it if so. */
     public boolean takeScale(long now) {
         int cap = io.github.rowena151.endoverhaul.config.FirstConfig.scalesPerDay();
@@ -914,6 +957,18 @@ public class WellHeartBlockEntity extends BlockEntity {
         net.minecraft.nbt.ListTag answered = new net.minecraft.nbt.ListTag();
         for (java.util.UUID id : askAnswered) answered.add(net.minecraft.nbt.NbtUtils.createUUID(id));
         tag.put("AskAnswered", answered);
+        net.minecraft.nbt.ListTag held = new net.minecraft.nbt.ListTag();
+        regards.forEach((id, r) -> {
+            if (level != null && r.spent(level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade())) return;
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Id", id);
+            e.putDouble("Score", r.rawScore());
+            e.putLong("At", r.at());
+            e.putLong("DayStart", r.dayStart());
+            e.putDouble("Gained", r.gainedToday());
+            held.add(e);
+        });
+        tag.put("Regards", held);
     }
 
     @Override
@@ -961,6 +1016,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         askGiven.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("AskGiven", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (t instanceof CompoundTag e && e.hasUUID("Id")) askGiven.put(e.getUUID("Id"), e.getInt("N"));
+        regards.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("Regards", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (t instanceof CompoundTag e && e.hasUUID("Id")) regards.put(e.getUUID("Id"),
+                    new io.github.rowena151.endoverhaul.first.Regard(e.getDouble("Score"), e.getLong("At"), e.getLong("DayStart"), e.getDouble("Gained")));
         askAnswered.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("AskAnswered", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) askAnswered.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }

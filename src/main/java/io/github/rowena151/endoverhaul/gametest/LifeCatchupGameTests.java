@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.life.LifeCatchup;
 import io.github.rowena151.endoverhaul.life.LifeEnv;
 import io.github.rowena151.endoverhaul.life.LifeEpoch;
 import io.github.rowena151.endoverhaul.life.LifeLook;
+import io.github.rowena151.endoverhaul.life.LifeRules;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModFen;
 import io.github.rowena151.endoverhaul.registry.ModLife;
@@ -148,6 +149,8 @@ public final class LifeCatchupGameTests {
 
     private static void done(GameTestHelper h, Patch p, BlockPos base, int r, int layers) {
         LifeCatchup.unwatch(h.getLevel(), p);
+        // The next batch stands on the same plot: what crumbled here (wider in the budget test) is not its own.
+        for (ChunkPos c : p.chunks()) h.getLevel().getChunk(c.x, c.z).removeData(ModLife.CRUMBLED.get());
         for (BlockPos q : BlockPos.betweenClosed(base.offset(-r, 0, -r), base.offset(r, layers + 2, r))) h.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), 2);
     }
 
@@ -406,6 +409,35 @@ public final class LifeCatchupGameTests {
     }
 
     /** A Duskcap cap dims whole where life dies and lights whole where it comes back (one rule, the whole cap at once, never half lit). */
+    /** A fen willow's crown withers with its fen and comes back pale, not a grove's purple. */
+    @GameTest(template = "empty5")
+    public static void aFenWillowsCrownFollowsTheLife(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
+        var stable = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_FRONDS.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock.TYPE, ChorusType.STABLE);
+        for (int k = 0; k < 3; k++) level.setBlock(at.offset(k - 1, 0, 0), stable, 2);
+        // A player's own plain frond and chorus plant, joined to the crown, are left alone.
+        BlockPos own = at.offset(2, 0, 0), plant = own.above();
+        level.setBlock(own, stable.setValue(io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock.TYPE, ChorusType.PLAIN), 2);
+        level.setBlock(plant, Blocks.CHORUS_PLANT.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(at.above(), Blocks.CHORUS_PLANT.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        Patch fen = new Patch(at, 4, 0, 1, false, false);
+        for (double life : new double[] {0, 1}) {
+            fen.life = life;
+            var spot = new LifeRules.Spot();
+            spot.look = fen.look(level, at, new LifeLook.Thresholds(0.1, 0.3, 0.1, 0.3, 0.3, 0.2, 0.2));
+            LifeRules.settle(level, at, level.getBlockState(at), spot, fen);
+            h.assertTrue(LifeRules.settle(level, own, level.getBlockState(own), spot, fen) == 0, "a player's plain frond turned at life " + life);
+            h.assertTrue(ChorusType.living(level.getBlockState(own)) == ChorusType.PLAIN && level.getBlockState(plant).is(Blocks.CHORUS_PLANT)
+                    && level.getBlockState(at.above()).is(Blocks.CHORUS_PLANT), "the crown's turn spread into a player's chorus at life " + life);
+            for (int k = 0; k < 3; k++)
+                h.assertTrue(ChorusType.living(level.getBlockState(at.offset(k - 1, 0, 0))) == (life == 0 ? ChorusType.UNSTABLE : ChorusType.STABLE),
+                        "at life " + life + " the crown is " + level.getBlockState(at.offset(k - 1, 0, 0)));
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 300, batch = "lifeCatchupDuskcap")
     public static void aDuskcapDimsAndLightsWhole(GameTestHelper h) {
         ServerLevel level = h.getLevel();

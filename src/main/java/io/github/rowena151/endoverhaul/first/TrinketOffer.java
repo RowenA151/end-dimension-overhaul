@@ -63,6 +63,7 @@ public final class TrinketOffer {
             if (gift.isEmpty()) return InteractionResult.FAIL;
         }
         stack.consume(1, player);
+        if (f.heart() != null) f.heart().pleased(player, now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.trinketRegard());
         // A visitor to the Overworld gives only once.
         f.setTrinketReadyAt(f.pilgrim() ? Long.MAX_VALUE : now + EndOverhaulConfig.trinketGiftCooldownTicks());
         if (sight) {

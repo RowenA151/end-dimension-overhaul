@@ -2,7 +2,9 @@ package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.RidingConfig;
 import io.github.rowena151.endoverhaul.mixin.LivingEntityJumpingAccessor;
+import io.github.rowena151.endoverhaul.mount.RidingLessons;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModVaulters;
@@ -58,7 +60,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * released, it snaps straight and leaps, about five normal jumps high at a full charge, then glides down. Neither it nor
  * its rider takes fall damage. Wild ones hop about on their own, only toward ground they can reach. Drops husk segments.
  */
-public class Vaulter extends TamableAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
+public class Vaulter extends TamableAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.mount.ChorusSaddleable,
+        net.minecraft.world.entity.PlayerRideableJumping {
     private static final String MODEL = "vaulter";
     /** Nubs on its spine (the model's charge meter). */
     public static final int NUBS = 7;
@@ -82,7 +85,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
      */
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_TUNE_A = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_TUNE_B = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
-    /** (driftLeapForward, unused, unused): a leap's forward speed in a Drift field, as a multiple of a normal one. */
+    /** (driftLeapForward, glideSteer, unused): a leap's forward speed in a Drift field, as a multiple of a normal one, and how its glide turns. */
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_TUNE_C = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.VECTOR3);
     /** Wearing a Chorus Saddle (T17), and the server's saddle handling (Mounts.handling()). */
     private static final EntityDataAccessor<Boolean> DATA_SADDLED = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BOOLEAN);
@@ -99,6 +102,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private boolean risen;
     /** Server: height last tick, to tell the rise of a leap from its glide. */
     private double lastY;
+    /** Server: whether it last moved up, not down (a ridden one is moved by packets, not every tick). */
+    private boolean wentUp;
     /** Ticks of the current charge (both sides keep their own count; the server's is synced for the nubs). */
     private int chargeTicks;
     /** Client: how far into its arch it is drawn (0..1), last tick and this, eased toward the charge. */
@@ -128,7 +133,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
                     (float) EndOverhaulConfig.vaulterLeapForward()));
             entityData.set(DATA_TUNE_B, new org.joml.Vector3f((float) EndOverhaulConfig.vaulterAirDrag(), (float) EndOverhaulConfig.vaulterGlideFallSpeed(),
                     (float) EndOverhaulConfig.vaulterChainCharge()));
-            entityData.set(DATA_TUNE_C, new org.joml.Vector3f((float) EndOverhaulConfig.vaulterDriftLeapForward(), 0.0F, 0.0F));
+            entityData.set(DATA_TUNE_C, new org.joml.Vector3f((float) EndOverhaulConfig.vaulterDriftLeapForward(), (float) RidingConfig.vaulterGlideSteer(), 0.0F));
             entityData.set(DATA_HANDLING, io.github.rowena151.endoverhaul.mount.Mounts.handling());
             entityData.set(DATA_TURNING, io.github.rowena151.endoverhaul.mount.Mounts.turning(EndOverhaulConfig.vaulterTurnDegrees(), 0.0));
         }
@@ -182,7 +187,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         b.define(DATA_PHASE, GROUND);
         b.define(DATA_TUNE_A, new org.joml.Vector3f(30.0F, 5.0F, 0.5F));
         b.define(DATA_TUNE_B, new org.joml.Vector3f(0.98F, 0.16F, 0.5F));
-        b.define(DATA_TUNE_C, new org.joml.Vector3f(1.4F, 0.0F, 0.0F));
+        b.define(DATA_TUNE_C, new org.joml.Vector3f(1.4F, 0.1F, 0.0F));
         b.define(DATA_SADDLED, false);
         b.define(DATA_HANDLING, new org.joml.Vector3f(1.15F, 1.5F, 0.0F));
         b.define(DATA_TURNING, new org.joml.Vector3f(15.0F, 0.35F, 0.0F));
@@ -490,6 +495,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
 
     @Override
     protected void tickRidden(Player player, Vec3 input) {
+        // Vanilla's drag on what a client drives took about a block off every ridden leap; its glide has its own maths.
+        if (leaping && isControlledByLocalInstance()) io.github.rowena151.endoverhaul.mount.Mounts.undoClientDrag(this);
         // Turns to where the rider looks, a little slower than a horse, easing out at the end of a turn (a saddle turns it faster).
         setYRot(io.github.rowena151.endoverhaul.mount.Mounts.turn(this, getYRot(), player.getYRot()));
         setXRot(0.0F);
@@ -503,7 +510,10 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         } else if (!held && chargeTicks > 0) {
             double c = VaulterLeap.charge(chargeTicks, fullCharge());
             setCharge(0);
-            if (standing() && !leaping) leap(c);
+            if (!leaping && (standing() || justLeft())) {
+                if (c >= 0.95) fullLeap = true;
+                leap(c);
+            }
         } else if (held && leaping && chargeTicks > 0) {
             setCharge(0);
         }
@@ -546,12 +556,57 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
+        fullLeap = chained = false;
         setCharge(0);
         // Off its back in the middle of a leap: the glide carries over to the rider for long enough to land softly.
         if (!level().isClientSide && (leaping || !standing()) && passenger instanceof LivingEntity l && EndOverhaulConfig.vaulterDismountSlowFall() > 0) {
             l.resetFallDistance();
             l.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, EndOverhaulConfig.vaulterDismountSlowFall(), 0, false, false, true));
         }
+    }
+
+    // ---- the horse jump bar, showing its own charge (client/RidingClient fills it) ----
+
+    /** The charge its rider's client has built itself (0..1), not the server's word, which comes a nub at a time. */
+    public double riderCharge() {
+        return VaulterLeap.charge(chargeTicks, fullCharge());
+    }
+
+    /** The bar shows for whoever steers it. */
+    @Override
+    public boolean canJump() {
+        return getControllingPassenger() instanceof Player;
+    }
+
+    /** Nothing here: it reads the held key itself (tickRidden), for its charge is longer than a horse's. */
+    @Override
+    public void onPlayerJump(int jumpPower) {}
+
+    @Override
+    public void handleStartJump(int jumpPower) {}
+
+    @Override
+    public void handleStopJump() {}
+
+    /** In the air the bar shows it cannot charge. */
+    @Override
+    public int getJumpCooldown() {
+        return leaping ? 1 : 0;
+    }
+
+    // ---- learning to ride it ----
+
+    /** Server: since its rider got on, a leap at a full charge, and a landing with jump held. */
+    private boolean fullLeap, chained;
+    private final RidingLessons lessons = new RidingLessons(this, java.util.List.of(
+            new RidingLessons.Step("saddle", p -> isTame() && !io.github.rowena151.endoverhaul.mount.Mounts.steers(this) && RidingLessons.pushing(p), null, 0),
+            new RidingLessons.Step("vaulter.chain", p -> phase() == GLIDING, p -> chained, 1, RidingLessons.JUMP),
+            new RidingLessons.Step("go", p -> getControllingPassenger() == p && phase() == GROUND, RidingLessons::forward, 20, RidingLessons.FORWARD),
+            new RidingLessons.Step("vaulter.leap", p -> getControllingPassenger() == p && phase() == GROUND, p -> fullLeap, 1, RidingLessons.JUMP)));
+
+    /** What it teaches its rider (tests). */
+    public RidingLessons lessons() {
+        return lessons;
     }
 
     // ---- the leap ----
@@ -562,6 +617,16 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
      */
     public boolean standing() {
         return onGround() || getDeltaMovement().y <= 0.0 && !level().noCollision(this, getBoundingBox().move(0.0, -0.06, 0.0));
+    }
+
+    /**
+     * Server, ridden: let go of jump, its rider's client has already launched it by the time the server hears of either, so
+     * it is a step or two off the ground here. Without this the server never saw a ridden leap: no launch sound, sparks,
+     * leap or glide animation, for anyone (found by the "mounts" tour, 2026-12-22). It must be on its way up: knocked off
+     * a ledge with a charge held, it is falling, and its client does not leap.
+     */
+    private boolean justLeft() {
+        return !level().isClientSide && !isControlledByLocalInstance() && (getY() == lastY ? wentUp : getY() > lastY) && !level().noCollision(this, getBoundingBox().expandTowards(0.0, -3.0, 0.0));
     }
 
     /**
@@ -607,6 +672,12 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             vx *= maxH / h; // never faster than it went in (the rider's nudge steers, it does not accelerate it)
             vz *= maxH / h;
         }
+        if (v.y < 0 && getControllingPassenger() instanceof Player) {
+            // Past the top its rider steers: the way it drifts comes round to where it faces, no faster and no slower.
+            double[] turned = VaulterLeap.steer(vx, vz, getYRot() * Mth.DEG_TO_RAD, entityData.get(DATA_TUNE_C).y);
+            vx = turned[0];
+            vz = turned[1];
+        }
         setDeltaMovement(vx, VaulterLeap.glide(v.y, glideSpeed()), vz);
     }
 
@@ -632,8 +703,10 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
                 return;
             }
             keepTrackOfGround(sl);
+            lessons.tick();
             if (spooked > 0) spooked--;
             if (leaping && phase() == RISING && getY() < lastY - 1.0E-3) entityData.set(DATA_PHASE, GLIDING);
+            if (getY() != lastY) wentUp = getY() > lastY;
             lastY = getY();
             if (!leaping && phase() != GROUND) entityData.set(DATA_PHASE, GROUND);
             if (phase() == GLIDING && tickCount % 3 == 0)
@@ -748,8 +821,10 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
                 sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, under), getX(), getY() + 0.1, getZ(), 24,
                         getBbWidth() * 0.5, 0.05, getBbWidth() * 0.5, 0.15);
         }
-        if (getControllingPassenger() instanceof Player p && ((LivingEntityJumpingAccessor) p).endoverhaul$jumping())
+        if (getControllingPassenger() instanceof Player p && ((LivingEntityJumpingAccessor) p).endoverhaul$jumping()) {
+            chained = true;
             setCharge((int) Math.round(chainCharge() * fullCharge()));
+        }
     }
 
     @Override

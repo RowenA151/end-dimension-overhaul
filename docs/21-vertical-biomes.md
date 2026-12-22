@@ -98,7 +98,8 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   is the black void there too, as from the islands (Rowen 2026-12-22: the blue sea it had for a day "removes the normal
   void everywhere"). A faint glow lifts unlit rock a little
   (`deepLight` 0.4, `deepLightColor`). All of it eases in over `deepBlend` 6 blocks under the veil.
-  Under a shader pack, or with `look.endSky` off, the sky is not ours, so far rock can still stand out against it.
+  Under a shader pack the same fog is laid over the pack's sky (`client/CloseFog`). With `look.endSky` off the sky is not
+  ours, so far rock can still stand out against it.
 
 ## The Hushed Shoals (2026-12-22, Rowen: "parts of the underground dark biomes where there's more skulk used")
 A second deep biome, `hushed_shoals`, in `deep_shelf`'s band (`under/HushedShoals`, config `deepLayer.hushed`): `share` 0.25 of
