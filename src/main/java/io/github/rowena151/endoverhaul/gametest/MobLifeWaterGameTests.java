@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Encounters;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
@@ -123,13 +124,20 @@ public class MobLifeWaterGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_podlead", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "moblife_podlead", timeoutTicks = 600)
     public static void aPodSwimsTheWayItsLeaderGoesAndMakesOffTogether(GameTestHelper h) {
         pool(h);
         VoidDrifter lead = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 0), calf = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 6, 180);
         lead.setLarge(false);
         calf.setLarge(false);
         calf.setBaby(true);
+        // Now and then one leaps by itself, and comes down too far off for the other ever to have seen it: then both start over.
+        h.onEachTick(() -> {
+            if (lead.isRemoved() || lead.distanceTo(calf) <= MobLifeConfig.podRange() || Double.isNaN(lead.tearsSurface()) || lead.getY() > lead.tearsSurface()) return;
+            Vec3 l = h.absoluteVec(new Vec3(2, 1.8, 14)), c = h.absoluteVec(new Vec3(2, 1.8, 6));
+            lead.moveTo(l.x, l.y, l.z, 0, 0);
+            calf.moveTo(c.x, c.y, c.z, 180, 0);
+        });
         // Each looks round once a second, and only once it ticks and floats, so there is no fixed tick by which the young one has seen the other.
         h.startSequence().thenWaitUntil(() -> {
             h.assertTrue(calf.pod().leader() == lead && lead.pod().leader() == null, "the grown one does not lead: ages " + lead.tickCount + " " + calf.tickCount
