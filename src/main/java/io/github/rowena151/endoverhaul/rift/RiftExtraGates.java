@@ -115,6 +115,25 @@ public final class RiftExtraGates {
         return out;
     }
 
+    /** Blocks round a far half that its waystone, shrine or crypt takes up, and a trial dungeon's court. */
+    private static final int OUTPOST = 12, COURT = 24;
+
+    /** Whether any of these boxes (a structure's pieces) reaches onto a rift outpost's ground. From the seed alone. */
+    public static boolean meets(long seed, List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes) {
+        if (boxes.isEmpty()) return false;
+        ClusterLattice l = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(seed);
+        double e = l.settings().endScale();
+        var at = boxes.get(0).getCenter();
+        for (Cluster c : l.clustersAround(at.getX() / e, at.getZ() / e, 1))
+            for (Satellite s : c.satellites())
+                for (RiftExtras.Extra x : plan(l, s)) {
+                    if (x.kind().setOnUse()) continue;
+                    int r = x.kind() == RiftExtras.Kind.DUNGEON ? COURT : OUTPOST;
+                    for (var b : boxes) if (b.intersects(x.farX() - r, x.farZ() - r, x.farX() + r, x.farZ() + r)) return true;
+                }
+        return false;
+    }
+
     /**
      * Sets a half of {@code x} at {@code p} during world generation: lit (no chains), its block entity carrying the
      * pair, side and the gate's ref, so the registry learns of it the first time it is touched.

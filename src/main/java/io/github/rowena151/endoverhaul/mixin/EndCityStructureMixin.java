@@ -42,9 +42,10 @@ public abstract class EndCityStructureMixin {
 
     @Inject(method = "generatePieces", at = @At("RETURN"))
     private void endoverhaul$done(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
-        // A Crystal Shelf has one Cathedral and many places for a city: where the two would meet, no city stands. Nor over a Ragwing's nest.
+        // A Crystal Shelf has one Cathedral and many places for a city: where the two would meet, no city stands. Nor over a Ragwing's nest or a rift outpost.
         var pieces = ((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces();
-        if (io.github.rowena151.endoverhaul.shelf.CathedralSites.meets(context.seed(), pieces) || pieces.stream().map(p -> p.getBoundingBox()).anyMatch(
+        if (io.github.rowena151.endoverhaul.shelf.CathedralSites.meets(context.seed(), pieces)
+                || io.github.rowena151.endoverhaul.rift.RiftExtraGates.meets(context.seed(), pieces.stream().map(p -> p.getBoundingBox()).toList()) || pieces.stream().map(p -> p.getBoundingBox()).anyMatch(
                 b -> io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(context.seed(), b.minX(), b.minZ(), b.maxX(), b.maxZ(), 2))) {
             builder.clear();
             EndCities.LAYING_OUT.remove();
