@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.rowena151.endoverhaul.pinstone.Dodge;
 import net.minecraft.world.damagesource.DamageSource;
@@ -19,6 +21,12 @@ public abstract class EnderManDodgeMixin {
     @ModifyExpressionValue(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;is(Lnet/minecraft/tags/TagKey;)Z"))
     private boolean endoverhaul$takesProjectiles(boolean projectile, @Local(argsOnly = true) DamageSource source) {
         return projectile && Dodge.can((EnderMan) (Object) this, source.getDirectEntity());
+    }
+
+    /** Nor does it jump away hurt from a shot that pins but has no shooter (a dispenser's): the tip only takes hold after the blow. */
+    @WrapOperation(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/monster/EnderMan;teleport()Z", ordinal = 0))
+    private boolean endoverhaul$staysHurt(EnderMan man, Operation<Boolean> teleport, @Local(argsOnly = true) DamageSource source) {
+        return Dodge.can(man, source.getDirectEntity()) && teleport.call(man);
     }
 
     @ModifyExpressionValue(method = "hurt", at = @At(value = "CONSTANT", args = "classValue=net/minecraft/world/entity/projectile/ThrownPotion", ordinal = 0))

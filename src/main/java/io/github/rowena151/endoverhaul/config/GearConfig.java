@@ -10,7 +10,7 @@ public final class GearConfig {
     private GearConfig() {}
 
     private static ModConfigSpec.IntValue HOLD, REEL_TICKS, XBOW_DURABILITY, WINDOW, SHELL_WINDOW, REBOUND_WEAR, SHELL_DURABILITY;
-    private static ModConfigSpec.DoubleValue SLACK, WIND_IN, STAKE_DEPTH, SNAP, DRAG, GRAVITY, REACH, REEL_SPEED, REEL_STOP, REBOUND_SPEED;
+    private static ModConfigSpec.DoubleValue SLACK, WIND_IN, STAKE_DEPTH, SNAP, DRAG, GRAVITY, TELEPORT, STRENGTH, REACH, REEL_SPEED, REEL_STOP, REBOUND_SPEED;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -22,8 +22,10 @@ public final class GearConfig {
         STAKE_DEPTH = b.comment("Blocks below the target the chain finds ground to stake to. Further than that, over the void, it only drags its target down.")
                 .defineInRange("stakeDepth", 24.0, 1.0, 128.0);
         DRAG = b.comment("Blocks a tick an unstaked chain drags its target down.").defineInRange("dragSpeed", 0.25, 0.0, 4.0);
-        SNAP = b.comment("Blocks past the chain's length at which it snaps (a teleport gets away; Pinning stops that).").defineInRange("snapAt", 8.0, 1.0, 128.0);
+        SNAP = b.comment("Blocks past the chain's length at which it snaps.").defineInRange("snapAt", 8.0, 1.0, 128.0);
         GRAVITY = b.comment("How fast the arrow drops (a plain arrow: 0.05).").defineInRange("gravity", 0.08, 0.0, 1.0);
+        STRENGTH = b.comment("Most blocks a tick the chain moves what strains against it.").defineInRange("strength", 0.9, 0.05, 4.0);
+        TELEPORT = b.comment("Blocks in one tick that count as a teleport, which slips this chain and the crossbow's.").defineInRange("teleportAt", 5.0, 1.0, 64.0);
         b.pop();
         b.comment("The Chain Crossbow: a creature its arrow hits is reeled in to you.").push("chainCrossbow");
         REACH = b.comment("Blocks of chain on the crossbow. An arrow that flies further goes on without it.").defineInRange("reach", 20.0, 1.0, 64.0);
@@ -64,6 +66,8 @@ public final class GearConfig {
     public static double stakeDepth() { return d(STAKE_DEPTH, 24.0); }
     public static double dragSpeed() { return d(DRAG, 0.25); }
     public static double snapAt() { return d(SNAP, 8.0); }
+    public static double strength() { return d(STRENGTH, 0.9); }
+    public static double teleportAt() { return d(TELEPORT, 5.0); }
     public static double gravity() { return d(GRAVITY, 0.08); }
     public static double reach() { return d(REACH, 20.0); }
     public static double reelSpeed() { return d(REEL_SPEED, 0.7); }

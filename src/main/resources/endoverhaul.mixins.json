@@ -67,6 +67,7 @@
     "EnderManDodgeMixin",
     "ArrowHitsPinnedMixin",
     "AxeShieldMixin",
+    "CrossbowShotMixin",
     "MobEffectInstanceAccessor",
     "SculkVeinRecedeMixin",
     "ChorusPlantSupportMixin",

@@ -146,6 +146,51 @@ public class GearGameTests {
         h.succeedWhen(() -> h.assertTrue(mid(flier).y - ground < GearConfig.slack() + 0.3, "still " + (mid(flier).y - ground) + " up"));
     }
 
+    /** What the chain tells {@code p}'s client to move at. */
+    private static List<Vec3> heard(ServerPlayer p) {
+        List<Vec3> all = new java.util.ArrayList<>();
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) p.connection.getConnection().channel();
+        for (Object o; (o = channel.readOutbound()) != null; )
+            if (o instanceof net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket m && m.getId() == p.getId()) all.add(new Vec3(m.getXa(), m.getYa(), m.getZa()));
+        return all;
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void aChainedPlayerIsHeldNotFlung(GameTestHelper h) {
+        floor(h, 27);
+        ServerPlayer p = player(h, 13.5, 1, 13.5);
+        GearChain.stake(h.getLevel(), p);
+        p.setPos(p.position().add(4, 0, 0)); // strains, and never gives way
+        heard(p);
+        h.runAfterDelay(20, () -> {
+            List<Vec3> all = heard(p);
+            h.assertTrue(all.size() > 10, "the chain pulled only " + all.size() + " times");
+            for (Vec3 v : all) h.assertTrue(v.x < 0 && v.length() <= GearConfig.strength() + 0.05, "pulled at " + v);
+            h.assertTrue(p.getDeltaMovement().horizontalDistance() < 0.01, "the pull stayed on the server: " + p.getDeltaMovement());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void aChainUnseatsARiderAndATeleportSlipsIt(GameTestHelper h) {
+        floor(h, 27);
+        ServerPlayer p = player(h, 13.5, 1, 13.5);
+        var horse = mob(h, EntityType.HORSE, 13.5, 1, 13.5, false);
+        horse.setTamed(true);
+        horse.equipSaddle(new ItemStack(Items.SADDLE), null);
+        p.startRiding(horse, true);
+        h.assertTrue(horse.getControllingPassenger() == p, "nobody rides the horse");
+        GearChain.stake(h.getLevel(), horse);
+        h.assertTrue(horse.getPassengers().isEmpty(), "the rider steers it off the chain");
+        h.startSequence()
+                .thenExecuteAfter(5, () -> {
+                    h.assertTrue(!GearChain.on(horse).isEmpty(), "the horse isn't chained");
+                    horse.teleportTo(horse.getX() + 6, horse.getY(), horse.getZ()); // as far as Chorus Fruit goes
+                })
+                .thenExecuteAfter(3, () -> h.assertTrue(GearChain.on(horse).isEmpty(), "still chained after a teleport"))
+                .thenSucceed();
+    }
+
     private static ItemStack loaded(ItemStack ammo) {
         ItemStack bow = new ItemStack(ModGear.CHAIN_CROSSBOW.get());
         bow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(ammo));

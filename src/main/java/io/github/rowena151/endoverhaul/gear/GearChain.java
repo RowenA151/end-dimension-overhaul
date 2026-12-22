@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.registry.ModGear;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -43,8 +44,8 @@ public class GearChain extends Entity {
         HANG
     }
 
-    /** Most blocks a tick the stake moves what strains against it, and the length of chain that hangs over the void. */
-    private static final double YANK = 0.9, HANGING = 3.0;
+    /** The length of chain that hangs over the void. */
+    private static final double HANGING = 3.0;
     /** Ticks without getting nearer after which a reel gives up. */
     private static final int STUCK = 8;
 
@@ -61,6 +62,9 @@ public class GearChain extends Entity {
     /** Where the arrow on it was a tick ago. */
     @Nullable
     private Vec3 arrowWas;
+    /** Where the creature on it was a tick ago: one that is suddenly somewhere else has teleported off the chain. */
+    @Nullable
+    private Vec3 was;
 
     public GearChain(EntityType<? extends GearChain> type, Level level) {
         super(type, level);
@@ -89,12 +93,14 @@ public class GearChain extends Entity {
         double r = GearConfig.reach();
         for (GearChain c : level.getEntitiesOfClass(GearChain.class, shooter.getBoundingBox().inflate(r + 8))) {
             if (c.state() != State.SHOT || c.target() != arrow) continue;
-            if (!holds(hit) || hit == shooter || hit.distanceTo(shooter) > r) {
+            // an arrow sent back by a shield is no longer the crossbow's
+            if (c.holder() != shooter || !holds(hit) || hit == shooter || hit.distanceTo(shooter) > r) {
                 c.letGo();
                 return false;
             }
             for (GearChain other : on(hit)) other.discard(); // one chain at a time: the crossbow's wins
             hit.stopRiding();
+            unseat(hit);
             c.left = GearConfig.reelTicks();
             c.entityData.set(TARGET, hit.getId());
             c.entityData.set(STATE, (byte) State.REEL.ordinal());
@@ -113,6 +119,7 @@ public class GearChain extends Entity {
             return;
         }
         hit.stopRiding();
+        unseat(hit);
         GearChain c = new GearChain(ModGear.GEAR_CHAIN.get(), level);
         c.entityData.set(STATE, (byte) State.HANG.ordinal());
         c.entityData.set(TARGET, hit.getId());
@@ -156,6 +163,22 @@ public class GearChain extends Entity {
         return e.position().add(0, e.getBbHeight() * 0.5, 0);
     }
 
+    /** A player on its back would steer it straight off the chain: their own client moves a mount. */
+    private static void unseat(Entity t) {
+        if (t.getControllingPassenger() instanceof Player) t.ejectPassengers();
+    }
+
+    /** How fast {@code t} is really going: what the server holds for a player is only the last knock it gave them. */
+    private static Vec3 speed(Entity t) {
+        return t instanceof ServerPlayer p ? p.getKnownMovement() : t.getDeltaMovement();
+    }
+
+    /** Sets {@code t}'s speed. A player's own client is told, and the server keeps none of it, or every pull would add to the last. */
+    private static void drive(Entity t, Vec3 v) {
+        if (t instanceof ServerPlayer p) p.connection.send(new ClientboundSetEntityMotionPacket(p.getId(), v));
+        else t.setDeltaMovement(v);
+    }
+
     private void findGround(ServerLevel level, Entity t) {
         Vec3 from = mid(t);
         var hit = level.clip(new ClipContext(from, from.add(0, -GearConfig.stakeDepth(), 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, t));
@@ -174,6 +197,14 @@ public class GearChain extends Entity {
             letGo();
             return;
         }
+        if (t instanceof LivingEntity) {
+            if (was != null && was.distanceTo(t.position()) > GearConfig.teleportAt()) {
+                letGo();
+                return;
+            }
+            was = t.position();
+            unseat(t);
+        }
         switch (state()) {
             case SHOT -> run((AbstractArrow) t);
             case REEL -> reel((LivingEntity) t);
@@ -181,9 +212,8 @@ public class GearChain extends Entity {
             case HANG -> {
                 findGround(level, t);
                 if (state() == State.HANG) {
-                    Vec3 v = t.getDeltaMovement();
-                    t.setDeltaMovement(v.x * 0.9, Math.min(v.y, -GearConfig.dragSpeed()), v.z * 0.9);
-                    if (t instanceof Player) t.hurtMarked = true;
+                    Vec3 v = speed(t);
+                    drive(t, new Vec3(v.x * 0.9, Math.min(v.y, -GearConfig.dragSpeed()), v.z * 0.9));
                 }
                 if (--left <= 0) letGo();
             }
@@ -196,7 +226,7 @@ public class GearChain extends Entity {
         // a landed arrow lies still, whatever speed it keeps; one that flew past the end of the chain goes on without it
         boolean landed = arrow.position().equals(arrowWas);
         arrowWas = arrow.position();
-        if (h == null || !h.isAlive() || landed || arrow.distanceTo(h) > GearConfig.reach() || tickCount > 100) letGo();
+        if (h == null || !h.isAlive() || landed || arrow.getOwner() != h || arrow.distanceTo(h) > GearConfig.reach() || tickCount > 100) letGo();
     }
 
     private void reel(LivingEntity t) {
@@ -216,8 +246,7 @@ public class GearChain extends Entity {
         if (t.horizontalCollision) step = step.add(0, 0.45, 0); // up and over a ledge
         t.fallDistance = 0;
         if (t instanceof ServerPlayer) { // a player's own client moves them
-            t.setDeltaMovement(step);
-            t.hurtMarked = true;
+            drive(t, step);
             return;
         }
         Vec3 was = t.position();
@@ -235,14 +264,13 @@ public class GearChain extends Entity {
             letGo();
             return;
         }
-        double[] pull = GearMath.pull(d.x, d.y, d.z, length, YANK);
+        double[] pull = GearMath.pull(d.x, d.y, d.z, length, GearConfig.strength());
         if (pull != null) {
-            Vec3 out = d.normalize(), v = t.getDeltaMovement();
+            Vec3 out = d.normalize(), v = speed(t);
             double[] kept = GearMath.noFurther(new double[] {v.x, v.y, v.z}, new double[] {out.x, out.y, out.z});
             t.fallDistance = 0;
             if (t instanceof ServerPlayer) {
-                t.setDeltaMovement(kept[0] + pull[0], kept[1] + pull[1], kept[2] + pull[2]);
-                t.hurtMarked = true;
+                drive(t, new Vec3(kept[0] + pull[0], kept[1] + pull[1], kept[2] + pull[2]));
             } else {
                 t.move(MoverType.SELF, new Vec3(pull[0], pull[1], pull[2]));
                 t.setDeltaMovement(kept[0], kept[1], kept[2]);
