@@ -82,6 +82,13 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 
 - Void Drifter: drops a Drifter Fillet (raw cod's food), one from a small Drifter and one or two from a large one, plus Looting, cooked if it died burning. Fillets cook in a furnace, smoker or campfire into a Cooked Drifter Fillet (cooked salmon's food); both are `c:foods` (raw and cooked fish). They are left out of vanilla's cat and ocelot food tags for now.
 - Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a lost moth about every `roostRestockTicks` 600: up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.
+- Moth Roosts and Crawler Sacs work like beehives (Rowen 2026-12-22, `nest/Nests`). What is inside shows on the block: a shadow on the
+  roost's paper for each moth, Moth Dust caking it up to 5; an egg or a torn husk on the sac (3 eggs, ripe ones with a lit slit). Their items
+  and Jade say the counts, a comparator reads them.
+  - Shears (a dispenser's too) on a full one: 3 Moth Dust, or `seamCrawler.sacShearMin`-`sacShearMax` 2-4 String. Not calmed, the roost's dust
+    is lost and its moths scatter for `roostScatterTicks`; the sac's eggs hatch at whoever cut it. Eggs grow back (`sacRegrowChance`).
+  - Smoke of a campfire within 5 blocks below calms both (a bright light does too): no hatching, and a roost keeps its moths in at night.
+  - Fire beside one drives the moths out, or burning hatchlings (`sacBurnTicks`), and it burns away. A burning arrow lights it.
 - Amethyst in the End (vanilla's block, buds and cluster) has a slow full-bright lilac glow on its facets (`client/AmethystGlow`): looks only, no light.
 - Chorus Moth: drops Moth Dust now and then (0-1, plus Looting). Moth Dust is a bone meal for chorus only: a chorus flower of any type grows one step (vanilla and Unstable flowers as a random tick grows them, the moth's own step; a Stabilised flower one step of its shape, or a picked bud ripens), and Breath Moss and Grove Sprouts take it as they take bone meal. On anything else it does nothing and is kept.
 - Endermite: a player kill drops an Ender Pearl at `endermites.pearlChance` (0.2; global loot modifier `endoverhaul:endermite_pearl`), on top of the rare Eye of Ender.
