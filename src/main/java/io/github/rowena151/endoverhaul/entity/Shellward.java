@@ -351,9 +351,9 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             playAction("fire");
             if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.shellwardGlareRange()) {
                 aim.hurt(damageSources().indirectMagic(Shellward.this, Shellward.this), (float) EndOverhaulConfig.shellwardGlareDamage());
-                level().playSound(null, aim.blockPosition(), net.minecraft.sounds.SoundEvents.GUARDIAN_ATTACK, SoundSource.HOSTILE, 1.0F, 1.2F);
+                level().playSound(null, aim.blockPosition(), ModSounds.SHELLWARD_GLARE_HIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             } else {
-                level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8F, 1.2F);
+                level().playSound(null, blockPosition(), ModSounds.SHELLWARD_GLARE_MISS.get(), SoundSource.HOSTILE, 0.8F, 1.0F);
             }
             glareCooldown = EndOverhaulConfig.shellwardGlareCooldown();
             openFor = EndOverhaulConfig.shellwardOpenAfter();

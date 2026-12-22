@@ -97,7 +97,7 @@ public final class FirstWell {
                     if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(level, x, z)) f.phaseTo(x, f.getY(), z);
                 }
                 if (heart != null) heart.recoiled(level.getGameTime());
-                level.playSound(null, pos, SoundEvents.ENDERMAN_HURT, SoundSource.NEUTRAL, 0.8F, 0.4F);
+                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_RECOIL.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
                 floatOut(level, pos, item);
             }
             return;

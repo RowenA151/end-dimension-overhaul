@@ -297,7 +297,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         clockwise = random.nextBoolean();
         setMode(ESCORTING, SkyLifeConfig.escortTicks());
         playAction("roar");
-        if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 1.1F);
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 5.0F, 1.1F);
     }
 
     private void escort(ServerLevel server) {
@@ -478,7 +478,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         noPhysics = true; // clear of the nest's lip
         freeTicks = 30;
         climbTicks = 20;
-        if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_FLAP, 4.0F, 0.9F);
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 4.0F, 0.9F);
         soar();
     }
 
@@ -506,7 +506,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         }
         if (fresh) {
             playAction("roar");
-            if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 0.9F);
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 0.9F);
         }
     }
 
@@ -549,7 +549,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (++sinceStoop >= SkyLifeConfig.stoopInterval() && hasLineOfSight(t)) {
             sinceStoop = 0;
             setMode(STOOPING, 0);
-            if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 1.3F);
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.3F);
         }
     }
 
@@ -569,7 +569,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         server.addFreshEntity(ball);
         server.sendParticles(ParticleTypes.DRAGON_BREATH, from.x, from.y, from.z, 12, 0.3, 0.3, 0.3, 0.02);
         playAction("spit");
-        if (!isSilent()) playSound(SoundEvents.ENDER_DRAGON_SHOOT, 4.0F, 1.1F);
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_SHOOT.get(), 4.0F, 1.1F);
     }
 
     @Override
@@ -631,17 +631,17 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return isPerched() || random.nextInt(3) > 0 ? isPerched() ? null : SoundEvents.ENDER_DRAGON_FLAP : SoundEvents.ENDER_DRAGON_AMBIENT;
+        return isPerched() || random.nextInt(3) > 0 ? isPerched() ? null : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get() : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDER_DRAGON_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENDER_DRAGON_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_DEATH.get();
     }
 
     @Override
