@@ -89,7 +89,9 @@ final class PlayTour {
     private static boolean forward, jump, left, right;
     private static Vec3 lastPos = Vec3.ZERO;
     /** Where the bot last died, until it has been put back there. */
-    private static Vec3 fell;
+    private static volatile Vec3 fell;
+    private static boolean asked;
+    private static Vec3 died;
     /** Where a fight is fought from: the bot stays within a few steps of it. */
     private static volatile Vec3 home;
     /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
@@ -173,6 +175,7 @@ final class PlayTour {
             cut();
             core = null;
             home = null;
+            fell = died = null;
             unreached = drawTicks = 0;
             lastTrial = "";
             place.run();
@@ -456,6 +459,16 @@ final class PlayTour {
             else if (from instanceof ServerPlayer)
                 note("HIT", String.format("%.1f to %s health %.1f", e.getNewDamage(), BuiltInRegistries.ENTITY_TYPE.getKey(e.getEntity().getType()), e.getEntity().getHealth()));
         });
+        // told by the server: the client can have its new body before it ever saw itself dead
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (bot == Bot.OFF || !(e.getEntity() instanceof ServerPlayer p)) return;
+            note("DEAD", String.format("at %.0f %.0f %.0f in %s", p.getX(), p.getY(), p.getZ(), p.level().dimension().location().getPath()));
+            died = p.position();
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
+            fell = died;
+            died = null;
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> dragonTick());
     }
 
@@ -545,13 +558,11 @@ final class PlayTour {
         if (mc.screen != null) mc.setScreen(null);
         ticks++;
         if (me.isDeadOrDying()) {
-            if (fell == null) {
-                note("DEAD", String.format("at %.0f %.0f %.0f", me.getX(), me.getY(), me.getZ()));
-                fell = me.position();
-                me.respawn();
-            }
+            if (!asked) me.respawn();
+            asked = true;
             return;
         }
+        asked = false;
         if (fell != null) {
             // the server has a new player for it now: back to where it died, to carry on
             Vec3 at = fell;
