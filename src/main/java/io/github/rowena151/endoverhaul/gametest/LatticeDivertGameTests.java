@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.LatticeSkyConfig;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.WellEntryConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
@@ -11,6 +12,10 @@ import io.github.rowena151.endoverhaul.lattice.LatticeSky;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
 import io.github.rowena151.endoverhaul.sky.StarLock;
+import io.github.rowena151.endoverhaul.skylayer.KnownStars;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyRuntime;
+import io.github.rowena151.endoverhaul.travel.LatticeRoad;
 import io.github.rowena151.endoverhaul.travel.LatticeTravel;
 import io.github.rowena151.endoverhaul.travel.LatticeTrip;
 import io.github.rowena151.endoverhaul.worldgen.FirstSites;
@@ -108,6 +113,59 @@ public final class LatticeDivertGameTests {
             for (int dx = -6; dx <= 6; dx++)
                 for (int dz = -6; dz <= 6; dz++)
                     for (int dy = -1; dy <= 3; dy++) end.setBlock(heart.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
+        }
+        h.succeed();
+    }
+
+    /**
+     * The Lattice shows the Fixed Stars by a trip's way without being asked, and carries no one to them: a gaze and a jump
+     * does nothing while the sky is shut to the traveller, and once they have touched the star turns the trip to its Halo.
+     */
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFixedStarIsAStopTheTravellerMayChoose(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        ServerLevel end = server.getLevel(Level.END);
+        var along = SkyLayout.halosAlong(EndLattice.get(server), SkyConfig.layout(), 90000, 90000, 90000, 90000, 12000, 1);
+        h.assertTrue(!along.isEmpty(), "no Halo near (90000, 90000)");
+        SkyLayout.Halo halo = along.get(0);
+        int[] land = SkyLayout.haloLanding(halo);
+        int ex = halo.x() - 900, ez = halo.z(), tx = halo.x() - 900, tz = halo.z() + 2500;
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        StarLock.clear(p);
+        try {
+            p.teleportTo(end, ex + 0.5, 120, ez + 0.5, 0, 0);
+            h.assertTrue(!SkyRuntime.skyOpen(p), "a new player's sky is open");
+            for (boolean touched : new boolean[] {false, true}) {
+                if (touched) p.setData(ModLattice.KNOWN_STARS, KnownStars.NONE.with(halo.x(), halo.z()));
+                p.setData(ModLattice.TRIP, LatticeTrip.guided(new LatticeNav.State(ex + 0.5, ez + 0.5, 0, 0, 0, false, ex, ez), 0, tx, tz));
+                var park = LatticeTravel.parking(0);
+                int flying = 0;
+                for (int t = 0; t < 2400; t++) {
+                    LatticeTrip trip = p.getData(ModLattice.TRIP);
+                    h.assertTrue(trip.active() && trip.targetX() == tx && trip.targetZ() == tz || trip.diverts() > 0, "the trip did not keep to its own way");
+                    if (trip.diverts() > 0 || flying > LatticeSkyConfig.divertLookTicks() + 10) break;
+                    int[] stars = LatticeRoad.stars(p, trip);
+                    int shown = -1;
+                    for (int i = 0; i < stars.length; i += 3) if (stars[i] == halo.x() && stars[i + 1] == halo.z()) shown = stars[i + 2];
+                    h.assertTrue(shown == (touched ? 1 : 0), "the star by the way shows as " + shown + ", touched " + touched);
+                    if (trip.flown() > EndOverhaulConfig.latticeHoldTicks() + 1) {
+                        var c = LatticeRoad.starDirs(List.<int[]>of(new int[] {halo.x(), halo.z()}), trip.x(), trip.z(), tx, tz).get(0);
+                        p.setYRot((float) Math.toDegrees(Math.atan2(-c.x(), c.z())));
+                        p.setXRot((float) -Math.toDegrees(Math.asin(c.y())));
+                        flying++;
+                        p.teleportTo(park.x, park.y + (flying > LatticeSkyConfig.divertLookTicks() + 2 && flying % 2 == 0 ? 0.6 : 0), park.z);
+                    }
+                    LatticeTravel.tick(p);
+                }
+                LatticeTrip after = p.getData(ModLattice.TRIP);
+                if (!touched) h.assertTrue(after.diverts() == 0, "a star shut to the traveller took them");
+                else h.assertTrue(after.diverts() == 1 && after.targetX() == land[0] && after.targetZ() == land[2],
+                        "a gaze and a jump did not turn the trip to the star: " + after.diverts() + " " + after.targetX() + " " + after.targetZ());
+            }
+        } finally {
+            server.getPlayerList().remove(p);
         }
         h.succeed();
     }
