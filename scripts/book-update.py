@@ -18,7 +18,9 @@ with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(d)
         shutil.copy(os.path.join(A, 'geo', m + '.geo.json'), d)
         shutil.copy(os.path.join(A, 'animations', m + '.animation.json'), d)
-        shutil.copy(os.path.join(A, 'textures', 'entity', m + '.png'), d)
+        tex = os.path.join(A, 'textures', 'entity', m + '.png')
+        if not os.path.exists(tex): tex = os.path.join(A, 'textures', 'entity', m + '_violet.png')  # the Tear Frog's base
+        shutil.copy(tex, os.path.join(d, m + '.png'))
     subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'book-creatures.py'), src, dst], check=True)
     with open(os.path.join(dst, 'index.js')) as f:
         new = json.loads(re.search(r'window\.MOBS=(.*);\s*$', f.read(), re.S).group(1))

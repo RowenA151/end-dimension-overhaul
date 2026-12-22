@@ -563,6 +563,22 @@ final class JadeLines {
         }
     }
 
+    /** A cauldron of an Ingestor's culture: what is in it and how many bottles (both synced already). */
+    enum CultureInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity be) || be.culture().isEmpty()) return;
+            grey(t, "culture_cauldron", be.culture().getHoverName(), a.getBlockState().getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL), 3);
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("culture_cauldron");
+        }
+    }
+
     /** Steeped End Stone (Hoard Crystal, T-hoard): how much XP it holds of what it needs to set. */
     enum SteepedInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
@@ -742,7 +758,7 @@ final class JadeLines {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (a.getEntity() instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d)
-                grey(t, d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
+                grey(t, d.mode() == io.github.rowena151.endoverhaul.skylife.SkyDragon.ASLEEP ? "sky_dragon.asleep" : d.mode() == io.github.rowena151.endoverhaul.skylife.SkyDragon.FEEDING ? "sky_dragon.feeding" : d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
         }
 
         @Override

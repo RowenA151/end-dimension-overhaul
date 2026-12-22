@@ -401,10 +401,16 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
-        Optional<Holder<Potion>> out = brew(level(), held);
+        Optional<Holder<Potion>> out = brew(level(), Cultures.real(held)); // a bottled culture brews as the ingredient in it
         if (out.isEmpty()) return super.mobInteract(player, hand);
         if (level().isClientSide) return InteractionResult.SUCCESS;
+        boolean bottle = held.is(ModBrewer.BOTTLED_CULTURE.get());
         held.consume(1, player);
+        if (bottle && !player.hasInfiniteMaterials()) {
+            ItemStack empty = new ItemStack(Items.GLASS_BOTTLE);
+            if (held.isEmpty()) player.setItemInHand(hand, empty);
+            else if (!player.getInventory().add(empty)) player.drop(empty, false);
+        }
         potion = out.get();
         brewTicks = EndOverhaulConfig.brewerBrewTicks();
         entityData.set(DATA_STATE, BREWING);

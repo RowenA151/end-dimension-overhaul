@@ -4,19 +4,19 @@
   "effects": {
     "fog_color": 5993902,
     "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
       "sound": "endoverhaul:ambient.kelp.mood",
-      "tick_delay": 6000
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
     },
     "sky_color": 1711156,
     "water_color": 3813210,
     "water_fog_color": 1117723,
     "additions_sound": {
-      "sound": "endoverhaul:ambient.shelf.additions",
+      "sound": "endoverhaul:ambient.duskcap.additions",
       "tick_chance": 0.002
     },
-    "ambient_sound": "endoverhaul:ambient.shelf.loop"
+    "ambient_sound": "endoverhaul:ambient.duskcap.loop"
   },
   "features": [
     [
