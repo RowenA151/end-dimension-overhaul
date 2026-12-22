@@ -13,45 +13,54 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from texture_kit import art, canvas, mix, put, save  # noqa: E402
 
 ROOT = 'src/main/resources/assets/endoverhaul/'
-BONE = ['a59f82', 'c2bc9e', 'd5cfb4', 'e2ddc6', 'eeead8']
+BONE = ['b3ae90', 'cbc7ab', 'dcd8c2', 'e3dfcc', 'e9e6d4']  # as pale as the Bone Blocks it lies among
+CRACKS = 3  # sides that differ, so a rib does not repeat one mark
 # marrow: dark and dry, lit, and swollen full. Pale star-gold, never orange.
 MARROW = [['3d3828', '575039', '71694c', '877e5c'], ['8f8250', 'cdbb7c', 'f2e3a6', 'fffbe2'], ['a89a5e', 'e2d292', 'fbf0bd', 'fffef0']]
 PLUME = ['0f3a48', '17606c', '279a9a', '56d3cb', 'a6f3ea', 'e6fffb']
 
 
 def bone_side(seed):
-    """Grain that runs along the bone, darker towards its edges. Tiles."""
+    """Smooth bone, a little darker towards its edges, with a few faint lines of grain along it. Tiles."""
     rnd = random.Random(seed)
-    col = [rnd.choice((1, 2, 2, 3, 3)) for _ in range(16)]
-    col[0], col[15] = 1, 1
+    col = [2, 2, 3, 4, 3, 4, 4, 4, 4, 4, 4, 3, 3, 2, 2, 2]
     im = canvas()
     for x in range(16):
-        shift = rnd.randrange(16)
+        start, run = rnd.randrange(16), rnd.randint(3, 7)
         for y in range(16):
-            k = col[x]
-            run = (y + shift) % 16
-            if run < 5 and 0 < x < 15:
-                k += 1  # a long pale streak in each line of grain
-            elif run in (9, 10) and rnd.random() < 0.6:
-                k -= 1
-            put(im, x, y, BONE[max(0, min(4, k))])
+            k = col[x] - (1 if (y - start) % 16 < run and rnd.random() < 0.9 and 1 < x < 14 and x % 3 == 0 else 0)
+            put(im, x, y, BONE[k])
     return im
 
 
-def crack(state):
-    """Where the marrow shows in the side: {(x, y): depth 0 rim .. 1 middle}. Fuller marrow stands wider open."""
-    wide = (1.5, 1.9, 2.9)[state]
+def crack(state, kind=0):
+    """Where the marrow shows in the side: {(x, y): depth 0 rim .. 1 middle}. Fuller marrow stands wider open.
+    kind 0 is a long split, 1 a worn hole, 2 a split that forks."""
+    grow = (0.0, 0.25, 0.8)[state]
     out = {}
-    for y in range(1, 15):
-        t = (y - 0.5) / 14
-        mid = 7.6 + 1.5 * math.sin(t * 5.4 + 0.6)
-        half = wide * math.sin(math.pi * t) ** 0.55 + (0.35 if y % 5 == 2 else 0)
-        for x in range(16):
-            d = abs(x - mid) / max(half, 0.3)
-            if d <= 1:
-                out[x, y] = 1 - d
-    # two hairs running off it
-    out.update({(11, 4): 0, (12, 3): 0, (4, 11): 0, (3, 12): 0})
+
+    def split(y0, y1, x0, x1, wide, bend=0.0):
+        for y in range(y0, y1):
+            t = (y - y0 + 0.5) / (y1 - y0)
+            half = (wide + grow) * math.sin(math.pi * t) ** 0.6
+            for x in range(16):
+                d = abs(x - x0 - (x1 - x0) * t - bend * math.sin(t * 5.4 + 0.6)) / max(half, 0.45)
+                if d <= 1:
+                    out[x, y] = max(out.get((x, y), 0), 1 - d)
+
+    if kind == 0:
+        split(1, 15, 7.6, 7.6, 1.3, 1.4)
+    elif kind == 1:
+        for y in range(16):
+            for x in range(16):
+                a = math.atan2(y - 8, x - 7)
+                d = math.hypot((x - 7) / (2.7 + grow), (y - 8) / (3.3 + grow)) / (1 + 0.16 * math.sin(3 * a + 1) + 0.1 * math.sin(5 * a))
+                if d <= 1:
+                    out[x, y] = 1 - d
+        split(1, 6, 9.4, 8.2, 0.4)
+    else:
+        split(3, 15, 5.5, 9.0, 1.2, 0.5)
+        split(2, 9, 11.0, 7.2, 0.8)
     return out
 
 
@@ -61,9 +70,9 @@ def marrow(at, state, seed):
     return MARROW[state][k]
 
 
-def side(state):
-    im, glow = bone_side(4), canvas()
-    hole = crack(state)
+def side(state, kind=0):
+    im, glow = bone_side(4 + kind), canvas()
+    hole = crack(state, kind)
     for (x, y) in hole:  # the lip: dark above and left, bright below and right
         for dx, dy, c in ((-1, 0, BONE[0]), (0, -1, BONE[0]), (1, 0, BONE[4]), (0, 1, BONE[4])):
             if (x + dx, y + dy) not in hole:
@@ -83,10 +92,10 @@ def end(state):
         for x in range(16):
             r = max(abs(x - 7.5), abs(y - 7.5)) * 0.55 + math.hypot(x - 7.5, y - 7.5) * 0.45
             if r > 6.6:
-                k = 1 if r > 7.6 else 3 + (x + y < 15)
+                k = 2 if r > 7.6 else 3 + (x + y < 15)
                 put(im, x, y, BONE[min(4, k)])
             elif r > (4.4, 4.2, 4.9)[state] + rnd.random() * 0.7:
-                put(im, x, y, BONE[0] if rnd.random() < 0.35 else BONE[2])
+                put(im, x, y, BONE[2 if rnd.random() < 0.18 else 1])
             else:
                 c = marrow(1 - r / 6, state, x * 31 + y * 17)
                 put(im, x, y, c)
@@ -105,19 +114,23 @@ def marrow_bone():
     faces = lambda side_, end_: {d: {'texture': end_ if d in ('up', 'down') else side_, 'cullface': d} for d in ('down', 'up', 'north', 'south', 'west', 'east')}
     variants = {}
     for s, name in enumerate(('marrow_bone', 'marrow_bone_lit', 'marrow_bone_full')):
-        (a, ag), (b, bg) = side(s), end(s)
-        save(a, f'block/{name}')
+        b, bg = end(s)
         save(b, f'block/{name}_top')
-        t = {'particle': f'endoverhaul:block/{name}', 'side': f'endoverhaul:block/{name}', 'end': f'endoverhaul:block/{name}_top'}
-        parts = [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': faces('#side', '#end')}]
         if s:
-            save(ag, f'block/{name}_glow')
             save(bg, f'block/{name}_top_glow')
-            t |= {'side_glow': f'endoverhaul:block/{name}_glow', 'end_glow': f'endoverhaul:block/{name}_top_glow'}
-            parts.append({'from': [0, 0, 0], 'to': [16, 16, 16], 'shade': False, 'faces': faces('#side_glow', '#end_glow'), 'neoforge_data': lit})
-        write(f'models/block/{name}', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': parts})
+        names = [name + (f'_{k}' if k else '') for k in range(CRACKS)]
+        for k, n in enumerate(names):
+            a, ag = side(s, k)
+            save(a, f'block/{n}')
+            t = {'particle': f'endoverhaul:block/{n}', 'side': f'endoverhaul:block/{n}', 'end': f'endoverhaul:block/{name}_top'}
+            parts = [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': faces('#side', '#end')}]
+            if s:
+                save(ag, f'block/{n}_glow')
+                t |= {'side_glow': f'endoverhaul:block/{n}_glow', 'end_glow': f'endoverhaul:block/{name}_top_glow'}
+                parts.append({'from': [0, 0, 0], 'to': [16, 16, 16], 'shade': False, 'faces': faces('#side_glow', '#end_glow'), 'neoforge_data': lit})
+            write(f'models/block/{n}', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': parts})
         for axis, turn in (('y', {}), ('z', {'x': 90}), ('x', {'x': 90, 'y': 90})):
-            variants[f'axis={axis},marrow={s}'] = {'model': f'endoverhaul:block/{name}', **turn}
+            variants[f'axis={axis},marrow={s}'] = [{'model': f'endoverhaul:block/{n}', **turn} for n in names]
     write('blockstates/marrow_bone', {'variants': variants})
     write('models/item/marrow_bone', {'parent': 'endoverhaul:block/marrow_bone_lit'})
 
