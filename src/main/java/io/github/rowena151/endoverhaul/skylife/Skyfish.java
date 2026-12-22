@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.skylife;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import java.util.Locale;
@@ -48,6 +49,8 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     private static final EntityDataAccessor<Boolean> DARTING = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BOOLEAN);
     /** An egg-spawned fish joins a school whose patch holds it, up to this many fish. */
     private static final int SCHOOL_MAX = 40;
+    /** Ticks from one of a Moonfish's antics to the next; the longest (`blow`, 5 s) fits in the part it hangs still. */
+    private static final int ANTIC = 200;
 
     public enum Species {
         SKYRAY("bank", 14, 0.55), MOONFISH("puff", 5, 0.65), SKYLANCE("roll", 9, 0.45), GLOAMFISH("flare", 4, 0.7);
@@ -104,7 +107,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         swim = Anims.loop(m, "swim");
         dart = Anims.loop(m, "dart");
         death = Anims.hold(m, "death");
-        glide = Anims.idles(m, "glide", species.idle);
+        glide = species == Species.MOONFISH ? Anims.idles(m, "glide", species.idle, "blow", "tumble", "lap", "dizzy") : Anims.idles(m, "glide", species.idle);
         setNoGravity(true);
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getBaseValue() != SkyFlyersConfig.fishHealth()) {
@@ -350,15 +353,44 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return hit;
     }
 
-    /** A Moonfish pops like the bubble it is; a Skyray tumbles. */
+    /**
+     * A Moonfish's death in ticks (scripts/models/skyfish_moods.py, `death`): its bubble pops, and the small fish that was in
+     * it swims up until it is a star.
+     */
+    private static final int DEATH_BLEND = 2, POP = DEATH_BLEND + 12, STAR = DEATH_BLEND + 36, STAR_UP = 27;
+
+    /** A Moonfish pops like the bubble it is, and the fish in it goes free; a Skyray tumbles. */
     @Override
     protected void tickDeath() {
         ++deathTime;
-        if (species == Species.MOONFISH && deathTime == 3 && level() instanceof ServerLevel sl)
-            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY(0.5), getZ(), 14, 0.25, 0.25, 0.25, 0.03);
-        if (deathTime >= (species == Species.MOONFISH ? 12 : 20) && !level().isClientSide() && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
+        if (species == Species.MOONFISH) {
+            setDeltaMovement(getDeltaMovement().scale(0.7));
+            setXRot(Mth.approach(getXRot(), 0, 6)); // level by the pop, so the fish goes straight up
+            if (level().isClientSide) burst();
+            else if (deathTime == POP) playSound(ModSounds.MOONFISH_DEATH.get(), getSoundVolume(), getVoicePitch());
+        }
+        if (deathTime >= (species == Species.MOONFISH ? STAR + 2 : 20) && !level().isClientSide() && !isRemoved()) {
+            if (species != Species.MOONFISH) level().broadcastEntityEvent(this, (byte) 60); // no smoke: it left as a star
             remove(RemovalReason.KILLED);
+        }
+    }
+
+    /** Client: a ring of little bubbles thrown out where it popped, then a wake behind the fish, then the star's glint. */
+    private void burst() {
+        double x = getX(), y = getY(0.5), z = getZ();
+        if (deathTime == POP) {
+            for (int i = 0; i < 20; i++) {
+                double a = i * 2.399963, up = 1 - 2 * (i + 0.5) / 20, out = Math.sqrt(1 - up * up);
+                Vec3 d = new Vec3(Math.cos(a) * out, up, Math.sin(a) * out);
+                double v = 0.08 + random.nextDouble() * 0.11;
+                level().addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.SKY_BUBBLE.get(), x + d.x * 0.45, y + d.y * 0.45, z + d.z * 0.45, d.x * v, d.y * v, d.z * v);
+            }
+        } else if (deathTime > POP + 10 && deathTime < STAR && deathTime % 2 == 0) {
+            double u = (deathTime - POP - 10.0) / (STAR - POP - 10);
+            level().addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.SKY_BUBBLE.get(), x + random.nextGaussian() * 0.12, y + Math.pow(u, 1.6) * STAR_UP / 16.0, z + random.nextGaussian() * 0.12, 0, 0, 0);
+        } else if (deathTime == STAR) {
+            for (int i = 0; i < 7; i++)
+                level().addParticle(ParticleTypes.END_ROD, x, y + STAR_UP / 16.0, z, random.nextGaussian() * 0.035, random.nextGaussian() * 0.035, random.nextGaussian() * 0.035);
         }
     }
 
@@ -462,7 +494,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     @Override
     protected SoundEvent getDeathSound() {
-        return voice("death");
+        return species == Species.MOONFISH ? ModSounds.MOONFISH_HURT.get() : voice("death"); // a Moonfish's own is heard when it pops
     }
 
     /** A school is a dozen voices: each speaks seldom. */
@@ -479,6 +511,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 8, state -> {
             RawAnimation pose = basePose();
+            state.getController().transitionLength(state.getController().getCurrentRawAnimation() == null ? 0 : pose == death && species == Species.MOONFISH ? DEATH_BLEND : 8);
             state.setControllerSpeed(pose == swim || pose == dart ? Anims.gait(this, pose == dart ? 13 : species.speed() * 22, 0.7F, 1.7F) : 1.0F);
             return state.setAndContinue(pose);
         }));
@@ -491,6 +524,8 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (tour != null) return Anims.loopOrHold(species.id(), tour);
         if (darting()) return dart;
         // Swim a few strokes, then glide a while: each fish at its own time.
+        if (species == Species.MOONFISH) // a Moonfish then mostly gets up to something
+            return io.github.rowena151.endoverhaul.anim.IdleCycle.phase(level().getGameTime(), getUUID().hashCode(), ANTIC) < 0.45 ? swim : glide.pick(this, ANTIC, 0.2);
         long t = level().getGameTime() + (getUUID().hashCode() & 0xFF);
         return t % 200 < 200 * species.swims ? swim : glide.pick(this);
     }

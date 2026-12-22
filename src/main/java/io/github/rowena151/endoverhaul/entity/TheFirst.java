@@ -41,7 +41,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
      * a glance over its shoulder, weighing something (consider), watching its halo, swaying, studying its hands,
      * reaching with arms that lengthen; and two mannerisms of its role's own.
      */
-    private static final String[] SHARED_IDLES = {"idle_shift", "idle_glance", "consider", "idle_halo", "idle_sway", "idle_hands", "idle_reach"};
+    private static final String[] SHARED_IDLES = {"idle_shift", "idle_glance", "consider", "idle_halo", "idle_sway", "idle_hands", "idle_reach", "idle_robes", "idle_settle"};
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles[] IDLES = new io.github.rowena151.endoverhaul.anim.Anims.Idles[
             io.github.rowena151.endoverhaul.first.FirstRole.values().length];
 

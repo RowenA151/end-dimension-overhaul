@@ -41,6 +41,27 @@ def pin(clip, start, end, ease=0.2):
     return clip
 
 
+def unwind(clip, near=60.0):
+    """Takes whole turns back out as soon as a spin is over: from there the angle stands near 0, the same pose, so a clip that
+    is cut short has no turns to unwind in the blend. The channels it touches become linear (sample them densely)."""
+    for chans in clip["bones"].values():
+        keys = _keys(chans["rotation"]) if "rotation" in chans else []
+        if len(keys) < 2:
+            continue
+        turns = [360 * round(v / 360) for v in keys[-1][1]]
+        if not any(turns):
+            continue
+        done = max(i for i, (_, v) in enumerate(keys) if any(w and abs(x - w) > near for x, w in zip(v, turns))) + 1
+        out = {}
+        for i, (t, v) in enumerate(keys):
+            back = [round(x - w, 3) for x, w in zip(v, turns)]
+            out["%.4f" % t if t else "0.0"] = {"post": {"vector": list(v) if i <= done else back}, "lerp_mode": "linear"}
+            if i == done:
+                out["%.4f" % (t + 0.0002)] = {"post": {"vector": back}, "lerp_mode": "linear"}
+        chans["rotation"] = out
+    return clip
+
+
 def report(clips, idle="idle", names=("doze_in", "wake", "perk", "look_up", "greet", "play")):
     """Prints how far each mood clip's ends are from the pose they should meet (degrees or px, the worst channel)."""
     def last(clip):

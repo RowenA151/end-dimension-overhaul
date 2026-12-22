@@ -15,7 +15,7 @@ Glow follows the variant:
 - Any other mob gets an ETF emissive layer (<name>_e.png, and one beside each variant) of the texture's brightest,
   most saturated pixels (eyes, veins). ETF draws _e layers itself only for vanilla models; for our GeckoLib mobs
   compat/EtfGlowLayer draws them, through ETF's own API.
-Bosses (the Eyrie Dragon, the Threshold Keeper) keep one look and only glow.
+Bosses (the Eyrie Sovereign, the Threshold Keeper) keep one look and only glow.
 
 Run from the repo root: python3 scripts/etf-pack.py [--sheet out.png]   (--sheet also draws every variant on one image)
 """

@@ -26,11 +26,14 @@ final class TextureTour {
                     "endoverhaul:stripped_chorus_pith", "minecraft:stripped_birch_log", "endoverhaul:chorus_pith"),
             List.of("minecraft:red_mushroom_block", "endoverhaul:duskcap", "endoverhaul:duskcap[lit=true]", "endoverhaul:dimensional_tear", "endoverhaul:moth_roost",
                     "endoverhaul:moth_roost[moths=2]", "minecraft:bee_nest"));
+    /** The Shelf Crystal's stages beside the Drift Crystal, working and still, and the other crystals. */
+    private static final List<String> CRYSTALS = List.of("small_shelf_crystal_bud", "medium_shelf_crystal_bud", "large_shelf_crystal_bud", "shelf_crystal_cluster",
+            "drift_crystal[natural=true]", "drift_crystal", "upfall_cluster");
     private static final List<String> SMALL = List.of("minecraft:amethyst_cluster", "endoverhaul:small_shelf_crystal_bud", "endoverhaul:medium_shelf_crystal_bud",
             "endoverhaul:large_shelf_crystal_bud", "endoverhaul:shelf_crystal_cluster", "endoverhaul:upfall_cluster", "endoverhaul:upfall_cluster[ripe=true]",
             "endoverhaul:spore_puff", "endoverhaul:spore_puff[charged=false]", "endoverhaul:fen_ash", "endoverhaul:lift_pad[powered=true]", "endoverhaul:chorus_trapdoor", "endoverhaul:grove_sprout");
-    private static final List<String> ITEMS = List.of("void_drifter_bucket", "upfall_shard", "architectural_fragment", "husk_segment", "chorus_door", "coral_dust", "first_trinket",
-            "brewer_residue", "chorus_saddle", "dragonwing_elytra", "rift_tether", "severed_tether", "broken_rift_gate", "void_tears_bottle", "void_tears_bucket",
+    private static final List<String> ITEMS = List.of("drift_crystal", "shelf_crystal", "void_drifter_bucket", "upfall_shard", "architectural_fragment", "husk_segment", "first_trinket",
+            "chorus_saddle", "dragonwing_elytra", "rift_tether", "severed_tether", "broken_rift_gate", "void_tears_bottle", "void_tears_bucket",
             "domain_coral", "domain_coral_fan", "shelf_crystal_cluster", "upfall_cluster", "tuning_fork",
             "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout");
 
@@ -41,9 +44,9 @@ final class TextureTour {
             List<String> build = new ArrayList<>(List.of(
                     END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 32) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
                     END + "fill " + (X - 4) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 32) + " " + (Y + 6) + " " + (Z + 6) + " minecraft:air"));
-            List<String> row = WALLS.get(w);
-            for (int i = 0; i < row.size(); i++)
-                build.add(END + "fill " + (X + i * 4) + " " + (Y + 1) + " " + Z + " " + (X + i * 4 + 2) + " " + (Y + 3) + " " + (Z + 2) + " " + row.get(i));
+            List<String> wall = WALLS.get(w);
+            for (int i = 0; i < wall.size(); i++)
+                build.add(END + "fill " + (X + i * 4) + " " + (Y + 1) + " " + Z + " " + (X + i * 4 + 2) + " " + (Y + 3) + " " + (Z + 2) + " " + wall.get(i));
             sink.add("textures-build-" + w, build, 30, null);
             sink.add("textures-wall-" + w + "-east", List.of(at(X + 6, Y + 3.6, Z - 5.5, 0, 18)), 25, null);
             sink.add("textures-wall-" + w + "-west", List.of(at(X + 21, Y + 3.6, Z - 5.5, 0, 18)), 25, null);
@@ -53,6 +56,24 @@ final class TextureTour {
         sink.add("textures-build-small", build, 30, null);
         sink.add("textures-small-east", List.of(at(X + 5.5, Y + 0.8, Z - 3.8, 0, 22)), 25, null);
         sink.add("textures-small-west", List.of(at(X + 15.5, Y + 0.8, Z - 3.8, 0, 22)), 25, null);
+        // Prefix "textures-crystals": the row, then the two as they stand on the Shelf: on spires, a wall and a ceiling
+        List<String> row = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "clear @s",
+                END + "tp @s " + (X + 7) + " " + (Y + 4) + " " + (Z - 9) + " 0 10",
+                END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 32) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
+                END + "fill " + (X - 4) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 32) + " " + (Y + 8) + " " + (Z + 6) + " minecraft:air"));
+        for (int i = 0; i < CRYSTALS.size(); i++) row.add(END + "setblock " + (X + i * 2) + " " + (Y + 1) + " " + (Z - 3) + " endoverhaul:" + CRYSTALS.get(i));
+        for (int i = 0; i < 4; i++) row.add(END + "fill " + (X + i * 4) + " " + (Y + 1) + " " + (Z + 4) + " " + (X + i * 4) + " " + (Y + 3 + i % 2) + " " + (Z + 4) + " endoverhaul:shelf_crystal");
+        row.add(END + "setblock " + X + " " + (Y + 4) + " " + (Z + 4) + " endoverhaul:shelf_crystal_cluster");
+        row.add(END + "setblock " + (X + 4) + " " + (Y + 5) + " " + (Z + 4) + " endoverhaul:drift_crystal[natural=true]");
+        row.add(END + "setblock " + (X + 8) + " " + (Y + 3) + " " + (Z + 3) + " endoverhaul:drift_crystal[natural=true,facing=north]");
+        row.add(END + "setblock " + (X + 12) + " " + (Y + 5) + " " + (Z + 4) + " endoverhaul:shelf_crystal_cluster");
+        row.add(END + "setblock " + (X + 10) + " " + (Y + 5) + " " + (Z + 4) + " endoverhaul:shelf_crystal");
+        row.add(END + "setblock " + (X + 10) + " " + (Y + 4) + " " + (Z + 4) + " endoverhaul:drift_crystal[natural=true,facing=down]");
+        sink.add("textures-crystals-build", row, 200, () -> Minecraft.getInstance().options.hideGui = true);
+        sink.add("textures-crystals-row", List.of(at(X + 7.5, Y + 1.2, Z - 9.5, 0, 14)), 25, null);
+        sink.add("textures-crystals-close", List.of(at(X + 8, Y + 0.4, Z - 5.6, 0, 10)), 25, null);
+        sink.add("textures-crystals-spires", List.of(at(X + 6.5, Y + 2, Z - 2.2, 0, -8)), 25, null);
+        sink.add("textures-crystals-far", List.of(at(X + 6.5, Y + 6, Z - 38, 0, 6)), 25, null);
         List<String> fill = new ArrayList<>(List.of("gamemode survival @s", "effect give @s minecraft:slow_falling infinite 0 true"));
         for (int i = 0; i < ITEMS.size(); i++) fill.add("item replace entity @s inventory." + i + " with endoverhaul:" + ITEMS.get(i));
         sink.add("textures-fill", fill, 10, null);

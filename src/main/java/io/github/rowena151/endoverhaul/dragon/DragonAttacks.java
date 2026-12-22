@@ -17,6 +17,9 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import io.github.rowena151.endoverhaul.config.LookConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sound.ChargeSounds;
+import io.github.rowena151.endoverhaul.sound.DragonVoice;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -64,6 +67,8 @@ public final class DragonAttacks {
     public static final int POSE_FLY = 6;
     /** Close enough to its place for a telegraph to begin. */
     private static final double IN_PLACE = 8.0;
+    /** The five notes that count to the Last Breath, each higher than the one before. */
+    private static final float[] TOLL = {0.8F, 0.9F, 1.0F, 1.2F, 1.35F};
 
     private final ClusterDragon d;
     @Nullable private Attack current, last;
@@ -172,6 +177,11 @@ public final class DragonAttacks {
     @Nullable
     public Vec3 driveForTests() {
         return drive();
+    }
+
+    /** Tests: whether {@code attack} may be chosen with only {@code p} to fight. */
+    public boolean suitsForTests(ServerLevel level, Attack attack, ServerPlayer p) {
+        return suits(level, attack, List.of(p));
     }
 
     /** Tests: on a Talon Rake's pass now. */
@@ -334,10 +344,10 @@ public final class DragonAttacks {
 
     private boolean suits(ServerLevel level, Attack x, List<ServerPlayer> targets) {
         return switch (x) {
-            case GROUNDING_CHAIN -> targets.stream().anyMatch(p -> flier(level, p));
+            case GROUNDING_CHAIN -> targets.stream().anyMatch(p -> chainable(level, p));
             case TOWER_SWEEP -> targets.stream().anyMatch(p -> tower(level, p) != null);
             case LAST_BREATH -> d.getHealth() / Math.max(1.0F, d.getMaxHealth()) <= LB_FIRST.get();
-            default -> true;
+            default -> !DragonFightPlan.grounded(x) || targets.stream().anyMatch(p -> !flier(level, p));
         };
     }
 
@@ -345,7 +355,7 @@ public final class DragonAttacks {
     private ServerPlayer aim(ServerLevel level, Attack x, List<ServerPlayer> targets) {
         List<ServerPlayer> c = new ArrayList<>();
         for (ServerPlayer p : targets) {
-            if (x == Attack.GROUNDING_CHAIN && !flier(level, p)) continue;
+            if (x == Attack.GROUNDING_CHAIN && !chainable(level, p) || DragonFightPlan.grounded(x) && flier(level, p)) continue;
             if (x == Attack.TOWER_SWEEP && tower(level, p) == null) continue;
             c.add(p);
         }
@@ -418,6 +428,9 @@ public final class DragonAttacks {
         current = x;
         victim = p;
         t = stage = stageT = approach = passes = climb = 0;
+        seenAt = null;
+        flew = 0;
+        chain = null;
         begun = false;
         hit.clear();
         lastHit.clear();
@@ -544,19 +557,22 @@ public final class DragonAttacks {
 
     /** Its telegraph begins: the pose and the cry that go with it. */
     private void begin(ServerLevel level) {
-        SoundEvent growl = io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(),
-                roar = io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get();
+        // each has a call of its own, fullest as the attack goes off (sound/ChargeSounds); a wild dragon's are its own again
         switch (current) {
-            case STORM_CALL -> cry(level, POSE_ROAR, roar, 8.0F, 0.9F);
-            case TOWER_SWEEP -> cry(level, POSE_HOVER, growl, 6.0F, 1.35F);
-            case BREATH_SWEEP -> cry(level, POSE_BREATH, growl, 6.0F, 0.8F);
-            case DOWNDRAFT -> cry(level, POSE_ROAR, growl, 6.0F, 1.0F);
-            case STARFALL_DIVE -> cry(level, POSE_HOVER, roar, 8.0F, 1.15F);
-            case ABYSS_BARRAGE -> cry(level, POSE_HOVER, growl, 8.0F, 0.9F);
-            case SPIRAL_BREATH -> cry(level, POSE_HOVER, growl, 8.0F, 0.7F);
-            case LAST_BREATH -> cry(level, POSE_ROAR, roar, 10.0F, 0.8F);
+            case STORM_CALL -> call(level, POSE_ROAR, ModSounds.CLUSTER_DRAGON_STORM.get(), 8.0F);
+            case TOWER_SWEEP -> call(level, POSE_HOVER, ModSounds.CLUSTER_DRAGON_TOWER_SWEEP.get(), 8.0F);
+            case BREATH_SWEEP -> call(level, POSE_BREATH, ModSounds.CLUSTER_DRAGON_SWEEP.get(), 6.0F);
+            case DOWNDRAFT -> call(level, POSE_ROAR, ModSounds.CLUSTER_DRAGON_DOWNDRAFT.get(), 6.0F);
+            case STARFALL_DIVE -> call(level, POSE_HOVER, ModSounds.CLUSTER_DRAGON_DIVE.get(), 8.0F);
+            case ABYSS_BARRAGE -> call(level, POSE_HOVER, ModSounds.CLUSTER_DRAGON_BARRAGE.get(), 8.0F);
+            case SPIRAL_BREATH -> call(level, POSE_HOVER, ModSounds.CLUSTER_DRAGON_SPIRAL.get(), 8.0F);
+            case LAST_BREATH -> cry(level, POSE_ROAR, ModSounds.CLUSTER_DRAGON_ROAR.get(), 10.0F, 0.8F); // up it goes; its breath in comes once it hangs there
             default -> pose(POSE_HOVER);
         }
+    }
+
+    private void call(ServerLevel level, int pose, SoundEvent s, float volume) {
+        cry(level, pose, s, volume, ChargeSounds.pitch(s, tele));
     }
 
     private void cry(ServerLevel level, int pose, SoundEvent s, float volume, float pitch) {
@@ -574,7 +590,7 @@ public final class DragonAttacks {
         look = targets.get(0).position();
         d.getPhaseManager().setPhase(EnderDragonPhase.HOVERING);
         hold(d.position().add(0, 4, 0), 0.3);
-        cry(level, POSE_ROAR, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 12.0F, 0.7F);
+        cry(level, POSE_ROAR, ModSounds.CLUSTER_DRAGON_PHASE.get(), 12.0F, 1.0F);
     }
 
     private void roar(ServerLevel level) {
@@ -692,10 +708,9 @@ public final class DragonAttacks {
         if (t < tele) {
             if (t % 3 == 0) for (int k = 0; k < 3; k++)
                 ring(level, spot.add(0, -band / 2.0 + band * k / 2.0, 0), reach, mark(CYAN, 1.2F), 24);
-            if (t == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
         } else if (t == tele) {
             pose(POSE_ROAR);
-            sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 8.0F, 0.8F);
+            sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 8.0F, 0.8F);
             ring(level, spot, reach, ParticleTypes.SWEEP_ATTACK, 12);
             for (ServerPlayer p : near(level, spot, reach + band)) {
                 if (flatDist(p.position(), spot) > reach || Math.abs(p.getY() + 0.5 - spot.y) > band / 2.0 + 1.0 || !seen(level, p)) continue;
@@ -729,7 +744,7 @@ public final class DragonAttacks {
         look = c.add(dir(ang).scale(10));
         if (s % 2 == 0) {
             stream(level, c, ang, blind, len, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 3);
-            if (s % 10 == 0) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_SHOOT.get(), 4.0F, 0.8F);
+            if (s % 10 == 0) sound(level, ModSounds.CLUSTER_DRAGON_SHOOT.get(), 4.0F, 0.8F);
         }
         for (ServerPlayer p : near(level, c, len + 2))
             if (Math.abs(p.getY() - groundY) < 4 && DragonFightPlan.inStream(p.getX(), p.getZ(), c.x, c.z, ang, width, len, blind) && every(p, 10))
@@ -741,13 +756,12 @@ public final class DragonAttacks {
         double gap = rad(RAKE_GAP.get()), strip = rad(RAKE_STRIP.get());
         if (stage == 0) {
             if (stageT % 3 == 0) rakeStrips(level, gap, strip);
-            // one growl as the strips appear, a higher one just before it comes
-            if (stageT == 0 || stageT == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, stageT == 0 ? 1.0F : 1.4F);
+            if (stageT == 0) sound(level, ModSounds.CLUSTER_DRAGON_RAKE.get(), 8.0F, ChargeSounds.pitch(ModSounds.CLUSTER_DRAGON_RAKE.get(), tele));
             if (stageT >= tele && (d.position().distanceTo(a) < 4 || stageT >= tele + 40)) {
                 next();
                 hold(b, RAKE_SPEED.get());
                 pose(POSE_DIVE);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 8.0F, 1.1F);
+                sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 8.0F, 1.1F);
             }
             return;
         }
@@ -806,7 +820,7 @@ public final class DragonAttacks {
             if (stageT % 3 == 1 && stageT < every * (beats - 1))
                 ring(level, spot.add(0, 0.2, 0), DragonFightPlan.ring(r, 1.5, stageT % every / (double) every), mark(CYAN, 1.2F), 20);
             if (stageT % every == 0) {
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.8F);
+                sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.8F);
                 ring(level, spot.add(0, 0.4, 0), r * 0.6, ParticleTypes.CLOUD, 24);
                 Vec3 c = spot; // where the ring lies, wherever a gust has it
                 for (ServerPlayer p : near(level, c, r + 2)) {
@@ -834,21 +848,44 @@ public final class DragonAttacks {
         if (stageT >= DD_LOW.i()) end(true); // hanging low: the opening for arrows
     }
 
+    /** Grounding Chain: where its victim was last tick, how far they have flown since its chain began to rattle, and the chain. */
+    @Nullable
+    private Vec3 seenAt;
+    private double flew;
+    private long seenSince;
+    @Nullable
+    private ChainShot chain;
+
     private void groundingChain(ServerLevel level) {
-        if (victim == null || !victim.isAlive()) {
-            end(true);
+        if (!stillThere(level)) {
+            end(false);
             return;
         }
         look = victim.position();
         if (t < tele) {
+            // a player's own motion never reaches the server: it goes by where they are; a leap no flight could make (a pearl, a gateway) is none
+            double step = seenAt == null ? 0 : look.distanceTo(seenAt);
+            if (step < GC_TOP.get() * 2) flew += step;
+            if (seenAt == null) seenSince = level.getGameTime();
+            seenAt = look;
+            hold(look.add(flat(d.position().subtract(look)).scale(GC_STANDOFF.get())), APPROACH_SPEED.get());
             send(level, mark(GOLD, 1.5F), mouth().x, mouth().y - 0.2, mouth().z, 4, 0.4, 0.2, 0.4, 0.0);
-            if (t % 5 == 0) sound(level, SoundEvents.CHAIN_STEP, 3.0F, 0.6F + 0.05F * t);
+            if (t % 5 == 0) {
+                sound(level, SoundEvents.CHAIN_STEP, 3.0F, 0.6F + 0.05F * t);
+                // and in the ears of whoever it is for: they may be flying away from it, out of earshot
+                victim.playNotifySound(SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 1.0F, 0.6F + 0.05F * t);
+            }
         } else if (t == tele) {
             d.playAction("spit");
-            ChainShot.fire(level, ChainShot.Kind.DRAGON, mouth(), victim, GC_SPEED.get(),
-                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null).thrownBy(d);
+            chain = ChainShot.fire(level, ChainShot.Kind.DRAGON, mouth(), victim,
+                    DragonFightPlan.chainSpeed(GC_SPEED.get(), flew / Math.max(1, level.getGameTime() - seenSince - 1), GC_GAIN.get(), GC_TOP.get()),
+                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null).thrownBy(d).reaching(GC_REACH.get());
             sound(level, SoundEvents.CHAIN_PLACE, 4.0F, 0.5F);
-        } else if (t >= tele + 5) end(true);
+            hold(d.position(), 0.0);
+        } else if (t >= tele + 5 && (chain == null || !chain.flying()) || t >= tele + GC_WAIT.i()) {
+            chain = null;
+            end(true);
+        }
     }
 
     private void starfallDive(ServerLevel level) {
@@ -859,7 +896,7 @@ public final class DragonAttacks {
                 aimDive(victim);
             } else if (t == lock) { // it has its mark: from here the ring stays put
                 send(level, mark(PALE, 2.0F), spot.x, spot.y + 0.4, spot.z, 24, 0.4, 0.2, 0.4, 0.0);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
+                sound(level, ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
             }
             double r = DragonFightPlan.ring(rad(DIVE_RING_FROM.get()), rad(DIVE_RING_TO.get()), t / (double) Math.max(1, tele));
             if (t % 2 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 1.5F), 28);
@@ -870,7 +907,7 @@ public final class DragonAttacks {
                 diving = true;
                 hold(spot.add(0, 1, 0), DIVE_SPEED.get());
                 pose(POSE_DIVE);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 10.0F, 1.2F);
+                sound(level, ModSounds.CLUSTER_DRAGON_ROAR.get(), 10.0F, 1.2F);
             }
             return;
         }
@@ -980,7 +1017,7 @@ public final class DragonAttacks {
         look = spot.add(dir(ang).scale(10));
         if (s % 2 == 0) for (int i = 0; i < arms; i++)
             stream(level, spot, ang + 360.0 * i / arms, clear, r, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 2);
-        if (s % 20 == 0) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_SHOOT.get(), 4.0F, 0.75F);
+        if (s % 20 == 0) sound(level, ModSounds.CLUSTER_DRAGON_SHOOT.get(), 4.0F, 0.75F);
         for (ServerPlayer p : near(level, spot, r + 2))
             if (Math.abs(p.getY() - groundY) < 5 && DragonFightPlan.onArm(p.getX(), p.getZ(), spot.x, spot.z, ang, arms, w, clear, r) && every(p, SP_REHIT.i()))
                 strike(p, dmg(SP_DAMAGE.get()), d.damageSources().dragonBreath());
@@ -997,10 +1034,11 @@ public final class DragonAttacks {
         }
         if (stage == 1) {
             send(level, mark(PALE, 2.0F), mouth().x, mouth().y - 0.1, mouth().z, 4, 0.3, 0.3, 0.3, 0.0);
+            if (stageT == 0) sound(level, ModSounds.CLUSTER_DRAGON_LAST_BREATH.get(), 12.0F, ChargeSounds.pitch(ModSounds.CLUSTER_DRAGON_LAST_BREATH.get(), tele));
             int chime = Math.max(1, tele / 5);
             if (stageT % chime == 0 && stageT / chime < 5)
                 for (ServerPlayer p : near(level, d.position(), LB_RANGE.get())) // it hangs too high for a chime to carry: everyone it will reach hears the count
-                    p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 0.6F + 0.25F * (stageT / chime));
+                    p.playNotifySound(ModSounds.CLUSTER_DRAGON_TOLL.get(), SoundSource.HOSTILE, 1.0F, TOLL[stageT / chime]);
             if (stageT >= tele) {
                 breathe(level);
                 next();
@@ -1012,7 +1050,7 @@ public final class DragonAttacks {
 
     private void breathe(ServerLevel level) {
         pose(POSE_BREATH);
-        sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 12.0F, 0.75F);
+        sound(level, ModSounds.CLUSTER_DRAGON_ROAR.get(), 12.0F, 0.75F);
         Vec3 from = mouth();
         send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), from.x, from.y, from.z, 120, 3, 2, 3, 0.1);
         for (ServerPlayer p : near(level, from, LB_RANGE.get())) {
@@ -1052,7 +1090,7 @@ public final class DragonAttacks {
         if (k >= every - 1 - flash && k < every - 1) ring(level, c.add(0, 1, 0), r, mark(CYAN, 1.5F), 20); // the flash
         if (k != every - 1) return;
         d.playAction("hurt");
-        sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.75F);
+        sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.75F);
         sound(level, SoundEvents.CHAIN_BREAK, 4.0F, 0.6F);
         for (ServerPlayer p : near(level, c, r + 2)) {
             if (p.distanceTo(d) > r) continue;
@@ -1135,7 +1173,12 @@ public final class DragonAttacks {
     }
 
     /** A flier (gliding, riding something airborne) or a player {@code groundingChain.minHeight} over the ground. */
+    private boolean chainable(ServerLevel level, ServerPlayer p) {
+        return flier(level, p) && p.distanceTo(d) <= GC_RANGE.get();
+    }
+
     private boolean flier(ServerLevel level, ServerPlayer p) {
+        if (io.github.rowena151.endoverhaul.domain.Grounding.isFolded(p)) return false; // caught: on the way down
         if (p.isFallFlying() || p.getVehicle() != null && !p.getVehicle().onGround()) return true;
         return p.getY() - ground(level, p.position()) >= GC_HEIGHT.get();
     }
@@ -1183,7 +1226,7 @@ public final class DragonAttacks {
     }
 
     private void sound(ServerLevel level, SoundEvent s, float volume, float pitch) {
-        if (!d.isSilent()) level.playSound(null, d.getX(), d.getY(), d.getZ(), io.github.rowena151.endoverhaul.sound.DragonVoice.of(d, s), SoundSource.HOSTILE, volume, pitch);
+        if (!d.isSilent()) level.playSound(null, d.getX(), d.getY(), d.getZ(), DragonVoice.of(d, s), SoundSource.HOSTILE, volume, pitch);
     }
 
     /** Sends particles only to players within {@code dragonAttacks.markerRange}, from far off. */
