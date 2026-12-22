@@ -181,4 +181,34 @@ for d in DRIPS:
     mods[d] = {"scale": mul(lambda t: [1 + 1.6 * pud(t), 0.4 * (1 - 0.8 * pud(t)), 1 + 1.6 * pud(t)])}
 clips["death"] = fresh(L, mods, loop="hold", steps=34)
 
+# Slam wind-up (a big one's body slam; held until it springs): it gathers itself up tall for a breath, then sinks into a
+# deep, wide crouch, far lower than before a hop, the core drawn down and pulsing faster and faster, the whole quivering.
+L = 2.2
+up = lambda t: bump(0.14, 0.14)(t)
+c = lambda t: ease((t - 0.16) / 0.3)
+q = lambda t: c(t) * math.sin(TAU * t / 0.08)
+mods = insides(L, lag=lambda t: 0.9 * up(t) - 1.8 * c(t))
+mods["shell"] = {"scale": mul(lambda t: [1 - 0.12 * up(t) + 0.34 * c(t) + 0.02 * q(t), 1 + 0.26 * up(t) - 0.5 * c(t), 1 - 0.12 * up(t) + 0.34 * c(t) - 0.02 * q(t)])}
+mods["core"] = {"scale": mul(lambda t: [1 + 0.25 * c(t) + 0.15 * c(t) * math.sin(TAU * (2 * t + 2.5 * t * t))] * 3), "rotation": add(lambda t: [0, 60 * c(t), 5 * q(t)])}
+for m, k in MOTES.items():
+    mods[m] = {"rotation": add(lambda t, k=k: [0, 120 * k * c(t), 0]), "position": add(lambda t: [0, 0.6 * up(t) - 0.8 * c(t), 0])}
+for d in DRIPS:
+    mods[d] = {"scale": mul(lambda t: [1 + 0.5 * c(t), 0.4 * (1 - 0.8 * c(t)), 1 + 0.5 * c(t)])}
+clips["slam_windup"] = fresh(L, mods, loop="hold", steps=110)
+
+# Slam (as it comes down from one): it bursts flat into a pancake, lies there spread and heaving, then pulls itself
+# together with a wobble that overshoots. About as long as tearCubeSlam.splatTicks.
+L = 1.3
+flat = lambda t: ease(t / 0.06) * (1 - ease((t - 0.7) / 0.35))
+lag = jiggle_once(lambda t: flat(t), L, 3.0, 0.22)
+br = lambda t: flat(t) * math.sin(TAU * t / 0.4)
+mods = insides(L, lag=lambda t: -2.2 * flat(t) + 1.0 * lag(t))
+mods["shell"] = {"scale": mul(lambda t: [1 + 0.5 * flat(t) - 0.1 * lag(t) + 0.02 * br(t), 1 - 0.62 * flat(t) + 0.2 * lag(t) + 0.04 * br(t), 1 + 0.5 * flat(t) - 0.1 * lag(t) + 0.02 * br(t)])}
+mods["core"] = {"scale": mul(lambda t: [1 - 0.2 * flat(t)] * 3), "rotation": add(lambda t: [8 * lag(t), 0, 10 * flat(t) * math.sin(TAU * t / 0.5)])}
+for m, k in MOTES.items():
+    mods[m] = {"rotation": add(lambda t, k=k: [0, 70 * k * flat(t), 0]), "position": add(lambda t: [0, -0.8 * flat(t), 0])}
+for d in DRIPS:
+    mods[d] = {"scale": mul(lambda t: [1 + 1.4 * flat(t), 0.4 * (1 - 0.7 * flat(t)), 1 + 1.4 * flat(t)])}
+clips["slam"] = fresh(L, mods, loop=False, steps=78)
+
 write(M, hand_over(clips))

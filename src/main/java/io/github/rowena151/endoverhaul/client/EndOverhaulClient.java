@@ -184,6 +184,8 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.DRIFT_MOTE.get(), DriftMoteParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
@@ -237,14 +239,22 @@ public final class EndOverhaulClient {
         StormFog.register();
         WeatherClient.register();
         WeatherSounds.register();
+        DeepSounds.register();
         GroveAmbience.register();
         AmbientBeds.register(); // the biomes' beds make room for the music
         PatchBiomeAmbience.register();
+        OpenAir.register(); // the open biomes: gusts, dust, glints
         KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
+        CaveAir.register(); // docs/21: the cave biomes' air
+        HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post tick) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance(); // footsteps and wingbeats of the big creatures not on screen
+            if (mc.level != null && !mc.isPaused()) mc.level.entitiesForRendering().forEach(io.github.rowena151.endoverhaul.sound.MotionSounds::tick);
+        });
         TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity
         WaymastLampsClient.register(); // Dec 21: the Waymast lamps

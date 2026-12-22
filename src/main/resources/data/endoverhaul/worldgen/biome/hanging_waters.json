@@ -13,10 +13,15 @@
       "probability": 0.001
     },
     "mood_sound": {
-      "sound": "minecraft:ambient.cave",
+      "sound": "endoverhaul:ambient.deep.mood",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
+    },
+    "ambient_sound": "endoverhaul:ambient.waters.loop",
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.waters.additions",
+      "tick_chance": 0.0025
     }
   },
   "features": [

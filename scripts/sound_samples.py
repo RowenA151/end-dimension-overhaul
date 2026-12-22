@@ -46,6 +46,8 @@ def rec(name, at=0.0, dur=None, pitch=1.0, back=False, fade=(0.008, 0.06)):
     if dur is not None and (at + dur) * SR > len(x) + 0.03 * SR:
         raise ValueError(f"{name}: asked for {at:.2f} to {at + dur:.2f} s of {len(x) / SR:.2f} s")
     x = x[n_of(at) if at else 0 : None if dur is None else n_of(at) + n_of(dur)]
+    if np.abs(x).max() < 0.035 * np.abs(recording(name)).max():
+        raise ValueError(f"{name}: only room noise at {at:.2f} s, and evening out its level would play it loud")
     if back:
         x = x[::-1]
     if np.isscalar(pitch):
@@ -74,6 +76,11 @@ def soften(x, cut):
     f = np.fft.rfft(x)
     f[int(cut * len(x)) :] = 0
     return np.fft.irfft(f, len(x))
+
+
+def cry(name, at, dur, k=1.0, lift=1.2, fall=0.75, **kw):
+    """A stretch of voice that jumps up and falls away: a hurt or a call."""
+    return rec(name, at, dur, [(0, 0.92 * k), (0.2, lift * k), (1, fall * k)], **kw)
 
 
 def shape(x, pts):
@@ -116,3 +123,15 @@ def sum_(parts):
     for s, t, g in parts:
         out[int(t * SR) : int(t * SR) + len(s)] += s * g
     return out
+
+
+def prompt(x, by=0.06):
+    """A hurt sound answers the blow at once: if it only swells to its full level later, its start is lifted to meet it."""
+    level = np.sqrt(np.convolve(x ** 2, np.ones(n_of(0.01)) / n_of(0.01), "same"))
+    full, early = 0.75 * level.max(), level[: n_of(by)].max()
+    if early >= full:
+        return x
+    loud = max(int(np.argmax(level >= full)), n_of(by) + 1)
+    lift = min(3.5, full / max(early, 1e-6))
+    gain = np.interp(np.arange(len(x)), [0, n_of(by), loud], [lift, lift, 1])
+    return x * gain

@@ -35,7 +35,7 @@ final class CaveWalls {
     private static final Simplex NOISE = new Simplex(0xCA7E3A115L);
 
     /** Noise in about [-1, 1] at a block, {@code scale} blocks to a feature, each {@code layer} its own field. */
-    private static double n(CaveSites.Site s, int x, int y, int z, double scale, int layer) {
+    static double n(CaveSites.Site s, int x, int y, int z, double scale, int layer) {
         double o = (s.seed() & 0xFFFF) + layer * 97.0;
         return NOISE.noise(x / scale + o, y / scale, z / scale - o);
     }
@@ -137,7 +137,7 @@ final class CaveWalls {
                     Side side = col[k + 1].isAir() ? Side.FLOOR : col[k - 1].isAir() && y > s.floor() + 2 ? Side.ROOF
                             : open(w, y) || open(e, y) || open(no, y) || open(so, y) ? Side.WALL : null;
                     if (side == null) continue;
-                    BlockState b = face(s, side, x, y, z, cover);
+                    BlockState b = face(s, side, x, y, z, cover, col[k].is(ModGround.VOID_SLATE.get()));
                     if (b != null) level.setBlock(m.set(x, y, z), b, Block.UPDATE_CLIENTS);
                 }
             }
@@ -147,13 +147,13 @@ final class CaveWalls {
         return span != null && y >= span[0] && y <= span[1];
     }
 
-    /** What faces the block at (x, y, z), or null where the stone stays bare. {@code cover} scales every share. */
-    private static BlockState face(CaveSites.Site s, Side side, int x, int y, int z, double cover) {
+    /** What faces the block at (x, y, z), or null where the stone stays bare. {@code cover} scales every share; {@code slate}: the rock here is Void Slate. */
+    private static BlockState face(CaveSites.Site s, Side side, int x, int y, int z, double cover, boolean slate) {
         return switch (s.kind().form()) {
             case BOWL -> heart(s, side, x, y, z, cover);
             case LOBES -> lantern(s, side, x, y, z, cover);
             case SHARDS -> crystal(s, x, y, z, cover);
-            case PLAIN -> grotto(s, side, x, y, z, cover);
+            case PLAIN -> grotto(s, side, x, y, z, cover, slate);
         };
     }
 
@@ -167,13 +167,13 @@ final class CaveWalls {
         if (side != Side.FLOOR) {
             double vein = Math.abs(NOISE.noise(x / 11.0 + (s.seed() & 0xFFFF), y / 26.0, z / 11.0)); // drawn out upright
             if (vein < (0.05 + 0.07 * up) * cover) return HeartveinBlock.living(ModUnder.HEARTVEIN.get()).setValue(RotatedPillarBlock.AXIS, side == Side.WALL ? Direction.Axis.Y : Direction.Axis.X);
-            return n(s, x, y, z, 7, 1) > 1 - 0.55 * cover ? ModCoral.DOMAIN_CORAL_BLOCK.get().defaultBlockState() : null;
+            return n(s, x, y, z, 7, 1) > 1 - 0.4 * cover ? ModCoral.DOMAIN_CORAL_BLOCK.get().defaultBlockState() : null;
         }
         if (n(s, x, y, z, 6, 2) > (y >= s.floor() ? 0.95 - 1.15 * cover : 1 - 0.7 * cover)) return ModBloom.BREATH_MOSS.get().defaultBlockState();
         return null;
     }
 
-    /** Chorus roots down the buttresses and winding between them, loam banked against the walls and over the hummocks. */
+    /** Chorus roots down the buttresses (the great ones stand free of the wall: LanternHollowFeature), loam banked against the walls and over the hummocks. */
     private static BlockState lantern(CaveSites.Site s, Side side, int x, int y, int z, double cover) {
         double up = (y - s.floor()) / (double) s.h();
         if (side == Side.FLOOR) {
@@ -183,19 +183,19 @@ final class CaveWalls {
         }
         double t = Math.atan2(z + 0.5 - s.z(), x + 0.5 - s.x());
         double ridge = -Math.cos(CaveSites.lobes(s) * (t + 0.05 * Math.sin(y * 0.5 + s.ph())) + s.ph());
-        if (side == Side.WALL && ridge > 1 - 0.12 * cover) return upright(ridge > 1 - 0.04 * cover ? ModChorusWood.STRIPPED_CHORUS_PITH.get() : ModChorusWood.CHORUS_PITH.get());
-        double root = Math.abs(NOISE.noise(x / 9.0 + (s.seed() & 0xFFFF), y / 20.0, z / 9.0));
-        if (root < 0.085 * cover) return ModChorusWood.CHORUS_WOOD.get().defaultBlockState();
-        return n(s, x, y, z, 6, 4) > 0.55 + up * 1.2 - 0.7 * cover ? ModGround.CHORUS_LOAM.get().defaultBlockState() : null;
+        if (side == Side.WALL && ridge > 1 - 0.1 * cover * (1.2 - up)) return upright(ModChorusWood.CHORUS_PITH.get());
+        // loam banked against the foot of the walls, thinning upward in one ragged line, and in broad pockets under the roof
+        double soil = n(s, x, y, z, 9, 4) + 0.25 * n(s, x, y, z, 3, 5);
+        return soil > (side == Side.ROOF ? 0.95 : 0.3 + up * 2.2) - 0.6 * cover ? ModGround.CHORUS_LOAM.get().defaultBlockState() : null;
     }
 
-    /** Each prism of one stone, its band tilting as it goes: most End Stone, then Calcite, Smooth Basalt and Amethyst. */
+    /** Each prism of one stone, its band tilting as it goes: most End Stone, then Calcite and Smooth Basalt; little Amethyst, so the great crystals stand out from the walls. */
     private static BlockState crystal(CaveSites.Site s, int x, int y, int z, double cover) {
         long h = CaveSites.prism(s, x, z);
         double v = ((h >>> 24 & 1023) / 1023.0 + 0.07 * Math.floorDiv(y + (int) (h >>> 8 & 7), 5)) % 1.0 / Math.max(0.01, cover);
         if (v < 0.24) return Blocks.CALCITE.defaultBlockState();
         if (v < 0.40) return Blocks.SMOOTH_BASALT.defaultBlockState();
-        return v < 0.53 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : null;
+        return v < 0.44 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : null;
     }
 
     /** Now and then a cluster grows from an Amethyst wall into the room. */
@@ -212,20 +212,23 @@ final class CaveWalls {
         level.setBlock(m.set(x, y, z), size.defaultBlockState().setValue(AmethystClusterBlock.FACING, to.getOpposite()), Block.UPDATE_CLIENTS);
     }
 
-    /** How dry a grotto rim is at (x, y, z), 0..1 in runs a few blocks long: Weeping Stone where it is under the share. */
+    /** How dry a grotto rim is at (x, y, z), 0..1 in long runs: Weeping Stone where it is under the share. */
     static double damp(CaveSites.Site s, int x, int y, int z) {
-        return 0.5 + 0.62 * n(s, x, y, z, 3.6, 6);
+        return 0.5 + 0.62 * n(s, x, y, z, 8, 6);
     }
 
-    /** Wet stone in streaks, broken slate low down, moss where it is dampest. */
-    private static BlockState grotto(CaveSites.Site s, Side side, int x, int y, int z, double cover) {
+    /** Wet stone in broad streaks from the roof down, broken slate low down, sheets of moss where it is dampest; on slate the wet shows as moss, not as pale stone. */
+    private static BlockState grotto(CaveSites.Site s, Side side, int x, int y, int z, double cover, boolean slate) {
         double up = (y - s.floor()) / (double) s.h();
         if (side == Side.FLOOR) return n(s, x, y, z, 5, 1) > 1 - 0.8 * cover ? ModUnder.ABYSS_MOSS.get().defaultBlockState() : null;
-        double streak = NOISE.noise(x / 5.5 + (s.seed() & 0xFFFF), y / 45.0, z / 5.5);
-        if (streak > 1 - 0.62 * cover) return ModUnder.WEEPING_STONE.get().defaultBlockState();
-        double low = n(s, x, y, z, 5, 3) - up;
-        if (low > 0.45 - 0.4 * cover) return ModUnder.ABYSS_MOSS.get().defaultBlockState();
-        return low < -0.9 + 0.3 * cover ? null : n(s, x, y, z, 4, 4) > 0.8 - 0.5 * cover ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : null;
+        double streak = NOISE.noise(x / 8.0 + (s.seed() & 0xFFFF), y / 60.0, z / 8.0);
+        if (streak > (slate ? 0.95 : 0.8) - 0.45 * cover) {
+            // a run thins as it comes down the wall
+            if (streak - 0.25 * (1 - up) > (slate ? 0.95 : 0.8) - 0.5 * cover) return (slate ? ModUnder.ABYSS_MOSS : ModUnder.WEEPING_STONE).get().defaultBlockState();
+        }
+        double low = n(s, x, y, z, 7, 3) - up;
+        if (low > 0.5 - 0.4 * cover) return ModUnder.ABYSS_MOSS.get().defaultBlockState();
+        return slate && n(s, x, y, z, 7, 4) > 0.75 - 0.5 * cover ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : null;
     }
 
     private static long mix(long z) {

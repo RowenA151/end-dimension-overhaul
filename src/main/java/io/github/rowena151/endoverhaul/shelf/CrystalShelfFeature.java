@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.shelf;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
+import io.github.rowena151.endoverhaul.patchbiome.ShardCrown;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -18,13 +21,13 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * The Crystal Shelf's formations. Every island in the biome reads as shelf: patches of its top are crusted with Shelf
- * Crystal, crystal hangs from its underside, and leaning crystal spires stand on it, the tallest sometimes crowned
+ * Crystal, crystal hangs from its underside, and clusters of tapering crystals stand on it, the tallest sometimes crowned
  * with a Drift Crystal, the heart of a low-gravity pocket. A small island (few land columns in the chunk) is crusted
  * much more heavily, so the scattered islets of the outer Wastes are themselves the shelf.
  * <p>
  * Land is found by the final surface heightmap, which follows the rough terrain cut earlier in the same chunk (the
- * world-gen heightmap does not: spires used to be set in the air above a terraced island, or not at all). Spire bases
- * stay 3 blocks inside the chunk and lean at most 3 blocks, so every write stays in the area a feature may touch. Uses
+ * world-gen heightmap does not: spires used to be set in the air above a terraced island, or not at all). Clusters
+ * stand 3 blocks inside the chunk and reach at most 15, so every write stays in the area a feature may touch. Uses
  * only the chunk being decorated; the crust's patches are a pure function of position and seed, so chunks agree.
  * Spires are drawn first from the feature's random; the crust and its buds use randoms seeded from the world seed and
  * the chunk or column, so the rim (whose land depends on the order chunks are made in) cannot shift them. Columns
@@ -104,31 +107,24 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         for (int n = land == 0 ? 0 : Math.min(EndOverhaulConfig.shelfSpires(), 1 + feet.size() / 24); spires < n && !feet.isEmpty(); ) {
             int i = feet.remove(r.nextInt(feet.size()));
             int x = x0 + (i & 15), z = z0 + (i >> 4), y = tops[i] + 1;
-            int h = 4 + r.nextInt(9);
-            double lx = (r.nextDouble() * 2 - 1) * 3.0 / h, lz = (r.nextDouble() * 2 - 1) * 3.0 / h; // lean, ≤3 blocks
+            java.util.List<ShardCrown.Blade> blades = BladeFan.cluster(r.nextLong(), OpenLandConfig.clusterMinHeight(), OpenLandConfig.clusterMaxHeight(),
+                    OpenLandConfig.clusterMinSides(), OpenLandConfig.clusterMaxSides(), OpenLandConfig.clusterLean());
+            int h = blades.get(0).height();
             BlockPos top = null;
-            int lastX = x, lastZ = z;
-            for (int k = 0; k < h; k++) {
-                int px = x + (int) Math.round(lx * k), pz = z + (int) Math.round(lz * k);
-                // Where the lean steps over, fill under the new column so the spire stays joined face to face.
-                if (k > 0 && (px != lastX || pz != lastZ)) {
-                    BlockPos under = new BlockPos(px, y + k - 1, pz);
-                    if (level.getBlockState(under).isAir()) { level.setBlock(under, crystal, Block.UPDATE_CLIENTS); placed.add(under); }
-                    if (px != lastX && pz != lastZ) {
-                        BlockPos side = new BlockPos(px, y + k - 1, lastZ);
-                        if (level.getBlockState(side).isAir()) { level.setBlock(side, crystal, Block.UPDATE_CLIENTS); placed.add(side); }
-                    }
+            if (BladeFan.reach(blades) <= 15) // stays inside the area a feature may write
+                for (ShardCrown.Blade b : blades) {
+                    if (!BladeFan.grounded(b, x, y - 1, z, (gx, gy, gz) -> level.getBlockState(new BlockPos(gx, gy, gz)).isSolid())) continue;
+                    int[] tip = new int[2];
+                    // rooted a few blocks down through air only, so a crystal leaning over a slope still stands on it
+                    BladeFan.draw(b, x, y - 1, z, BladeFan.ROOT, tip, (bx, by, bz) -> {
+                        BlockPos at = new BlockPos(bx, by, bz);
+                        if (!level.getBlockState(at).isAir()) return false;
+                        level.setBlock(at, crystal, Block.UPDATE_CLIENTS);
+                        placed.add(at);
+                        return true;
+                    });
+                    if (top == null) top = new BlockPos(tip[0], y + h, tip[1]);
                 }
-                lastX = px;
-                lastZ = pz;
-                int w = k < h / 3 ? 1 : 0; // a 2x2 foot, then a single column
-                for (int dx = 0; dx <= w; dx++)
-                    for (int dz = 0; dz <= w; dz++) {
-                        BlockPos at = new BlockPos(px + dx, y + k, pz + dz);
-                        if (level.getBlockState(at).isAir()) { level.setBlock(at, crystal, Block.UPDATE_CLIENTS); placed.add(at); }
-                    }
-                top = new BlockPos(px, y + k, pz);
-            }
             spires++;
             if (h > tallest) {
                 tallest = h;

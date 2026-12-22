@@ -168,6 +168,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (entityData.get(WINDUP)) return c.charge;
         switch (entityData.get(ATTACK_POSE)) {
             case DragonAttacks.POSE_HOVER, DragonAttacks.POSE_SETTLE -> { return c.hover; }
+            case DragonAttacks.POSE_FLY -> { return c.fly; }
             case DragonAttacks.POSE_ROAR -> { return c.roarAir; }
             case DragonAttacks.POSE_BREATH -> { return c.breathAir; }
             case DragonAttacks.POSE_DIVE -> { return c.dive; }
@@ -1766,6 +1767,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return v;
         }
         boolean dying = takenLastBlow();
+        if (!dying && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) {
+            if (!liftingOff()) return null;
+            holdHeading();
+            return new Vec3(0, Mth.clamp(was.y + 0.04, 0.1, EndOverhaulConfig.dragonArrivalSpeed()), 0);
+        }
+        liftFrom = Double.NaN;
         if (!dying && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return null;
         if (fromUnder != null) {
             Vec3 left = new Vec3(fromUnder.x - getX(), 0, fromUnder.z - getZ());
@@ -1808,6 +1815,22 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         // the landing clip starts so that it ends as it touches down
         if (dist < 2 && getY() - o.getY() <= sink * LAND_TICKS && entityData.get(ATTACK_POSE) == DragonAttacks.POSE_SETTLE) setAttackPose(DragonAttacks.POSE_NONE);
         return v;
+    }
+
+    /** Server: the height it is getting up from (NaN: it is not). A hunt moves its fight origin first, so not its perch's. */
+    private double liftFrom = Double.NaN;
+
+    /**
+     * Whether it is still getting up: straight up out of its nest, a wingbeat faster each tick, and only then does
+     * vanilla's takeoff begin (DragonTakeoffMixin). That one sinks and slides off through the rim, and left it held fast
+     * in the nest once its body was solid again.
+     */
+    public boolean liftingOff() {
+        int height = EndOverhaulConfig.dragonLiftOff();
+        if (height <= 0 || isDeadOrDying()) return false;
+        if (Double.isNaN(liftFrom)) liftFrom = getY();
+        double up = getY() - liftFrom;
+        return up < height || up < height + 24 && DragonCollision.embeddedAfter(this, Vec3.ZERO);
     }
 
     /** Keeps the heading its hull stands at (vanilla's phase has already turned it this tick). */
@@ -2137,7 +2160,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     @Override
     public void onFlap() {
-        if (level().isClientSide && !isSilent())
+        // drawn, its wings sound as they beat (sound/MotionSounds); this clock is for one behind you
+        if (level().isClientSide && !isSilent() && !io.github.rowena151.endoverhaul.sound.MotionSounds.drawn(this) && !getPhaseManager().getCurrentPhase().isSitting())
             level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), getSoundSource(), 5.0F, 0.9F + random.nextFloat() * 0.2F, false);
     }
 }

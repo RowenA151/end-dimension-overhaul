@@ -5,6 +5,8 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.under.HushedShoals;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
 import java.util.List;
@@ -41,12 +43,13 @@ final class DeepLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("deepx"));
-        for (String part : List.of("vista", "shoal", "keel", "stack", "shard", "rel", "nv")) {
+        for (String part : List.of("vista", "shoal", "spout", "keel", "stack", "shard", "rel", "nv")) {
             String p = "deepx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
                 case "vista" -> vista(sink);
                 case "shoal" -> shoal(sink);
+                case "spout" -> spout(sink);
                 case "keel" -> keel(sink);
                 case "stack" -> stack(sink);
                 case "shard" -> shard(sink);
@@ -76,7 +79,7 @@ final class DeepLayerTour {
 
     // ---- finding places ----
 
-    private static DeepLayer.Slab great, open;
+    private static DeepLayer.Slab great, open, spouting;
     private static DeepLayer.Stack tether, free;
     private static DeepLayer.Shard shardAt;
 
@@ -85,12 +88,16 @@ final class DeepLayerTour {
         Cluster c0 = lat.cluster(0, 0);
         int e = lat.settings().endScale(), cell = layer.settings().cell();
         int ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
-        for (int r = 0; r < 60 && (great == null || open == null || shardAt == null); r++)
+        for (int r = 0; r < 60 && (great == null || open == null || spouting == null || shardAt == null); r++)
             for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                     DeepLayer.Slab sl = layer.slab(ox + dx, oz + dz);
-                    if (sl != null && !sl.spout() && ClusterIslandsDensity.height(lat, (int) sl.x(), (int) sl.z()) <= 0) {
+                    boolean hushed = sl != null && HushedShoals.in(lat, (int) sl.x(), (int) sl.z());
+                    // a running spout: one with living dragons above
+                    if (spouting == null && sl != null && sl.spout() && !hushed && EndBiomes.potential(lat, sl.sx(), sl.sz()) > 0.6
+                            && ClusterIslandsDensity.height(lat, sl.sx(), sl.sz()) <= 0) spouting = sl;
+                    if (sl != null && !sl.spout() && !hushed && ClusterIslandsDensity.height(lat, (int) sl.x(), (int) sl.z()) <= 0) {
                         if (great == null && sl.great()) great = sl;
                         if (open == null && sl.r() >= 18) open = sl;
                     }
@@ -127,7 +134,7 @@ final class DeepLayerTour {
             DeepLayer.Slab s = open != null ? open : great;
             if (s == null) return;
             int sea = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL;
-            eye(s.x() + s.r() * 2.5, sea + 6, s.z() - s.r(), s.x(), s.top() - 8, s.z());
+            eye(s.x() + s.r() * 2.2, sea + 6, s.z() + s.r() * 1.2, s.x(), s.top() - 8, s.z());
         });
     }
 
@@ -144,13 +151,33 @@ final class DeepLayerTour {
         });
     }
 
+    private static void spout(VisualPassTour.Sink sink) {
+        sink.add("deepx-spout", List.of(), 320, () -> {
+            find();
+            if (spouting == null) return;
+            load(spouting.sx(), spouting.sz(), (int) spouting.r() * 2 + 32);
+            double top = layer.rimTop(spouting) + spouting.crown();
+            eye(spouting.sx() + 24, top + 3, spouting.sz() + 16, spouting.sx() + 0.5, top - 4, spouting.sz() + 0.5);
+        });
+        sink.add("deepx-spout-crown", List.of(), 140, () -> {
+            if (spouting == null) return;
+            double top = layer.rimTop(spouting) + spouting.crown();
+            eye(spouting.sx() + 8, top + 8, spouting.sz() + 4, spouting.sx() + 0.5, top, spouting.sz() + 0.5);
+        });
+        sink.add("deepx-spout-under", List.of(), 140, () -> {
+            if (spouting == null) return;
+            int sea = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL;
+            eye(spouting.sx() + spouting.r() * 1.5, sea + 6, spouting.sz() + spouting.r(), spouting.sx() + 0.5, spouting.top() - spouting.thick() - 4, spouting.sz() + 0.5);
+        });
+    }
+
     private static void keel(VisualPassTour.Sink sink) {
         sink.add("deepx-keel", List.of(), 220, () -> {
             find();
             if (great == null) return;
             load(great.x(), great.z(), (int) great.r() * 2 + 32);
-            eye(great.x() + great.r() * 1.6, great.top() - great.thick() - great.keel() - 6, great.z() + great.r() * 0.4, great.x(),
-                    great.top() - great.thick() - 2, great.z());
+            eye(great.x() + great.r() * 1.6, Math.max(great.top() - great.thick() - great.keel() - 6, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL + 5), great.z() + great.r() * 0.4,
+                    great.x(), great.top() - great.thick() - 2, great.z());
         });
         sink.add("deepx-keel-under", List.of(), 140, () -> {
             if (great == null) return;
