@@ -111,12 +111,17 @@ final class InvertedShelfTour {
     private static void watch() {
         if (watching) return;
         watching = true;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) -> {
+            if (e.getEntity() instanceof net.minecraft.world.entity.player.Player p) EndOverhaul.LOGGER.info("TOUR walk: hurt {} by {} at {}, eye {} up", e.getNewDamage(),
+                    e.getSource().type().msgId() + " " + e.getSource().getEntity(), p.position(), p.getEyeHeight());
+        });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
             var p = e.getEntity();
             if (p.level().isClientSide || p.isSpectator() || p.tickCount % 10 != 0) return;
-            EndOverhaul.LOGGER.info("TOUR walk: {} {} {} gravity {} health {} slow {} ground {}", String.format("%.1f", p.getX()), String.format("%.1f", p.getY()),
+            EndOverhaul.LOGGER.info("TOUR walk: {} {} {} gravity {} health {} slow {} ground {} gliding {} pose {} speed {}", String.format("%.1f", p.getX()), String.format("%.1f", p.getY()),
                     String.format("%.1f", p.getZ()), String.format("%.3f", p.getGravity()), p.getHealth(),
-                    p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), p.onGround());
+                    p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), p.onGround(),
+                    p.isFallFlying(), p.getPose(), String.format("%.2f", p.getKnownMovement().length()));
         });
     }
 
@@ -150,6 +155,20 @@ final class InvertedShelfTour {
         });
         sink.add("inv-walk-third", List.of(), 40, keys(false, false, third));
         sink.add("inv-walk-on", List.of(), 60, keys(true, false, first));
+        // on an Elytra: in from the void under the edge, drawn up, landed on the ceiling and stood up; then under it nose down and out
+        sink.add("inv-glide-wings", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:elytra", "effect give @s instant_health 1 10"), 10, null);
+        sink.add("inv-glide-in", List.of("effect clear @s"), 24, () -> {
+            keys(false, false, first).run();
+            launch(end, at[0], at[1], 40, -22, 90, 0);
+        });
+        sink.add("inv-glide-lift", List.of(), 24, keys(false, false, third));
+        sink.add("inv-glide-land", List.of(), 80, keys(false, false, first));
+        sink.add("inv-glide-climb", List.of("effect clear @s"), 30, () -> {
+            keys(false, false, third).run();
+            launch(end, at[0], at[1], 12, -34, -90, -50);
+        });
+        sink.add("inv-glide-out", List.of(), 60, keys(false, false, first));
+        sink.add("inv-glide-done", List.of("item replace entity @s armor.chest with minecraft:air", "gamemode spectator @s"), 10, keys(false, false, first));
         sink.add("inv-rim-top", List.of("gamemode survival @s", "effect clear @s", "effect give @s instant_health 1 10"), 60, () -> {
             keys(false, false, first).run();
             place(end, at[0], at[1], 1, 0);
@@ -168,6 +187,17 @@ final class InvertedShelfTour {
             place(end, at[0], at[1], 2, 60);
         });
         sink.add("inv-rim-done", List.of("gamemode spectator @s"), 10, keys(false, false, first));
+    }
+
+    /** Sets the player gliding {@code out} blocks past the island's edge along +x and {@code up} over its top, at a cruising speed. */
+    private static void launch(ServerLevel end, int x0, int z0, int out, int up, float yaw, float pitch) {
+        place(end, x0, z0, 2, up);
+        var p = player(end);
+        p.teleportTo(end, p.getX() + out - 4, p.getY(), p.getZ(), yaw, pitch);
+        p.setOnGround(false);
+        p.startFallFlying();
+        p.setDeltaMovement(p.getLookAngle().scale(1.2));
+        p.hurtMarked = true;
     }
 
     private static net.minecraft.server.level.ServerPlayer player(ServerLevel end) {

@@ -1,7 +1,11 @@
 package io.github.rowena151.endoverhaul.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.github.rowena151.endoverhaul.gravity.Upfall;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -16,6 +20,20 @@ public abstract class UpfallMoveMixin {
     @org.spongepowered.asm.mixin.Unique
     private boolean endoverhaul$flipped() {
         return (Object) this instanceof LivingEntity le && le.getGravity() < 0;
+    }
+
+    /** A head-down player's box changes height from the ceiling down, on the side that moves them. */
+    @WrapMethod(method = "refreshDimensions")
+    private void endoverhaul$growDown(Operation<Void> original) {
+        Entity self = (Entity) (Object) this;
+        if (!(self instanceof Player p)) {
+            original.call();
+            return;
+        }
+        float before = p.getBbHeight();
+        original.call();
+        double sink = p.isControlledByLocalInstance() ? -Upfall.sink(p, before) : 0;
+        if (sink != 0) p.setPos(p.getX(), p.getY() - sink, p.getZ());
     }
 
     @ModifyArg(method = "move", at = @At(value = "INVOKE",

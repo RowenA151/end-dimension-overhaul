@@ -150,6 +150,163 @@ public final class GravityGameTests {
         });
     }
 
+    /** Near the crystals the field's Slow Falling starts over at half its time; with none near it runs down. */
+    @GameTest(template = "empty5", batch = "gravityRenew", timeoutTicks = 60)
+    public static void slowFallingStartsOverAtHalfItsTimeNearTheCrystals(GameTestHelper h) {
+        BlockPos c = hangCluster(h);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 under = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 1, 2)));
+        Vec3 beside = under.add(io.github.rowena151.endoverhaul.config.GravityConfig.placedFieldWidth() + 3, 0, 0);
+        p.moveTo(under);
+        run(h, p, 10);
+        p.moveTo(beside);
+        // 20 ticks of it, so half its time passes within the test
+        Upfall.soften(h.getLevel(), p, 20);
+        Upfall.forget(p);
+        h.runAfterDelay(8, () -> {
+            left(p, 8);
+            h.assertTrue(p.getEffect(MobEffects.SLOW_FALLING).getDuration() == 12, "it started over before half its time");
+        });
+        h.runAfterDelay(12, () -> {
+            run(h, p, 1); // a mock player far from the rest may not tick by itself
+            h.assertTrue(p.getEffect(MobEffects.SLOW_FALLING).getDuration() == 20, "it did not start over at half its time: " + p.getEffect(MobEffects.SLOW_FALLING));
+            h.setBlock(c, Blocks.AIR);
+            left(p, 12);
+        });
+        h.runAfterDelay(26, () -> {
+            run(h, p, 1);
+            h.assertTrue(p.getEffect(MobEffects.SLOW_FALLING).getDuration() == 8, "it started over with no crystal near");
+            h.succeed();
+        });
+    }
+
+    /** Counts a mock player's effects down {@code ticks}, which nothing else does. */
+    private static void left(ServerPlayer p, int ticks) {
+        var has = p.getEffect(MobEffects.SLOW_FALLING);
+        int n = has.getDuration() - ticks;
+        p.removeEffect(MobEffects.SLOW_FALLING);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOW_FALLING, n, 0, false, true));
+    }
+
+    /** A placed cluster veins the End Stone it hangs from, which widens its field; without the crystal the veins fade. */
+    @GameTest(template = "empty5", batch = "gravityVeins", timeoutTicks = 300)
+    public static void aClusterVeinsItsRockReachesFurtherAndTheVeinsFadeWithoutIt(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.END_STONE);
+        BlockPos rel = ROOF.below(), c = h.absolutePos(rel);
+        var s = ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.DOWN);
+        h.setBlock(rel, s);
+        double bare = Upfall.size(h.getLevel(), c, s)[0];
+        int full = io.github.rowena151.endoverhaul.config.GravityConfig.veinsFull();
+        for (int i = 0; i < full + 5; i++) io.github.rowena151.endoverhaul.gravity.UpfallVeins.spread(h.getLevel(), c, Direction.DOWN, h.getLevel().random);
+        int veins = io.github.rowena151.endoverhaul.gravity.UpfallVeins.count(h.getLevel(), c, Direction.DOWN);
+        h.assertTrue(veins == full, "it grew " + veins + " veins, not " + full);
+        h.assertTrue(h.getBlockState(ROOF).is(ModGravity.VEINED_END_STONE.get()), "the veins did not start at the crystal's foot");
+        h.runAfterDelay(101, () -> {
+            double wide = Upfall.size(h.getLevel(), c, s)[0];
+            h.assertTrue(wide > bare * 1.3, "the veins did not widen the field: " + bare + " to " + wide);
+            h.assertTrue(Upfall.inField(h.getLevel(), Vec3.atCenterOf(c).add(bare + 1, -3, 0)), "the field does not hold past its bare width");
+            h.setBlock(rel, Blocks.AIR);
+            h.succeedWhen(() -> {
+                for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.assertBlockPresent(Blocks.END_STONE, new BlockPos(x, 4, z));
+            });
+        });
+    }
+
+    /** An Elytra in either hand does not stop a crystal from being used, and stays in the hand. */
+    @GameTest(template = "empty5")
+    public static void anElytraInHandDoesNotBlockACrystal(GameTestHelper h) {
+        floor(h);
+        BlockPos rel = new BlockPos(2, 1, 2), at = h.absolutePos(rel);
+        h.setBlock(rel, io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get());
+        var be = (io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity) h.getBlockEntity(rel);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(Vec3.atBottomCenterOf(at.east()));
+        p.giveExperienceLevels(20);
+        p.setShiftKeyDown(true);
+        var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.EAST, at, false);
+        for (var wings : new net.minecraft.world.item.Item[] {net.minecraft.world.item.Items.ELYTRA, io.github.rowena151.endoverhaul.registry.ModItems.DRAGONWING_ELYTRA.get()})
+            for (InteractionHand hand : InteractionHand.values()) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                p.setItemInHand(hand, new ItemStack(wings));
+                int had = be.storedXp();
+                p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+                h.assertTrue(be.storedXp() > had, wings + " in the " + hand + " kept the crystal from being fed");
+                h.assertTrue(p.getItemInHand(hand).is(wings), wings + " left the hand");
+            }
+        // the Gravity Crystal in the off hand, wings in the other, gliding
+        p.setShiftKeyDown(false);
+        h.setBlock(ROOF, Blocks.STONE);
+        p.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))));
+        p.startFallFlying();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.ELYTRA));
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModGravity.GRAVITY_CRYSTAL.get()));
+        var first = p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        h.assertTrue(!first.consumesAction() && p.getMainHandItem().is(net.minecraft.world.item.Items.ELYTRA), "the wings took the click: " + first);
+        p.gameMode.useItem(p, h.getLevel(), p.getOffhandItem(), InteractionHand.OFF_HAND);
+        h.assertTrue(Upfall.crystalOn(p), "the crystal did not work while gliding");
+        run(h, p, 10);
+        h.assertTrue(p.getGravity() < 0, "the crystal did not flip a glider");
+        io.github.rowena151.endoverhaul.gravity.GravityCrystalItem.release(h.getLevel(), p);
+        h.succeed();
+    }
+
+    /** Gliding into a field pulls the glider up at the speed they had, upright; flying out gives no Slow Falling. */
+    @GameTest(template = "empty5", batch = "gravityGlide")
+    public static void aGliderIsPulledUpKeepsTheirSpeedAndFliesOut(GameTestHelper h) {
+        BlockPos c = hangCluster(h);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 under = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 1, 2)));
+        p.moveTo(under.x, under.y, under.z, 0F, 0F);
+        p.noPhysics = true; // the arc, not the template's walls
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOW_FALLING, 2000));
+        p.startFallFlying();
+        p.setPose(net.minecraft.world.entity.Pose.FALL_FLYING);
+        run(h, p, 10);
+        h.assertTrue(p.getGravity() < 0 && Upfall.flipped(p) && !Upfall.headDown(p), "the glider's gravity did not turn over: " + p.getGravity());
+        h.assertTrue(p.getEyeHeight() > p.getBbHeight() / 2, "a glider's eye dropped as if head-down: " + p.getEyeHeight());
+        h.assertTrue(p.hasEffect(MobEffects.SLOW_FALLING), "a glider lost a potion of their own");
+        p.removeEffect(MobEffects.SLOW_FALLING);
+        double y = p.getY();
+        p.setDeltaMovement(0, 0, 1);
+        for (int i = 0; i < 4; i++) p.travel(Vec3.ZERO);
+        h.assertTrue(p.getDeltaMovement().y > 0.05 && p.getY() > y, "the field did not lift the glider: " + p.getDeltaMovement());
+        h.assertTrue(p.getDeltaMovement().horizontalDistance() > 0.9, "the glider lost their speed: " + p.getDeltaMovement());
+        p.moveTo(under.add(io.github.rowena151.endoverhaul.config.GravityConfig.placedFieldWidth() + 3, 0, 0));
+        run(h, p, 10);
+        h.assertTrue(p.getGravity() > 0, "gravity stayed over past the field: " + p.getGravity());
+        h.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "a glider flying out got Slow Falling");
+        h.setBlock(c, Blocks.AIR);
+        h.succeed();
+    }
+
+    /** Wings folded against the ceiling leave a short box right under it: the player still gets room to stand. */
+    @GameTest(template = "empty5", batch = "gravityLand")
+    public static void landingOnTheCeilingMakesRoomToStand(GameTestHelper h) {
+        BlockPos c = hangCluster(h);
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) if (x != 2 || z != 2) h.setBlock(new BlockPos(x, 4, z), Blocks.STONE);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 roof = h.absoluteVec(new Vec3(1.0, 4, 1.0));
+        p.moveTo(roof.x, roof.y - 0.6, roof.z, 0F, 0F);
+        p.setPose(net.minecraft.world.entity.Pose.SWIMMING);
+        run(h, p, 10);
+        h.assertTrue(p.getGravity() < 0 && p.getBbHeight() < 1, "the player does not lie flipped under the roof");
+        for (int i = 0; i < 6; i++) p.doTick();
+        h.assertTrue(p.getPose() == net.minecraft.world.entity.Pose.STANDING, "the player stays flat under the roof: " + p.getPose());
+        h.assertTrue(Math.abs(p.getBoundingBox().maxY - roof.y) < 0.01, "standing, it left the ceiling or went into it: " + (p.getBoundingBox().maxY - roof.y));
+        // the server's word may come late and swap the pose under the client: the box must never end up in the rock
+        for (var pose : new net.minecraft.world.entity.Pose[] {net.minecraft.world.entity.Pose.SWIMMING, net.minecraft.world.entity.Pose.STANDING, net.minecraft.world.entity.Pose.CROUCHING}) {
+            p.setPose(pose);
+            h.assertTrue(Math.abs(p.getBoundingBox().maxY - roof.y) < 0.01, pose + " moved the feet off the ceiling: " + (p.getBoundingBox().maxY - roof.y));
+        }
+        h.setBlock(c, Blocks.AIR);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void theGravityCrystalFlipsForALevelAndLetsGoWithSlowFalling(GameTestHelper h) {
         floor(h);
