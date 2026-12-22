@@ -91,6 +91,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
         CaveWalls.paint(level, s, x0, z0);
         any |= garden(level, s, x0, z0, alive, host);
+        any |= roots(level, s, x0, z0);
         any |= roosts(level, s, x0, z0, alive, r);
         any |= sacs(level, s, x0, z0, alive ? UnderConfig.lanternAliveSacs() : UnderConfig.lanternQuietSacs());
         if (in(s.x(), s.z(), x0, z0)) {
@@ -178,6 +179,52 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return true;
+    }
+
+    /**
+     * {@code rootsMin..Max} great chorus roots, broken through the roof round the flue and arching down along the dome to
+     * grip the floor by the walls, some forking; thin rootlets hang from the roof between them.
+     */
+    private static boolean roots(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x4007500L));
+        int lo = UnderConfig.lanternRootsMin(), n = lo + r.nextInt(UnderConfig.lanternRootsMax() - lo + 1);
+        double thick = UnderConfig.lanternRootThickness(), cx = s.x() + 0.5, cz = s.z() + 0.5;
+        BlockState wood = ModChorusWood.CHORUS_WOOD.get().defaultBlockState(), twig = ModChorusWood.CHORUS_FENCE.get().defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean[] any = {false};
+        CaveShapes.Visitor put = (x, y, z, t, d) -> {
+            if (CaveSites.inShaft(s, x, y, z, 1) || !level.getBlockState(m.set(x, y, z)).isAir()) return;
+            level.setBlock(m, wood, Block.UPDATE_CLIENTS);
+            any[0] = true;
+        };
+        for (int i = 0; i < n; i++) {
+            double a = (i + 0.5 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), b = a + (r.nextDouble() - 0.5) * 0.7, in = 0.35 + 0.2 * r.nextDouble();
+            double[] top = at(s, a, in, 1), foot = {cx + Math.cos(b) * s.rx() * 0.92, s.floor() + CaveSites.rise(s, (int) Math.floor(cx + Math.cos(b) * s.rx() * 0.92), (int) Math.floor(cz + Math.sin(b) * s.rz() * 0.92)) - 1, cz + Math.sin(b) * s.rz() * 0.92};
+            double[] bow = {cx + Math.cos(b) * s.rx() * (0.72 + 0.12 * r.nextDouble()), s.floor() + s.h() * (0.55 + 0.25 * r.nextDouble()), cz + Math.sin(b) * s.rz() * 0.78};
+            double w = thick * (0.75 + 0.5 * r.nextDouble());
+            CaveShapes.limb(top, bow, foot, t -> w * (1.05 - 0.5 * t + (t > 0.85 ? (t - 0.85) * 3 : 0)), x0, z0, put);
+            if (r.nextInt(3) != 0) { // a fork off its middle, to the floor nearer in
+                double fa = b + (r.nextBoolean() ? 0.4 : -0.4), fd = 0.7 + 0.15 * r.nextDouble();
+                double[] from = CaveShapes.bend(top, bow, foot, 0.5), to = {cx + Math.cos(fa) * s.rx() * fd, s.floor() - 1, cz + Math.sin(fa) * s.rz() * fd};
+                CaveShapes.limb(from, new double[] {(from[0] + to[0]) / 2, from[1] - 1, (from[2] + to[2]) / 2}, to, t -> w * 0.6 * (1 - 0.3 * t), x0, z0, put);
+            }
+        }
+        for (int i = 0, k = UnderConfig.lanternRootlets(); i < k; i++) {
+            double t = r.nextDouble() * Math.PI * 2, d = 0.15 + 0.6 * r.nextDouble();
+            int x = (int) Math.floor(cx + Math.cos(t) * s.rx() * d), z = (int) Math.floor(cz + Math.sin(t) * s.rz() * d), len = 1 + r.nextInt(4);
+            if (!in(x, z, x0, z0) || CaveSites.inShaft(s, x, s.top(), z, 2)) continue;
+            int y = ceiling(level, s, x, z, m);
+            if (y == Integer.MIN_VALUE || y - len < s.floor() + 7) continue;
+            for (int j = 0; j < len && level.getBlockState(m.set(x, y - j, z)).isAir(); j++) level.setBlock(m, twig, Block.UPDATE_CLIENTS);
+            any[0] = true;
+        }
+        return any[0];
+    }
+
+    /** A point on the dome's roof, {@code far} of the way out at bearing {@code a}, {@code in} blocks into the rock. */
+    private static double[] at(CaveSites.Site s, double a, double far, double in) {
+        double x = s.x() + 0.5 + Math.cos(a) * s.rx() * far, z = s.z() + 0.5 + Math.sin(a) * s.rz() * far;
+        return new double[] {x, CaveSites.roofAt(s, (int) Math.floor(x), (int) Math.floor(z)) + in, z};
     }
 
     /** The age a garden's flowers are set at: their last bloom, which {@link #onCropGrow} holds. */

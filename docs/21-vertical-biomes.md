@@ -74,6 +74,26 @@ Far out in the Wastes, where there is less than half as much land, the nearest o
 - To change how common one is, set the `chance...` keys of its own config section.
 - The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
 
+## Inside the caves (2026-12-22, Rowen: "working on every biome")
+Shapes that cross chunks (limbs, leaning crystals, cones, pillars) come from `under/CaveShapes`: pure maths, planned whole from
+the site's seed; each chunk sets only its own columns.
+- **Heart Hollow** (`under.heartHollow`): a fluted trunk, `branches` limbs arching to the roof with Driftvine on them
+  (`limbThickness`), roots winding over the real floor (`rootThickness`), ribs bent in over the mouth. Its own veins
+  (`natural`) live while its Heart is in the cradle, however far off they are; before, all past `veinReach` 8 went grey
+  within about twenty minutes. Each beat sends a ring of light out through the living wood (`client/HeartPulse`, `beatWave*`), by a
+  block event so the light starts with the thump; it runs through a player's own cradle and joined veins too.
+- **Crystal Hollow** (`under.crystalHollow`): `crystalsMin`-`crystalsMax` giant six-sided amethyst crystals lean in from the walls'
+  foot, some from the roof (`crystalHangShare`); a higher room; little amethyst left in the walls, so the crystals stand out.
+- **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
+  pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
+- **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
+  rootlets between them; the walls are calmer.
+- **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
+  standing round the pool (`fallenFangs*`), clear of the Reliquary's door.
+- **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
+  live life value; the Breach's draft carries flecks up the shaft.
+- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`.
+
 ## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
 The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) is no longer flat lens slabs:
 - **Shoals**: two to five overlapping lobes strung along an axis, each with its own top, so tops step in terraces,

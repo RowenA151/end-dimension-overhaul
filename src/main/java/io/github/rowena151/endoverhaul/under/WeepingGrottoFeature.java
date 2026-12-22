@@ -181,26 +181,74 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         return z ^ (z >>> 33);
     }
 
-    /** {@code weepingGrotto.stalactitesMin..Max} Weeping Stone stalactites within 9 blocks of the shaft's foot, from the site's seed. */
-    private static boolean stalactites(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockState weeping) {
+    /** One dripstone cone or pillar of a grotto: its middle column, its radius and how long it hangs (0: a pillar, floor to roof). */
+    private record Drip(int x, int z, double r, int length) {}
+
+    /** The grotto's {@code pillarsMin..Max} pillars and {@code stalactitesMin..Max} stalactites (thickest and nearest round the Weep), from its seed. */
+    private static java.util.List<Drip> drips(CaveSites.Site s) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x57A1AC717EL));
+        java.util.List<Drip> out = new java.util.ArrayList<>();
+        int plo = UnderConfig.grottoPillarsMin(), pillars = plo + r.nextInt(UnderConfig.grottoPillarsMax() - plo + 1);
         int lo = UnderConfig.grottoStalactitesMin(), n = lo + r.nextInt(UnderConfig.grottoStalactitesMax() - lo + 1), len = UnderConfig.grottoStalactiteLength();
+        double wide = UnderConfig.grottoStalactiteRadius();
+        double turn = r.nextDouble();
+        for (int i = 0; i < pillars; i++) {
+            double a = (i + turn + 0.4 * r.nextDouble()) * Math.PI * 2 / pillars, d = 0.55 + 0.2 * r.nextDouble();
+            int x = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+            double pr = wide * (0.8 + 0.5 * r.nextDouble());
+            if (Math.hypot(x - s.sx(), z - s.sz()) > s.kind().shaftR() + pr + 3) out.add(new Drip(x, z, pr, 0));
+        }
+        for (int i = 0; i < n; i++) {
+            boolean weep = i % 3 != 2; // two in three round the Weep, the rest anywhere under the dome
+            double a = r.nextDouble() * Math.PI * 2, d = weep ? s.kind().shaftR() + 1.5 + r.nextDouble() * 7 : 0, q = 0.25 + 0.5 * r.nextDouble(), big = r.nextDouble();
+            int x = weep ? s.sx() + (int) Math.round(Math.cos(a) * d) : s.x() + (int) Math.round(Math.cos(a) * s.rx() * q);
+            int z = weep ? s.sz() + (int) Math.round(Math.sin(a) * d) : s.z() + (int) Math.round(Math.sin(a) * s.rz() * q);
+            out.add(new Drip(x, z, Math.max(0.6, wide * (0.35 + 0.65 * big)), Math.max(1, (int) Math.round(len * (0.35 + 0.65 * big)))));
+        }
+        return out;
+    }
+
+    /**
+     * Stalactites, the stalagmites the longest drip up under them, and pillars where the two met: Weeping Stone where the
+     * wet runs down them, Void Slate between. Rock put into a pool only takes that column of it; the pool stays sealed.
+     */
+    private static boolean stalactites(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockState weeping) {
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
-        for (int i = 0; i < n; i++) {
-            double a = r.nextDouble() * Math.PI * 2, d = 2 + r.nextDouble() * 7;
-            int x = s.sx() + (int) Math.round(Math.cos(a) * d), z = s.sz() + (int) Math.round(Math.sin(a) * d), l = 1 + r.nextInt(len);
-            if (x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16 || base(s, x, z).kind() == Kind.ROCK || base(s, x, z).kind() == Kind.OUTSIDE) continue;
-            if (CaveSites.inShaft(s, x, (int) CaveSites.roofAt(s, x, z) + 1, z, 0)) continue;
-            int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
-            if (level.getBlockState(m.set(x, roof + 1, z)).isAir()) continue;
-            level.setBlock(m, weeping, Block.UPDATE_CLIENTS);
-            int floorTop = cell(s, x, z).top() + 2;
-            for (int k = 0; k < l && roof - k > floorTop + 1; k++)
-                if (level.getBlockState(m.set(x, roof - k, z)).isAir()) level.setBlock(m, weeping, Block.UPDATE_CLIENTS);
-            any = true;
+        for (Drip p : drips(s)) {
+            int c = (int) Math.ceil(p.r() * 1.5);
+            for (int x = Math.max(x0, p.x() - c); x <= Math.min(x0 + 15, p.x() + c); x++)
+                for (int z = Math.max(z0, p.z() - c); z <= Math.min(z0 + 15, p.z() + c); z++) {
+                    Cell cell = cell(s, x, z);
+                    if (cell.kind() == Kind.ROCK || cell.kind() == Kind.OUTSIDE || CaveSites.inShaft(s, x, s.top(), z, 0.5)) continue;
+                    double d = Math.hypot(x - p.x(), z - p.z());
+                    int floor = cell.top() + 1, roof = (int) Math.floor(CaveSites.roofAt(s, x, z)) + 1;
+                    while (roof > floor && level.getBlockState(m.set(x, roof, z)).isAir()) roof++; // a cave took some of the roof
+                    if (roof > s.top() + 4) continue;
+                    while (roof > floor && !level.getBlockState(m.set(x, roof - 1, z)).isAir()) roof--; // roof: the lowest rock over the room
+                    if (roof - floor < 4) continue;
+                    if (p.length() == 0) {
+                        for (int y = floor; y < roof; y++) {
+                            if (d >= CaveShapes.pillar(p.r(), (y - floor) / (double) (roof - floor))) continue;
+                            level.setBlock(m.set(x, y, z), wet(s, x, y, z, 0.6) ? weeping : slate, Block.UPDATE_CLIENTS);
+                            any = true;
+                        }
+                        continue;
+                    }
+                    int hang = Math.min(CaveShapes.cone(d, p.r(), p.length()), roof - floor - 4);
+                    for (int k = 1; k <= hang; k++) level.setBlock(m.set(x, roof - k, z), d < 0.6 || wet(s, x, roof - k, z, 0.55) ? weeping : slate, Block.UPDATE_CLIENTS);
+                    any |= hang > 0;
+                    int up = p.length() < 5 ? 0 : Math.min(CaveShapes.cone(d, p.r() * 0.75, p.length() / 3 + 1), roof - floor - hang - 3);
+                    for (int k = 0; k < up; k++) level.setBlock(m.set(x, floor + k, z), slate, Block.UPDATE_CLIENTS);
+                }
         }
         return any;
+    }
+
+    /** Whether the wet runs down the rock at (x, y, z): upright streaks, about {@code share} of it. */
+    private static boolean wet(CaveSites.Site s, int x, int y, int z, double share) {
+        return 0.5 + 0.7 * CaveWalls.n(s, x, y / 6, z, 2.4, 8) < share;
     }
 
     /** A ring of Weeping Stone round the Weep's mouth on the island top. */
