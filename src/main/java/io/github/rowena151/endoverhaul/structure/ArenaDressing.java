@@ -148,7 +148,8 @@ final class ArenaDressing {
                     : d > 9 ? b(ModGround.VOID_SLATE_BRICKS.get()) : null;
             // the road through: five wide between kerbs, the rest left rough
             case LONG_ROAD -> Math.abs(across) < 2.5 ? (((int) Math.floor(along)) % 4 == 0 ? b(ModEndStone.CHISELED_END_STONE_BRICKS.get()) : b(Blocks.END_STONE_BRICKS))
-                    : Math.abs(across) < 3.5 ? b(Blocks.PURPUR_BLOCK) : d < 3.6 ? b(Blocks.END_STONE_BRICKS) : b(ModEndStone.END_COBBLESTONE.get());
+                    : Math.abs(across) < 3.5 ? b(Blocks.PURPUR_BLOCK) : d < 3.6 ? b(Blocks.END_STONE_BRICKS)
+                    : p.patches(x, z, 3.0, 1702) < 0.45 ? b(ModEndStone.MOSSY_END_COBBLESTONE.get()) : b(ModEndStone.END_COBBLESTONE.get());
             // plates of the forge: slate in an obsidian grid, a star of crying obsidian out from the core
             // with cyan lamps sunk where its lines cross
             case CHAIN_FORGE -> d > 5.5 && d < 7 && Math.floorMod(x, 4) == 2 && Math.floorMod(z, 4) == 2 ? glow() : d > 2 && d < 9.6 && (x == 0 || z == 0) ? b(Blocks.CRYING_OBSIDIAN) : Math.floorMod(x, 4) == 2 || Math.floorMod(z, 4) == 2 ? b(Blocks.OBSIDIAN) : null;
@@ -695,7 +696,7 @@ final class ArenaDressing {
         }
     }
 
-    /** The Long Road: the arena is a stretch of paved way: gateways over it front and back, lamp posts, the road running on out past the rim. */
+    /** The Long Road: the arena is a stretch of paved way: gateways over it at the back, an arcade down either side, the road running on out past the rim. */
     private void road() {
         BlockState brick = b(Blocks.END_STONE_BRICKS), chis = b(ModEndStone.CHISELED_END_STONE_BRICKS.get()), kerb = b(Blocks.PURPUR_BLOCK);
         // it runs on past the rim, falling to pieces
@@ -733,20 +734,41 @@ final class ArenaDressing {
                 }
             }
         }
-        // milestones and lamp posts down both sides
-        for (int side = -1; side <= 1; side += 2)
-            for (int i = 0; i < 3; i++) {
-                double al = -5 + i * 5, ac = side * 10.4;
+        for (int side = -1; side <= 1; side += 2) arcade(side, brick, chis, kerb);
+    }
+
+    /**
+     * One of the two arcades the Long Road ran between: piers, round arches with a lantern under a crown here and there, and a
+     * walkway with a parapet on top. A span or two of each has come down, its stones lying under the gap.
+     */
+    private void arcade(int side, BlockState brick, BlockState chis, BlockState kerb) {
+        double out = 11.6, bay = 6, half = 2.1;
+        int fallen = (int) (p.rand(3160 + side) * 2) * 2 - 1; // the span short of the core or the one past it
+        for (int n = -24; n <= 24; n++)
+            for (int c = 0; c <= 4; c++) {
+                double al = n * 0.5, deep = c * 0.5, ac = side * (out + deep);
                 int x = (int) Math.round(bx * al - bz * ac), z = (int) Math.round(bz * al + bx * ac);
-                if (i == 1) {
-                    column(x, z, 1, 1, chis);
-                    put(x, 2, z, b(Blocks.END_STONE_BRICK_SLAB));
+                int span = (int) Math.floor((al + bay * 1.5) / bay) - 1; // -2 .. 2, 0 the middle one
+                double in = Math.floorMod((int) Math.round((al + bay * 1.5) * 2), 12) / 2.0 - bay / 2; // from the span's middle
+                boolean pier = Math.abs(in) > half;
+                boolean gone = Math.abs(span) > 1 || span == fallen;
+                double crumble = p.rand(3165 + x * 71 + z * 29);
+                if (pier) {
+                    int h = gone ? 3 + (int) (crumble * 5) : 8;
+                    for (int y = 1; y <= h; y++) column(x, z, y, y, y == 1 || y == 6 ? kerb : crumble < 0.2 ? b(ModEndStone.CRACKED_END_STONE_BRICKS.get()) : brick);
+                    p.foundation(x, 0, z, brick, 9);
+                } else if (gone) {
+                    // what came down
+                    if (crumble < 0.45 && p.solid(x, 0, z)) put(x, 1, z, crumble < 0.15 ? brick : crumble < 0.3 ? b(ModEndStone.END_COBBLESTONE.get()) : b(Blocks.END_STONE_BRICK_SLAB));
                     continue;
+                } else {
+                    int spring = 5 + (int) Math.round(Math.sqrt(Math.max(0, half * half - in * in)));
+                    for (int y = spring + 1; y <= 8; y++) put(x, y, z, brick);
+                    if (Math.abs(in) < 0.3 && c == 2 && lamp(3170 + span + side * 5)) put(x, spring, z, b(Blocks.SOUL_LANTERN).setValue(LanternBlock.HANGING, true));
                 }
-                column(x, z, 1, 4, brick);
-                put(x, 5, z, chis);
-                put(x, 6, z, lamp(3150 + i + side * 7) ? b(ModTearPond.PALE_FROGLIGHT.get()) : brick);
-                put(x, 7, z, b(Blocks.END_STONE_BRICK_SLAB));
+                if (gone) continue;
+                put(x, 9, z, kerb);
+                if ((c == 0 || c == 4) && crumble < 0.8) put(x, 10, z, Math.abs(in) > 2.6 ? chis : b(Blocks.END_STONE_BRICK_WALL));
             }
     }
 

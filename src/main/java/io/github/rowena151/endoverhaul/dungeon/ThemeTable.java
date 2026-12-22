@@ -92,14 +92,14 @@ public final class ThemeTable {
 
     /**
      * The arena's traps while a run is fought (plan, Chorus Grove 23:51Z: the quiet Hollow Pith keeps a few blink traps,
-     * plus pushing beams that shove players toward the drop). Blink traps lie on the floor all run; the rest take turns, one
+     * plus pushing beams that sweep players toward the drop). Blink traps lie on the floor all run; the rest take turns, one
      * volley at a time, so two kinds never land together.
      *
      * @param blinkTraps blink traps on the floor
      * @param beams      pushing beams in a volley
-     * @param pulses     rings that run out over the floor from the core in a volley, to be jumped
-     * @param falls      loose blocks that come down on marked spots in a volley
-     * @param lifts      marked spots that throw whoever stands on them into the air in a volley
+     * @param pulses     waves of heaving floor that run out from the core in a volley, to be jumped
+     * @param falls      loose blocks that shake overhead and come down in a volley
+     * @param lifts      spots whose grit floats up before they throw whoever stands on them into the air in a volley
      * @param fall       the block id {@code falls} drops
      */
     public record Hazards(int blinkTraps, int beams, int pulses, int falls, int lifts, String fall) {
