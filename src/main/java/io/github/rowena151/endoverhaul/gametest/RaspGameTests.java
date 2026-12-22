@@ -180,6 +180,27 @@ public final class RaspGameTests {
         h.succeed();
     }
 
+    /** High on a wall, it comes down to one who holds Dragon Slough; a second one keeps its place while the first is there. */
+    @GameTest(template = "empty27", timeoutTicks = 20)
+    public static void aRaspComesForItsFood(GameTestHelper h) {
+        for (int x = 10; x < 22; x++) for (int y = 1; y < 14; y++) h.setBlock(x, y, 20, Blocks.END_STONE);
+        for (int x = 10; x < 22; x++) for (int z = 10; z < 20; z++) h.setBlock(x, 1, z, Blocks.END_STONE);
+        net.minecraft.world.entity.player.Player p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(15.5, 2, 16.5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        Rasp a = on(h, new Vec3(14.5, 10, 18), new Vec3(0, 0, 3)), b = on(h, new Vec3(17.5, 10, 18), new Vec3(0, 0, 3));
+        boolean went = false;
+        for (int i = 0; i < 40 && !went; i++) went = a.toFood(h.getLevel(), p);
+        h.assertTrue(went, "it finds no hold by the player");
+        for (int i = 0; i < 20; i++) h.assertFalse(b.toFood(h.getLevel(), p), "a second one crowds in");
+        for (int i = 0; i < 100 && a.mode() == Rasp.GLIDING; i++) tick(a);
+        double off = a.position().distanceTo(p.getEyePosition());
+        h.assertTrue(a.mode() == Rasp.LYING && off < 3.6, "it came to rest " + off + " from the player, mode " + a.mode());
+        a.discard();
+        b.discard();
+        h.succeed();
+    }
+
     private static void tick(net.minecraft.world.entity.Entity e) {
         e.setOldPosAndRot();
         e.tickCount++;

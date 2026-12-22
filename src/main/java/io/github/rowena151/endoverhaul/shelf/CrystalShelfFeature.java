@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
 import io.github.rowena151.endoverhaul.patchbiome.ShardCrown;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
+import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -36,6 +37,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
     private static final java.util.concurrent.ConcurrentHashMap<Long, net.minecraft.world.level.levelgen.synth.SimplexNoise> NOISE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Crystals keep this far off the rim of a Ragwing's nest: they lean. */
+    private static final int NEST_CLEAR = 7;
+
     public CrystalShelfFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -57,6 +61,8 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         // Structure pieces over this chunk and its rim (a village's paving, a gate's court): their floors stay as built.
         java.util.List<BoundingBox> built = structureBoxes(level, cx, cz);
         // The island tops of this chunk that lie in the biome (asked once per 4x4, the grain biomes have).
+        long world = level.getSeed();
+        boolean nest = EyrieGen.onWildNest(world, x0 + 8, z0 + 8, NEST_CLEAR + 24); // a Ragwing's nest stands near: leave its ground bare
         int[] tops = new int[256];
         int land = 0;
         byte[] shelf = new byte[16]; // 0 not asked, 1 Shelf, 2 not
@@ -66,7 +72,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // open sea, a tear spire, someone's structure
-            if (built(built, x, y, z)) continue;
+            if (built(built, x, y, z) || nest && EyrieGen.onWildNest(world, x, z, NEST_CLEAR)) continue;
             int q = ((i & 15) >> 2) + ((i >> 4) >> 2) * 4;
             if (shelf[q] == 0) shelf[q] = (byte) (level.getBiome(m.set(x, y, z)).is(DriftFields.SHELF_BIOME) ? 1 : 2);
             if (shelf[q] != 1) continue; // follow the biome's edge, not the chunk's
@@ -89,7 +95,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue;
-            if (built(built, x, y, z)) continue;
+            if (built(built, x, y, z) || nest && EyrieGen.onWildNest(world, x, z, NEST_CLEAR)) continue;
             if (!level.getBiome(m.set(x, y, z)).is(DriftFields.SHELF_BIOME)) continue;
             rim[i] = y;
             rimLand++;

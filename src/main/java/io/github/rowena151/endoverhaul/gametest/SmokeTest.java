@@ -100,6 +100,7 @@ public final class SmokeTest {
                 if (d != null) d.discard();
             }
         }));
+        add.accept(new Check("a Ragwing's nest has a whole rim, a bare middle and its plunder", () -> DragonArrivalSmoke.nests(end, l)));
         add.accept(new Check("a new dragon flies in clear of all land, waits to be seen and settles in its nest", () -> DragonArrivalSmoke.run(end, l)));
         add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l)));
         add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {

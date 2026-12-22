@@ -311,7 +311,7 @@ public final class CubeCompany extends Goal {
         TearCube o = friend;
         if (o == null) return;
         if (met == 0) { // the one that asked comes over; the other turns to it and waits
-            if (gap(o) > (way == Way.CLIMB ? 1.0 : 0.7)) {
+            if (gap(o) > 1.0) { // about a hop: any closer and it can land against the other and shove it off until greetWait runs out
                 if (asked) hop(o.position());
                 else face(o.position(), 15);
                 return;

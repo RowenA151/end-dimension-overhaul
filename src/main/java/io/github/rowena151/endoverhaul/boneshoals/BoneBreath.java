@@ -161,7 +161,7 @@ public final class BoneBreath {
             }
         }
         double[] j = r.bones.mouth(), f = r.bones.facing();
-        Vec3 jaws = new Vec3(j[0], j[1], j[2]), way = new Vec3(f[0], 0.12, f[1]).normalize();
+        Vec3 jaws = new Vec3(j[0], j[1], j[2]), way = new Vec3(f[0], -0.14, f[1]).normalize(); // down onto the ground before the jaws, where people stand
         if (state(level, BlockPos.containing(jaws)) == null) return;
         int inhale = BoneShoalsConfig.inhaleTicks(), blow = BoneShoalsConfig.blowTicks();
         // drawn in as the light comes up the neck, and let go
@@ -197,7 +197,7 @@ public final class BoneBreath {
         for (Entity e : level.getEntities((Entity) null, new AABB(jaws, end).inflate(5), x -> x.isPushable() || x instanceof Player)) {
             Vec3 d = e.getBoundingBox().getCenter().subtract(jaws);
             double far = d.dot(way), off = d.subtract(way.scale(far)).length();
-            if (far < -1 || far > reach || off > 2.5 + far * 0.25 || e.isSpectator() || e instanceof Player p && p.getAbilities().flying) continue;
+            if (far < -1 || far > reach || off > 3 + far * 0.25 || e.isSpectator() || e instanceof Player p && p.getAbilities().flying) continue;
             double push = BoneShoalsConfig.blowPush() * power * (1 - 0.7 * Math.max(0, far) / reach);
             e.push(way.x * push, push * 0.25, way.z * push);
             e.hurtMarked = true;
