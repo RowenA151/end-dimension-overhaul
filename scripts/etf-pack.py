@@ -71,9 +71,10 @@ MOBS = {
     'young_dragon': None,
     'sky_dragon': ([E + 'halo', E + 'wyrm_cradle'], [E + 'high_roost']),
 }
-# Colour is identity here (a Grazer's coat, a frog's colour and its Froglight): keep the hue.
+# Colour is identity here (a Grazer's coat, a frog's colour and its Froglight, a Tear Cube full of water): keep the hue.
 KEEP_HUE = {'breath_grazer', 'breath_grazer_lavender', 'breath_grazer_rose_gold',
-            'tear_frog_violet', 'tear_frog_teal', 'tear_frog_pale'}
+            'tear_frog_violet', 'tear_frog_teal', 'tear_frog_pale', 'tear_cube_water'}
+MOBS['tear_cube_water'] = MOBS['tear_cube']
 for _n in ('breath_grazer_lavender', 'breath_grazer_rose_gold'):
     MOBS[_n] = MOBS['breath_grazer']
 for _n in ('tear_frog_violet', 'tear_frog_teal', 'tear_frog_pale'):

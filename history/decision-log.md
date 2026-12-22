@@ -1777,3 +1777,7 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - "Get rid of these end villages. This is ridiculous." PR 410's house shells, streets, street and door lamps and the ground raised to carry them are gone, and so is the older worked chorus patch (`firstWells.cropPatch`). Standing rule in docs/THEME.md: no villages, houses or streets in the End.
 - What stays: the Void Well and its Heart, the First who live by it, offerings, travel, the Waymast, cairns, ruin fragments, small markers and the worn footpaths. The First still plant their own chorus over time (`first/Cairns.tend`).
 - Everything a player reads says "well": the structure is `endoverhaul:first_well` (was `first_village`), the advancement is Their Well. Clearances round a well are back to what they were before PR 410 (causeway 18, features 18, Keeper's dungeon 24). No replacement is designed.
+
+## Rowen, 2026-12-22: Tear Cubes combine and absorb
+- "Make the little cube guys work more like slimes where they can also combine or absorb liquid or something." They could already merge, but nobody saw it: they spawned alone, never looked for each other and joined only at exactly the same size.
+- Now they spawn in groups, seek each other out, join at any sizes and drink Void Tears and water (docs/12). Claude's calls: the liquid always comes back (bucket, burst or despawn) so pools don't drain, and joining, bursting and drinking never create cube out of nothing.

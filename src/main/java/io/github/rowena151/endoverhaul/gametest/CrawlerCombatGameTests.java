@@ -235,6 +235,8 @@ public final class CrawlerCombatGameTests {
         ChorusCrawler c = spawn(h, ModCrawlers.CHORUS_CRAWLER.get(), 6.5, 6.5), mate = spawn(h, ModCrawlers.CHORUS_CRAWLER.get(), 8.5, 6.5);
         c.dropGoals();
         mate.dropGoals();
+        // The blow would knock it 2.49 blocks off, and the puff reaches 2.5: a nudge from its mate and it missed.
+        c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         Vec3 stood = h.absoluteVec(new Vec3(5.5, 1, 6.5));
