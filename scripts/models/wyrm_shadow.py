@@ -17,7 +17,7 @@ import json
 import math
 import os
 
-from animlib import ROOT, TAU, add, base_of, bump, env, fresh, load, over, write
+from animlib import ROOT, TAU, add, base_of, bump, closing, env, fresh, load, over, write
 
 M = "wyrm_shadow"
 BODY = ["body_%d" % i for i in range(1, 6)]
@@ -173,7 +173,7 @@ def main():
     write(M, {"glide": glide()})  # first: the variations are built over the glide on disk
     write(M, {"circle_left": circle_left(), "circle_right": circle_right(), "swoop": swoop(),
               "climb": climb(), "glide_ripple": glide_ripple(), "glide_roll": glide_roll(), "glide_snap": glide_snap(),
-              "glide_soar": glide_soar(), "bite": bite()})
+              "glide_soar": glide_soar(), "bite": bite(), "death": closing(M, "death", 0.5, 1.2)})
 
 
 if __name__ == "__main__":

@@ -156,4 +156,13 @@ public final class Anims {
         for (String a : anims) c.triggerableAnim(a, once(model, a));
         return c;
     }
+
+    /** As {@link #actions}, for a fighter: killed in the middle of a wind-up, it drops the pose so its death shows. */
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> fightActions(T owner, String model, String... anims) {
+        AnimationController<T> c = new AnimationController<>(owner, ACTION, 3,
+                state -> !owner.isDeadOrDying() && state.getController().isPlayingTriggeredAnimation() ? PlayState.CONTINUE : PlayState.STOP);
+        c.receiveTriggeredAnimations();
+        for (String a : anims) c.triggerableAnim(a, once(model, a));
+        return c;
+    }
 }

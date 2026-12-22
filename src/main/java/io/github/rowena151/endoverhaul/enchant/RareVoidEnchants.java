@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -98,7 +97,7 @@ public final class RareVoidEnchants {
         Long ready = READY.get(p.getUUID());
         if (ready != null && now < ready) return false;
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1.0, p.getZ(), 40, 0.4, 0.8, 0.4, 0.1);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), p.getX(), p.getY() + 1.0, p.getZ(), 40, 0.4, 0.8, 0.4, 0.1);
         if (p.isPassenger()) p.stopRiding();
         Ground g = GROUND.get(p.getUUID());
         int range = EndOverhaulConfig.voidstepRange();
@@ -123,7 +122,7 @@ public final class RareVoidEnchants {
         int wear = EndOverhaulConfig.voidstepDurability();
         if (wear > 0 && !p.getAbilities().instabuild) boots.hurtAndBreak(wear, p, EquipmentSlot.FEET);
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
-        level.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1.0, p.getZ(), 40, 0.4, 0.8, 0.4, 0.4);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), p.getX(), p.getY() + 1.0, p.getZ(), 40, 0.4, 0.8, 0.4, 0.1);
         p.displayClientMessage(Component.translatable("message.endoverhaul.voidstep"), true);
         return true;
     }

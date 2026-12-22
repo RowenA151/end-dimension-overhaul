@@ -90,6 +90,7 @@ public final class LookConfig {
 
     // ---- glow layers (client) ----
     public static final Num DRAGON_GLOW = d("glow", "dragon", 1.0, 0.0, 1.0, "Strength of the dragons' glow (eyes, heart plates, ridge, wing fingers).");
+    public static final Num WYRM_GLOW = d("glow", "wyrm", 1.0, 0.0, 1.0, "Strength of the Wyrms' and Wyrm-shadows' glow (eyes, frills, whiskers, skirt lines).");
     public static final Num DRIFTER_GLOW = d("glow", "voidDrifter", 1.0, 0.0, 1.0, "Strength of the Void Drifter's glowing markings.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
@@ -113,6 +114,13 @@ public final class LookConfig {
     public static final Num TELE_EDGE_FAR = d("telegraph", "farEdge", 0.025, 0.0, 0.2, "Client: the light on the edge grows by this many blocks for each block it is away, so it still shows from eye level across an arena.");
     public static final Num TELE_LINE = d("telegraph", "lineWidth", 0.2, 0.02, 2.0, "Client: a warning's edge line close up, blocks.");
     public static final Num TELE_FAR = d("telegraph", "farLine", 0.01, 0.0, 0.1, "Client: the edge line grows by this many blocks for each block it is away, so it never thins out of sight (0: no growth).");
+
+    // ---- the void at work: gates, wells, altars (client) ----
+    public static final Num SPARK_SIZE = d("spark", "size", 0.11, 0.02, 1.0, "A void spark's size, blocks (vanilla's portal mote is about 0.09).");
+    public static final Num SPARK_TICKS = t("spark", "ticks", 50, 5, 400, "How long a void spark lasts, ticks, give or take a quarter.");
+    public static final Num SPARK_AMBIENT = t("spark", "ambient", 3, 0, 32, "Client: void sparks a Void Altar or a full Void Well lets off each time it stirs.");
+    public static final Num SPARK_FROM = t("spark", "colourFrom", 0xA45CFF, 0, 0xFFFFFF, "Void sparks: one end of their colour range.");
+    public static final Num SPARK_TO = t("spark", "colourTo", 0xE9D6FF, 0, 0xFFFFFF, "Void sparks: the other end of their colour range.");
 
     // ---- the crystals' chain to the dragon (client) ----
     public static final Num TETHER_WIDTH = d("tether", "width", 0.6, 0.1, 4.0, "Width of the void crystal chain that heals the dragon, blocks.");

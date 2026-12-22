@@ -115,7 +115,8 @@ neoForge {
             jvmArgument "-Xmx${project.findProperty('tourHeap') ?: '2200m'}"
             // -PtourJvmArgs='-XX:StartFlightRecording=filename=tour.jfr' profiles a tour (the perf stops: ENDOVERHAUL_TOUR_ONLY=perf).
             if (project.findProperty('tourJvmArgs')) jvmArguments.addAll(project.findProperty('tourJvmArgs').toString().split(' '))
-            gameDirectory = project.file('run-tour')
+            // -PtourDir=run-tour-bsl runs in a folder of its own, so tours can go side by side (scripts/shader-check.sh).
+            gameDirectory = project.file(project.findProperty('tourDir') ?: 'run-tour')
         }
 
         data {
@@ -255,8 +256,9 @@ dependencies {
     // (0.4.0-alpha.0.124+1.21.1); its config lands in run*/config/c2me.toml on the first run.
     if (project.hasProperty('withC2me')) localRuntime "maven.modrinth:c2me-neoforge:VACgDPOc"
     // -PwithDh: Distant Horizons (mod id distanthorizons) in the client dev runs, to check its distant generator, which runs
-    // our world gen on its own threads and in its own region (scripts/dh-check.sh, with -PwithC2me for the pair). No API
-    // use. Pinned by Modrinth version id (3.4.1-1.21.1).
+    // our world gen on its own threads and in its own region (scripts/dh-check.sh, with -PwithC2me for the pair). Its API
+    // is used by one bridge (compat/dh, client/FarLand: the far land's depth). Pinned by Modrinth version id (3.4.1-1.21.1).
+    compileOnly "maven.modrinth:distanthorizons:BoqqUsRP"
     if (project.hasProperty('withDh')) localRuntime "maven.modrinth:distanthorizons:BoqqUsRP"
     // Entity Texture Features (optional, client): the bundled mob-variant pack (resourcepacks/etf_variants) and one
     // bridge (compat/EtfGlowLayer) that draws ETF's emissive _e layers on our GeckoLib mobs, which ETF only does for
@@ -423,7 +425,7 @@ tasks.matching { it.name == 'runSmokeTest' }.configureEach {
 
 // The screenshot tour (see ClientTour) needs a world at run-tour/saves/tour and a client that opens straight into it.
 // Without an options.txt a fresh client stops at the first-run accessibility screen and never loads the world.
-def tourDir = file('run-tour')
+def tourDir = file(project.findProperty('tourDir') ?: 'run-tour')
 tasks.matching { it.name == 'runTourClient' }.configureEach {
     doFirst {
         tourDir.mkdirs()
