@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.migration.MigrationMap.Key;
 import io.github.rowena151.endoverhaul.migration.MigrationMap.Kind;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkySolid;
+import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,22 @@ class MigrationMapTest {
     private static final long[] SEEDS = {1, 20261214L, -77};
 
     private static MigrationMap map(long seed) {
-        return new MigrationMap(new ClusterLattice(seed, LatticeSettings.DEFAULT), SKY, P);
+        return new MigrationMap(new ClusterLattice(seed, LatticeSettings.DEFAULT), SKY, P, bottom -> new DeepAir(deep(seed), (x, z) -> false, bottom, 8));
+    }
+
+    /** A deep layer all over an End with no islands. */
+    private static DeepLayer deep(long seed) {
+        return new DeepLayer(seed, DeepLayer.Settings.DEFAULT, new DeepLayer.Probe() {
+            @Override
+            public double islandHeight(int x, int z) {
+                return -10;
+            }
+
+            @Override
+            public double cover(int x, int z) {
+                return 0.4;
+            }
+        });
     }
 
     /** Clear of every island by {@code room} blocks sideways, in the sky, with no sharp climb. */
@@ -115,6 +131,91 @@ class MigrationMapTest {
         System.out.println("rounds: " + found + " of " + tried + " squares, " + (int) shortest + " to " + (int) longest + " blocks round");
         assertTrue(found > tried * 0.45, "only " + found + " of " + tried + " squares have a round");
         assertTrue(longest < 1200, "a round of " + longest + " blocks is not short");
+    }
+
+    @Test
+    void climbsRiseFromAnIsletToTheFlyway() {
+        int found = 0, tried = 0;
+        double shortest = 1e9, longest = 0, least = 1e9, most = 0;
+        for (long seed : SEEDS) {
+            SkySolid solid = new SkySolid(new ClusterLattice(seed, LatticeSettings.DEFAULT), SKY);
+            MigrationMap m = map(seed);
+            for (int axis = 0; axis < 2; axis++)
+                for (long leg = -1; leg <= 1; leg++) {
+                    MigrationRoute fly = m.plan(new Key(Kind.FLYWAY, axis, 0, leg));
+                    for (int n = 0; n < P.climbs(); n++) {
+                        tried++;
+                        Key k = new Key(Kind.CLIMB, axis, 0, leg * MigrationMap.SLOTS + n);
+                        MigrationRoute r = m.plan(k);
+                        if (r == null) continue;
+                        String where = "seed " + seed + " " + k;
+                        found++;
+                        open(solid, r, 4, where);
+                        double low = 1e9;
+                        double[] joint = null;
+                        double off = 1e9;
+                        for (double u = 0; u < 1; u += 0.005) {
+                            double[] at = r.point(u);
+                            low = Math.min(low, at[1]);
+                            double d = fly.near(at[0], at[1], at[2]).distance();
+                            if (d < off) {
+                                off = d;
+                                joint = new double[] {u, fly.near(at[0], at[1], at[2]).along()};
+                            }
+                        }
+                        assertTrue(off < 6, where + " passes the flyway " + off + " blocks off");
+                        double[] a = r.heading(joint[0]), b = fly.heading(joint[1]), at = r.point(joint[0]);
+                        assertTrue(a[0] * b[0] + a[2] * b[2] > 0.6, where + " joins the flyway across it");
+                        least = Math.min(least, at[1] - low);
+                        most = Math.max(most, at[1] - low);
+                        shortest = Math.min(shortest, r.length());
+                        longest = Math.max(longest, r.length());
+                        assertTrue(m.near(at[0] + 60, at[2] - 60, 128).contains(k), where + " is not found beside it");
+                    }
+                }
+        }
+        System.out.println("climbs: " + found + " of " + tried + ", " + (int) shortest + " to " + (int) longest + " blocks round, rising " + (int) least + " to " + (int) most);
+        assertTrue(found > tried * 0.5, "only " + found + " of " + tried + " climbs");
+    }
+
+    @Test
+    void undertowsRunLowAndCallAtAShoal() {
+        int found = 0, tried = 0, deep = 0;
+        double shortest = 1e9, longest = 0, spent = 0;
+        for (long seed : SEEDS) {
+            DeepLayer layer = deep(seed);
+            MigrationMap m = map(seed);
+            DeepLayer.Column c = new DeepLayer.Column();
+            for (int i = -3; i < 3; i++)
+                for (int j = -3; j < 3; j++) {
+                    tried++;
+                    Key k = new Key(Kind.UNDERTOW, 0, i, j);
+                    long t = System.nanoTime();
+                    MigrationRoute r = m.plan(k);
+                    spent += System.nanoTime() - t;
+                    if (r == null) continue;
+                    found++;
+                    double over = 1e9, low = 1e9;
+                    for (double d = 0; d < r.length(); d += 2) {
+                        double[] at = r.point(d / r.length());
+                        layer.column((int) Math.floor(at[0]), (int) Math.floor(at[2]), c);
+                        for (int y = -3; y <= 3; y++) assertTrue(layer.density(c, (int) at[1] + y) <= 0, "seed " + seed + " undertow " + i + ", " + j + " cuts through rock at " + at[0] + " " + at[1] + " " + at[2]);
+                        assertTrue(at[1] > -50, "it runs in the sea at " + at[1]);
+                        low = Math.min(low, at[1]);
+                        double top = c.top();
+                        if (!Double.isNaN(top) && at[1] > top) over = Math.min(over, at[1] - top);
+                    }
+                    assertTrue(over < 21, "seed " + seed + " undertow " + i + ", " + j + " passes no shoal nearer than " + over + " blocks under it");
+                    if (low < -30) deep++;
+                    double[] mid = r.point(0.5);
+                    assertTrue(m.nearDeep(mid[0], mid[2], 32).contains(k));
+                    shortest = Math.min(shortest, r.length());
+                    longest = Math.max(longest, r.length());
+                }
+        }
+        System.out.println("undertows: " + found + " of " + tried + " squares, " + deep + " run under -30, " + (int) shortest + " to " + (int) longest + " blocks round, " + (int) (spent / 1e6 / tried) + " ms each");
+        assertTrue(found > tried * 0.5, "only " + found + " of " + tried + " squares have an undertow");
+        assertTrue(deep > found * 0.8, "only " + deep + " of " + found + " run low");
     }
 
     @Test

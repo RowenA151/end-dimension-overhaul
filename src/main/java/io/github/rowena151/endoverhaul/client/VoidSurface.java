@@ -97,6 +97,7 @@ public final class VoidSurface {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
+        PackPass.lay(true);
         RenderSystem.setShaderColor(1, 1, 1, 1);
 
         // The shade: near-black over the tears near by, into the fog's colour with distance.
@@ -181,6 +182,7 @@ public final class VoidSurface {
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.defaultBlendFunc();
+        PackPass.lay(false);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();

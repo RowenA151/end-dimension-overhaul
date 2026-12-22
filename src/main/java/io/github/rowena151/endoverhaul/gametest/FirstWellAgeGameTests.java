@@ -75,17 +75,18 @@ public final class FirstWellAgeGameTests {
         ground(h);
         BlockPos heart = h.absolutePos(CENTRE);
         var level = h.getLevel();
+        // The layout is seed maths, so it is asked at 64 fixed wells: at the test's own spot, which moves with every
+        // new test, starter cairns now and then fill two of the four sides.
         int placed = 0;
-        for (int k = 0; k < 4; k++) {
-            var piece = new FirstWellPiece(heart, level.getSeed(), false, FirstWellSites.Age.OLD, 1 << k);
-            int[] v = piece.layout().vault();
-            int[][] axes = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        int[][] axes = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        for (int i = 0; i < 64; i++) for (int k = 0; k < 4; k++) {
+            int[] v = new FirstWellPiece(new BlockPos(i * 512, 64, i * 304), 20261214L, false, FirstWellSites.Age.OLD, 1 << k).layout().vault();
             if (v == null) continue; // a starter cairn may fill that one side
             placed++;
             h.assertTrue(v[0] * axes[k][0] + v[1] * axes[k][1] >= WellAgeConfig.oldVaultRadius() - 2,
                     "with ground only on side " + k + " the niche is at " + v[0] + "," + v[1]);
         }
-        h.assertTrue(placed >= 3, "the niche found room on only " + placed + " of 4 single sides");
+        h.assertTrue(placed >= 192, "the niche found room on only " + placed + " of 256 single sides");
         var none = build(level, heart, FirstWellSites.Age.OLD, 0);
         h.assertTrue(none.layout().vault() == null && none.vaultPos() == null && count(level, heart, ModEnchanting.CRACKED_VAULT.get()) == 0,
                 "an old well with no ground for its niche still has one");
