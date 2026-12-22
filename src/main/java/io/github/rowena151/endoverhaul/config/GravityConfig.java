@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GravityConfig {
     private GravityConfig() {}
 
-    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, GLIDE_RISE, SLOW_RENEW, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
+    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
     private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN, VEIN_REACH, VEINS_FULL;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS;
@@ -53,6 +53,7 @@ public final class GravityConfig {
         LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge); it ends when you land (0: only the guarded fall).").defineInRange("leaveSlowFall", 240, 0, 6000);
         SLOW_RENEW = b.comment("Share of a field's Slow Falling left at which it starts over while you are still near the crystals, so it never runs low there (0: it runs out).")
                 .defineInRange("slowFallRenewAt", 0.5, 0.0, 1.0);
+        RENEW_REACH = b.comment("Blocks round a field that still count as near it for that.").defineInRange("renewReach", 12.0, 0.0, 64.0);
         FLIP_FALL_CAP = b.comment("Most fall distance counted while gravity is flipped, blocks (a slip upward never kills).").defineInRange("ceilingFallCap", 3.0, 0.0, 256.0);
         GUARD = b.comment("Longest a guarded fall lasts after leaving a field, ticks (it ends when you land).").defineInRange("guardTicks", 1200, 1, 72000);
         GUARD_CAP = b.comment("Most blocks a guarded fall counts for when you land, however far you fell (3 or less: no damage).").defineInRange("guardFallCap", 4.0, 0.0, 256.0);
@@ -106,6 +107,7 @@ public final class GravityConfig {
     public static int veinsFull() { return i(VEINS_FULL, 12); }
     public static double veinBoost() { return d(VEIN_BOOST, 0.35); }
     public static double veinSpreadChance() { return d(VEIN_SPREAD, 0.5); }
+    public static double renewReach() { return d(RENEW_REACH, 12.0); }
     public static double fallBrake() { return d(BRAKE, 0.4); }
     public static int fieldMotes() { return i(MOTES, 3); }
     public static int guardTicks() { return i(GUARD, 1200); }

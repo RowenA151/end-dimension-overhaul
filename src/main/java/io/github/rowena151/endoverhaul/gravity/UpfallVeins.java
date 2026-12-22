@@ -82,12 +82,15 @@ public final class UpfallVeins {
         COUNTS.clear();
     }
 
-    /** The End Stone the cluster at {@code p} could vein next: in its patch, bare on some side, and touching the crystal's foot or another vein. */
+    /** The End Stone the cluster at {@code p} could vein next: in its patch, bare on some side, nothing growing on it, and touching the crystal's foot or another vein. */
     private static List<BlockPos> next(BlockGetter level, BlockPos p, Direction way, java.util.function.Predicate<BlockPos> may) {
         List<BlockPos> out = new ArrayList<>();
         BlockPos foot = p.relative(way.getOpposite());
         patch(p, way, q -> {
             if (!may.test(q) || !level.getBlockState(q).is(Blocks.END_STONE)) return;
+            // chorus and crops need plain End Stone under them
+            BlockState over = level.getBlockState(q.above());
+            if (!over.isAir() && !over.isSolidRender(level, q.above()) && !over.is(ModGravity.UPFALL_CLUSTER.get()) && !over.is(ModGravity.UPFALL_CRYSTAL.get())) return;
             boolean bare = false, fed = q.equals(foot);
             for (Direction d : Direction.values()) {
                 BlockPos by = q.relative(d);
@@ -101,12 +104,17 @@ public final class UpfallVeins {
         return out;
     }
 
+    /** The crystal's own foot first, then any. */
+    private static BlockPos pick(List<BlockPos> room, BlockPos foot, RandomSource r) {
+        return room.contains(foot) ? foot : room.get(r.nextInt(room.size()));
+    }
+
     /** Grows one more vein round the cluster at {@code p}, if there is room for it. */
     public static boolean spread(ServerLevel level, BlockPos p, Direction way, RandomSource r) {
         if (count(level, p, way) >= GravityConfig.veinsFull()) return false;
         List<BlockPos> room = next(level, p, way, level::isLoaded);
         if (room.isEmpty()) return false;
-        level.setBlock(room.get(r.nextInt(room.size())), ModGravity.VEINED_END_STONE.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pick(room, p.relative(way.getOpposite()), r), ModGravity.VEINED_END_STONE.get().defaultBlockState(), Block.UPDATE_ALL);
         return true;
     }
 
@@ -116,7 +124,7 @@ public final class UpfallVeins {
         for (int i = 0; i < veins; i++) {
             List<BlockPos> room = next(level, p, way, q -> q.getX() >> 4 == cx && q.getZ() >> 4 == cz);
             if (room.isEmpty()) return;
-            level.setBlock(room.get(r.nextInt(room.size())), ModGravity.VEINED_END_STONE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(pick(room, p.relative(way.getOpposite()), r), ModGravity.VEINED_END_STONE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

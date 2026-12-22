@@ -283,26 +283,74 @@ public final class GravityGameTests {
         h.succeed();
     }
 
-    /** Wings folded against the ceiling leave a short box right under it: the player still gets room to stand. */
+    /** A client's step to {@code to}, as the server hears of it, with how it left the player: true if it was let through. */
+    private static boolean step(ServerPlayer p, Vec3 to) {
+        p.connection.handleMovePlayer(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(to.x, to.y, to.z, true));
+        return p.position().distanceToSqr(to) < 1.0E-6;
+    }
+
+    /** One server tick of {@code p}, which leaves it where its client last said. */
+    private static void serverTick(ServerPlayer p) {
+        Vec3 at = p.position();
+        p.setOldPosAndRot();
+        p.doTick();
+        p.moveTo(at);
+        p.connection.resetPosition();
+    }
+
+    /** Landing a glide on the ceiling, standing up and crouching there: the server never puts the box in the rock or refuses a step. */
     @GameTest(template = "empty5", batch = "gravityLand")
-    public static void landingOnTheCeilingMakesRoomToStand(GameTestHelper h) {
+    public static void theServerFollowsALandingOnTheCeiling(GameTestHelper h) throws ReflectiveOperationException {
         BlockPos c = hangCluster(h);
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) if (x != 2 || z != 2) h.setBlock(new BlockPos(x, 4, z), Blocks.STONE);
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
-        Vec3 roof = h.absoluteVec(new Vec3(1.0, 4, 1.0));
-        p.moveTo(roof.x, roof.y - 0.6, roof.z, 0F, 0F);
-        p.setPose(net.minecraft.world.entity.Pose.SWIMMING);
+        var waiting = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient");
+        waiting.setAccessible(true);
+        waiting.set(p.connection, null);
+        double roof = h.absoluteVec(new Vec3(0, 4, 0)).y;
+        Vec3 at = h.absoluteVec(new Vec3(0.8, 0, 0.8));
+        p.moveTo(at.x, roof - 0.6, at.z, 0F, 0F);
+        p.startFallFlying();
+        p.setPose(net.minecraft.world.entity.Pose.FALL_FLYING);
         run(h, p, 10);
-        h.assertTrue(p.getGravity() < 0 && p.getBbHeight() < 1, "the player does not lie flipped under the roof");
-        for (int i = 0; i < 6; i++) p.doTick();
-        h.assertTrue(p.getPose() == net.minecraft.world.entity.Pose.STANDING, "the player stays flat under the roof: " + p.getPose());
-        h.assertTrue(Math.abs(p.getBoundingBox().maxY - roof.y) < 0.01, "standing, it left the ceiling or went into it: " + (p.getBoundingBox().maxY - roof.y));
-        // the server's word may come late and swap the pose under the client: the box must never end up in the rock
-        for (var pose : new net.minecraft.world.entity.Pose[] {net.minecraft.world.entity.Pose.SWIMMING, net.minecraft.world.entity.Pose.STANDING, net.minecraft.world.entity.Pose.CROUCHING}) {
-            p.setPose(pose);
-            h.assertTrue(Math.abs(p.getBoundingBox().maxY - roof.y) < 0.01, pose + " moved the feet off the ceiling: " + (p.getBoundingBox().maxY - roof.y));
-        }
+        p.connection.resetPosition();
+        h.assertTrue(step(p, new Vec3(at.x, roof - 0.6, at.z + 0.4)), "the server refused the landing");
+        p.stopFallFlying();
+        serverTick(p);
+        h.assertTrue(Upfall.headDown(p) && p.getBoundingBox().maxY <= roof + 0.01, "the server stood the player up into the rock: " + (p.getBoundingBox().maxY - roof));
+        // the client, late, still slides flat along the ceiling
+        for (int i = 2; i < 5; i++) h.assertTrue(step(p, new Vec3(at.x, roof - 0.6, at.z + 0.4 * i)), "the server refused a slide along the ceiling");
+        double sink = Upfall.sink(p, 1.8F);
+        h.assertTrue(Math.abs(sink - 1.2) < 0.01, "the client would sink " + sink + " to stand up, not 1.2");
+        h.assertTrue(step(p, new Vec3(at.x, roof - 0.6 - sink, p.getZ())), "the server refused standing up");
+        serverTick(p);
+        h.assertTrue(p.getPose() == net.minecraft.world.entity.Pose.STANDING, "the server did not stand the player up: " + p.getPose());
+        h.assertTrue(Upfall.sink(p, 1.8F) == 0, "standing, the client would sink again");
+        // crouch, and the first higher step in the same breath
+        p.setShiftKeyDown(true);
+        h.assertTrue(step(p, p.position().add(0, 0.15, 0)), "the server refused a crouch on the ceiling");
+        h.setBlock(c, Blocks.AIR);
+        h.succeed();
+    }
+
+    /** The Gravity Crystal used inside a crystal's own field. */
+    @GameTest(template = "empty5", batch = "gravityBoth")
+    public static void theGravityCrystalWorksInsideAField(GameTestHelper h) {
+        floor(h);
+        BlockPos c = hangCluster(h);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.giveExperienceLevels(3);
+        p.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 1, 2))));
+        run(h, p, 10);
+        ItemStack crystal = new ItemStack(ModGravity.GRAVITY_CRYSTAL.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, crystal);
+        crystal.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        run(h, p, 3);
+        crystal.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        run(h, p, 3);
+        h.assertTrue(p.getGravity() < 0, "the field let go with the crystal");
         h.setBlock(c, Blocks.AIR);
         h.succeed();
     }

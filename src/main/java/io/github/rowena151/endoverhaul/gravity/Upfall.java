@@ -56,6 +56,12 @@ public final class Upfall {
 
     /** One crystal's field near an entity, as last looked up. */
     private record Field(BlockPos pos, Direction way, double radius, double length, double behind) {
+        /** Whether {@code at} lies in the field grown by {@code reach} blocks every way. */
+        boolean by(Vec3 at, double reach) {
+            return FlipMath.inField(at.x - pos.getX() - 0.5, at.y - pos.getY() - 0.5, at.z - pos.getZ() - 0.5,
+                    way.getStepX(), way.getStepY(), way.getStepZ(), radius + reach, length + reach, reach);
+        }
+
         boolean holds(Vec3 at, boolean behindToo) {
             return FlipMath.inField(at.x - pos.getX() - 0.5, at.y - pos.getY() - 0.5, at.z - pos.getZ() - 0.5,
                     way.getStepX(), way.getStepY(), way.getStepZ(), radius, length, behindToo ? behind : 0);
@@ -280,7 +286,9 @@ public final class Upfall {
         int ticks = flip ? FlipMath.easeTicks(st.rise, GravityConfig.riseSpeed(), GravityConfig.easeTicks()) : GravityConfig.easeTicks();
         ease(ent, flip, ticks);
         for (Entity r : ent.getIndirectPassengers()) ease(r, flip, ticks);
-        if (st.guardUntil > 0 && !flip) land(ent, st, now);
+        if (flip) return;
+        land(ent, ent, st, now);
+        for (Entity r : ent.getIndirectPassengers()) if (STATES.get(r) instanceof State rs) land(r, ent, rs, now);
     }
 
     /** A long rise is no cheating: the server's "floating too long" count starts over, or it would kick them as gravity turns back. */
@@ -296,6 +304,7 @@ public final class Upfall {
         State st = STATES.get(e);
         if (st == null) return;
         st.flipped = false;
+        st.near = List.of();
         st.lookedAt = null;
     }
 
@@ -318,9 +327,11 @@ public final class Upfall {
         le.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, true));
     }
 
-    /** Whether any crystal whose field could soon reach {@code ent} stands near, as last looked up. */
+    /** Whether {@code ent} is in or within {@code gravity.renewReach} blocks of a working field, as last looked up. */
     private static boolean crystalsNear(Entity ent, State st) {
-        return !st.near.isEmpty() && st.lookedIn == ent.level() && st.lookedAt.distanceToSqr(ent.position()) <= LOOK_SLACK * LOOK_SLACK;
+        if (st.lookedIn != ent.level()) return false;
+        for (Field f : st.near) if (f.by(ent.position(), GravityConfig.renewReach())) return true;
+        return false;
     }
 
     /** Near the crystals our Slow Falling never runs low: at {@code gravity.slowFallRenewAt} of its time it starts over, and the guarded fall with it. */
@@ -336,10 +347,11 @@ public final class Upfall {
         return has != null && st.slowUntil > 0 && has.getAmplifier() == 0 && !has.isInfiniteDuration() && now + has.getDuration() <= st.slowUntil + 20;
     }
 
-    /** Ends a guarded fall once {@code e} is down (or it ran out): what is left of our Slow Falling goes with it, so nobody walks off floating. */
-    private static void land(Entity e, State st, long now) {
+    /** Ends a guarded fall once {@code e}, or the mount that {@code stands} for it, is down (or it ran out): what is left of our Slow Falling goes with it, so nobody walks off floating. */
+    private static void land(Entity e, Entity stands, State st, long now) {
+        if (st.guardUntil <= 0) return;
         // the first ticks still see the ceiling it stood on as ground
-        boolean down = now - st.guardFrom > 10 && !flipped(e) && (e.onGround() || e.isInWater());
+        boolean down = now - st.guardFrom > 10 && !flipped(e) && (stands.onGround() || stands.isInWater());
         if (!down && now < st.guardUntil) return;
         st.guardUntil = 0;
         if (down && e instanceof LivingEntity le && ours(le, st, now)) le.removeEffect(MobEffects.SLOW_FALLING);
@@ -375,11 +387,17 @@ public final class Upfall {
     }
 
     /**
-     * How far {@code p}'s box moves when it grows to {@code height}: vanilla keeps the feet where they are and grows the box
-     * upward, so head-down it must sink as much, or standing up would push it into the ceiling it stands on.
+     * How far down {@code p} must move for its box to grow to {@code height}: vanilla grows it upward from where it is, so
+     * head-down on a ceiling it must sink by what the ceiling leaves no room for. Only a player's own client asks: the
+     * server keeps the short box until the client's lower position arrives, or it would stand in the rock and refuse every
+     * move until then.
      */
     public static double sink(Player p, float height) {
-        return p.getAttributes() != null && !p.isPassenger() && headDown(p) && hasModifier(p) ? height - p.getBbHeight() : 0;
+        if (p.getAttributes() == null || p.isPassenger() || !headDown(p) || !hasModifier(p)) return 0;
+        double more = height - p.getBbHeight();
+        if (more <= 0) return 0;
+        double room = Entity.collideBoundingBox(p, new Vec3(0, more, 0), p.getBoundingBox(), p.level(), List.of()).y;
+        return room >= more ? 0 : more - room + 1.0E-4;
     }
 
     private static boolean hasPlayer(Entity vehicle) {

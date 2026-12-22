@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gravity;
 
 import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
+import io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -41,13 +42,21 @@ public final class WingsInHand {
         if (!s.is(ModShelf.DRIFT_CRYSTAL.get()) && !s.is(ModGravity.UPFALL_CLUSTER.get())) return;
         // a crouch skips the block for any held item; wings alone don't count
         if (onlyWings(e.getEntity())) e.setUseBlock(TriState.TRUE);
-        // whatever the crystal answers, the click was for it
-        if (wings(e.getItemStack())) e.setUseItem(TriState.FALSE);
+        if (!wings(e.getItemStack())) return;
+        e.setUseItem(TriState.FALSE);
+        // a crystal with nothing to give: the click was still for it, so the wings aren't put on
+        if (s.is(ModGravity.UPFALL_CLUSTER.get()) ? !s.getValue(UpfallClusterBlock.RIPE) : s.getValue(DriftCrystalBlock.NATURAL)) {
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.FAIL);
+        }
     }
 
     private static void onItem(PlayerInteractEvent.RightClickItem e) {
         if (e.getHand() != InteractionHand.MAIN_HAND || !wings(e.getItemStack())
                 || !e.getEntity().getOffhandItem().is(ModGravity.GRAVITY_CRYSTAL.get())) return;
+        // where the crystal can do nothing, the wings go on as usual
+        Player p = e.getEntity();
+        if (!Upfall.flipped(p) && (!GravityCrystalItem.allowed(e.getLevel()) || !GravityCrystalItem.ceilingAbove(e.getLevel(), p))) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.PASS); // on to the off hand
     }

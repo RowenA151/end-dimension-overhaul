@@ -163,6 +163,9 @@ final class InvertedShelfTour {
         });
         sink.add("inv-glide-lift", List.of(), 24, keys(false, false, third));
         sink.add("inv-glide-land", List.of(), 80, keys(false, false, first));
+        // crouch and let go on the ceiling: the box must follow both ways
+        sink.add("inv-glide-crouch", List.of(), 30, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.keyShift.setDown(true)));
+        sink.add("inv-glide-stand", List.of(), 30, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.keyShift.setDown(false)));
         sink.add("inv-glide-climb", List.of("effect clear @s"), 30, () -> {
             keys(false, false, third).run();
             launch(end, at[0], at[1], 12, -34, -90, -50);
