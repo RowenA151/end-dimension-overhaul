@@ -1,9 +1,12 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.terrain.Rubble;
+import io.github.rowena151.endoverhaul.terrain.SplitStone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -33,13 +36,26 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
+        boolean obsidian = level.getBiome(o).is(ModPatchBiomes.OBSIDIAN_WASTES);
+        if (obsidian && r.nextDouble() < OpenLandConfig.isletSplitShare()) return split(level, r, o);
         double kind = r.nextDouble();
         Rubble.Shape shape = kind < OpenLandConfig.isletShardShare() ? OpenLandConfig.isletShard()
                 : kind < OpenLandConfig.isletShardShare() + OpenLandConfig.isletRootShare() ? OpenLandConfig.isletRoot() : OpenLandConfig.islet();
         Rubble.Lump lump = new Rubble.Lump();
-        Rubble.make(r.nextLong(), 0, 0, o.getX(), o.getZ(), o.getY(), shape, lump);
+        long roll = r.nextLong();
+        Rubble.make(roll, 0, 0, o.getX(), o.getZ(), o.getY(), shape, lump);
+        if (obsidian && r.nextDouble() < OpenLandConfig.isletTrailShare()) {
+            // the islet stands back against the way the glass flew, so the trail has room in the area a feature may write
+            double flow = BladeFan.flow(level.getSeed(), o.getX(), o.getZ(), OpenLandConfig.flowScale());
+            int back = (int) Math.floor(REACH - lump.extent);
+            if (back > 0) {
+                trail(level, r, o, flow, lump.extent - back);
+                o = o.offset(-(int) Math.round(Math.cos(flow) * back), 0, -(int) Math.round(Math.sin(flow) * back));
+                Rubble.make(roll, 0, 0, o.getX(), o.getZ(), o.getY(), shape, lump);
+            }
+        }
         BlockState stone = Blocks.END_STONE.defaultBlockState();
-        BlockState dark = (level.getBiome(o).is(ModPatchBiomes.OBSIDIAN_WASTES) ? Blocks.OBSIDIAN : ModGround.VOID_SLATE.get()).defaultBlockState();
+        BlockState dark = (obsidian ? Blocks.OBSIDIAN : ModGround.VOID_SLATE.get()).defaultBlockState();
         double tip = OpenLandConfig.isletDarkTip(), deepest = 0;
         for (int k = 0; k < lump.n; k++) deepest = Math.max(deepest, lump.down[k] - lump.h[k]);
         int reach = Math.min(REACH, (int) Math.ceil(lump.extent));
@@ -62,5 +78,48 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         return placed;
+    }
+
+    /**
+     * An islet of the Obsidian Wastes burst in two ({@link SplitStone}): its broken faces are obsidian and crying obsidian,
+     * so it glows from inside, and experience has set in the middle of them.
+     */
+    public static boolean split(WorldGenLevel level, RandomSource r, BlockPos o) {
+        SplitStone stone = new SplitStone(r.nextLong(), OpenLandConfig.isletSplit(), OpenLandConfig.isletSplitGap());
+        int reach = Math.min(REACH, (int) Math.ceil(stone.reach()));
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean placed = false;
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dz = -reach; dz <= reach; dz++)
+                for (int dy = stone.bottom(); dy <= stone.top(); dy++) {
+                    SplitStone.Part part = stone.at(dx, dy, dz);
+                    if (part == SplitStone.Part.AIR || level.isOutsideBuildHeight(o.getY() + dy)) continue;
+                    if (!level.getBlockState(m.set(o.getX() + dx, o.getY() + dy, o.getZ() + dz)).isAir()) continue;
+                    BlockState s = part == SplitStone.Part.ROCK ? Blocks.END_STONE.defaultBlockState()
+                            : part == SplitStone.Part.HEART && r.nextDouble() < OpenLandConfig.isletSplitHoard() ? ModHoard.HOARD_CRYSTAL.get().defaultBlockState()
+                            : glass(r, part == SplitStone.Part.HEART ? OpenLandConfig.isletSplitGlow() : OpenLandConfig.isletSplitGlow() / 3);
+                    level.setBlock(m, s, Block.UPDATE_CLIENTS);
+                    placed = true;
+                }
+        return placed;
+    }
+
+    /** Splinters of glass flung off an islet along {@code flow}, from {@code start} blocks past {@code o} (or before it) on, each a jump from the last. */
+    private static void trail(WorldGenLevel level, RandomSource r, BlockPos o, double flow, double start) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (SplitStone.Splinter s : SplitStone.trail(r.nextLong(), flow, start + 1, REACH - 1, OpenLandConfig.isletTrailMost())) {
+            int w = (int) Math.ceil(s.half() + s.height() * 0.15) + 1, half = s.height() / 2 + 1;
+            for (int dx = (int) Math.floor(s.x()) - w; dx <= s.x() + w; dx++)
+                for (int dz = (int) Math.floor(s.z()) - w; dz <= s.z() + w; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) > REACH) continue;
+                    for (int dy = (int) s.y() - half; dy <= s.y() + half; dy++)
+                        if (s.fills(dx, dy, dz) && !level.isOutsideBuildHeight(o.getY() + dy) && level.getBlockState(m.set(o.getX() + dx, o.getY() + dy, o.getZ() + dz)).isAir())
+                            level.setBlock(m, glass(r, OpenLandConfig.isletSplitGlow() / 3), Block.UPDATE_CLIENTS);
+                }
+        }
+    }
+
+    private static BlockState glass(RandomSource r, double crying) {
+        return (r.nextDouble() < crying ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState();
     }
 }
