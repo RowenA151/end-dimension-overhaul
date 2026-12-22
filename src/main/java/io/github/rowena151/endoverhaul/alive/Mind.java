@@ -31,6 +31,9 @@ public final class Mind {
     /** The dragon passing over; null for none. */
     @Nullable Entity dread;
     int dreadReady = LONG_AGO;
+    /** What burst out beside it, and until when it minds. */
+    @Nullable Entity burst;
+    int burstUntil;
     /** Who it is greeting, and until when it waits for them. */
     @Nullable PathfinderMob friend;
     int greetUntil, greetReady;
@@ -64,7 +67,7 @@ public final class Mind {
 
     /** Free for company: nothing to flee, fight, court or carry, and its own business done. */
     public boolean free() {
-        return mob.isAlive() && danger == null && dread == null && mob.getTarget() == null && !mob.isLeashed() && !mob.isPassenger() && !mob.isVehicle()
+        return mob.isAlive() && burst == null && danger == null && dread == null && mob.getTarget() == null && !mob.isLeashed() && !mob.isPassenger() && !mob.isVehicle()
                 && !mob.isInFluidType() && !(mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) && mob.hurtTime == 0
                 && nature.free().test(mob) && !tempted(mob);
     }
@@ -117,6 +120,14 @@ public final class Mind {
         return true;
     }
 
+    /** Something great has burst out right beside it. */
+    void startle(Entity by) {
+        burst = by;
+        burstUntil = now() + MobLifeConfig.duckTicks() + 60;
+        friend = null;
+        peace = 0;
+    }
+
     /** Told to run from {@code from} in {@code delay} ticks. Returns whether it will. */
     public boolean alarm(Vec3 from, int delay) {
         if (danger != null || lastAlarm + MobLifeConfig.alarmCooldown() > now()) return false;
@@ -141,7 +152,29 @@ public final class Mind {
         sleepy = true;
     }
 
+    /** Whether a noise or somebody near would wake it now. */
+    public boolean disturbed() {
+        return sound != null && now() >= soundFrom || intruder() != null;
+    }
+
+    /** Where that is; null if nothing is. */
+    @Nullable
+    public Vec3 disturbance() {
+        if (sound != null) return sound;
+        Player p = intruder();
+        return p == null ? null : p.position();
+    }
+
+    /** Whether {@link #settle} asked it to sleep; asking uses that up. */
+    public boolean nodsOff() {
+        boolean s = sleepy;
+        sleepy = false;
+        return s;
+    }
+
     boolean sleepy;
+    /** Asleep, or on its way to lie down. */
+    boolean bedward;
 
     /** Sets it and {@code other} walking up to greet each other. Returns whether both were free to. */
     public boolean meet(PathfinderMob other) {
@@ -160,6 +193,13 @@ public final class Mind {
         if (o == null || !Company.open(this) || !Company.open(o)) return false;
         chase = o.chase = new Company.Chase(mob, other);
         return true;
+    }
+
+    /** The others of its kind near it, herd or not. */
+    List<PathfinderMob> kin() {
+        int r = MobLifeConfig.herdRange();
+        return r <= 0 ? List.of() : mob.level().getEntitiesOfClass(PathfinderMob.class, mob.getBoundingBox().inflate(r, r / 2.0, r),
+                m -> m != mob && m.getType() == mob.getType() && m.isAlive());
     }
 
     /** Looks round for its herd now. */

@@ -217,6 +217,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         s.moveTo(getX(), getY() + 0.3, getZ(), getYRot(), 0);
         s.finalizeSpawn(sl, sl.getCurrentDifficultyAt(blockPosition()), MobSpawnType.MOB_SUMMONED, null);
         if (isPersistenceRequired()) s.setPersistenceRequired();
+        io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.passStrength(this, s);
         LivingEntity t = getTarget() != null ? getTarget() : getLastHurtByMob();
         if (t != null && t.isAlive() && validTarget(t)) s.setTarget(t);
         sl.addFreshEntity(s);
