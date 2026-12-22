@@ -56,6 +56,8 @@ public final class DragonAttacks {
 
     /** Poses the client plays during an attack (synced by the dragon): see ClusterDragon#forPhase. */
     public static final int POSE_NONE = 0, POSE_HOVER = 1, POSE_ROAR = 2, POSE_BREATH = 3, POSE_DIVE = 4;
+    /** No attack: gliding down to its perch, still well over it (ClusterDragon.settle). */
+    public static final int POSE_SETTLE = 5;
 
     private final ClusterDragon d;
     @Nullable private Attack current, last;

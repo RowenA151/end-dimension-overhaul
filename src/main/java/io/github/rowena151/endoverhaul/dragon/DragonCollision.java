@@ -60,11 +60,12 @@ public final class DragonCollision {
     }
 
     /**
-     * Whether its body is solid this tick. Not while it settles onto or lifts off its own perch (LANDING, TAKEOFF: the
+     * Whether its body is solid this tick. Not while it circles in on its first flight (laid out in open sky), flies home to die or settles onto or lifts off its own perch (LANDING, TAKEOFF: the
      * nest was built round vanilla's ghost of a body, and those phases only fly the last few blocks over it), nor dying.
      */
     public static boolean active(ClusterDragon d) {
-        if (!DragonCollisionConfig.enabled() || d.level().isClientSide || d.isDeadOrDying() || d.dragonDeathTime > 0 || d.slippingThrough()) return false;
+        if (!DragonCollisionConfig.enabled() || d.level().isClientSide || d.isDeadOrDying() || d.dragonDeathTime > 0 || d.slippingThrough()
+                || d.isArriving() || d.takenLastBlow()) return false;
         var phase = d.getPhaseManager().getCurrentPhase().getPhase();
         return phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING
                 && phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF;
