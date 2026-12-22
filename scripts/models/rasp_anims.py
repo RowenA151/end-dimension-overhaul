@@ -5,7 +5,8 @@ On rock, skin, a dragon or a back it lies on its own belly's plane; the game tur
 clip here is as on the ground. cling (breathing, a tail that wanders) with cling_bob (push-ups and the throat flag, how it
 greets its own kind), cling_look, cling_lick (wipes its eye with its tongue) and cling_fan (airs its ribs); scuttle (a quick
 diagonal gait, spine swinging); groom (scrapes with the file under its chin, picks, swallows); ride (flat, legs wide, its
-chin over your shoulder) and ride_glide (its fans half open behind you). One-shots: leap, land, startle, eat, hurt. In the
+chin over your shoulder) and ride_glide (its fans half open behind you). doze (flat, its tail round it).
+One-shots: display (two show off to each other), look_up (something great goes over), leap, land, startle, eat, hurt. In the
 air: glide. death: it lets go, folds and rolls over.
 
 Legs that hold on are solved by IK, so feet stay put whatever the body does. +X nose down, +Y to its right, +Z top to its left.
@@ -165,6 +166,63 @@ def air_fan(t):
 
 clips["cling_fan"] = planted(4.0, air_fan, loop=False)
 
+
+# ------------------------------------------------------------------ company
+def display(t):
+    """Two face each other: four hard push-ups with the flag snapped down on each, then a hold, reared high."""
+    L = 2.4
+    p = rest(t, L)
+    w = window(t, 0, 0.2, 2.0, 2.4)
+    pump = max(0, math.sin(TAU * 2.2 * (t - 0.2))) * window(t, 0.2, 0.3, 1.8, 2.05)
+    hold = window(t, 1.75, 1.95, 2.15, 2.4)
+    pos(p, "body", 0, 0.5 * w + 1.5 * pump + 1.1 * hold, 0)
+    rot(p, "body", -8 * w - 7 * pump - 6 * hold, 0, 0)
+    rot(p, "hips", 7 * w + 5 * pump + 4 * hold, 0, 0)
+    rot(p, "neck", -10 * w, 0, 0)
+    rot(p, "head", 10 * w + 5 * pump, 0, 0)
+    p["flag"] = {}
+    flag(p, clamp(0.45 * w + 0.6 * pump + 0.7 * hold))
+    tail(p, lambda i: 9 * w * math.sin(TAU * 1.1 * t - 0.8 * i), lambda i: -6 * w)
+    return p
+
+
+clips["display"] = planted(2.4, display, loop=False)
+
+
+def look_up(t):
+    """A Veilwing goes over: it presses itself flat and follows it with its head laid on one side, one eye to the sky."""
+    L = 2.2
+    p = rest(t, L)
+    w = window(t, 0, 0.12, 1.8, 2.2)
+    pos(p, "body", 0, -0.5 * w, 0)
+    rot(p, "neck", -12 * w, 16 * w * math.sin(TAU * (t - 0.4) / 3.2), 0)
+    rot(p, "head", -10 * w, 0, 44 * w)
+    tail(p, lambda i: 0, lambda i: 1.5 * w)
+    return p
+
+
+clips["look_up"] = planted(2.2, look_up, loop=False)
+
+
+def drowsy(t, L):
+    p = pose()
+    b = math.sin(TAU * t / L)
+    scl(p, "body", 1 + 0.03 * b, 1 + 0.08 * b, 1)
+    fan(p, 0)
+    flag(p, 0)
+    pos(p, "body", 0, -1.0 + 0.1 * b, 0)
+    rot(p, "neck", 8, 14, 0)
+    rot(p, "head", 6, 18, 6)
+    # its tail curled round beside it
+    tail(p, lambda i: 20 + 3 * i + 1.5 * math.sin(TAU * t / L - 0.7 * i), lambda i: -1)
+    return p
+
+
+def doze(t):
+    return drowsy(t, 5.0)
+
+
+clips["doze"] = planted(5.0, doze)
 
 SCUTTLE = 0.4
 
