@@ -282,6 +282,7 @@ public final class CaveGameTests {
                 } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
                     result[0] = e.getMessage();
                 } finally {
+                    level.setBlockAndUpdate(sac.west(), Blocks.AIR.defaultBlockState());
                     for (int dx = 0; dx < 3; dx++)
                         for (int dy = 0; dy < 3; dy++)
                             for (int dz = 0; dz < 3; dz++) level.setBlockAndUpdate(box.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
