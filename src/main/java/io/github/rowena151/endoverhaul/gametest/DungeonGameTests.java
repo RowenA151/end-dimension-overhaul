@@ -164,6 +164,28 @@ public class DungeonGameTests {
         });
     }
 
+    /** A wave creature shut away from the fighters is brought back to the core after a while; one that fights is left be. */
+    @GameTest(template = "empty27", batch = "dungeon_stuck", timeoutTicks = 500)
+    public static void aCreatureStuckBehindAWallIsFetched(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
+        var mobs = core.liveMobs();
+        for (int i = 1; i < mobs.size(); i++) mobs.get(i).kill();
+        var stuck = (net.minecraft.world.entity.Mob) mobs.get(0);
+        stuck.setNoAi(true);
+        BlockPos cell = h.absolutePos(new BlockPos(2, 1, 2));
+        stuck.teleportTo(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+        h.runAfterDelay(DungeonConfig.stuckTicks() / 2, () -> h.assertTrue(stuck.blockPosition().closerThan(cell, 2), "fetched too soon"));
+        h.succeedWhen(() -> {
+            h.assertFalse(stuck.blockPosition().closerThan(cell, 2), "still stuck");
+            h.assertTrue(stuck.blockPosition().closerThan(core.getBlockPos(), DungeonConfig.spawnRadiusMax() + 2), "fetched to " + stuck.blockPosition());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
     /** Broken mid-trial, the core takes the trial with it: its creatures go, nobody is paid, and nothing drops. */
     @GameTest(template = "empty27", batch = "dungeon_broken_core", timeoutTicks = 100)
     public static void aBrokenCoreEndsItsTrialUnwon(GameTestHelper h) {

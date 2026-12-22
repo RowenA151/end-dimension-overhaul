@@ -70,6 +70,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Client only: how long the server's runs last. */
     private int runTicks;
     private final List<UUID> mobs = new ArrayList<>();
+    /** How each wave creature is getting on toward the fighters (not saved: after a reload each gets its full time again). */
+    private final Map<UUID, Approach> approaches = new HashMap<>();
     private final List<Arrival> arrivals = new ArrayList<>();
     /** The last tick the wave's arrivals were looked after (not saved: a gap means the arena was unloaded). */
     private long arriving;
@@ -608,13 +610,44 @@ public class TrialCoreBlockEntity extends BlockEntity {
         mobs.removeIf(id -> {
             Entity e = sl.getEntity(id);
             if (e == null || !e.isAlive()) return true;
-            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash) {
-                BlockPos at = spawnSpot(sl);
-                e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            }
+            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash || stuck(e, fighters, sl.getGameTime())) fetch(sl, e);
             aim(e, fighters);
             return false;
         });
+        approaches.keySet().retainAll(mobs);
+    }
+
+    /** @param nearest the closest it has come to a fighter since {@code since}, when it last got closer or a blow last fell */
+    private record Approach(double nearest, long since) {}
+
+    /** Whether {@code e} has long neither fought nor come any closer to a fighter: behind a wall, in a pit, lost. */
+    private boolean stuck(Entity e, List<ServerPlayer> fighters, long now) {
+        if (DungeonConfig.stuckTicks() <= 0 || fighters.isEmpty()) return false;
+        double d = Double.MAX_VALUE;
+        for (ServerPlayer p : fighters) d = Math.min(d, p.distanceTo(e));
+        Approach a = approaches.get(e.getUUID());
+        if (a == null || d < a.nearest() - 1) approaches.put(e.getUUID(), new Approach(d, now));
+        else return now - a.since() >= DungeonConfig.stuckTicks();
+        return false;
+    }
+
+    /** Brings a wave creature back into the arena, beside the core. */
+    private void fetch(ServerLevel sl, Entity e) {
+        approaches.remove(e.getUUID());
+        BlockPos at = spawnSpot(sl);
+        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+        e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        if (e instanceof Mob m) m.getNavigation().stop();
+        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
+        sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+    }
+
+    /** The core {@code e} fights for while its run is on, or null. */
+    private static TrialCoreBlockEntity coreOf(Entity e) {
+        if (!(e.level() instanceof ServerLevel sl) || !e.getPersistentData().contains(CORE_KEY)) return null;
+        BlockPos at = BlockPos.of(e.getPersistentData().getLong(CORE_KEY));
+        return sl.isLoaded(at) && sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE
+                && core.mobs.contains(e.getUUID()) ? core : null;
     }
 
     private static void aim(Entity e, List<ServerPlayer> fighters) {
@@ -660,11 +693,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
      * Standing in the arena alone (or AFK) earns nothing.
      */
     public static void creatureHurt(Entity victim, Entity attacker) {
-        if (!(attacker instanceof ServerPlayer p) || !(victim.level() instanceof ServerLevel sl) || !victim.getTags().contains(MOB_TAG)) return;
-        if (!victim.getPersistentData().contains(CORE_KEY)) return;
-        BlockPos at = BlockPos.of(victim.getPersistentData().getLong(CORE_KEY));
-        if (sl.isLoaded(at) && sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE
-                && core.mobs.contains(victim.getUUID())) {
+        if (!(attacker instanceof ServerPlayer p) || !victim.getTags().contains(MOB_TAG)) return;
+        TrialCoreBlockEntity core = coreOf(victim);
+        if (core != null) {
+            core.approaches.remove(victim.getUUID());
             core.run.join(p.getUUID());
             core.setChanged();
         }
@@ -682,6 +714,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public static void creatureStrikes(LivingIncomingDamageEvent e) {
         Entity by = e.getSource().getEntity();
         if (by == null || !(e.getEntity() instanceof ServerPlayer) || !by.getPersistentData().contains(WAVE_KEY)) return;
+        TrialCoreBlockEntity core = coreOf(by);
+        if (core != null) core.approaches.remove(by.getUUID());
         e.setAmount((float) (e.getAmount() * (1 + DungeonConfig.waveDamageStep() * by.getPersistentData().getInt(WAVE_KEY))));
         float kept = (float) (1 - DungeonConfig.armorPierce());
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> less * kept);
