@@ -17,9 +17,9 @@ public final class DungeonConfig {
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, ABANDON,
             WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
             SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
-            DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN;
+            DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
-            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
+            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -79,12 +79,16 @@ public final class DungeonConfig {
         PULSE_SPEED = b.comment("How fast a pulse runs out over the floor, blocks a tick.").defineInRange("pulseSpeed", 0.35, 0.05, 3.0);
         PULSE_HEIGHT = b.comment("Height of a pulse over the floor, blocks: a player whose feet are over it as it passes has jumped it.").defineInRange("pulseHeight", 0.5, 0.1, 4.0);
         PULSE_DAMAGE = b.comment("Damage a pulse does to a player it catches (2 is one heart).").defineInRange("pulseDamage", 4.0, 0.0, 100.0);
+        PULSE_PUSH = b.comment("How hard a pulse shoves whoever it catches away from the core, blocks a tick.").defineInRange("pulsePush", 0.5, 0.0, 4.0);
+        PULSE_TOSS = b.comment("How hard a pulse throws whoever it catches up, blocks a tick.").defineInRange("pulseToss", 0.25, 0.0, 4.0);
+        STRIKE_STAGGER = b.comment("Ticks between one fall or lift of a volley landing and the next.").defineInRange("strikeStaggerTicks", 4, 0, 200);
         FALL_WARN = b.comment("Ticks a falling block's spot is marked before it lands.").defineInRange("fallWarnTicks", 34, 0, 200);
         FALL_RADIUS = b.comment("Blocks round its mark a falling block hits.").defineInRange("fallRadius", 1.4, 0.25, 6.0);
         FALL_DAMAGE = b.comment("Damage a falling block does to players and to the wave's creatures alike.").defineInRange("fallDamage", 6.0, 0.0, 100.0);
         LIFT_WARN = b.comment("Ticks a lift's spot is marked before it goes off.").defineInRange("liftWarnTicks", 30, 0, 200);
         LIFT_RADIUS = b.comment("Blocks round its mark a lift throws players and creatures up.").defineInRange("liftRadius", 1.75, 0.25, 6.0);
         LIFT_SPEED = b.comment("Upward speed a lift gives, blocks a tick (1.0 is about six blocks up).").defineInRange("liftSpeed", 1.0, 0.0, 4.0);
+        ARRIVE_STAGGER = b.comment("Ticks between one creature of a squad being marked and the next.").defineInRange("arriveStaggerTicks", 3, 0, 200);
         ARRIVE = b.comment("Ticks a creature's spot is marked on the floor before it comes in (0: at once).").defineInRange("arriveWarnTicks", 30, 0, 200);
         LEAD_HEALTH = b.comment("A wave leader's extra max health (1.0: twice as much).").defineInRange("leadHealthBonus", 1.0, 0.0, 10.0);
         LEAD_SCALE = b.comment("How much bigger a wave leader stands (0.35: a third bigger).").defineInRange("leadScaleBonus", 0.35, 0.0, 2.0);
@@ -183,6 +187,10 @@ public final class DungeonConfig {
     public static double pulseSpeed() { return get(PULSE_SPEED, 0.35); }
     public static double pulseHeight() { return get(PULSE_HEIGHT, 0.5); }
     public static double pulseDamage() { return get(PULSE_DAMAGE, 4.0); }
+    public static double pulsePush() { return get(PULSE_PUSH, 0.5); }
+    public static double pulseToss() { return get(PULSE_TOSS, 0.25); }
+    public static int strikeStaggerTicks() { return get(STRIKE_STAGGER, 4); }
+    public static int arriveStaggerTicks() { return get(ARRIVE_STAGGER, 3); }
     public static int fallWarnTicks() { return get(FALL_WARN, 34); }
     public static double fallRadius() { return get(FALL_RADIUS, 1.4); }
     public static double fallDamage() { return get(FALL_DAMAGE, 6.0); }

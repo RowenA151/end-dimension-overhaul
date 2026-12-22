@@ -300,6 +300,54 @@ public class DungeonGameTests {
         });
     }
 
+    /** Squads due while the arena was unloaded are marked afresh once it is back, never dropped in all at once. */
+    @GameTest(template = "empty27", batch = "dungeon_overdue", timeoutTicks = 200)
+    public static void squadsOverdueAfterAnUnloadAreMarkedAgain(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = true;
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:chain_forge_alive").orElseThrow()), "no run");
+        int asked = core.arrivals().size();
+        var regs = h.getLevel().registryAccess();
+        var saved = core.saveWithoutMetadata(regs);
+        for (var e : saved.getList("arrivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var c = (net.minecraft.nbt.CompoundTag) e;
+            c.putLong("marked", c.getLong("marked") - 1000);
+            c.putLong("lands", c.getLong("lands") - 1000);
+        }
+        core.loadWithComponents(saved, regs);
+        h.runAfterDelay(10, () -> h.assertTrue(core.liveMobs().isEmpty() && core.arrivals().size() == asked,
+                core.liveMobs().size() + " dropped in unmarked, " + core.arrivals().size() + " of " + asked + " still to come"));
+        h.runAfterDelay(DungeonConfig.arriveWarnTicks() + 25, () -> {
+            h.assertTrue(!core.liveMobs().isEmpty() && !core.arrivals().isEmpty(), "the first squad alone should be in: " + core.liveMobs().size() + " in, " + core.arrivals().size() + " to come");
+            endRun(h, core, p);
+            h.succeed();
+        });
+    }
+
+    /** Cubes of a wave join, but never with its leader: taken in, it would count as fallen. */
+    @GameTest(template = "empty27", batch = "dungeon_cube_leader", timeoutTicks = 200)
+    public static void aCubeThatLeadsIsNeverTakenIn(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = true;
+        TrialCoreBlockEntity core = core(h);
+        var one = java.util.List.of(new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Spawn("endoverhaul:tear_cube", 3,
+                io.github.rowena151.endoverhaul.dungeon.ThemeTable.From.RING, 0, true));
+        var theme = new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Theme("endoverhaul:chain_forge_quiet", java.util.List.of(),
+                io.github.rowena151.endoverhaul.dungeon.ThemeTable.Life.ANY, 1, java.util.List.of(one), "");
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, theme), "no run");
+        core.arriveNow(h.getLevel());
+        var leads = core.liveMobs().stream().filter(e -> e.getTags().contains(TrialCoreBlockEntity.LEAD_TAG)).toList();
+        h.assertTrue(leads.size() == 1, leads.size() + " leaders");
+        io.github.rowena151.endoverhaul.pond.TearCube lead = (io.github.rowena151.endoverhaul.pond.TearCube) leads.get(0);
+        for (Entity e : core.liveMobs())
+            if (e != lead) h.assertFalse(lead.canJoin((io.github.rowena151.endoverhaul.pond.TearCube) e) || ((io.github.rowena151.endoverhaul.pond.TearCube) e).canJoin(lead), "the leader may join another cube");
+        endRun(h, core, p);
+        h.succeed();
+    }
+
     private static void endRun(GameTestHelper h, TrialCoreBlockEntity core, ServerPlayer... players) {
         for (Entity e : core.liveMobs()) e.discard();
         core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());

@@ -49,6 +49,8 @@ import net.minecraft.world.phys.AABB;
 public class TrialCoreBlockEntity extends BlockEntity {
     /** The tag every creature a core brings in carries. */
     public static final String MOB_TAG = "endoverhaul.trial_mob";
+    /** The tag its last wave's leader carries besides. */
+    public static final String LEAD_TAG = "endoverhaul.trial_lead";
     /** Persistent-data key on each wave creature: its core's position, so a hit on it joins the hitter to that core's run. */
     public static final String CORE_KEY = "endoverhaul.trial_core";
     private static final ResourceLocation KEYED_HEALTH = EndOverhaul.id("keyed_trial_health"), LEAD = EndOverhaul.id("trial_leader");
@@ -63,6 +65,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public final TrialPose.State drawn = new TrialPose.State();
     private final List<UUID> mobs = new ArrayList<>();
     private final List<Arrival> arrivals = new ArrayList<>();
+    /** The last tick the wave's arrivals were looked after (not saved: a gap means the arena was unloaded). */
+    private long arriving;
     /** The wave's leader while it stands, or null. */
     private UUID lead;
     /** Game tick the next wave comes in, or -1 while a wave is being fought. */
@@ -255,7 +259,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
             hazards.tick(sl, worldPosition, arenaPlayers(sl), liveMobs(), (x, z) -> standing(sl, x, z),
                     run.wave() + 1 >= DungeonConfig.volleysFromWave() && arrivals.isEmpty() && nextWaveAt < 0);
         }
-        if (!arrivals.isEmpty() && arenaEntitiesLoaded(sl)) arrive(sl, now);
+        if (arrivals.isEmpty()) arriving = now;
+        else if (arenaEntitiesLoaded(sl)) {
+            if (now - arriving > 1) holdArrivals(now);
+            arriving = now;
+            arrive(sl, now);
+        }
         if ((now + worldPosition.hashCode()) % 10 != 0) return;
         // Only with every creature's chunk loaded: right after a chunk load or a restart the wave's creatures come back a
         // little after the core, and counting them gone then would clear waves nobody fought.
@@ -405,7 +414,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         List<ThemeTable.Spawn> wave = t.waves().get(Math.min(run.wave(), t.waves().size() - 1));
         arrivals.clear();
         lead = null;
-        long now = sl.getGameTime();
+        long now = arriving = sl.getGameTime();
         int cap = DungeonConfig.waveCap(), warn = DungeonConfig.arriveWarnTicks();
         double gate = gateBearing(sl);
         for (ThemeTable.Spawn s : wave) {
@@ -420,7 +429,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 BlockPos at = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]));
                 if (at == null) at = spawnSpot(sl);
                 // One after another within a squad, so a wave is heard and seen coming.
-                long marked = now + s.after() + i * 3L;
+                long marked = now + s.after() + (long) i * DungeonConfig.arriveStaggerTicks();
                 arrivals.add(new Arrival(s.entity(), at, marked, marked + warn, s.lead() && i == 0));
             }
         }
@@ -432,6 +441,18 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private double gateBearing(ServerLevel sl) {
         TrialVaultBlockEntity v = nearestVault(sl);
         return v == null ? -Math.PI / 2 : Math.atan2(worldPosition.getZ() - v.getBlockPos().getZ(), worldPosition.getX() - v.getBlockPos().getX());
+    }
+
+    /** The world ran on while the arena was unloaded: whoever is overdue keeps its marks and warning, and the squads after it their places behind. */
+    private void holdArrivals(long now) {
+        long first = Long.MAX_VALUE;
+        for (Arrival a : arrivals) first = Math.min(first, a.marked());
+        if (first < now) shiftArrivals(now - first);
+    }
+
+    private void shiftArrivals(long by) {
+        arrivals.replaceAll(a -> new Arrival(a.entity(), a.at(), a.marked() + by, a.lands() + by, a.lead()));
+        sync();
     }
 
     /** Brings in every creature whose time has come. */
@@ -454,9 +475,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         long next = Long.MAX_VALUE;
         for (Arrival a : arrivals) next = Math.min(next, a.marked());
         if (next == Long.MAX_VALUE || next <= now) return;
-        long early = next - now;
-        arrivals.replaceAll(a -> new Arrival(a.entity(), a.at(), a.marked() - early, a.lands() - early, a.lead()));
-        sync();
+        shiftArrivals(now - next);
     }
 
     private void bringIn(ServerLevel sl, Arrival a, List<ServerPlayer> fighters) {
@@ -482,6 +501,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             le.setHealth(le.getMaxHealth());
         }
         e.addTag(MOB_TAG);
+        if (a.lead()) e.addTag(LEAD_TAG);
         e.getPersistentData().putLong(CORE_KEY, worldPosition.asLong());
         mobs.add(e.getUUID()); // before it joins, so creatureJoined keeps it
         if (!sl.addFreshEntity(e)) {
@@ -732,6 +752,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         lastFighterSeen = tag.getLong("lastFighterSeen");
         mobs.clear();
         for (Tag t : tag.getList("mobs", Tag.TAG_INT_ARRAY)) mobs.add(NbtUtils.loadUUID(t));
+        arriving = 0;
         arrivals.clear();
         for (Tag t : tag.getList("arrivals", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;

@@ -321,7 +321,7 @@ public final class DungeonHazards {
                 Vec3 v = Vec3.atBottomCenterOf(at);
                 if (taken.stream().anyMatch(t -> t.distanceTo(v) < radius * 2)) continue;
                 taken.add(v);
-                last = mark(sl, k, v, warn + taken.size() * 4 - 4).lands();
+                last = mark(sl, k, v, warn + (taken.size() - 1) * DungeonConfig.strikeStaggerTicks()).lands();
                 break;
             }
         return last;
@@ -352,7 +352,7 @@ public final class DungeonHazards {
             if (d < from - 0.3 || d > to + 0.3 || up > DungeonConfig.pulseHeight() || up < -1.1) continue;
             hit.add(p.getUUID());
             p.hurt(sl.damageSources().magic(), (float) DungeonConfig.pulseDamage());
-            if (d > 0.01) p.push(dx / d * 0.5, 0.25, dz / d * 0.5);
+            if (d > 0.01) p.push(dx / d * DungeonConfig.pulsePush(), DungeonConfig.pulseToss(), dz / d * DungeonConfig.pulsePush());
             p.hurtMarked = true;
         }
         if (to < rim) return false;
