@@ -1,7 +1,7 @@
 // Pages for the dragon area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
 // Dragon domains and the Eyrie Dragon, in depth. Numbers are the mod's config defaults (config/EndOverhaulConfig).
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 
 // icons for this area
 window.ICONDEF('dragon-egg', 'egg', {k:'#0a0610', E:'#1a0f24', p:'#b05ad8'}, [], [
@@ -436,9 +436,6 @@ ${tb(['Nearest living dragon','Pulse every'],[
 
 {title:'The egg and the compass', html:`
 ${film('dragon_compass','A journey of 16,000 blocks toward a living dragon, compressed. The needle swings to the dragon and the egg’s pulse speeds from once in 4 seconds to a fast heartbeat. In the Overworld both go dead.')}`},
-
-{title:'The Eyrie Dragon model', html:`
-${mfig('cluster-dragon','<span class="small">The mod’s own model, as the game draws it.</span><br>Every animation the Eyrie Dragon has, from its three wingbeats and banks to the wind-up, the rest curl, the replant, the death and the resummon. Pick one to play it.')}`},
 
 {title:'Every dragon number', html:`
 <h2>Dragon settings</h2>

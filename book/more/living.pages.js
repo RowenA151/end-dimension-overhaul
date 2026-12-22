@@ -1,7 +1,7 @@
 // Pages for the living area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
 // Chapters: Biomes, Ecology, The living End. Facts from the mod on main as of Dec 20, 2026: config, lang, code.
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 
 // Icons this area needs that the core set lacks (templates reused, colours from the mod's textures).
 window.ICONDEF('popped-chorus','fruit',{S:'#4a7a5a',P:'#b48ee8',p:'#f6ecff',Q:'#7a52b8'});
