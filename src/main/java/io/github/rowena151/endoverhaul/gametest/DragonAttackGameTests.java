@@ -249,7 +249,8 @@ public final class DragonAttackGameTests {
     }
 
     /** Badly hurt, its Talon Rake turns and comes a second time, across the first. */
-    @GameTest(template = "empty27", timeoutTicks = 200)
+    // alone: it flies out over its neighbours, and a game test that ends removes every creature touching its own space
+    @GameTest(batch = "dragonRake", template = "empty27", timeoutTicks = 200)
     public static void aHurtDragonRakesTwice(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(1.5, 5, 13.5));
         d.setHealth(d.getMaxHealth() * 0.5F);

@@ -66,9 +66,9 @@ public final class DragonAttacks {
     /** Flying into place for an attack. */
     public static final int POSE_FLY = 6;
     /** Close enough to its place for a telegraph to begin. */
+    private static final double IN_PLACE = 8.0;
     /** The five notes that count to the Last Breath, each higher than the one before. */
     private static final float[] TOLL = {0.8F, 0.9F, 1.0F, 1.2F, 1.35F};
-    private static final double IN_PLACE = 8.0;
 
     private final ClusterDragon d;
     @Nullable private Attack current, last;
