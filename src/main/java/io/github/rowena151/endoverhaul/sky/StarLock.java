@@ -4,11 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
 /**
@@ -84,14 +84,14 @@ public record StarLock(boolean active, long id, double x, double z, long until) 
         set(p, node.id(), node.x(), node.z());
         // The First-sight trip names the kind, the links and the price as well (2026-12-21).
         if (io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.lockSky(p, node)) {
-            if (fresh) p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.6F);
+            if (fresh) p.playNotifySound(ModSounds.SKY_STAR.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
             return;
         }
         double[] at = EndOverhaulConfig.scale().scale(p.level().dimension().location().toString(),
                 io.github.rowena151.endoverhaul.scale.DimensionScale.END, p.getX(), p.getZ()).orElse(new double[] {p.getX(), p.getZ()});
         long dist = Math.round(Math.hypot(node.x() - at[0], node.z() - at[1]));
         p.displayClientMessage(Component.translatable("sky.endoverhaul.aimed", name(p, node.id()), dist).withStyle(ChatFormatting.LIGHT_PURPLE), true);
-        if (fresh) p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.6F);
+        if (fresh) p.playNotifySound(ModSounds.SKY_STAR.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
     }
 
     /** What light {@code id} is called: the name a player gave it, else its seeded name. */

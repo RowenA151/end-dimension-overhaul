@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.first.Wells;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.scale.DimensionScale;
 import io.github.rowena151.endoverhaul.sky.SkyGraph;
 import io.github.rowena151.endoverhaul.sky.SkyLore;
@@ -41,7 +42,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -279,7 +279,7 @@ public final class FirstSightTrip {
         Lock l = lock(p, t);
         SkyLore.read(p, t.id());
         announce(p, l);
-        if (fresh) p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.6F);
+        if (fresh) p.playNotifySound(ModSounds.SKY_STAR.get(), SoundSource.PLAYERS, 0.8F, 1.6F);
         return l;
     }
 
@@ -411,7 +411,7 @@ public final class FirstSightTrip {
         if (last != null && now - last < 20 && now >= last) return;
         SAID.put(p.getUUID(), now);
         p.displayClientMessage(msg, true);
-        if (clink) p.playNotifySound(SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.8F, 0.5F);
+        if (clink) p.playNotifySound(ModSounds.CRYSTAL_RING.get(), SoundSource.PLAYERS, 0.8F, 0.5F);
     }
 
     /** Why a charge did not start, or STARTED. */
@@ -532,7 +532,7 @@ public final class FirstSightTrip {
         if (p == null) return;
         refund(p, c.drained);
         p.displayClientMessage(Component.translatable("trip.endoverhaul.cancelled." + why).withStyle(ChatFormatting.GRAY), true);
-        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 0.6F);
+        p.playNotifySound(ModSounds.SKY_STAR.get(), SoundSource.PLAYERS, 0.8F, 0.6F);
         locked(p).ifPresentOrElse(l -> state(p, l, quote(p, l), null), () -> clearState(p));
     }
 
@@ -542,7 +542,7 @@ public final class FirstSightTrip {
                 c.friends.remove(f);
                 refund(fp, f.drained());
                 fp.displayClientMessage(Component.translatable("trip.endoverhaul.friend.dropped").withStyle(ChatFormatting.GRAY), true);
-                fp.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 0.6F);
+                fp.playNotifySound(ModSounds.SKY_STAR.get(), SoundSource.PLAYERS, 0.6F, 0.6F);
             }
     }
 
@@ -582,7 +582,7 @@ public final class FirstSightTrip {
                     cancel(server, c, "poor");
                     continue;
                 }
-                p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, 0.8F + 1.0F * want / Math.max(1, c.cost));
+                p.playNotifySound(ModSounds.SKY_STAR.get(), SoundSource.PLAYERS, 0.7F, 0.8F + 1.0F * want / Math.max(1, c.cost));
             }
             for (Friend f : List.copyOf(c.friends)) {
                 ServerPlayer fp = server.getPlayerList().getPlayer(f.id());
@@ -641,7 +641,7 @@ public final class FirstSightTrip {
             c.friends.add(new Friend(fp.getUUID(), cost, 0, fp.position(), t));
             fp.displayClientMessage(Component.translatable("trip.endoverhaul.friend.joined", p.getDisplayName(), cost).withStyle(ChatFormatting.AQUA), true);
             p.displayClientMessage(Component.translatable("trip.endoverhaul.friend.with", fp.getDisplayName()).withStyle(ChatFormatting.AQUA), true);
-            fp.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.4F);
+            fp.playNotifySound(ModSounds.SKY_STAR.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         }
     }
 
@@ -686,7 +686,7 @@ public final class FirstSightTrip {
             }
             tp.getPersistentData().putLong(COOLDOWN, time);
             if (i == 0) leaderGone = true;
-            from.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.5F);
+            from.playSound(null, pos.x, pos.y, pos.z, ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
             from.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.x, pos.y + 1, pos.z, 30, 0.4, 0.8, 0.4, 0.05);
             clearState(tp);
         }

@@ -6,11 +6,11 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModDomain;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.worldgen.ChainPostFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.ChunkPos;
@@ -113,7 +113,7 @@ public final class PostReplant {
             if (end.getNearestPlayer(x + 0.5, y, z + 0.5, 4, false) != null) continue;
             if (!end.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1)).isEmpty()) continue;
             end.setBlock(pos, ModDomain.CHAIN_POST.get().defaultBlockState(), Block.UPDATE_ALL);
-            end.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0F, 0.6F);
+            end.playSound(null, pos, ModSounds.CHAIN_ANCHOR_READY.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
             return pos;
         }
         return null;

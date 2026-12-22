@@ -68,10 +68,19 @@ public class ShelfGameTests {
                 h.assertTrue(DriftFields.holdsField(l, h.absolutePos(at[i]), l.getBlockState(h.absolutePos(at[i]))) == (i < max),
                         "crystal " + i + " from the Heart " + (i < max ? "is not" : "is") + " powered (it powers " + max + ")");
             h.assertTrue(DriftFields.fieldAt(l, h.absolutePos(at[0].above())).isPresent(), "no field over a Heart-powered crystal");
+            // and it looks it: the gem floats over the powered ones only
+            for (int i = 0; i < at.length; i++) {
+                BlockPos p = h.absolutePos(at[i]);
+                var be = (io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity) l.getBlockEntity(p);
+                be.recheckHeart();
+                io.github.rowena151.endoverhaul.shelf.DriftCrystalBlockEntity.tick(l, p, l.getBlockState(p), be);
+                h.assertTrue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.works(l.getBlockState(p)) == (i < max), "crystal " + i + " looks the wrong way for its power");
+            }
             double reach = EndOverhaulConfig.shelfRadius() * EndOverhaulConfig.heartFieldScale();
             h.assertTrue(DriftFields.fieldAt(l, h.absolutePos(at[0]).above((int) Math.ceil(reach) + 2)).isEmpty(), "a Heart-powered field is as big as a grown one");
             h.setBlock(at[0].above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
             h.assertTrue(l.getBlockState(h.absolutePos(at[0])).getValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.POWERED), "redstone did not reach the crystal");
+            h.assertFalse(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.works(l.getBlockState(h.absolutePos(at[0]))), "a stilled crystal still looks alive");
             h.assertFalse(DriftFields.holdsField(l, h.absolutePos(at[0]), l.getBlockState(h.absolutePos(at[0]))), "a crystal under a redstone signal kept its field");
         } finally {
             h.destroyBlock(heart); // the Heart registry is the whole server's: leave no zone behind for other tests

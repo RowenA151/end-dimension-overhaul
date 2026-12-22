@@ -2,7 +2,7 @@ package io.github.rowena151.endoverhaul.swing;
 
 import io.github.rowena151.endoverhaul.config.SwinglineConfig;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
-import net.minecraft.sounds.SoundEvents;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -33,11 +33,11 @@ public class SwinglineItem extends TooltipItem {
             SwingHook old = SwingHook.latchedOf(player);
             if (old != null && !aimsAtBite(level, player)) {
                 old.release();
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 0.8F, 1.3F);
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.SWINGLINE_REEL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             } else {
                 SwingHook.cast(level, player, hand);
                 player.getCooldowns().addCooldown(this, SwinglineConfig.recastTicks());
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.PLAYERS, 0.6F, 1.2F);
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.SWINGLINE_THROW.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         }
         player.swing(hand);
