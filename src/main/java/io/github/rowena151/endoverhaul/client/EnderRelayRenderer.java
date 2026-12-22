@@ -55,10 +55,11 @@ public final class EnderRelayRenderer implements BlockEntityRenderer<EnderRelayB
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         TextureAtlasSprite eye = atlas.apply(EYE);
-        float bob = now + (be.getBlockPos().hashCode() & 255), surface = 3F + 9.6F * RelayFill.height(d.fill);
+        float bob = now + (be.getBlockPos().hashCode() & 255), surface = 3F + 7.8F * RelayFill.height(d.fill);
         boolean lit = d.fill > 0;
+        float lift = 2F * Mth.clamp((d.fill / RelayFill.FULL - 0.9F) * 10F, 0F, 1F); // over the last tenth the eye comes up out of the mouth
         if (lit) tank(out, pose.last(), atlas.apply(shared ? SHARED : OWN), surface);
-        eye(out, pose, be, eye, lit ? surface + 1.1F + 0.35F * Mth.sin(bob * 0.07F) : 5.55F, !lit ? 3 : fill >= RelayFill.FULL ? 2 : shared ? 1 : 0, light);
+        eye(out, pose, be, eye, lit ? surface + 1.1F + lift + 0.35F * Mth.sin(bob * 0.07F) : 5.55F, !lit ? 3 : fill >= RelayFill.FULL ? 2 : shared ? 1 : 0, light);
 
         pose.pushPose();
         Direction face = be.getBlockState().getValue(EnderRelayBlock.FACING);
