@@ -25,7 +25,7 @@ public class AberrantBlinkGoal extends Goal {
         if (a.mood() != Aberrant.NONE) return true;
         LivingEntity t = a.getTarget();
         if (!a.huntable(t)) return false;
-        if (AberrantConfig.shriek() && a.shriekReady() && !a.shriekVictims().isEmpty()) {
+        if (AberrantConfig.shriek() && t instanceof net.minecraft.world.entity.player.Player && a.shriekReady() && !a.shriekVictims().isEmpty()) {
             a.beginShriek();
             return true;
         }

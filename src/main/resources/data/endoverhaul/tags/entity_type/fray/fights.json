@@ -1,0 +1,22 @@
+{
+  "values": [
+    "minecraft:enderman",
+    "minecraft:endermite",
+    "minecraft:shulker",
+    "endoverhaul:seam_crawler",
+    "endoverhaul:chorus_crawler",
+    "endoverhaul:chime_crawler",
+    "endoverhaul:chainbound_crawler",
+    "endoverhaul:shellless_shulker",
+    "endoverhaul:shellward",
+    "endoverhaul:peeled",
+    "endoverhaul:aberrant_enderman",
+    "endoverhaul:stilled",
+    "endoverhaul:custodian",
+    "endoverhaul:knucklebone",
+    "endoverhaul:tear_cube",
+    "endoverhaul:wyrm",
+    "endoverhaul:wyrm_shadow",
+    "endoverhaul:breath_grazer"
+  ]
+}

@@ -84,7 +84,8 @@
     "SculkCatalystWellMixin",
     "EndFurnaceCookTimeMixin",
     "ElytraRepairMixin",
-    "GameTestBatchCleanupMixin"
+    "GameTestBatchCleanupMixin",
+    "HurtByPlayerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -168,7 +168,7 @@ public final class GrazerPack {
         double pull = Math.min(GrazerPackConfig.pullMax(), GrazerPackConfig.pull() * mouths.size()) * Math.min(1, ticks / 8.0);
         lead.showDraw(middle, facing.scale(pull));
         AABB lane = new AABB(middle, middle.add(facing.scale(GrazerPackConfig.reach()))).inflate(GrazerPackConfig.width(), TALL, GrazerPackConfig.width());
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, lane, e -> (e == target || e instanceof Player) && fair(e))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, lane, e -> (e == target || e instanceof Player || io.github.rowena151.endoverhaul.fray.Strays.fair(lead, e)) && fair(e))) {
             if (!drags(e, middle, facing)) continue;
             if (!(e instanceof Player)) drag(e, middle, facing.scale(pull));
             for (BreathGrazer g : mouths) if (g.mouth().distanceToSqr(e.position().add(0, Mth.clamp(g.mouth().y - e.getY(), 0, e.getBbHeight()), 0)) < Mth.square(GrazerPackConfig.gulpReach())) {

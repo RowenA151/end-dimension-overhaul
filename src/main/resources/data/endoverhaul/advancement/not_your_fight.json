@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:under_a_living_dragon",
+  "display": {
+    "icon": {
+      "id": "minecraft:shulker_shell"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.not_your_fight.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.not_your_fight.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "won": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "fray_won"
+      }
+    }
+  }
+}

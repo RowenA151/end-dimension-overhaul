@@ -2289,6 +2289,7 @@ public final class EndOverhaulConfig {
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         MobCombatConfig.define(b); // 2026-12-22: mobCombat
+        FrayConfig.define(b); // 2026-12-22: fray
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
         GrazerPackConfig.define(b); // 2026-12-22: grazerPack
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat

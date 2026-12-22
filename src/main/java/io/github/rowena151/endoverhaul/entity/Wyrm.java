@@ -494,6 +494,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 doHurtTarget(aim);
                 playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_BITE.get(), 1.2F, getVoicePitch());
                 over(!shield);
+            } else if (io.github.rowena151.endoverhaul.fray.Strays.touched(Wyrm.this, aim, getBoundingBox().inflate(FlyerCombatConfig.diveReach()), way, false) instanceof net.minecraft.world.entity.LivingEntity other) {
+                doHurtTarget(other); // someone else was in its way
+                playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_BITE.get(), 1.2F, getVoicePitch());
+                over(false);
             } else if (--time <= 0 || horizontalCollision || past && verticalCollision) over(false);
         }
 
