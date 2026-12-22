@@ -2,10 +2,10 @@ package io.github.rowena151.endoverhaul.registry;
 
 import com.google.common.collect.ImmutableSet;
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import io.github.rowena151.endoverhaul.block.TooltipBlock;
 import io.github.rowena151.endoverhaul.shelf.CrystalShelfFeature;
 import io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock;
 import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import io.github.rowena151.endoverhaul.shelf.ShelfCrystalBlock;
 import io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock;
 import io.github.rowena151.endoverhaul.shelf.SuspendedEndStoneBlock;
 import net.minecraft.core.registries.Registries;
@@ -33,9 +33,9 @@ public final class ModShelf {
     public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
     public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
 
-    public static final DeferredBlock<TooltipBlock> SHELF_CRYSTAL = BLOCKS.register("shelf_crystal",
-            () -> new TooltipBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5F, 6.0F)
-                    .sound(SoundType.AMETHYST).lightLevel(s -> 4).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<ShelfCrystalBlock> SHELF_CRYSTAL = BLOCKS.register("shelf_crystal",
+            () -> new ShelfCrystalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5F, 6.0F)
+                    .sound(SoundType.AMETHYST).lightLevel(ShelfCrystalBlock::light).requiresCorrectToolForDrops()));
     /** The heart of a low-gravity pocket: the field is a sphere around it, saved with its chunk as a point of interest. */
     public static final DeferredBlock<DriftCrystalBlock> DRIFT_CRYSTAL = BLOCKS.register("drift_crystal",
             () -> new DriftCrystalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5F, 6.0F)

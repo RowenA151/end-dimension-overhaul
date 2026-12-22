@@ -146,7 +146,19 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         if (rimLand > 0) crust(level, seed, rim, 32, Math.min(rimLand, 256), x0 - 8, z0 - 8, minY, crystal, crusted);
         buds(level, RandomSource.create(seed ^ net.minecraft.world.level.ChunkPos.asLong(cx, cz) * 0x9E3779B97F4A7C15L), crusted);
         if (land > 0) rimSlate(level, seed, tops, x0, z0);
+        fit(level, placed);
+        fit(level, crusted);
         return true;
+    }
+
+    /** World gen tells no neighbours: once all crystal of a feature stands, gives each block its part of it ({@link ShelfCrystalBlock}). */
+    static void fit(WorldGenLevel level, java.util.Collection<BlockPos> crystal) {
+        for (BlockPos p : crystal) {
+            BlockState was = level.getBlockState(p);
+            if (!(was.getBlock() instanceof ShelfCrystalBlock b)) continue;
+            BlockState is = b.fit(level, p);
+            if (is != was) level.setBlock(p, is, Block.UPDATE_CLIENTS);
+        }
     }
 
     /**
@@ -233,6 +245,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         if (share <= 0 && hang <= 0) return;
         var n = noise(level.getSeed());
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        java.util.List<BlockPos> hung = new java.util.ArrayList<>();
         // The patches follow a noise of position; the line is set per call so that exactly the share of the land looked at
         // lies above it (an islet in a low patch of the noise is crusted all the same).
         double[] v = new double[tops.length];
@@ -264,11 +277,14 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             while (y > minY + 6 && top - y < 48 && !level.getBlockState(m.set(x, y - 1, z)).isAir()) y--;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE) || !level.getBlockState(m.set(x, y - 1, z)).isAir()) continue;
             level.setBlock(m.set(x, y, z), crystal, Block.UPDATE_CLIENTS);
+            hung.add(m.immutable());
             for (int k = 1, len = r.nextInt(4); k <= len; k++) {
                 if (!level.getBlockState(m.set(x, y - k, z)).isAir()) break;
                 level.setBlock(m, crystal, Block.UPDATE_CLIENTS);
+                hung.add(m.immutable());
             }
         }
+        fit(level, hung);
     }
 
     /** Shelf Crystal Buds on the open faces of the spires, small ones commonest; they grow only in a Drift field. */
