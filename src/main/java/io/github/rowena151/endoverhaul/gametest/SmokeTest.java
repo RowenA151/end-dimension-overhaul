@@ -704,6 +704,11 @@ public final class SmokeTest {
                 if (bs.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) urns++;
             }
             require(urns == 4, urns + " urns round the Keeper's vault at " + v);
+            // The binders' cell off the corridor: its two urns, and a way in from the corridor.
+            BlockPos o = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2);
+            for (BlockPos q : new BlockPos[] {o.offset(3, 1, 6), o.offset(3, 1, 10)})
+                require(end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.DECORATED_POT), "no urn in the binders' cell at " + q + ": " + end.getBlockState(q));
+            for (int x = 4; x <= 10; x++) require(end.getBlockState(o.offset(x, 1, 8)).isAir() && end.getBlockState(o.offset(x, 2, 8)).isAir(), "the way into the binders' cell is blocked at " + o.offset(x, 1, 8));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
                 BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.COCOON);
                 require(end.getBlockState(sp).is(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.BOUND_COCOON.get()), "no Bound Cocoon at " + sp);

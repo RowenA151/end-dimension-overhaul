@@ -78,6 +78,42 @@ abstract class RuinBuild extends BuildPiece {
         return patch(x, y, z, 14) < 0.25 ? io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR_PILLAR.get().defaultBlockState() : PILLAR;
     }
 
+    /** The stairs of ceiling trim (corbels, capitals' shoulders): the build's own brick. */
+    protected net.minecraft.world.level.block.Block trimStairs() {
+        return Blocks.END_STONE_BRICK_STAIRS;
+    }
+
+    /** The flared stairs of a pilaster's capital. */
+    protected net.minecraft.world.level.block.Block capitalStairs() {
+        return Blocks.PURPUR_STAIRS;
+    }
+
+    /** The slab a pilaster stands on. */
+    protected net.minecraft.world.level.block.Block plinthSlab() {
+        return Blocks.END_STONE_BRICK_SLAB;
+    }
+
+    /**
+     * A picture laid flush into a wall that has a room behind it (a {@link #mural} would cut through): design
+     * {@code design} seven wide and five high, its left column (as seen from the room) at {@code (x, z)}, its top row at {@code y}.
+     */
+    protected void relief(int x, int y, int z, Direction into, int design) {
+        String[] m = MURALS[Math.floorMod(design, MURALS.length)];
+        Direction right = into.getClockWise();
+        for (int row = 0; row < m.length; row++)
+            for (int col = 0; col < m[row].length(); col++) {
+                int wx = x + right.getStepX() * col, wz = z + right.getStepZ() * col, wy = y - row;
+                set(wx, wy, wz, switch (m[row].charAt(col)) {
+                    case 'O' -> OBSIDIAN;
+                    case 'C' -> CRYING;
+                    case 'P' -> purpur(wx, wy, wz);
+                    case 'Q' -> pillar(wx, wy, wz);
+                    case 'W' -> END_STONE;
+                    default -> wall(wx, wy, wz);
+                });
+            }
+    }
+
     /** A box of walls, floor and ceiling in the weathered mix, open inside. */
     protected void shell(int x0, int y0, int z0, int x1, int y1, int z1) {
         for (int x = x0; x <= x1; x++)
@@ -130,23 +166,23 @@ abstract class RuinBuild extends BuildPiece {
      * slab plinth, under a capital of upside-down stairs flaring into the ceiling. {@code out} faces into the room.
      */
     protected void pilaster(int x, int z, int y0, int y1, Direction out) {
-        set(x, y0, z, slab(Blocks.END_STONE_BRICK_SLAB, false));
+        set(x, y0, z, slab(plinthSlab(), false));
         for (int y = y0 + 1; y < y1; y++) set(x, y, z, pillar(x, y, z));
-        set(x, y1, z, stair(Blocks.PURPUR_STAIRS, out.getOpposite(), true));
+        set(x, y1, z, stair(capitalStairs(), out.getOpposite(), true));
         Direction side = out.getClockWise();
-        set(x + side.getStepX(), y1, z + side.getStepZ(), stair(Blocks.END_STONE_BRICK_STAIRS, side.getOpposite(), true));
-        set(x - side.getStepX(), y1, z - side.getStepZ(), stair(Blocks.END_STONE_BRICK_STAIRS, side, true));
+        set(x + side.getStepX(), y1, z + side.getStepZ(), stair(trimStairs(), side.getOpposite(), true));
+        set(x - side.getStepX(), y1, z - side.getStepZ(), stair(trimStairs(), side, true));
     }
 
     /** Corbels along a ceiling edge: upside-down stairs where wall meets ceiling, the room's inner line. */
     protected void corbels(int x0, int z0, int x1, int z1, int y) {
         for (int x = x0; x <= x1; x++) {
-            set(x, y, z0, stair(Blocks.END_STONE_BRICK_STAIRS, Direction.NORTH, true));
-            set(x, y, z1, stair(Blocks.END_STONE_BRICK_STAIRS, Direction.SOUTH, true));
+            set(x, y, z0, stair(trimStairs(), Direction.NORTH, true));
+            set(x, y, z1, stair(trimStairs(), Direction.SOUTH, true));
         }
         for (int z = z0 + 1; z < z1; z++) {
-            set(x0, y, z, stair(Blocks.END_STONE_BRICK_STAIRS, Direction.WEST, true));
-            set(x1, y, z, stair(Blocks.END_STONE_BRICK_STAIRS, Direction.EAST, true));
+            set(x0, y, z, stair(trimStairs(), Direction.WEST, true));
+            set(x1, y, z, stair(trimStairs(), Direction.EAST, true));
         }
     }
 

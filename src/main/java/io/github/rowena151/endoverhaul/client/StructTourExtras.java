@@ -68,7 +68,12 @@ final class StructTourExtras {
                     sink.add("st-extra-dungeon-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
                     break dungeon;
                 }
-        for (Satellite s : spawn.satellites()) {
+        // Crypts are rare: past the spawn cluster's own, its neighbours' are searched until one turns up.
+        List<Satellite> all = new java.util.ArrayList<>(spawn.satellites());
+        for (Cluster c : l.clustersAround(spawn.centerX(), spawn.centerZ(), 1)) if (c != spawn) for (Satellite s : c.satellites()) if (!all.contains(s)) all.add(s);
+        for (Satellite s : all) {
+            boolean ours = spawn.satellites().contains(s);
+            if (!ours && crypt) break;
             List<RiftExtras.Extra> xs = RiftExtraGates.plan(l, s);
             if (!room && xs.size() >= 2) {
                 room = true;
@@ -109,7 +114,7 @@ final class StructTourExtras {
                     sink.add("st-extra-crypt-stair", List.of(tp(gx + 0.5, f + 2.5, gz - 4.5, gx, f + 6, gz - 12)), 60, null);
                     sink.add("st-extra-crypt-dark", List.of("effect clear @s minecraft:night_vision", tp(gx + 3.5, f + 3.2, gz + 3.5, gx, f + 2, gz)), 80, null);
                     sink.add("st-extra-crypt-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
-                } else if (!under && shrines < 2) {
+                } else if (ours && !under && shrines < 2) {
                     shrines++;
                     String n = "st-extra-shrine-" + shrines;
                     sink.add(n + "-wide", List.of(tp(gx + 16.5, gy + 9, gz + 13.5, gx, gy - 1, gz)), 200, null);

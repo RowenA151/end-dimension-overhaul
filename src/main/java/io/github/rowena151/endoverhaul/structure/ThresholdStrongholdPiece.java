@@ -137,6 +137,21 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         return slab(Blocks.STONE_BRICK_SLAB, false);
     }
 
+    @Override
+    protected net.minecraft.world.level.block.Block trimStairs() {
+        return Blocks.STONE_BRICK_STAIRS;
+    }
+
+    @Override
+    protected net.minecraft.world.level.block.Block capitalStairs() {
+        return Blocks.POLISHED_ANDESITE_STAIRS;
+    }
+
+    @Override
+    protected net.minecraft.world.level.block.Block plinthSlab() {
+        return Blocks.STONE_BRICK_SLAB;
+    }
+
     /** Trim (floor borders, lintels): polished andesite, mossy bricks where the damp got in. */
     @Override
     protected BlockState purpur(int x, int y, int z) {
@@ -466,13 +481,13 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         // Columns at the corners, the builders' End-stone mural over the far wall, iron-barred windows.
         for (int[] c : new int[][] {{5, 38}, {17, 38}, {5, 48}, {17, 48}})
             for (int y = 1; y <= 8; y++) set(c[0], y, c[1], pillar(c[0], y, c[1]));
-        mural(13, 6, 49, Direction.SOUTH, 4, 5, 3);
+        mural(14, 7, 49, Direction.SOUTH, 0, 7, 5); // the Eye, whole: what the frame below wants
         corbels(5, 38, 17, 48, 8);
         for (int z : new int[] {41, 44}) {
             set(4, 4, z, Blocks.IRON_BARS.defaultBlockState());
             set(18, 4, z, Blocks.IRON_BARS.defaultBlockState());
         }
-        for (int[] t : new int[][] {{5, 42, 0}, {17, 43, 1}, {8, 48, 2}, {15, 48, 2}}) {
+        for (int[] t : new int[][] {{5, 42, 0}, {17, 43, 1}, {6, 48, 2}, {16, 48, 2}}) {
             Direction d = t[2] == 0 ? Direction.EAST : t[2] == 1 ? Direction.WEST : Direction.NORTH;
             lit(t[0], 4, t[1], torch(d));
         }

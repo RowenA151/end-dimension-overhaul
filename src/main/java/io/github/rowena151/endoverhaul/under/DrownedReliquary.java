@@ -137,10 +137,16 @@ public final class DrownedReliquary {
                         for (int y = F; y <= top; y++) level.setBlock(m.set(x, y, z), slate, Block.UPDATE_CLIENTS);
                         level.setBlock(m.set(x, top, z), polished, Block.UPDATE_CLIENTS);
                         for (int y = top + 1; y <= top + wall + 4; y++) level.setBlock(m.set(x, y, z), air, Block.UPDATE_CLIENTS);
+                        // the gate: a lintel over the way in, so the hall has a front from the catch pool
+                        level.setBlock(m.set(x, top + 5, z), polished, Block.UPDATE_CLIENTS);
+                        level.setBlock(m.set(x, top + 6, z), roll(h, 33) < 0.35 ? ModGround.VOID_SLATE_BRICK_SLAB.get().defaultBlockState() : bricks, Block.UPDATE_CLIENTS);
                     } else {
                         int crown = top + wall - (int) Math.round(Math.max(0, Math.sin(3 * t + s.ph()) + 0.6 * Math.sin(7 * t)) * wall * 0.8) - (int) ((h >>> 21) & 1);
                         for (int y = F; y <= crown; y++)
-                            level.setBlock(m.set(x, y, z), y > top && roll(h, 25 + (y & 7)) < 0.25 ? cobbled : bricks, Block.UPDATE_CLIENTS);
+                            level.setBlock(m.set(x, y, z), y > top && roll(h, 25 + (y & 7)) < 0.25 ? cobbled : y == top + 1 ? polished : bricks, Block.UPDATE_CLIENTS);
+                        // the gate's jambs stand whole whatever the wall has lost
+                        if (angleOff(t, door) * d <= 2.9) for (int y = top + 1; y <= top + 5; y++) level.setBlock(m.set(x, y, z), polished, Block.UPDATE_CLIENTS);
+                        else reliquaryPanel(level, m, x, z, d, t, door, F, alive);
                     }
                 } else if (d <= R + 2.5) {
                     // a rubble apron round the wall's foot, flush with the slab where there is slab
@@ -150,13 +156,14 @@ public final class DrownedReliquary {
             }
         any |= pillars(level, s, c, x0, z0, alive);
         BlockPos core = core(s), vault = vault(s);
+        // The dais and its lights reach past the core's own block, and may lie in the next chunk.
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos q = core.offset(dx, -1, dz);
+                if (in(q, x0, z0)) level.setBlock(q, alive && dx != 0 && dz != 0 ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : polished, Block.UPDATE_CLIENTS);
+            }
         if (in(core, x0, z0)) {
-            for (int dx = -1; dx <= 1; dx++)
-                for (int dz = -1; dz <= 1; dz++)
-                    if (in(core.offset(dx, 0, dz), x0, z0)) level.setBlock(core.offset(dx, -1, dz), polished, Block.UPDATE_CLIENTS);
             level.setBlock(core, ModDungeons.TRIAL_CORE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-            if (alive) for (int[] q : new int[][] {{-1, -1}, {1, 1}, {-1, 1}, {1, -1}})
-                if (in(core.offset(q[0], 0, q[1]), x0, z0)) level.setBlock(core.offset(q[0], -1, q[1]), ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
             DeepBreachFeature.RELIQUARIES.addFirst(core);
             while (DeepBreachFeature.RELIQUARIES.size() > 16) DeepBreachFeature.RELIQUARIES.pollLast();
         }
@@ -167,6 +174,20 @@ public final class DrownedReliquary {
             level.setBlock(vault, ModDungeons.TRIAL_VAULT.get().defaultBlockState().setValue(TrialVaultBlock.FACING, face), Block.UPDATE_CLIENTS);
         }
         return any;
+    }
+
+    /** Between each pair of pillars, a panel in the wall where a relic was kept: polished slate round a lamp, out where the breach is quiet. */
+    private static void reliquaryPanel(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int z, double d, double t, double door, int F, boolean alive) {
+        int n = UnderConfig.reliquaryPillars();
+        if (n <= 0) return;
+        double step = Math.PI * 2 / n, off = Math.abs(t - door - Math.round((t - door) / step) * step) * d;
+        if (off > 1.5) return;
+        for (int y = F + 1; y <= F + 4; y++) {
+            boolean lamp = off <= 0.5 && y == F + 3;
+            BlockState b = lamp ? alive ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : ModGround.VOID_SLATE_TILES.get().defaultBlockState()
+                    : ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
+            if (!level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, b, Block.UPDATE_CLIENTS);
+        }
     }
 
     private static boolean in(BlockPos p, int x0, int z0) {
