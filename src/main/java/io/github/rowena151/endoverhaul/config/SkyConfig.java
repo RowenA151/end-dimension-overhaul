@@ -115,7 +115,7 @@ public final class SkyConfig {
         CATCH_TICKS = b.comment("Veil catch: ticks a catch lasts at most.").defineInRange("veilCatchTicks", 600, 20, 12000);
 
         CHAIN = b.comment("The sky chain (the journey: the dragon's death opens the sky): a player who has not yet slain a cluster dragon",
-                "(advancement minecraft:end/kill_dragon) is chained down when they glide or ride a thermal above chainFloor.").define("skyChain", true);
+                "(advancement minecraft:end/kill_dragon) is chained down when they glide or ride a thermal above chainFloor, unless they wear a Dragonwing Elytra.").define("skyChain", true);
         CHAIN_FLOOR = b.comment("The sky chain: the height it holds such players under, y.").defineInRange("chainFloor", 256, 128, 440);
 
         NEST = b.comment("The Elder Perch: Dragon Scales offered at its nest call an Elder Wyrm to carry the offerer.").define("nestOffering", true);
