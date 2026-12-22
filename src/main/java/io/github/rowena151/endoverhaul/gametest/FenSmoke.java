@@ -50,6 +50,7 @@ public final class FenSmoke {
                 // clear of structures, perches, paths and wells (the fen's ground keeps off them)
                 if (io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.maskAt(l, io.github.rowena151.endoverhaul.config.TerrainShapeConfig.tallTerrain(), x, z) < 0.3)
                     continue;
+                if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(l, x, z, 4)) continue; // a cave biome's way in is its own biome
                 if (alive != null && (EndBiomes.potential(l, x, z) >= FenConfig.aliveGenLife()) != alive) continue;
                 return new int[] {x, z};
             }
