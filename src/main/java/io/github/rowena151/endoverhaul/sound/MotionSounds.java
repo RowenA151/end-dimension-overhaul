@@ -1,12 +1,15 @@
 package io.github.rowena151.endoverhaul.sound;
 
+import com.google.common.collect.MapMaker;
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.SwingWatch;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.Supplier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -30,6 +33,7 @@ public final class MotionSounds {
     private static final class State {
         final SwingWatch[] limbs;
         int drawn = -1000;
+        int ticked = -1;
         float gone;
 
         State(Beat beat) {
@@ -54,10 +58,12 @@ public final class MotionSounds {
             "young_dragon", new Beat(ModSounds.YOUNG_DRAGON_FLAP::get, 0.8F, false, 22, 30, "wing_arm_left"),
             "wyrm_shadow", new Beat(ModSounds.WYRM_SHADOW_FLAP::get, 1.0F, false, 14, 0, "skirt_left_2"));
 
-    private static final Map<Entity, State> STATES = new WeakHashMap<>();
+    /** By the very object: entities are equal by their number alone, which one that comes back, or another world's, has again. */
+    private static final Map<Entity, State> STATES = new MapMaker().weakKeys().makeMap();
 
     static Beat beat(Entity e) {
-        return BEATS.get(net.minecraft.world.entity.EntityType.getKey(e.getType()).getPath());
+        ResourceLocation id = EntityType.getKey(e.getType());
+        return id.getNamespace().equals(EndOverhaul.MODID) ? BEATS.get(id.getPath()) : null;
     }
 
     /** The clips have posed {@code e}'s model for this frame. */
@@ -85,6 +91,8 @@ public final class MotionSounds {
         Beat b = beat(e);
         if (b == null || b.every <= 0 || drawn(e) || !moves(e, b)) return;
         State s = STATES.computeIfAbsent(e, k -> new State(b));
+        if (e.tickCount == s.ticked) return; // it stands still in time (/tick freeze, a chunk that doesn't tick)
+        s.ticked = e.tickCount;
         double way = Math.hypot(e.getX() - e.xo, e.getZ() - e.zo);
         s.gone += b.feet ? (float) way : way > 0.02 ? 1 : 0;
         if (s.gone < b.every) return;

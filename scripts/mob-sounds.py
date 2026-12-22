@@ -199,7 +199,7 @@ def _(R, v):
     scrape = rec("ground", 0.0, 1.05, [(0, 1.2), (1, 1.75)])
     hiss = rec("cat_growl", 0.5 + v, 1.0, [(0, 1.15), (1, 1.65)])
     x = mix((scrape, 0, 0.7), (hiss, 0, 0.8))[: n_of(0.74)]
-    return shape(x, [(0, 0.3), (0.94, 1), (1, 0)])
+    return shape(x, [(0, 0.12), (0.6, 0.4), (0.94, 1), (1, 0)])
 
 
 @sound("seam_crawler.pounce", -18, 3, "Seam Crawler pounces")
@@ -212,7 +212,8 @@ def _(R, v):
 def _(R, v):
     strain = rec("creak_b", [0.2, 1.2][v], 1.0, [(0, 0.7), (1, 1.35)], fade=(0.2, 0.05))
     fill = shape(rec("long_breath", 0.8 + 0.4 * v, 1.0, [(0, 0.8), (1, 1.25)]), [(0, 0.2), (0.95, 1), (1, 0.5)])
-    return mix((strain, 0, 0.7), (fill, 0, 0.8), (hits(R, "pencils", 6, 0.14, 0.08, 0.9, slow=0.85), 0.1, 0.3))
+    x = mix((strain, 0, 0.7), (fill, 0, 0.8), (hits(R, "pencils", 6, 0.14, 0.08, 0.9, slow=0.85), 0.1, 0.3))[: n_of(1.05)]
+    return shape(x, [(0, 0.12), (0.5, 0.3), (0.93, 1), (1, 0.6)])  # fullest at 1.0 s, when it bursts
 
 
 @sound("chorus_crawler.puff", -16, 3, "Chorus Crawler bursts its spores")
@@ -811,7 +812,7 @@ def _(R, v):
 @sound("threshold_keeper.raise", -17, 2, "Threshold Keeper raises its fists")
 def _(R, v):
     # up to the top of the lift at 1 s, where the slam comes down
-    up = shape(mix((rec("rock_scrape", 0.2 + 0.4 * v, 0.62, 0.62), 0, 1), (rec("chain_up", 0, 0.74, 0.78), 0.03, 0.9), (rec("metal_creak", [0.4, 2.4][v], 0.6, [(0, 0.55), (1, 0.7)], fade=(0.25, 0.1)), 0, 0.4)), [(0, 0.25), (0.92, 1), (1, 0.3)])
+    up = shape(mix((rec("rock_scrape", 0.2 + 0.4 * v, 0.62, 0.62), 0, 1), (rec("chain_up", 0, 0.74, 0.78), 0.03, 0.9), (rec("metal_creak", [0.4, 2.4][v], 0.6, [(0, 0.55), (1, 0.7)], fade=(0.25, 0.1)), 0, 0.4)), [(0, 0.12), (0.6, 0.4), (0.92, 1), (1, 0.3)])
     return space(R, up, 0.3, 0.12, 2800)
 
 
@@ -888,7 +889,7 @@ def _(R, v):
     b = rec("hiss", 0.05, 0.85, 0.55, fade=(0.5, 0.03))
     c = rec("bowed_glass", 1.8, 1.7, [(0, 0.95), (1, 1.2)], fade=(0.5, 0.03))
     x = mix((a, 0, 1), (b, 0, 0.6), (c, 0, 0.35))[: n_of(1.5)]
-    return space(R, shape(x, [(0, 0.2), (0.96, 1), (1, 0.4)]), 0.3, 0.12, 4500)
+    return space(R, shape(x, [(0, 0.12), (0.7, 0.45), (0.97, 1), (1, 0.6)]), 0.3, 0.12, 4500)
 
 
 @sound("shellward.glare_hit", -17, 2, "Shellward's glare lands")
