@@ -23,7 +23,7 @@ public final class SkyRoutes {
 
     /** Blocks between a loop's points; the Lith's half-width with room to turn; its height. */
     static final double STEP = 3, HALF = 4.2, BODY = 2;
-    private static final int SECTORS = 14, TRIES = 32;
+    private static final int SECTORS = 14, TRIES = 48;
 
     /** The loop of square (i, j), or null if it has none (its chance failed, or no two islands to call at). */
     @Nullable

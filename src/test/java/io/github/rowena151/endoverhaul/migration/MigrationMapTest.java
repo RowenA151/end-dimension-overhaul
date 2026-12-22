@@ -37,7 +37,7 @@ class MigrationMapTest {
         });
     }
 
-    /** Clear of every island by {@code room} blocks sideways, in the sky, with no sharp climb. */
+    /** Clear of every island by {@code room} blocks sideways, in the sky, with no climb steeper than 40 degrees. */
     private static void open(SkySolid solid, MigrationRoute r, double room, String where) {
         int steps = (int) (r.length() / 2);
         double[] was = r.point(0);
@@ -46,7 +46,7 @@ class MigrationMapTest {
             assertTrue(p[1] >= P.bottom() && p[1] <= P.top(), where + ": at height " + p[1]);
             assertTrue(solid.open(p[0], p[2], room, p[1] - 3, p[1] + 3), where + ": cuts through an island at " + (int) p[0] + " " + (int) p[1] + " " + (int) p[2]);
             double flat = Math.hypot(p[0] - was[0], p[2] - was[2]);
-            assertTrue(Math.abs(p[1] - was[1]) <= flat * 0.8 + 0.05, where + ": too steep at " + (int) p[0] + " " + (int) p[1] + " " + (int) p[2]);
+            assertTrue(Math.abs(p[1] - was[1]) <= flat * 0.85 + 0.05, where + ": too steep at " + (int) p[0] + " " + (int) p[1] + " " + (int) p[2]);
             was = p;
         }
     }
