@@ -60,11 +60,11 @@ final class TowerTour {
             int lx = x + f[0] * (r + CrystalTowers.LIFT_OUT), lz = z + f[1] * (r + CrystalTowers.LIFT_OUT);
             int foot = clusterIn(end, lx, lz, top);
             if (foot == Integer.MIN_VALUE) continue;
-            ride(sink, n + "-ride", x, z, f, r, foot, kinds.get(i) == CrystalTowers.Kind.WATCHTOWER ? balcony(end, x, z, f, r, foot, top) : top);
+            ride(sink, n + "-ride", x, z, f, kinds.get(i) == CrystalTowers.Kind.RUINED_STAIR ? r - 2 : r, r, foot, kinds.get(i) == CrystalTowers.Kind.WATCHTOWER ? balcony(end, x, z, f, r, foot, top) : top);
             if (kinds.get(i) == CrystalTowers.Kind.WATCHTOWER) {
                 int[] b = {-f[0], -f[1]};
                 int up = clusterIn(end, x + b[0] * (r + CrystalTowers.LIFT_OUT), z + b[1] * (r + CrystalTowers.LIFT_OUT), top);
-                if (up != Integer.MIN_VALUE) ride(sink, n + "-ride2", x, z, b, r, up, top);
+                if (up != Integer.MIN_VALUE) ride(sink, n + "-ride2", x, z, b, r, r, up, top);
             }
         }
         sink.add("ctower-far", List.of(tp(perch[0] - 110.5, 120, perch[1] - 60.5, perch[0], 95, perch[1])), 300, null);
@@ -84,11 +84,11 @@ final class TowerTour {
         return top;
     }
 
-    private static void ride(VisualPassTour.Sink sink, String n, int x, int z, int[] f, int r, int foot, int feet) {
+    private static void ride(VisualPassTour.Sink sink, String n, int x, int z, int[] f, int aim, int r, int foot, int feet) {
         int cx = x + f[0] * (r + CrystalTowers.LIFT_OUT), cz = z + f[1] * (r + CrystalTowers.LIFT_OUT);
         double sx = cx + 0.5 + f[0], sz = cz + 0.5 + f[1];
         sink.add(n + "-0", List.of("gamemode survival @s", "effect give @s minecraft:resistance 600 4 true", tp(sx, foot, sz, x + 0.5, foot + 1.62, z + 0.5)),
-                18, () -> Minecraft.getInstance().execute(() -> rider = new Rider(n, x + 0.5 + f[0] * (r + 1), z + 0.5 + f[1] * (r + 1), feet)));
+                18, () -> Minecraft.getInstance().execute(() -> rider = new Rider(n, x + 0.5 + f[0] * (aim + 1), z + 0.5 + f[1] * (aim + 1), feet)));
         sink.add(n + "-1", List.of(), 20, null);
         sink.add(n + "-2", List.of(), 40, null);
         sink.add(n + "-3", List.of(), 160, null);
@@ -101,7 +101,7 @@ final class TowerTour {
     /** Drives the ride: forward once over the landing, until the rider stands on something by it. */
     private static final class Rider {
         final String name;
-        /** The middle of the landing, which the rider steers for. */
+        /** The middle of the landing (a ruin has none: the edge of its top), which the rider steers for. */
         final double x, z;
         final int feet;
         int ticks;
