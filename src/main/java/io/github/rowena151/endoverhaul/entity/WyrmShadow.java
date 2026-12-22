@@ -68,6 +68,18 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
 
     /** Ticks it still hangs in the air before the swoop it has called, and how much longer it may wait for its turn. */
     private int flare, wait;
+    /** Whom it holds a turn on, from the end of its flare to the end of its swoop. */
+    @javax.annotation.Nullable private net.minecraft.world.entity.LivingEntity turnOn;
+
+    /** Vanilla drops the target as each swoop ends, whether it bit, was struck or met a wall: its turn is over then. */
+    @Override
+    public void setTarget(@javax.annotation.Nullable net.minecraft.world.entity.LivingEntity target) {
+        if (turnOn != null && target != turnOn) {
+            AttackTurns.release(this, turnOn);
+            turnOn = null;
+        }
+        super.setTarget(target);
+    }
 
     /** Is it hanging there, about to swoop? */
     public boolean isFlaring() {
@@ -100,7 +112,9 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
                 setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 15.0F));
                 yBodyRot = getYRot();
                 // The last tick waits for its turn, a while.
-                if (flare > 1 || --wait <= 0 || AttackTurns.claim(this, t, 20)) flare--;
+                boolean mine = flare <= 1 && AttackTurns.claim(this, t, 20);
+                if (mine) turnOn = t;
+                if (flare > 1 || mine || --wait <= 0) flare--;
                 if (flare == 0) stopTriggeredAnim(Anims.ACTION, "flare");
                 if (flare == 0) super.playSound(ModSounds.WYRM_SHADOW_SWOOP.get(), 10.0F, 0.95F + random.nextFloat() * 0.1F);
             }
@@ -161,7 +175,6 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         }
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide) triggerAnim(Anims.ACTION, "bite");
-        if (target instanceof net.minecraft.world.entity.LivingEntity t) AttackTurns.release(this, t);
         return hit;
     }
 

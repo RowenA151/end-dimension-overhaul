@@ -353,9 +353,9 @@ def breathbloom(ctx):
 
 
 SPROUT = {  # stem top, stem bottom, glow tip
-    'grove_sprout': ('542668', '3a184a', '78f0ff'),
-    'stable_grove_sprout': ('354665', '1e223c', 'ecfaff'),
-    'unstable_grove_sprout': ('24061f', '0e040e', 'ff78cd'),
+    'grove_sprout': ('7a3a9a', '4a1f62', '78f0ff'),
+    'stable_grove_sprout': ('4a6a92', '24344f', 'ecfaff'),
+    'unstable_grove_sprout': ('7a1656', '2a0a22', 'ff78cd'),
 }
 
 

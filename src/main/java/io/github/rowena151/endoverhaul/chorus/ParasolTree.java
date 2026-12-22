@@ -3,8 +3,12 @@ package io.github.rowena151.endoverhaul.chorus;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.GroveConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -229,20 +233,56 @@ public final class ParasolTree {
         for (BlockPos q : hangers) Driftvine.hang(level, q, 1 + r.nextInt(EndOverhaulConfig.treeVineLength()), r);
     }
 
-    /** Clears whatever a limb's crown laid over the trunk's {@code top}: Wyrms lay their egg there (WyrmNests.nestSpot). */
+    /**
+     * Clears whatever a limb's crown laid over the trunk's {@code top}: Wyrms lay their egg there (WyrmNests.nestSpot).
+     * Fronds that hung on by the cleared ones alone go with them, so nothing is left floating.
+     */
     private static void openTop(LevelAccessor level, BlockPos top) {
-        for (BlockPos p : new BlockPos[] {top.above(2), top.above()})
-            if (ChorusTreeFeature.overhead(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos p : new BlockPos[] {top.above(2), top.above()}) {
+            if (!ChorusTreeFeature.overhead(level.getBlockState(p))) continue;
+            clear(level, p);
+            for (Direction d : Direction.values()) stranded(level, p.relative(d)).forEach(q -> clear(level, q));
+        }
+    }
+
+    /** Most blocks a scrap of crown cut off by {@link #openTop} can hold; anything larger is a crown. */
+    private static final int SCRAP = 8;
+
+    /** The fronds and vines joined to {@code from}, if they are a scrap that touches no wood; otherwise none. */
+    private static Set<BlockPos> stranded(LevelAccessor level, BlockPos from) {
+        if (!ChorusTreeFeature.overhead(level.getBlockState(from))) return Set.of();
+        Set<BlockPos> scrap = new LinkedHashSet<>(Set.of(from));
+        Deque<BlockPos> todo = new ArrayDeque<>(scrap);
+        while (!todo.isEmpty()) {
+            BlockPos at = todo.poll();
+            BlockState s = level.getBlockState(at);
+            if (s.is(ModChorusWood.PITH_LIMB.get()) || s.is(ModChorusWood.CHORUS_PITH.get()) || scrap.size() > SCRAP) return Set.of();
+            for (Direction d : Direction.values()) {
+                BlockPos o = at.relative(d);
+                BlockState next = level.getBlockState(o);
+                if ((ChorusTreeFeature.overhead(next) || next.is(ModChorusWood.CHORUS_PITH.get())) && scrap.add(o)) todo.add(o);
+            }
+        }
+        return scrap.size() > SCRAP ? Set.of() : scrap;
+    }
+
+    private static void clear(LevelAccessor level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        rejoin(level, at);
     }
 
     private static boolean fill(LevelAccessor level, BlockPos at, BlockState s) {
         if (!level.isEmptyBlock(at) || !level.setBlock(at, s, 2)) return false;
-        // World gen sends no shape updates, so a limb beside the new frond (this tree's or a neighbour's) grows its arm here.
+        rejoin(level, at);
+        return true;
+    }
+
+    /** World gen sends no shape updates, so the limbs beside a changed block (this tree's or a neighbour's) fix their arms here. */
+    private static void rejoin(LevelAccessor level, BlockPos at) {
         for (Direction d : Direction.values()) {
             BlockPos p = at.relative(d);
             BlockState limb = level.getBlockState(p);
             if (limb.getBlock() instanceof PithLimbBlock) level.setBlock(p, PithLimbBlock.joined(level, p, limb), 2);
         }
-        return true;
     }
 }
