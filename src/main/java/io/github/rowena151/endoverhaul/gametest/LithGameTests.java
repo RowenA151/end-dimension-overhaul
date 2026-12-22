@@ -266,12 +266,12 @@ public class LithGameTests {
         else LithLanes.get(level).removeMooring(m);
     }
 
-    /** Dragon's Breath on a Mooring outside the End: a small Lith on a lane to the other one, that breath makes grow and a brush cleans once. */
     @BeforeBatch(batch = "lith_mooring_grown")
     public static void clearLeftoverLanesForTheGrown(ServerLevel level) {
         clearLeftoverLanes(level);
     }
 
+    /** Dragon's Breath on a Mooring outside the End: a small Lith on a lane to the other one, that breath makes grow and a brush cleans once. */
     @GameTest(template = "empty5", batch = "lith_mooring_grown")
     public static void dragonsBreathOnAMooringGrowsALithToTheNextOne(GameTestHelper h) {
         ServerLevel level = h.getLevel();
