@@ -369,7 +369,9 @@ final class SkyLayerTour {
     }
 
     private static void tally(String biome) {
-        for (EntityType<?> t : List.of(ModSkyLife.SKY_DRAGON.get(), ModWyrms.WYRM.get(), io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get()))
+        for (EntityType<?> t : List.of(ModSkyLife.SKY_DRAGON.get(), ModWyrms.WYRM.get(), io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(),
+                io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get(),
+                io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), io.github.rowena151.endoverhaul.registry.ModLith.LITH.get()))
             EndOverhaul.LOGGER.info("TOUR skyx life {} {}: {}", biome, EntityType.getKey(t), end.getEntities(t, e -> SkyHold.inSky(end, e.position())).stream()
                     .map(e -> (int) e.distanceTo(player()) + " off at y " + (int) e.getY() + (e instanceof SkyDragon d ? " mode " + d.mode() : "") + " v " + String.format("%.2f", e.getDeltaMovement().length())).toList());
     }
