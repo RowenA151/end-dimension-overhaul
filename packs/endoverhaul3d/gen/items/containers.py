@@ -507,13 +507,15 @@ def driftberry_jelly(ctx):
     shine = [c(4, 5), c(5, 5), c(5, 4)]
     berry = [c(7, 7), c(8, 6), c(9, 7)]
     im = blank()
-    pink = [c(4, 7), c(4, 7), c(5, 6)]
-    gradient(im, (0, 0, 16, 16), [pink + [c(4, 5)], pink, pink + [c(11, 8)], [c(11, 8), c(4, 7)]], 33)
-    specks(im, (0, 2, 16, 14), berry, 6, 34)
-    specks(im, (0, 0, 16, 5), [c(5, 4)], 4, 38)
+    gradient(im, (0, 0, 16, 16), [[c(4, 5), c(4, 7)], [c(4, 7)], [c(4, 7), c(4, 7), c(11, 8)], [c(11, 8)]], 33)
+    for x, y in ((2, 6), (7, 9), (12, 7)):  # whole berries set in it
+        for dx, dy, k in ((0, 0, 1), (1, 0, 0), (0, 1, 0), (1, 1, 2)):
+            im.putpixel((x + dx, y + dy), tuple(berry[k]))
+    for x, y in ((12, 2), (13, 2), (12, 3)):  # the shine
+        im.putpixel((x, y), tuple(c(5, 4)))
     jt = ctx.save_texture(ctx.name + '_jelly', im)
-    dome = [(6.0, 7.6, 5.7), (7.6, 9.0, 5.0), (9.0, 10.2, 3.9), (10.2, 11.0, 2.4)]
-    els = turn('j', 8, 8, dome, side=band(0, 16, 11.0, 6.0, 0, 16), top=lambda i: (4, 0, 12, 8))
+    dome = [(6.0, 7.6, 5.8), (7.6, 9.0, 5.4), (9.0, 10.2, 4.5), (10.2, 11.0, 3.0)]
+    els = turn('j', 8, 8, dome, side=band(0, 16, 11.0, 6.0, 0, 16), top=cap_rows(dome, 0, 16))
     els.append(lump(2, (7.0, 11.0, 7.0), (9.0, 12.6, 9.0), ((8, 11.8, 8), 'y', 45), top=sw(2, 2, 2, 2, 2)))
     m = bowl_model(ctx, jelly, 35, els, {0: jelly, 1: shine, 2: berry, 3: [c(7, 6)]},
                    {2: [(2, 2, c(8, 5)), (3, 2, c(9, 6))]})
@@ -592,78 +594,12 @@ def breath_glazed_grazer_block(ctx):
 D_MEAT = display(mc.DISPLAY_ITEM, gui={'rotation': [22, -32, 0], 'translation': [0, 0, 0], 'scale': [0.95] * 3})
 
 
-def slab(segs, length, hmax, back='m'):
-    """A rounded slab along local x (0..length) centred on y = z = 8, laid diagonally (45 degrees about z, thick end
-    bottom left as in the sprites). segs: [(x0, x1, half height, half thickness)]. Texture 'm' (south face, also
-    the north face unless back is given): rows 0..10 the face, 10..12 the upper (fat/skin) edge, 12..16 the lower
-    edge and ends. Each segment is a core box plus a thinner, taller one, so its edges read rounded."""
-    els = []
-    off = 8 - length / 2
-    fu = lambda x: x / length * 16
-    fv = lambda y: (8 + hmax - y) / (2 * hmax) * 10
-    for x0, x1, h, t in segs:
-        for hh, tt, edge in ((h, t - 0.45, True), (h - 0.55, t, False)):
-            y0, y1 = 8 - hh, 8 + hh
-            face_uv = (fu(x0), fv(y1), fu(x1), fv(y0))
-            f = {'south': mc.face('m', face_uv),
-                 'north': mc.face(back, (face_uv[2], face_uv[1], face_uv[0], face_uv[3]))}
-            if edge:
-                f['up'] = mc.face('m', (fu(x0), 10, fu(x1), 12))
-                f['down'] = mc.face('m', (fu(x0), 12, fu(x1), 14))
-            else:
-                f['east'] = mc.face('m', (0, 12, 2 * t, 16))
-                f['west'] = mc.face('m', (14 - 2 * t, 12, 14, 16))
-                f['up'] = mc.face('m', (fu(x0), 10, fu(x1), 11))
-                f['down'] = mc.face('m', (fu(x0), 14, fu(x1), 15))
-            els.append(mc.box((x0 + off, y0, 8 - tt), (x1 + off, y1, 8 + tt), f))
-    return rotate(els, (8, 8, 8), 'z', 45)
-
-
-def flank(ctx):
-    c = sprite_px(ctx)
-    light, mid, dark = [c(6, 9), c(6, 10), c(5, 10)], [c(7, 10), c(8, 11), c(5, 11), c(6, 13)], [c(2, 13), c(3, 14)]
-    im = blank()
-    fill(im, (0, 0, 16, 10), [mid[0]] * 6 + mid, 51)
-    rng = random.Random(52)
-    for k in range(5):  # marbling: short light streaks along the grain
-        y, x = rng.randrange(2, 10), rng.randrange(0, 12)
-        for i in range(rng.randrange(2, 5)):
-            im.putpixel((min(15, x + i), y), tuple(light[1]))
-    fill(im, (0, 0, 16, 2), light, 53)
-    fill(im, (0, 10, 16, 12), light + [c(5, 9)], 54)
-    fill(im, (0, 12, 16, 14), [mid[0], mid[1], c(3, 13)], 55)
-    fill(im, (0, 14, 16, 16), dark + [c(3, 13)], 56)
-    tex = ctx.save_texture(ctx.name, im)
-    segs = [(0.0, 0.8, 3.0, 1.6), (0.8, 5.0, 4.2, 2.1), (5.0, 9.4, 3.5, 1.9), (9.4, 13.4, 2.6, 1.6),
-            (13.4, 17.0, 1.8, 1.3), (17.0, 17.8, 1.2, 0.9)]
-    return model({'m': tex, 'particle': tex}, slab(segs, 17.8, 4.2), D_MEAT)
-
-
-def fillet(ctx):
-    c = sprite_px(ctx)
-    flesh, skin = [c(5, 7), c(7, 7), c(8, 7), c(4, 8), c(5, 8)], [c(4, 5), c(4, 7), c(9, 8)]
-    edge = [c(11, 6), c(10, 10)]
-    im = blank()
-    fill(im, (0, 0, 16, 10), [flesh[1]] * 5 + flesh, 61)
-    for x in range(1, 16, 3):  # the white lines of a fillet, across the grain
-        for y in range(1, 10):
-            if (y + x) % 4:
-                im.putpixel((min(15, x + (y > 5)), y), tuple(c(6, 9)))
-    fill(im, (0, 10, 16, 12), skin, 62)
-    fill(im, (0, 12, 16, 14), skin + flesh[:1], 63)
-    fill(im, (0, 14, 16, 16), edge + skin[:1], 66)
-    tex = ctx.save_texture(ctx.name, im)
-    bk = blank()
-    fill(bk, (0, 0, 16, 16), skin + edge[:1], 64)
-    fill(bk, (0, 0, 8, 4), [c(12, 2), c(12, 3), c(13, 3)], 65)  # pale fin colours for the tail
-    back = ctx.save_texture(ctx.name + '_skin', bk)
-    segs = [(0.0, 2.2, 1.7, 0.9), (2.2, 6.0, 3.0, 1.5), (6.0, 10.0, 2.7, 1.4), (10.0, 13.0, 1.9, 1.1),
-            (13.0, 15.0, 1.1, 0.8)]
-    els = slab(segs, 15.0, 3.0, back='k')
-    fin = lambda frm, to: cube('k', frm, to, (0, 0, 8, 4), {'east': (0, 0, 1, 1), 'west': (0, 0, 1, 1)})
-    els += [fin((12.8, 12.2, 7.6), (16.0, 13.6, 8.4)), fin((12.2, 12.8, 7.6), (13.6, 16.0, 8.4)),
-            fin((2.2, 1.0, 7.7), (3.6, 2.4, 8.3))]
-    return model({'m': tex, 'k': back, 'particle': tex}, els, D_MEAT)
+def cut(ctx):
+    """A cut of meat: the sprite's own drawing, plump in the middle and thin at its edges, so bone, fat and marbling sit
+    where the icon has them."""
+    import voxel
+    els = voxel.extrude('m', ctx.sprite(), thickness=1.6, step=0.8, levels=3)
+    return model({'m': ctx.layer0, 'particle': ctx.layer0}, els, D_MEAT)
 
 
 # ---------------------------------------------------------------------------------------------------- round food
@@ -924,10 +860,10 @@ MODELS = {
     'coral_dust': coral_dust,
     'brewer_residue': brewer_residue,
     'music_disc_lattice': music_disc_lattice,
-    'grazer_flank': flank,
-    'cooked_grazer_flank': flank,
-    'drifter_fillet': fillet,
-    'cooked_drifter_fillet': fillet,
+    'grazer_flank': cut,
+    'cooked_grazer_flank': cut,
+    'drifter_fillet': cut,
+    'cooked_drifter_fillet': cut,
     'grazer_stew': grazer_stew,
     'driftberry_jelly': driftberry_jelly,
     'seared_grazer_flank': seared_grazer_flank,
