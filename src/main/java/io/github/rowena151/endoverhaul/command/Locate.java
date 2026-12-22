@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
@@ -26,11 +25,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -39,14 +36,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
  * {@code /endoverhaul locate}: finds things and puts a click-to-teleport button on each find.
@@ -59,6 +49,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * <li>{@code migration}: the nearest Skyray flyways, Moonfish round, Skylance climb and Gloamfish undertow, and which way they run</li>
  * <li>{@code domain}: dragon domains (Eyries and wild nests) with their state and life</li>
  * </ul>
+ * The [Teleport] buttons run {@code locate goto} ({@link LocateGoto}), which picks the spot and the height.
  * With no target it lists the nearest of every kind. After the target: {@code near} (the default), {@code far} or a
  * number of blocks, then how many to list. Searches run a slice per tick ({@link LocateJobs}) and can be cancelled.
  */
@@ -117,15 +108,7 @@ public final class Locate {
             poi.then(withTarget(Commands.literal(d.id), "type", Registries.POINT_OF_INTEREST_TYPE, src -> LocateLoaded.poiIds(src), src -> LocateLoaded.poiTags(src),
                     (c, r, n) -> LocateLoaded.pois(c, d, null, r, n), (c, r, n) -> LocateLoaded.pois(c, d, result(c, "type", Registries.POINT_OF_INTEREST_TYPE), r, n),
                     LocateConfig::poiNear, LocateConfig::poiFar, true));
-            root.then(Commands.literal("goto").then(Commands.literal(d.id)
-                    .then(Commands.literal("pos").then(Commands.argument("x", IntegerArgumentType.integer())
-                            .then(Commands.argument("y", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
-                                    .executes(c -> goTo(c, d, null, IntegerArgumentType.getInteger(c, "y")))))))
-                    .then(Commands.argument("x", IntegerArgumentType.integer())
-                            .then(Commands.argument("z", IntegerArgumentType.integer())
-                                    .executes(c -> goTo(c, d, null, null))
-                                    .then(Commands.argument("structure", ResourceLocationArgument.id())
-                                            .executes(c -> goTo(c, d, ResourceLocationArgument.getId(c, "structure"), null)))))));
+            root.then(Commands.literal("goto").then(LocateGoto.node(d)));
         }
         root.then(structure).then(biome).then(poi);
         root.then(Commands.literal("block").then(withReach(Commands.argument("block", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.BLOCK))
@@ -469,54 +452,6 @@ public final class Locate {
                 .withStyle(ChatFormatting.GRAY), false);
         src.sendSuccess(() -> Component.literal(" ").append(button("/endoverhaul spawn", "List the structures you can build here", "/endoverhaul spawn")
                 .withStyle(ChatFormatting.AQUA)).append(Component.literal("  Build one of the mod's structures where you stand").withStyle(ChatFormatting.GRAY)), false);
-        return 1;
-    }
-
-    // ---- the [Teleport] button
-
-    /**
-     * {@code goto <dim> <x> <z> [structure]}: lands on solid ground at (or next to) the spot, the structure's middle when
-     * it is given. {@code goto <dim> pos <x> <y> <z>}: an underground find (a cave biome, a point of interest) gets room
-     * to stand near that height; a find in the open gets the ground there.
-     */
-    static int goTo(CommandContext<CommandSourceStack> c, Dim d, @Nullable ResourceLocation structureId, @Nullable Integer y) throws CommandSyntaxException {
-        CommandSourceStack src = c.getSource();
-        ServerPlayer player = src.getPlayerOrException();
-        ServerLevel level = level(src, d);
-        int x = IntegerArgumentType.getInteger(c, "x"), z = IntegerArgumentType.getInteger(c, "z");
-        BoundingBox box = null;
-        if (structureId != null) {
-            var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOptional(structureId);
-            if (structure.isPresent()) {
-                ChunkAccess chunk = level.getChunk(x >> 4, z >> 4, ChunkStatus.STRUCTURE_STARTS);
-                StructureStart start = level.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), structure.get(), chunk);
-                if (start != null && start.isValid()) {
-                    box = start.getBoundingBox();
-                    x = box.getCenter().getX();
-                    z = box.getCenter().getZ();
-                }
-            }
-        }
-        int radius = LocateConfig.groundRadius();
-        Optional<BlockPos> room = y == null ? Optional.empty() : LocateStructures.findRoomNear(level, x, y, z, LocateConfig.standReach());
-        Optional<BlockPos> ground = room.isPresent() ? room : LocateStructures.findGround(level, x, z, radius);
-        BlockPos to;
-        boolean floating = ground.isEmpty();
-        if (floating && box == null && d == Dim.END) {
-            src.sendFailure(Component.literal("No ground within " + radius + " blocks of " + x + ", " + z + " in the End; not teleporting over the void"));
-            return 0;
-        }
-        if (floating) to = new BlockPos(x, box != null ? Math.min(level.getMaxBuildHeight() - 2, box.maxY() + 2)
-                : Math.min(level.getMaxBuildHeight() - 2, Math.max(level.getSeaLevel(), LocateConfig.noGroundY())), z);
-        else to = ground.get();
-        player.teleportTo(level, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot());
-        player.resetFallDistance();
-        if (floating) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * LocateConfig.slowFallSeconds()));
-        String where = String.format(Locale.ROOT, "%d %d %d in %s", to.getX(), to.getY(), to.getZ(), d.label);
-        String what = structureId == null ? "" : " (" + pretty(structureId) + ")";
-        String note = floating ? ". No ground found nearby: you have Slow Falling"
-                : box != null && box.maxY() < to.getY() - 6 ? ". It is underground, between y " + box.minY() + " and " + box.maxY() : "";
-        src.sendSuccess(() -> Component.literal("Teleported to " + where + what + note), true);
         return 1;
     }
 }
