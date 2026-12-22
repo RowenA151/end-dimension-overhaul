@@ -76,9 +76,15 @@ public class CaveDecorFeature extends Feature<NoneFeatureConfiguration> {
                 any = true;
             }
         }
-        if (chamber != null && EndOverhaulConfig.cavesMouthChance() > 0 && r.nextDouble() < EndOverhaulConfig.cavesMouthChance())
+        if (chamber != null && EndOverhaulConfig.cavesMouthChance() > 0 && r.nextDouble() < EndOverhaulConfig.cavesMouthChance() && offRooms(chamber))
             any |= mouth(level, chamber, x0, z0, r, Heightmap.Types.WORLD_SURFACE_WG);
         return any;
+    }
+
+    /** Whether a mouth cut over {@code at} stays off the cave biomes' rooms, which have their own way in: it would hole their roof and cut down what stands there. */
+    public static boolean offRooms(BlockPos at) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
+        return l == null || !CaveBiomeDensity.sites(l).nearRoom(at.getX(), at.getZ(), EndOverhaulConfig.cavesMouthWidthMax() + 2);
     }
 
     /** Seam mouths and caches placed so far (diagnostics for the smoke test; never read by world gen). */
