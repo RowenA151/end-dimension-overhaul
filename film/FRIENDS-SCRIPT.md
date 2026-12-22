@@ -258,3 +258,49 @@ Wren looks at him. Behind Wren, along the whole edge of the clearing, there are 
 HOB: Bett'll come.
 Wren throws him a blanket. He doesn't lie down. He sits facing the way he came.
 Title: TWO HUNDRED AND SEVEN
+
+## 5 What We Owe (draft, not recorded)
+About 2:10. They need a second Eye, and somebody has to tell his mam.
+
+### 5a The forge door. Night
+Three of them outside the forge, filthy. The light's on. Nobody knocks.
+
+TUCK: You do it.
+BETT: She'll kill us.
+Corrie knocks. Mam opens the door with a coat over her arm, his. She counts them. She looks past them down the road.
+MAM: Where's he got to?
+CORRIE: So, there was a sort of door, and--
+MAM: Corrie.
+CORRIE: He's on the other side of it.
+Mam looks at Bett. Bett can't. The hammer mark is still on the bench where he leaned. She hangs the coat back on its hook, next to the scarf, and stands there with her hand on it.
+MAM: Which way?
+
+### 5b The man with the Eyes. Morning, a cart on the road
+A trader, a box, one Eye in it. Corrie puts down the two coins from the tin.
+
+BETT: Is that it?
+CORRIE: That's what's left.
+The trader shuts the box. Corrie takes off her satchel: every map she ever drew. He opens one, turns it round, turns it back. Shakes his head. Corrie leaves them on the ground.
+Bett has gone. She comes back over the hill leading the fat sheep, the one that never moved. It stops to eat. She has to push it.
+TUCK: No! Not her!
+BETT: Hold the box.
+She doesn't watch the cart go. Tuck does. The sheep is looking out of the back of it, chewing.
+
+### 5c The anvil
+The sign on the forge turned round: SHUT. Hammering, fast. Mam is cutting up a gate for plate. Hob's gate, the last thing he made.
+
+CORRIE: Can I help?
+MAM: Pump.
+She pumps. Bett holds a breastplate up against Tuck. It covers him to the knees.
+BETT: You're stopping here.
+TUCK: You need four.
+BETT: We don't need four!
+TUCK: He'd come for me.
+Mam takes the plate off Bett and starts cutting it down to his size.
+
+### 5d The road
+Four of them in iron at the gate, and it doesn't fit any of them. The fourth isn't Hob. She has a hammer.
+
+BETT: Who's minding the forge?
+Mam walks. The Eye pulls Corrie after her, then stops, and turns, and pulls the other way: back at the forge, at the scarf on its hook.
+Title: WHAT WE OWE
