@@ -376,6 +376,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_BREAK_CHAINS = reg("entity.threshold_keeper.break_chains");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_EYE_OPENS = reg("entity.threshold_keeper.eye_opens");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_PULL = reg("entity.threshold_keeper.pull");
+    /** Its wind-up before the pull. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_COIL = reg("entity.threshold_keeper.coil");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_SWEEP = reg("entity.threshold_keeper.sweep");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_RAISE = reg("entity.threshold_keeper.raise");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_SLAM = reg("entity.threshold_keeper.slam");
