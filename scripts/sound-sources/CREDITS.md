@@ -17,9 +17,9 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | cat_howl | [catHowlingAndGrowls.wav](https://freesound.org/s/146966/) | Zabuhailo | 2.1 to 5.9 |
 | celery | [Cracking Celery 01](https://freesound.org/s/264480/) | aglinder | 4.3 to 4.8 |
 | celery_chew | [Cracks & Crunches -of Celery.wav](https://freesound.org/s/382258/) | GJOS | 2.9 to 3.8 |
-| chain_down | [Chain pulley 750kg - Pulled down 1 short](https://freesound.org/s/386173/) | ldezem | 0 to 4 |
-| chain_drop | [Steel - Chain drop](https://freesound.org/s/386213/) | ldezem | 0 to 2.5 |
-| chain_up | [Chain pulley 750kg - Pulled up 1 short](https://freesound.org/s/386172/) | ldezem | 0 to 4 |
+| chain_down | [Chain pulley 750kg - Pulled down 1 short](https://freesound.org/s/386173/) | ldezem | 0 to 0.75 |
+| chain_drop | [Steel - Chain drop](https://freesound.org/s/386213/) | ldezem | 0 to 0.75 |
+| chain_up | [Chain pulley 750kg - Pulled up 1 short](https://freesound.org/s/386172/) | ldezem | 0 to 0.75 |
 | chime_run | [Windchimes (windchimes_slowAsc1.wav)](https://freesound.org/s/375630/) | Samulis | 0 to 5.9 |
 | cloth_rip | [ripping cloth.wav](https://freesound.org/s/266190/) | cognito perceptu | 0 to 5.5 |
 | cork | [Cork pop.wav](https://freesound.org/s/434143/) | mfearnley | 0 to 6 |
@@ -29,7 +29,7 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | dying_breath | [Dragons Dying Breath](https://freesound.org/s/276577/) | MickBoere | 0 to 5.2 |
 | egg_a | [shell crunch - wide 06.wav](https://freesound.org/s/336628/) | Anthousai | 0 to 3.5 |
 | egg_b | [egg crackling-RVRS_01.wav](https://freesound.org/s/325318/) | kemcdonald11 | 2.6 to 7.2 |
-| frog | [frog.mp3](https://freesound.org/s/251938/) | BinaryMonkFlint | 0 to 0.6 |
+| frog | [frog.mp3](https://freesound.org/s/251938/) | BinaryMonkFlint | 0 to 0.52 |
 | glass_a | [Glas D3.wav](https://freesound.org/s/339638/) | prodepha | 0 to 4.4 |
 | glass_b | [Glas D1.wav](https://freesound.org/s/339640/) | prodepha | 0 to 3.9 |
 | glass_c | [Glas D9.wav](https://freesound.org/s/339646/) | prodepha | 0 to 4.3 |
@@ -55,13 +55,13 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | raptor_growl | [Velociraptor_Growls.aif](https://freesound.org/s/154637/) | crcavol | 4.3 to 7.5 |
 | rat_a | [ratSqueak.wav](https://freesound.org/s/143125/) | Zabuhailo | 6.1 to 8.3 |
 | rat_b | [ratSqueak.wav](https://freesound.org/s/143125/) | Zabuhailo | 8.3 to 10.4 |
-| rock_scrape | [RockScrape03.wav](https://freesound.org/s/390858/) | nickyg11p | 0 to 3 |
+| rock_scrape | [RockScrape03.wav](https://freesound.org/s/390858/) | nickyg11p | 0 to 1.75 |
 | slow_growl | [Slowmo Voice Growl.wav](https://freesound.org/s/261336/) | Stereo Surgeon | 0.2 to 1.6 |
 | slow_voice | [dinner.aif](https://freesound.org/s/863/) | memexikon | 0.1 to 3.2 |
 | spray_b | [Spray Bottle.mp3](https://freesound.org/s/344664/) | daymonjlong | 1.3 to 2.3 |
-| squelch | [Squelch_4.wav](https://freesound.org/s/148972/) | Adam_N | 0 to 2.5 |
-| squid | [squid.wav](https://freesound.org/s/53265/) | stomachache | 0 to 4.3 |
-| starling | [starling bird short voice_04.mp3](https://freesound.org/s/342160/) | Ragu21 | 0 to 0.8 |
+| squelch | [Squelch_4.wav](https://freesound.org/s/148972/) | Adam_N | 0 to 0.73 |
+| squid | [squid.wav](https://freesound.org/s/53265/) | stomachache | 0 to 4.22 |
+| starling | [starling bird short voice_04.mp3](https://freesound.org/s/342160/) | Ragu21 | 0 to 0.71 |
 | swallow | [Human Drinking Swallowing Liquid Water](https://freesound.org/s/383742/) | deleted_user_7146007 | 1.8 to 6.7 |
 | swish_a | [Simple Swoosh_27.wav](https://freesound.org/s/402204/) | s-cheremisinov | 0 to 1 |
 | swish_b | [Knife Swish 1.wav](https://freesound.org/s/344403/) | jawbutch | 0.4 to 0.8 |

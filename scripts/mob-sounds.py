@@ -396,7 +396,7 @@ def torn(R, word, f0, dur, **kw):
 def _(R, v):
     name, at, d = [("murmur_a", 0.1, 1.2), ("murmur_b", 0.1, 1.1), ("slow_growl", 0.1, 1.15), ("murmur_a", 0.7, 1.1), ("murmur_b", 0.5, 1.1)][v]
     talk = rec(name, at, d, [(0, 0.74), (0.6, 0.66), (1, 0.8)] if name != "slow_growl" else [(0, 1.15), (1, 0.95)], back=True)
-    under = rec("whispers", 0.9 + 0.8 * v, 1.2, 0.75, back=True)
+    under = rec("whispers", 0.9 + 0.75 * v, 1.2, 0.75, back=True)
     chest = rec("slow_voice", 0.2 + 0.35 * v, 1.4, 1.1, back=True)
     return space(R, mix((talk, 0, 1), (under, 0.05, 0.3), (chest, 0, 0.5), (rec("meat", 0.4 * v, 0.3, 0.8), 0.3, 0.15)), 0.5, 0.2, 2400)
 
@@ -412,8 +412,8 @@ def _(R, v):
     p = R.uniform(0.96, 1.04)
     name, at, k = [("male_death", 0.02, 0.72), ("mouth_death", 0.3, 0.75), ("male_death", 0.85, 0.66), ("male_death", 1.2, 0.8)][v]
     cry = rec(name, at, 0.5, [(0, k * p), (0.25, 1.12 * k * p), (1, 0.82 * k * p)])
-    drawn = rec(name, at, 0.2, 0.9 * k * p, back=True, fade=(0.1, 0.02))  # a gasp the wrong way round before the cry
-    return space(R, mix((drawn, 0, 0.45), (cry, 0.16, 1), (rec("cloth_rip", 1.0 + 0.6 * v, 0.35, 0.8), 0.16, 0.4), (rec("squelch", 0.1, 0.4, 0.8), 0.18, 0.3)), 0.4, 0.18, 2800)
+    drawn = rec(name, at, 0.2, 0.9 * k * p, back=True, fade=(0.1, 0.02))  # a gasp the wrong way round after the cry
+    return space(R, mix((cry, 0, 1), (drawn, 0.42, 0.4), (rec("cloth_rip", 1.0 + 0.6 * v, 0.35, 0.8), 0, 0.4), (rec("squelch", 0.1, 0.4, 0.8), 0.02, 0.3)), 0.4, 0.18, 2800)
 
 
 @sound("peeled.death", -14, 2, "Peeled dies")
@@ -793,7 +793,7 @@ def _(R, v):
 def _(R, v):
     p = [1, 0.92, 1.08][v]
     air = rec("swoosh", 0, 1.1, 0.72 * p)
-    return space(R, mix((air, 0, 1), (rec("swish_c", 0, 0.5, 0.45 * p), 0.2, 0.6), (rec("chain_up", 0.02, 0.6, 0.8 * p), 0.45, 0.45)), 0.7, 0.2, 2600)
+    return space(R, mix((air, 0, 1), (rec("swish_c", 0, 0.4, 0.45 * p), 0.2, 0.6), (rec("chain_up", 0.02, 0.6, 0.8 * p), 0.45, 0.45)), 0.7, 0.2, 2600)
 
 
 @sound("threshold_keeper.raise", -17, 2, "Threshold Keeper raises its fists")
@@ -999,12 +999,12 @@ def _(R, v):
 def _(R, v):
     p = R.uniform(0.95, 1.1)
     smack = rec(["lips_b", "lips_c", "lips_a"][v], [0.12, 0, 0.1][v], 0.2, 1.05 * p)
-    return mix((rec("swish_b", 0.04, 0.2, 1.1 * p), 0, 0.6), (smack, 0.1, 1), (rec("wet_shake_b", 0.12, 0.15, 1.5 * p), 0.1, 0.5))
+    return mix((rec("swish_b", 0.14, 0.2, 1.1 * p), 0, 0.6), (smack, 0.1, 1), (rec("wet_shake_b", 0.12, 0.15, 1.5 * p), 0.1, 0.5))
 
 
 @sound("tear_frog.eat", -25, 3, "Tear Frog swallows")
 def _(R, v):
-    gulp = rec("swallow", [1.5, 3.3, 4.2][v], 0.5, 0.95)
+    gulp = rec("swallow", [1.55, 2.95, 4.05][v], 0.5, 0.95)
     return mix((rec(["lips_b", "lips_a", "lips_c"][v], 0, 0.3, 0.9), 0, 0.6), (gulp, 0.14, 1), (rec("frog", 0, 0.4, 0.8), 0.5, 0.3))
 
 
@@ -1102,7 +1102,7 @@ def _(R, v):
 
 @sound("end_brewer.death", -15, 2, "End Brewer shatters")
 def _(R, v):
-    return space(R, mix((rec(["beaker", "wine_glass"][v], [0, 0.12][v], 1.4, 0.92), 0, 1), (rec("bottle_smash", 0.12, 0.7, 0.95), 0.03, 0.6), (rec("gurgle_pour", [0.9, 0.2][v], 1.2, 0.95), 0.18, 0.55)), 0.3, 0.1, 5000)
+    return space(R, mix((rec(["beaker", "wine_glass"][v], [0, 0.12][v], 1.2, 0.92), 0, 1), (rec("bottle_smash", 0.12, 0.7, 0.95), 0.03, 0.6), (rec("gurgle_pour", [0.9, 0.2][v], 1.2, 0.95), 0.18, 0.55)), 0.3, 0.1, 5000)
 
 
 @sound("end_brewer.step", -33, 5, STEP)
@@ -1459,7 +1459,7 @@ def _(R, v):
     p = [1, 0.94, 1.07][v]
     slurp = rec("dying_breath", [1.9, 1.26, 1.7][v], 0.8, [(0, 1.0 * p), (1, 1.4 * p)], fade=(0.15, 0.03))
     beads = rec("chime_run", [3.0, 3.7, 4.4][v], 0.75, [(0, 0.8 * p), (1, 1.15 * p)], back=True, fade=(0.35, 0.02))  # drops of XP going the wrong way
-    return space(R, mix((slurp, 0, 0.8), (beads, 0.0, 0.75), (rec("swallow", 3.69, 0.4, 0.75 * p), 0.6, 1)), 0.5, 0.2, 4500)
+    return space(R, mix((slurp, 0, 0.8), (beads, 0.0, 0.75), (rec("swallow", [4.05, 3.0, 1.6][v], 0.4, 0.75 * p), 0.6, 1)), 0.5, 0.2, 4500)
 
 
 @sound("onlooker.pay", -23, 3, "Onlooker pays XP")

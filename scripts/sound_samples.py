@@ -43,6 +43,8 @@ def clean(x, floor=0.12):
 def rec(name, at=0.0, dur=None, pitch=1.0, back=False, fade=(0.008, 0.06)):
     """A stretch of a recording. pitch changes speed and pitch together, as tape does: a number, or [(place, pitch), ...]."""
     x = recording(name)
+    if dur is not None and (at + dur) * SR > len(x) + 0.03 * SR:
+        raise ValueError(f"{name}: asked for {at:.2f} to {at + dur:.2f} s of {len(x) / SR:.2f} s")
     x = x[n_of(at) if at else 0 : None if dur is None else n_of(at) + n_of(dur)]
     if back:
         x = x[::-1]
