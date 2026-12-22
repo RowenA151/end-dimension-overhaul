@@ -1,6 +1,6 @@
 """Paint and parts for the big dragons' bodies: hide in overlapping scales, plates, membranes with veins, blades, toes and
 wing fingers. A dragon is as big as a house, so it is made of many small shaped pieces that each can move
-(docs/THEME.md, "The bigger the creature, the more detail"). eyrie_sovereign.py puts them together.
+(docs/THEME.md). eyrie_sovereign.py puts them together.
 
 Geo pixels, front toward -z, +x the creature's left; sx is 1 on the left side and -1 on the right.
 """

@@ -18,7 +18,6 @@ import math
 
 from animlib import TAU, Base, bump, env, fresh, write
 from clipends import pin, report
-from followers import follow
 import posekit as pk
 from posekit import arrive, pos, rot, scl, settle, ss, sst, window
 
@@ -546,31 +545,6 @@ def main():
     write(M, {"idle": main_idle, "idle_pulse": idle_pulse(), "idle_curl": idle_curl(), "idle_twirl": idle_twirl(),
               "idle_stretch": idle_stretch(), "idle_sink": idle_sink(), "drift": drift(), "tethered": tethered(),
               "pulse": pulse(), "hurt": hurt(), "breed": breed(), **moods(main_idle)})
-    follow(M, giant_parts(), rest="idle")
-
-
-def giant_parts():
-    """The giant's own parts (giant_* in puffwisp.py): slow, for it is the size of a house. Its skirt ripples round and
-    opens as the frill does, its frilled arms and strands swim after the body, its sparks go round inside it."""
-    swell = lambda p, lag=0.0: 100 * (p("frill", lag, "scale")[0] - 1)
-    rules = {"giant_motes_1": lambda p: [6 * p.wave(0.2), 26 * p.wave(0.2, 1.0) + p.trail("body", 0.3)[1], 0],
-             "giant_motes_2": lambda p: [0, -30 * p.wave(0.2) + p.trail("body", 0.45)[1], 6 * p.wave(0.2, 2.0)],
-             "giant_heart": lambda p: [4 * p.wave(0.4), 8 * p.wave(0.2, 0.8), 4 * p.wave(0.4, 1.4)],
-             "giant_crown": lambda p: [3 * p.wave(0.2, 1.0), 0, 3 * p.wave(0.2)]}
-    for k in range(12):
-        rules["giant_skirt_%d" % (k + 1)] = lambda p, k=k: [-8 - 11 * p.wave(0.4, -TAU * k / 6) - 0.9 * swell(p, 0.12) + 0.7 * p.trail("tendril_1_1", 0.1)[0], 0, 4 * p.wave(0.2, 0.9 * k)]
-    for k in range(4):
-        for j in range(3):
-            rules["giant_arm_%d_%d" % (k + 1, j + 1)] = lambda p, k=k, j=j: [
-                (5 + 4 * j) * p.wave(0.4, -1.5 * k - 0.9 * j) + 0.8 * p.trail("body", 0.15 + 0.12 * j)[0] - 0.3 * swell(p, 0.1 + 0.12 * j), 0,
-                (4 + 3 * j) * p.wave(0.2, -1.1 * k - 0.8 * j) + 0.8 * p.trail("body", 0.15 + 0.12 * j)[2]]
-    for k in range(10):
-        i, a = k // 2, math.radians(36 * k + 18)  # each strand goes with the tendril nearest it, later and further
-        for j in range(2):
-            rules["giant_strand_%d_%d" % (k + 1, j + 1)] = lambda p, i=i, k=k, j=j, a=a: [
-                0.8 * p(tb(i, j + 1), 0.25 + 0.2 * j)[0] + (4 + 4 * j) * p.wave(0.2, -0.8 * k - j) - 3 * math.cos(a), 0,
-                0.8 * p(tb(i, j + 1), 0.25 + 0.2 * j)[2] + (4 + 4 * j) * p.wave(0.2, -0.8 * k - j + 1.6) - 3 * math.sin(a)]
-    return rules
 
 
 if __name__ == "__main__":
