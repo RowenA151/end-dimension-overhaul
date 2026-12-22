@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Which culture stands in a cauldron; synced, for its colour. */
+/** Which culture stands in a cauldron or a Breathbloom; synced, for its colour. */
 public class CultureCauldronBlockEntity extends BlockEntity {
     private ItemStack culture = ItemStack.EMPTY;
 

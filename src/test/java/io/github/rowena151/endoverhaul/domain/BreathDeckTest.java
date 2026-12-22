@@ -227,4 +227,22 @@ class BreathDeckTest {
         }
         assertTrue(towersUp > 40 && towersUp < 140, "some storm cells, not all, raise towers out of the deck: " + towersUp);
     }
+
+    /** Every cell drifts in to the centre; thinned, the deck over the Eyrie is about as dense as anywhere, not ten times. */
+    @Test
+    void theDeckIsNoMoreCrowdedOverTheEyrie() {
+        double big = 3200, most = 1.6, mean = BreathDeck.cells(big, P) / (Math.PI * big * big);
+        for (double r : new double[] {200, 400, 800, 1600}) {
+            double kept = 0, all = 0;
+            for (int i = 0; i < BreathDeck.cells(big, P); i++) {
+                double d = BreathDeck.distance(21, i, 0, big, P);
+                if (Math.abs(d - r) > r * 0.25) continue;
+                all++;
+                kept += BreathDeck.uncrowd(21, i, d, big, most);
+            }
+            double ring = Math.PI * r * r * (1.5625 - 0.5625);
+            assertTrue(kept / ring < mean * most * 1.35, "at " + r + ": " + kept / ring / mean);
+            assertTrue(kept / ring > mean * Math.min(most, all / ring / mean) * 0.65, "not bare at " + r + ": " + kept / ring / mean);
+        }
+    }
 }
