@@ -52,12 +52,15 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
   End Rods.
 - **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
-  Bricks and obsidian, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
+  Bricks with a course of obsidian along its foot and long bones laid askew through it, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
   `onPlace`). They hatch up there whatever the domain below does ("The dragons' sky").
 - **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
   Drift Crystal, the others at `shoalCrystalChance` 0.35: its field makes the hops easy. `DriftFields.nearShelf` counts the whole sky.
+  An islet is long and leaning, like a fish: a blunt raised nose, a back that slopes down to a narrow tail, a slate fin under it. Every one
+  noses toward the nearest Halo's star (`SkyLayout.starward`), so a chain looks like a shoal under way and shows the way to a Fixed Star. A large one
+  has an End Rod alight on its nose and trails broken stones behind it.
 
 ## The Moult (`skylayer/SkyMoult`, config `skyLayer.moult`)
 Where the sky's dragons come to rub off their old skins (Rowen, 2026-12-22: one more air biome, "good distinct and feature filled").
@@ -111,7 +114,7 @@ island's seed, inside one chunk only, like the islands themselves.
 - **Starward Shoals**: large islets carry chorus (`chorusShare` 0.45) or a tear pool (`poolShare` 0.3); a small one with no Drift
   Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next. Large ones differ in shape, so a chain reads
   from afar (`SkyDressing.Form`): a wind-worn arch hung with Driftvines (`archShare` 0.35, one in three broken), leaning needles with
-  an End Rod alight on each (`needleShare` 0.3), or a cleft with Shelf Crystal along its floor (`cleftShare`). Small stones drift round them (`pebbles` 5).
+  an End Rod alight on each (`needleShare` 0.3), or a cleft with Shelf Crystal along its floor (`cleftShare`). Broken stones trail behind them (`pebbles` 5).
 - **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
   `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
   to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.

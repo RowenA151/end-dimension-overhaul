@@ -181,7 +181,7 @@ public final class SkyDressing {
                     long h = SkyLayout.hash(seed, x, z, 0xC07);
                     for (int y = bottom; y <= top; y++)
                         sink.set(x, y, z, y == top && (hollow || !ring && SkyLayout.unit(h) < 0.35) ? Mat.BREATH_MOSS
-                                : ring && y == top ? SkyLayout.unit(h) < 0.25 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS : y >= c[1] - 1 ? Mat.END_STONE : Mat.VOID_SLATE);
+                                : ring && y == top ? Mat.END_STONE_BRICKS : y >= c[1] - 1 ? Mat.END_STONE : Mat.VOID_SLATE);
                     if (d > 1) vine(p, seed, x, z, bottom, p.vines() * 2, sink);
                 }
             // the rib, from the ring's side: it never closes over the hollow, which must stay open to the sky

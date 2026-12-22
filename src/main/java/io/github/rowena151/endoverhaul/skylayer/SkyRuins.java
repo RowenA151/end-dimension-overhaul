@@ -72,25 +72,29 @@ public final class SkyRuins {
         SkyLayout.Rock by = null;
         for (SkyLayout.Rock r : SkyLayout.shoals(lattice, p, i, j)) if (by == null || r.radius() > by.radius()) by = r;
         if (by == null) return null;
-        int links = Math.min(6, 1 + Math.floorDiv(by.top() - 6 - p.biomeBottom() - CHAIN_CLEAR, LINK_PITCH));
+        int links = Math.min(6, 1 + Math.floorDiv(by.top() - 8 - p.biomeBottom() - CHAIN_CLEAR, LINK_PITCH));
         double tower = q.tornTower(), mooring = links < 3 ? 0 : q.slippedMooring();
         if (tower + mooring <= 0) return null;
         Kind kind = SkyLayout.unit(SkyLayout.mix(h + 1)) * (tower + mooring) < tower ? Kind.TORN_TOWER : Kind.SLIPPED_MOORING;
         List<SkyLayout.Rock> others = new ArrayList<>();
         for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) others.addAll(SkyLayout.shoals(lattice, p, a, b));
         others.remove(by);
-        int cell = p.shoalCell(), off = (int) Math.ceil(by.radius() * 1.1) + 13;
+        int cell = p.shoalCell();
         double first = SkyLayout.unit(SkyLayout.mix(h + 2)) * Math.PI * 2;
         next:
         for (int k = 0; k < 24; k++) {
             double a = first + k * Math.PI / 12;
+            // off a flank, where the rim lies about level with the islet's middle: the stepping stones come in a step over it
+            double rim = SkyShapes.reach(by, a);
+            int off = (int) Math.ceil(rim) + 13, edge = SkyShapes.isletTop(by, by.x() + (int) Math.round(Math.cos(a) * (rim - 1)), by.z() + (int) Math.round(Math.sin(a) * (rim - 1)));
+            if (Math.abs(edge - by.top()) > 2) continue;
             int x = by.x() + (int) Math.round(Math.cos(a) * off), z = by.z() + (int) Math.round(Math.sin(a) * off);
             // inside its own cell, so no two ruins ever meet
             if (x - kind.reach < i * cell || x + kind.reach >= (i + 1) * cell || z - kind.reach < j * cell || z + kind.reach >= (j + 1) * cell) continue;
             if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, kind.reach + 4) != null) continue;
-            if (by.top() + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
-            for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < kind.reach + o.radius() * 1.24 + 2) continue next;
-            return new Ruin(kind, x, z, by.top(), Math.atan2(by.z() - z, by.x() - x), off, links, q.shulkers(), q.urns(), SkyLayout.mix(h + 3));
+            if (edge + 1 + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
+            for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < kind.reach + SkyShapes.farthest(o) + 2) continue next;
+            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, links, q.shulkers(), q.urns(), SkyLayout.mix(h + 3));
         }
         return null;
     }
