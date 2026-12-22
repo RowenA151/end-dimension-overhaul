@@ -155,7 +155,8 @@ public final class LanternHollowGameTests {
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++)
                 for (int y = 0; y <= 24; y++)
-                    if (y == 0 || y == 24 || x == 0 || x == 4 || z == 0 || z == 4) h.setBlock(new BlockPos(x, y, z), Blocks.GLASS);
+                    // air inside: the test's own barrier ceiling (y 6) would pass for the floor
+                    h.setBlock(new BlockPos(x, y, z), y == 0 || y == 24 || x == 0 || x == 4 || z == 0 || z == 4 ? Blocks.GLASS : Blocks.AIR);
         ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 20, 2.5));
         h.runAfterDelay(400, () -> {
             double y = h.relativeVec(m.position()).y;
