@@ -77,7 +77,7 @@ public final class Cultures {
     }
 
     /** Vanilla ingredients that brew nothing alone, or whose potion says little about them. */
-    private static final Map<Item, Integer> COLORS = Map.of(Items.NETHER_WART, 0x7A2438, Items.REDSTONE, 0xA81E28, Items.GLOWSTONE_DUST, 0xF0D080,
+    private static final Map<Item, Integer> COLORS = Map.of(Items.NETHER_WART, 0x6E2A5C, Items.REDSTONE, 0xA02C6E, Items.GLOWSTONE_DUST, 0xF0D080,
             Items.GUNPOWDER, 0x7C7C7C, Items.FERMENTED_SPIDER_EYE, 0x8A4A5E, Items.DRAGON_BREATH, 0x3FE6D2,
             Items.SUGAR, 0xEFEFEA, Items.GHAST_TEAR, 0xC9DCDC, Items.GOLDEN_CARROT, 0xE6B43C, Items.TURTLE_HELMET, 0x5FB04A);
     private static final Map<Item, Integer> BREWED = new ConcurrentHashMap<>();

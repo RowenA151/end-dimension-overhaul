@@ -316,6 +316,13 @@ public final class EndInfo {
         for (String id : IDS) {
             Item item = BuiltInRegistries.ITEM.get(EndOverhaul.id(id));
             if (item == Items.AIR) continue;
+            if (id.equals("bottled_culture")) {
+                // The viewers tell each liquid apart and a bottle of none can't be had, so its page sits on every one they list.
+                for (ItemStack bottle : io.github.rowena151.endoverhaul.brewer.Cultures.examples())
+                    out.add(new Page(bottle, Component.translatable("info.endoverhaul." + id),
+                            id + "/" + bottle.get(io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE.get()).unwrapKey().orElseThrow().location().getPath()));
+                continue;
+            }
             out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id), id));
         }
         for (String[] e : ON_OTHER_ITEMS) {
