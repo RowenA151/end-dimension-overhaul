@@ -83,9 +83,10 @@ What it has that the others don't: height instead of ground, a floor that is sof
 - **The Rasp** (`rasp/`, config `rasp`): the Moult's own creature, a flat lizard with a rough tongue and folding side fans.
   - It clings to any face, up to `cap` 8 of them round a player, runs over it and round its corners (`Holds`), and glides from
     needle to needle on a course checked for rock first. It has no pathfinding: a hold is the block under its belly, and one that loses it opens its fans and circles down.
-  - A player on foot within `waryRange` 5 sends it off. Sneak, or hold Dragon Slough, and it stays.
-  - **It grooms dragons**: up to two glide to a perched Veilwing and scrape the loose skin from its back; each second of it is worth
-    `groomHelp` 40 ticks of the dragon's own rubbing, so one Rasp makes it shed in a third of the time.
+  - A player within `waryRange` 5 sends it off, and the others near it (`alarmRange` 6). Sneak, or hold Dragon Slough, and it stays.
+  - **It grooms dragons**: up to two (`groomers`) glide to a perched Veilwing and scrape the loose skin from its back. Each second is worth
+    `groomHelp` 40 ticks of the dragon's own rubbing, so it leaves its skin even if scared off early, and one groomed for a whole
+    moult's worth always leaves a Dragon Scale with it (`groomedShedChance` 1; else half the time).
   - **It keeps your wings**: fed one Dragon Slough it is your friend; bare-handed you lift it onto your back, where it mends the Elytra you wear
     (chest or a Curios back slot), a point each `mendTicks` 30, `mealMends` 120 points a slough, `mealMax` 480 ahead. Feed it in the air by
     using slough. It comes with you through portals and log-outs, and lets go if you die. Crouch and look straight up and it climbs off.

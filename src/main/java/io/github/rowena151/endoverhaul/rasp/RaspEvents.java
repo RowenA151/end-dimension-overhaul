@@ -27,9 +27,12 @@ public final class RaspEvents {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Rasp.stow(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> Rasp.unstow(e.getEntity()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (EntityTravelToDimensionEvent e) -> {
-            if (e.getEntity() instanceof Player p && !p.level().isClientSide) Rasp.stow(p);
+            // a portal back into the same dimension is only a teleport: it follows by itself
+            if (e.getEntity() instanceof Player p && !p.level().isClientSide && e.getDimension() != p.level().dimension()) Rasp.stow(p);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> Rasp.unstow(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone e) -> Rasp.handOver(e.getOriginal(), e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> Rasp.unstow(e.getEntity()));
         NeoForge.EVENT_BUS.addListener(RaspEvents::feed);
     }
 

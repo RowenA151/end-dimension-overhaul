@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.rasp.Rasp;
 import io.github.rowena151.endoverhaul.registry.ModMoult;
+import io.github.rowena151.endoverhaul.registry.ModSkyLife;
+import io.github.rowena151.endoverhaul.skylife.SkyDragon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -102,5 +104,85 @@ public final class RaspGameTests {
             back.discard();
             h.succeed();
         });
+    }
+
+    /** A portal that comes out in the same dimension is only a teleport; one Rasp to a back, however many are fed. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aRaspStaysThroughATeleport(GameTestHelper h) {
+        box(h, 0, 0, 0, 4, 0, 4);
+        var p = h.makeMockServerPlayerInLevel();
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
+        p.moveTo(at.x, at.y, at.z);
+        Rasp r = on(h, new Vec3(3.5, 2, 3.5), new Vec3(0, -2, 0)), two = on(h, new Vec3(2.5, 2, 3.5), new Vec3(0, -2, 0));
+        r.feed(p, new ItemStack(ModMoult.DRAGON_SLOUGH_ITEM.get()));
+        two.feed(p, new ItemStack(ModMoult.DRAGON_SLOUGH_ITEM.get()));
+        h.assertTrue(two.mode() == Rasp.LYING && Rasp.carriedBy(p) == r, "two on one back");
+        p.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(h.getLevel(), at.add(2, 0, 0), Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(!r.isRemoved() && Rasp.carriedBy(p) == r, "it was lost on the way");
+            r.discard();
+            two.discard();
+            h.succeed();
+        });
+    }
+
+    /** Let off under water, or shut into rock, it gets out and finds a place to lie. */
+    @GameTest(template = "empty5", timeoutTicks = 400)
+    public static void aRaspGetsOutOfWaterAndRock(GameTestHelper h) {
+        box(h, 0, 0, 0, 4, 3, 4);
+        for (BlockPos b : BlockPos.betweenClosed(1, 1, 1, 3, 3, 3)) h.setBlock(b, Blocks.WATER);
+        Rasp wet = on(h, new Vec3(2.5, 4.5, 0.5), new Vec3(0, -1, 0));
+        Vec3 deep = h.absoluteVec(new Vec3(2.5, 1.2, 2.5));
+        wet.setPos(deep.x, deep.y, deep.z);
+        Rasp shut = on(h, new Vec3(2.5, 4.5, 4.5), new Vec3(0, -1, 0));
+        Vec3 rock = h.absoluteVec(new Vec3(4.5, 2.2, 4.5));
+        shut.setPos(rock.x, rock.y, rock.z);
+        h.succeedWhen(() -> {
+            for (Rasp r : new Rasp[] {wet, shut}) {
+                BlockPos in = BlockPos.containing(r.position().add(0, 0.2, 0));
+                h.assertTrue(r.isAlive() && r.mode() == Rasp.LYING && h.getLevel().getFluidState(in).isEmpty() && !h.getLevel().getBlockState(in).isSolidRender(h.getLevel(), in),
+                        (r == wet ? "in the water: " : "in the rock: ") + r.mode() + " " + h.relativeVec(r.position()));
+            }
+            wet.discard();
+            shut.discard();
+        });
+    }
+
+    /** Two glide to a perched Veilwing and scrape at it, a third finds no room; when it rises they are off it. */
+    @GameTest(template = "empty27", batch = "rasp_dragon")
+    public static void raspsGroomADragonAtRest(GameTestHelper h) {
+        BlockPos c = h.absolutePos(new BlockPos(13, 31, 13));
+        for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) h.getLevel().setBlock(c.offset(x, 0, z), Blocks.END_STONE.defaultBlockState(), 2); // over the test's own box
+        SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(h.getLevel());
+        d.moveTo(c.getX() + 0.5, c.getY() + 12, c.getZ() + 6.5, 0, 0);
+        d.keepTo(c, 2);
+        d.setPersistenceRequired();
+        h.getLevel().addFreshEntity(d);
+        Rasp[] all = new Rasp[3];
+        try {
+            h.assertTrue(d.comeDown(h.getLevel()), "it finds no perch");
+            for (int i = 0; i < 700 && !d.isPerched(); i++) tick(d);
+            h.assertTrue(d.isPerched(), "it never came down");
+            for (int i = 0; i < 3; i++) {
+                all[i] = on(h, new Vec3(5.5 + 6 * i, 33, 3.5), new Vec3(0, -3, 0));
+                h.assertTrue(all[i].toDragon(h.getLevel()) == i < 2, "Rasp " + i + (i < 2 ? " does not go to the dragon" : " goes where there is no room"));
+            }
+            for (int i = 0; i < 100; i++) for (int k = 0; k < 2; k++) tick(all[k]);
+            for (int k = 0; k < 2; k++) h.assertTrue(all[k].mode() == Rasp.GROOMING && all[k].host() == d, "Rasp " + k + " is not at work: " + all[k].mode());
+            d.rise(h.getLevel());
+            tick(all[0]);
+            h.assertTrue(all[0].mode() == Rasp.GLIDING && all[0].host() == null, "it rides off on the dragon");
+        } finally {
+            d.discard();
+            for (Rasp r : all) if (r != null) r.discard();
+            for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) h.getLevel().setBlock(c.offset(x, 0, z), Blocks.AIR.defaultBlockState(), 2);
+        }
+        h.succeed();
+    }
+
+    private static void tick(net.minecraft.world.entity.Entity e) {
+        e.setOldPosAndRot();
+        e.tickCount++;
+        e.tick();
     }
 }

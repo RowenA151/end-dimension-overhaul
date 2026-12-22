@@ -75,8 +75,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     private static final EntityDataAccessor<Integer> HOST = SynchedEntityData.defineId(Rasp.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MEAL = SynchedEntityData.defineId(Rasp.class, EntityDataSerializers.INT);
 
+    /** Whom it knows; synced, so that both sides answer a click alike. */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> FRIEND = SynchedEntityData.defineId(Rasp.class, EntityDataSerializers.OPTIONAL_UUID);
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    @Nullable private UUID friend;
     private int modeTicks, stay = 40, run, scareIn = -1, scared, letGo, seek;
     // a glide: its curve, how far along it is, and the face or dragon at its end
     private Vec3 from = Vec3.ZERO, bend1 = Vec3.ZERO, bend2 = Vec3.ZERO, to = Vec3.ZERO;
@@ -101,6 +103,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         b.define(AHEAD, new Vector3f(0, 0, 1));
         b.define(HOST, -1);
         b.define(MEAL, 0);
+        b.define(FRIEND, java.util.Optional.empty());
     }
 
     // ---------------------------------------------------------------- what it is doing
@@ -139,7 +142,11 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     @Nullable
     public UUID friend() {
-        return friend;
+        return entityData.get(FRIEND).orElse(null);
+    }
+
+    private void befriend(@Nullable UUID who) {
+        entityData.set(FRIEND, java.util.Optional.ofNullable(who));
     }
 
     /** Durability it can still mend on what it has eaten. */
@@ -180,8 +187,16 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         return true;
     }
 
+    /** What lies on the way from {@code a} to {@code b}. Water counts, unless it is in some; so does nothing past the loaded chunks. */
     private BlockHitResult clip(Vec3 a, Vec3 b) {
-        return level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+        if (!loaded(a, b)) return BlockHitResult.miss(b, Direction.UP, BlockPos.containing(b));
+        boolean wet = !level().getFluidState(BlockPos.containing(a)).isEmpty();
+        return level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, wet ? ClipContext.Fluid.NONE : ClipContext.Fluid.ANY, this));
+    }
+
+    /** Whether every chunk between the two is there already: a look about must never load one. */
+    private boolean loaded(Vec3 a, Vec3 b) {
+        return level().hasChunksAt(Mth.floor(Math.min(a.x, b.x)), Mth.floor(Math.min(a.z, b.z)), Mth.floor(Math.max(a.x, b.x)), Mth.floor(Math.max(a.z, b.z)));
     }
 
     /** One of the four ways along a face; up a wall more often than any other. */
@@ -226,10 +241,9 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             return;
         }
         if (modeTicks % 5 == 0 && scared == 0 && scary(server) != null) {
-            triggerAnim(Anims.ACTION, "startle");
-            playSound(ModSounds.RASP_STARTLE.get(), 0.7F, getVoicePitch());
-            scareIn = 10;
-            scared = 100;
+            startle(10);
+            // and the others round it, one after another
+            for (Rasp o : server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.alarm()), o -> o != this && o.mode() == LYING && o.scared == 0)) o.startle(14 + random.nextInt(14));
             return;
         }
         if (modeTicks < stay) return;
@@ -240,6 +254,14 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         if (random.nextDouble() < RaspConfig.runShare()) {
             run(alongAny(face()), 2 + random.nextInt(5));
         } else leap(server, false);
+    }
+
+    /** Fans up, and off in {@code in} ticks. */
+    private void startle(int in) {
+        triggerAnim(Anims.ACTION, "startle");
+        playSound(ModSounds.RASP_STARTLE.get(), 0.7F, getVoicePitch());
+        scareIn = in;
+        scared = 100;
     }
 
     /** Off along the surface, {@code way} first, {@code blocks} far. Public for tests. */
@@ -253,12 +275,12 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     private Player scary(ServerLevel server) {
         int r = RaspConfig.wary();
         return r <= 0 ? null : server.getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && !p.isShiftKeyDown()
-                && !p.getUUID().equals(friend) && !holdsFood(p));
+                && !p.getUUID().equals(friend()) && !holdsFood(p));
     }
 
     @Nullable
     private Player tempter(ServerLevel server) {
-        return server.getNearestPlayer(getX(), getY(), getZ(), 8, e -> e instanceof Player p && !p.isSpectator() && holdsFood(p));
+        return server.getNearestPlayer(getX(), getY(), getZ(), RaspConfig.tempt(), e -> e instanceof Player p && !p.isSpectator() && holdsFood(p));
     }
 
     private static boolean holdsFood(Player p) {
@@ -354,7 +376,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         Vec3 was = a;
         for (int i = 1; i <= 8; i++) {
             Vec3 now = i == 8 ? end.add(last.scale(0.2)) : point(a, b, c, end, i / 8.0);
-            if (clip(was, now).getType() != HitResult.Type.MISS) return false;
+            if (!loaded(was, now) || clip(was, now).getType() != HitResult.Type.MISS) return false;
             was = now;
         }
         if (mode() != GLIDING) {
@@ -390,9 +412,16 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     private void gliding(ServerLevel server) {
         if (length <= 0) { // no place to go yet: it circles down and looks for one
-            Vec3 h = ahead().multiply(1, 0, 1).normalize().yRot(0.05F).scale(0.3).add(0, -0.16, 0);
-            Vec3 mid = middle(), next = mid.add(h);
-            BlockHitResult hit = clip(mid, next.add(h));
+            if (freed()) return;
+            boolean wet = !level().getFluidState(BlockPos.containing(middle())).isEmpty(); // out of water it swims up
+            Vec3 h = ahead().multiply(1, 0, 1).normalize().yRot(0.05F).scale(wet ? 0.05 : 0.3).add(0, wet ? 0.2 : -0.16, 0);
+            Vec3 mid = middle();
+            BlockHitResult hit = clip(mid, mid.add(h.scale(2)));
+            if (hit.getType() == HitResult.Type.BLOCK && !level().getFluidState(hit.getBlockPos()).isEmpty()) { // low over water, and on
+                h = h.multiply(1, 0, 1);
+                hit = clip(mid, mid.add(h.scale(2)));
+            }
+            Vec3 next = mid.add(h);
             if (hit.getType() == HitResult.Type.BLOCK && hit.getDirection() != Direction.DOWN && holds(level(), hit.getLocation(), hit.getDirection())) {
                 touch(hit.getLocation(), hit.getDirection());
                 return;
@@ -404,7 +433,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             return;
         }
         if (toHost != null) {
-            if (toHost.isRemoved() || !(toHost instanceof SkyDragon d ? d.isPerched() : toHost.isAlive() && toHost.distanceToSqr(this) < 48 * 48)) {
+            if (toHost.isRemoved() || toHost.level() != level() || toHost instanceof Player p && carriedBy(p) != null || !(toHost instanceof SkyDragon d ? d.isPerched() : toHost.isAlive() && toHost.distanceToSqr(this) < 48 * 48)) {
                 drop();
                 return;
             }
@@ -424,6 +453,17 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         }
         if (way.lengthSqr() > 1e-4) head(way);
         setPos(next.x, next.y - getBbHeight() / 2, next.z);
+    }
+
+    /** Shut in by a block, it squeezes out to the nearest open one; whether it had to. */
+    private boolean freed() {
+        BlockPos in = BlockPos.containing(middle());
+        if (level().getBlockState(in).getCollisionShape(level(), in).toAabbs().stream().noneMatch(b -> b.move(in).contains(middle()))) return false;
+        for (BlockPos p : BlockPos.withinManhattan(in, 3, 3, 3)) if (level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) {
+            setPos(p.getX() + 0.5, p.getY() + 0.3, p.getZ() + 0.5);
+            return true;
+        }
+        return true;
     }
 
     /** Down on a face, head up a wall or on the way it came. */
@@ -447,13 +487,13 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     // ---- dragons ----
 
-    /** Off to a Veilwing at rest that no two others work on already. Public for tests. */
+    /** Off to a Veilwing at rest that has room for one more. Public for tests. */
     public boolean toDragon(ServerLevel server) {
         int r = RaspConfig.dragonRange();
         if (r <= 0) return false;
         for (SkyDragon d : server.getEntitiesOfClass(SkyDragon.class, getBoundingBox().inflate(r), SkyDragon::isPerched)) {
             int busy = server.getEntitiesOfClass(Rasp.class, d.getBoundingBox().inflate(r), o -> o != this && (o.host() == d || o.toHost == d)).size();
-            if (busy < 2 && glideTo(lyingOn(d), null, d)) return true;
+            if (busy < RaspConfig.groomers() && glideTo(lyingOn(d), null, d)) return true;
         }
         return false;
     }
@@ -478,13 +518,13 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         ItemStack held = p.getItemInHand(hand);
         if (held.is(FOOD)) {
-            if (friend != null && !friend.equals(p.getUUID()) || !hungry()) return InteractionResult.PASS;
+            if (friend() != null && !p.getUUID().equals(friend()) || !hungry()) return InteractionResult.PASS;
             if (!level().isClientSide) feed(p, held);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !level().isClientSide && p.getUUID().equals(friend) && mode() != CARRIED) {
-            if (carriedBy(p) == null) climbOn(p);
-            return InteractionResult.CONSUME;
+        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && p.getUUID().equals(friend()) && mode() != CARRIED) {
+            if (!level().isClientSide && carriedBy(p) == null) climbOn(p);
+            return InteractionResult.sidedSuccess(level().isClientSide);
         }
         return super.mobInteract(p, hand);
     }
@@ -497,10 +537,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     public void feed(Player p, ItemStack food) {
         ItemStack bit = food.copyWithCount(1);
         food.consume(1, p);
-        friend = p.getUUID();
+        befriend(p.getUUID());
         setPersistenceRequired();
         entityData.set(MEAL, Math.min(RaspConfig.mealMax(), meal() + RaspConfig.meal()));
-        heal(4);
+        heal(RaspConfig.heals());
         triggerAnim(Anims.ACTION, "eat");
         playSound(ModSounds.RASP_EAT.get(), 0.8F, getVoicePitch());
         if (level() instanceof ServerLevel server) {
@@ -512,7 +552,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     /** Onto {@code p}'s back: a short glide if the way is clear, else it scrambles up. Public for tests. */
     public void climbOn(Player p) {
-        friend = p.getUUID();
+        befriend(p.getUUID());
         setPersistenceRequired();
         if (distanceToSqr(p) < 9 || !glideTo(lyingOn(p), null, p)) board(p);
     }
@@ -526,12 +566,12 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     private void carried(ServerLevel server) {
         Entity h = host();
-        if (h == null && friend != null && server.getPlayerByUUID(friend) instanceof Player back && back.distanceToSqr(this) < 64 * 64 && carriedBy(back) == null) {
+        if (h == null && friend() != null && server.getPlayerByUUID(friend()) instanceof Player back && back.distanceToSqr(this) < 64 * 64 && carriedBy(back) == null) {
             entityData.set(HOST, back.getId());
             h = back;
         }
         if (!(h instanceof Player p) || h.level() != level()) {
-            if (friend == null || server.getPlayerByUUID(friend) != null) drop();
+            if (friend() == null || server.getPlayerByUUID(friend()) != null) drop();
             return; // its friend is not in the world: it holds still where it is
         }
         if (!p.isAlive() || p.isSpectator()) {
@@ -583,6 +623,11 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         r.discard();
     }
 
+    /** The Rasp packed away with {@code was}, for {@code now}, the body they come back in. */
+    static void handOver(Player was, Player now) {
+        if (was.getPersistentData().contains(STOWED)) now.getPersistentData().put(STOWED, was.getPersistentData().getCompound(STOWED));
+    }
+
     /** Puts a stowed Rasp back on {@code p}'s back. */
     public static void unstow(Player p) {
         if (!(p.level() instanceof ServerLevel server) || !p.getPersistentData().contains(STOWED)) return;
@@ -607,6 +652,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     /** How it lies on {@code host} at {@code partial} of this tick: the same sum on both sides. */
     public Holds.Lie lieOn(Entity host, float partial) {
         Vec3 at = host.getPosition(partial);
+        if (host instanceof Player p && p.isSleeping() && p.getBedOrientation() instanceof Direction bed) { // it lies on them, over the blanket
+            double x = bed.getStepX(), z = bed.getStepZ();
+            return new Holds.Lie(new double[] {at.x - x * 0.75, at.y + 0.3, at.z - z * 0.75}, new double[] {0, 1, 0}, new double[] {x, 0, z});
+        }
         if (host instanceof Player p) {
             float yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
             double lean = 0, along = 0.98;
@@ -666,6 +715,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     @Override
     public void tick() {
         super.tick();
+        blocksBuilding = mode() != CARRIED; // on a back it is in nobody's way
         if (!level().isClientSide) return;
         turnO.set(turn);
         offO = off;
@@ -770,7 +820,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     @Override
     public boolean removeWhenFarAway(double d) {
-        return friend == null && !hasCustomName();
+        return friend() == null && !hasCustomName();
     }
 
     @Override
@@ -779,19 +829,19 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         tag.putBoolean("Carried", mode() == CARRIED);
         tag.putInt("Face", face().get3DDataValue());
         tag.putInt("Meal", meal());
-        if (friend != null) tag.putUUID("Friend", friend);
+        if (friend() != null) tag.putUUID("Friend", friend());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        friend = tag.hasUUID("Friend") ? tag.getUUID("Friend") : null;
+        befriend(tag.hasUUID("Friend") ? tag.getUUID("Friend") : null);
         entityData.set(MEAL, tag.getInt("Meal"));
         if (!tag.contains("Face")) return;
         Direction f = Direction.from3DDataValue(tag.getInt("Face"));
         entityData.set(FACE, f == Direction.DOWN ? Direction.UP : f);
         entityData.set(AHEAD, f.getAxis().isHorizontal() ? new Vector3f(0, 1, 0) : new Vector3f(0, 0, 1));
-        entityData.set(MODE, (byte) (tag.getBoolean("Carried") && friend != null ? CARRIED : LYING));
+        entityData.set(MODE, (byte) (tag.getBoolean("Carried") && friend() != null ? CARRIED : LYING));
     }
 
     // ---------------------------------------------------------------- sounds and clips

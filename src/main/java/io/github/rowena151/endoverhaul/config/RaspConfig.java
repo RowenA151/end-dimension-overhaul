@@ -9,6 +9,12 @@ public final class RaspConfig {
     private static ModConfigSpec.IntValue CAP, INTERVAL, MIN, MAX, GROUP_MIN, GROUP_MAX, XP, STAY_MIN, STAY_MAX, GLIDE_RANGE, WARY, DRAGON_RANGE, GROOM_TICKS, GROOM_HELP, MEAL, MEAL_MAX, MEND_TICKS, LET_GO;
     private static ModConfigSpec.DoubleValue CHANCE, HEALTH, CRAWL, GLIDE, RUNS, GROOMS;
 
+    private static ModConfigSpec.IntValue ALARM;
+    private static ModConfigSpec.IntValue TEMPT;
+    private static ModConfigSpec.IntValue GROOMERS;
+    private static ModConfigSpec.DoubleValue GROOMED_SHED;
+    private static ModConfigSpec.IntValue HEALS;
+
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Rasp: a small gliding lizard of the Moult. It clings to anything, scrapes loose skin off resting Veilwings and, fed Dragon Slough, rides on your back and mends your Elytra.").push("rasp");
         CAP = b.comment("Most near one player in a Moult.").defineInRange("cap", 8, 0, 64);
@@ -26,7 +32,7 @@ public final class RaspConfig {
         STAY_MIN = b.comment("Fewest ticks it lies still between two runs or glides.").defineInRange("stayMin", 50, 1, 24000);
         STAY_MAX = b.comment("Most ticks it lies still.").defineInRange("stayMax", 220, 1, 24000);
         RUNS = b.comment("Share of its moves that are a run along the surface rather than a glide.").defineInRange("runShare", 0.7, 0.0, 1.0);
-        WARY = b.comment("Blocks within which a player on foot sends it off (sneaking, holding Dragon Slough or being its friend: never; 0: never at all).").defineInRange("waryRange", 5, 0, 32);
+        WARY = b.comment("Blocks within which a player sends it off (in Creative, sneaking, holding Dragon Slough or being its friend: never; 0: never at all).").defineInRange("waryRange", 5, 0, 32);
         DRAGON_RANGE = b.comment("Blocks within which it goes to a Veilwing at rest (0: never).").defineInRange("dragonRange", 48, 0, 96);
         GROOMS = b.comment("Chance per look about that it goes.").defineInRange("dragonChance", 0.6, 0.0, 1.0);
         GROOM_TICKS = b.comment("Ticks it works on one before it leaves.").defineInRange("groomTicks", 500, 20, 24000);
@@ -34,6 +40,11 @@ public final class RaspConfig {
         MEAL = b.comment("Durability one Dragon Slough lets it mend on the wings you wear.").defineInRange("mealMends", 120, 0, 100000);
         MEAL_MAX = b.comment("Most it can have eaten ahead, in durability.").defineInRange("mealMax", 480, 1, 100000);
         MEND_TICKS = b.comment("Ticks per point it mends.").defineInRange("mendTicks", 30, 1, 24000);
+        ALARM = b.comment("Blocks round a startled one within which the others take off too.").defineInRange("alarmRange", 6, 0, 32);
+        TEMPT = b.comment("Blocks within which one waits for a player holding what it eats.").defineInRange("temptRange", 8, 0, 32);
+        GROOMERS = b.comment("Most that work on one Veilwing at once.").defineInRange("groomers", 2, 0, 8);
+        GROOMED_SHED = b.comment("Chance that a Veilwing groomed for a whole moult's worth (moultTicks) leaves a Dragon Scale with its skin.").defineInRange("groomedShedChance", 1.0, 0.0, 1.0);
+        HEALS = b.comment("Health one Dragon Slough gives it back.").defineInRange("mealHeals", 4, 0, 1000);
         LET_GO = b.comment("Ticks you crouch and look straight up before it climbs off you.").defineInRange("letGoTicks", 20, 1, 1200);
         b.pop();
     }
@@ -78,4 +89,24 @@ public final class RaspConfig {
     public static int mealMax() { return i(MEAL_MAX, 480); }
     public static int mendTicks() { return i(MEND_TICKS, 30); }
     public static int letGo() { return i(LET_GO, 20); }
+
+    public static int alarm() {
+        return ALARM.get();
+    }
+
+    public static int tempt() {
+        return TEMPT.get();
+    }
+
+    public static int groomers() {
+        return GROOMERS.get();
+    }
+
+    public static double groomedShed() {
+        return GROOMED_SHED.get();
+    }
+
+    public static int heals() {
+        return HEALS.get();
+    }
 }
