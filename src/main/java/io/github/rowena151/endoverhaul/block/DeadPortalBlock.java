@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (or, in a city's room, back at the city). In an Ancient City's lower hall, it is the First's small frame into that
  * city's own cold room.
  */
-public class DeadPortalBlock extends Block implements Portal {
+public class DeadPortalBlock extends Block implements Portal, net.minecraft.world.level.block.LiquidBlockContainer {
     public static final MapCodec<DeadPortalBlock> CODEC = simpleCodec(DeadPortalBlock::new);
     public static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction.Axis> AXIS =
             net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS;
@@ -58,6 +58,17 @@ public class DeadPortalBlock extends Block implements Portal {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return state.getValue(AXIS) == net.minecraft.core.Direction.Axis.Z ? Z_AXIS : X_AXIS;
+    }
+
+    /** No liquid runs into it: one that did would wash the doorway away for good. */
+    @Override
+    public boolean canPlaceLiquid(@org.jetbrains.annotations.Nullable net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+        return false;
+    }
+
+    @Override
+    public boolean placeLiquid(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+        return false;
     }
 
     @Override

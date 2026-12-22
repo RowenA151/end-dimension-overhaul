@@ -20,6 +20,8 @@ public enum PortalKind {
     EYRIE_PORTAL(0xE6D28C),
     /** The First's cold doorway in an Ancient City. */
     COLD_DOORWAY(0x54D8E0),
+    /** A stray doorway in a cave, into its Strayed Hall. */
+    STRAY_DOORWAY(0x3FE6D2),
     /** A First well's Void Well, the way into the Lattice. */
     VOID_WELL(0x40C8E0);
 
