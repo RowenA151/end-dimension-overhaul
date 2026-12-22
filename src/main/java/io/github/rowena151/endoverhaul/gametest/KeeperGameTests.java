@@ -21,7 +21,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty5")
     public static void dropsTrialKey(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
-        h.assertTrue(k.getMaxHealth() == 120, "health " + k.getMaxHealth());
+        h.assertTrue(k.getMaxHealth() == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperHealth(), "health " + k.getMaxHealth());
         k.kill();
         h.succeedWhen(() -> h.assertItemEntityPresent(ModItems.TRIAL_KEY.get(), new BlockPos(2, 1, 2), 4.0));
     }
@@ -90,6 +90,58 @@ public final class KeeperGameTests {
             h.assertTrue(pig.getDeltaMovement().horizontalDistance() < 0.3, "a pull cut short still hauled");
         });
         h.succeedWhen(() -> h.assertTrue(cut[0] > 15, "it was never cut short"));
+    }
+
+    private static int chains(GameTestHelper h) {
+        return h.getEntities(io.github.rowena151.endoverhaul.registry.ModChains.CHAIN_SHOT.get()).size();
+    }
+
+    /** The chain that is thrown is a real one: it is out before the haul, and gone soon after, whether it hauled or the Keeper is no more. */
+    private static void thrown(GameTestHelper h, java.util.function.Consumer<ThresholdKeeper> midThrow) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        hall(h, k, 10);
+        int[] out = {0}, since = {0};
+        h.onEachTick(() -> {
+            if (since[0] == 0 && chains(h) == 1 && ++out[0] == 3) midThrow.accept(k);
+            if (out[0] >= 3) since[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(since[0] > 25, "no chain was thrown");
+            h.assertTrue(chains(h) == 0, "a chain was left hanging");
+            h.assertFalse(!k.isRemoved() && k.chainThrown(), "its hand is still empty");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_chain_haul", timeoutTicks = 300)
+    public static void theThrownChainComesHome(GameTestHelper h) {
+        thrown(h, k -> k.setCooldowns(10000, 10000, 10000));
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_chain_death", timeoutTicks = 300)
+    public static void aDeadKeepersChainFalls(GameTestHelper h) {
+        thrown(h, ThresholdKeeper::kill);
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_chain_gone", timeoutTicks = 300)
+    public static void aKeeperTakenAwayLeavesNoChain(GameTestHelper h) {
+        thrown(h, k -> {
+            k.discard();
+            h.assertTrue(k.isRemoved(), "still there");
+        });
+    }
+
+    /** Whoever is well over the chain, as over the hall's ledges, is not on it. */
+    @GameTest(template = "empty27", batch = "keeper_chain_over", timeoutTicks = 300)
+    public static void theChainMissesOneFarOverIt(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        Pig pig = hall(h, k, 10);
+        int[] after = {0};
+        h.onEachTick(() -> {
+            if (chains(h) == 1 && after[0]++ == 0) pig.moveTo(pig.getX(), pig.getY() + 2.5, pig.getZ());
+            else if (after[0] > 0) after[0]++;
+            h.assertTrue(pig.getDeltaMovement().horizontalDistance() < 0.3, "it hauled in someone far over the chain");
+        });
+        h.succeedWhen(() -> h.assertTrue(after[0] > 20, "no chain was thrown"));
     }
 
     @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)

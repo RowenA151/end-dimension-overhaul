@@ -19,7 +19,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -27,7 +26,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 
@@ -229,14 +227,7 @@ public final class EndOverhaulCommands {
         if (level == null) throw UNKNOWN_DIM.create();
         double f = EndOverhaulConfig.scale().factor(DimensionScale.OVERWORLD, dim.location().toString()).orElseThrow(UNKNOWN_DIM::create);
         int tx = (int) Math.floor(x * f), tz = (int) Math.floor(z * f);
-        level.getChunk(tx >> 4, tz >> 4); // force generation so the heightmap is real
-        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, tx, tz);
-        if (y <= level.getMinBuildHeight()) y = Math.max(level.getSeaLevel(), 100);
-        src.getPlayerOrException().teleportTo(level, tx + 0.5, y + 1, tz + 0.5, Set.of(), src.getRotation().y, src.getRotation().x);
-        int fy = y;
-        int fx = tx, fz = tz;
-        src.sendSuccess(() -> Component.literal(String.format("Teleported to %s %d %d %d", dim.location(), fx, fy + 1, fz)), true);
-        return 1;
+        return LocateGoto.column(src, LocateStructures.Dim.of(dim), tx, tz, "");
     }
 
     private static int setState(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
