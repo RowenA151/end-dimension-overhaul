@@ -295,7 +295,7 @@ public final class EndCities {
             var b = io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get().create(level.getLevel());
             if (b == null) continue;
             b.moveTo(at.getX() + 0.5, at.getY() + 2 / 16.0, at.getZ() + 0.5, (float) (CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 4) * 360), 0);
-            b.setFeral(broken);
+            if (broken) b.makeWild(net.minecraft.util.RandomSource.create(at.asLong() ^ level.getSeed()));
             if (broken && CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 14) < io.github.rowena151.endoverhaul.config.OverfullConfig.wildChance()) b.overfillLater();
             b.setPersistenceRequired();
             level.addFreshEntity(b);

@@ -46,6 +46,7 @@ public class ClumpBottlingRecipe extends CustomRecipe {
 
     /** The bottled potion of {@code contents}: every lasting effect stretched by the configured factor. */
     public static ItemStack bottle(PotionContents contents) {
+        if (contents.potion().isPresent() && !contents.hasEffects()) return PotionContents.createItemStack(Items.POTION, contents.potion().get()); // only a base: nothing to stretch, and a stand brews on from it
         double f = EndOverhaulConfig.brewerBottleFactor();
         List<MobEffectInstance> effects = new ArrayList<>();
         contents.forEachEffect(e -> effects.add(e.getEffect().value().isInstantenous() || e.isInfiniteDuration() ? e
@@ -54,6 +55,19 @@ public class ClumpBottlingRecipe extends CustomRecipe {
         out.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(contents.getColor()), effects));
         out.set(DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.bottled_clump",
                 Component.translatable(Potion.getName(contents.potion(), "item.minecraft.potion.effect."))));
+        return out;
+    }
+
+    /** The recipe spelled out for each clump there is: the viewers can't draw a custom one. */
+    public static List<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> viewerRecipes() {
+        List<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> out = new ArrayList<>();
+        for (ItemStack clump : PotionClumpItem.examples()) {
+            PotionContents c = clump.get(DataComponents.POTION_CONTENTS);
+            var id = io.github.rowena151.endoverhaul.EndOverhaul.id("clump_bottling/" + c.potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/'));
+            out.add(new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.ShapelessRecipe("", CraftingBookCategory.MISC, bottle(c),
+                    net.minecraft.core.NonNullList.of(net.minecraft.world.item.crafting.Ingredient.EMPTY,
+                            net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, clump), net.minecraft.world.item.crafting.Ingredient.of(Items.GLASS_BOTTLE)))));
+        }
         return out;
     }
 

@@ -28,9 +28,37 @@ public class PotionClumpItem extends Item {
         super(p);
     }
 
+    /** {@code n} clumps of {@code potion}. */
+    public static ItemStack of(net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> potion, int n) {
+        ItemStack s = new ItemStack(io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get(), n);
+        s.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
+        return s;
+    }
+
+    /** A clump of each potion one can be had of, for the creative tab and the recipe viewers: the Awkward base, vanilla's plain ones and all of the End's. */
+    public static List<ItemStack> examples() {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        out.add(of(net.minecraft.world.item.alchemy.Potions.AWKWARD, 1));
+        for (var h : net.minecraft.core.registries.BuiltInRegistries.POTION.holders().toList()) {
+            var id = h.key().location();
+            boolean ours = id.getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID);
+            boolean plainVanilla = id.getNamespace().equals("minecraft") && !h.value().getEffects().isEmpty() && !h.is(net.minecraft.world.item.alchemy.Potions.LUCK)
+                    && !id.getPath().startsWith("long_") && !id.getPath().startsWith("strong_");
+            if (ours || plainVanilla) out.add(of(h, 1));
+        }
+        return out;
+    }
+
+    /** A potion that does nothing by itself (Awkward, Shifting): good for a bottle and a brewing stand, not for eating. */
+    public static boolean plain(ItemStack stack) {
+        PotionContents c = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        return c.potion().isPresent() && !c.hasEffects();
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (plain(held)) return InteractionResultHolder.pass(held);
         if (!splash(held)) return ItemUtils.startUsingInstantly(level, player, hand);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.SPLASH_CLUMP_THROW.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5F,
                 0.4F / (level.random.nextFloat() * 0.4F + 0.8F));
@@ -82,6 +110,8 @@ public class PotionClumpItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         // Named for its first effect ("Swiftness Clump"); a clump of nothing is a plain Potion Clump.
+        if (plain(stack)) return Component.translatableWithFallback(net.minecraft.world.item.alchemy.Potion.getName(
+                stack.get(DataComponents.POTION_CONTENTS).potion(), "item.endoverhaul.potion_clump."), "Potion Clump");
         PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         var first = contents.getAllEffects().iterator();
         return first.hasNext() ? Component.translatable(splash(stack) ? "item.endoverhaul.potion_clump.splash" : "item.endoverhaul.potion_clump.of", first.next().getEffect().value().getDisplayName())
@@ -90,6 +120,10 @@ public class PotionClumpItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        if (plain(stack)) {
+            lines.add(Component.translatable("tooltip.endoverhaul.potion_clump.plain").withStyle(ChatFormatting.GRAY));
+            return;
+        }
         lines.add(Component.translatable(splash(stack) ? "tooltip.endoverhaul.potion_clump.splash" : "tooltip.endoverhaul.potion_clump").withStyle(ChatFormatting.GRAY));
         stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).addPotionTooltip(lines::add, 1.0F, ctx.tickRate());
     }

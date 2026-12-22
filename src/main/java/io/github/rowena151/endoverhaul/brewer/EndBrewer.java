@@ -46,8 +46,11 @@ import net.minecraft.world.level.Level;
  * feral (they flee, until a lead or a Chorus Fruit calms them). Inside a living domain it brews faster. Fed one ingredient it brews at once, with no awkward base (the ingredient is mixed into an Awkward
  * Potion, or a Water Bottle if Awkward takes nothing from it); it bubbles in the potion's colour while it works, then
  * holds a few sticky clumps of the potion that an empty hand takes one at a time. A lead keeps and moves it; it is
- * saved like a pet. Killing one leaves Brewer Residue. Sneaking with an empty hand empties it (the brew is lost, any
- * clumps drop). Gunpowder in its potion makes its clumps splash ones; too much makes it {@link Overfull}. Fed its own Residue it brews itself, and a baby Brewer buds off beside it, once a day.
+ * saved like a pet. A wild one mostly carries a clump of some spilled potion.
+ * Killed, it leaves the clump it was brewing (Rowen 2026-12-22), or an Awkward one if it was empty.
+ * Sneaking with an empty hand empties it (the brew is lost, any clumps drop). Gunpowder in its potion makes its clumps
+ * splash ones; too much makes it {@link Overfull}. Fed a small mushroom (item tag
+ * {@code brewer_bud_food}) it ferments: it brews itself, and a baby Brewer buds off beside it, once a day.
  */
 public class EndBrewer extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final int IDLE = 0, BREWING = 1, READY = 2;
@@ -75,7 +78,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     @Nullable
     private Holder<Potion> potion;
     private int brewTicks, clumps;
-    /** Brewing itself (fed its own Residue): the brew ends in a bud, not clumps. */
+    /** Brewing itself (fed a mushroom): the brew ends in a bud, not clumps. */
     private boolean budding;
     /** Game time it may bud again; a baby's ticks until it grows up. */
     private long nextBud;
@@ -322,7 +325,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     /** One more gunpowder in the potion it brews or holds. */
     private InteractionResult addGunpowder(ServerLevel sl, Player player, ItemStack held) {
         boolean last = gunpowder() + 1 >= io.github.rowena151.endoverhaul.config.OverfullConfig.gunpowder();
-        if (potion == null || last && !Overfull.fits(this)) {
+        if (potion == null || potion.value().getEffects().isEmpty() || last && !Overfull.fits(this)) {
             sl.playSound(null, blockPosition(), ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.CONSUME;
         }
@@ -342,8 +345,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     /** {@code n} clumps of what it holds: splash ones if there is gunpowder in it. */
     private ItemStack clumpsOf(Holder<Potion> potion, int n) {
-        ItemStack clump = new ItemStack(ModBrewer.POTION_CLUMP.get(), n);
-        clump.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
+        ItemStack clump = PotionClumpItem.of(potion, n);
         if (gunpowder() > 0) clump.set(ModBrewer.SPLASH.get(), net.minecraft.util.Unit.INSTANCE);
         return clump;
     }
@@ -379,7 +381,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6, 0.0F) {
             @Override
             public boolean canUse() {
-                return (state() == IDLE || overfull()) && super.canUse(); // it keeps still while it brews
+                return (state() == IDLE || feral() && state() == READY || overfull()) && super.canUse(); // it keeps still while it brews; a wild one wanders with what it holds
             }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
@@ -570,6 +572,18 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         entityData.set(DATA_FERAL, feral);
     }
 
+    /** A wild one, as it is set down: feral, and most still hold some of the spilled potion they grew from ({@code r}: the place's own dice). */
+    public void makeWild(net.minecraft.util.RandomSource r) {
+        setFeral(true);
+        if (r.nextDouble() >= EndOverhaulConfig.brewerWildBrewChance()) return;
+        BuiltInRegistries.POTION.getRandomElementOf(ModBrewer.WILD_BREWS, r).ifPresent(p -> {
+            potion = p;
+            clumps = 1;
+            entityData.set(DATA_STATE, READY);
+            entityData.set(DATA_COLOR, new PotionContents(p).getColor());
+        });
+    }
+
     public boolean budding() {
         return budding;
     }
@@ -720,8 +734,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             }
             return InteractionResult.SUCCESS;
         }
-        if (held.is(ModBrewer.BREWER_RESIDUE.get())) {
-            // Its own residue: it brews itself, and buds. Once a day.
+        if (held.is(ModBrewer.BUD_FOOD)) {
+            // A mushroom ferments in it as yeast does: it brews itself, and buds. Once a day.
             if (level().isClientSide) return InteractionResult.SUCCESS;
             if (level().getGameTime() < nextBud) {
                 level().playSound(null, blockPosition(), ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -757,6 +771,20 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         playAction("demonstrate"); // it shows off its bulb to whoever calmed it
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0.0);
         level().playSound(null, blockPosition(), ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 0.8F, 1.15F);
+    }
+
+    /**
+     * What it leaves when killed: every clump it holds ready, or the brew it was at as one clump, or, with nothing in it, a
+     * clump of the Awkward base all its brews start from.
+     */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel sl, DamageSource source, boolean byPlayer) {
+        super.dropCustomDeathLoot(sl, source, byPlayer);
+        if (this instanceof Ingestor) return; // spills its culture
+        boolean full = potion != null && state() != IDLE;
+        int n = !full ? EndOverhaulConfig.brewerEmptyDrop() : state() == READY ? clumps : EndOverhaulConfig.brewerBrewingDrop();
+        if (n > 0) spawnAtLocation(full ? clumpsOf(potion, n) : PotionClumpItem.of(Potions.AWKWARD, n), getBbHeight() * 0.5F);
+        empty(); // out of its bulb, as it falls
     }
 
     private void empty() {

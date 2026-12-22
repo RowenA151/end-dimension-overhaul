@@ -775,7 +775,7 @@ def ph_prey():
     line(s, 'c', clarinet, [('g3', .8), ('a3', .5), ('d4', 2.4)], t, .35, .3, .15, .9, .1)
     return s.mix({'z': dict(dry=.3, wet=.45, rt=4.5, lp=3600), 'c': HALL}, -26, .05, 3)
 
-@phrase('brewer', 'A Brewer or an Ingestor', ('end_brewer', 'ingestor'), ('potion_clump', 'brewer_residue'))
+@phrase('brewer', 'A Brewer or an Ingestor', ('end_brewer', 'ingestor'), ('potion_clump',))
 def ph_brewer():
     s = Song(12, 118)
     for i, q in enumerate(('e5', 'b5', 'a5', 'c5', 'g5')): s.play('g', glass(), q, .3 + i * .8, None, 50, .5, .5 * (-1) ** i)

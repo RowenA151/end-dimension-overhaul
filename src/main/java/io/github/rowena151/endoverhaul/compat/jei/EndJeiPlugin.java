@@ -69,6 +69,7 @@ public final class EndJeiPlugin implements IModPlugin {
         for (EndInfo.Page p : EndInfo.pages(net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess())) r.addItemStackInfo(p.item(), p.text());
         // The Anchored Upgrade is a custom smithing recipe JEI can't draw: show it on a few examples in the Smithing tab.
         r.addRecipes(mezz.jei.api.constants.RecipeTypes.SMITHING, io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.viewerRecipes());
+        r.addRecipes(mezz.jei.api.constants.RecipeTypes.CRAFTING, io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe.viewerRecipes());
     }
 
     /** The End Furnace smelts and burns fuel as vanilla's furnace does. */
