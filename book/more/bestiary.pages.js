@@ -59,7 +59,7 @@ beast('onlooker', 'The Onlooker', 'High over most islands; in flocks up in the s
  ['Hit one','It blinks 16 blocks off and spills some of the stray XP it has drunk.']]),
 beast('peeled', 'The Peeled', 'Deep in the Wastes, rarely in a domain, and now and then among Overworld Endermen', ['An Enderman unwinding toward what the First are. It minds its own business until you hold its eyes. Then it freezes, looks back, and comes for you.', 'Put it on a lead instead and take it to a Void Well. It steps in, the well runs over for five minutes, and one of the First steps out.'], [
  ['Health','15 hearts'],
- ['Left alone','It starts at a noise or a stranger, looks up when a dragon goes over, and greets another of its kind.'],
+ ['Left alone','It starts at a noise or a stranger, and looks up when a dragon goes over.'],
  ['Hide your gaze','Wear a Carved Pumpkin or a Dragon Head.'],
  ['A supercharged well','Fills up to six bottles without emptying.'],
  ['Drops','A Sculk Sensor half the time, rarely an Echo Shard']]),
@@ -236,12 +236,12 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
  ['Drops','0 to 2 String, and a Chain one time in five']]),
 beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
- ['Left alone','Asleep it knocks about in its box, peeks out and turns over, and it stirs at a noise.'],
+ ['Left alone','Asleep it knocks about in its box, peeks out and turns over, and it stirs at a noise. Awake, it greets its Keeper.'],
  ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and now and then a Cracked Shulker Shell']]),
 beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
  ['Slam','It lifts its fists for a second and drags the dust in toward its feet. Be five blocks away when they come down.'],
  ['Glare','Put a pillar between you before it fires.'],
- ['Left alone','Awake with nobody to fight, it starts at a noise, and greets a waking Shellward back.'],
+ ['Left alone','Awake with nobody to fight, it starts at a noise or a stranger, and looks up when a dragon goes over.'],
  ['Helpers','Hurt the Keeper and every Chainbound Crawler near it attacks. When it dies the Shellwards break.'],
  ['Drops','2 to 6 Chains and 4 to 10 End Stone']]),
 beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal Shelf', ['When a domain dies its shulkers shed their shells. What gets out walks, runs, leaps and bites.', 'It has no bullet and no armour.'], [
