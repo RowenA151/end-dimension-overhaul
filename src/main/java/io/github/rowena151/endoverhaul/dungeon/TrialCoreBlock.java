@@ -25,7 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A repeatable dungeon's Trial Core (change plan, Dec 21): right-click it to start a run of its waves; holding a
- * Threshold Key makes the run keyed (the key is used up). Idle it glows softly, fighting it blazes, just won it shines gold,
+ * Threshold Key makes the run keyed (the key is used up). Idle it glows softly, fighting it burns brighter, just won it shines gold,
  * after a failed run it is dark; {@code client.TrialCoreRenderer} draws that, and shows each player their own wait.
  * No GUI: the run speaks on the action bar.
  */

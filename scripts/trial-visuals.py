@@ -197,7 +197,7 @@ def box(a, b, uv, faces=("north", "south", "east", "west", "up", "down"), tint=T
 
 
 SIDES = ("north", "south", "east", "west")
-D = 0.05  # how far a light stands off the face it lies on
+D = 0.1  # how far a light stands off the face it lies on
 LAMP, BAR, FACET, WHITE = (0, 0, 2, 2), (0, 4, 8, 6), (8, 0, 12, 4), (2, 10, 6, 14)
 
 for n, rows in (("trial_core_side", CORE_SIDE), ("trial_core_top", CORE_TOP), ("trial_core_bottom", BOTTOM), ("trial_core_shutter", SHUTTER),

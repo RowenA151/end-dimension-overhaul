@@ -38,10 +38,10 @@ public final class ModDungeons {
             () -> new TrialCoreBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noLootTable()
                     .sound(SoundType.VAULT).pushReaction(PushReaction.BLOCK).noOcclusion()
                     .lightLevel(s -> switch (s.getValue(TrialCoreBlock.STATE)) {
-                        case ACTIVE -> 10;
+                        case ACTIVE -> 12;
                         case IDLE -> 6;
                         case CLEARED -> 6;
-                        case COOLING -> 0;
+                        case COOLING -> 3;
                     })));
     public static final DeferredBlock<TrialVaultBlock> TRIAL_VAULT = BLOCKS.register("trial_vault",
             () -> new TrialVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noLootTable()
