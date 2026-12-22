@@ -230,7 +230,7 @@ def elytra(ctx):
 
 def chorus_saddle(ctx):
     T = 'layer0'
-    pad, pad_hi, rim, light, strap, stirrup, stud = px(4, 5), px(3, 7), px(2, 5), px(6, 3), px(4, 9), px(4, 13), px(4, 4)
+    pad, pad_hi, rim, light, strap, stirrup, stud = px(5, 8), px(4, 5), px(13, 5), px(5, 7), px(11, 12), px(10, 13), px(11, 12)
     els = [
         # seat pad, dipped in the middle
         cbox((3, 6.5, 4), (13, 8.5, 12), T, pad),
@@ -491,7 +491,103 @@ def chorus_door(ctx):
     return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_ITEM)
 
 
+# ---------------------------------------------------------------- swingline (a grapple on a coil of glowing cord)
+
+def swingline(ctx):
+    T = 'layer0'
+    cord = ctx.save_texture('swingline_cord', rope_texture(((0xdf, 0xff, 0xfa), (0xb4, 0xf2, 0xe8), (0x86, 0xdc, 0xd0), (0x3f, 0xa8, 0xa0))))
+    frame, hook, hook_dark, light = px(5, 5), px(14, 2), px(12, 2), px(3, 12)
+    ring, els = octagon(6.5, 6.5, 4.0), []
+    for i, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])):  # every other wrap a touch slimmer: no shared planes
+        els += bar(a, b, 2.2, 'cord', (0, 0, 4, 4), depth=2.6 - 0.16 * (i % 2), extra=0.66)
+    # the reel's two dark plates and the grip through it
+    for z in (6.3, 9.7):
+        els += polyline(octagon(6.5, 6.5, 2.7), 0.8, T, frame, z=z, depth=0.6, round_=False, closed=True)
+        els += polyline(octagon(6.5, 6.5, 5.2), 0.7, T, frame, z=z, depth=0.6, round_=False, closed=True)
+    els += bar((1.0, 1.0), (4.0, 4.0), 1.6, T, frame)
+    els.append(cbox((2.0, 4.0, 9.8), (3.4, 5.4, 10.3), T, light))
+    # the line running out to a horn-coloured hook with three claws
+    els += bar((9.4, 9.4), (12.4, 12.4), 0.8, 'cord', (0, 0, 2, 2))
+    els += bar((12.0, 12.0), (14.0, 14.0), 1.5, T, hook_dark)
+    els += bar((13.4, 14.4), (15.6, 12.2), 1.3, T, hook)
+    els += bar((15.4, 12.4), (14.0, 11.0), 1.0, T, hook)
+    els += bar((13.6, 14.2), (12.0, 15.8), 1.3, T, hook) + bar((12.2, 15.6), (10.8, 14.2), 1.0, T, hook)
+    els.append(cbox((13.0, 13.0, 8.6), (14.2, 14.2, 11.0), T, hook))
+    return mc.model({'layer0': ctx.layer0, 'cord': cord}, els, display=mc.DISPLAY_TOOL)
+
+
+# ---------------------------------------------------------------- breathbloom on a stick
+
+def breathbloom_on_a_stick(ctx):
+    T = 'layer0'
+    wood, wood2, grey, reel, petal, petal2, heart, leaf = (
+        px(7, 8), px(6, 8), px(13, 7), px(5, 11), px(9, 11), px(10, 11), px(11, 11), px(11, 14))
+    els = bar((1.6, 1.6), (13.2, 13.2), 1.4, T, wood, uvs={'up': wood2, 'east': wood2})
+    els.append(cbox((12.6, 12.6, 7.2), (14.0, 14.4, 8.8), T, grey))
+    els.append(cbox((13.2, 6.4, 7.8), (13.7, 13.2, 8.3), T, grey))
+    els.append(cbox((4.0, 3.6, 8.6), (6.2, 5.8, 10.0), T, reel))
+    els.append(cbox((4.6, 4.2, 10.0), (5.6, 5.2, 10.6), T, grey))
+    # the open bloom hanging from the line: a glowing heart in a cup of petals
+    c = (13.4, 4.2)
+    els += [cbox((c[0] - 1.3, c[1] - 1.3, 6.8), (c[0] + 1.3, c[1] + 1.3, 9.4), T, heart),
+            cbox((c[0] - 0.9, c[1] + 1.2, 7.2), (c[0] + 0.9, c[1] + 2.2, 9.0), T, leaf)]
+    for dx, dy, u in ((-1.9, 0, petal), (1.9, 0, petal2), (0, -1.9, petal)):
+        els.append(cbox((c[0] + dx - 0.8, c[1] + dy - 0.9, 7.0), (c[0] + dx + 0.8, c[1] + dy + 0.9, 9.2), T, u))
+    for dz, u in ((-1.9, petal2), (1.9, petal2)):
+        els.append(cbox((c[0] - 0.9, c[1] - 0.9, 8.1 + dz - 0.7), (c[0] + 0.9, c[1] + 0.9, 8.1 + dz + 0.7), T, u))
+    return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_ROD)
+
+
+# ---------------------------------------------------------------- guide book
+
+def end_guide(ctx):
+    T = 'layer0'
+    cover, edge, star, star_hi, page = px(3, 3), px(2, 5), px(7, 4), px(7, 5), px(4, 14)
+    paper = ctx.save_texture('end_guide_pages', page_texture(rgb(ctx.image(), 4, 14)))
+    pages = {'east': (0, 0, 3, 14), 'up': (0, 0, 10, 3), 'down': (0, 0, 10, 3), 'south': (0, 0, 3, 3), 'north': (0, 0, 3, 3), 'west': (0, 0, 3, 14)}
+    els = [cbox((3.0, 1.0, 9.4), (13.4, 15.0, 10.2), T, cover), cbox((3.0, 1.0, 5.8), (13.4, 15.0, 6.6), T, cover),  # boards
+           cbox((2.4, 0.9, 6.0), (3.4, 15.1, 10.0), T, edge),                                                       # spine
+           cbox((3.4, 1.5, 6.6), (12.9, 14.5, 9.4), 'paper', page, uvs=pages)]
+    for y in (3.0, 12.0):  # raised bands on the spine
+        els.append(cbox((2.1, y, 5.9), (3.2, y + 1.0, 10.1), T, star))
+    for y in (0.9, 13.1):  # dark corners
+        for z in (9.5, 5.7):
+            els.append(cbox((11.4, y, z), (13.5, y + 2.0, z + 0.8), T, edge))
+    # the star on the cover, standing out of it
+    els += [cbox((7.7, 6.0, 10.2), (8.7, 11.0, 10.5), T, star), cbox((5.7, 8.0, 10.2), (10.7, 9.0, 10.5), T, star),
+            cbox((7.5, 7.8, 10.2), (8.9, 9.2, 10.8), T, star_hi)]
+    return mc.model({'layer0': ctx.layer0, 'paper': paper}, els, display=mc.DISPLAY_ITEM)
+
+
+def page_texture(c):
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), tuple(int(v * (1.0 if x % 2 else 0.86)) for v in c) + (255,))
+    return im
+
+
+# ---------------------------------------------------------------- chorus ladder
+
+def chorus_ladder(ctx):
+    """Two round uprights with four rungs lashed across their front."""
+    T = 'layer0'
+    post, post_dark, lash = px(2, 0), px(2, 3), px(3, 1)
+    els = []
+    for x in (3.5, 12.5):
+        els += column(x, 7.4, [(0, 16, 1.2, {'south': post, 'east': post_dark, 'north': post_dark, 'west': post, 'up': post, 'down': post})], T, None)
+    for y in (1, 5, 9, 13):
+        els.append(sbox(T, 1, y, 15, y + 2, 7.8, 9.6))
+        for x in (3, 12):
+            els.append(cbox((x, 16 - y - 2.2, 7.4), (x + 1, 16 - y + 0.2, 9.9), T, lash))
+    return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_ITEM)
+
+
 MODELS = {
+    'swingline': swingline,
+    'breathbloom_on_a_stick': breathbloom_on_a_stick,
+    'end_guide': end_guide,
+    'chorus_ladder': chorus_ladder,
     'amethyst_spyglass': amethyst_spyglass,
     'draconic_compass': compass(16),
     'dragonwing_elytra': elytra,
