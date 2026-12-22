@@ -380,6 +380,62 @@ def bite():
                     "body_1": {"rotation": lambda t: [-3 * draw(t) + 3 * strike(t), 0, 0]}}, loop=False)
 
 
+def rear():
+    """Before a dive: it draws its neck back into a tight S over its body, head low and aimed, jaw gaping, frills and
+    back scales standing, the body coiling behind it like a spring, quivering harder as it goes on. Held until the dive."""
+    L = 2.4
+    up = lambda t: math.sin(min(1.0, t / 0.4) * math.pi / 2) ** 2
+    q = lambda t: up(t) * min(1.0, 0.3 + t) * math.sin(TAU * t / 0.12)
+    b = {"root": {"rotation": lambda t: [-24 * up(t), 0, 0], "position": lambda t: [0, 2.0 * up(t), 3.0 * up(t)]},
+         "neck": {"rotation": lambda t: [-58 * up(t), 0, 1.2 * q(t)], "position": lambda t: [0, 1.5 * up(t), 2.0 * up(t)]},
+         "head": {"rotation": lambda t: [74 * up(t), 0, 1.5 * q(t)]},
+         "jaw": {"rotation": lambda t: [(36 + 3 * math.sin(TAU * t / 0.3)) * up(t), 0, 0]},
+         "throat": {"scale": lambda t: [1 + 0.3 * up(t), 1 + 0.3 * up(t), 1]},
+         "cheek_frill_right": {"rotation": lambda t: [0, -48 * up(t), -24 * up(t)]},
+         "cheek_frill_left": {"rotation": lambda t: [0, 48 * up(t), 24 * up(t)]},
+         "whisker_right": {"rotation": lambda t: [-20 * up(t), 25 * up(t), 0]},
+         "whisker_left": {"rotation": lambda t: [-20 * up(t), -25 * up(t), 0]}}
+    for i, s in enumerate(SCALES):
+        b[s] = {"rotation": lambda t, i=i: [-34 * up(t) - 2 * q(t), 0, 0]}
+    for i, bone in enumerate(BODY):  # an S that tightens towards the tail
+        b[bone] = {"rotation": lambda t, i=i: [9 * up(t) * (1 if i < 5 else -1.5), 30 * up(t) * math.sin(1.25 * i + 0.4) + 1.5 * q(t), 0]}
+    return clip(L, flick(lids(b, lambda t: 0.4 * up(t)), lambda t: up(t) ** 2, 4.2), loop="hold")
+
+
+def lunge():
+    """The dive: the spring lets go, the whole body snapping out straight as an arrow behind the open jaw, legs and
+    frills pressed flat, a fast ripple running down it; near the end the jaw claps shut and it bends out of the line."""
+    L = 0.9
+    go = env(L, 0.12, 0.3)
+    clap = lambda t: 1 if t < 0.5 else max(0.0, 1 - (t - 0.5) / 0.08)
+    b = {"root": {"rotation": lambda t: [6 * go(t), 0, 0], "position": lambda t: [0, 0, -3.0 * go(t)]},
+         "neck": {"rotation": lambda t: [8 * go(t), 0, 0], "position": lambda t: [0, 0, -3.0 * go(t)]},
+         "head": {"rotation": lambda t: [-6 * go(t), 0, 0]},
+         "jaw": {"rotation": lambda t: [40 * go(t) * clap(t), 0, 0]},
+         "cheek_frill_right": {"rotation": lambda t: [0, 26 * go(t), 0]},
+         "cheek_frill_left": {"rotation": lambda t: [0, -26 * go(t), 0]}}
+    for i, bone in enumerate(BODY):
+        b[bone] = {"rotation": lambda t, i=i: [0, 5 * go(t) * math.sin(TAU * t / 0.3 - 0.8 * i), 0]}
+    return clip(L, b, loop=False)
+
+
+def reel():
+    """A dive that found no one: it hangs there tangled, head lolling and swaying round, jaw slack, the body slewing
+    about after it in slow loose waves; then a hard shake of the head, and it has itself in hand again."""
+    L = 1.4
+    e = env(L, 0.12, 0.3, end=1.1)
+    sh = lambda t: bump(1.05, 0.2)(t) * math.sin(TAU * t / 0.1)
+    b = {"root": {"rotation": lambda t: [10 * e(t) * math.sin(TAU * t / 0.9), 0, 22 * e(t) * math.sin(TAU * t / 0.8)], "position": lambda t: [0, -2.0 * e(t), 0]},
+         "neck": {"rotation": lambda t: [24 * e(t), 18 * e(t) * math.sin(TAU * t / 0.7) + 10 * sh(t), 0]},
+         "head": {"rotation": lambda t: [16 * e(t), 14 * e(t) * math.sin(TAU * t / 0.7 - 0.8) + 16 * sh(t), 20 * e(t) * math.sin(TAU * t / 0.7 - 0.5)]},
+         "jaw": {"rotation": lambda t: [16 * e(t), 0, 0]},
+         "cheek_frill_right": {"rotation": lambda t: [0, 14 * e(t) - 20 * sh(t), 0]},
+         "cheek_frill_left": {"rotation": lambda t: [0, -14 * e(t) - 20 * sh(t), 0]}}
+    for i, bone in enumerate(BODY):
+        b[bone] = {"rotation": lambda t, i=i: [5 * e(t) * math.sin(TAU * t / 0.9 - 0.7 * i), 17 * e(t) * math.sin(TAU * t / 0.7 - 0.9 * i), 0]}
+    return clip(L, lids(b, lambda t: 0.6 * e(t)), loop=False)
+
+
 def knuckled_kept(name):
     """A kept clip (not written here) with its knuckles following its own body bends, each joint's bend halved the
     other way, keyframe for keyframe: shed can play over the curl, and without this the knuckles would keep the curl's
@@ -411,7 +467,7 @@ def main():
     write(M, {"shed": knuckled_kept("shed"), "death": closing(M, "death", 0.8, 1.6), "hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
               "curl": curl(), "coil": coil(), "wake": wake(),
               "look_around": look_around(), "stretch": stretch(), "preen": preen(), "tail_flick": tail_flick(),
-              "scratch": scratch(), "shake": shake(), "anger": anger(), "bite": bite()})
+              "scratch": scratch(), "shake": shake(), "anger": anger(), "bite": bite(), "rear": rear(), "lunge": lunge(), "reel": reel()})
 
 
 if __name__ == "__main__":

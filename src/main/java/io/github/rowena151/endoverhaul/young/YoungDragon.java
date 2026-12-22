@@ -415,7 +415,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return isPerched() || random.nextInt(3) == 0 ? io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get() : io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get();
+        return isPerched() || random.nextInt(3) == 0 ? io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get() : null;
     }
 
     @Override
