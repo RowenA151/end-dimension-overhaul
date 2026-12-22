@@ -152,7 +152,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** World gen tells no neighbours: once all crystal of a feature stands, gives each block its part of it ({@link ShelfCrystalBlock}). */
-    static void fit(WorldGenLevel level, java.util.Collection<BlockPos> crystal) {
+    public static void fit(WorldGenLevel level, java.util.Collection<BlockPos> crystal) {
         for (BlockPos p : crystal) {
             BlockState was = level.getBlockState(p);
             if (!(was.getBlock() instanceof ShelfCrystalBlock b)) continue;

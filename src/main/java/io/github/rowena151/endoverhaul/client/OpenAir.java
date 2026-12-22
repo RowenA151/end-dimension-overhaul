@@ -93,7 +93,7 @@ public final class OpenAir {
     private static int hush;
 
     /**
-     * A gust rings the standing Shelf Crystals it passes, wherever they stand: the tip flares and sounds a soft note, the
+     * A gust rings the standing Shelf Crystals it passes, wherever they stand under open sky: the tip flares and sounds a soft note, the
      * taller the crystal the lower.
      */
     private static void ring(ClientLevel level, BlockPos at) {
@@ -104,6 +104,7 @@ public final class OpenAir {
             m.setWithOffset(at, r.nextInt(41) - 20, r.nextInt(29) - 10, r.nextInt(41) - 20);
             BlockState s = level.getBlockState(m);
             if (!s.is(ModShelf.SHELF_CRYSTAL.get()) || s.getValue(ShelfCrystalBlock.PART) != ShelfCrystalBlock.Part.TIP) continue;
+            if (SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, m.getX(), m.getZ()) > m.getY() + 1) continue; // no wind in a cave or a room
             double x = m.getX() + 0.5, y = m.getY() + 1.05, z = m.getZ() + 0.5;
             if (r.nextDouble() >= gust(level, x, z) * 1.4 - 0.4) continue;
             for (int k = 0; k < 5; k++)
