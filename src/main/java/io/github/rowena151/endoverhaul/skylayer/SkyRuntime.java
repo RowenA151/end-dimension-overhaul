@@ -43,8 +43,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *   <li><b>Veil catch</b>: a fall through the Starveil ({@code veilY}) faster than {@code veilCatchSpeed} is held to
  *       {@code veilCatchFall} and lands with no fall damage. No effect is given; it is the veil, not a biome.</li>
  *   <li><b>The sky chain</b> (the journey guideline: the dragon's death opens the sky): a player who has not yet slain a
- *       cluster dragon ({@code minecraft:end/kill_dragon}) is chained down when they glide or ride a thermal above
- *       {@code chainFloor}, the same chain Chain Posts use. Elder Wyrm riders and Lift Pads are not held.</li>
+ *       cluster dragon, or fought in its last fight ({@code minecraft:end/kill_dragon}), is chained down when they glide or ride a thermal above
+ *       {@code chainFloor}, the same chain Chain Posts use. The Dragonwing Elytra, Elder Wyrm riders and Lift Pads are not
+ *       held.</li>
  *   <li><b>Breath Thermals</b>: 3 x 3 columns beside the Roost's crags that lift anyone in them from the storm deck to
  *       over the crag while the domain's dragon lives: vanilla Levitation, then Slow Falling until they land. While it
  *       fights they lift nobody: whoever is in one comes down on Slow Falling. Gliders and mounts, which Levitation
@@ -139,7 +140,7 @@ public final class SkyRuntime {
         }
 
         // Breath Thermals (and whether they may carry this player)
-        boolean opened = skyOpen(p);
+        boolean opened = unchained(p);
         boolean lift = SkyConfig.thermals() && y >= SkyConfig.thermalBottom() - 8 && y <= 440 && thermals(p, s, level, opened, now);
         if (!lift) stopLift(p, s);
         landed(p, s, now);
@@ -159,7 +160,23 @@ public final class SkyRuntime {
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.veil_catch").withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
-    /** Whether the sky is open to {@code p}: they have slain a cluster dragon (or the sky chain is off). */
+    /**
+     * Whether the sky chain leaves {@code p} alone: the sky is open to them, or they wear the dragon's own wing, which its
+     * chains don't hold. In a shared world only some have the kill, and a Dragonwing may be a friend's gift.
+     */
+    public static boolean unchained(ServerPlayer p) {
+        return skyOpen(p) || io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem.wornBy(p);
+    }
+
+    /** One server tick of the sky's rules for {@code p}, whose level must be the End, as if no chain had caught them lately. For tests. */
+    public static void tickForTests(ServerPlayer p) {
+        State s = new State();
+        s.chainedAt = Long.MIN_VALUE / 2;
+        STATES.put(p.getUUID(), s);
+        tick(p);
+    }
+
+    /** Whether the sky is open to {@code p}: they have slain a cluster dragon or helped to (or the sky chain is off). */
     public static boolean skyOpen(ServerPlayer p) {
         if (!SkyConfig.skyChain()) return true;
         var adv = p.server.getAdvancements().get(KILL_DRAGON);
