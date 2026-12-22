@@ -25,7 +25,7 @@ public final class SkyRoutes {
 
     /** Blocks between a loop's points; the Lith's half-width with room to turn; its height. */
     static final double STEP = 3, HALF = 4.2, BODY = 2;
-    private static final int SECTORS = 14, TRIES = 6;
+    private static final int SECTORS = 14, TRIES = 16;
 
     /** The loop of square (i, j), or null if it has none (its chance failed, or no two islands to call at). */
     @Nullable
@@ -186,7 +186,16 @@ public final class SkyRoutes {
         int len = pts.length;
         // Over everything in the way: each point as high as the ground near it asks, the climb there and back eased.
         double[] y = new double[len];
-        for (int k = 0; k < len; k++) y[k] = pts[k][1];
+        double rise = p.climb() * STEP;
+        for (int k = 0; k < len; k++) {
+            y[k] = pts[k][1];
+            // Never higher or lower than an even climb from each berth allows.
+            for (int a : at) {
+                int d = Math.min(Math.abs(k - a), len - Math.abs(k - a));
+                y[k] = Math.clamp(y[k], pts[a][1] - rise * d, pts[a][1] + rise * d);
+            }
+        }
+        ease(y, rise);
         boolean[] fixed = new boolean[len];
         for (int a : at) for (int d = -1; d <= 1; d++) fixed[Math.floorMod(a + d, len)] = true;
         for (int round = 0; ; round++) {
@@ -201,10 +210,7 @@ public final class SkyRoutes {
             }
             if (clean) break;
             if (round >= 12) return who.get(nearestStop(at, worst(need, y), len));
-            for (int pass = 0; pass < 2; pass++) {
-                for (int k = 0; k < 2 * len; k++) need[(k + 1) % len] = Math.max(need[(k + 1) % len], need[k % len] - p.climb() * STEP);
-                for (int k = 2 * len; k > 0; k--) need[(k - 1) % len] = Math.max(need[(k - 1) % len], need[k % len] - p.climb() * STEP);
-            }
+            ease(need, rise);
             // A berth may not be lifted off its island.
             for (int k = 0; k < at.size(); k++)
                 for (int d = -1; d <= 1; d++) if (need[Math.floorMod(at.get(k) + d, len)] > pts[at.get(k)][1] + 0.01) return who.get(k);
@@ -223,6 +229,13 @@ public final class SkyRoutes {
             stops.add(new LithRoute.Stop(at.get(k), b.lx, b.ly, b.lz));
         }
         return new LithRoute(pts, stops);
+    }
+
+    /** Lifts points until none lies more than {@code rise} under the next: every climb is an even one. */
+    private static void ease(double[] y, double rise) {
+        int len = y.length;
+        for (int k = 0; k < 2 * len; k++) y[(k + 1) % len] = Math.max(y[(k + 1) % len], y[k % len] - rise);
+        for (int k = 2 * len; k > 0; k--) y[(k - 1) % len] = Math.max(y[(k - 1) % len], y[k % len] - rise);
     }
 
     private static int worst(double[] need, double[] y) {

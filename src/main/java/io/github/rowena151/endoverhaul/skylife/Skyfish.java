@@ -113,8 +113,8 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     // ---- its school ----
 
-    /** Places a whole school in the clear air round {@code at}: SkySpawner's placer. */
-    static java.util.List<Skyfish> place(ServerLevel level, EntityType<Skyfish> type, Species species, Vec3 at, int count) {
+    /** Places a whole school in the clear air round {@code at}: SkySpawner's placer. Public for tests. */
+    public static java.util.List<Skyfish> place(ServerLevel level, EntityType<Skyfish> type, Species species, Vec3 at, int count) {
         SkyFlyersConfig.Spawns s = species.spawns();
         School school = new School(SkyHome.at(at, s.radius(), s.height()), species, at, level.random.nextDouble() * Math.PI * 2);
         java.util.List<Skyfish> out = new java.util.ArrayList<>();
@@ -182,7 +182,9 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             // Not past the edge of its patch for good: the farther out, the more it curls back.
             double out = school.home.out(position());
             if (out > 1.3) want = want.add(school.home.center().subtract(position()).normalize().scale(out));
-            want = want.normalize().scale(SkyFlyersConfig.dartSpeed());
+            // A burst, easing off once it is well clear, so the school doesn't lose itself.
+            double left = Mth.clamp((SkyFlyersConfig.fleeRange() + 8 - off.length()) / 12, 0.12, 1);
+            want = want.normalize().scale(SkyFlyersConfig.dartSpeed() * left);
         } else {
             Vec3 h = school.heading();
             double flat = Math.max(1e-4, Math.sqrt(h.x * h.x + h.z * h.z)), hx = h.x / flat, hz = h.z / flat;
@@ -244,6 +246,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
         return true; // it swims in the open sky: no light or ground rule
+    }
+
+    /** A school is close company: another fish is no obstruction. */
+    @Override
+    public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return !level.containsAnyLiquid(getBoundingBox());
     }
 
     /** Hit, the whole school scatters. */

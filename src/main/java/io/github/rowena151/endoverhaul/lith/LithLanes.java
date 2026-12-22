@@ -250,7 +250,7 @@ public final class LithLanes extends SavedData {
         return new LithRoute(p, s);
     }
 
-    static LithLanes load(CompoundTag tag, HolderLookup.Provider p) {
+    public static LithLanes load(CompoundTag tag, HolderLookup.Provider p) {
         LithLanes s = new LithLanes();
         s.nextId = Math.max(1, tag.getInt("next"));
         for (Tag t : tag.getList("lanes", Tag.TAG_COMPOUND)) {

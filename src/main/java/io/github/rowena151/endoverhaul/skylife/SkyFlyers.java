@@ -50,7 +50,10 @@ public final class SkyFlyers {
             if (o == null) continue;
             o.setSkyHome(home, phase, off);
             var size = o.getAttribute(Attributes.SCALE);
-            if (size != null && !out.isEmpty()) size.setBaseValue(lo + r.nextDouble() * (hi - lo));
+            if (size != null && !out.isEmpty()) {
+                size.setBaseValue(lo + r.nextDouble() * (hi - lo));
+                o.refreshDimensions();
+            }
             out.add(o);
         }
         return out;
@@ -67,7 +70,9 @@ public final class SkyFlyers {
         SkyHome home = SkyHome.at(at, s.radius(), s.height());
         List<Puffwisp> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            Vec3 spot = i == 0 && giant ? at.add(0, -6, 0) : SkySpawner.jitter(r, at, 6, 4);
+            // Plain ones anywhere in the group's air; round a giant, in a ring clear of its sac.
+            double a = i * Math.PI * 2 / Math.max(1, n - 1), d = 7 + r.nextDouble() * 4;
+            Vec3 spot = !giant ? SkySpawner.jitter(r, at, 6, 4) : i == 0 ? at.add(0, -4, 0) : at.add(Math.cos(a) * d, r.nextDouble() * 8 - 4, Math.sin(a) * d);
             Puffwisp w = SkySpawner.add(level, ModPuffwisps.PUFFWISP.get(), spot);
             if (w == null) continue;
             w.setSkyHome(home);
