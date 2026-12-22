@@ -77,6 +77,26 @@ ICONS = {
         '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
         {'W': 'ffffff', 't': '2bb0a8', 'T': '6ff0e0', 'g': '1f6f78', 'H': 'e6dcf4', 'h': 'b9aad6', 'p': '8a7bb4', 'k': '0b0716',
          'c': '1c7a80', 'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8', 'G': '969696', 'D': '727272'}),
+    # the Keeper's key: a gate in small, the way through it lit, on a shaft of purpur
+    'trial_key': (0, [
+        '.....OOOOOO.....', '....OglllgdO....', '...OgldOOdgdO...', '...OlO.CC.OgO...', '...OlOCWcCOgO...', '...OlOCccbOgO...',
+        '...OgO.cb.OdO...', '...OdgOOOOgdO...', '....OdgglgdO....', '.....OOhqOO.....', '......OhqO......', '......OhqOOO....',
+        '......OhqhqO....', '......OhqOOO....', '......OhqhqqO...', '......OOOOOOO...'],
+        {'O': '241531', 'g': 'd3b873', 'l': 'f3ebc0', 'd': '9a8050', 'h': 'c79bcb', 'q': '8c5f93', 'W': 'dffffa', 'C': '9ff5ea', 'c': '3fe6d2', 'b': '1c7a80'}),
+    # a Shulker's lid with a corner gone and the split running up from it
+    'cracked_shulker_shell': (0, [
+        '................', '.....OOOOOO.....', '...OOhhhhllOO...', '..OhhhhkllllhO..', '.OhhhhkkllllllO.',
+        '.OhhhllkkllllmO.', '.OOOhhhlkkllOOO.', '.OllOOhhlkOOmdO.', '.OllmmOOOkOmddO.', '.OllmmmmOkOmddO.',
+        '.OlmmmmOkOOmddO.', '.OlmmmO..OmmddO.', '.OlmmmO..OmddOO.', '.OmOmmO...OddO..', '.OO.OmO...OdO...',
+        '.....OO...OO....'],
+        {'O': '3d2645', 'h': 'c39ac3', 'l': 'a67ca6', 'm': '87568b', 'd': '66406d', 'k': '1c0e22'}),
+    # a coil of rope wound from chorus fibre, the loose end still carrying the Gate's light
+    'rift_tether': (0, [
+        '....OOOOOOO.....', '..OOhlmhlmhOO...', '.OhlmOOOOOhlmO..', 'OhlOOhlmhlOOmhO.', 'OlmOhOOOOOhOhlO.',
+        'OmhOlO...OlOlmO.', 'OhlOmO...OmOmhO.', 'OlmOOhlmhlOOhlO.', '.OhlmOOOOOhlmO..', '..OOhlCCClhOO...',
+        '....OOCWCOO.....', '....OhCCClO.....', '...OhlOOOmhO....', '...OlO...OlCO...', '...OO....OCWO...',
+        '..........OO....'],
+        {'O': '2b1a38', 'h': 'b487dc', 'l': '8a5fb0', 'm': '5f3f80', 'C': 'c77dff', 'W': 'f3dcff'}),
 }
 
 WINGS = ['....OOO..OOO....', '..OOssOOOOssOO..', '.OsstmOOOOmtssO.', '.OstmmsOOsmmtsO.', 'OstmmstOOtsmmtsO',
@@ -116,12 +136,15 @@ def severed_tether():
             p = im.getpixel((x, y))
             if p[3]:
                 v = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]
-                put(im, x, y, mix('2a2730', '8f8a96', min(1, max(0, (v - 40) / 85))))
-    for x, y in ((8, 7), (9, 7), (10, 7), (8, 8), (9, 8), (10, 8), (9, 6), (8, 6), (7, 8), (11, 8), (11, 7),
-                 (7, 7), (6, 8), (12, 8), (10, 9), (11, 9)):
+                put(im, x, y, mix('26232c', '9a95a2', min(1, max(0, (v - 30) / 120))))
+    # the cut goes right across the coil's upper left; the light is out of the knot, and both ends fray
+    for x, y in ((2, 1), (3, 1), (1, 2), (2, 2), (3, 2), (4, 2), (1, 3), (2, 3), (3, 3), (4, 3), (5, 3), (4, 4), (0, 3), (3, 4), (5, 4),
+                 (0, 4), (12, 13), (12, 14), (11, 14), (11, 15), (10, 15), (10, 14)):
         im.putpixel((x, y), (0, 0, 0, 0))
-    for x, y in ((6, 7), (12, 7), (12, 9), (13, 10)):
-        put(im, x, y, 'c9c3cf')
+    for x, y in ((4, 1), (3, 2), (5, 2), (1, 4), (0, 5), (3, 5), (5, 5), (10, 14), (12, 13), (6, 3)):
+        put(im, x, y, 'cfc9d6')
+    for x, y in ((6, 9), (7, 9), (8, 9), (6, 10), (7, 10), (8, 10), (6, 11), (7, 11), (8, 11)):
+        put(im, x, y, '5c5766' if x < 8 else '45414e')
     save(im, 'item/severed_tether')
 
 

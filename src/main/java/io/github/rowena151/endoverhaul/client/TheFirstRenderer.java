@@ -20,7 +20,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * lens, the Gatherer a basket, the Wayfinder a scarf and mote lantern, the Mourner a veil and shroud, the Elder chin
  * tendrils and an outer ring of halo shards.
  */
-public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> {
+public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> implements QuickCubes<TheFirst> {
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[FirstRole.values().length];
 
     private static final String[][] ROLE_BONES = new String[FirstRole.values().length][FirstRole.MODEL_GROUPS];

@@ -28,6 +28,11 @@ final class TestChunks {
     static void force(GameTestHelper h, AABB b) {
         int x0 = (int) Math.floor(b.minX) >> 4, x1 = (int) Math.floor(b.maxX) >> 4;
         int z0 = (int) Math.floor(b.minZ) >> 4, z1 = (int) Math.floor(b.maxZ) >> 4;
+        force(h, x0, z0, x1, z1);
+    }
+
+    /** The same for the chunks from ({@code x0}, {@code z0}) to ({@code x1}, {@code z1}), both included. */
+    static void force(GameTestHelper h, int x0, int z0, int x1, int z1) {
         for (int x = x0; x <= x1; x++)
             for (int z = z0; z <= z1; z++) h.getLevel().setChunkForced(x, z, true);
         var level = h.getLevel();

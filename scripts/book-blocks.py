@@ -197,7 +197,13 @@ for ns, names in (('minecraft', VANILLA), ('endoverhaul', modstates)):
             else: missing.append('%s:%s (%s)' % (ns, n, e))
 
 # a second state of a block, under a name of its own; and the Ender Relays with the light and the eye that the game's renderer draws in them
-for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open', 'ender_relay': 'endoverhaul:item/ender_relay', 'crafted_ender_relay': 'endoverhaul:item/crafted_ender_relay'}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
+for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open', 'ender_relay': 'endoverhaul:item/ender_relay', 'crafted_ender_relay': 'endoverhaul:item/crafted_ender_relay',
+             'dragon_slough_1': 'endoverhaul:block/dragon_slough_1', 'slough_tatters_tip': 'endoverhaul:block/slough_tatters_tip'}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
+# bones and Bone Plumes as they lie in the Bone Shoals: along x and z, growing out of a side (n e s w), drawn in, and the marrow lit and full
+SHOALS = {'bone_block_x': ('minecraft:block/bone_block', 90, 90), 'bone_block_z': ('minecraft:block/bone_block', 90, 0),
+          **{'marrow_bone' + k + a: ('endoverhaul:block/marrow_bone' + k, x, y) for k in ('', '_lit', '_full') for a, x, y in (('', 0, 0), ('_x', 90, 90), ('_z', 90, 0))},
+          **{'bone_plume' + k + a: ('endoverhaul:block/bone_plume' + k, x, y) for k in ('', '_shut') for a, x, y in (('', 0, 0), ('_n', 90, 0), ('_e', 90, 90), ('_s', 90, 180), ('_w', 90, 270))}}
+for n, (m, x, y) in SHOALS.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m, 'x': x, 'y': y}]), **({'glow': 1} if n.startswith('marrow_bone_') and ('lit' in n or 'full' in n) or n.startswith('bone_plume') and 'shut' not in n else {})}
 
 particles = {}
 for p in PARTICLES:
@@ -207,6 +213,7 @@ for p in PARTICLES:
         particles[p] = [use_tex('minecraft:particle/' + split(t)[1]) for t in texs]
     except FileNotFoundError as e: missing.append('particle %s (%s)' % (p, e.filename))
 for p in MOD_PARTICLES: particles[p] = [use_tex('endoverhaul:particle/' + p)]
+particles['slough_flake'] = [use_tex('endoverhaul:particle/slough_flake_%d' % k) for k in range(3)]
 
 # blocks that give off light get an emissive glow in the book (vanilla list by hand, mod list from the registry code)
 GLOW_V = set('''end_rod glowstone sea_lantern shroomlight ochre_froglight verdant_froglight pearlescent_froglight lantern soul_lantern

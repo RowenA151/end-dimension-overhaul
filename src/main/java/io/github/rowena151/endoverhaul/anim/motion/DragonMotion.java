@@ -10,7 +10,7 @@ import java.util.function.Function;
  * pose and does small things of its own accord; blows, flinches and voices are laid over whatever that is. {@link Mover}
  * joins it all up. Clips by name, as scripts/models/*_anims.py writes them. Pure maths (no Minecraft types).
  */
-public final class DragonMotion {
+public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     /** What it is doing. */
     public enum Stance { FLY, HANG, CHARGE, LAND, TAKEOFF, PERCH, WALK, WATCH, ALERT, WARN, REST, REST_WATCH, WAKE, BREATH, ROAR, DEATH, REBORN }
 
@@ -30,24 +30,6 @@ public final class DragonMotion {
     /** What tells one dragon from another: its clock, its size of beat, its small habits. */
     public record Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery) {}
 
-    /** A clip laid over the rest. */
-    private static final class Overlay {
-        final MotionClip clip;
-        final float strength;
-        /** Kept up while asked for (a loop), or gone when it ends. */
-        final boolean held;
-        float t, weight;
-        boolean wanted = true;
-        /** A one-shot broken off: seconds since, and how strongly it lay then. */
-        float broken = -1, from;
-
-        Overlay(MotionClip clip, float strength, boolean held) {
-            this.clip = clip;
-            this.strength = strength;
-            this.held = held;
-        }
-    }
-
     /** Where in the body each looseness sits (bone name prefixes, first match): shared by every dragon on this skeleton. */
     public static final List<MotionRig.Feel> FEEL = List.of(
             new MotionRig.Feel("neck_1", 0.13F, 0, 1), new MotionRig.Feel("neck_2", 0.14F, 9, 0.75F), new MotionRig.Feel("neck_3", 0.155F, 8.5F, 0.7F),
@@ -65,18 +47,21 @@ public final class DragonMotion {
             new MotionRig.Feel("streamer", 0.38F, 2.1F, 0.42F),
             new MotionRig.Feel("fin_", 0.2F, 4, 0.45F), new MotionRig.Feel("chin", 0.12F, 5, 0.4F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
 
+    /** {@link #FEEL} for a body whose loose parts answer {@code quick} times faster: a smaller one. */
+    public static List<MotionRig.Feel> feel(float quick) {
+        return quick == 1 ? FEEL : FEEL.stream().map(f -> new MotionRig.Feel(f.prefix(), f.settle() / quick, f.freq() * quick, f.damping())).toList();
+    }
+
     private final Function<String, MotionClip> clips;
     private final Nature nature;
     private final MotionRig rig;
     private final Mover mover;
     private final Wingbeat wings = new Wingbeat();
-    private final List<Overlay> overlays = new ArrayList<>();
+    private final Overlays overlays;
     /** Seconds in a stance, for one that began unseen. */
     private static final float SETTLED = 60;
     /** Seconds into waking up by which its head is up. */
     private static final float HEAD_UP = 1.3F;
-    /** Seconds in which it leaves off what it was in the middle of. */
-    private static final float BREAK_OFF = 0.45F;
     private float last = Float.NaN;
     private Stance stance;
     private String shown = "";
@@ -91,48 +76,25 @@ public final class DragonMotion {
         this.clips = clips;
         this.nature = nature;
         mover = new Mover(rig);
+        overlays = new Overlays(clips, nature.habits);
     }
 
+    @Override
     public MotionRig rig() {
         return rig;
     }
 
-    /** The pose to draw: nine numbers a bone (see {@link MotionClip}). */
+    @Override
     public float[] pose() {
         return mover.out();
     }
 
-    /** Lays a one-shot over whatever it is doing. A second blow of the same kind close on the first is weaker. */
+    @Override
     public void call(String name) {
-        MotionClip clip = clips.apply(name);
-        if (clip == null) return;
-        float strength = 1;
-        for (Overlay o : overlays) {
-            if (o.held || o.clip != clip) continue;
-            if (o.t < 0.2F) return;
-            if (o.t < clip.length() * 0.7F) strength = 0.55F;
-        }
-        overlays.add(new Overlay(clip, strength, false));
+        overlays.call(name);
     }
 
-    private boolean busy() {
-        for (Overlay o : overlays) if (!o.held) return true;
-        return false;
-    }
-
-    private void hold(String name, boolean want, float dt, float ease) {
-        Overlay found = null;
-        for (Overlay o : overlays) if (o.held && o.clip.name().equals(name)) found = o;
-        if (found == null) {
-            MotionClip clip = want ? clips.apply(name) : null;
-            if (clip == null) return;
-            overlays.add(found = new Overlay(clip, 1, true));
-        }
-        found.wanted = want;
-        found.weight = toward(found.weight, want ? 1 : 0, dt, ease);
-    }
-
-    /** Works out this frame. The same moment asked for twice gives the same pose. */
+    @Override
     public void update(Now now) {
         float dt = Float.isNaN(last) ? 0 : now.time - last;
         if (dt == 0 && !Float.isNaN(last)) return;
@@ -165,7 +127,7 @@ public final class DragonMotion {
         in = fresh ? SETTLED : 0; // come upon already doing it: not just lying down, or landing
         habitAt = -1;
         // what it was about to do of its own accord, it leaves
-        if (was != null) for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
+        if (was != null) overlays.dropHabits();
         if (fresh) return;
         if (stance == Stance.REST && was == Stance.REST_WATCH) in = SETTLED; // it only lays its head down again
         if (stance == Stance.WAKE && was == Stance.REST_WATCH) in = HEAD_UP;
@@ -296,38 +258,13 @@ public final class DragonMotion {
             lean(lift > 0 ? "climb" : "sink", Math.abs(lift) * (1 - dive));
         }
         boolean alive = now.stance != Stance.DEATH;
-        hold("gather", alive && now.airborne && now.gather > 0.02F, dt, 5);
-        hold("crystal_heal", alive && now.healing, dt, 3);
-        hold("breath_hold", now.stance == Stance.BREATH && in > 1.2F, dt, 7);
+        overlays.hold("gather", alive && now.airborne && now.gather > 0.02F, dt, 5);
+        overlays.hold("crystal_heal", alive && now.healing, dt, 3);
+        overlays.hold("breath_hold", now.stance == Stance.BREATH && in > 1.2F, dt, 7);
         if (now.stance == Stance.BREATH && in - dt <= 0) call("breath");
         habit(now);
-        for (int i = overlays.size() - 1; i >= 0; i--) {
-            Overlay o = overlays.get(i);
-            o.t += dt;
-            if (o.held) {
-                float w = o.clip.name().equals("gather") ? o.weight * Math.min(1, now.gather * 1.15F) : o.weight;
-                if (!o.wanted && o.weight < 0.004F) overlays.remove(i);
-                else o.clip.layLoop(o.t, w, pose);
-                continue;
-            }
-            // a breath goes on into its held loop
-            boolean spare = o.wanted && alive && !(o.clip.name().equals("breath") && (in > 1.2F || now.stance != Stance.BREATH));
-            if (spare) {
-                o.weight = Math.min(1, o.weight + dt / 0.05F);
-            } else {
-                if (o.broken < 0) {
-                    o.broken = 0;
-                    o.from = o.weight;
-                } else o.broken += dt;
-                o.weight = o.from * (1 - ramp(0, BREAK_OFF, o.broken)); // let go of gently at first
-            }
-            float tail = Math.min(1, (o.clip.length() - o.t) / 0.12F);
-            if (tail <= 0 || !spare && o.weight < 0.004F) {
-                overlays.remove(i);
-                continue;
-            }
-            o.clip.lay(o.t, o.weight * tail * o.strength, pose);
-        }
+        overlays.lay(dt, pose, (clip, w) -> clip.equals("gather") ? w * Math.min(1, now.gather * 1.15F) : w,
+                clip -> alive && !(clip.equals("breath") && (in > 1.2F || now.stance != Stance.BREATH))); // a breath goes on into its held loop
     }
 
     /** Standing about, every so often it does one of the small things it does. Asleep, it dreams. */
@@ -340,7 +277,7 @@ public final class DragonMotion {
             habitAt = in + every * (0.3F + 0.9F * Wingbeat.roll(now.seed, habits * 7 + 3));
             return;
         }
-        if (in < habitAt || busy()) return;
+        if (in < habitAt || overlays.busy()) return;
         float pick = Wingbeat.roll(now.seed ^ 0x5bd1, habits++);
         call(asleep ? "dream" : flying ? pick < 0.6F ? "look_back" : "shake_off"
                 : warning ? pick < 0.4F ? "stamp" : pick < 0.75F ? "snap" : "tail_slap" : nature.habits.get(Math.min(nature.habits.size() - 1, (int) (pick * nature.habits.size()))));

@@ -27,6 +27,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  */
 public final class SmokeTest {
     private static volatile boolean failed;
+    /** The checks all ran and the result is in the log. A run that dies before that has failed too (Dec 22: out of memory, and CI showed it as passed). */
+    private static volatile boolean finished;
 
     private SmokeTest() {}
 
@@ -34,16 +36,26 @@ public final class SmokeTest {
         if (!Boolean.getBoolean("endoverhaul.smokeTest")) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
-            if (failed) {
-                EndOverhaul.LOGGER.error("SMOKE TEST FAILED");
+            if (failed || !finished) {
+                EndOverhaul.LOGGER.error(finished ? "SMOKE TEST FAILED" : "SMOKE TEST FAILED: the server stopped before the checks were done");
                 Runtime.getRuntime().halt(1);
             }
         });
+        // a server that dies without a proper stop
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (failed || !finished) Runtime.getRuntime().halt(1);
+        }, "smoke-exit"));
     }
 
     private record Check(String name, Runnable body) {}
 
     private static void run(MinecraftServer server) {
+        // a flight on a ticking server, not a check inside this one tick: -PsmokeOnly=leakwalk
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("leakwalk")) {
+            failed = true; // until it says otherwise, so that a crash or a full heap on the way fails too
+            ChunkLeakWalk.start(server, () -> failed = false);
+            return;
+        }
         List<Check> checks = new ArrayList<>();
         Consumer<Check> add = checks::add;
         ServerLevel end = server.getLevel(Level.END);
@@ -3915,6 +3927,7 @@ public final class SmokeTest {
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
         EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(true), end.getChunkSource().chunkMap.size());
         logHistogram(25);
+        finished = true;
         server.halt(false);
     }
 
@@ -4017,15 +4030,30 @@ public final class SmokeTest {
 
     /** The top {@code lines} classes by live heap (what fills the heap when the smoke server runs short). */
     private static void logHistogram(int lines) {
+        String[] rows = histogramRows();
+        for (int i = 0; i < Math.min(rows.length, lines + 3); i++) EndOverhaul.LOGGER.info("SMOKE heap histogram {}", rows[i]);
+    }
+
+    /** The JVM's class histogram (it runs a full collection first), a row a class. */
+    private static String[] histogramRows() {
         try {
             Object out = java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(
                     new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
                     new Object[] {new String[0]}, new String[] {String[].class.getName()});
-            String[] rows = String.valueOf(out).split("\n");
-            for (int i = 0; i < Math.min(rows.length, lines + 3); i++) EndOverhaul.LOGGER.info("SMOKE heap histogram {}", rows[i]);
+            return String.valueOf(out).split("\n");
         } catch (Exception e) {
-            EndOverhaul.LOGGER.info("SMOKE heap histogram unavailable: {}", e.toString());
+            return new String[] {"unavailable: " + e};
         }
+    }
+
+    /** Live objects by class name, after a full collection. */
+    static java.util.Map<String, Long> histogram() {
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        for (String row : histogramRows()) {
+            String[] f = row.trim().split("\\s+"); // "12:   3456   78901  a.b.C (module)"
+            if (f.length >= 4 && f[0].endsWith(":")) out.merge(f[3], Long.parseLong(f[1]), Long::sum);
+        }
+        return out;
     }
 
     /** Y of the Threshold Frame just west of Overworld lattice point (x, z), or -1. */

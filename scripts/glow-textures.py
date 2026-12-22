@@ -16,8 +16,8 @@ What glows is chosen from the model (geo JSON), face by face, so it lines up wit
 Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFAE. The strength in game is config
 (look.glow.*); these files hold the shape and the relative brightness.
 
-  textures/entity/glow/<name>.png for young_dragon,
-  wyrm, elder_wyrm, wyrm_shadow, void_drifter (the grown dragons' are painted by scripts/models/eyrie_sovereign.py, ragwing.py and veilwing.py); threshold_keeper_chain and threshold_keeper_eye, which only show as the
+  textures/entity/glow/<name>.png for elder_wyrm,
+  wyrm_shadow, void_drifter (the dragons' and the Wyrm's are painted by scripts/models/eyrie_sovereign.py, ragwing.py, veilwing.py, eyas.py and wyrm.py); threshold_keeper_chain and threshold_keeper_eye, which only show as the
   Keeper winds up (its chain in star-gold with its runes, its Eye in cyan); custodian (only the seams of its
   slab, lit as it raises it)
 
@@ -157,18 +157,6 @@ def wyrm(geo):
     return m
 
 
-def eyes_only(geo):
-    """A young dragon's glow: only its eyes (its pale hide needs no help)."""
-    w, h, bs = bones(geo)
-    m = Mask(w, h)
-    for b in bs:
-        if b['name'].startswith('eye_'):
-            for c in b['cubes']:
-                for f in faces(c):
-                    m.fill(f, OWN, 0.6)
-    return m
-
-
 def membrane(bone, i, cube):
     """Whether a Void Drifter cube is a membrane: its shell segments, fins and tail fan (scripts/look-textures.py fills them)."""
     lo, mid, hi = size(cube)
@@ -269,8 +257,7 @@ def keeper(base):
 def main():
     import os
     os.makedirs(OUT, exist_ok=True)
-    eyes_only('young_dragon.geo.json').save(OUT + 'young_dragon.png', Image.open(TEX + 'young_dragon.png').convert('RGBA'))
-    for name in ('wyrm', 'elder_wyrm', 'wyrm_shadow'):
+    for name in ('elder_wyrm', 'wyrm_shadow'):
         wyrm(name + '.geo.json').save(OUT + name + '.png', Image.open(TEX + name + '.png').convert('RGBA'))
     base = Image.open(TEX + 'threshold_keeper.png').convert('RGBA')
     for mask, name in zip(keeper(base), ('chain', 'eye')):

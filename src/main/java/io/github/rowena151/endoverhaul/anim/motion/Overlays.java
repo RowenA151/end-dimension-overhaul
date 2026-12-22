@@ -1,0 +1,120 @@
+package io.github.rowena151.endoverhaul.anim.motion;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+/**
+ * The clips laid over what a body is doing: blows and voices played once, poses held for as long as they are wanted, and
+ * small habits, which give way to anything else. Pure maths.
+ */
+final class Overlays {
+    /** Seconds in which it leaves off what it was in the middle of. */
+    private static final float BREAK_OFF = 0.45F;
+
+    private static final class Overlay {
+        final MotionClip clip;
+        final float strength;
+        /** Kept up while asked for (a loop), or gone when it ends. */
+        final boolean held;
+        float t, weight;
+        boolean wanted = true;
+        /** A one-shot broken off: seconds since, and how strongly it lay then. */
+        float broken = -1, from;
+
+        Overlay(MotionClip clip, float strength, boolean held) {
+            this.clip = clip;
+            this.strength = strength;
+            this.held = held;
+        }
+    }
+
+    /** How strongly a held clip lies now, given the weight it has eased to. */
+    interface Share {
+        float of(String clip, float weight);
+    }
+
+    private final Function<String, MotionClip> clips;
+    private final List<String> habits;
+    private final List<Overlay> all = new ArrayList<>();
+
+    Overlays(Function<String, MotionClip> clips, List<String> habits) {
+        this.clips = clips;
+        this.habits = habits;
+    }
+
+    /** Lays a one-shot over whatever it is doing. A second blow of the same kind close on the first is weaker. */
+    void call(String name) {
+        MotionClip clip = clips.apply(name);
+        if (clip == null) return;
+        float strength = 1;
+        for (Overlay o : all) {
+            if (o.held || o.clip != clip) continue;
+            if (o.t < 0.2F) return;
+            if (o.t < clip.length() * 0.7F) strength = 0.55F;
+        }
+        if (!habits.contains(name)) dropHabits(); // it leaves off what it was at, or the two poses add up
+        all.add(new Overlay(clip, strength, false));
+    }
+
+    /** What it was about to do of its own accord, it leaves. */
+    void dropHabits() {
+        for (Overlay o : all) if (!o.held && habits.contains(o.clip.name())) o.wanted = false;
+    }
+
+    /** Leaves off a one-shot that no longer fits. */
+    void drop(String name) {
+        for (Overlay o : all) if (!o.held && o.clip.name().equals(name)) o.wanted = false;
+    }
+
+    boolean busy() {
+        for (Overlay o : all) if (!o.held) return true;
+        return false;
+    }
+
+    void hold(String name, boolean want, float dt, float ease) {
+        Overlay found = null;
+        for (Overlay o : all) if (o.held && o.clip.name().equals(name)) found = o;
+        if (found == null) {
+            MotionClip clip = want ? clips.apply(name) : null;
+            if (clip == null) return;
+            all.add(found = new Overlay(clip, 1, true));
+        }
+        found.wanted = want;
+        found.weight = DragonMotion.toward(found.weight, want ? 1 : 0, dt, ease);
+    }
+
+    void clear() {
+        all.clear();
+    }
+
+    /** Lays them all over {@code pose}. {@code spare}: which one-shots may go on. */
+    void lay(float dt, float[] pose, Share share, Predicate<String> spare) {
+        for (int i = all.size() - 1; i >= 0; i--) {
+            Overlay o = all.get(i);
+            o.t += dt;
+            if (o.held) {
+                if (!o.wanted && o.weight < 0.004F) all.remove(i);
+                else o.clip.layLoop(o.t, share.of(o.clip.name(), o.weight), pose);
+                continue;
+            }
+            boolean on = o.wanted && spare.test(o.clip.name());
+            if (on) {
+                o.weight = Math.min(1, o.weight + dt / 0.05F);
+            } else {
+                if (o.broken < 0) {
+                    o.broken = 0;
+                    o.from = o.weight;
+                } else o.broken += dt;
+                o.weight = o.from * (1 - DragonMotion.ramp(0, BREAK_OFF, o.broken)); // let go of gently at first
+            }
+            float tail = Math.min(1, (o.clip.length() - o.t) / 0.12F);
+            if (tail <= 0 || !on && o.weight < 0.004F) {
+                all.remove(i);
+                continue;
+            }
+            o.clip.lay(o.t, o.weight * tail * o.strength, pose);
+        }
+    }
+}

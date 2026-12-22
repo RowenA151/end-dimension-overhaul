@@ -3,14 +3,8 @@ package io.github.rowena151.endoverhaul.anim.motion;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now;
 import io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Stance;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,14 +36,27 @@ abstract class DragonMotionTest {
         }
     }
 
+    @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+    static class EyasTest extends DragonMotionTest {
+        EyasTest() {
+            super("young_dragon", new DragonMotion.Nature(0.66F, 0.5F, 8, 1.0F, List.of("practise", "wonder", "chase_tail", "nod_off", "sneeze", "stretch", "beg", "eat", "wiggle", "pounce", "call"), 3.5F), 0.07F, 1.7F);
+        }
+    }
+
     private final String model;
     private final DragonMotion.Nature nature;
-    private final float trunk;
+    /** {@code quick}: how much faster than a grown dragon it answers, and may. */
+    private final float trunk, quick;
 
     DragonMotionTest(String model, DragonMotion.Nature nature, float trunk) {
+        this(model, nature, trunk, 1);
+    }
+
+    DragonMotionTest(String model, DragonMotion.Nature nature, float trunk, float quick) {
         this.model = model;
         this.nature = nature;
         this.trunk = trunk;
+        this.quick = quick;
     }
 
     private final Map<String, MotionClip> clips = new HashMap<>();
@@ -58,33 +65,8 @@ abstract class DragonMotionTest {
 
     @BeforeAll
     void read() throws Exception {
-        JsonObject all;
-        try (InputStream in = DragonMotionTest.class.getResourceAsStream("/assets/endoverhaul/animations/" + model + ".animation.json")) {
-            all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("animations");
-        }
-        for (Map.Entry<String, JsonElement> e : all.entrySet()) {
-            JsonObject clip = e.getValue().getAsJsonObject();
-            List<MotionClip.Track> tracks = new ArrayList<>();
-            for (Map.Entry<String, JsonElement> b : clip.getAsJsonObject("bones").entrySet()) {
-                if (!bones.contains(b.getKey())) bones.add(b.getKey());
-                for (Map.Entry<String, JsonElement> ch : b.getValue().getAsJsonObject().entrySet()) {
-                    int part = switch (ch.getKey()) { case "rotation" -> 0; case "position" -> 3; default -> 6; };
-                    var keys = ch.getValue().getAsJsonObject().entrySet();
-                    float[] times = new float[keys.size()], values = new float[keys.size() * 3];
-                    int i = 0;
-                    for (Map.Entry<String, JsonElement> k : keys) {
-                        times[i] = Float.parseFloat(k.getKey());
-                        var v = k.getValue().getAsJsonObject().getAsJsonArray("vector");
-                        for (int a = 0; a < 3; a++) values[i * 3 + a] = part == 0 ? (float) Math.toRadians(v.get(a).getAsFloat()) : v.get(a).getAsFloat() - (part == 6 ? 1 : 0);
-                        i++;
-                    }
-                    tracks.add(new MotionClip.Track(bones.indexOf(b.getKey()), part, times, values));
-                }
-            }
-            String name = e.getKey().substring(e.getKey().lastIndexOf('.') + 1);
-            clips.put(name, new MotionClip(name, clip.get("animation_length").getAsFloat(), tracks));
-        }
-        rig = new MotionRig(bones, trunk, DragonMotion.FEEL);
+        ClipFile.read(model, bones, clips);
+        rig = new MotionRig(bones, trunk, DragonMotion.feel(quick));
     }
 
     private static Now now(float t, Stance s) {
@@ -114,7 +96,7 @@ abstract class DragonMotionTest {
                 for (int i = 0; i < c.length; i++) {
                     // how much its speed changes in one frame, in degrees (or pixels, or hundredths of its size) a frame
                     float jolt = Math.abs(i % 9 < 3 ? (float) Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI) : c[i] - 2 * b[i] + a[i]) * (i % 9 < 3 ? 57.3F : i % 9 < 6 ? 1 : 100);
-                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12), from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
+                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12) * quick, from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
                 }
                 a = b;
                 b = c;
@@ -143,7 +125,7 @@ abstract class DragonMotionTest {
                 for (int i = 0; i < c.length; i++) {
                     if (i % 9 > 2) continue;
                     float jolt = 57.3F * (float) Math.abs(Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI));
-                    assertTrue(jolt < 10, move + ": " + bones.get(i / 9) + " " + i % 9 + " jerks by " + jolt + " degrees a frame at " + (t - 0.5F));
+                    assertTrue(jolt < 10 * quick, move + ": " + bones.get(i / 9) + " " + i % 9 + " jerks by " + jolt + " degrees a frame at " + (t - 0.5F));
                 }
                 a = b;
                 b = c;

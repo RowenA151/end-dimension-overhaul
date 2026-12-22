@@ -205,6 +205,45 @@ public final class Anims {
     }
 
     /**
+     * As {@link #moods}, for those the dragons keep ({@link io.github.rowena151.endoverhaul.alive.FolkCompany}): its moods, in
+     * irons and free, and {@code more} of its own. A clip for one that waits begins with how it waits ("kneel_", "rest_"), and
+     * none is played over another pose than its own: {@code waiting} says which it is in now (null: it stands). Asked on the client.
+     */
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> folkMoods(T owner, String model,
+            java.util.function.Predicate<T> busy, java.util.function.Function<T, String> waiting, String... more) {
+        AnimationController<T> c = new AnimationController<>(owner, MOOD, 5, state -> {
+            if (!state.getController().isPlayingTriggeredAnimation() || owner.isDeadOrDying() || owner.walkAnimation.speed() > 0.3F || busy.test(owner)) return PlayState.STOP;
+            var now = state.getController().getCurrentAnimation();
+            String wait = waiting.apply(owner);
+            boolean fits = now == null || (wait == null ? !now.animation().name().contains(".kneel_") && !now.animation().name().contains(".rest_")
+                    : now.animation().name().contains("." + wait + "_"));
+            return fits ? PlayState.CONTINUE : PlayState.STOP;
+        });
+        c.receiveTriggeredAnimations();
+        for (String a : io.github.rowena151.endoverhaul.alive.FolkCompany.MOODS) c.triggerableAnim(a, once(model, a));
+        for (String a : more) c.triggerableAnim(a, once(model, a));
+        return c;
+    }
+
+    /**
+     * As {@link #moods}, for those that keep no herd ({@link io.github.rowena151.endoverhaul.alive.Manners}): only the
+     * {@code clips} its model has. {@code fits} says whether one may play over what it does now (asked on the client);
+     * one that {@code floats} plays them as it goes, any other stops when it walks off.
+     */
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> manners(T owner, String model, boolean floats,
+            java.util.function.BiPredicate<T, String> fits, java.util.Collection<String> clips) {
+        String prefix = "animation." + model + ".";
+        AnimationController<T> c = new AnimationController<>(owner, MOOD, 5, state -> {
+            if (!state.getController().isPlayingTriggeredAnimation() || owner.isDeadOrDying() || !floats && owner.walkAnimation.speed() > 0.3F) return PlayState.STOP;
+            var now = state.getController().getCurrentAnimation();
+            return now == null || fits.test(owner, now.animation().name().substring(prefix.length())) ? PlayState.CONTINUE : PlayState.STOP;
+        });
+        c.receiveTriggeredAnimations();
+        for (String a : clips) c.triggerableAnim(a, once(model, a));
+        return c;
+    }
+
+    /**
      * For what swims a few strokes and then coasts, each at its own time: whether it is in the first {@code share} of its
      * slot. Its {@link Idles} picked in slots as long begin with the slot, so one shorter than the rest of it is never cut off.
      */

@@ -12,7 +12,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * A Veilwing, the sky dragon (docs/22), at {@code skyLife.dragonScale}, posed by {@link DragonPoser}. It rolls into its turns
  * and tips with its climb, and its eyes, wing fingers and the stars on its wings glow.
  */
-public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> {
+public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> implements QuickCubes<SkyDragon> {
     public SkyDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new Model());
         shadowRadius = 0.0F;
@@ -21,7 +21,7 @@ public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> {
     }
 
     private static final class Model extends NamedGeoModel<SkyDragon> {
-        private static final DragonPoser POSER = new DragonPoser(SkyDragon.MODEL, EndOverhaul.id("animations/" + SkyDragon.MODEL + ".animation.json"), SkyDragon.NATURE, 0.13F);
+        private static final DragonPoser<io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now> POSER = DragonPoser.dragon(SkyDragon.MODEL, EndOverhaul.id("animations/" + SkyDragon.MODEL + ".animation.json"), SkyDragon.NATURE, 0.13F, 1);
 
         Model() {
             super(SkyDragon.MODEL);

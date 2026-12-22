@@ -27,7 +27,11 @@ final class LitWithin {
 
     /** How lit {@code e} is now, 0 to 1: it rises, flickering, while it plays {@code clip}. */
     static <T extends Entity & GeoAnimatable> float lit(T e, String clip, float partial) {
-        boolean on = plays(e, clip);
+        return lit(e, plays(e, clip), partial);
+    }
+
+    /** How lit {@code e} is now, 0 to 1: it rises, flickering, while {@code on}. */
+    static float lit(Entity e, boolean on, float partial) {
         float[] was = LIT.get(e);
         if (!on && was == null) return 0;
         float age = e.tickCount + partial;

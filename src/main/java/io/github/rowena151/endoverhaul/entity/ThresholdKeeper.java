@@ -55,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
  * while it walks home and heals to the top of its current phase (phases never reset). Drops a Trial Key for each player who fought it.
  */
-public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, KeeperAlly {
+public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered, KeeperAlly {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
     private static final ResourceLocation BARED_SPEED = io.github.rowena151.endoverhaul.EndOverhaul.id("bared_eye_speed");
@@ -148,6 +148,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             }
         }));
         goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.8));
+        goalSelector.addGoal(5, new io.github.rowena151.endoverhaul.alive.Manners.Hold(this));
         goalSelector.addGoal(7, new FightingGoal(new LookAtPlayerGoal(this, Player.class, 12.0F)));
         goalSelector.addGoal(8, new FightingGoal(new RandomLookAroundGoal(this)));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -290,6 +291,19 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (!anim.equals("hurt")) actionLock = 20; // a flinch doesn't cut a move off in its first second
     }
 
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 50);
+    private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
+
+    @Override
+    public io.github.rowena151.endoverhaul.alive.Manners manners() {
+        return manners;
+    }
+
+    @Override
+    public boolean calm() {
+        return isAlive() && phase != DORMANT && getTarget() == null && shifting <= 0 && vulnerable <= 0 && !isWindingUp() && !isPunching();
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Base: dormant it holds the first frame of its rising (the `dormant` pose); dead, the fall. Awake with no one to
@@ -311,6 +325,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             }
             return state.setAndContinue(fighting ? STANCE : IDLES.pick(this));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (k, clip) -> k.syncedPhase() != DORMANT && !k.isAggressive(), MOMENTS.keySet()));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "emerge", "chain_pull", "sweep", "vulnerable", "hurt",
                 "slam", "glare", "phase_shift", "punch"));
     }
@@ -538,6 +553,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (peaceful() && getTarget() != null) setTarget(null);
+        if (level() instanceof ServerLevel msl) manners.tick(msl);
         LivingEntity t = getTarget();
         setAggressive(phase != DORMANT && t != null); // synced: the client shows its fighting stance
         if (phase == DORMANT) {

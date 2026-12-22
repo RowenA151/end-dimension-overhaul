@@ -18,7 +18,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * healing beam from the nearest End Crystal, drawn as a chain ({@link CrystalChain}). The model is built standing on its feet; in flight it is lowered so the
  * body sits on the dragon's body hitbox.
  */
-public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
+public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> implements QuickCubes<ClusterDragon> {
     public ClusterDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new Model());
         shadowRadius = 0.0F;
@@ -72,8 +72,8 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
                 WILD_AGED = {EndOverhaul.id("textures/entity/dragon_age/wild_dragon_young.png"), WILD_TEXTURE,
                         EndOverhaul.id("textures/entity/dragon_age/wild_dragon_old.png")};
 
-        private static final DragonPoser SOVEREIGN = new DragonPoser("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F),
-                RAGWING = new DragonPoser("wild_dragon", WILD_ANIMATIONS, ClusterDragon.RAGWING, 0.10F);
+        private static final DragonPoser<io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now> SOVEREIGN = DragonPoser.dragon("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F, 1),
+                RAGWING = DragonPoser.dragon("wild_dragon", WILD_ANIMATIONS, ClusterDragon.RAGWING, 0.10F, 1);
 
         @Override
         public ResourceLocation getModelResource(ClusterDragon dragon) {
