@@ -16,7 +16,7 @@ How many (Rowen 2026-12-22: "at least somewhat reasonable spawn counts in domain
 
 The way up: a city has no wooden ladders, only Chorus Ladders (Rowen 2026-12-22: "no laddes in end cities at least not overworld ones"). Its Void Altar stands on the roof of its highest tower, among four lit posts that show from below (in a ruin some have broken off, one always stands) ("void alters go in the top of end cities"); a hatch and a Chorus Ladder lead out to it. That tower and the whole way to it from the city's foot (the houses, towers and bridges it was built onto) never break off or lean, and its towers and bridges lose no floors, in a Decaying City or as a city decays, so the altar can always be reached on foot (`city/CityTops`).
 
-Elytra remain tied to ships, with the distribution widened slightly: Domain City ships at normal rates, and damaged elytra on crashed Decaying City ships, so the kill is the clean route to flight rather than the only one. The Dragonwing Elytra sits above both.
+Elytra come from Chorus Moths (2026-12-22, docs/12 "Moth Cocoon"). An End Ship carries one that has already happened: in place of vanilla's item frame an open cocoon hangs on the same wall with the finished wings out of it (`EndCities.wings`), whole on a Domain City's ship at vanilla's rate, damaged (`cities.elytraDurability`) on half the crashed Decaying ships. Use it or break it for the wings; a decaying city never crumbles the cocoon or the block it hangs on. A player who finds no city can raise a moth instead, so neither a city nor a kill is the only route to flight. The Dragonwing Elytra sits above both.
 
 ## Loot
 

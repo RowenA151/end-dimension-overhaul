@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Every End City piece carries its city's state (docs/10): stamped when the city is laid out, saved with the piece,
  * so a city whose chunks generate days apart is one state throughout. Its chests become vaults; a Decaying piece's
- * markers spawn cracked-shelled or Shellless Shulkers and at best a damaged elytra.
+ * markers spawn cracked-shelled or Shellless Shulkers and at best a damaged elytra. A ship's elytra hangs in an open Moth Cocoon.
  */
 @Mixin(EndCityPieces.EndCityPiece.class)
 public abstract class EndCityPieceMixin implements CityPiece {
@@ -118,6 +118,11 @@ public abstract class EndCityPieceMixin implements CityPiece {
         // A tower top that leans or fell takes its markers with it (CityLeanPiece places them where they landed).
         if (city == CityState.DECAYING && level instanceof net.minecraft.world.level.WorldGenLevel w
                 && io.github.rowena151.endoverhaul.city.CityLeanPiece.above(w.getSeed(), endoverhaul$leanCut, pos.getX(), pos.getY(), pos.getZ())) {
+            ci.cancel();
+            return;
+        }
+        if (city == CityState.DOMAIN && name.startsWith("Elytra")) {
+            EndCities.wings(pos, level, box, ((TemplateStructurePiece) (Object) this).placeSettings(), false);
             ci.cancel();
             return;
         }
