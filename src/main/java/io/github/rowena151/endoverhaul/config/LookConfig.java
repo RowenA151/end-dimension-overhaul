@@ -115,6 +115,7 @@ public final class LookConfig {
     public static final Num TELE_EDGE_FAR = d("telegraph", "farEdge", 0.025, 0.0, 0.2, "Client: the light on the edge grows by this many blocks for each block it is away, so it still shows from eye level across an arena.");
     public static final Num TELE_LINE = d("telegraph", "lineWidth", 0.2, 0.02, 2.0, "Client: a warning's edge line close up, blocks.");
     public static final Num TELE_FAR = d("telegraph", "farLine", 0.01, 0.0, 0.1, "Client: the edge line grows by this many blocks for each block it is away, so it never thins out of sight (0: no growth).");
+    public static final Num TELE_BEAM_NEAR = d("telegraph", "beamNear", 0.02, 0.001, 1.0, "Client: a line of light is at most this wide at its end for each block that end is from your eye, so one aimed at you doesn't fill your view.");
 
     // ---- the void at work: gates, wells, altars (client) ----
     public static final Num SPARK_SIZE = d("spark", "size", 0.11, 0.02, 1.0, "A void spark's size, blocks (vanilla's portal mote is about 0.09).");

@@ -298,13 +298,14 @@ final class TelegraphMark extends GroundDraw {
         box(b, cam, p, d, full, w * 0.35, light, show);
     }
 
-    /** A square bar from {@code p} along {@code d}, the first {@code part} of it, {@code r} out from its middle. */
+    /** A square bar from {@code p} along {@code d}, the first {@code part} of it, {@code r} out from its middle; it narrows toward an eye at its end, so the one it aims at still sees past it. */
     private void box(VertexConsumer b, Vec3 cam, Vec3 p, Vec3 d, double part, double r, float[] c, float alpha) {
         Vec3 f = d.normalize(), side = Math.abs(f.y) > 0.98 ? new Vec3(1, 0, 0) : f.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(f);
         Vec3 a = p.subtract(cam), e = a.add(d.scale(part));
+        double most = LookConfig.TELE_BEAM_NEAR.get(), ra = Math.min(r, most * a.length()), re = Math.min(r, most * e.length());
         for (int i = 0; i < 4; i++) {
-            Vec3 u = corner(side, up, i, r), v = corner(side, up, i + 1, r);
-            quad(b, solid, a.x + u.x, a.y + u.y, a.z + u.z, e.x + u.x, e.y + u.y, e.z + u.z, e.x + v.x, e.y + v.y, e.z + v.z, a.x + v.x, a.y + v.y, a.z + v.z, c, alpha, alpha, 0);
+            Vec3 u = corner(side, up, i, ra), v = corner(side, up, i + 1, ra), g = corner(side, up, i, re), h = corner(side, up, i + 1, re);
+            quad(b, solid, a.x + u.x, a.y + u.y, a.z + u.z, e.x + g.x, e.y + g.y, e.z + g.z, e.x + h.x, e.y + h.y, e.z + h.z, a.x + v.x, a.y + v.y, a.z + v.z, c, alpha, alpha, 0);
         }
     }
 

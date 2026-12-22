@@ -57,8 +57,7 @@ final class FxTour {
             new Shot(Attack.DOWNDRAFT, new Vec3(0, 12, 6), 18, 26),
             new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 30, 62),
             new Shot(Attack.ABYSS_BARRAGE, new Vec3(0, 24, 6), 34, 48),
-            new Shot(Attack.SPIRAL_BREATH, new Vec3(0, 14, 8), 30, 70),
-            new Shot(Attack.LAST_BREATH, new Vec3(0, 22, 8), 60, 130));
+            new Shot(Attack.SPIRAL_BREATH, new Vec3(0, 14, 8), 30, 70));
 
     static void stops(MinecraftServer srv, List<String> onlys, VisualPassTour.Sink sink) {
         server = srv;
@@ -128,7 +127,28 @@ final class FxTour {
                 sink.add(f + "-up", List.of(), 12, () -> see(SPOT.add(-24, 15, -20), SPOT.add(0, 1, 0)));
             }
         }
+        if (onlys.stream().anyMatch(o -> "fx-atk-last-breath".startsWith(o) || o.startsWith("fx-atk-last"))) lastBreath(sink);
         sink.add("fx-atk-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
+    }
+
+    /** Last Breath's line, staged at the camera itself (the attack picks only real players): what the one it aims at sees. */
+    private static void lastBreath(VisualPassTour.Sink sink) {
+        double up = io.github.rowena151.endoverhaul.config.DragonAttackConfig.LB_HEIGHT.get();
+        for (int stop : new int[] {20, 70}) {
+            String n = "fx-atk-last-breath-" + stop;
+            sink.add(n + "-set", List.of("tick unfreeze", END + "summon endoverhaul:cluster_dragon " + (SPOT.x) + " " + (SPOT.y + up) + " " + SPOT.z + " {NoAI:1b,Tags:[\"fx\"]}"), 60, () -> {
+                clear();
+                see(SPOT.add(-18, 1.62, -18), SPOT.add(0, up * 0.75, 0));
+            });
+            sink.add(n + "-run", List.of(), stop + 8, () -> {
+                ClusterDragon d = dragon();
+                if (d == null) return;
+                freezeIn = stop;
+                Telegraph.beam(end(), d, d.position().add(0, 2, 0), server.getPlayerList().getPlayers().get(0),
+                        io.github.rowena151.endoverhaul.config.DragonAttackConfig.LB_AIM.get(), Telegraph.CYAN, 80);
+            });
+            sink.add(n + "-eye", List.of(), 12, null);
+        }
     }
 
     /** A creature, where it starts (from its target) and the ticks into its attack it is stopped at. */
