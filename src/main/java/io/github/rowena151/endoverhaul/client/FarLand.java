@@ -220,6 +220,15 @@ public final class FarLand {
         RenderSystem.enableDepthTest();
     }
 
+    /** Gives {@code s} this frame's far land, as its depth and the way from that to places; false if there is none. */
+    static boolean place(ShaderInstance s) {
+        int far = depthTexture();
+        if (far == 0) return false;
+        s.setSampler("FarSampler", far);
+        s.safeGetUniform("FarToWorld").set(new Matrix4f(toFarScreen).invert());
+        return true;
+    }
+
     /** The start and end of the fog of ours that closes in now; null: none does. */
     @Nullable
     public static float[] closeFog() {
