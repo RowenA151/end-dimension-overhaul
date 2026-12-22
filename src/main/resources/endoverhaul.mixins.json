@@ -90,6 +90,7 @@
     "ItemRendererOverchargeMixin",
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",
+    "MusicManagerMixin",
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin"
