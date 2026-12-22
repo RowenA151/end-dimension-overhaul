@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.StilledConfig;
 import io.github.rowena151.endoverhaul.registry.ModCities;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -215,6 +216,14 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         domainKey = key;
     }
 
+    /** One a Trial Core brings in has broken its irons to fight: no dragon's death stops it halfway. */
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType reason, @Nullable net.minecraft.world.entity.SpawnGroupData group) {
+        if (reason == net.minecraft.world.entity.MobSpawnType.TRIAL_SPAWNER) setFree();
+        return super.finalizeSpawn(level, difficulty, reason, group);
+    }
+
     /** Without its irons from the start (a Decaying City's). {@link #release} is the moment itself. */
     public void setFree() {
         entityData.set(FREE, true);
@@ -320,7 +329,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             if (!WindUp.of(this)) playAction("hurt");
             if (source.getEntity() instanceof LivingEntity a && !(a instanceof Stilled) && canAttack(a)) {
                 if (getTarget() == null) setTarget(a);
-                rouse(sl, a);
+                if (!getTags().contains(TrialCoreBlockEntity.MOB_TAG)) rouse(sl, a); // one fought in a trial brings no others down from the city
             }
         }
         return hit;
