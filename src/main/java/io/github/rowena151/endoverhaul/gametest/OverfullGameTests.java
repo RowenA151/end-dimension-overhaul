@@ -260,17 +260,18 @@ public class OverfullGameTests {
         h.setBlock(new BlockPos(2, 3, 2), Blocks.STONE);
         p.moveTo(h.absolutePos(new BlockPos(2, 4, 2)).getBottomCenter());
         EndBrewer b = ready(h, p, new BlockPos(2, 1, 2), ingredient == null ? Items.SPIDER_EYE : ingredient);
-        if (ingredient == null) {
-            CompoundTag tag = b.saveWithoutId(new CompoundTag());
-            tag.putString("Potion", "minecraft:harming");
-            b.load(tag);
-        }
         b.setNoGravity(true);
         fill(p, b);
         h.assertTrue(b.overfull() || b.gunpowder() == OverfullConfig.gunpowder() - 1, "no gunpowder went in");
         h.setBlock(new BlockPos(2, 3, 2), Blocks.AIR);
         if (!b.overfull()) fill(p, b);
         h.setBlock(new BlockPos(2, 3, 2), Blocks.STONE);
+        if (ingredient == null) { // nobody's: the test server lets no player harm one
+            CompoundTag tag = b.saveWithoutId(new CompoundTag());
+            tag.putString("Potion", "minecraft:harming");
+            tag.remove("OverfullMaker");
+            b.load(tag);
+        }
         b.moveTo(h.absolutePos(new BlockPos(1, 4, 2)).getBottomCenter());
         p.setDeltaMovement(0, 0, 0);
         b.hurt(h.getLevel().damageSources().generic(), 100);
