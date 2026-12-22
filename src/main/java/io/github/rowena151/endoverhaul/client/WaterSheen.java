@@ -122,7 +122,7 @@ public final class WaterSheen {
     /** Drops thrown out where a fall near the eye lands on water. */
     private static void spray(ClientLevel level, Vec3 cam) {
         double chance = HangingWatersConfig.fallSpray();
-        if (chance <= 0) return;
+        if (chance <= 0 || Minecraft.getInstance().isPaused()) return; // paused, the drops would pile up
         var r = level.random;
         for (int[] q : FALLS.values())
             for (int i = 0; i < q.length; i += FALL_STRIDE) {

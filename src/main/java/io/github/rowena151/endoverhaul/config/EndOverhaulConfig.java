@@ -1874,6 +1874,8 @@ public final class EndOverhaulConfig {
         WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
         DEEP_WATER_REACH = b.comment("How far off (blocks) Tearspouts and the Hanging Waters' falls are heard. 0 turns their sounds off.").defineInRange("deepWaterSoundReach", 24, 0, 48);
         DEEP_WATER_SAMPLES = b.comment("Blocks round you looked at each tick for a Tearspout or a fall to sound.").defineInRange("deepWaterSoundSamples", 96, 1, 1024);
+        QUIET_SPOUT_VOLUME = b.comment("Volume of a quiet Tearspout's rush (a living one is 1).").defineInRange("quietSpoutVolume", 0.5, 0.0, 1.0);
+        QUIET_SPOUT_PITCH = b.comment("Pitch of a quiet Tearspout's rush (a living one is 1).").defineInRange("quietSpoutPitch", 0.7, 0.5, 2.0);
         STORM_RUMBLE_CHANCE = b.comment("Chance a tick, in a full Dragon Storm, of a far rumble.").defineInRange("stormRumbleChance", 0.008, 0.0, 1.0);
         EMBER_CRACKLE_CHANCE = b.comment("Chance a tick, in a full Ember Fall, of an ember crackling near you.").defineInRange("emberCrackleChance", 0.03, 0.0, 1.0);
         SWARM_CHIME_CHANCE = b.comment("Chance a tick, in a full Mote Swarm, of a mote's chime.").defineInRange("swarmChimeChance", 0.02, 0.0, 1.0);
@@ -2335,7 +2337,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue HORN_ECHO, END_MUSIC, WEATHER_SOUNDS;
     private static final ModConfigSpec.DoubleValue VILLAGE_CATALYST, CATALYST_PER_XP;
     private static final ModConfigSpec.IntValue CATALYST_RADIUS, CATALYST_OFFERING, CATALYST_MAX, SHRIEK_CALL_RADIUS, SHRIEK_CALL_COOLDOWN, SHRIEK_CALL_WATCH;
-    private static final ModConfigSpec.DoubleValue STORM_RUMBLE_CHANCE, EMBER_CRACKLE_CHANCE, SWARM_CHIME_CHANCE, EYRIE_ADDITIONS_CHANCE, EYRIE_ADDITIONS_DISTANCE;
+    private static final ModConfigSpec.DoubleValue QUIET_SPOUT_VOLUME, QUIET_SPOUT_PITCH, STORM_RUMBLE_CHANCE, EMBER_CRACKLE_CHANCE, SWARM_CHIME_CHANCE, EYRIE_ADDITIONS_CHANCE, EYRIE_ADDITIONS_DISTANCE;
     private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL;
 
     private static volatile LatticeSettings latticeCache;
@@ -3655,6 +3657,8 @@ public final class EndOverhaulConfig {
     public static boolean weatherSounds() { return safeB(WEATHER_SOUNDS, true); }
     public static int deepWaterSoundReach() { return safe(DEEP_WATER_REACH, 24); }
     public static int deepWaterSoundSamples() { return safe(DEEP_WATER_SAMPLES, 96); }
+    public static float quietSpoutVolume() { return (float) safeD(QUIET_SPOUT_VOLUME, 0.5); }
+    public static float quietSpoutPitch() { return (float) safeD(QUIET_SPOUT_PITCH, 0.7); }
     public static double stormRumbleChance() { return safeD(STORM_RUMBLE_CHANCE, 0.008); }
     public static double emberCrackleChance() { return safeD(EMBER_CRACKLE_CHANCE, 0.03); }
     public static double swarmChimeChance() { return safeD(SWARM_CHIME_CHANCE, 0.02); }

@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,7 +25,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
 public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
     /** Every number of a spire, set in configured_feature/tear_spire.json (rarity is in the placed feature). */
     public record Config(int riseMin, int riseMax, float baseMin, float baseMax, float lean, float crystalShare, int buddingOnTop,
-                         float crying) implements FeatureConfiguration {
+                         float crying, int headroom, int spoutClear) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.intRange(1, 64).fieldOf("rise_min").forGetter(Config::riseMin),
                 Codec.intRange(1, 64).fieldOf("rise_max").forGetter(Config::riseMax),
@@ -32,13 +34,12 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
                 Codec.floatRange(0f, 0.3f).fieldOf("lean").forGetter(Config::lean),
                 Codec.floatRange(0f, 1f).fieldOf("crystal_share").forGetter(Config::crystalShare),
                 Codec.intRange(0, 8).fieldOf("budding_on_top").forGetter(Config::buddingOnTop),
-                Codec.floatRange(0f, 1f).fieldOf("crying").forGetter(Config::crying)).apply(i, Config::new));
+                Codec.floatRange(0f, 1f).fieldOf("crying").forGetter(Config::crying),
+                Codec.intRange(0, 32).fieldOf("headroom").forGetter(Config::headroom),
+                Codec.intRange(0, 32).fieldOf("spout_clear").forGetter(Config::spoutClear)).apply(i, Config::new));
     }
 
     private static final java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> TEARS = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK;
-
-    /** Open blocks a spire keeps over its tip. */
-    private static final int HEADROOM = 4;
 
     public TearSpireFeature(Codec<Config> codec) {
         super(codec);
@@ -64,14 +65,22 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
         if (height < 6) return false;
         double base = c.baseMin() + r.nextDouble() * Math.max(0, c.baseMax() - c.baseMin()); // squat cones, unlike the thin Void Tendrils
         double leanX = (r.nextDouble() - 0.5) * c.lean(), leanZ = (r.nextDouble() - 0.5) * c.lean();
-        // Keep clear of rock, water and anything built over the sea: the footprint must be open from the tears to over the
-        // tip. A shoal or a hanging lake higher up is no bar (they roof much of the void).
         int reach = (int) Math.ceil(base + Math.max(Math.abs(leanX), Math.abs(leanZ)) * height) + 2;
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l != null && DeepLayerDensity.layer(l).spoutWithin(o.getX(), o.getZ(), reach + c.spoutClear())) return false;
+        // Keep clear of rock, water and anything built over the sea: a spire under a shoal or a hanging lake (they roof much of
+        // the void) stays short enough to leave open air over its tip, and where not even the shortest fits there is none.
+        int lowest = sea + 1 + c.riseMin();
         for (int x = -reach; x <= reach; x += 2)
             for (int z = -reach; z <= reach; z += 2)
                 if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, o.getX() + x, o.getZ() + z) > sea + 1)
-                    for (int y = sea + 1; y <= top + HEADROOM; y++)
-                        if (!level.getBlockState(w.set(o.getX() + x, y, o.getZ() + z)).isAir()) return false;
+                    for (int y = sea + 1; y <= top + c.headroom(); y++)
+                        if (bars(level, w.set(o.getX() + x, y, o.getZ() + z))) {
+                            top = y - 1 - c.headroom();
+                            if (top < lowest) return false;
+                        }
+        height = top - o.getY();
+        if (height < 6) return false;
         int band = 4 + r.nextInt(3);
         int crystalFrom = o.getY() + (int) (height * (1 - c.crystalShare())); // the top of the cone is amethyst
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -110,6 +119,17 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
         if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).isSolid())
             level.setBlock(p, Blocks.AMETHYST_CLUSTER.defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP), 2);
         return placed > 0;
+    }
+
+    /**
+     * Whether a block over the sea bars a spire: whole blocks and fluids, which stand before any chunk is dressed. What a
+     * neighbour chunk may already have hung or grown there (vines, rods, crystals, another spire) never counts, so the answer
+     * doesn't hang on the order chunks are made in.
+     */
+    private static boolean bars(WorldGenLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.isAir() || s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN) || s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.BUDDING_AMETHYST)) return false;
+        return !s.getFluidState().isEmpty() || s.isCollisionShapeFullBlock(level, p);
     }
 
     private static boolean replaceable(BlockState s) {

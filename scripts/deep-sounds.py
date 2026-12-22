@@ -43,20 +43,20 @@ def far(R, x, secs=2.6, wet=0.9, dark=1400):
 
 # ---------------------------------------------------------------- the beds
 
-@sound("ambient.deep.loop", -31, 1)
+@sound("ambient.deep.loop", -40, 1)
 def _(R, v):  # a hollow, slow breath under everything, and one low note that beats against itself
     d = BED + SEAM
     return mix((air(R, d, 40, 150, 0.15), 0, 1.0), (air(R, d, 220, 620, 0.12, 0.9), 0, 0.16), (tone(d, 55, amp=1.0, partials=((1, 1), (1.5, 0.35)), beat=0.13), 0, 0.7))
 
 
-@sound("ambient.hushed.loop", -33, 1)
+@sound("ambient.hushed.loop", -42, 1)
 def _(R, v):  # the same dark with the air gone out of it: nothing but a slow, dull pulse in the sculk
     d = BED + SEAM
     beats = [(lowpass(thump(R, 46, 0.7, 0.8, 0.0), 160), 0.6 + k * 4.0 + g, a) for k in range(7) for g, a in ((0, 1.0), (0.42, 0.55)) if 0.6 + k * 4.0 + g < d - 0.8]
     return mix((air(R, d, 35, 95, 0.1), 0, 0.8), *[(b * 6, at, a) for b, at, a in beats], (air(R, d, 700, 1500, 0.2, 1.0), 0, 0.03))
 
 
-@sound("ambient.waters.loop", -30, 1)
+@sound("ambient.waters.loop", -39, 1)
 def _(R, v):  # still water lapping at nothing, over the deep's own breath
     d = BED + SEAM
     laps = [(whoosh(R, R.uniform(0.9, 1.8), R.uniform(380, 800), 1.0) , R.uniform(0, d - 2), R.uniform(0.25, 0.7)) for _ in range(26)]
