@@ -277,7 +277,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         modeTicks = 0;
         if (tempter(server) != null) return; // it waits for what they hold
         if (random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
-        if (random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return;
+        if (friend() == null && !hasCustomName() && random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return; // one of yours stays about
         if (random.nextDouble() < RaspConfig.runShare()) {
             run(alongAny(face()), 2 + random.nextInt(5));
         } else leap(server, false);

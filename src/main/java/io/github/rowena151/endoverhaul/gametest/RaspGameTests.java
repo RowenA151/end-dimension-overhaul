@@ -257,6 +257,26 @@ public final class RaspGameTests {
         });
     }
 
+    /** One of two is gone in the middle of a nap, whichever began it: the other gets up. */
+    @GameTest(template = "empty5", timeoutTicks = 300, batch = "rasp_alone")
+    public static void aRaspLeftAloneGetsUp(GameTestHelper h) {
+        TestChunks.force(h, 8);
+        box(h, 0, 0, 0, 4, 0, 4);
+        Rasp a = on(h, new Vec3(1.5, 2, 1.5), new Vec3(0, -2, 0)), b = on(h, new Vec3(3.5, 2, 3.5), new Vec3(0, -2, 0));
+        boolean[] slept = {false};
+        h.onEachTick(() -> {
+            if (slept[0]) return;
+            if (!a.company().busy()) a.company().nap(b);
+            if (!a.company().asleep() || !b.company().asleep()) return;
+            slept[0] = true;
+            a.discard();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(slept[0] && !b.company().busy() && !b.company().asleep(), "it is stuck, asleep " + b.company().asleep());
+            b.discard();
+        });
+    }
+
     /** One leaps onto a Skyray, goes where it goes, and is off again when there is somewhere to go; with the Skyray gone it opens its fans. */
     @GameTest(template = "empty27", timeoutTicks = 500, batch = "rasp_rides")
     public static void aRaspRidesASkyray(GameTestHelper h) {

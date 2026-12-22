@@ -7,7 +7,7 @@ public final class KnuckleboneConfig {
     private KnuckleboneConfig() {}
 
     private static ModConfigSpec.DoubleValue HEALTH, SPEED, DAMAGE, CHANCE, BLOCK_CHANCE, SHUT_DAMAGE, TRADE;
-    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD, MEET_RANGE, MEET, MEET_COOLDOWN, CURIOUS, CURIOUS_TICKS, CURIOUS_COOLDOWN, SEAM, DRUM, LOOK;
+    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD, MEET_RANGE, MEET, MEET_COOLDOWN, CURIOUS, CURIOUS_TICKS, CURIOUS_COOLDOWN, SEAM, DRUM;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -37,7 +37,6 @@ public final class KnuckleboneConfig {
         CURIOUS_COOLDOWN = b.comment("Ticks before it comes again.").defineInRange("curiousCooldown", 900, 1, 1728000);
         SEAM = b.comment("Blocks within which a Seam Crawler makes it hide (0: none).").defineInRange("seamRange", 5, 0, 32);
         DRUM = b.comment("Blocks round marrow the breath passes in which it knocks on its house in answer (0: never).").defineInRange("drumRange", 10, 0, 32);
-        LOOK = b.comment("Blocks over it at which it notices a dragon, looks up and hides (0: never).").defineInRange("lookHeight", 48, 0, 256);
         b.pop();
     }
 
@@ -74,5 +73,4 @@ public final class KnuckleboneConfig {
     public static int curiousCooldown() { return get(CURIOUS_COOLDOWN, 900); }
     public static int seamRange() { return get(SEAM, 5); }
     public static int drumRange() { return get(DRUM, 10); }
-    public static int lookHeight() { return get(LOOK, 48); }
 }

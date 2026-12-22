@@ -69,7 +69,7 @@ public final class Encounters {
                 new Row("remember", ModCustodian.CUSTODIAN.get(), ModPeeled.PEELED.get(), 16, 40, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::regard),
                 new Row("shell", ModShellless.SHELLLESS.get(), EntityType.SHULKER, 14, 60, (a, b) -> !a.isPassenger(), Encounters::shell),
                 new Row("house", ModShellless.SHELLLESS.get(), ModBoneShoals.KNUCKLEBONE.get(), 14, 60, (a, b) -> !a.isPassenger() && !((Knucklebone) b).moving(), Encounters::shell),
-                new Row("prod", ModCaves.SEAM_CRAWLER.get(), ModBoneShoals.KNUCKLEBONE.get(), 12, 120, (a, b) -> Math.abs(b.getY() - a.getY()) < 3 && !((Knucklebone) b).moving(), Encounters::prod));
+                new Row("prod", ModCaves.SEAM_CRAWLER.get(), ModBoneShoals.KNUCKLEBONE.get(), 12, 120, (a, b) -> Math.abs(b.getY() - a.getY()) < 3 && !((Knucklebone) b).moving() && ((Knucklebone) b).getTarget() == null, Encounters::prod));
         return rows;
     }
 
@@ -284,6 +284,7 @@ public final class Encounters {
 
     /** It has seen that bone walk. It taps it, listens, taps it again; nothing stirs in there, and it gives up. */
     private static boolean prod(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (((Knucklebone) o).getTarget() != null) return false; // it is out, and angry
         if (g.there == 0 && !reach(me, o, 0.2, 0.8, t)) return t < 300;
         me.getLookControl().setLookAt(o, 30, 40);
         int n = g.there++;

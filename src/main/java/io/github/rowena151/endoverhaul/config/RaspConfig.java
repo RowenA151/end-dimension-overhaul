@@ -14,7 +14,7 @@ public final class RaspConfig {
     private static ModConfigSpec.DoubleValue TEMPT_CLOSE;
     private static ModConfigSpec.IntValue GROOMERS;
     private static ModConfigSpec.DoubleValue GROOMED_SHED;
-    private static ModConfigSpec.IntValue HEALS, COMPANY, SHOW, SHOW_COOLDOWN, TAGS, NAP, NAP_TICKS, RIDE_RANGE, RIDE_TICKS, LOOK;
+    private static ModConfigSpec.IntValue HEALS, COMPANY, SHOW, SHOW_COOLDOWN, TAGS, NAP, NAP_TICKS, RIDE_RANGE, RIDE_TICKS;
     private static ModConfigSpec.DoubleValue RIDE_CHANCE, RIDE_SCALE;
 
     static void define(ModConfigSpec.Builder b) {
@@ -59,7 +59,6 @@ public final class RaspConfig {
         RIDE_CHANCE = b.comment("Chance per look about that it does.").defineInRange("rideChance", 0.35, 0.0, 1.0);
         RIDE_SCALE = b.comment("Smallest size of a Skyray that can carry one.").defineInRange("rideScale", 1.2, 0.0, 16.0);
         RIDE_TICKS = b.comment("Ticks it rides before it looks for somewhere to get off.").defineInRange("rideTicks", 500, 0, 1728000);
-        LOOK = b.comment("Blocks over it at which it notices a dragon going by (0: never).").defineInRange("lookHeight", 48, 0, 256);
         b.pop();
     }
 
@@ -137,5 +136,4 @@ public final class RaspConfig {
     public static double rideChance() { return d(RIDE_CHANCE, 0.35); }
     public static double rideScale() { return d(RIDE_SCALE, 1.2); }
     public static int rideTicks() { return i(RIDE_TICKS, 500); }
-    public static int lookHeight() { return i(LOOK, 48); }
 }

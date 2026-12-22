@@ -6,13 +6,10 @@ import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.config.RaspConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
-import io.github.rowena151.endoverhaul.skylife.SkyDragon;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -76,7 +73,7 @@ public final class RaspCompany {
     void tick(ServerLevel level) {
         if (act != Act.NONE) {
             t++;
-            if (!calm() || leads && mate != null && (!mate.isAlive() || mate.isRemoved() || !mate.company().calm() || mate.company().mate != rasp)) {
+            if (!calm() || mate != null && (!mate.isAlive() || mate.isRemoved() || !mate.company().calm() || mate.company().mate != rasp)) {
                 end();
                 return;
             }
@@ -89,7 +86,7 @@ public final class RaspCompany {
             }
             return;
         }
-        if ((rasp.tickCount + rasp.getId()) % LOOK != 0 || !MobLifeConfig.enabled() || !idle() || lookUp(level)) return;
+        if ((rasp.tickCount + rasp.getId()) % LOOK != 0 || !MobLifeConfig.enabled() || !idle() || lookUp()) return;
         RandomSource r = rasp.getRandom();
         int show = RaspConfig.showInterval(), nap = RaspConfig.napInterval();
         if (show > 0 && rasp.tickCount >= showAt && r.nextInt(Math.max(1, show / LOOK)) == 0) {
@@ -271,12 +268,8 @@ public final class RaspCompany {
     }
 
     // ---------------------------------------------------------------- what goes over
-    private boolean lookUp(ServerLevel level) {
-        int high = RaspConfig.lookHeight();
-        if (high <= 0 || rasp.tickCount < lookAt) return false;
-        AABB b = rasp.getBoundingBox();
-        AABB over = new AABB(b.minX - 16, b.maxY + 3, b.minZ - 16, b.maxX + 16, b.maxY + high, b.maxZ + 16);
-        if (level.getEntitiesOfClass(LivingEntity.class, over, e -> e.isAlive() && e.getType().is(Minds.OVERHEAD_TERROR) && !(e instanceof SkyDragon d && d.isPerched())).isEmpty()) return false;
+    private boolean lookUp() {
+        if (rasp.tickCount < lookAt || Minds.terrorOver(rasp) == null) return false;
         lookAt = rasp.tickCount + 400;
         rasp.triggerAnim(Anims.ACTION, "look_up");
         return true;

@@ -6,7 +6,6 @@ import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -88,7 +87,7 @@ public final class CrabCompany {
             return;
         }
         if ((crab.tickCount + crab.getId()) % LOOK != 0 || !MobLifeConfig.enabled() || !idle()) return;
-        if (lookUp(level) || notice(level)) return;
+        if (lookUp() || notice(level)) return;
         int every = KnuckleboneConfig.meetInterval();
         if (every > 0 && crab.tickCount >= meetAt && crab.getRandom().nextInt(Math.max(1, every / LOOK)) == 0) {
             Knucklebone other = nearest(level);
@@ -100,7 +99,7 @@ public final class CrabCompany {
     private boolean holds() {
         return switch (act) {
             case GREET, LINE_UP -> calm() && mate != null && mate.company().mate == crab && mate.company().calm() && t < WALK_MOST + 2 * GREET_TICKS + LINE_UP_MOST;
-            case TRADE -> crab.isAlive() && mate != null && mate.isAlive() && !mate.isRemoved() && mate.company().mate == crab;
+            case TRADE -> crab.isAlive() && mate != null && mate.isAlive() && !mate.isRemoved() && mate.company().mate == crab && t < TRADE_TICKS + 20;
             case VISIT -> calm() && seen != null && still(seen) && seen.distanceToSqr(crab) < 12 * 12;
             default -> true;
         };
@@ -310,13 +309,8 @@ public final class CrabCompany {
 
     // ---------------------------------------------------------------- what goes by
     /** Something huge overhead: it follows it with its eyes, and then would rather not be seen. */
-    private boolean lookUp(ServerLevel level) {
-        int high = KnuckleboneConfig.lookHeight();
-        if (high <= 0 || crab.tickCount < lookAt) return false;
-        AABB b = crab.getBoundingBox();
-        AABB over = new AABB(b.minX - 14, b.maxY + 3, b.minZ - 14, b.maxX + 14, b.maxY + high, b.maxZ + 14);
-        List<LivingEntity> up = level.getEntitiesOfClass(LivingEntity.class, over, e -> e.isAlive() && e.getType().is(Minds.OVERHEAD_TERROR));
-        if (up.isEmpty()) return false;
+    private boolean lookUp() {
+        if (crab.tickCount < lookAt || Minds.terrorOver(crab) == null) return false;
         lookAt = crab.tickCount + 400;
         crab.getNavigation().stop();
         crab.triggerAnim(Anims.ACTION, "look_up");
