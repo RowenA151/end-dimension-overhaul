@@ -18,6 +18,10 @@ public final class ModLife {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ChunkLife>> CHUNK_LIFE = ATTACHMENTS.register("chunk_life",
             () -> AttachmentType.builder(() -> new ChunkLife(0, 0, 0, 0, -1)).serialize(ChunkLife.CODEC).build());
 
+    /** Where a chunk's moss crumbled to End Stone, so it can come back with the life (2026-12-22). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<io.github.rowena151.endoverhaul.life.Crumbled>> CRUMBLED = ATTACHMENTS.register("crumbled",
+            () -> AttachmentType.builder(() -> new io.github.rowena151.endoverhaul.life.Crumbled()).serialize(io.github.rowena151.endoverhaul.life.Crumbled.CODEC).build());
+
     public static void register(IEventBus bus) {
         ATTACHMENTS.register(bus);
         io.github.rowena151.endoverhaul.life.LifeCatchup.register();

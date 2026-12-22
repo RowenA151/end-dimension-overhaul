@@ -10,13 +10,15 @@ import java.util.Random;
  * variants, climbed by ladder or stair rather than scaffold). Each pillar is one of three small climbable towers; this is
  * the pure layout (no Minecraft types) the pillar piece builds from:
  * <ul>
- * <li>{@link Kind#CAGED_LADDER} A, the standard: a ladder up the face toward the perch, the crystal in a cage with one
- * doorway, so it has to be climbed to (not shot from the ground).</li>
+ * <li>{@link Kind#CAGED_LADDER} A, the standard: a gravity crystal's beam and a ladder up the face toward the perch, the
+ * crystal in a cage with one doorway, so it has to be climbed to (not shot from the ground).</li>
  * <li>{@link Kind#RUINED_STAIR} B: rune-banded and broken at the top, a stair spiralling round it with two steps
  * missing, the crystal open on its ledge (the easy one: it can still be shot).</li>
- * <li>{@link Kind#WATCHTOWER} C, the keystone: a ladder to a guarded balcony halfway, a second ladder on the far side
- * from there, a cage at the top.</li>
+ * <li>{@link Kind#WATCHTOWER} C, the keystone: a beam and ladder to a guarded balcony halfway, a second pair on the far
+ * side from there, a cage at the top.</li>
  * </ul>
+ * Every kind has a gravity crystal at its foot whose beam carries you up (Rowen, 2026-12-22); ladder or stair is the
+ * slow way, for when a crystal is mined or a rider would rather climb.
  */
 public final class CrystalTowers {
     private CrystalTowers() {}
@@ -121,5 +123,23 @@ public final class CrystalTowers {
     public static int[][] guardSpots(int r, int[] face) {
         int px = -face[1], pz = face[0];
         return new int[][] {{px * (r + 1), pz * (r + 1)}, {-px * (r + 1), -pz * (r + 1)}};
+    }
+
+    /** How far out from the shaft's rim a tower's gravity crystal stands: its beam then clears the collar and the landing. */
+    public static final int LIFT_OUT = 5;
+    /** The landing reaches this far out from the shaft's rim, just short of the beam. */
+    public static final int LANDING_OUT = 2;
+
+    /**
+     * How long a beam must be, in steps of {@code step} blocks, to carry a rider from a crystal at {@code crystalY} to a
+     * landing they stand on at {@code feetY}: the longest that ends no more than a block over it (the rider coasts on a few
+     * blocks past the end, then drifts down). 0 when there is nothing to climb, or when {@code maxSteps} falls more than
+     * {@code coast} blocks short.
+     */
+    public static int beamSteps(int crystalY, int feetY, int step, int maxSteps, int coast) {
+        int rise = feetY + 1 - crystalY;
+        if (rise < step) return 0;
+        int n = Math.min(maxSteps, rise / step);
+        return feetY - (crystalY + n * step) > coast ? 0 : n;
     }
 }

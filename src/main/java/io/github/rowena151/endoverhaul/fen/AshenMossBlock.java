@@ -3,6 +3,9 @@ package io.github.rowena151.endoverhaul.fen;
 import io.github.rowena151.endoverhaul.block.TooltipBlock;
 import io.github.rowena151.endoverhaul.config.FenConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
+import io.github.rowena151.endoverhaul.life.Crumbled;
+import io.github.rowena151.endoverhaul.life.LifeEnv;
+import io.github.rowena151.endoverhaul.life.LifeRules;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModFen;
 import io.github.rowena151.endoverhaul.terrain.BreathFen;
@@ -17,11 +20,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * Ashen Moss (docs/20): Breath Moss gone grey where the Breath Fen has no life. On random ticks it follows the live life
  * value: where a dragon (or a placed Heart) gives the spot life it turns back to Breath Moss, faster the more life;
  * where there is none, a fixed share of spots ({@code breathFen.crumbleShare}) crumbles slowly to bare End Stone and
- * others gather grey Fen Ash. The rest stays grey, so a dead fen can always come back.
+ * others gather grey Fen Ash. The crumbled spots are remembered ({@link Crumbled}), so the whole floor can come back.
  */
 public class AshenMossBlock extends TooltipBlock {
     /** Salts of the per-block hashes that pick which spots crumble and which gather ash. */
     static final long CRUMBLE_SALT = 0x2F7A3C91E5B4D608L, ASH_SALT = 0x6E1B0D93A7C42F55L;
+
+    /** How far a patch coming back to life reaches for the crumbled spots round it. */
+    private static final int REGROW = 2;
 
     public AshenMossBlock(Properties properties) {
         super(properties);
@@ -56,9 +62,20 @@ public class AshenMossBlock extends TooltipBlock {
             level.setBlockAndUpdate(pos, ModBloom.BREATH_MOSS.get().defaultBlockState());
             BlockState above = level.getBlockState(pos.above());
             if (above.is(ModFen.FEN_ASH.get())) level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            // It dresses itself again and brings back the crumbled spots beside it, so a fen coming back on random ticks
+            // alone (life catch-up off) ends as full as one born alive.
+            LifeRules.Where where = LifeEnv.where(level, LifeEnv.END);
+            LifeRules.dress(level, pos, where);
+            var chunk = level.getChunkAt(pos);
+            if (Crumbled.any(chunk))
+                for (BlockPos q : BlockPos.betweenClosed(pos.offset(-REGROW, -1, -REGROW), pos.offset(REGROW, 1, REGROW)))
+                    if (q.getX() >> 4 == pos.getX() >> 4 && q.getZ() >> 4 == pos.getZ() >> 4 && Crumbled.has(chunk, q)) LifeRules.regrow(level, q.immutable(), where);
         } else if (look == BreathFen.Look.DEAD) {
             if (crumbles(pos)) {
-                if (roll < FenConfig.crumbleChance()) level.setBlockAndUpdate(pos, Blocks.END_STONE.defaultBlockState());
+                if (roll < FenConfig.crumbleChance()) {
+                    Crumbled.add(level, pos);
+                    level.setBlockAndUpdate(pos, Blocks.END_STONE.defaultBlockState());
+                }
             } else if (gathersAsh(pos) && roll < FenConfig.ashSettleChance() && level.getBlockState(pos.above()).isAir()) {
                 level.setBlockAndUpdate(pos.above(), ModFen.FEN_ASH.get().defaultBlockState());
             }

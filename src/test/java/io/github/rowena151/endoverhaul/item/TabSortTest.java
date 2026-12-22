@@ -10,6 +10,7 @@ class TabSortTest {
     @Test
     void blocksSplitIntoBuildingNaturalAndFunctional() {
         assertEquals(Tab.BUILDING, TabSort.of("void_slate_brick_stairs", Kind.BLOCK));
+        assertEquals(Tab.BUILDING, TabSort.of("chorus_ladder", Kind.BLOCK));
         assertEquals(Tab.BUILDING, TabSort.of("polished_void_slate", Kind.BLOCK));
         assertEquals(Tab.BUILDING, TabSort.of("chorus_planks", Kind.BLOCK));
         assertEquals(Tab.BUILDING, TabSort.of("chorus_door", Kind.BLOCK));

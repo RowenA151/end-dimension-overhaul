@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.domain.Destabilisation;
 import io.github.rowena151.endoverhaul.domain.HeartRegistry;
 import io.github.rowena151.endoverhaul.fen.FenLife;
 import io.github.rowena151.endoverhaul.life.ChunkLife;
+import io.github.rowena151.endoverhaul.life.Crumbled;
 import io.github.rowena151.endoverhaul.life.LifeCatchup;
 import io.github.rowena151.endoverhaul.life.LifeEnv;
 import io.github.rowena151.endoverhaul.life.LifeEpoch;
@@ -200,6 +201,48 @@ public final class LifeCatchupGameTests {
             h.assertTrue(grey[0] > 0, "nothing greyed before the life came back");
             h.assertTrue(count(h, base, R, ModFen.ASHEN_MOSS.get()) == 0, "grey moss is left after the life came back");
             h.assertTrue(settled(level, p), "still catching up");
+            done(h, p, base, R, 1);
+        });
+    }
+
+    /**
+     * A fen that dies all the way and lives again ends as full as it began (2026-12-22): the spots that crumbled to bare End
+     * Stone grow back, but for one somebody built on.
+     */
+    @GameTest(template = "empty27", timeoutTicks = 500, batch = "lifeCatchupCrumbled")
+    public static void revivedLandEndsAsFullAsLandBornAlive(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = lay(h, R, ModBloom.BREATH_MOSS.get().defaultBlockState(), 1);
+        Patch p = new Patch(base, R, 1, 1, false, false);
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        int total = (2 * R + 1) * (2 * R + 1);
+        int[] step = {0};
+        BlockPos[] built = {null};
+        h.succeedWhen(() -> {
+            h.assertTrue(settled(level, p), "still catching up");
+            if (step[0] == 0) {
+                p.life = 0;
+                step[0] = 1;
+            }
+            if (step[0] == 1) {
+                h.assertTrue(count(h, base, R, ModBloom.BREATH_MOSS.get()) == 0, "green moss is left");
+                int bare = count(h, base, R, Blocks.END_STONE);
+                h.assertTrue(bare > total / 10, "only " + bare + " of " + total + " spots crumbled");
+                for (BlockPos q : BlockPos.betweenClosed(base.offset(-R, 0, -R), base.offset(R, 0, R)))
+                    if (level.getBlockState(q).is(Blocks.END_STONE)) built[0] = q.immutable();
+                level.setBlock(built[0], Blocks.OAK_PLANKS.defaultBlockState(), 2);
+                // what the chunk saves is what it knows
+                var c = level.getChunkAt(built[0]);
+                var saved = Crumbled.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, c.getData(ModLife.CRUMBLED.get())).getOrThrow();
+                c.setData(ModLife.CRUMBLED.get(), Crumbled.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow());
+                h.assertTrue(Crumbled.has(c, built[0]), "a saved chunk forgot what crumbled");
+                p.life = 1;
+                step[0] = 2;
+            }
+            int moss = count(h, base, R, ModBloom.BREATH_MOSS.get());
+            h.assertTrue(moss == total - 1, "the revived patch has " + moss + " of " + (total - 1) + " moss blocks");
+            h.assertTrue(level.getBlockState(built[0]).is(Blocks.OAK_PLANKS), "the moss grew over what was built");
+            for (ChunkPos c : p.chunks()) h.assertFalse(Crumbled.any(level.getChunk(c.x, c.z)), "a chunk still remembers crumbled moss");
             done(h, p, base, R, 1);
         });
     }

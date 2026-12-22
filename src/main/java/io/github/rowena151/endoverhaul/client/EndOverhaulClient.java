@@ -65,9 +65,10 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWeather.DRAGON_LIGHTNING.get(), DragonLightningRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE_BE.get(), RiftGateRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD_BE.get(), LiftBeamRenderer::new);
-        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE_ENTITY.get(), TrialCoreRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART_BE.get(), DragonHeartRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_BE.get(), ChainPostRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE_ENTITY.get(), TrialCoreRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT_ENTITY.get(), TrialVaultRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModChains.CHAIN_SHOT.get(), ChainShotRenderer::new);
     }
 

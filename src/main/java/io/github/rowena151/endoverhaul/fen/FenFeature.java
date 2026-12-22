@@ -143,9 +143,9 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 if (alives[k]) {
                     level.setBlock(at, moss, 2);
                     STATS.incrementAndGet(MOSS_ALIVE);
-                    double roll = GroundMath.unit(seed ^ CARPET_SALT, x, floor, z);
-                    if (roll < FenConfig.carpetShare()) level.setBlock(at.above(), carpet, 2);
-                    else if (GroundMath.unit(seed ^ BLOOM_SALT, x, floor, z) < FenConfig.bloomChance()) blooms.add(at.above());
+                    BlockState over = dressing(seed, at);
+                    if (over == carpet) level.setBlock(at.above(), carpet, 2);
+                    else if (over != null) blooms.add(at.above());
                 } else {
                     STATS.incrementAndGet(MOSS_DEAD);
                     // The same dead floor a fen that dies at runtime gets (life catch-up): crumbled stone, grey moss, ash.
@@ -165,6 +165,16 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             if (level.getBlockState(b).isAir() && level.getBlockState(b.below()).is(ModBloom.BREATH_MOSS.get()) && bud.canSurvive(level, b)) level.setBlock(b, bud, 2);
         prime(level, cx, cz);
         return true;
+    }
+
+    /**
+     * What an alive fen has over the moss at {@code moss}: a Breath Moss Carpet, a Breathbloom bud, or null for nothing. The
+     * seed's own answer for the spot, so a fen that comes back to life wears what it would have been born with.
+     */
+    public static BlockState dressing(long seed, BlockPos moss) {
+        int x = moss.getX(), y = moss.getY(), z = moss.getZ();
+        if (GroundMath.unit(seed ^ CARPET_SALT, x, y, z) < FenConfig.carpetShare()) return ModGround.BREATH_MOSS_CARPET.get().defaultBlockState();
+        return GroundMath.unit(seed ^ BLOOM_SALT, x, y, z) < FenConfig.bloomChance() ? ModBloom.BREATHBLOOM.get().defaultBlockState() : null;
     }
 
     /** One tear pool in the chunk's deepest hollow, wet over Fen Silt where the fen is generated alive, dry and cracked where not. */

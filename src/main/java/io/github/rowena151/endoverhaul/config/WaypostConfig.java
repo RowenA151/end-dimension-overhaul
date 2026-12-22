@@ -11,7 +11,7 @@ public final class WaypostConfig {
     private WaypostConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, FIXED;
-    private static ModConfigSpec.IntValue SPACING, STEP, MIN_GAP, MIN_RISE, MAX_GAP, MAX_STEP, LIFT, STAR_RANGE, WELL_RANGE;
+    private static ModConfigSpec.IntValue LAMP_EVERY, SPACING, STEP, MIN_GAP, MIN_RISE, MAX_GAP, MAX_STEP, LIFT, STAR_RANGE, WELL_RANGE;
     private static ModConfigSpec.DoubleValue CHANCE, WINDOW;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -35,6 +35,8 @@ public final class WaypostConfig {
                 .defineInRange("maxRise", 44, 8, 96);
         MAX_STEP = b.comment("Most either strip's walk may rise or fall across the tower's footprint, in blocks.").defineInRange("maxStep", 3, 0, 8);
         LIFT = b.comment("Blocks the lantern's floor stands over the upper strip's walk.").defineInRange("lanternLift", 5, 2, 12);
+        LAMP_EVERY = b.comment("Stair steps between the Teal Void Froglights set in the tower's walls, lighting the stair and glowing outside (an even number;",
+                "6 puts one in each wall in turn; 0: none).").defineInRange("lampEvery", 6, 0, 32);
         FIXED = b.comment("Whether the Waypost's End Respawn Anchor is unbreakable (outside creative) and blast proof.").define("anchorFixed", true);
         STAR_RANGE = b.comment("Most End blocks off a Waypost can be locked through a First-sight spyglass as a trip target (0: never).")
                 .defineInRange("starRange", 2000, 0, 20000);
@@ -62,6 +64,7 @@ public final class WaypostConfig {
     public static int maxRise() { return get(MAX_GAP, 44); }
     public static int maxStep() { return get(MAX_STEP, 3); }
     public static int lanternLift() { return get(LIFT, 5); }
+    public static int lampEvery() { return get(LAMP_EVERY, 6) / 2 * 2; }
     public static boolean anchorFixed() { return get(FIXED, true); }
     public static int starRange() { return get(STAR_RANGE, 2000); }
     public static int wellRange() { return get(WELL_RANGE, 3000); }

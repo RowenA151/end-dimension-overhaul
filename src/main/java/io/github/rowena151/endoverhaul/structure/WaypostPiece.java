@@ -29,8 +29,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 /**
  * A Waypost (Ribbons landmark, change plan Dec 21): a 5×5 Void Slate Brick tower standing on the lower strip where an
  * upper strip crosses over it, Cracked End Stone Brick corners and a Chiseled band every six blocks. Inside, a stair of
- * Polished Void Slate winds round a middle column lit by Pale Void Froglights from the bottom door, through a door onto
- * the upper strip, to the lantern: an open cupola (corner posts, a slab sill) holding an End Respawn Anchor the tower keeps unbreakable, roofed with
+ * End Stone Brick winds round a middle column lit by Pale Void Froglights, a Teal one in the wall at every turn (they show
+ * outside as lit windows up the tower), from the bottom door, through a door onto
+ * the upper strip, to the lantern: an open cupola (corner posts, a slab sill) holding an End Respawn Anchor the tower keeps unbreakable, soul lanterns hung round it, roofed with
  * a Pale Void Froglight lamp and an End Rod. A rod juts from under the lantern toward the nearest First well. The plan is
  * {@link WaypostLayout}; heights come from the seed ({@link WaypostSites}), so nothing is read from the level.
  */
@@ -113,7 +114,7 @@ public class WaypostPiece extends BuildPiece {
         int top = plan.lantern;
         BlockState wall = b(ModGround.VOID_SLATE_BRICKS.get()), corner = b(ModEndStone.CRACKED_END_STONE_BRICKS.get()),
                 band = b(ModEndStone.CHISELED_END_STONE_BRICKS.get()), polished = b(ModGround.POLISHED_VOID_SLATE.get()),
-                tiles = b(ModGround.VOID_SLATE_TILES.get()), lamp = b(ModTearPond.PALE_FROGLIGHT.get()), air = b(Blocks.AIR);
+                brick = b(Blocks.END_STONE_BRICKS), lamp = b(ModTearPond.PALE_FROGLIGHT.get()), air = b(Blocks.AIR);
         // Footing: a slab of Polished Void Slate under the whole tower, walls run down into the strip's rock.
         for (int x = -2; x <= 2; x++)
             for (int z = -2; z <= 2; z++) {
@@ -129,16 +130,17 @@ public class WaypostPiece extends BuildPiece {
                     else if (Math.abs(x) == 2 && Math.abs(z) == 2) set(x, y, z, corner);
                     else set(x, y, z, y % 6 == 5 || y == top - 1 ? band : wall);
                 }
-        for (int y = 0; y < top; y++) set(0, y, 0, y % 8 == 3 ? lamp : polished);
+        for (int y = 0; y < top; y++) set(0, y, 0, y % 8 == 3 ? lamp : y % 8 == 7 ? band : brick);
         // The stair: one block up per cell round the middle column.
         for (int k = 0; k < plan.steps(); k++) {
             int[] c = plan.cell(k), h = plan.heading(k);
             Direction facing = Direction.getNearest(h[0], 0, h[1]);
-            set(c[0], plan.stepY(k), c[1], b(ModGround.POLISHED_VOID_SLATE_STAIRS.get()).setValue(StairBlock.FACING, facing));
+            set(c[0], plan.stepY(k), c[1], b(Blocks.END_STONE_BRICK_STAIRS).setValue(StairBlock.FACING, facing));
         }
-        // The lantern's floor, round the last steps.
+        for (int[] c : plan.lamps(io.github.rowena151.endoverhaul.config.WaypostConfig.lampEvery())) set(c[0], c[1], c[2], b(ModTearPond.TEAL_FROGLIGHT.get()));
+        // The lantern's floor, pale so the dark anchor stands out on it, round the last steps.
         for (int[] c : WaypostLayout.RING)
-            if (plan.lanternFloor(c[0], c[1], top - 1)) set(c[0], top - 1, c[1], tiles);
+            if (plan.lanternFloor(c[0], c[1], top - 1)) set(c[0], top - 1, c[1], c[0] == 0 || c[1] == 0 ? band : brick);
         // Doors: the bottom one at the stair's foot, the upper one onto the upper strip; a landing outside each.
         doorway(plan.lowerDoor(), 0);
         doorway(plan.upperDoor(), plan.upperSill() + 1);
@@ -152,6 +154,10 @@ public class WaypostPiece extends BuildPiece {
             }
         set(0, top - 1, 0, polished);
         set(0, top, 0, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.FIXED, true));
+        // The anchor's own light: a froglight in the ceiling over it, and a soul lantern hung in each corner of the room.
+        set(0, top + 3, 0, b(ModTearPond.TEAL_FROGLIGHT.get()));
+        for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2) set(x, top + 2, z, b(Blocks.SOUL_LANTERN).setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
         set(0, top + 4, 0, lamp);
         set(0, top + 5, 0, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
         // The rod toward the nearest First well, jutting from the band under the lantern.
