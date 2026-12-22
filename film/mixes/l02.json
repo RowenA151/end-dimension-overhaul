@@ -1,21 +1,19 @@
 {
 "title": "2. The Egg",
-"dur": 76,
-"clips": [{"id": "l02a", "at": 0, "len": 76}],
-"beds": [["sfx/abyss.mp3", 0, 76, -9, 2, 3]],
-"music": [["margin_they_remember.flac", 0, 60, 1, 3, 4], ["sky_high_roost.flac", 58.5, 76, -1, 4, 3]],
-"titles": [[70.4, 75.6, "WHAT HAPPENED HERE", "2. The Egg"]],
+"dur": 69.4,
+"clips": [{"id": "l02a", "at": 0, "from": 0, "len": 14.6}, {"id": "l02a", "at": 14.6, "from": 18, "len": 13}, {"id": "l02a", "at": 27.6, "from": 31, "len": 20.8}, {"id": "l02a", "at": 48.4, "from": 53.2, "len": 3.6}, {"id": "l02a", "at": 52.0, "from": 58.6, "len": 17.4}],
+"beds": [["sfx/abyss.mp3", 0, 69.4, -1, 2, 3]],
+"music": [["margin_they_remember.flac", 0, 53, 1, 3, 4], ["sky_high_roost.flac", 51.5, 69.4, -1, 3, 3]],
+"titles": [[63.400000000000006, 69.0, "WHAT HAPPENED HERE", "2. The Egg"]],
 "vo_verb": -11,
 "fade": [0.05, 1.5],
-"vo": [],
-"caps": [[1.4, 3.6, "It is warm."], [6.2, 10.47, "Beside it, our hands arrive when we do."], [11.8, 17.51, "We set it by the well. The stone under it does not move."], [18.6, 23.8, "Nine steps to the next well. We count again. Nine."], [31.6, 38.76, "Others come from stones we have lost. They ask to stand where it is nine."], [43.2, 47.3, "We cut stone, and we lift the egg up."], [53.2, 58.83, "One of us asks what laid it. We have no sound for that."], [61.4, 67.88, "Then there is light above us. There is no light here before this."]],
+"vo": [["l02_0", 1.4], ["l02_1", 6.2], ["l02_2", 15.4], ["l02_3", 22.4], ["l02_4", 28.4], ["l02_5", 41], ["l02_6", 48.6]],
 "say": [
 [1.4, "It is warm."],
-[6.2, "Beside it, our hands arrive when we do."],
-[11.8, "We set it by the well. The stone under it does not move."],
-[18.6, "Nine steps to the next well. We count again. Nine."],
-[31.6, "Others come from stones we have lost. They ask to stand where it is nine."],
-[43.2, "We cut stone, and we lift the egg up."],
-[53.2, "One of us asks what laid it. We have no sound for that."],
-[61.4, "Then there is light above us. There is no light here before this."]]
+[6.2, "Near it our hands stop arriving early."],
+[15.4, "Nine steps to the next well."],
+[22.4, "Nine."],
+[28.4, "The far stones come in."],
+[41, "We put the egg up high."],
+[48.6, "What laid this?"]]
 }
