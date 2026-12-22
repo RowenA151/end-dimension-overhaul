@@ -32,7 +32,7 @@ public final class MigrationView {
     private static final double STEP = 4, STREAK = 26, EVERY = 68;
 
     /** Blocks of route that share a puff's place, its life in ticks, how many places have one at a time, and its length. */
-    private static final double PLACE = 9, LIFE = 44, SHARE = 0.4, PUFF = 5;
+    private static final double PLACE = 9, LIFE = 44, SHARE = 0.4, PUFF = 3.5;
 
     /** For the screenshot tour: draws as First-sight sees it. */
     static boolean sightForTour;
@@ -95,7 +95,7 @@ public final class MigrationView {
                 double flat = Math.max(1e-4, Math.hypot(h[0], h[2])), curl = a + i * 0.12, across = Math.cos(curl) * out;
                 double[] p = {c[0] - h[2] / flat * across - cam.x, c[1] + Math.sin(curl) * out * 0.6 - cam.y, c[2] + h[0] / flat * across - cam.z};
                 double off = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
-                float q = (float) (Math.sin(Math.PI * i / 5) * Math.sin(Math.PI * age) * strength * 0.8 * Mth.clamp((range - off) / 6, 0, 1) * Mth.clamp((off - 1.5) / 3, 0, 1));
+                float q = (float) (Math.sin(Math.PI * i / 5) * Math.sin(Math.PI * age) * strength * 0.8 * Mth.clamp((range - off) / 6, 0, 1) * Mth.clamp((off - 4) / 4, 0, 1));
                 if (was != null && q + wasA > 0.01) band(b, was, p, wasA, q, s.kind() == MigrationMap.Kind.FLYWAY);
                 was = p;
                 wasA = q;
