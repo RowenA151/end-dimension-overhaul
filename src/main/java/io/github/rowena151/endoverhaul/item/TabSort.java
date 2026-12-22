@@ -46,7 +46,7 @@ public final class TabSort {
     static final Set<String> FOOD_BLOCKS = Set.of("breath_glazed_grazer_block", "breath_gel_block");
     /** Blocks that are building blocks though no suffix says so. */
     static final Set<String> BUILDING_BLOCKS = Set.of("worn_end_stone", "scorched_end_stone", "chorus_bale", "crumbled_purpur",
-            "end_cobblestone", "mossy_end_cobblestone", "chorus_wood", "stripped_chorus_pith", "void_slate");
+            "end_cobblestone", "mossy_end_cobblestone", "chorus_wood", "pith_limb", "stripped_chorus_pith", "void_slate");
 
     private static final Pattern BUILDING = Pattern.compile(
             ".*(_stairs|_slab|_wall|_bricks|_planks|_fence|_fence_gate|_door|_trapdoor|_button|_pressure_plate|_tiles|_pillar|_litter_block)$"

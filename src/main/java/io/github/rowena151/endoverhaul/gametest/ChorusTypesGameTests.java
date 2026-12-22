@@ -2,7 +2,9 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.chorus.ChorusHarvest;
+import io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock;
 import io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature;
+import io.github.rowena151.endoverhaul.chorus.PithLimbBlock;
 import io.github.rowena151.endoverhaul.chorus.ChorusType;
 import io.github.rowena151.endoverhaul.chorus.Driftvine;
 import io.github.rowena151.endoverhaul.chorus.DriftvineBlock;
@@ -176,20 +178,41 @@ public final class ChorusTypesGameTests {
     private static BlockPos treeSpace(GameTestHelper h, BlockPos base) {
         var level = h.getLevel();
         BlockPos abs = h.absolutePos(base);
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, -1, -10), abs.offset(10, 64, 10)))
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-14, -1, -14), abs.offset(14, 64, 14)))
             if (level.getBlockState(q).is(Blocks.BARRIER)) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
         return abs;
     }
 
     private static void clearTree(GameTestHelper h, BlockPos abs) {
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 64, 10)))
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-14, 0, -14), abs.offset(14, 64, 14)))
             h.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     private static int count(GameTestHelper h, BlockPos abs, java.util.function.Predicate<BlockState> what) {
         int n = 0;
-        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-10, 0, -10), abs.offset(10, 64, 10))) if (what.test(h.getLevel().getBlockState(q))) n++;
+        for (BlockPos q : BlockPos.betweenClosed(abs.offset(-14, 0, -14), abs.offset(14, 64, 14))) if (what.test(h.getLevel().getBlockState(q))) n++;
         return n;
+    }
+
+    /** Fails if any part of the tree standing at {@code abs} is not joined, face to face, to its foot. */
+    private static void loose(GameTestHelper h, BlockPos abs, String what) {
+        var level = h.getLevel();
+        java.util.function.Predicate<BlockState> part = s -> s.is(ModChorusWood.CHORUS_PITH.get()) || s.is(Blocks.BUDDING_AMETHYST) || s.is(Blocks.AMETHYST_BLOCK) || ChorusTreeFeature.overhead(s);
+        var seen = new java.util.HashSet<BlockPos>(java.util.Set.of(abs));
+        var todo = new java.util.ArrayDeque<BlockPos>(seen);
+        while (!todo.isEmpty()) {
+            BlockPos at = todo.poll();
+            for (var d : net.minecraft.core.Direction.values()) {
+                BlockPos o = at.relative(d);
+                if (o.getY() >= abs.getY() && part.test(level.getBlockState(o)) && seen.add(o)) todo.add(o);
+            }
+        }
+        int all = count(h, abs, part);
+        h.assertTrue(all == seen.size(), what + ": " + (all - seen.size()) + " tree blocks float free");
+        for (BlockPos p : seen) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(ModChorusWood.PITH_LIMB.get())) h.assertTrue(PithLimbBlock.joined(level, p, s) == s, what + ": the limb at " + p + " has the wrong arms");
+        }
     }
 
     @GameTest(template = "empty5", batch = "pith_tree_sprouts", timeoutTicks = 100)
@@ -206,8 +229,7 @@ public final class ChorusTypesGameTests {
             h.assertTrue(sprout.square(level, abs) != null, "the 2x2 was not found");
             h.assertTrue(sprout.grow(level, abs, level.random), "the 2x2 did not grow a tree");
             h.assertTrue(count(h, abs, s -> s.is(ModChorusWood.CHORUS_PITH.get())) > 10, "no pith trunk");
-            h.assertTrue(count(h, abs, s -> s.is(ModChorus.PITH_JOINT.get())) > 0, "no Pith Joint");
-            h.assertTrue(count(h, abs, s -> ChorusType.of(s) == ChorusType.UNSTABLE) > 0, "no unstable chorus on the tree");
+            h.assertTrue(count(h, abs, s -> s.getBlock() instanceof ChorusFrondsBlock && ChorusType.living(s) == ChorusType.UNSTABLE) > 20, "no crown of unstable fronds");
             h.assertTrue(count(h, abs, s -> s.getBlock() instanceof GroveSproutBlock) == 0, "a sprout is left under the tree");
         } finally {
             clearTree(h, abs);
@@ -216,7 +238,7 @@ public final class ChorusTypesGameTests {
     }
 
     @GameTest(template = "empty5", batch = "pith_tree_shapes", timeoutTicks = 100)
-    public static void bothShapesGrowJointsChorusAndVines(GameTestHelper h) {
+    public static void bothShapesGrowLimbsCrownsAndVines(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos abs = treeSpace(h, new BlockPos(2, 1, 2));
         try {
@@ -225,13 +247,14 @@ public final class ChorusTypesGameTests {
                     for (int dx = -4; dx <= 4; dx++)
                         for (int dz = -4; dz <= 4; dz++) level.setBlock(abs.offset(dx, -1, dz), Blocks.END_STONE.defaultBlockState(), 2);
                     int vines = 0;
-                    // Vines are a chance per leg block (a candelabra with two one-block legs has none half the time): 24 tries make
-                    // one certain (a miss in 1e13), where 6 missed now and then.
+                    // Vines are a chance per hanging rim frond: 24 trees make one certain.
                     for (int t = 0; t < 24 && vines == 0; t++) {
                         clearTree(h, abs);
                         h.assertTrue(ChorusTreeFeature.grow(level, abs, level.random, type, shape, true), shape + " " + type + " did not grow");
-                        h.assertTrue(count(h, abs, s -> s.is(ModChorus.PITH_JOINT.get())) > 0, shape + " " + type + " has no Pith Joint");
-                        h.assertTrue(count(h, abs, s -> ChorusType.of(s) == type) > 0, shape + " " + type + " has none of its chorus");
+                        h.assertTrue(count(h, abs, s -> s.is(ModChorusWood.PITH_LIMB.get())) > 0, shape + " " + type + " has no limbs");
+                        h.assertTrue(count(h, abs, s -> s.getBlock() instanceof ChorusFrondsBlock) > 40, shape + " " + type + " has no crowns");
+                        h.assertTrue(count(h, abs, s -> s.getBlock() instanceof ChorusFrondsBlock && ChorusType.living(s) != type) == 0, shape + " " + type + " has another type's fronds");
+                        loose(h, abs, shape + " " + type);
                         vines = count(h, abs, s -> s.is(ModChorus.DRIFTVINE.get()) || s.is(ModChorus.DRIFTVINE_PLANT.get()));
                     }
                     h.assertTrue(vines > 0, shape + " " + type + " never hung a Driftvine");

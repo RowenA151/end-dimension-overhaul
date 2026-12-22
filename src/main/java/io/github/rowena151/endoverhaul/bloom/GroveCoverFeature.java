@@ -79,7 +79,7 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
             if (g == null) {
                 // Already moss? A sprout may still stand on it.
                 int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
-                g = new BlockPos(x, y - 1, z);
+                g = new BlockPos(x, underCrown(level, x, y, z) - 1, z);
                 if (!level.getBlockState(g).is(ModBloom.BREATH_MOSS.get()) || !level.getBlockState(g.above()).isAir() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
             } else level.setBlock(g, moss, 2);
             // Mostly plain sprouts; unstable toward the edge, now and then a stable one (the trees' mix).
@@ -90,13 +90,24 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         return placed > 0;
     }
 
+    /** Surface height {@code y} of column (x, z), or the ground's under it where a pith tree's crown is what stands on top. */
+    private static int underCrown(WorldGenLevel level, int x, int y, int z) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, y - 1, z);
+        if (!io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.overhead(level.getBlockState(m))) return y;
+        for (int floor = Math.max(level.getMinBuildHeight(), y - 64); m.getY() > floor; m.move(0, -1, 0)) {
+            BlockState s = level.getBlockState(m);
+            if (!s.isAir() && !io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.overhead(s)) break;
+        }
+        return m.getY() + 1;
+    }
+
     /** The top ground block of column (x, z) if it is open moss-able ground (End Stone or a Grove soil, air above), else null. */
     private static BlockPos ground(WorldGenLevel level, int x, int z) {
         // The nest and the Spire keep their own ground (T13).
         if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) return null;
         int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
-        if (y <= level.getMinBuildHeight() + 1) return null;
-        BlockPos p = new BlockPos(x, y - 1, z);
+        BlockPos p = new BlockPos(x, underCrown(level, x, y, z) - 1, z);
+        if (p.getY() <= level.getMinBuildHeight()) return null;
         return level.getBlockState(p).is(ModGround.BREATH_MOSS_REPLACEABLE) && level.getBlockState(p.above()).isAir() ? p : null;
     }
 
@@ -201,7 +212,8 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     /** A thin layer or a plant lying on the Grove's ground: the soil goes on under it. */
     private static boolean overGround(BlockState s) {
         return s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER) || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.ChorusLitterBlock
-                || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.GroveSproutBlock || s.is(ModGround.BREATH_MOSS_CARPET.get());
+                || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.GroveSproutBlock || s.is(ModGround.BREATH_MOSS_CARPET.get())
+                || io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.overhead(s);
     }
 
     private static boolean decorated(WorldGenLevel level, int cx, int cz) {

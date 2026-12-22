@@ -53,7 +53,7 @@ public final class VaulterSpawner {
         double angle = r.nextDouble() * Math.PI * 2, dist = near0 + r.nextDouble() * Math.max(1, range - 4 - near0);
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return out;
-        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
+        int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1 || !habitat(level, x, ground, z)) return out;
         int min = EndOverhaulConfig.vaulterHerdMin(), max = EndOverhaulConfig.vaulterHerdMax();
         int herd = Math.min(cap - near, min + r.nextInt(max - min + 1));
@@ -61,7 +61,7 @@ public final class VaulterSpawner {
             int mx = x + r.nextInt(9) - 4, mz = z + r.nextInt(9) - 4;
             BlockPos column = new BlockPos(mx, 0, mz);
             if (!level.isPositionEntityTicking(column)) continue;
-            int own = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, mx, mz);
+            int own = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mx, mz);
             BlockPos below = new BlockPos(mx, own - 1, mz);
             if (own <= Math.max(level.getMinBuildHeight(), 0) + 1 || !level.getFluidState(below).isEmpty()
                     || !level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) continue;

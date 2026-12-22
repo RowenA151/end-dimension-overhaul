@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "bloom=false,chorus=plain": {
+      "model": "endoverhaul:block/chorus_fronds"
+    },
+    "bloom=true,chorus=plain": {
+      "model": "endoverhaul:block/chorus_fronds_bloom"
+    },
+    "bloom=false,chorus=stable": {
+      "model": "endoverhaul:block/stable_chorus_fronds"
+    },
+    "bloom=true,chorus=stable": {
+      "model": "endoverhaul:block/stable_chorus_fronds_bloom"
+    },
+    "bloom=false,chorus=unstable": {
+      "model": "endoverhaul:block/unstable_chorus_fronds"
+    },
+    "bloom=true,chorus=unstable": {
+      "model": "endoverhaul:block/unstable_chorus_fronds_bloom"
+    }
+  }
+}

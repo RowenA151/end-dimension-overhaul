@@ -79,7 +79,7 @@ public final class WyrmNests extends SavedData {
     public static boolean isCrown(BlockGetter level, BlockPos top) {
         if (!pith(level.getBlockState(top)) || pith(level.getBlockState(top.above()))) return false;
         BlockPos.MutableBlockPos p = top.mutable();
-        int n = 0, max = Math.max(EndOverhaulConfig.treeHeightMax(), io.github.rowena151.endoverhaul.config.GroveConfig.elderHeightMax()) + 2; // an Elder Pith's leader is longer
+        int n = 0, max = Math.max(EndOverhaulConfig.treeHeightMax(), io.github.rowena151.endoverhaul.config.GroveConfig.elderHeightMax()) + 2; // an Elder Pith is taller
         while (n <= max && pith(level.getBlockState(p))) {
             n++;
             p.move(Direction.DOWN);
@@ -90,9 +90,12 @@ public final class WyrmNests extends SavedData {
         return under.isAir() || under.is(Blocks.AMETHYST_CLUSTER);
     }
 
-    /** Whether the crown at {@code top} is an Elder Pith's: its leader runs deeper than any plain candelabra's could. */
+    /** Whether the crown at {@code top} is an Elder Pith's: its trunk runs deeper than any plain great tree's could. */
     public static boolean isElderCrown(BlockGetter level, BlockPos top) {
-        return pith(level.getBlockState(top.below(EndOverhaulConfig.treeHeightMax() - EndOverhaulConfig.treeCoreHeight())));
+        // Unbroken Pith all the way: a short great tree has its foot's Pith at this depth too, but its geode lies between.
+        for (int i = EndOverhaulConfig.treeHeightMax() - EndOverhaulConfig.treeCoreHeight(); i > 0; i--)
+            if (!pith(level.getBlockState(top.below(i)))) return false;
+        return true;
     }
 
     private static boolean pith(BlockState s) {

@@ -189,15 +189,15 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
-    private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE, TREE_LEADERS_MIN, TREE_LEADERS_MAX, TREE_LEG_REACH, TREE_CHORUS_SPREAD,
+    private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE,
             TREE_LITTER, LITTER_BURN;
     private static final ModConfigSpec.DoubleValue TREE_CHANCE_CENTER, TREE_CHANCE_EDGE, TREE_BUDDING, LITTER_DROP, LITTER_DROP_DOMAIN, LITTER_GEN_GROVE,
             LITTER_GEN_ELSEWHERE;
     private static final ModConfigSpec.IntValue GEL_BLOCK_LIGHT;
     private static final ModConfigSpec.DoubleValue GEL_BLOCK_BOUNCE, FURNACE_CHORUS_BURN, FURNACE_FAST_COOK;
     private static final ModConfigSpec.IntValue DISH_JELLY_FLOAT, DISH_STEW_COMFORT, DISH_SEARED_NOURISH, DISH_FEAST_NOURISH, DISH_DUSKCAP_NIGHT_VISION, POPPED_CHORUS_BURN;
-    private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, STALK_HEIGHT_MIN, STALK_HEIGHT_MAX, STALK_STUBS, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
-    private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, STALK_SHARE, TREE_VINE_CHANCE, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
+    private static final ModConfigSpec.IntValue HARVEST_RESET, HARVEST_MIN, HARVEST_MAX, UNSTABLE_EFFECT_TICKS, UNSTABLE_SPREAD, SPROUT_SPREAD, TREE_VINE_LENGTH, DRIFTVINE_MAX, DRIFTVINE_LIGHT, DRIFTBERRY_SLOWFALL;
+    private static final ModConfigSpec.DoubleValue UNSTABLE_GROW, UNSTABLE_SURGE, UNSTABLE_BLINK, UNSTABLE_REACH, UNSTABLE_REACH_MIN, UNSTABLE_BLINK_REACH, UNSTABLE_EDGE_START, UNSTABLE_EDGE_SHARE, UNSTABLE_DEAD_SHARE, UNSTABLE_BEYOND, UNSTABLE_PLANTS, STABLE_SHARE, SPROUT_BONEMEAL, DRIFTVINE_GROW, DRIFTVINE_RIPEN, DRIFTVINE_GEN_BERRIES;
     private static final ModConfigSpec.DoubleValue WYRM_BURST_RANGE, WYRM_BURST_PUSH, WYRM_PER_DAY, SHADOW_CHANCE, SHADOW_MEMBRANE;
     private static final ModConfigSpec.IntValue BLOOM_TIDE_BONUS, BLOOM_LIGHT, BLOOM_RECHECK, BLOOM_SPENT, BLOOM_PLANT_RADIUS, BLOOM_PATCH_TRIES, BLOOM_XP_TICKS, BLOOM_XP_AMOUNT, BLOOM_XP_STORE, BLOOM_CROWD_RADIUS, BLOOM_CROWD_HEIGHT, BLOOM_CROWD_SHARE;
     private static final ModConfigSpec.DoubleValue BLOOM_GRAZER_REACH, BLOOM_XP_RELEASE, BLOOM_PATCH_CENTER, BLOOM_PATCH_EDGE;
@@ -1709,17 +1709,13 @@ public final class EndOverhaulConfig {
         STAB_CHANCE_CENTER = b.comment("Chance of a grown plant in a chunk at the Eyrie (world gen).").defineInRange("plantChanceCenter", 0.15, 0.0, 1.0);
         STAB_CHANCE_EDGE = b.comment("Chance of a grown plant in a chunk at the domain's edge (world gen).").defineInRange("plantChanceEdge", 0.02, 0.0, 1.0);
         b.pop();
-        b.comment("Chorus wood (placed features): Pith trees in Chorus Groves (the amethyst-cored candelabra and the slim stalk), their Chorus Pith, and Chorus Litter.").push("chorusWood");
+        b.comment("Chorus wood (placed features): Pith trees in Chorus Groves (flat-crowned Parasols, some round an amethyst geode), their Chorus Pith, and Chorus Litter.").push("chorusWood");
         TREE_CHANCE_CENTER = b.comment("Chance of a large chorus tree in a Chorus Grove chunk at the Eyrie (world gen; trees are never grown, so each is a finite haul).").defineInRange("treeChanceCenter", 0.12, 0.0, 1.0);
         TREE_CHANCE_EDGE = b.comment("Chance of a large chorus tree in a Chorus Grove chunk at the domain's edge.").defineInRange("treeChanceEdge", 0.05, 0.0, 1.0);
-        TREE_HEIGHT_MIN = b.comment("Shortest candelabra (large chorus tree), ground to the top of its centre leader, blocks.").defineInRange("candelabraHeightMin", 16, 10, 40);
-        TREE_HEIGHT_MAX = b.comment("Tallest candelabra, ground to the top of its centre leader, blocks.").defineInRange("candelabraHeightMax", 22, 10, 40);
-        TREE_CORE = b.comment("Height of the amethyst core up the middle of a candelabra's 3x3 trunk, blocks (a hollow floored and roofed with amethyst, like a geode).").defineInRange("treeCoreHeight", 5, 3, 12);
+        TREE_HEIGHT_MIN = b.comment("Shortest great pith tree (the one round a geode), ground to its topmost Pith, blocks.").defineInRange("greatTreeHeightMin", 17, 10, 40);
+        TREE_HEIGHT_MAX = b.comment("Tallest great pith tree, blocks.").defineInRange("greatTreeHeightMax", 21, 10, 40);
+        TREE_CORE = b.comment("Height of the amethyst core up the middle of a great pith tree's trunk, blocks (a hollow floored and roofed with amethyst, like a geode).").defineInRange("treeCoreHeight", 5, 3, 12);
         TREE_BUDDING = b.comment("Chance each Pith block walling the core's hollow is Budding Amethyst instead (one always is; it shows on the trunk's face).").defineInRange("coreBuddingChance", 0.15, 0.0, 1.0);
-        TREE_LEADERS_MIN = b.comment("Fewest side leaders a candelabra splits into beside its centre leader.").defineInRange("candelabraLeadersMin", 2, 0, 4);
-        TREE_LEADERS_MAX = b.comment("Most side leaders a candelabra splits into beside its centre leader.").defineInRange("candelabraLeadersMax", 3, 0, 4);
-        TREE_LEG_REACH = b.comment("Farthest a side leader stands from the trunk's centre, blocks.").defineInRange("candelabraLegReach", 3, 2, 4);
-        TREE_CHORUS_SPREAD = b.comment("How far the chorus on each leader's tip may branch sideways, blocks (vanilla chorus uses 8; kept small so a tree stays in its chunks).").defineInRange("treeChorusSpread", 3, 0, 4);
         TREE_LITTER = b.comment("Chorus Litter scattered round a tree's foot when it generates (tries).").defineInRange("treeLitter", 14, 0, 64);
         LITTER_DROP = b.comment("Chance a broken chorus plant block drops a Chorus Litter.").defineInRange("litterDropChance", 0.2, 0.0, 1.0);
         LITTER_DROP_DOMAIN = b.comment("Chance a chorus plant block broken inside an active domain drops a Chorus Litter.").defineInRange("litterDropChanceDomain", 0.4, 0.0, 1.0);
@@ -1751,10 +1747,7 @@ public final class EndOverhaulConfig {
         UNSTABLE_EFFECT_TICKS = b.comment("Ticks of Unstable after eating Unstable Chorus Fruit (the next hit blinks you away instead of knocking you back).").defineInRange("unstableEffectTicks", 400, 1, 72000);
         UNSTABLE_SPREAD = b.comment("How far a wild Unstable Chorus may branch sideways (world gen).").defineInRange("unstableSpread", 4, 1, 8);
         SPROUT_SPREAD = b.comment("How far a chorus plant grown from a single Grove Sprout may branch sideways.").defineInRange("sproutChorusSpread", 5, 1, 8);
-        STALK_HEIGHT_MIN = b.comment("Shortest trunk of a Pith stalk (the slim pith tree: one-wide trunk, tall chorus crown).").defineInRange("stalkHeightMin", 11, 4, 30);
-        STALK_HEIGHT_MAX = b.comment("Tallest trunk of a Pith stalk.").defineInRange("stalkHeightMax", 15, 4, 30);
-        STALK_STUBS = b.comment("Most short side stubs (a Pith limb with a Pith Joint and a little chorus) on a Pith stalk; it has at least one.").defineInRange("stalkStubsMax", 2, 1, 4);
-        TREE_VINE_LENGTH = b.comment("Longest Driftvine a pith tree generates under a branch or arm.").defineInRange("treeVineLength", 5, 1, 24);
+        TREE_VINE_LENGTH = b.comment("Longest Driftvine a pith tree generates under a crown's rim.").defineInRange("treeVineLength", 5, 1, 24);
         DRIFTVINE_MAX = b.comment("Longest a Driftvine grows by itself.").defineInRange("driftvineMaxLength", 12, 1, 64);
         DRIFTVINE_LIGHT = b.comment("Light from a Driftvine segment bearing berries.").defineInRange("driftvineLight", 7, 0, 15);
         DRIFTBERRY_SLOWFALL = b.comment("Ticks of Slow Falling from eating a Driftberry (120 = 6 s).").defineInRange("driftberrySlowFallTicks", 120, 0, 2400);
@@ -1771,8 +1764,6 @@ public final class EndOverhaulConfig {
         UNSTABLE_PLANTS = b.comment("Wild Unstable Chorus plants per chunk where all chorus would be unstable (scaled by the share).").defineInRange("unstablePlants", 3.0, 0.0, 1000.0);
         STABLE_SHARE = b.comment("Share of the remaining Grove pith trees and sprouts that are stable (world gen; the rest are plain).").defineInRange("stableTreeShare", 0.08, 0.0, 1.0);
         SPROUT_BONEMEAL = b.comment("Chance one bone meal grows a Grove Sprout (like a sapling).").defineInRange("sproutBonemealChance", 0.45, 0.0, 1.0);
-        STALK_SHARE = b.comment("Share of pith trees grown as the slim stalk (the rest are candelabras).").defineInRange("treeStalkShare", 0.4, 0.0, 1.0);
-        TREE_VINE_CHANCE = b.comment("Chance each leg or stub block of a pith tree gets a Driftvine below it (world gen and sprouts).").defineInRange("treeVineChance", 0.3, 0.0, 1.0);
         DRIFTVINE_GROW = b.comment("Chance per random tick that a Driftvine tip grows a segment.").defineInRange("driftvineGrowChance", 0.1, 0.0, 1.0);
         DRIFTVINE_RIPEN = b.comment("Chance per random tick that a Driftvine segment ripens and bears Driftberries.").defineInRange("driftvineRipenChance", 0.05, 0.0, 1.0);
         DRIFTVINE_GEN_BERRIES = b.comment("Chance each generated Driftvine segment already bears berries.").defineInRange("driftvineGenBerries", 0.3, 0.0, 1.0);
@@ -3518,14 +3509,10 @@ public final class EndOverhaulConfig {
     public static double stabilisedChanceEdge() { return safeD(STAB_CHANCE_EDGE, 0.02); }
     public static double treeChanceCenter() { return safeD(TREE_CHANCE_CENTER, 0.12); }
     public static double treeChanceEdge() { return safeD(TREE_CHANCE_EDGE, 0.05); }
-    public static int treeHeightMin() { return safe(TREE_HEIGHT_MIN, 16); }
-    public static int treeHeightMax() { return Math.max(treeHeightMin(), safe(TREE_HEIGHT_MAX, 22)); }
+    public static int treeHeightMin() { return safe(TREE_HEIGHT_MIN, 17); }
+    public static int treeHeightMax() { return Math.max(treeHeightMin(), safe(TREE_HEIGHT_MAX, 21)); }
     public static int treeCoreHeight() { return safe(TREE_CORE, 5); }
     public static double treeBuddingChance() { return safeD(TREE_BUDDING, 0.15); }
-    public static int treeLeadersMin() { return safe(TREE_LEADERS_MIN, 2); }
-    public static int treeLeadersMax() { return Math.max(treeLeadersMin(), safe(TREE_LEADERS_MAX, 3)); }
-    public static int treeLegReach() { return safe(TREE_LEG_REACH, 3); }
-    public static int treeChorusSpread() { return safe(TREE_CHORUS_SPREAD, 3); }
     public static int treeLitter() { return safe(TREE_LITTER, 14); }
     public static double litterDropChance() { return safeD(LITTER_DROP, 0.2); }
     public static double litterDropChanceDomain() { return safeD(LITTER_DROP_DOMAIN, 0.4); }
@@ -3548,9 +3535,6 @@ public final class EndOverhaulConfig {
     public static int unstableEffectTicks() { return safe(UNSTABLE_EFFECT_TICKS, 400); }
     public static int unstableSpread() { return safe(UNSTABLE_SPREAD, 4); }
     public static int sproutChorusSpread() { return safe(SPROUT_SPREAD, 5); }
-    public static int stalkHeightMin() { return safe(STALK_HEIGHT_MIN, 11); }
-    public static int stalkHeightMax() { return Math.max(stalkHeightMin(), safe(STALK_HEIGHT_MAX, 15)); }
-    public static int stalkStubs() { return safe(STALK_STUBS, 2); }
     public static int treeVineLength() { return safe(TREE_VINE_LENGTH, 5); }
     public static int driftvineMaxLength() { return safe(DRIFTVINE_MAX, 12); }
     public static int driftvineLight() { return safe(DRIFTVINE_LIGHT, 7); }
@@ -3568,8 +3552,6 @@ public final class EndOverhaulConfig {
     public static double unstablePlants() { return safeD(UNSTABLE_PLANTS, 3.0); }
     public static double stableTreeShare() { return safeD(STABLE_SHARE, 0.08); }
     public static double sproutBonemealChance() { return safeD(SPROUT_BONEMEAL, 0.45); }
-    public static double treeStalkShare() { return safeD(STALK_SHARE, 0.4); }
-    public static double treeVineChance() { return safeD(TREE_VINE_CHANCE, 0.3); }
     public static double driftvineGrowChance() { return safeD(DRIFTVINE_GROW, 0.1); }
     public static double driftvineRipenChance() { return safeD(DRIFTVINE_RIPEN, 0.05); }
     public static double driftvineGenBerries() { return safeD(DRIFTVINE_GEN_BERRIES, 0.3); }

@@ -55,18 +55,17 @@ public final class ChorusWoodGameTests {
             h.assertBlockPresent(Blocks.AMETHYST_CLUSTER, base.above(2));
             h.assertBlockPresent(Blocks.AIR, base.above(3));
             h.assertBlockPresent(Blocks.AMETHYST_BLOCK, base.above(core));
-            // Walled by the 3x3 trunk: Pith, or Budding Amethyst facing the hollow (at least one).
+            // Walled by the cross-shaped trunk: Pith, or Budding Amethyst facing the hollow (at least one).
             int budding = 0;
             for (int dy = 1; dy <= core; dy++)
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     var s = h.getBlockState(base.above(dy).relative(d));
                     h.assertTrue(s.is(ModChorusWood.CHORUS_PITH.get()) || s.is(Blocks.BUDDING_AMETHYST), "the geode wall at " + d + " " + dy + " is " + s);
                     if (s.is(Blocks.BUDDING_AMETHYST)) budding++;
-                    h.assertBlockPresent(ModChorusWood.CHORUS_PITH.get(), base.above(dy).relative(d).relative(d.getClockWise()));
                 }
             h.assertTrue(budding >= 1, "no Budding Amethyst in the geode's wall");
-            // Above the 3x3 the trunk is a one-wide leader up to the top.
-            for (int dy = core + 2; dy < height; dy++) {
+            // Above the geode the trunk is a one-wide leader up to the top.
+            for (int dy = core + 1; dy < height; dy++) {
                 h.assertBlockPresent(ModChorusWood.CHORUS_PITH.get(), base.above(dy));
                 for (Direction d : Direction.Plane.HORIZONTAL) h.assertBlockPresent(Blocks.AIR, base.above(dy).relative(d));
             }

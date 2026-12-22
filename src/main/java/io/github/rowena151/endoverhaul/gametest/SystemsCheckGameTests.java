@@ -130,7 +130,7 @@ public final class SystemsCheckGameTests {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE_MEAL, 64));
                 for (int k = 0; k < 64 && level.getBlockState(abs).is(t.sprout()); k++) use(p, abs, Direction.UP);
                 h.assertTrue(count(level, abs, s -> s.is(ModChorusWood.CHORUS_PITH.get())) > 10, "no pith trunk from a 2x2 of " + t + " sprouts");
-                h.assertTrue(count(level, abs, s -> ChorusType.of(s) == t) > 0, "the " + t + " tree bears no " + t + " chorus");
+                h.assertTrue(count(level, abs, s -> ChorusType.living(s) == t) > 0, "the " + t + " tree bears no " + t + " chorus");
                 h.assertTrue(count(level, abs, s -> s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.GroveSproutBlock) == 0,
                         "a sprout is left under the " + t + " tree");
                 clear(level, abs);
