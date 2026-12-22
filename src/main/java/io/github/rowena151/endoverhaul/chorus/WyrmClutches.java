@@ -166,6 +166,11 @@ public final class WyrmClutches {
         for (int x = bx + 3; x < bx + 13; x++)
             for (int z = bz + 3; z < bz + 13; z++) {
                 int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(chunk, Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                // Down through any tree standing over the nest to the nest or the ground.
+                for (int i = 0; i < 64 && top > level.getMinBuildHeight() + 4; i++, top--) {
+                    BlockState over = chunk.getBlockState(p.set(x, top, z));
+                    if (!over.isAir() && !ChorusTreeFeature.overhead(over) && !over.is(ModChorusWood.CHORUS_PITH.get())) break;
+                }
                 for (int y = top; y >= top - 3; y--) {
                     BlockState st = chunk.getBlockState(p.set(x, y, z));
                     if (st.getBlock() instanceof WyrmEggBlock && st.getValue(WyrmEggBlock.BROOD)) n++;

@@ -220,6 +220,8 @@ public final class EndInfo {
             "unstable_chorus_litter_brick_slab",
             "unstable_chorus_litter_brick_wall",
             "pith_joint",
+            "chorus_fronds",
+            "pith_limb",
             "driftberries",
             "lift_pad",
             "scale_pile",

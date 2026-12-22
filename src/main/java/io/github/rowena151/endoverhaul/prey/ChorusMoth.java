@@ -144,12 +144,19 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return hit;
     }
 
-    /** Where a moth rests: a chorus flower near {@code from}, else an End Rod near it, else null. Public for tests. */
+    /** A bloom a moth rests on: a plain chorus flower, or a pith tree's plain fronds in bloom (which it cannot pollinate). */
+    private static boolean flower(BlockState s) {
+        return s.is(Blocks.CHORUS_FLOWER) || s.getBlock() instanceof io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock
+                && s.getValue(io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock.BLOOM)
+                && s.getValue(io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock.TYPE) == io.github.rowena151.endoverhaul.chorus.ChorusType.PLAIN;
+    }
+
+    /** Where a moth rests: a chorus flower or blooming fronds near {@code from}, else an End Rod near it, else null. Public for tests. */
     @Nullable
     public static BlockPos perchNear(Level level, BlockPos from) {
         int r = EndOverhaulConfig.mothFlowerRange();
         if (r <= 0) return null;
-        var flower = BlockPos.findClosestMatch(from, r, Math.max(2, r / 2), p -> level.getBlockState(p).is(Blocks.CHORUS_FLOWER)
+        var flower = BlockPos.findClosestMatch(from, r, Math.max(2, r / 2), p -> flower(level.getBlockState(p))
                 && level.getBlockState(p.above()).isAir());
         if (flower.isPresent()) return flower.get().immutable();
         return io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level, from, r);
@@ -195,7 +202,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         public boolean canContinueToUse() {
             if (getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() < 100) return false;
             BlockState s = level().getBlockState(perch);
-            if (!s.is(Blocks.CHORUS_FLOWER) && !s.is(Blocks.END_ROD)) return false;
+            if (!flower(s) && !s.is(Blocks.END_ROD)) return false;
             return resting() ? rest > 0 : ticks > 0;
         }
 

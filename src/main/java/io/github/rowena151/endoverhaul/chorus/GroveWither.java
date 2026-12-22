@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 /**
  * A slain dragon's Grove visibly turns to dead chorus (change plan Dec 20, Chorus Grove): while players are about, a few
  * columns round each one in the End are tried every {@code chorusGrove.witherInterval} ticks; in a Chorus Grove whose live
- * life is under {@code witherLife}, the first plain or stabilised chorus plant found there turns Unstable, the whole plant
+ * life is under {@code witherLife}, the first plain or stabilised chorus (a plant, or a pith tree's fronds) found there turns Unstable, the whole plant
  * at once (up to {@code witherMaxBlocks}), with its litter. A Wyrm Clutch's life ({@link WyrmClutches}) keeps its patch
  * green. One way only: life coming back does not undo it. Server thread only; reads only loaded chunks.
  */
@@ -57,7 +57,8 @@ public final class GroveWither {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, top, z);
         for (int i = 0; i < 40 && p.getY() > level.getMinBuildHeight(); i++, p.move(Direction.DOWN)) {
             BlockState s = level.getBlockState(p);
-            ChorusType t = ChorusType.of(s);
+            ChorusType t = ChorusType.living(s);
+            if (t == ChorusType.UNSTABLE && s.getBlock() instanceof ChorusFrondsBlock) continue; // a turned crown: on to what stands under it
             if (t != null) return t == ChorusType.UNSTABLE ? 0 : wither(level, p.immutable());
             if (ChorusType.isLitter(s) && !s.is(ChorusType.UNSTABLE.litter())) {
                 level.setBlock(p, ChorusType.UNSTABLE.litter().defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -91,19 +92,18 @@ public final class GroveWither {
         while (!todo.isEmpty() && n < max) {
             BlockPos at = todo.poll();
             BlockState s = level.getBlockState(at);
-            ChorusType t = ChorusType.of(s);
+            ChorusType t = ChorusType.living(s);
             if (t == null) continue;
             if (t != to && (to == ChorusType.UNSTABLE || t == ChorusType.UNSTABLE)) {
-                Block into = s.is(t.flower()) ? to.flower() : to.plant();
                 // No shape updates, since the whole plant turns together.
-                level.setBlock(at, into.withPropertiesOf(s), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                level.setBlock(at, ChorusType.turned(s, to), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 n++;
             } else {
                 continue; // the walk goes on only through blocks it turns
             }
             for (Direction d : Direction.values()) {
                 BlockPos o = at.relative(d);
-                if (seen.add(o) && level.isLoaded(o) && ChorusType.of(level.getBlockState(o)) != null) todo.add(o);
+                if (seen.add(o) && level.isLoaded(o) && ChorusType.living(level.getBlockState(o)) != null) todo.add(o);
             }
         }
         if (n > 0) level.playSound(null, start, to == ChorusType.UNSTABLE ? SoundEvents.CHORUS_FLOWER_DEATH : SoundEvents.CHORUS_FLOWER_GROW,

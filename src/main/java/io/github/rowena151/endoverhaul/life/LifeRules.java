@@ -81,6 +81,7 @@ public final class LifeRules {
             s.add(t.litter());
             s.add(t.sprout());
         }
+        s.add(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_FRONDS.get());
         s.add(ModCoral.DOMAIN_CORAL.get());
         s.add(ModCoral.BLEACHED_DOMAIN_CORAL.get());
         s.add(ModCoral.DOMAIN_CORAL_FAN.get());
@@ -185,7 +186,7 @@ public final class LifeRules {
             return 0;
         }
         // Grove chorus.
-        ChorusType t = ChorusType.of(s);
+        ChorusType t = ChorusType.living(s);
         if (t != null) {
             if (!where.inGrove(pos)) return 0;
             if (grove == LifeLook.DEAD && t != ChorusType.UNSTABLE) return GroveWither.turn(level, pos, ChorusType.UNSTABLE);

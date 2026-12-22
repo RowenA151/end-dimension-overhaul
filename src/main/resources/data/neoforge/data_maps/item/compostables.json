@@ -17,6 +17,9 @@
     },
     "endoverhaul:unstable_grove_sprout": {
       "chance": 0.3
+    },
+    "endoverhaul:chorus_fronds": {
+      "chance": 0.3
     }
   }
 }
