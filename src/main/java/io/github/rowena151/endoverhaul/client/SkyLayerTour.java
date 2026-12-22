@@ -8,7 +8,11 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyDressing;
+import io.github.rowena151.endoverhaul.migration.MigrationMap;
+import io.github.rowena151.endoverhaul.migration.MigrationRoute;
+import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import io.github.rowena151.endoverhaul.registry.ModSky;
@@ -46,11 +50,21 @@ final class SkyLayerTour {
     private static ClusterLattice lat;
     private static SkyLayout.Params p;
 
-    static void stops(MinecraftServer srv, List<String> onlys, VisualPassTour.Sink sink) {
+    private static void use(MinecraftServer srv) {
         server = srv;
         end = srv.getLevel(Level.END);
         lat = EndLattice.get(srv);
         p = SkyConfig.layout();
+    }
+
+    /** Where to stand (x, y, z) and look (x, y, z) in one of the sky biomes: "roost", "halo", "cradle" or "shoal". */
+    static double[] spot(MinecraftServer srv, String biome) {
+        use(srv);
+        return lifeSpot(biome);
+    }
+
+    static void stops(MinecraftServer srv, List<String> onlys, VisualPassTour.Sink sink) {
+        use(srv);
         sink.add("skyx-go", List.of("gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "gamerule doMobSpawning false",
                 "gamemode spectator @s", "time set noon", "weather clear", "effect clear @s minecraft:night_vision"), 40,
                 () -> Minecraft.getInstance().execute(() -> {
@@ -58,7 +72,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "storms", "dress")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -72,8 +86,11 @@ final class SkyLayerTour {
                 case "thermal" -> thermal(sink);
                 case "life" -> life(sink);
                 case "fly" -> fly(sink);
+                case "migrate" -> migrate(sink);
                 case "storms" -> storms(sink);
                 case "dress" -> dress(sink);
+                case "forms" -> forms(sink);
+                case "deeds" -> deeds(sink);
                 default -> {}
             }
         }
@@ -218,6 +235,8 @@ final class SkyLayerTour {
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, openAir, 14), 6, 16);
         group(sink, "skyx-fly-moons", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(),
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.MOONFISH, openAir, 12), 5, 13);
+        group(sink, "skyx-fly-lances", () -> Skyfish.place(end, Skyfish.type(Skyfish.Species.SKYLANCE), Skyfish.Species.SKYLANCE, openAir, 10), 5, 13);
+        group(sink, "skyx-fly-gloams", () -> Skyfish.place(end, Skyfish.type(Skyfish.Species.GLOAMFISH), Skyfish.Species.GLOAMFISH, openAir, 10), 4, 11);
         group(sink, "skyx-fly-eyes", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.flock(end, openAir, 6), 7, 15);
         group(sink, "skyx-fly-wisps", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 6, true), 16, 32);
         for (String at : List.of("call", "drift", "ride")) {
@@ -229,6 +248,151 @@ final class SkyLayerTour {
             if (!at.equals("ride")) sink.add("skyx-fly-lith-" + at, List.of(), 8, () -> aimAtLith(14));
         }
         sink.add("skyx-fly-end", List.of("gamemode spectator @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
+    }
+
+    // ---- migration ----
+
+    private static MigrationRoute road;
+    private static double roadAt;
+
+    /** A route of kind {@code k} near the middle of the map, and the place on it with the most islets round it. */
+    private static void findRoad(MigrationMap.Kind k) {
+        MigrationMap map = Migrations.map(end);
+        road = null;
+        for (int i = 0; road == null && i < 40; i++)
+            road = map.plan(k == MigrationMap.Kind.FLYWAY ? new MigrationMap.Key(k, 0, 1, i) : k == MigrationMap.Kind.CLIMB ? new MigrationMap.Key(k, 0, 1, i) : new MigrationMap.Key(k, 0, 4 + i, 3));
+        int best = -1;
+        for (int n = 10; n < 90; n++) {
+            double[] at = road.point(n / 100.0);
+            // over a shoal, for an undertow: where it runs highest
+            int here = k.deep() ? (int) at[1] + 100 : SkyLayout.landmarks(lat, p, at[0], at[2], 90).size();
+            if (here <= best) continue;
+            best = here;
+            roadAt = n / 100.0;
+        }
+        Vec3 at = Migrations.vec(road.point(roadAt));
+        load(at.x, at.z, 110);
+        int blocked = 0;
+        for (double d = 0; d < road.length(); d += 2) {
+            Vec3 q = Migrations.vec(road.point(d / road.length()));
+            if (q.distanceTo(at) < 110 && !end.getBlockState(BlockPos.containing(q)).getCollisionShape(end, BlockPos.containing(q)).isEmpty()) blocked++;
+        }
+        EndOverhaul.LOGGER.info("TOUR skyx {} runs through {} solid blocks near its place", k, blocked);
+        EndOverhaul.LOGGER.info("TOUR skyx {} {} blocks long, at {} with {} islands by", k, (int) road.length(), at, best);
+    }
+
+    /** The eye {@code back} blocks down the route from its place, {@code side} off it and {@code up} over it, looking {@code ahead} blocks on along it. */
+    private static void byRoad(double back, double side, double up, double ahead) {
+        Vec3 at = Migrations.vec(road.point(roadAt - back / road.length())), to = Migrations.vec(road.point(roadAt + ahead / road.length()));
+        double[] h = road.heading(roadAt - back / road.length());
+        Vec3 e = at.add(-h[2] * side, up, h[0] * side);
+        eye(e.x, e.y, e.z, to.x, to.y, to.z);
+    }
+
+    private static void herd(MigrationMap.Kind k) {
+        clearShown();
+        Skyfish.Species s = Migrations.species(k);
+        MigrationRoute r = road;
+        double pace = io.github.rowena151.endoverhaul.config.MigrationConfig.lane(k).pace();
+        shown = Skyfish.migrate(end, s, leg -> r, roadAt - 8 / r.length(), pace, k == MigrationMap.Kind.FLYWAY ? 24 : 12);
+    }
+
+    private static void use(boolean down) {
+        Minecraft.getInstance().execute(() -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUse.getKey(), down));
+    }
+
+    private static void migrate(VisualPassTour.Sink sink) {
+        for (MigrationMap.Kind k : MigrationMap.Kind.values()) {
+            String n = "skyx-migrate-" + k.name().toLowerCase(java.util.Locale.ROOT);
+            sink.add(n + "-go", List.of(), 300, () -> {
+                MigrationView.sightForTour = true;
+                findRoad(k);
+                byRoad(10, 46, -16, 14);
+            });
+            sink.add(n + "-eye", List.of(), 30, () -> {
+                MigrationView.sightForTour = false;
+                byRoad(6, 5, 2, 14);
+            });
+            sink.add(n + "-eye-far", List.of(), 30, () -> byRoad(10, 46, 6, 14));
+            // the same through a First-sight spyglass, raised as a player raises it
+            sink.add(n + "-glass", List.of("gamemode creative @s", "item replace entity @s weapon.mainhand with minecraft:spyglass[minecraft:enchantments={levels:{\"endoverhaul:first_sight\":1}}]"), 40, () -> {
+                byRoad(10, 46, 6, 14);
+                player().getAbilities().flying = true;
+                player().onUpdateAbilities();
+                use(true);
+            });
+            sink.add(n + "-glass-end", List.of("gamemode spectator @s", "item replace entity @s weapon.mainhand with minecraft:air"), 5, () -> use(false));
+            sink.add(n + "-herd", List.of(), 40, () -> {
+                MigrationView.sightForTour = true;
+                herd(k);
+            });
+            sink.add(n + "-side", List.of(), 30, () -> byRoad(-8, 22, 3, 14));
+            sink.add(n + "-along", List.of(), 30, () -> byRoad(22, 2, 3, 40));
+            sink.add(n + "-far", List.of(), 60, () -> byRoad(30, 95, 10, 20));
+        }
+        sink.add("skyx-migrate-ride-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:elytra", "effect give @s minecraft:resistance infinite 4 true",
+                "advancement grant @s only minecraft:end/kill_dragon"), 200, () -> {
+            clearShown();
+            findRoad(MigrationMap.Kind.FLYWAY);
+            roadAt = 0.3;
+            byRoad(0, 0, 0, 20);
+            player().setNoGravity(true);
+            MigrationView.sightForTour = false; // as a player rides, by eye
+        });
+        sink.add("skyx-migrate-ride", List.of(), 40, () -> {
+            byRoad(0, 0, 0, 20);
+            player().setNoGravity(false);
+            player().startFallFlying();
+            herd(MigrationMap.Kind.FLYWAY);
+        });
+        for (int i = 1; i <= 4; i++) {
+            String n = "skyx-migrate-ride-" + i;
+            sink.add(n, List.of(), 60, () -> {
+                MigrationRoute.Near at = road.near(player().getX(), player().getY(), player().getZ());
+                double[] h = road.heading(at.along());
+                EndOverhaul.LOGGER.info("TOUR skyx ride: {} blocks along, {} off the middle, gliding {}, speed {}, rays within 12: {}", (int) ((at.along() - 0.3) * road.length()),
+                        Math.round(at.distance() * 10) / 10.0, player().isFallFlying(), Math.round(player().getKnownMovement().length() * 100) / 100.0,
+                        end.getEntitiesOfClass(Skyfish.class, player().getBoundingBox().inflate(12)).size());
+                // steer as a player would: look down the route
+                Minecraft.getInstance().execute(() -> {
+                    var me = Minecraft.getInstance().player;
+                    me.setYRot((float) Math.toDegrees(Math.atan2(-h[0], h[2])));
+                    me.setXRot(0);
+                });
+            });
+        }
+        // Down: let go from high over an undertow with no Elytra, caught, carried, and let down.
+        sink.add("skyx-migrate-fall-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:air", "effect clear @s", "advancement grant @s only minecraft:end/kill_dragon",
+                "difficulty peaceful"), 200, () -> {
+            clearShown();
+            findRoad(MigrationMap.Kind.UNDERTOW);
+            roadAt = 0.85; // a little before its shoal
+            byRoad(0, 0, 40, 20);
+            player().setNoGravity(true);
+        });
+        sink.add("skyx-migrate-fall", List.of(), 40, () -> {
+            byRoad(0, 0, 40, 20);
+            player().setNoGravity(false);
+            MigrationView.sightForTour = false;
+            herd(MigrationMap.Kind.UNDERTOW);
+        });
+        for (int i = 1; i <= 7; i++) {
+            boolean last = i == 7, jump = i == 5 || i == 6; // on the shoal: jumping must not sweep them off
+            sink.add("skyx-migrate-fall-" + i, List.of(), 60, () -> {
+                MigrationRoute.Near at = road.near(player().getX(), player().getY(), player().getZ());
+                double[] h = road.heading(at.along());
+                EndOverhaul.LOGGER.info("TOUR skyx fall: at {}, {} along, {} off the middle, moving {}, health {}, ground {}, fish within 12: {}", player().position(), Math.round(at.along() * 100) / 100.0,
+                        Math.round(at.distance() * 10) / 10.0, player().getKnownMovement(), player().getHealth(), player().onGround(), end.getEntitiesOfClass(Skyfish.class, player().getBoundingBox().inflate(12)).size());
+                Minecraft.getInstance().execute(() -> {
+                    var me = Minecraft.getInstance().player;
+                    me.setYRot((float) Math.toDegrees(Math.atan2(-h[0], h[2])));
+                    me.setXRot(5);
+                    Minecraft.getInstance().options.keyJump.setDown(jump);
+                    Minecraft.getInstance().options.keyShift.setDown(!last && !jump && (at.along() > 0.96 || at.along() < 0.2));
+                });
+            });
+        }
+        sink.add("skyx-migrate-end", List.of("gamemode spectator @s", "difficulty normal"), 5, SkyLayerTour::clearShown);
     }
 
     private static io.github.rowena151.endoverhaul.lith.LithLanes.Lane wanderer;
@@ -527,14 +691,95 @@ final class SkyLayerTour {
             });
     }
 
+    /** The shapes of the Shoals' large islets, each from beside it. */
+    private static void forms(VisualPassTour.Sink sink) {
+        for (SkyDressing.Form f : List.of(SkyDressing.Form.ARCH, SkyDressing.Form.NEEDLES, SkyDressing.Form.CLEFT)) {
+            String n = "skyx-forms-" + f.name().toLowerCase(java.util.Locale.ROOT);
+            sink.add(n, List.of(), 340, () -> {
+                SkyLayout.Rock k = islet(r -> SkyDressing.form(p.dressing(), r) == f);
+                if (k == null) return;
+                load(k.x(), k.z(), 80);
+                eye(k.x() + k.radius() * 1.6 + 8, k.top() + 9, k.z() + k.radius() + 6, k.x(), k.top() + 2, k.z());
+            });
+            sink.add(n + "-far", List.of(), 100, () -> {
+                SkyLayout.Rock k = islet(r -> SkyDressing.form(p.dressing(), r) == f);
+                if (k != null) eye(k.x() - 44, k.top() + 12, k.z() + 34, k.x(), k.top(), k.z());
+            });
+        }
+    }
+
+    private static SkyDragon star, second;
+
+    private static SkyDragon dragonAt(double x, double y, double z) {
+        SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(end);
+        d.moveTo(x, y, z, 0, 0);
+        d.keepTo(new BlockPos((int) x, (int) y, (int) z), SkyLayout.NEST);
+        end.addFreshEntity(d);
+        return d;
+    }
+
+    /** What the Sky Dragons do: one takes a skyfish and carries it off, two fly together, one sleeps in the nest. */
+    private static void deeds(VisualPassTour.Sink sink) {
+        sink.add("skyx-deeds-go", List.of("gamerule doMobSpawning false"), 200, () -> {
+            SkyLayout.Crag m = mainCrag();
+            load(m.x(), m.z(), 160);
+            eye(m.x() + 80, m.top() + 60, m.z() + 60, m.x(), m.top() + 50, m.z());
+        });
+        sink.add("skyx-deeds-stoop", List.of(), 24, () -> {
+            SkyLayout.Crag m = mainCrag();
+            double x = m.x() + 90, y = m.top() + 75, z = m.z() + 90;
+            star = dragonAt(x, y, z);
+            var fish = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get().create(end);
+            fish.moveTo(x + 40, y - 18, z, 0, 0);
+            fish.setNoAi(true);
+            end.addFreshEntity(fish);
+            star.goFeed(end);
+            eye(x + 34, y - 12, z + 30, x + 24, y - 10, z);
+        });
+        sink.add("skyx-deeds-catch", List.of(), 50, () -> {});
+        for (int k = 0; k < 2; k++) {
+            double off = k == 0 ? 13 : 7;
+            sink.add("skyx-deeds-carry" + (k == 0 ? "" : "-close"), List.of(), 9, () -> {
+                EndOverhaul.LOGGER.info("TOUR skyx deeds: mode {} carrying {}", star.mode(), star.getPassengers());
+                beside(star, off, 1);
+            });
+        }
+        sink.add("skyx-deeds-pair", List.of(), 260, () -> {
+            star.discard();
+            SkyLayout.Crag m = mainCrag();
+            star = dragonAt(m.x() + 60, m.top() + 50, m.z() + 60);
+            star.soar();
+            second = dragonAt(m.x() + 84, m.top() + 54, m.z() + 60);
+            second.pairUp(end);
+            eye(m.x() + 80, m.top() + 60, m.z() + 60, m.x(), m.top() + 50, m.z());
+        });
+        for (String at : List.of("one", "two", "three")) sink.add("skyx-deeds-pair-" + at, List.of(), at.equals("one") ? 10 : 40, () -> {
+            EndOverhaul.LOGGER.info("TOUR skyx deeds: {} apart, mode {}", star.distanceTo(second), second.mode());
+            beside(star, 34, 8);
+        });
+        sink.add("skyx-deeds-asleep", List.of(), 200, () -> {
+            star.discard();
+            second.discard();
+            int[] n = roost().nest();
+            star = dragonAt(n[0] + 0.5, n[1] + 1, n[2] + 0.5);
+            star.curlUp();
+            eye(n[0] + 15, n[1] + 9, n[2] + 13, n[0], n[1] + 1, n[2]);
+        });
+        sink.add("skyx-deeds-end", List.of(), 5, () -> star.discard());
+    }
+
     /** An islet near the first domain that carries {@code g}. */
     private static SkyLayout.Rock grown(SkyDressing.Growth g) {
+        return islet(k -> SkyDressing.growth(p.dressing(), k) == g);
+    }
+
+    private static SkyLayout.Rock islet(java.util.function.Predicate<SkyLayout.Rock> want) {
         SkyLayout.Rock from = find(false);
         int ci = Math.floorDiv(from.x(), p.shoalCell()), cj = Math.floorDiv(from.z(), p.shoalCell());
         for (int r = 0; r < 12; r++)
             for (int i = ci - r; i <= ci + r; i++)
                 for (int j = cj - r; j <= cj + r; j++)
-                    for (SkyLayout.Rock k : SkyLayout.shoals(lat, p, i, j)) if (SkyDressing.growth(p.dressing(), k) == g) return k;
+                    for (SkyLayout.Rock k : SkyLayout.shoals(lat, p, i, j)) if (want.test(k)) return k;
         return null;
     }
 

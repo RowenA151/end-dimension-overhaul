@@ -115,7 +115,7 @@ public class WayfarerUrnFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(s, Blocks.END_STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM), Block.UPDATE_CLIENTS);
         }
         level.getChunk(pot).removeBlockEntity(pot); // a ProtoChunk keeps stale block entities
-        level.setBlock(pot, Blocks.DECORATED_POT.defaultBlockState()
+        level.setBlock(pot, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, side.getClockWise()), Block.UPDATE_CLIENTS);
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, r, pot, lootTable(biome));
         return pot;
@@ -131,7 +131,7 @@ public class WayfarerUrnFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Whether no structure starts or references lie on this chunk or those round it (their ground stays as built). */
-    static boolean free(WorldGenLevel level, int cx, int cz) {
+    public static boolean free(WorldGenLevel level, int cx, int cz) {
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) {
                 if (!level.hasChunk(cx + i, cz + j)) continue;

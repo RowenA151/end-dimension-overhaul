@@ -117,6 +117,29 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return pose != DragonAttacks.POSE_NONE && pose != DragonAttacks.POSE_SETTLE;
     }
 
+    /** How far it has gathered itself for a blow, in {@link #GATHER_STEPS}ths (synced): its glow swells with it. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> GATHERED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+    private static final int GATHER_STEPS = 10;
+    /** Client: the same, eased. */
+    private float gathered, gatheredO;
+
+    /** How far it has gathered itself for a blow, 0 to 1 (client, eased). */
+    public float gathered(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, gatheredO, gathered);
+    }
+
+    private void gatherTick() {
+        if (level().isClientSide) {
+            gatheredO = gathered;
+            gathered += (entityData.get(GATHERED) / (float) GATHER_STEPS - gathered) * 0.35F;
+            return;
+        }
+        double k = isDeadOrDying() ? 0 : windupLeft > 0 ? 1.0 - windupLeft / (double) Math.max(windupLeft, EndOverhaulConfig.dragonChargeWindup()) : attacks.gathering();
+        byte step = (byte) Math.round(k * GATHER_STEPS);
+        if (entityData.get(GATHERED) != step) entityData.set(GATHERED, step);
+    }
+
     void setAttackPose(int pose) {
         if (entityData.get(ATTACK_POSE) != pose) entityData.set(ATTACK_POSE, pose);
     }
@@ -168,6 +191,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (entityData.get(WINDUP)) return c.charge;
         switch (entityData.get(ATTACK_POSE)) {
             case DragonAttacks.POSE_HOVER, DragonAttacks.POSE_SETTLE -> { return c.hover; }
+            case DragonAttacks.POSE_FLY -> { return c.fly; }
             case DragonAttacks.POSE_ROAR -> { return c.roarAir; }
             case DragonAttacks.POSE_BREATH -> { return c.breathAir; }
             case DragonAttacks.POSE_DIVE -> { return c.dive; }
@@ -238,6 +262,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(STAGGERED, false);
         builder.define(BOUND, false);
         builder.define(ATTACK_POSE, 0);
+        builder.define(GATHERED, (byte) 0);
     }
 
     @Override
@@ -333,6 +358,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     public boolean isWild() {
         return entityData.get(WILD);
+    }
+
+    /** To players an Eyrie's dragon is the Eyrie Sovereign and a wild one a Ragwing. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        return isWild() ? net.minecraft.network.chat.Component.translatable("entity.endoverhaul.wild_dragon") : super.getTypeName();
     }
 
     /**
@@ -640,13 +671,16 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 slayer = pl.getUUID();
                 // A wild dragon is no boss: its kill earns neither Free the End nor the Monsters Hunted line.
                 if (wild == 0 && pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
+                // Everyone in the fight freed the End, not only who struck last: it opens the sky to each of them.
+                if (wild == 0 && level() instanceof ServerLevel server)
+                    for (var f : server.players()) if (fighters.has(f.getUUID())) awardVanillaKill(f);
                 io.github.rowena151.endoverhaul.ModAdvancements.moment(pl, wild == 0 ? io.github.rowena151.endoverhaul.advancement.Moment.DOMAIN_DRAGON_SLAIN : io.github.rowena151.endoverhaul.advancement.Moment.WILD_DRAGON_SLAIN);
             }
         }
         super.die(src);
     }
 
-    /** The vanilla dragon is cut, so nothing in the world is a minecraft:ender_dragon: a cluster dragon's slayer earns
+    /** The vanilla dragon is cut, so nothing in the world is a minecraft:ender_dragon: a cluster dragon's slayer, and everyone in its last fight, earns
      *  the advancements vanilla gives for one (Free the End, which opens its branch, and its line in Monsters Hunted). */
     public static void awardVanillaKill(net.minecraft.server.level.ServerPlayer p) {
         award(p, "end/kill_dragon", "killed_dragon");
@@ -688,6 +722,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (level() instanceof ServerLevel server && dragonDeathTime == 0 && tickCount % EndOverhaulConfig.xpTrailInterval() == 0) trailXp(server);
         if (!level().isClientSide && dragonDeathTime == 0) lastBlowTick();
         bodyTick();
+        gatherTick();
         if (level().isClientSide) {
             if (resting && !entityData.get(RESTING)) wakeTicks = WAKE_TICKS;
             else if (wakeTicks > 0) wakeTicks--;
@@ -745,9 +780,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 // rears up off the perch as it winds up: hover straight above where it is (no sideways steering)
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
                     hover.endoverhaul$setTargetLocation(new net.minecraft.world.phys.Vec3(getX(), windupFloor + WINDUP_RISE, getZ()));
-                // the Lane Charge's lane on the ground for the wind-up's last laneCharge.laneTicks
-                if (windupLeft <= io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i() && windupLeft % 3 == 0
-                        && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget);
+                // the wind it will fly on, along the ground it will cross, for the wind-up's last laneCharge.laneTicks
+                if (windupLeft <= io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i() && windupLeft % 2 == 0
+                        && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget, 1.0 - windupLeft / (double) windup);
                 if (windupLeft % 7 == 0 && level() instanceof ServerLevel server)
                     server.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), head.getX(), head.getY(0.5), head.getZ(), 12, 0.6, 0.4, 0.6, 0.01);
                 if (--windupLeft == 0) {
@@ -1766,6 +1801,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return v;
         }
         boolean dying = takenLastBlow();
+        if (!dying && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) {
+            if (!liftingOff()) return null;
+            holdHeading();
+            return new Vec3(0, Mth.clamp(was.y + 0.04, 0.1, EndOverhaulConfig.dragonArrivalSpeed()), 0);
+        }
+        liftFrom = Double.NaN;
         if (!dying && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return null;
         if (fromUnder != null) {
             Vec3 left = new Vec3(fromUnder.x - getX(), 0, fromUnder.z - getZ());
@@ -1808,6 +1849,22 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         // the landing clip starts so that it ends as it touches down
         if (dist < 2 && getY() - o.getY() <= sink * LAND_TICKS && entityData.get(ATTACK_POSE) == DragonAttacks.POSE_SETTLE) setAttackPose(DragonAttacks.POSE_NONE);
         return v;
+    }
+
+    /** Server: the height it is getting up from (NaN: it is not). A hunt moves its fight origin first, so not its perch's. */
+    private double liftFrom = Double.NaN;
+
+    /**
+     * Whether it is still getting up: straight up out of its nest, a wingbeat faster each tick, and only then does
+     * vanilla's takeoff begin (DragonTakeoffMixin). That one sinks and slides off through the rim, and left it held fast
+     * in the nest once its body was solid again.
+     */
+    public boolean liftingOff() {
+        int height = EndOverhaulConfig.dragonLiftOff();
+        if (height <= 0 || isDeadOrDying()) return false;
+        if (Double.isNaN(liftFrom)) liftFrom = getY();
+        double up = getY() - liftFrom;
+        return up < height || up < height + 24 && DragonCollision.embeddedAfter(this, Vec3.ZERO);
     }
 
     /** Keeps the heading its hull stands at (vanilla's phase has already turned it this tick). */
@@ -2016,7 +2073,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return;
         }
         holdBound();
-        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft); // Anchor + Thrash
+        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft, bindLeft); // Anchor + Thrash
         if (bindLeft % 4 == 0 && level() instanceof ServerLevel server)
             server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.4F), head.getX(), head.getY(0.5), head.getZ(), 4, 0.5, 0.3, 0.5, 0.0);
         if (--bindLeft == 0) {
@@ -2120,6 +2177,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     // ---- its own voice (scripts/mob-sounds.py), not vanilla's; the growl between is swapped in DragonVoiceMixin ----
 
     @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        super.playSound(io.github.rowena151.endoverhaul.sound.DragonVoice.of(this, sound), volume, pitch);
+    }
+
+    @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
         return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get();
     }
@@ -2137,7 +2199,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     @Override
     public void onFlap() {
-        if (level().isClientSide && !isSilent())
-            level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), getSoundSource(), 5.0F, 0.9F + random.nextFloat() * 0.2F, false);
+        // drawn, its wings sound as they beat (sound/MotionSounds); this clock is for one behind you
+        if (level().isClientSide && !isSilent() && !io.github.rowena151.endoverhaul.sound.MotionSounds.drawn(this) && !getPhaseManager().getCurrentPhase().isSitting())
+            level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.sound.DragonVoice.of(this, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get()), getSoundSource(), 5.0F, 0.9F + random.nextFloat() * 0.2F, false);
     }
 }

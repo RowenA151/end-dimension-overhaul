@@ -13,7 +13,7 @@ the background they are ancient"): "I like 4 add a few slightly higher tones the
 - **A few higher tones** (about 130 to 270 Hz), on one to three words of a line: they rise out of the low throats late and sink back. `HIGH` is how loud they are. Keep them few; the low throats stay in front.
 - **Lower tones behind**, always: a bowed bass, a horn and the wash of a great gong, an octave under the voice. All of it stands in a great stone room.
 - A statement comes to rest on the lowest note. A question is left hanging.
-- It is made from CC0 recordings (`tone/`): throat singing (Hjaarlmarch, freesound 220058), a singing bowl (the_very_Real_Horst, 240934), a gong (benjaminharveydesign, 316642), and cello, tuba and bassoon (Versilian Studios, VSCO 2 CE). It costs nothing to make.
+- It is made from CC0 recordings (`tone/`): throat singing (Hjaarlmarch, freesound 220058), a singing bowl (the_very_Real_Horst, 240934), a gong (benjaminharveydesign, 316642), a foghorn (mlppeace, 371290), and cello, tuba, trombone and bassoon (Versilian Studios, VSCO 2 CE). It costs nothing to make.
 - In a mix, keep music and effects clearly audible under it: Rowen heard an early scene as "only the first singing". `LEVELS=1 python3 mix.py ...` prints the layers.
 
 `python3 speak.py out.wav "We count what comes through the door." --who wellkeeper` writes one line. `--dur 3.2` fits it to a length, `--seed 2` gives another reading of it. Several texts make several lines; the caption times are printed. `--script script.json --out DIR` does a whole script and writes the times to `DIR/lines.json`.
@@ -29,5 +29,10 @@ Set in italics, one line at a time, starting a moment after the sound. They are 
 6. Islands are "stones". A visitor is a number, small and quick.
 7. Short plain sentences. No contractions, idioms, jokes, sayings, politeness or "please". They say what is there, or give a bare order ("Stand behind stone.").
 8. Not mystical either. No prophecy, no "ancient", no riddles. The strangeness is in what they notice.
+
+And for a scene (Rowen, 2026-12-22, on the first captions: make them better):
+- **They talk to each other, not to the viewer.** Two or three of them watch and get things slightly wrong, or answer beside the question. No narrator. In `script.json` a line is `["young", "It gives them a hand."]`, so each speaks in its own voice; `speak.py` takes the same.
+- Two to six words. Nothing that sums up, teaches, or closes a scene neatly. If the picture shows it, leave it out.
+- Leave long stretches without a word. Speech goes where something is about to happen, not over the blow.
 
 Rules 3, 5 and 6 come from the lore series' mourner. Its hands arriving before it does is that series' own; use it freely.

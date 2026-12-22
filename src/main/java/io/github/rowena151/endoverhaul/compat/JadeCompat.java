@@ -92,6 +92,8 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.Shardmole.class);
         r.registerEntityComponent(JadeLines.LithInfo.INSTANCE, io.github.rowena151.endoverhaul.lith.Lith.class);
         r.registerBlockComponent(JadeLines.LiftInfo.INSTANCE, io.github.rowena151.endoverhaul.lift.LiftPadBlock.class);
+        r.registerBlockComponent(JadeLines.CultureInfo.INSTANCE, io.github.rowena151.endoverhaul.brewer.CultureCauldronBlock.class);
+        r.registerBlockComponent(JadeLines.CultureInfo.INSTANCE, io.github.rowena151.endoverhaul.brewer.CultureBloomBlock.class);
         r.registerBlockComponent(JadeLines.CageInfo.INSTANCE, io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.class);
         r.registerEntityComponent(JadeLines.WyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Wyrm.class);
         r.registerBlockComponent(JadeLines.AltarInfo.INSTANCE, io.github.rowena151.endoverhaul.block.VoidAltarBlock.class);
@@ -100,6 +102,8 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(JadeLines.SteepedInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.class);
         r.registerBlockComponent(JadeLines.HoardInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.class);
         r.registerEntityComponent(JadeLines.HollowInfo.INSTANCE, io.github.rowena151.endoverhaul.hollow.Hollow.class);
+        r.registerEntityComponent(JadeLines.StilledInfo.INSTANCE, io.github.rowena151.endoverhaul.stilled.Stilled.class);
+        r.registerEntityComponent(JadeLines.WickInfo.INSTANCE, io.github.rowena151.endoverhaul.wick.Wick.class);
         r.registerEntityComponent(JadeLines.PeeledInfo.INSTANCE, io.github.rowena151.endoverhaul.peeled.Peeled.class);
         r.registerEntityComponent(JadeLines.WyrmShadowInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmShadow.class);
         r.registerEntityComponent(JadeLines.AberrantInfo.INSTANCE, io.github.rowena151.endoverhaul.aberrant.Aberrant.class);

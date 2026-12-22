@@ -808,39 +808,90 @@ def resummon(t):
     return p
 
 
+# ---------------------------------------------------------------- the face
+SHUT = 0.12  # a shut eye's height: a bright line under the brow
+
+
+def eyes(p, left, right=None):
+    """The eyes, 0 wide open .. 1 shut (the life layer's blinks go on top)."""
+    for side, v in (("left", left), ("right", left if right is None else right)):
+        if v:
+            scl(p, "eye_" + side, 1, 1 - (1 - SHUT) * clamp(v), 1)
+
+
+# How shut the eyes are through each clip (left, right): a narrowing before it strikes, a wince when hit, sleep. In the
+# sleeping loop one eye opens a crack, looks, and shuts again.
+EYES = {
+    "lie_down": lambda t: (0.35 * window(t, 0.6, 1.4, 2.6, 3.0) + sst(2.8, 4.0, t),) * 2,
+    "rest_curled": lambda t: (1 - 0.6 * window(t, 6.2, 6.5, 8.0, 8.5), 1),
+    "wake_up": lambda t: (1 - 0.7 * window(t, 0.1, 0.35, 0.7, 0.9) - sst(1.0, 1.25, t),
+                          1 - sst(1.0, 1.25, t)),
+    "charge_windup": lambda t: (0.45 * window(t, 0.1, 0.4, 1.4, 1.5),) * 2,
+    "charge": lambda t: (0.45,) * 2,
+    "breath": lambda t: (0.4 * window(t, 0.5, 1.0, 2.8, 3.4),) * 2,
+    "roar": lambda t: (0.5 * window(t, 0.4, 0.6, 1.4, 1.8),) * 2,
+    "perch_roar": lambda t: (0.5 * window(t, 0.6, 0.9, 2.0, 2.5),) * 2,
+    "hurt": lambda t: (window(t, 0.0, 0.05, 0.25, 0.5),) * 2,
+    "perch_breathe": lambda t: (0.55 * window(t, 2.0, 3.2, 5.0, 6.0),) * 2,
+    "perch_wing_stretch": lambda t: (0.7 * window(t, 1.6, 2.4, 4.4, 5.4),) * 2,
+    "death": lambda t: (0.6 * window(t, 0.0, 0.4, 3.0, 4.5) + sst(5.5, 8.5, t),) * 2,
+    "resummon": lambda t: (1 - sst(1.8, 2.3, t),) * 2,
+}
+
+
+def tongue(p, t, period=0.9):
+    """The tongue lies in the jaw while it is shut and lifts off it as the jaw drops, its tip curling and trembling."""
+    gape = p.get("jaw", {}).get("rotation", (0, 0, 0))[0]
+    k = clamp((gape - 8) / 34.0)
+    if k > 0:
+        rot(p, "tongue", -13 * k, 4 * k * math.sin(TAU * t / period), 0)
+        rot(p, "tongue_tip", (16 + 5 * math.sin(TAU * t / 0.16)) * k, 7 * k * math.sin(TAU * t / period - 0.9), 0)
+
+
+def faced(name, fn):
+    """A clip with its face: eyes by EYES, the tongue following the jaw."""
+    def g(t):
+        p = fn(t)
+        if name in EYES:
+            eyes(p, *EYES[name](t))
+        tongue(p, t)
+        return p
+    return g
+
+
 def main():
     clips = {
-        "fly": clip(4.0, flap_loop(4.0, 3), fps=20),
-        "fly_loose": clip(4.8, flap_loop(4.8, 3, glide=0.35, amp=28.0, sway=6.0), fps=20),
-        "fly_lazy": clip(6.0, flap_loop(6.0, 2, glide=0.55, amp=24.0, sway=7.0), fps=16),
-        "glide": clip(8.0, glide, fps=10),
-        "soar": clip(10.0, soar, fps=10),
-        "bank_left": clip(4.0, bank("left"), fps=16),
-        "bank_right": clip(4.0, bank("right"), fps=16),
-        "hover": clip(1.4, hover, fps=30),
-        "charge": clip(1.0, charge, fps=24),
-        "charge_windup": clip(1.4, charge_windup, loop=False, fps=24),
-        "strafe": clip(2.4, strafe, loop=False, fps=24),
-        "perch_idle": clip(PL, perch_idle, fps=8),
-        "perch_breathe": clip(PL, perch_breathe, fps=12),
-        "perch_look": clip(PL, perch_look, fps=12),
-        "perch_wing_stretch": clip(PL, perch_wing_stretch, fps=16),
-        "perch_tail_sweep": clip(PL, perch_tail_sweep, fps=12),
-        "perch_roar": clip(3.0, perch_roar, loop=False, fps=20),
-        "land": clip(2.6, land, loop=False, fps=30),
-        "takeoff": clip(2.2, takeoff, loop=False, fps=30),
-        "lie_down": clip(4.2, lie_down, loop=False, fps=16),
-        "rest_curled": clip(10.0, rest_curled, fps=10),
-        "wake_up": clip(3.4, wake_up, loop=False, fps=20),
-        "breath": clip(3.6, breath, loop=False, fps=20),
-        "roar": clip(2.0, roar, loop=False, fps=24),
-        "crystal_heal": clip(2.0, crystal_heal, fps=12),
-        "spit": clip(0.9, spit, loop=False, fps=30),
-        "hurt": clip(0.55, hurt, loop=False, fps=30),
-        "shed_scale": clip(1.8, shed_scale, loop=False, fps=24),
-        "replant": clip(2.6, replant, loop=False, fps=20),
-        "death": clip(10.0, death, loop="hold", fps=12),
-        "resummon": clip(4.0, resummon, loop=False, fps=20),
+        "fly": clip(4.0, faced("fly", flap_loop(4.0, 3)), fps=20),
+        "fly_loose": clip(4.8, faced("fly_loose", flap_loop(4.8, 3, glide=0.35, amp=28.0, sway=6.0)), fps=20),
+        "fly_lazy": clip(6.0, faced("fly_lazy", flap_loop(6.0, 2, glide=0.55, amp=24.0, sway=7.0)), fps=16),
+        "glide": clip(8.0, faced("glide", glide), fps=10),
+        "soar": clip(10.0, faced("soar", soar), fps=10),
+        "bank_left": clip(4.0, faced("bank_left", bank("left")), fps=16),
+        "bank_right": clip(4.0, faced("bank_right", bank("right")), fps=16),
+        "hover": clip(1.4, faced("hover", hover), fps=30),
+        "charge": clip(1.0, faced("charge", charge), fps=24),
+        "charge_windup": clip(1.4, faced("charge_windup", charge_windup), loop=False, fps=24),
+        "strafe": clip(2.4, faced("strafe", strafe), loop=False, fps=24),
+        "perch_idle": clip(PL, faced("perch_idle", perch_idle), fps=8),
+        "perch_breathe": clip(PL, faced("perch_breathe", perch_breathe), fps=12),
+        "perch_look": clip(PL, faced("perch_look", perch_look), fps=12),
+        "perch_wing_stretch": clip(PL, faced("perch_wing_stretch", perch_wing_stretch), fps=16),
+        "perch_tail_sweep": clip(PL, faced("perch_tail_sweep", perch_tail_sweep), fps=12),
+        "perch_roar": clip(3.0, faced("perch_roar", perch_roar), loop=False, fps=20),
+        "land": clip(2.6, faced("land", land), loop=False, fps=30),
+        "takeoff": clip(2.2, faced("takeoff", takeoff), loop=False, fps=30),
+        "lie_down": clip(4.2, faced("lie_down", lie_down), loop=False, fps=16),
+        "rest_curled": clip(10.0, faced("rest_curled", rest_curled), fps=10),
+        "wake_up": clip(3.4, faced("wake_up", wake_up), loop=False, fps=20),
+        "breath": clip(3.6, faced("breath", breath), loop=False, fps=20),
+        "roar": clip(2.0, faced("roar", roar), loop=False, fps=24),
+        "crystal_heal": clip(2.0, faced("crystal_heal", crystal_heal), fps=12),
+        "spit": clip(0.9, faced("spit", spit), loop=False, fps=30),
+        "hurt": clip(0.55, faced("hurt", hurt), loop=False, fps=30),
+        "shed_scale": clip(1.8, faced("shed_scale", shed_scale), loop=False, fps=24),
+        "replant": clip(2.6, faced("replant", replant), loop=False, fps=20),
+        "death": clip(10.0, faced("death", death), loop="hold", fps=12),
+        "resummon": clip(4.0, faced("resummon", resummon), loop=False, fps=20),
     }
     for n, c in clips.items():
         if c.get("loop") is True:

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""The Wild Dragon (2026-12-18): the dragons that hatched out past the Eyries and were never bound to a cluster. Until
-now they were the Eyrie Dragon's model drawn at 0.6; this is their own.
+"""The Ragwing (wild_dragon in the code; 2026-12-18, its horns and mane 2026-12-22): the dragons that hatched out past
+the Eyries and were never bound to a cluster.
 
-Where the Eyrie Dragon is vast, armoured and black, with purpur plates down its spine and a glowing heart behind
-breastplates, a wild dragon is wiry and weathered: a lean sand-grey hide the colour of the outer islands, mottled like
-lichen on old End Stone, a pale belly, a ridge of uneven obsidian-dark spines from brow to tail, two swept-back horns,
-a membrane frill each side of the skull that it flares and flattens, ragged violet wings torn along the trailing edge,
-long legs with dark talons, and a split tail ending in two barbed blades. It has no heart and no breastplates (it drops
-no Heart), and its eyes are teal, not violet.
+Where the Eyrie Sovereign is vast, armoured and black, with purpur plates down its spine and a glowing heart behind
+breastplates, a Ragwing is wiry and weathered: a lean sand-grey hide the colour of the outer islands, mottled like
+lichen on old End Stone, a pale belly, a ridge of uneven obsidian-dark spines from brow to tail, a mane of long quills
+over a humped shoulder, ram's horns curling round a membrane frill each side of the skull that it flares and flattens,
+ragged violet wings torn along the trailing edge, long legs with dark talons, and a split tail ending in two barbed
+blades. It has no heart and no breastplates (it drops no Heart), and its eyes are teal, not violet.
 
 The rig keeps every bone of the Eyrie Dragon's at the same pivot (root, body, chest, neck_1..4, head, jaw, the heart
 plates (empty here), wings, legs, hips, tail_1..8, tail_fin, shed_scale), so the dragon's code, its renderer's flight
@@ -23,6 +23,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from detail_kit import eye
+from dragon_rig import horn, horny
 from mobgen import Material, Model
 
 M = "wild_dragon"
@@ -103,11 +105,13 @@ HIDE = Material(HIDE_C, fn=hide_px, seed=1)
 DARK = Material(HIDE_DARK, var=6, edge=0.2, seed=2)
 BELLY = Material(BELLY_C, fn=belly_px, seed=3)
 BONE = Material(BONE_C, fn=bone_px, seed=4)
+RAM = horny((92, 78, 88), (196, 180, 160), 11)
 MEMB = Material(MEMB_C, fn=membrane(0), seed=5)
 MEMB_T = Material(MEMB_C, fn=membrane(3.0), seed=6)
 MEMB_TT = Material(MEMB_C, fn=membrane(4.5), seed=7)
-EYE = Material(EYE_C, var=0, edge=0.0, fn=lambda f, x, y, w, h, r: (20, 30, 34, 255) if (x == w // 2 and f in ("east", "west")) else None)
+EYE = eye(EYE_C[:3], (206, 255, 244), slit=(20, 30, 34), seed=9)
 MOUTH = Material((70, 30, 52), var=6, seed=8)
+TONGUE = Material((124, 70, 142), var=6, edge=0.15, seed=10)
 
 
 def seg_box(bone, a, b, size, mat, **kw):
@@ -145,8 +149,13 @@ def build():
     chest.cube([-6, 42, -36], [12, 13, 1.6], BELLY)  # throat
     chest.cube([-12, 49, -31], [4, 9, 10], HIDE)  # shoulders
     chest.cube([8, 49, -31], [4, 9, 10], HIDE)
-    for z, h in ((-33, 6.5), (-27.5, 8.5), (-22, 7.5)):
-        spine(chest, 0, 61.5, z, h)
+    # the hump: a mane of long quills over the shoulders, fanned to both sides
+    chest.cube([-6, 60, -33], [12, 5, 13], HIDE)
+    for z, h in ((-32, 11), (-27, 15), (-22, 13)):
+        spine(chest, 0, 64, z, h, lean=-32, w=1.8)
+        for sx in (-1, 1):
+            for k, (x, dh, out) in enumerate(((3, 0.86, 17), (5.4, 0.66, 34))):
+                chest.cube([x * sx - 0.8, 62.6 - k, z + 0.6 * k], [1.6, h * dh, 2], BONE, rotation=[-34, 0, -out * sx], pivot=[x * sx, 62.6 - k, z])
     m.bone("heart_plate_left", chest, (9.5, 49, -38.5))  # it has no heart: the bones stay for the dragon's clips
     m.bone("heart_plate_right", chest, (-9.5, 49, -38.5))
 
@@ -168,27 +177,37 @@ def build():
     head.cube([-4.5, 73, -85], [9, 12, 14], HIDE)
     head.cube([-3, 74, -105], [6, 7, 21], HIDE)  # snout
     head.cube([-2, 80.6, -104], [4, 1, 18], DARK)  # snout ridge
-    head.cube([-3.2, 73.5, -106.2], [6.4, 6, 1.4], DARK)  # muzzle tip
-    head.cube([-2.8, 79.4, -105.4], [1.4, 1, 1.6], MOUTH)  # nostrils
-    head.cube([1.4, 79.4, -105.4], [1.4, 1, 1.6], MOUTH)
+    head.cube([-2.5, 74.2, -107.6], [5, 4.6, 3], HIDE)  # a narrower nose in front of the snout
+    head.cube([-2.0, 78.4, -108.2], [4, 1.6, 4.4], DARK, rotation=[14, 0, 0], pivot=[0, 79, -104.5])  # its horny beak plate
+    head.cube([-3.6, 74.6, -94], [7.2, 5.4, 9.5], HIDE)  # the cheeks step the snout out to the skull
+    for z, h in ((-101.5, 1.8), (-96.5, 2.6), (-91.5, 3.4)):
+        spine(head, 0, 81, z, h, lean=-34, w=1.4)  # the ridge starts on the snout
     for sx in (-1, 1):
         x0 = -5.6 if sx < 0 else 3.4
         head.cube([x0, 83, -87], [2.2, 2.4, 9], DARK)  # brow ridge
-        head.cube([-5.0 if sx < 0 else 4.4, 79.5, -84.5], [0.6, 2.2, 3.2], EYE)
+        e = m.bone("eye_right" if sx < 0 else "eye_left", head, (4.7 * sx, 80.6, -82.9))
+        e.cube([-5.1 if sx < 0 else 4.4, 79.4, -85.2], [0.7, 2.8, 4.6], EYE)
+        head.cube([-2.7 if sx < 0 else 1.7, 77.0, -107.9], [1, 1, 0.6], MOUTH)  # nostrils
+        head.cube([-2.6 if sx < 0 else 1.6, 71.4, -107.2], [1, 3.2, 1.2], BONE)  # front fangs
+        head.cube([-5.4 if sx < 0 else 4.0, 74, -79], [1.4, 1.4, 6.5], BONE, rotation=[-10, 24 * sx, 0], pivot=[4.7 * sx, 74.7, -78.5])  # cheek spine
         # teeth along the upper jaw's edge
         for k in range(5):
             head.cube([-3.3 if sx < 0 else 2.5, 72.6, -103 + 4 * k], [0.8, 1.6, 1], BONE)
-        # horns: three segments swept back and out
-        hx = -3.5 * (1 if sx < 0 else -1)
-        for (dx, y, z, l, w, a, yaw) in ((0, 84.5, -79, 9, 2.6, 22, 10), (-1.6, 87.8, -71.5, 8, 2.0, 36, 14), (-3.2, 92.0, -65.5, 6.5, 1.4, 52, 18)):
-            x = hx + dx * (1 if sx < 0 else -1)
-            head.cube([x - w / 2, y - w / 2, z - l / 2], [w, w, l], BONE, rotation=[a, -yaw * sx, 0], pivot=[x, y, z])
+        # ram's horns: out over the frill, down behind the jaw and forward again
+        horn(head, (3.2 * sx, 84.4, -80), [(8, 4.4, 24, 48), (8, 4.0, -14, 40), (8, 3.5, -62, 26), (7.5, 3.0, -112, 4), (6.5, 2.4, -158, -14),
+                                           (5.5, 1.7, -204, -26)], RAM, sx)
     head.cube([-1, 85, -84], [2, 2.5, 2], BONE, rotation=[-20, 0, 0], pivot=[0, 85, -83])  # brow spine
 
     jaw = m.bone("jaw", head, (0, 74, -85))
     jaw.cube([-2.7, 69.4, -104], [5.4, 4.2, 20], HIDE)
     jaw.cube([-2.2, 68.8, -102], [4.4, 1, 16], BELLY)
     jaw.cube([-2.2, 73.4, -103], [4.4, 0.4, 17], MOUTH)
+    tongue = m.bone("tongue", jaw, (0, 74, -88))
+    tongue.cube([-1.4, 73.8, -97], [2.8, 0.7, 10], TONGUE)
+    ttip = m.bone("tongue_tip", tongue, (0, 74.1, -97))
+    ttip.cube([-1.0, 73.8, -102], [2, 0.6, 5.4], TONGUE)
+    for z, h in ((-102.5, 3.2), (-98, 2.4)):  # chin barbs
+        jaw.cube([-0.6, 69 - h, z], [1.2, h, 1.3], BONE, rotation=[26, 0, 0], pivot=[0, 69, z + 0.6])
     for sx in (-1, 1):
         for k in range(4):
             jaw.cube([-2.9 if sx < 0 else 2.1, 73.4, -101.5 + 4.2 * k], [0.8, 1.5, 1], BONE)
@@ -197,9 +216,9 @@ def build():
         fr = m.bone("frill_" + side, head, (4.4 * sx, 80, -76))
         # a fan of skin standing out and back from the skull, held by three bone rays
         x0 = 4.4 * sx if sx > 0 else 4.4 * sx - 0.8
-        fr.cube([x0, 75, -76], [0.8, 10, 9], MEMB_T, rotation=[0, -38 * sx, 0], pivot=[4.4 * sx, 80, -76])
+        fr.cube([x0, 75, -76], [0.8, 10, 9], MEMB_T, rotation=[0, 38 * sx, 0], pivot=[4.4 * sx, 80, -76])
         for k, (dy, dl) in enumerate(((3.5, 10), (0, 11), (-3.5, 9))):
-            fr.cube([x0 - 0.1, 80 + dy - 0.5, -76], [1.0, 1.0, dl], BONE, rotation=[-dy * 3, -38 * sx, 0], pivot=[4.4 * sx, 80, -76])
+            fr.cube([x0 - 0.1, 80 + dy - 0.5, -76], [1.0, 1.0, dl], BONE, rotation=[dy * 3, 38 * sx, 0], pivot=[4.4 * sx, 80, -76])
 
     # ---- wings: the Eyrie Dragon's three joints, thinner bones, torn membranes
     for side, sx in (("right", -1), ("left", 1)):
@@ -282,8 +301,8 @@ def build():
     for side, sx in (("right", -1), ("left", 1)):
         b = m.bone("fin_" + side, fin, (1.2 * sx, 46, 111))
         x0 = -8.2 if sx < 0 else 1.2
-        b.cube([x0, 45.6, 111], [7, 0.8, 12], MEMB_T, rotation=[0, -24 * sx, 0], pivot=[1.2 * sx, 46, 111])
-        b.cube([x0 + (0 if sx < 0 else 6), 45.5, 111], [1, 1, 13], BONE, rotation=[0, -24 * sx, 0], pivot=[1.2 * sx, 46, 111])
+        b.cube([x0, 45.6, 111], [7, 0.8, 12], MEMB_T, rotation=[0, 24 * sx, 0], pivot=[1.2 * sx, 46, 111])
+        b.cube([x0 + (0 if sx < 0 else 6), 45.5, 111], [1, 1, 13], BONE, rotation=[0, 24 * sx, 0], pivot=[1.2 * sx, 46, 111])
 
     shed = m.bone("shed_scale", body, (-17, 54, -2))
     shed.cube([-8.2, 50.5, -5.5], [1, 6, 6], DARK, rotation=[0, 0, -8], pivot=[-7.7, 53.5, -2.5])

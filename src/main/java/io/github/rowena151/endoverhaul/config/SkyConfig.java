@@ -33,8 +33,8 @@ public final class SkyConfig {
                 "the ground below this, never a sky island).").defineInRange("groundCeiling", 255, 128, 440);
         VEIL = b.comment("Client: draw the Starveil and its band fog.").define("veil", true);
         CULL = b.comment("Client: from under the veil, skip drawing chunk sections at or above biomeBottom (cheap, and hides the sky",
-                "fully on the vanilla renderer; under Sodium, or with this off, the fog turns round under the veil instead).").define("veilCull", true);
-        VEIL_FALLBACK_FOG = b.comment("Client: under Sodium (or veilCull off), from under the veil the terrain fog is round and ends before",
+                "fully on the vanilla renderer and Sodium; with another renderer, or with this off, the fog turns round under the veil instead).").define("veilCull", true);
+        VEIL_FALLBACK_FOG = b.comment("Client: where the sky cannot be left out (veilCull off, another renderer), from under the veil the terrain fog is round and ends before",
                 "biomeBottom, so the sky islands fade out; it never closes nearer than this many blocks.").defineInRange("veilFallbackFogMin", 96, 16, 512);
         VEIL_BOTTOM = b.comment("Client: the veil band's lower face, y.").defineInRange("veilBottom", 256, 160, 440);
         VEIL_Y = b.comment("Client: the Starveil sheet's height, y; also where a fall is caught.").defineInRange("veilY", 288, 160, 440);
@@ -115,7 +115,7 @@ public final class SkyConfig {
         CATCH_TICKS = b.comment("Veil catch: ticks a catch lasts at most.").defineInRange("veilCatchTicks", 600, 20, 12000);
 
         CHAIN = b.comment("The sky chain (the journey: the dragon's death opens the sky): a player who has not yet slain a cluster dragon",
-                "(advancement minecraft:end/kill_dragon) is chained down when they glide or ride a thermal above chainFloor.").define("skyChain", true);
+                "(advancement minecraft:end/kill_dragon) is chained down when they glide or ride a thermal above chainFloor, unless they wear a Dragonwing Elytra.").define("skyChain", true);
         CHAIN_FLOOR = b.comment("The sky chain: the height it holds such players under, y.").defineInRange("chainFloor", 256, 128, 440);
 
         NEST = b.comment("The Elder Perch: Dragon Scales offered at its nest call an Elder Wyrm to carry the offerer.").define("nestOffering", true);

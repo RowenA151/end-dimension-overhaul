@@ -1,6 +1,113 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "minecraft:block/block",
   "textures": {
-    "layer0": "endoverhaul:item/broken_rift_gate"
-  }
+    "particle": "endoverhaul:item/broken_rift_gate",
+    "all": "endoverhaul:item/broken_rift_gate"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 10, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 6, 16, 16],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 6, 16, 16],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 6, 16, 16],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 6, 16, 16],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0, 10, 7],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 6],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 0, 16, 6],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 0, 9, 6],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7, 0, 16, 6],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 7, 16, 16],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [8, 10, 0],
+      "to": [16, 14, 7],
+      "faces": {
+        "north": {
+          "uv": [0, 2, 8, 6],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [9, 2, 16, 6],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 2, 7, 6],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [8, 0, 16, 7],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [2, 10, 2],
+      "to": [5, 12, 5],
+      "faces": {
+        "north": {
+          "uv": [11, 4, 14, 6],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2, 4, 5, 6],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11, 4, 14, 6],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2, 4, 5, 6],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [2, 2, 5, 5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
 }

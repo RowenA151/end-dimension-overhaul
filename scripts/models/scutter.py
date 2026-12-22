@@ -3,12 +3,14 @@ the colour of End Stone with a dark violet underside, six jointed legs and two l
 
 Its back is seven overlapping tergites, each a bone with its own violet sternite and side flanges, chained from the
 middle one (plate_3) toward the head and toward the tail and hinged on the back's top edge, so the chain rolls up into
-a closed ball (curl_in) with the plates still overlapping. The head (cephalon) carries compound eyes, mandibles and
+a closed ball (curl_in) with the plates still overlapping. The head (cephalon) carries compound eyes
+(eye_left, eye_right: bones of their own, so it can blink), mandibles and
 two-jointed antennae (antenna_l > antenna_l_tip); the pleon at the back ends in a telson and two uropods. Each leg is a
 femur and a shin (leg_<i>_<s> > shin_<i>_<s>, i = 0 front .. 2 back), carried on plates 1, 3 and 5, posed by IK so
 the feet plant.
 
-Clips are written by scutter_anims.py (run it after this script); this one writes the model and a rest clip.
+Clips are written by scutter_anims.py (run it after this script); this one writes the model and a rest clip, and keeps
+every other clip in the file.
 Run from the repo root: python3 scripts/models/scutter.py && python3 scripts/models/scutter_anims.py
 """
 import sys, os
@@ -17,15 +19,27 @@ from mobgen import Model, Material, hexc
 
 m = Model('scutter', bounds=(1.2, 0.8, 0.3))
 
-STONE = Material(hexc('d9d49c'), var=11, blot=9, edge=0.28, top=1.03, specks=((hexc('bdb47a'), 0.12), (hexc('ece7b8'), 0.05)))
-STONE_B = Material(hexc('cfc991'), var=11, blot=9, edge=0.28, top=1.03, specks=((hexc('b5ad74'), 0.12),), seed=1)
+STONE = Material(hexc('d9d49c'), var=6, blot=6, edge=0.24, top=1.06, specks=((hexc('bdb47a'), 0.12), (hexc('ece7b8'), 0.05)))
+STONE_B = Material(hexc('cfc991'), var=6, blot=6, edge=0.24, top=1.06, specks=((hexc('b5ad74'), 0.12),), seed=1)
 RIDGE = Material(hexc('d2cb94'), var=8, edge=0.2, top=0.98, specks=((hexc('a77fd0'), 0.16),))  # amethyst flecks along the ridge
 LIP = Material(hexc('8d76a6'), var=8, edge=0.1)  # an amethyst rim under each plate
 FLANGE = Material(hexc('b9b17d'), var=9, edge=0.25, grad=(hexc('8a8258'), 'bottom', 0.5))
 STONE_D = Material(hexc('a79f6c'), var=10, blot=6, edge=0.25, specks=((hexc('8e8758'), 0.12),))
 BELLY = Material(hexc('6b4f86'), var=8, edge=0.2, stripes=(hexc('553d6e'), 2, 'v'))
 BELLY_D = Material(hexc('4e3966'), var=7, edge=0.15)
-EYE = Material(hexc('e6b8ff'), var=6, edge=0, glow=(230, 184, 255, 255), specks=((hexc('fbeaff'), 0.2),))
+
+
+def eye_px(face, x, y, w, h, *_):
+    """A compound eye: a bright glint high at the front, lilac below it, deep violet along the bottom."""
+    back = {'east': w - 1 - x, 'west': x, 'north': x if w < 2 else 0}.get(face, x)
+    if face in ('up', 'down'):
+        return hexc('8a5cc0')
+    if y == h - 1 and h > 1:
+        return hexc('9a68d2')
+    return hexc('fff4ff') if y == 0 and back == 0 else hexc('dba8fb')
+
+
+EYE = Material(hexc('e6b8ff'), fn=eye_px, glow_fn=eye_px)
 LEG = Material(hexc('4a3a5c'), var=8, edge=0.2)
 LEG_TIP = Material(hexc('35284a'), var=6, edge=0.15)
 MANDIBLE = Material(hexc('3a2c45'), var=6, edge=0.1)
@@ -35,7 +49,7 @@ MID = 3
 PL = 2.2              # plate spacing along z
 TOP = 4.3             # the back's top edge (the hinge line)
 WIDTH = [7.4, 8.3, 8.9, 9.2, 8.9, 8.3, 7.4]
-LIFT = [0.25, 0.1, 0.0, 0.0, 0.0, 0.1, 0.25]   # the ends sit a little lower: a domed back
+LIFT = [0.25, 0.12, 0.05, 0.0, 0.05, 0.12, 0.25]   # the ends sit a little lower: a domed back
 LEGS_ON = {0: 1, 1: 3, 2: 5}                     # leg index -> plate it hangs from
 
 
@@ -81,7 +95,8 @@ head.box((0, Y(4.2), HZ - 2.75), (7.2, 0.6, 0.5), LIP)                     # the
 head.box((0, Y(2.6), HZ - 1.8), (4.0, 1.0, 2.0), BELLY_D)                  # mouth parts
 for sx in (1, -1):
     s = 'l' if sx > 0 else 'r'
-    head.box((sx * 3.1, Y(4.0), HZ - 1.6), (0.8, 1.2, 1.4), EYE)           # compound eye on each side
+    e = m.bone('eye_left' if sx > 0 else 'eye_right', head, pivot=(sx * 3.1, Y(3.9), HZ - 1.6))  # squashed flat it is shut
+    e.box((sx * 3.1, Y(4.0), HZ - 1.6), (0.8, 1.2, 1.4), EYE)              # compound eye on each side
     head.box((sx * 3.1, Y(4.75), HZ - 1.6), (1.0, 0.3, 1.6), STONE_D)      # brow over it
     md = m.bone(f'mandible_{s}', head, pivot=(sx * 1.0, Y(2.6), HZ - 2.6), rotation=(0, -sx * 12, 0))
     md.box((sx * 1.0, Y(2.5), HZ - 3.2), (0.8, 0.6, 1.3), MANDIBLE)
@@ -113,12 +128,9 @@ for sx in (1, -1):
         sh = m.bone(f'shin_{i}_{s}', lg, pivot=(sx * 4.9, 1.7, z))
         sh.box((sx * 5.05, 0.9, z), (0.6, 1.8, 0.6), LEG)
         sh.box((sx * 5.05, 0.25, z), (0.5, 0.5, 0.5), LEG_TIP)
+        sh.box((sx * 5.2, 0.15, z - 0.4), (0.7, 0.3, 0.6), LEG_TIP)    # a gripping toe
 
 a = m.anim('idle', 2.0)
 a.rot('body', (0, (0, 0, 0)), (2.0, (0, 0, 0)))
 
-# Start the clip file afresh (scutter_anims.py writes every clip over this), so no clip of the old rig lingers.
-_anim = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'main', 'resources', 'assets', 'endoverhaul', 'animations', 'scutter.animation.json')
-if os.path.exists(_anim):
-    os.remove(_anim)
 m.write()

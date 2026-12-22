@@ -38,16 +38,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * (the Dragonwing's renewable source that is not a kill). Killed it gives {@code youngDragons.xp} and its loot table (a
  * scale, rarely a membrane). Hurting it sends its parent after you ({@link YoungDragons#onHurt}). When its parent dies it scatters: it
  * flies off and is gone. Its small domain is the registry's ({@link io.github.rowena151.endoverhaul.domain.DomainRegistry.Young});
- * one from a spawn egg belongs to no domain and just lives where it was let go. Drawn with the wild dragon's model and
- * clips, small, with a juvenile's bigger head and shorter wings, in its own palest hide.
+ * one from a spawn egg belongs to no domain and just lives where it was let go. To players it is the Eyas.
  */
 public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
-    /** Its clips are the wild dragon's. */
-    public static final String MODEL = "wild_dragon";
+    /** Its own model, clips and life layer, on the dragons' shared rig. */
+    public static final String MODEL = "young_dragon";
     private static final RawAnimation GLIDE = Anims.loop(MODEL, "glide"), FLY = Anims.loop(MODEL, "fly"), HOVER = Anims.loop(MODEL, "hover"),
             DEATH = Anims.hold(MODEL, "death");
-    private static final Anims.Idles PERCH = Anims.idles(MODEL, "perch_idle", "perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep",
-            "perch_sniff", "perch_scratch", "perch_shake");
+    private static final Anims.Idles PERCH = Anims.idles(MODEL, "perch_idle", "perch_breathe", "perch_look", "perch_wing_stretch", "perch_scratch", "perch_shake",
+            "perch_practice", "perch_beg", "perch_nod");
 
     private static final EntityDataAccessor<Boolean> PERCHED = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.FLOAT);
@@ -416,7 +415,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return isPerched() || random.nextInt(3) == 0 ? io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get() : io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get();
+        return isPerched() || random.nextInt(3) == 0 ? io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get() : null;
     }
 
     @Override

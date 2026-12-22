@@ -194,4 +194,23 @@ class LifeLayerTest {
         }
         assertTrue(missing.isEmpty(), "creatures without a life profile: " + missing);
     }
+
+    @Test
+    void aSleeperShutsItsEyesAndHoldsItsHeadAndWakesQuickly() {
+        LifeProfile p = LifeProfile.of("x").look("head").breathe("chest", 3, 0.03F).blink(4, 0.18F, "eye").build();
+        LifeState st = new LifeState(p);
+        java.util.Map<String, float[]> o = null;
+        int f = 0;
+        for (; f < 300; f++) o = st.update(mood(f / 60F, LifeInput.DOZING), 1);
+        assertEquals(0, o.get("head")[0], 1, "its doze clip lays its head down, not this");
+        assertEquals(0, o.get("head")[1], 1, "a sleeper still looks about");
+        assertTrue(o.get("eye")[7] < 0.2F, "its eyes are open");
+        for (; f < 330; f++) o = st.update(mood(f / 60F, LifeInput.ALERT), 1);
+        assertTrue(o.get("head")[0] > 0, "half a second after it woke its head is still down");
+        assertTrue(o.get("eye")[7] > 0.8F, "half a second after it woke its eyes are still shut");
+    }
+
+    private static LifeInput mood(float time, byte mood) {
+        return new LifeInput(time, 7, 0, 0, 0, 0, 30, 0, true, false, true, mood);
+    }
 }

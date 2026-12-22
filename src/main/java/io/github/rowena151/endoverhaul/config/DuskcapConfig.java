@@ -4,7 +4,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * The Duskcap Forest's rework numbers (change plan Dec 20, "Biome decisions: Duskcap Forest"), in {@link EndOverhaulConfig}'s
- * STARTUP spec under {@code duskcapForest}: bouncy lit caps, one Elder Duskcap per patch, dense staggered groves and the
+ * STARTUP spec under {@code duskcapForest}: bouncy caps, one Elder Duskcap per patch, dense staggered groves and the
  * Spore Puff. Kept in their own class so the big config file only gains a line.
  */
 public final class DuskcapConfig {
@@ -13,17 +13,22 @@ public final class DuskcapConfig {
     private static ModConfigSpec.BooleanValue BOUNCE, ELDER;
     private static ModConfigSpec.IntValue ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H, ELDER_CAP, ELDER_BRACKETS, BRACKET_MIN, BRACKET_MAX, GROVE_GIANTS, GROVE_SPACING,
             GROVE_MIN_H, GROVE_MAX_H, PUFFS_MIN, PUFFS_MAX, PUFF_LIFT_AMP, PUFF_LIFT_TICKS, PUFF_FALL_TICKS, PUFF_REGROW, PUFF_GEL;
-    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
+    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, DIM_FACTOR, DIM_DAMAGE, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
+
+    private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER;
+    private static ModConfigSpec.DoubleValue VEIL;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
-        b.comment("Duskcap Forest rework (change plan, Dec 20): lit caps bounce, one Elder Duskcap per patch, dense staggered groves you",
+        b.comment("Duskcap Forest rework (change plan, Dec 20): caps bounce, one Elder Duskcap per patch, dense staggered groves you",
                 "bounce through cap to cap, and Spore Puffs that lift you. World gen reads the Elder, grove and puff numbers (new chunks only).")
                 .push("duskcapForest");
-        BOUNCE = b.comment("Whether a lit Duskcap cap bounces what falls on it and takes its fall damage (a dim cap is a plain block; crouch to land).")
+        BOUNCE = b.comment("Whether a Duskcap cap bounces what falls on it: a lit cap high, with no fall damage; a dim one lower (crouch to land).")
                 .define("capBounce", true);
         BOUNCE_FACTOR = b.comment("Share of the falling speed a lit cap gives back upward (slime blocks give 1.0).").defineInRange("capBounceFactor", 0.85, 0.0, 1.0);
-        BOUNCE_MIN = b.comment("Least falling speed (blocks a tick) a lit cap bounces back; slower landings just land.").defineInRange("capBounceMinSpeed", 0.2, 0.0, 4.0);
+        DIM_FACTOR = b.comment("The same for a dim cap, in a forest with no living dragon (0: a dim cap is a plain block).").defineInRange("dimCapBounceFactor", 0.55, 0.0, 1.0);
+        DIM_DAMAGE = b.comment("Share of the fall damage a dim cap that bounces still lets through (a lit cap lets none).").defineInRange("dimCapFallDamage", 0.5, 0.0, 1.0);
+        BOUNCE_MIN = b.comment("Least falling speed (blocks a tick) a cap bounces back; slower landings just land.").defineInRange("capBounceMinSpeed", 0.2, 0.0, 4.0);
         ELDER = b.comment("Whether each Duskcap patch grows an Elder Duskcap: a giant with a radius-10 cap, bracket caps up its stem and an urn on top.")
                 .define("elder", true);
         ELDER_SPACING = b.comment("An Elder stands in a chunk whose patch depth is the deepest of every chunk this many chunks round it (one per patch).")
@@ -45,6 +50,9 @@ public final class DuskcapConfig {
         GROVE_SPACING = b.comment("Least distance between two giants' feet in one chunk, blocks.").defineInRange("groveSpacing", 7, 2, 16);
         GROVE_MIN_H = b.comment("Shortest grove giant, blocks: grove heights are staggered so caps make steps.").defineInRange("groveHeightMin", 10, 6, 30);
         GROVE_MAX_H = b.comment("Tallest grove giant, blocks.").defineInRange("groveHeightMax", 22, 6, 30);
+        GIANT_BRACKETS = b.comment("Most small bracket caps up a tall giant's stem (2026-12-22; steps to climb, lit like the cap).").defineInRange("giantBrackets", 2, 0, 4);
+        VEIL = b.comment("Chance a tall giant wears a veil: a pale ring round its stem under the cap.").defineInRange("giantVeilChance", 0.6, 0.0, 1.0);
+        CLUSTER = b.comment("Most little Duskcaps clustered round a giant's foot.").defineInRange("giantCluster", 5, 0, 16);
         PUFFS_MIN = b.comment("Fewest Spore Puffs tried on a Duskcap chunk's mycelium.").defineInRange("puffsMin", 2, 0, 16);
         PUFFS_MAX = b.comment("Most Spore Puffs tried on a Duskcap chunk's mycelium.").defineInRange("puffsMax", 4, 0, 16);
         PUFF_LIFT_AMP = b.comment("Levitation amplifier a bursting Spore Puff gives (7 with 17 ticks lifts about 9 blocks).").defineInRange("puffLiftAmplifier", 7, 0, 30);
@@ -67,6 +75,8 @@ public final class DuskcapConfig {
 
     public static boolean capBounce() { return get(BOUNCE, true); }
     public static double capBounceFactor() { return get(BOUNCE_FACTOR, 0.85); }
+    public static double dimCapBounceFactor() { return get(DIM_FACTOR, 0.55); }
+    public static double dimCapFallDamage() { return get(DIM_DAMAGE, 0.5); }
     public static double capBounceMinSpeed() { return get(BOUNCE_MIN, 0.2); }
     public static boolean elder() { return get(ELDER, true); }
     public static int elderSpacing() { return get(ELDER_SPACING, 4); }
@@ -84,6 +94,9 @@ public final class DuskcapConfig {
     public static int groveSpacing() { return get(GROVE_SPACING, 7); }
     public static int groveHeightMin() { return Math.min(get(GROVE_MIN_H, 10), get(GROVE_MAX_H, 22)); }
     public static int groveHeightMax() { return Math.max(get(GROVE_MIN_H, 10), get(GROVE_MAX_H, 22)); }
+    public static int giantBrackets() { return get(GIANT_BRACKETS, 2); }
+    public static double giantVeil() { return get(VEIL, 0.6); }
+    public static int giantCluster() { return get(CLUSTER, 5); }
     public static int puffsMin() { return Math.min(get(PUFFS_MIN, 2), get(PUFFS_MAX, 4)); }
     public static int puffsMax() { return Math.max(get(PUFFS_MIN, 2), get(PUFFS_MAX, 4)); }
     public static int puffLiftAmplifier() { return get(PUFF_LIFT_AMP, 7); }

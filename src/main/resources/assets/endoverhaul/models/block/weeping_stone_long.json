@@ -1,0 +1,6 @@
+{
+  "parent": "endoverhaul:block/weeping_stone",
+  "textures": {
+    "side": "endoverhaul:block/weeping_stone_long"
+  }
+}

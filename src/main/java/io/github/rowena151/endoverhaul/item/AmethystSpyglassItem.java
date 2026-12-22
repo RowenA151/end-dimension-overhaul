@@ -1,12 +1,12 @@
 package io.github.rowena151.endoverhaul.item;
 
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.sky.SkyGraph;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -52,7 +52,7 @@ public class AmethystSpyglassItem extends SpyglassItem {
                 cycle(stack);
                 player.displayClientMessage(Component.translatable("sky.endoverhaul.filter", filterName(filter(stack))), true);
             }
-            player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.4F);
+            player.playSound(ModSounds.CRYSTAL_RING.get(), 0.8F, 1.2F);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         return super.use(level, player, hand);

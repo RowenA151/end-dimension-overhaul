@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.advancement.Moment;
 import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.FirstConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -14,7 +15,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -168,7 +168,7 @@ public final class WellAskOffer {
         int left = t.count() - given - n;
         if (left > 0) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask.more", left, t.item().getDescription()), true);
-            sl.playSound(null, f.blockPosition(), SoundEvents.SCULK_CLICKING, SoundSource.NEUTRAL, 0.8F, 1.0F);
+            sl.playSound(null, f.blockPosition(), ModSounds.WELL_STIR.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
             return InteractionResult.SUCCESS;
         }
         answer(sl, f, heart, player, now);
@@ -181,6 +181,7 @@ public final class WellAskOffer {
         tally.take(now, FirstConfig.askPerPlayerPerDay());
         save(player, tally);
         heart.askAnswer(player.getUUID(), now);
+        heart.pleased(player, now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.askRegard());
         // The First build their totem up for the answers; at full height the reward rolls once more (Dec 21).
         if (io.github.rowena151.endoverhaul.config.MarginConfig.totemGrowsOnAnswer()) Cairns.get(sl).answered(sl, heart.getBlockPos(), f);
         for (ItemStack gift : reward(sl, heart, player)) if (!player.getInventory().add(gift)) player.drop(gift, false);
@@ -190,9 +191,9 @@ public final class WellAskOffer {
         f.speak();
         Vec3 at = player.position();
         sl.sendParticles(ParticleTypes.SCULK_SOUL, f.getX(), f.getY() + 1.4, f.getZ(), 8, 0.3, 0.2, 0.3, 0.02);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.0, at.z, 16, 0.3, 0.3, 0.3, 0.02);
-        sl.playSound(null, f.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2F, 0.7F);
-        sl.playSound(null, heart.getBlockPos(), io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 1.0, at.z, 16, 0.3, 0.3, 0.3, 0.02);
+        sl.playSound(null, f.blockPosition(), ModSounds.FIRST_BLESS.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
+        sl.playSound(null, heart.getBlockPos(), ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
     /** What an answered ask brings: {@code firstAsks.rewardLoot} rolled once, or {@code oldRewardRolls} times at an old well, and {@code margin.totemBonusRolls} more where the totem stands full. */

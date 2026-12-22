@@ -289,10 +289,12 @@ def chorus_fruit_on_a_stick(ctx):
 def tuning_fork(ctx):
     T = 'layer0'
     els = [
-        sbox(T, 5, 2, 7, 8, 7.3, 8.7), sbox(T, 9, 2, 11, 8, 7.3, 8.7),     # tines
-        sbox(T, 5, 8, 11, 9, 7.3, 8.7), sbox(T, 6, 9, 10, 10, 7.4, 8.6),    # the bend
-        sbox(T, 7, 10, 9, 15, 7.25, 8.75),                                  # stem / handle
-        cbox((6.6, 0.6, 7.0), (9.4, 1.4, 9.0), T, px(7, 14)),               # foot of the handle
+        sbox(T, 3, 1, 6, 8, 7.3, 8.7), sbox(T, 10, 1, 13, 8, 7.3, 8.7),    # tines
+        sbox(T, 3, 0, 5, 1, 7.4, 8.6), sbox(T, 11, 0, 13, 1, 7.4, 8.6),    # their tips
+        sbox(T, 6, 7, 7, 8, 7.3, 8.7), sbox(T, 9, 7, 10, 8, 7.3, 8.7),     # the bend
+        sbox(T, 4, 8, 12, 9, 7.3, 8.7), sbox(T, 5, 9, 11, 10, 7.35, 8.65),
+        sbox(T, 6, 10, 9, 11, 7.4, 8.6),                                   # neck
+        sbox(T, 6, 11, 9, 15, 7.1, 8.9), sbox(T, 6, 15, 9, 16, 6.9, 9.1),  # handle and its foot
     ]
     return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_TOOL)
 
@@ -370,14 +372,14 @@ def tether(cols, kind):
 
 def first_trinket(ctx):
     T = 'layer0'
-    link, link2, clasp, setting, gem, gem2 = px(6, 2), px(9, 2), px(4, 4), px(8, 9), px(8, 10), px(7, 11)
+    link, link2, clasp, setting, gem, gem2 = px(7, 0), px(5, 0), px(2, 2), px(7, 8), px(6, 9), px(8, 9)
     chain = [(4.6, 8.4), (4.6, 11.4), (6.6, 13.4), (9.4, 13.4), (11.4, 11.4), (11.4, 8.4)]
     els = []
     for i, (a, b) in enumerate(zip(chain, chain[1:])):
         els += bar(a, b, 0.9, T, link if i % 2 else link2, extra=0.25, round_=False)
     els.append(cbox((4.0, 7.4, 7.4), (5.2, 8.6, 8.6), T, clasp))
     els.append(cbox((10.8, 7.4, 7.4), (12.0, 8.6, 8.6), T, clasp))
-    # the pendant: a dark diamond setting with the gem standing out of it
+    # the pendant: a star-gold diamond setting with the gem standing out of it
     c = (8.5, 4.5)
     els.append(cbox((c[0] - 2.4, c[1] - 2.4, 7.0), (c[0] + 2.4, c[1] + 2.4, 9.0), T, setting,
                     rotation=((c[0], c[1], 8), 'z', 45)))
@@ -475,32 +477,6 @@ def void_enchantment(ctx):
         'rotation': [18, -20, 0], 'translation': [0, 0, 0], 'scale': [0.95, 0.95, 0.95]}))
 
 
-# ---------------------------------------------------------------- broken rift gate (a cracked block)
-
-def broken_rift_gate(ctx):
-    T = 'layer0'
-    full = (0, 0, 16, 16)
-
-    def blk(frm, to, skip=()):
-        (x0, y0, z0), (x1, y1, z1) = frm, to
-        uv = {'north': (16 - x1, 16 - y1, 16 - x0, 16 - y0), 'south': (x0, 16 - y1, x1, 16 - y0),
-              'east': (16 - z1, 16 - y1, 16 - z0, 16 - y0), 'west': (z0, 16 - y1, z1, 16 - y0),
-              'up': (x0, z0, x1, z1), 'down': (x0, 16 - z1, x1, 16 - z0)}
-        return cbox(frm, to, T, full, skip=skip, uvs=uv)
-
-    els = [
-        blk((1, 0, 1), (15, 9, 15)),
-        blk((1, 9, 8), (15, 14, 15)),
-        blk((8, 9, 1), (15, 14, 8)),
-        blk((8, 14, 8), (15, 15, 15)),
-        # rubble knocked out of the missing corner
-        blk((3, 9, 3), (6, 11.5, 6)),
-        cbox((1.6, 9, 10.2), (3.4, 10.4, 12.0), T, (2, 2, 6, 6), rotation=((2.5, 9.7, 11.1), 'y', 22.5)),
-    ]
-    return mc.model({'layer0': ctx.layer0}, els, display=disp(DISPLAY_BLOCK, gui={
-        'rotation': [30, 225, 0], 'translation': [0, -0.5, 0], 'scale': [0.68, 0.68, 0.68]}))
-
-
 # ---------------------------------------------------------------- chorus door
 
 def chorus_door(ctx):
@@ -533,7 +509,6 @@ MODELS = {
     'drifting_ender_eye': drifting_ender_eye,
     'anchored_upgrade_smithing_template': anchored_upgrade_smithing_template,
     'void_enchantment': void_enchantment,
-    'broken_rift_gate': broken_rift_gate,
     'chorus_door': chorus_door,
 }
 MODELS.update({f'draconic_compass_{i:02d}': compass(i) for i in range(32) if i != 16})

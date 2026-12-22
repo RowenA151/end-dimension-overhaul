@@ -1,0 +1,158 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FogType;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+
+/**
+ * Whether a fog of ours closes the view in (the deep layer's gloom, the Starveil's band, a storm bank, the grove's haze),
+ * for the mods that throw the game's fog away: Distant Horizons ({@link FarLand}) and shader packs. A pack has its own idea
+ * of the End's air and sky, and lit the deep void behind the rock with its purple sky; so after a pack the fog is laid over
+ * its finished frame, worked out per pixel from the depth, and over the sky where that fog is all there is to see.
+ */
+@EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class CloseFog {
+    private CloseFog() {}
+
+    /** Our fog counts in full from this share of the plain fog's end down. */
+    private static final float FULL = 0.7F;
+    /** The terrain fog's end before ours changed it, and as a share of it, after. */
+    private static float plain, share = 1;
+    /** How thick our fogs stand all round the camera, 0 to 1: at a short render distance theirs is the plain fog's end, and only this tells. */
+    private static float around;
+
+    @Nullable
+    private static ShaderInstance shader;
+    /** The pack's frame, copied: it can't be read while it is drawn on. */
+    @Nullable
+    private static RenderTarget copy;
+
+    @SubscribeEvent
+    static void shaders(RegisterShadersEvent e) {
+        shader = null;
+        try {
+            e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("close_fog"), DefaultVertexFormat.POSITION), s -> shader = s);
+        } catch (Exception | LinkageError ex) {
+            EndOverhaul.LOGGER.warn("The close fog's shader did not load: under a shader pack the deep layer has the pack's air", ex);
+        }
+    }
+
+    public static void register() {
+        // before any of our fogs, and after all of them (cancelled events too: that is how ours take effect)
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ViewportEvent.RenderFog.class, e -> {
+            if (e.getMode() == FogRenderer.FogMode.FOG_TERRAIN) plain = e.getFarPlaneDistance();
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, ViewportEvent.RenderFog.class, e -> {
+            if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
+            var level = Minecraft.getInstance().level;
+            boolean air = level != null && level.dimension() == Level.END && e.getCamera().getFluidInCamera() == FogType.NONE;
+            share = air && plain > 0 ? Math.min(1, e.getFarPlaneDistance() / plain) : 1;
+            // the Hanging Waters' own fog closes in just so: a pack's water is its sky's colour, not the End's teal
+            around = air ? Math.max(DeepVeil.depth(e.getCamera()), Math.max(StormFog.drawn(), Starveil.band(e.getCamera())))
+                    : DeepVeil.underwater(e.getCamera()) && !DeepVeil.blind(e.getCamera()) ? 1 : 0;
+            FarLand.fog(e);
+        });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            share = 1;
+            around = 0;
+            RenderTarget c = copy;
+            copy = null;
+            if (c != null) RenderSystem.recordRenderCall(c::destroyBuffers);
+        });
+        PackPass.replay(CloseFog::render); // first of all: the sheets and seas after it bring their own fog
+    }
+
+    /** The plain fog's end this frame. */
+    static float plain() {
+        return plain;
+    }
+
+    /** Whether one of our fogs closes in at all. */
+    static boolean closing() {
+        return share < 0.999F || around > 0;
+    }
+
+    /** How far: 0 for not at all, 1 where our fog has its own planes in full. */
+    static float amount() {
+        float t = Mth.clamp((1 - share) / (1 - FULL), 0, 1);
+        return Math.max(around, t * t * (3 - 2 * t));
+    }
+
+    /** How much of the sky it hides: all of it where our fog is thick all round, none in a mere haze. */
+    static float allRound() {
+        return around;
+    }
+
+    private static void render(RenderLevelStageEvent e) {
+        ShaderInstance s = shader;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !PackPass.afterPack() || s == null || !closing()) return;
+        float amount = amount();
+        float sky = allRound();
+        if (amount <= 0.002F && sky <= 0.002F) return;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        if (copy == null || copy.isStencilEnabled() != main.isStencilEnabled()) {
+            if (copy != null) copy.destroyBuffers();
+            copy = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+            if (main.isStencilEnabled()) copy.enableStencil(); // a blit of depth needs matching formats
+        } else if (copy.width != main.width || copy.height != main.height) copy.resize(main.width, main.height, Minecraft.ON_OSX);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
+        GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+        main.bindWrite(true);
+
+        FogReach planes = FogReach.now();
+        float[] fog = RenderSystem.getShaderFogColor();
+        s.setSampler("DiffuseSampler", copy.getColorTextureId());
+        s.setSampler("DepthSampler", copy.getDepthTextureId());
+        s.safeGetUniform("InverseMat").set(new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert());
+        s.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
+        s.safeGetUniform("AirFog").set(planes.start(), planes.end());
+        s.safeGetUniform("Amount").set(amount, sky);
+        s.safeGetUniform("Water").set(e.getCamera().getFluidInCamera() == FogType.WATER ? (float) EndOverhaulConfig.packWaterTint() : -1F);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO,
+                GlStateManager.DestFactor.ONE);
+        RenderSystem.setShader(() -> s);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        b.addVertex(0, 0, 0);
+        b.addVertex(1, 0, 0);
+        b.addVertex(1, 1, 0);
+        b.addVertex(0, 1, 0);
+        BufferUploader.drawWithShader(b.buildOrThrow());
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+    }
+}

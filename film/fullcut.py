@@ -4,7 +4,7 @@ import os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get('OUT', '/tmp/film'); MUSIC = os.environ.get('MUSIC', '/mnt/project-files/end-music-2026-12-22/film/'); o = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1][0] != '-' else f'{OUT}/film.mp4'
 CARDS = [('THE SAME DOOR', 'a film from the End', 5), ('End Dimension Overhaul', 'the mod whose creatures, blocks and places these are', 5),
     ('Movement', 'Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)\\NFresh Animations by FreshLX', 6),
-    ('The First', 'speak from recordings of throat singing (Hjaarlmarch), a singing bowl (the_very_Real_Horst),\\Na gong (benjaminharveydesign) and low instruments (Versilian Studios), all CC0', 7),
+    ('The First', 'speak from recordings of throat singing (Hjaarlmarch), a singing bowl (the_very_Real_Horst),\\Na gong (benjaminharveydesign), a foghorn (mlppeace) and low instruments (Versilian Studios), all CC0', 7),
     ('Music and sound', 'played on the CC0 instruments of Versilian Studios and FreePats\\Ncreatures from CC0 recordings on freesound.org, other effects made with ElevenLabs', 7),
     ('', 'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', 5)]
 def credits(f):

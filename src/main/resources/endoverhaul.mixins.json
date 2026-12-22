@@ -4,6 +4,7 @@
   "package": "io.github.rowena151.endoverhaul.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlockSoundAccessor",
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
     "HeldWaterMixin",
@@ -31,6 +32,7 @@
     "DragonBreathAgeMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
+    "DragonTakeoffMixin",
     "EndCrystalMixin",
     "TowerCrystalBlastMixin",
     "DragonCrystalRingsMixin",
@@ -85,6 +87,7 @@
     "UpfallMouseMixin",
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
+    "LocalPlayerJumpBarAccessor",
     "SpyglassImprovementsHotkeyMixin",
     "SpyglassImprovementsCuriosMixin",
     "ItemRendererOverchargeMixin",
@@ -93,6 +96,8 @@
     "MusicManagerMixin",
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
-    "LevelRendererSkyCullMixin"
+    "LevelRendererSkyCullMixin",
+    "SodiumSkyCullMixin",
+    "LevelRendererRiderMixin"
   ]
 }

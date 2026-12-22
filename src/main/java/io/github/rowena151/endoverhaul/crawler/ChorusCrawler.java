@@ -907,6 +907,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             }
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, true));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt", "groom", "swell", "puff"));
     }
 
@@ -1088,7 +1089,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private void swell() {
         swelling = CrawlerCombatConfig.puffSwell();
         playAction("swell");
-        playSound(ModSounds.CHORUS_CRAWLER_SWELL.get(), 1.0F, 1.0F);
+        playSound(ModSounds.CHORUS_CRAWLER_SWELL.get(), 1.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.CHORUS_CRAWLER_SWELL.get(), swelling));
     }
 
     public boolean isSwelling() {
@@ -1137,7 +1138,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
                 continue;
             }
             e.resetFallDistance();
-            level.playSound(null, e.getX(), e.getY(), e.getZ(), net.minecraft.sounds.SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            level.playSound(null, e.getX(), e.getY(), e.getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.VOID_SLIP.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return true;
         }
         return false;

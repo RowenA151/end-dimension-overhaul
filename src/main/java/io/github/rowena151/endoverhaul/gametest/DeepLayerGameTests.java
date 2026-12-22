@@ -102,19 +102,17 @@ public final class DeepLayerGameTests {
     }
 
     /** Seam Crawlers want the deep's rock wholly dark: Abyss Moss, lit or quiet, keeps them off. */
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", timeoutTicks = 2000)
     public static void mossLightKeepsSeamCrawlersOff(GameTestHelper h) {
         // a sealed 1-block hollow, so the lights of the tests next door don't reach it
         var spot = new BlockPos(2, 2, 2);
         BlockPos.betweenClosed(1, 1, 1, 3, 3, 3).forEach(p -> { if (!p.equals(spot)) h.setBlock(p, ModGround.VOID_SLATE.get()); });
-        h.runAfterDelay(20, () -> {
-            h.assertTrue(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "the bare rock is not dark");
-            h.setBlock(spot.east(), ModUnder.ABYSS_MOSS.get());
-        });
-        h.runAfterDelay(40, () -> {
-            h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light");
-            h.succeed();
-        });
+        // light is worked out on its own thread while the test server ticks as fast as it can: wait for it, never a set time
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "the bare rock is not dark"))
+                .thenExecute(() -> h.setBlock(spot.east(), ModUnder.ABYSS_MOSS.get()))
+                .thenWaitUntil(() -> h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light"))
+                .thenSucceed();
     }
 
     /** More Drifters for a player down in the deep layer; a cap of 0 turns them off there too. */
@@ -140,6 +138,22 @@ public final class DeepLayerGameTests {
             h.assertTrue(z.fallDistance < 1, "fall distance not reset in the spout");
             h.succeed();
         });
+    }
+
+    /** Only the top block of a Tearspout is its crown, and it follows the column up and down. */
+    @GameTest(template = "empty5")
+    public static void aTearspoutIsCrownedOnTopOnly(GameTestHelper h) {
+        var crown = io.github.rowena151.endoverhaul.under.TearspoutBlock.CROWN;
+        BlockPos low = new BlockPos(2, 1, 2), mid = low.above(), high = mid.above();
+        h.setBlock(low, ModUnder.TEARSPOUT.get().defaultBlockState().setValue(crown, true));
+        h.setBlock(mid, ModUnder.TEARSPOUT.get().defaultBlockState().setValue(crown, true));
+        h.assertBlockProperty(low, crown, false);
+        h.assertBlockProperty(mid, crown, true);
+        h.setBlock(high, ModUnder.TEARSPOUT.get().defaultBlockState().setValue(crown, true));
+        h.assertBlockProperty(mid, crown, false);
+        h.setBlock(high, Blocks.AIR);
+        h.assertBlockProperty(mid, crown, true);
+        h.succeed();
     }
 
     /** Abyss Moss takes 80% of a fall's damage away. */

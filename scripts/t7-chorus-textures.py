@@ -42,20 +42,6 @@ def save(im, d, name):
     im.save(os.path.join(d, name + '.png'))
 
 
-def litter_block(litter, stops, seed):
-    """A packed full block: a dark base of the type's colour with three litter layers scattered over it."""
-    r = random.Random(seed)
-    out = Image.new('RGBA', (16, 16), (*ramp(stops, 0.18), 255))
-    base = out.load()
-    for x in range(16):
-        for y in range(16):
-            base[x, y] = (*ramp(stops, 0.12 + r.random() * 0.14), 255)
-    for k in range(3):
-        layer = litter.rotate(90 * k)
-        out.alpha_composite(layer)
-    return out
-
-
 def litter_bricks(stops, seed):
     """Pressed litter bricks: four courses, staggered, mortar in the type's darkest tone, speckled faces."""
     r = random.Random(seed)
@@ -83,23 +69,19 @@ def main():
     save(remap(os.path.join(vb, 'chorus_flower.png'), UNSTABLE, 0.8), BLOCK, 'unstable_chorus_flower')
     save(remap(os.path.join(vb, 'chorus_flower_dead.png'), UNSTABLE, 1.2), BLOCK, 'unstable_chorus_flower_ripe')
     save(remap(os.path.join(vi, 'chorus_fruit.png'), UNSTABLE, 0.9), ITEM, 'unstable_chorus_fruit')
-    # Sprouts and litter per type (plain keeps the existing grove_sprout and chorus_litter).
-    sprout, litter = os.path.join(BLOCK, 'grove_sprout.png'), os.path.join(BLOCK, 'chorus_litter.png')
+    # 3D sprouts and litter per type (the sprout icons are drawn by block-texture-pass.py).
+    litter = os.path.join(BLOCK, 'chorus_litter.png')
     for name, stops in (('stable', STABLE), ('unstable', UNSTABLE)):
-        save(remap(sprout, stops, 0.9), BLOCK, name + '_grove_sprout')
         # T8's 3D sprout model samples grove_sprout_3d: give each type its own.
         if os.path.exists(os.path.join(BLOCK, 'grove_sprout_3d.png')):
             save(remap(os.path.join(BLOCK, 'grove_sprout_3d.png'), stops, 0.9), BLOCK, name + '_grove_sprout_3d')
         save(remap(litter, stops), BLOCK, name + '_chorus_litter')
-    # The litter palette.
+    # The litter bricks (the litter blocks are drawn by block-texture-pass.py).
     for i, (prefix, stops) in enumerate((('', PLAIN), ('stable_', STABLE), ('unstable_', UNSTABLE))):
-        lit = Image.open(os.path.join(BLOCK, prefix + 'chorus_litter.png')).convert('RGBA')
-        save(litter_block(lit, stops, 70 + i), BLOCK, prefix + 'chorus_litter_block')
         save(litter_bricks(stops, 90 + i), BLOCK, prefix + 'chorus_litter_bricks')
-    # Pith Joint and Driftvine straight from the mock-ups.
+    # Pith Joint and Driftvine straight from the mock-ups (the Driftberries icon is in item-texture-pass.py).
     for n in ('pith_joint', 'pith_joint_top', 'driftvine', 'driftvine_tip', 'driftvine_berries', 'driftvine_berries_glow'):
         shutil.copy(os.path.join(MOCK, n + '.png'), os.path.join(BLOCK, n + '.png'))
-    shutil.copy(os.path.join(MOCK, 'driftberries.png'), os.path.join(ITEM, 'driftberries.png'))
     # The Unstable effect icon: a hot-pink fruit split by a blink, with a ghost of it one step aside.
     icon = Image.new('RGBA', (18, 18))
     fruit = remap(os.path.join(vi, 'chorus_fruit.png'), UNSTABLE, 0.9)

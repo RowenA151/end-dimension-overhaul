@@ -133,8 +133,12 @@ def under(n, key):
 
 read = lambda t: max(1.5, .8 + len(t)/14)  # seconds a line needs to be read
 def cue(lines, who='wellkeeper', seed=1, gap=.6, durs=None):
-    out = np.zeros(0); T = []; way = None; t = .08; pace = (SPEAKERS[who] if isinstance(who, str) else who)['pace']
-    for i, s in enumerate(lines): d = (durs or {}).get(i) or read(s)/min(1, pace); a, way = phrase(s, d, who, seed + i, way); at = int(t*SR); out = np.pad(out, (0, max(0, at+len(a)-len(out)))); out[at:at+len(a)] += a; T.append([round(t, 2), round(t+d, 2), s]); t += d+gap
+    """a run of lines with their caption times. A line is a text, or [speaker, text] when several of the First talk to each other"""
+    out = np.zeros(0); T = []; ways = {}; t = .08
+    for i, s in enumerate(lines):
+        w, s = (who, s) if isinstance(s, str) else s; d = (durs or {}).get(i) or read(s)/min(1, (SPEAKERS[w] if isinstance(w, str) else w)['pace']); a, ways[str(w)] = phrase(s, d, w, seed + i, ways.get(str(w))); at = int(t*SR)
+        out = np.pad(out, (0, max(0, at+len(a)-len(out)))); out[at:at+len(a)] += a; T.append([round(t, 2), round(t+d, 2), s]); t += d + gap*(1 if len(s) > 9 else .8)
+    who = who if isinstance(lines[0], str) else lines[0][0]
     N = int((T[-1][1]+3.4)*SR); x = np.pad(out, (0, max(0, N-len(out))))[:N]; key = (SPEAKERS[who] if isinstance(who, str) else who)['key']; X = np.arange(N)/SR
     m = int(5.5*SR); ir = band(np.random.default_rng(8).standard_normal(m)*np.exp(-np.arange(m)/SR*1.25), 60, 700); ir[:1500] = 0; ir /= np.sqrt((ir**2).sum()); q = size(N+m); w = np.fft.irfft(np.fft.rfft(x, q)*np.fft.rfft(ir, q), q)[:N]  # a great stone room
     b = under(N, key); x = (x + w*.38 + b/rms(b)*rms(x[np.abs(x) > 1e-3])*10**(-4.5/20)*np.clip(X/1.2, 0, 1))*np.clip((N/SR-X)/2.6, 0, 1); x = band(x, 32, 3000); return np.tanh(x/np.abs(x).max()*1.2)*.8, T

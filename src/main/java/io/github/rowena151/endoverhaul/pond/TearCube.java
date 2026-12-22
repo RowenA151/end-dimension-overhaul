@@ -1,5 +1,8 @@
 package io.github.rowena151.endoverhaul.pond;
 
+import io.github.rowena151.endoverhaul.combat.LeapGoal;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
+import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.TearCubeConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
@@ -35,6 +38,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.frog.Frog;
@@ -98,6 +102,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        goalSelector.addGoal(1, new SlamGoal());
         goalSelector.addGoal(1, new TearCubeSeekGoal(this)); // over the slime's own attack and wandering (2 and 3)
     }
 
@@ -251,7 +256,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         // stops a landing ring that is still playing).
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, ANTICIPATE, 2, state -> software.bernie.geckolib.animation.PlayState.STOP)
                 .triggerableAnim("crouch", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crouch")));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt", "gulp"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt", "gulp", "slam_windup", "slam"));
     }
 
     /** Runs just before the move control in the same tick: crouches a few ticks ahead of a hop, splats on landing. */
@@ -259,7 +264,9 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     protected void customServerAiStep() {
         super.customServerAiStep();
         boolean grounded = onGround();
-        if (grounded && !wasGrounded && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
+        if (slamCooldown > 0) slamCooldown--;
+        if (grounded && !wasGrounded) landedAt = tickCount;
+        if (grounded && !wasGrounded && isAlive() && !slamming) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
         if (!grounded && wasGrounded) stopCrouch(); // it hopped (or was knocked up): the hop takes over
         wasGrounded = grounded;
         // its own control (getMoveControl() is the vehicle's while it rides a mob)
@@ -300,7 +307,156 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     protected void actuallyHurt(DamageSource source, float amount) {
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+        if (getHealth() < before && getHealth() > 0.0F && !slamming) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+    }
+
+    // ---- the fight ----
+
+    /** Ticks before it may slam again, the tick it last came down, and whether it is slamming now (crouch to splat). */
+    private int slamCooldown, landedAt = -100;
+    private boolean slamming;
+
+    /** Test hook. */
+    public void setSlamCooldown(int ticks) {
+        slamCooldown = ticks;
+    }
+
+    public boolean isSlamming() {
+        return slamming;
+    }
+
+    /** Its touch hurts while it hops into you, not while it merely stands there; in a slam only the landing does. */
+    @Override
+    protected void dealDamage(LivingEntity target) { // not isDealsDamage: vanilla's hunt also hops at a third of the pace without that
+        if (!slamming && (!onGround() || tickCount - landedAt <= FlyerCombatConfig.contactTicks())) super.dealDamage(target);
+    }
+
+    /**
+     * A big one's slam: it sinks into a wide crouch, a ring closes on the spot, and it comes down there with all its
+     * weight on everyone round it, then lies splatted, open, for a moment.
+     */
+    private final class SlamGoal extends LeapGoal {
+        private int splat;
+
+        SlamGoal() {
+            super(TearCube.this);
+        }
+
+        @Override
+        protected boolean canLeap(@Nullable LivingEntity t) {
+            if (getSize() < FlyerCombatConfig.slamSize() || slamCooldown > 0 || !onGround() || t == null || !t.isAlive() || !canAttack(t) || isPassenger()) return false;
+            double gap = SwingGoal.gap(TearCube.this, t);
+            return gap >= FlyerCombatConfig.slamMin() && gap <= FlyerCombatConfig.slamMax() && Math.abs(t.getY() - getY()) <= 2.5 && hasLineOfSight(t);
+        }
+
+        @Override
+        protected boolean lost(LivingEntity t) {
+            return !t.isAlive() || t.level() != level() || !canAttack(t) || SwingGoal.gap(TearCube.this, t) > FlyerCombatConfig.slamMax() * 1.5;
+        }
+
+        @Override
+        protected int windup() {
+            return FlyerCombatConfig.slamWindup();
+        }
+
+        @Override
+        protected int lock() {
+            return FlyerCombatConfig.slamLock();
+        }
+
+        @Override
+        protected double lift() {
+            return FlyerCombatConfig.slamLift();
+        }
+
+        /** Loose tears and grit run to it over the ground; squeezed flat, it sheds tears that fly up off it. */
+        @Override
+        protected void brace(ServerLevel level, Vec3 dir, int left) {
+            super.brace(level, dir, left);
+            Vec3 heart = position().add(0, getBbHeight() * 0.4, 0);
+            io.github.rowena151.endoverhaul.combat.Effort.gather(level, random, heart, getBbWidth() + 1, 2);
+            io.github.rowena151.endoverhaul.combat.Effort.rake(level, random, position(), heart, getBbWidth() + 0.5, 2);
+            if (left < lock()) level.sendParticles(ParticleTypes.GLOW, getX(), getY() + getBbHeight() * 0.6, getZ(), 2 * getSize(), getBbWidth() * 0.45, 0.1, getBbWidth() * 0.45, 0.1);
+        }
+
+        @Override
+        protected int flight() {
+            return (int) Math.ceil(2 * lift() / getGravity());
+        }
+
+        @Override
+        protected boolean strikesInTheAir() {
+            return false;
+        }
+
+        @Override
+        protected void crouch() {
+            slamming = true;
+            slamCooldown = FlyerCombatConfig.slamCooldown();
+            stopCrouch();
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "slam_windup");
+            playSound(ModSounds.TEAR_CUBE_GATHER.get(), 1.0F, getVoicePitch());
+        }
+
+        @Override
+        protected void uncrouch() {
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "slam_windup");
+        }
+
+        @Override
+        protected void sprung() {
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "slam_windup");
+            playSound(ModSounds.TEAR_CUBE_JUMP.get(), 1.0F, 0.7F);
+        }
+
+        @Override
+        protected void landed(LivingEntity t) {}
+
+        /** Down it comes. */
+        @Override
+        protected void missed() {
+            splat = FlyerCombatConfig.slamSplat();
+            setDeltaMovement(Vec3.ZERO);
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "slam");
+            playSound(ModSounds.TEAR_CUBE_SLAM.get(), 1.2F, 1.0F);
+            if (level() instanceof ServerLevel sl) {
+                double r = getBbWidth() / 2 + FlyerCombatConfig.slamReach();
+                // tears thrown up all round: their own light shows in the End's dark
+                sl.sendParticles(ParticleTypes.GLOW, getX(), getY() + 0.2, getZ(), 6 * getSize(), r / 2, 0.1, r / 2, 0.2);
+                sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, getBlockStateOn()), getX(), getY() + 0.1, getZ(), 12 * getSize(), r / 2, 0.1, r / 2, 0.15);
+                for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(FlyerCombatConfig.slamReach(), 0.5, FlyerCombatConfig.slamReach()),
+                        t -> t == getTarget() || t instanceof Player)) {
+                    if (!canAttack(t) || SwingGoal.gap(TearCube.this, t) > FlyerCombatConfig.slamReach() || !hasLineOfSight(t)) continue;
+                    if (t.hurt(damageSources().mobAttack(TearCube.this), (float) (getAttackDamage() * FlyerCombatConfig.slamDamage()))) {
+                        Vec3 off = position().subtract(t.position());
+                        t.knockback(FlyerCombatConfig.slamKnockback(), off.x, off.z);
+                    }
+                }
+            }
+        }
+
+        @Override
+        protected void gaveUp() {
+            uncrouch();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return super.canContinueToUse() || splat > 0;
+        }
+
+        @Override
+        public void tick() {
+            if (splat > 0) splat--;
+            else super.tick();
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            splat = 0;
+            slamming = false;
+        }
     }
 
     // ---- the tears: it sits on them, and comes up if it's pushed under ----
@@ -340,7 +496,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Whether it could join another right now. */
     public boolean readyToJoin() {
-        return isAlive() && mergeCooldown == 0 && !isLeashed() && !isPassenger() && !isVehicle();
+        return isAlive() && !slamming && mergeCooldown == 0 && !isLeashed() && !isPassenger() && !isVehicle();
     }
 
     /** Whether it and {@code other} are both ready and small enough to be one. A dungeon's cubes join only each other, and
@@ -430,7 +586,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Whether it would drink now if it touched liquid. A dungeon's cubes leave the room's pools alone. */
     public boolean wantsToDrink() {
-        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && getSize() < TearCubeConfig.drinkCap() && !inTrial() && !trialPiece
+        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && !slamming && getSize() < TearCubeConfig.drinkCap() && !inTrial() && !trialPiece
                 && EventHooks.canEntityGrief(level(), this);
     }
 

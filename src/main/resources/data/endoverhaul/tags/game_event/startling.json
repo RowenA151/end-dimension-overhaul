@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:block_place",
+    "minecraft:block_destroy",
+    "minecraft:block_open",
+    "minecraft:block_close",
+    "minecraft:container_open",
+    "minecraft:projectile_land",
+    "minecraft:hit_ground",
+    "minecraft:explode",
+    "minecraft:entity_die"
+  ]
+}

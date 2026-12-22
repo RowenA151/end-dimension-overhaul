@@ -12,7 +12,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -130,7 +129,7 @@ public final class DragonSense {
     /** One pulse, felt by the one holding the egg. */
     private static void pulse(ServerLevel level, ServerPlayer p) {
         p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.6F, 1.4F);
-        level.sendParticles(p, ParticleTypes.REVERSE_PORTAL, false, p.getX(), p.getY() + 0.9, p.getZ(), 6, 0.3, 0.3, 0.3, 0.02);
+        level.sendParticles(p, io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), false, p.getX(), p.getY() + 0.9, p.getZ(), 6, 0.3, 0.3, 0.3, 0.02);
     }
 
     /** The game tick of this player's next pulse, or -1 (tests). */

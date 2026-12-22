@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +68,11 @@ public final class WellLife {
             return ready(sl);
         }
 
+        /** The well's still spell: nobody works or goes visiting in it. */
+        final boolean stillNow(ServerLevel sl) {
+            return f.well() != null && !f.hurried(getClass()) && FirstDays.phase(sl, f.well()) == FirstDay.Phase.STILL;
+        }
+
         /** Tests: try now. */
         public void hurry() {
             nextTry = 1;
@@ -122,7 +128,7 @@ public final class WellLife {
         @Nullable
         private BlockPos gatherAt;
         private boolean carrying;
-        private int ticks;
+        private int ticks, chipping;
 
         public BuildGoal(TheFirst f) {
             super(f);
@@ -142,7 +148,7 @@ public final class WellLife {
         @Override
         protected boolean ready(ServerLevel sl) {
             BlockPos w = f.well();
-            if (w == null || !EndOverhaulConfig.cairnsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
+            if (w == null || stillNow(sl) || !EndOverhaulConfig.cairnsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
             Cairns c = Cairns.get(sl);
             if (!c.allowance(c.well(w), sl.getGameTime(), false)) return false;
             stack = c.pick(sl, w, f.role(), f.getRandom());
@@ -158,7 +164,7 @@ public final class WellLife {
 
         @Override
         public void start() {
-            ticks = 0;
+            ticks = chipping = 0;
             carrying = gatherAt == null;
             if (carrying) takeUp();
             walk();
@@ -199,6 +205,15 @@ public final class WellLife {
                 return;
             }
             if (!carrying) {
+                // Bends to the ground and works a piece loose.
+                f.getNavigation().stop();
+                f.setDoing(TheFirst.Doing.FORAGE);
+                if (++chipping < 20) {
+                    if (chipping % 5 == 0) sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, sl.getBlockState(gatherAt.below())),
+                            gatherAt.getX() + 0.5, gatherAt.getY() + 0.05, gatherAt.getZ() + 0.5, 5, 0.2, 0.02, 0.2, 0.0);
+                    return;
+                }
+                f.setDoing(TheFirst.Doing.NONE);
                 // Chips a piece from the ground (the ground stays: they take only what has broken loose) and takes it up.
                 sl.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, gatherAt.below(), Block.getId(sl.getBlockState(gatherAt.below())));
                 takeUp();
@@ -216,6 +231,7 @@ public final class WellLife {
 
         @Override
         public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
             f.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             f.getNavigation().stop();
             stack = null;
@@ -229,7 +245,7 @@ public final class WellLife {
     public static final class TendGoal extends Paced {
         @Nullable
         private BlockPos to;
-        private int ticks;
+        private int ticks, bent;
 
         public TendGoal(TheFirst f) {
             super(f);
@@ -248,7 +264,7 @@ public final class WellLife {
         @Override
         protected boolean ready(ServerLevel sl) {
             BlockPos w = f.well();
-            if (w == null || !EndOverhaulConfig.cropsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
+            if (w == null || stillNow(sl) || !EndOverhaulConfig.cropsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
             var crops = Cairns.get(sl).well(w).crops;
             to = crops.isEmpty() ? w : crops.get(f.getRandom().nextInt(crops.size()));
             return true;
@@ -256,8 +272,13 @@ public final class WellLife {
 
         @Override
         public void start() {
-            ticks = 0;
+            ticks = bent = 0;
             f.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1.0);
+        }
+
+        @Override
+        public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
         }
 
         @Override
@@ -273,6 +294,12 @@ public final class WellLife {
                 if (f.getNavigation().isDone()) f.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1.0);
                 return;
             }
+            // Bends over the plant a while, then the work shows.
+            f.getNavigation().stop();
+            f.setDoing(TheFirst.Doing.FORAGE);
+            f.getLookControl().setLookAt(to.getX() + 0.5, to.getY() + 0.3, to.getZ() + 0.5);
+            if (++bent < 30) return;
+            f.setDoing(TheFirst.Doing.NONE);
             BlockPos w = f.well();
             BlockPos worked = w == null ? null : Cairns.get(sl).tend(sl, w, f, f.getRandom());
             if (worked != null) {
@@ -356,12 +383,13 @@ public final class WellLife {
                 ticks = 0;
                 f.getNavigation().stop();
                 f.speak();
+                f.setDoing(TheFirst.Doing.STAND);
                 gather(sl, f, totem.base);
                 return;
             }
             if (ticks % 10 == 0)
                 sl.sendParticles(ParticleTypes.ENCHANT, top.x, top.y + 0.8, top.z, 12, 0.5, 0.6, 0.5, 0.6);
-            if (ticks % 40 == 0) sl.playSound(null, totem.top(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 0.6F, 0.5F);
+            if (ticks % 40 == 0) sl.playSound(null, totem.top(), ModSounds.FIRST_TOTEM_HUM.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             if (ticks >= EndOverhaulConfig.riteTicks()) {
                 BlockPos w = f.well();
                 if (w != null) {
@@ -377,6 +405,7 @@ public final class WellLife {
 
         @Override
         public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
             // Broken off before its end: tried again in half the interval.
             if (totem != null && f.level() instanceof ServerLevel sl && f.well() != null) {
                 Cairns c = Cairns.get(sl);
@@ -393,7 +422,9 @@ public final class WellLife {
                 k -> k != leader && k.isAlive() && base != null && leader.well() != null && leader.well().equals(k.well()) && k.getTarget() == null && !k.escorting());
         for (int i = 0; i < kin.size(); i++) {
             double a = i * Math.PI * 2 / Math.max(1, kin.size());
-            kin.get(i).getNavigation().moveTo(base.getX() + 0.5 + Math.cos(a) * 3, base.getY(), base.getZ() + 0.5 + Math.sin(a) * 3, 1.0);
+            BlockPos at = groundAt(sl, base.getX() + (int) Math.round(Math.cos(a) * 3), base.getZ() + (int) Math.round(Math.sin(a) * 3), base);
+            // They stand it out, facing the totem.
+            kin.get(i).attend(Vec3.atCenterOf(base).add(0, 1.5, 0), at, EndOverhaulConfig.riteTicks() + 40, TheFirst.Doing.STAND);
         }
     }
 
@@ -417,8 +448,8 @@ public final class WellLife {
         ResourceLocation id = pick == null ? null : ResourceLocation.tryParse(pick);
         if (id == null) return null;
         Vec3 at = Vec3.atBottomCenterOf(top.above());
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.3, at.z, 30, 0.3, 0.4, 0.3, 0.05);
-        sl.playSound(null, top, SoundEvents.ENDER_EYE_DEATH, SoundSource.NEUTRAL, 1.0F, 0.6F);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 0.3, at.z, 30, 0.3, 0.4, 0.3, 0.05);
+        sl.playSound(null, top, ModSounds.FIRST_TOTEM_END.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         var type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
         if (type.isPresent() && !BuiltInRegistries.ITEM.containsKey(id)) {
             Entity e = type.get().create(sl);
@@ -456,7 +487,7 @@ public final class WellLife {
 
         @Override
         protected boolean ready(ServerLevel sl) {
-            if (f.getRandom().nextDouble() >= EndOverhaulConfig.moteEatChance()) return false;
+            if (stillNow(sl) || f.getRandom().nextDouble() >= EndOverhaulConfig.moteEatChance()) return false;
             mote = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.mote.VoidMote.class, new AABB(f.blockPosition()).inflate(10, 4, 10),
                     m -> m.isAlive() && m.perch() == null && !m.hasCustomName()).stream().findFirst().orElse(null);
             return mote != null;
@@ -489,7 +520,7 @@ public final class WellLife {
 
     /** {@code f} eats {@code mote}: it is gone, and the First is healed a little. */
     public static void eat(ServerLevel sl, TheFirst f, Entity mote) {
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, mote.getX(), mote.getY() + 0.3, mote.getZ(), 16, 0.2, 0.2, 0.2, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), mote.getX(), mote.getY() + 0.3, mote.getZ(), 16, 0.2, 0.2, 0.2, 0.02);
         sl.playSound(null, mote.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.7F, 0.6F);
         mote.discard();
         f.heal(4.0F);
@@ -518,7 +549,7 @@ public final class WellLife {
         @Override
         protected boolean ready(ServerLevel sl) {
             BlockPos w = f.well();
-            if (w == null) return false;
+            if (w == null || stillNow(sl)) return false;
             var next = Wells.nearest(sl, w.getX(), w.getZ(), EndOverhaulConfig.rodWayfinderIgnoreWithin());
             double a = next.map(n -> Math.atan2(n.z() - w.getZ(), n.x() - w.getX())).orElse(f.getRandom().nextDouble() * Math.PI * 2);
             double reach = Math.max(4, EndOverhaulConfig.firstWellRadius() * 0.75);
@@ -545,6 +576,11 @@ public final class WellLife {
         }
 
         @Override
+        public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
+        }
+
+        @Override
         public boolean requiresUpdateEveryTick() {
             return true;
         }
@@ -555,6 +591,7 @@ public final class WellLife {
             if (to == null) return;
             if (!f.getNavigation().isDone() && ticks < 300) return;
             // Stands at the edge a while, looking out toward the next well.
+            f.setDoing(TheFirst.Doing.POINT);
             f.getLookControl().setLookAt(look.x, look.y, look.z);
             if (ticks > 420) to = null;
         }

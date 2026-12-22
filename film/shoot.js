@@ -1,5 +1,5 @@
 // node film/shoot.js <scene> stills 1,4,9.5 [out.jpg]     contact sheet of those moments
-// node film/shoot.js <scene> film [from] [to] [out.mp4]   every frame at 24 a second (chunks run side by side: see film.sh)
+// node film/shoot.js <scene> film [from] [to] [out.mp4]   every frame at 24 a second (chunks run side by side: see render.py)
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), {spawn, execFileSync} = require('child_process');
 const root = path.join(__dirname, '..'), [id, mode, a, b, c] = process.argv.slice(2), W = +(process.env.W || 1280), H = +(process.env.H || 576), FPS = 24, out = process.env.OUT || '/tmp/film';
 const T = {'.html':'text/html', '.js':'text/javascript', '.png':'image/png', '.mp3':'audio/mpeg'};

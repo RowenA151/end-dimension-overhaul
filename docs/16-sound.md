@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Added 2026-12-14._
 
-Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own: nothing the mod adds may borrow a vanilla creature's sound (Rowen, 2026-12-22). Blocks and signature moments may still start from a vanilla sound. Every sound has a subtitle, as vanilla does.
+Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own: nothing the mod adds may borrow a vanilla creature's sound (Rowen, 2026-12-22). Biomes and weather have their own too. Blocks and signature moments may still start from a vanilla sound. Every sound has a subtitle, as vanilla does.
 
 ## Zones
 
@@ -54,36 +54,117 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 
 ## Built (2026-12-16, T19)
 
-- The overnight build's blocks have sound types of their own (`ModSounds.blockSet`, five events each, re-pitched vanilla): Void Slate (deepslate, lower), Chorus Loam, Scorched End Stone, Breath Gel Block, Lift Pad, Pith Joint, Driftvine, Mote Light, Brewer's Cage, Scale Pile, chorus litter, unstable chorus. The Ingestor has its own voice; the Chorus Crawler its own step.
-- Each zone has its own mood sound, the Margin, Shelf and Kelp Forest a low bed, richer additions and a few ambient particles; the Wastes stay near silent. The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
-- Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`).
-- `scripts/t19-sounds.py` writes these into sounds.json and lang, checking every vanilla event it names.
+- The overnight build's blocks have sound types of their own (`ModSounds.blockSet`, five events each; re-recorded on 2026-12-22, below): Void Slate (deepslate, lower), Chorus Loam, Scorched End Stone, Breath Gel Block, Lift Pad, Pith Joint, Driftvine, Mote Light, Brewer's Cage, Scale Pile, chorus litter, unstable chorus. The Ingestor has its own voice; the Chorus Crawler its own step.
+- Each zone has a mood sound and a few ambient particles (the beds were replaced on 2026-12-22, below). The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
+- Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`). Rock within 24 blocks overhead shuts out the embers and motes and leaves a fifth of a storm (`roofReach`, `stormUnderRoof`).
 - The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (a sigh, a pulse, a pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
 
 ## Built (2026-12-22): every creature has its own sounds
 
 Rowen: "Everything needs custom effects." Until now every creature event was a re-pitched vanilla sound. All of them are now the mod's own, with no vanilla audio in them.
 
-Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the voices, the wet sounds and the glass sounded electronic. Those are now built the way vanilla's are, from real recordings that are layered, re-pitched, bent and reversed. The recordings are public domain (CC0) and listed in `scripts/sound-sources/CREDITS.md`.
+Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the voices, the wet sounds and the glass sounded electronic. Those, and then (same day) all the others, are now built the way vanilla's are, from real recordings that are layered, re-pitched, bent and reversed. The recordings are public domain (CC0) and listed in `scripts/sound-sources/CREDITS.md`.
 
-- `scripts/mob-sounds.py` holds one short recipe per event (length, takes, loudness, subtitle); `scripts/sound_samples.py` cuts and re-pitches the recordings and `scripts/sound_synth.py` makes ticks, rumbles and wind from maths. `python3 scripts/mob-sounds.py [creature ...]` renders `assets/endoverhaul/sounds/entity/<creature>/<event><take>.ogg` and writes sounds.json and the subtitles. To change a sound, edit its recipe and rerun; never edit the ogg.
+- `scripts/mob-sounds.py` holds one short recipe per event (length, takes, loudness, subtitle); `scripts/sound_samples.py` cuts and re-pitches the recordings and `scripts/sound_synth.py` mixes and filters them. `python3 scripts/mob-sounds.py [creature ...]` renders `assets/endoverhaul/sounds/entity/<creature>/<event><take>.ogg` and writes sounds.json and the subtitles. To change a sound, edit its recipe and rerun; never edit the ogg.
 - Two to six takes per event, mono so they place in the world.
+- **In time with the picture** ("making sure sounds and effects make sense", Rowen, 2026-12-22):
+  - A blow's sound hits in its first hundredths of a second and is played on the tick the damage lands. Hurt sounds answer at once.
+  - A charge-up (Keeper sweep, chain, raise and Glare, Shellward Glare, Seam Crawler and Chainbound wind-ups, Chime hum, Chorus swell) lands at a set time, and `sound/ChargeSounds.pitch` plays it faster or slower so that it lands with the blow whatever the wind-up is set to.
+  - Each of the dragon's scripted attacks but the Grounding Chain (a rattle of chain) has its own call: a voice at the start that says which one comes, then a build-up that is fullest as it goes off (`ChargeSounds`). A new phase has a bigger roar, and five rising notes count down to the Last Breath.
+  - Footsteps of the Keeper, Custodian, Peeled, First, Shellward and Ingestor, and the wingbeats of dragons and Wyrm-shadows, follow the model: `sound/MotionSounds` reads the legs and wings as drawn and sounds each as it comes down, in any clip at any speed; a glide is silent. For one behind you they go by ground covered and by the clock.
 - What each family is made of:
 
 | Family | Heard as |
 | --- | --- |
 | Crawlers | Dry chitin ticks and rasps. Chorus: woody and hollow, spores puffing. Seam: stone clicks, near silent before the pounce. Chime: thin glass. Chainbound: a rattling iron chain |
 | The First, Hollow, Peeled, Aberrant | One throat, at four stages: soft backward vowels; breath with no voice; a raw mutter and scream; two voices out of step |
-| Dragons and Wyrms | Deep chest growls. The dragon is the largest, the Sky Dragon higher with storm wind in it, the Young Dragon a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
+| Dragons and Wyrms | Deep chest growls. The Eyrie Sovereign is the largest, the Ragwing the same throat torn (higher, quicker, a rasp over all of it; `sound/DragonVoice` picks it), the Veilwing higher with storm wind in it, the Eyas a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
+| The Stilled | A slow, worn-out throat under iron and stone: breath let out, never drawn in until it is roused. Freed, the same throat starts on a tune |
+| The Wick | A dove's throat over a small flame, with glass that sings when it is glad. It warns of an edge by striking its lamp twice like a bell |
 | Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
 | End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
 | Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
+| Skylance, Gloamfish | Wind singing over a taut sail; a slow gulp and a glassy hum that goes out |
 | Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |
 
 - Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.
 - Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
 - `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
+
+## Built (2026-12-22): the deep layer's own sounds
+
+`scripts/deep-sounds.py` makes them all (same tools as the creatures'), into `sounds/ambient/deep/`. Beds are 24 s and close on themselves.
+
+- `ambient.deep.*`: a slow hollow breath and one low beating note; far off, a shoal settles, a drop falls, a pebble ticks down a keel.
+- `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
+- `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
+- `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
+
+## Built (2026-12-22): every block has its own sounds
+
+Every block the mod adds now breaks, steps, places, hits and falls with sounds made for it: 45 families, 4 breaks and 5 steps each, layered from public-domain recordings. No block plays a vanilla block's any more, and vanilla's own End Stone, End Stone Bricks and chorus plants have sets too, so the whole ground of the End sounds like one place.
+
+| Family | Heard as |
+| --- | --- |
+| End Stone, its bricks | A dry, chalky knock and a little grit; the bricks tighter |
+| Void Slate and its cuts | Heavier and colder; tiles the tightest |
+| Scorched End Stone, Pinstone, crumbled purpur | Clinker; pins ticking; broken ceramic |
+| Loam, Fen Silt, Fen Ash, mosses | Roots and earth; sucking mud; powder; damp and quiet |
+| Shelf, gravity and Hoard Crystal, Stormglass, lattice glass | Ice and glass that ring in different keys; a hum; a heavy pane |
+| Chorus wood, pith, litter, fronds, unstable chorus | Hollow, light, close to bamboo; dry leaves; wood holding itself together badly |
+| Duskcap, Heartvein, Breathbloom, corals, gel, silk | Cork; flesh; a wet sigh; wet clicks living and dry ones bleached; slime; torn cloth |
+| Chains, vaults, Rift Gate, Lift Pad, altars, well sculk | Iron; iron on stone; stone that rings when it moves; something damp that whispers |
+
+- `scripts/block-sounds.py` makes them, one line a family. `registry/BlockSounds` says which block has which. Shelf Crystal buds play the crystal's, higher the younger they are.
+- A block has one set of sounds wherever it stands, so End Stone and chorus built into an Overworld base sound like this too.
+- The game test `everyBlockSoundsLikeTheEnd` fails for a block with a vanilla block's sounds; `SoundAssetsTest` checks the files. Loudness matches the vanilla block each stands closest to.
+
+## Built (2026-12-22): gates, wells, altars, vaults and items have their own sounds
+
+About 75 events for what things do, from the same recordings (`scripts/world-sounds.py`). They replace some 150 places that played an amethyst chime, a beacon, a sculk catalyst or a chorus teleport, so that a sound now means one thing:
+
+| Heard | Means |
+| --- | --- |
+| Air drawn in backwards and a snap of cloth (`void.slip`) | Something slipped through the void: chorus fruit, tears, Void Phase, Blink, a hive's Crawlers, a tethered mount |
+| Singing bowls | The First's work: Rift Gates, relays, the Respawn Anchor, thresholds. Low is waking, high is done |
+| A bowl, a whisper and something wet | A well answers; without the bowl, it only stirs |
+| A whisper drawn in, then a weight set down | The void binds to an item: Void and XP Altars, Void Enchantments |
+| One clear glass note | A star answers: Star Lock, First-sight |
+| A note that rises while stone ticks faster (`block.hazard.arm`) | A dungeon trap is about to go off. The same shape every time, so it can be learned, and pitched to end as the hit lands (`ModSounds.armPitch`) |
+| Two low thuds and a growl (`block.trial_core.arrivals`) | A wave is on its way. Kept apart from the trap's warning |
+| A heavy fall and a bowl that sinks (`block.trial_core.lead_down`) | The wave's leader is down, and the rest lose heart |
+| Iron | Chains: they rattle, they snap, an anchor fires |
+
+- Vanilla's sounds stay for vanilla's own acts: bottles, buckets, books, saddles, shears, eating, picking things up, and the End Furnace's fire (it is vanilla's furnace in End Stone).
+- `SoundAssetsTest.nothingBorrowsAVanillaSound` fails if any event of the mod points at a vanilla sound.
+
+## Built (2026-12-22): every biome has its own sound
+
+Before this most biomes borrowed a re-pitched Nether loop or another zone's, and the caves were silent. Now each has a bed of its own (a 32 s stereo loop), its own far-off sounds, and a mood for standing too long in the dark (shared by neighbours: the caves have one, the sky one, the bare ground one). All of it, and the weather, is built from public-domain recordings of wind, water, ice, wood, stone, bowls and glass, slowed and layered: `scripts/world-sounds.py`, one short recipe an event.
+
+| Biome | Bed | Far-off sounds |
+| --- | --- | --- |
+| End Wastes | Almost nothing: dry air | A few stones let go, sand moves, wind over a hole; a far First |
+| Obsidian Wastes | Colder and lower, the glass humming | Black glass cracking as it cools |
+| Ribbons | Wind with nothing in its way | It moans through the arches |
+| First Margin | The well, felt more than heard | Voices under the stone, a ring that rises |
+| Crystal Shelf | Crystal rubbed by the wind | Single notes |
+| Chorus Grove | Something very large breathing, far off; fades with the life there | Limbs creak, stems knock, chains, wings |
+| Void Kelp Forest | A slow swell, as if under water | Slow bubbles, fronds sliding |
+| Duskcap Forest | Close, damp, still; fades with the life there | Spores puff, stalks lean, a drip |
+| Breath Fen | Thick wet air, only while alive (`client/FenAmbience`) | Pools bubble where there is a pool |
+| Inverted Shelf | Wind that runs backwards | Stones fall upward |
+| Weeping Grotto | Water finding its way through rock | Drips, a trickle |
+| Crystal Hollow | A closed room ringing on | A chime |
+| Lantern Hollow | Small wings everywhere | A flutter close by, a glass note |
+| Heart Hollow | Low and alive, under the Heart's beat | The hollow settles |
+| Deep Breach | The draught out of the deep | It breathes; stones go down |
+| High Roost, Halo, Wyrm Cradle, Starward Shoals | Hard high wind; still air ringing; wind softened by nests; air rolling in like slow surf | Thunder and gusts; bells; twigs and feathers; sighs |
+
+- **The music comes first.** While music plays, a bed drops to `sound.bedUnderMusic` of its volume over `sound.bedEaseSeconds`, and comes back after it (`client/AmbientBeds`). The Hush shuts beds off, as before.
+- Levels: a bed carries about as far as a Nether biome's (-54 to -57 dB, A-weighted; the Wastes -60, a storm -47).
+- `SoundAssetsTest` fails if an ambient or weather event names a vanilla sound, if two biomes share a bed, or if a biome has none.
 
 ## Built (2026-12-22): the End's music
 

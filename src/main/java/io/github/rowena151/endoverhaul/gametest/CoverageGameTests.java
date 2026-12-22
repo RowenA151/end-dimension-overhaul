@@ -68,7 +68,9 @@ public class CoverageGameTests {
             // The XP altar's fuel: mined, it is gone (RiftGameTests checks it drops nothing).
             "seeped_sculk",
             // A Tearspout is a column of rising tears, like a bubble column: never an item.
-            "tearspout");
+            "tearspout",
+            // The light a freed Wick walks in: air that glows, gone when it moves on.
+            "wick_glow");
     /** Entities that are not creatures a player can meet as a mob, so they get no spawn egg. */
     static final Set<String> NO_EGG = Set.of(
             // Bosses bound to their place: the Keeper to its ruin hall, the dragon to its domain.
@@ -139,7 +141,8 @@ public class CoverageGameTests {
                 bad.add("item has no item model: " + p);
             // The Void Enchantment and the Potion Clump are listed once per enchantment / potion, with components.
             boolean listedWithData = item == io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get()
-                    || item == io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get();
+                    || item == io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get()
+                    || item == io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get();
             int n = inTab.getOrDefault(item, 0);
             if (!listedWithData && n != 1) bad.add("item is in the creative tabs " + n + " times: " + p);
         }

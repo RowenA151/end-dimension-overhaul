@@ -44,7 +44,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * <li>the west gallery, where shulkers cling ({@code riftExtras.cryptShulkers});</li>
  * <li>the east reliquary: a dais under a mural, a Cracked Vault ({@code vault/rift_crypt}, once per player) between two
  * urns (decorated pots with a little loot);</li>
- * <li>the south ossuary, endermites in it ({@code riftExtras.cryptEndermites}), a crying-obsidian altar, part of its
+ * <li>the south ossuary, endermites in it ({@code riftExtras.cryptEndermites}), an urn on a crying-obsidian altar, part of its
  * ceiling fallen in.</li>
  * </ul>
  * End Stone Bricks worn and mossy in patches, purpur crumbling, no furniture. Origin: the gate chamber's floor middle.
@@ -109,6 +109,8 @@ public class RiftCryptPiece extends RuinBuild {
     @Override
     protected BlockState wall(int x, int y, int z) {
         double r = patch(x, y, z, 23);
+        // Rooms sit on a dark footing of void slate (not the stair, which climbs to the daylight).
+        if (y == 1 && z > -6 && r > 0.3) return ModGround.VOID_SLATE_BRICKS.get().defaultBlockState();
         if (r < 0.1) return ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
         if (r < 0.18) return ModEndStone.MOSSY_END_STONE_BRICKS.get().defaultBlockState();
         if (r < 0.24) return ModLith.WORN_END_STONE.get().defaultBlockState();
@@ -227,8 +229,7 @@ public class RiftCryptPiece extends RuinBuild {
                 if (level().getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity v) v.setLoot(VAULT_LOOT);
                 continue;
             }
-            set(11, 2, z, Blocks.DECORATED_POT.defaultBlockState());
-            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ p.asLong()), p, POT_LOOT);
+            urn(11, 2, z);
         }
         candles(11, 2, -1, 80);
         candles(11, 2, 1, 81);
@@ -238,6 +239,13 @@ public class RiftCryptPiece extends RuinBuild {
         set(8, 4, 2, SOUL_LANTERN);
     }
 
+    private void urn(int x, int y, int z) {
+        if (!inClip(x, y, z)) return;
+        BlockPos p = at(x, y, z);
+        set(x, y, z, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState());
+        net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ p.asLong()), p, POT_LOOT);
+    }
+
     private void ossuary() {
         shell(-4, 0, 6, 4, 5, 12);
         for (int x = -3; x <= 3; x++)
@@ -245,7 +253,8 @@ public class RiftCryptPiece extends RuinBuild {
         set(0, 1, 11, CRYING);
         set(-1, 1, 11, stair(Blocks.PURPUR_STAIRS, Direction.EAST, false));
         set(1, 1, 11, stair(Blocks.PURPUR_STAIRS, Direction.WEST, false));
-        set(0, 2, 11, Blocks.END_ROD.defaultBlockState());
+        urn(0, 2, 11); // an offering left on the altar, for whoever clears the endermites
+        sconce(0, 4, 11, Direction.DOWN);
         candles(-2, 1, 10, 91);
         candles(2, 1, 8, 92);
         caveIn(rand(93) < 0.5 ? -2 : 2, 9, 0, 5, 1);

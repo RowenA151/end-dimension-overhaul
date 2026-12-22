@@ -1,7 +1,8 @@
 # The Same Door: how the film is built, and what each set needs
 
 Stage: `film.html` loads look.js, ../book/world.js, ../book/more/actors.js, stage.js, hero.js, post.js, then `scenes/<sNN>.js`. See `scenes/s01.js` for a whole scene.
-Look: `export NODE_PATH=$(npm root -g); node shoot.js s01b stills 1.5,7,16` writes /tmp/film/s01b.jpg (seconds). Film: `python3 render.py s01b`.
+Look: `export NODE_PATH=$(npm root -g); node shoot.js s01b stills 1.5,7,16` writes /tmp/film/s01b.jpg (seconds). Film: `python3 render.py s01b`. Then `python3 finish.py s01` adds sound and captions, `python3 fullcut.py` joins all ten.
+Music: the FLACs are not in the repo. `mix.py` and `fullcut.py` read them from the folder in `MUSIC` (default /mnt/project-files/end-music-2026-12-22/film/).
 
 A set is `film/sets/<name>.js`: `window.SETS = window.SETS || {}; SETS.name = {look:{...}, build(X){ ...; return marks; }, tick(t, X){ optional: flicker, drift }};`
 - `build` only places scenery and standing lights (X.put, X.land, SET.*, X.lamp). The scene places the cast, camera, sounds and story effects.
@@ -22,19 +23,6 @@ A set is `film/sets/<name>.js`: `window.SETS = window.SETS || {}; SETS.name = {l
 Run `film/fresh-fetch.sh` once (packs go to /tmp/packs or $FRESH_DIR, never into the repo). `film/fresh.js` is a small CEM player: `FRESHRIG(jem, material, {skip})` builds the pack's model and compiles its own formulas; `run(env, pose)` takes the vanilla pose (game units and axes) and gives back the pack's. `hero.js` shows the whole hook-up: scenes set the vanilla pose on `P.parts`, `fresh()` runs last in the frame. Eyes, blinks, breathing, walk and sprint come from the pack. `P.raw = true` keeps a hand-made body pose (falling, riding) and still runs the eyes.
 Credits every video needs: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Fresh Animations by FreshLX.
 Narration: the First speak in notes with translated captions (Rowen, 2026-12-22): see first/README.md. `first/script.json` holds the lines, `first/speak.py --script` makes the audio and the caption times in `audio/vo/lines.json`.
-
-## Overworld sets (the friends' series)
-`sets/blocks.js` adds vanilla blocks and block states the book does not have (stairs by direction, doors, beds, chests, crops). It is made by `film/blocks.py <unzipped 1.21.1 client>`; load it after kit.js.
-`sets/village.js`: Nettlecombe. `SETS.village` (late afternoon), `SETS.village_dusk`, `SETS.village_dawn` are one place in three lights, so marks are the same in all. Test scene: `scenes/x11.js`.
-- `X.vl.hammer.visible`, `X.vl.scarf.visible`: the two hooks in the smithy. `X.vl.night` 0 to 1 lights windows and lanterns; `X.vl.smith` the forge.
-- `X.vl.sun([x, z])` moves the sun's shadows; call it with [4,-50] for the hill, [0,-4] for the green, [0,-20] for the gate.
-`sets/overworld.js`: trees, far hills, clouds, water and plant light for any Overworld set; load after blocks.js.
-`sets/satellite.js` (test scene `scenes/x12.js`): the mod's stronghold. x is the game's x less 11, z the same; z- is out, z+ is in.
-- `SETS.satellite_out`, `SETS.satellite_out_dusk`: the hillside, gatehouse and pillager camp, ground at y 0. Set `X.noCamp = true` before build to leave the camp out.
-- `SETS.satellite`: every room, floors at y 0, the ground outside at y 14. Use `cave:true`. Shoot the mouth from outside with satellite_out.
-- `X.st.lit` 0 to 1 lights the frame, `X.st.eye.visible` is its last Eye, `X.st.fire` 0 to 1 all torches and lanterns.
-- `marks.run`: 40 points from the frame's step to daylight. Doorways and corridor are 3 wide: run two by two, or use `marks.lanes` (x offsets) in single file through doors.
-`sets/arrival.js` (test scene `scenes/x13.js`): the room on the End side, same frame switches. Needs satellite.js.
 
 ## The lore saga: `city.js` and `ancient.js`
 Both use `sets/structures.js`, the game's own structure templates (made by `film/blocks.py`; `SET.tpl(X, name, x, y, z, {keep, into})` in kit.js places one). Load: kit, blocks, structures, overworld, satellite (its small frame, for ancient), then the set. Test scenes: `x14a`, `x14b`.

@@ -111,7 +111,26 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         }
         goalSelector.addGoal(3, new BreedGoal(this, 1.0));
         goalSelector.addGoal(4, new TemptGoal(this, 1.1, this::isFood, false));
-        goalSelector.addGoal(5, new FollowParentGoal(this, 1.1));
+        goalSelector.addGoal(5, new FollowParentGoal(this, 1.1) { // vanilla's holds no flags: it would walk a sleeping or playing young one along
+            {
+                setFlags(java.util.EnumSet.of(Goal.Flag.MOVE));
+            }
+
+            private boolean idle() {
+                var m = io.github.rowena151.endoverhaul.alive.Minds.of(Scutter.this);
+                return m == null || m.free() && !m.dozing();
+            }
+
+            @Override
+            public boolean canUse() {
+                return idle() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return idle() && super.canContinueToUse();
+            }
+        });
         goalSelector.addGoal(6, new ForageGoal());
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 6.0F));
@@ -412,6 +431,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
                     : a == RUN ? Anims.gaitFor(ground, RUN_BPS * size, 0.6F, 1.8F) : 1F);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
+        controllers.add(Anims.moods(this, MODEL, false, Scutter::curled));
         controllers.add(Anims.actions(this, MODEL, "forage", "eat", "love", "hurt"));
     }
 

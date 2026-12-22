@@ -1,9 +1,9 @@
 package io.github.rowena151.endoverhaul.shellless;
 
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +24,7 @@ public final class Shedding {
         boolean body = EndOverhaulConfig.shelllessFromShed();
         if (body && !net.neoforged.neoforge.event.EventHooks.canLivingConvert(s, ModShellless.SHELLLESS.get(), t -> {})) return null;
         s.spawnAtLocation(new ItemStack(ModShellless.CRACKED_SHELL.get()));
-        level.playSound(null, s.getX(), s.getY(), s.getZ(), SoundEvents.SHULKER_BOX_CLOSE, SoundSource.HOSTILE, 1.0F, 0.6F);
+        level.playSound(null, s.getX(), s.getY(), s.getZ(), ModSounds.SHELL_SHED.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         ShelllessShulker made = null;
         if (body) {
             // convertTo copies persistence and name, so a city's shulker stays a city's creature.

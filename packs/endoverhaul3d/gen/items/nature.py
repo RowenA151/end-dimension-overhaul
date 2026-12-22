@@ -5,12 +5,16 @@ Most shapes are thin square bars (stems, branches, bones) and prisms (crystals) 
 small gradient textures drawn here in each sprite's own palette. Thin flat parts (coral fan blades, the scales'
 faces, membrane panels) are the sprite's own pixels extruded with voxel.extrude and bent with element rotations.
 """
+import json
 import math
+import os
 
 from PIL import Image
 
 import mc
 import voxel
+
+MOD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../src/main/resources/assets/endoverhaul')
 
 
 # ---------------------------------------------------------------------------------------------------- colours
@@ -153,7 +157,7 @@ PLANT = disp(mc.DISPLAY_OBJECT)
 # ---------------------------------------------------------------------------------------------------- coral
 
 CORAL = {  # stem top, stem bottom, tip, base
-    'domain_coral': ('b450dc', '7832aa', '78f0ff', '5e2788'),
+    'domain_coral': ('d866ba', '922a7c', '8ff3ff', '6e1d5e'),
     'bleached_domain_coral': ('f0eef4', 'bebac6', 'ffffff', 'a8a3b2'),
 }
 # Branches of a coral bush: (foot, [(length, (axis, angle))...]); each ends in a glowing tip.
@@ -284,18 +288,17 @@ def shelf_crystal(ctx, kind):
     return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=s)))
 
 
-DRIFT = [(8, 8, 4, 9, None, 3.5), (5.6, 8, 3, 6, ('z', 45), 0), (10.4, 8, 3, 6, ('z', -45), 0),
-         (8, 10.4, 3, 5.5, ('x', 45), 0), (8, 5.6, 3, 5.5, ('x', -45), 0),
-         (6.2, 6.2, 2.2, 6, ('x', -22.5), 0), (9.8, 9.8, 2.2, 6.5, ('z', -22.5), 0)]
-
-
 def drift_crystal(ctx):
-    tex = ctx.save_texture('drift_crystal', crystal_texture('65adad', '87bebe', 'e9f9f9', 'ffffff'))
+    """The block as it stands while its field works, with its loose shards (scripts/drift-crystal.py makes both)."""
     els = []
-    for x, z, w, h, tilt, pt in DRIFT:
-        els += prism('c', (x, 1.5, z), w, h, tilt, point=pt)
-    els.append(mc.solid((5.5, 0.5, 5.5), (10.5, 1.5, 10.5), 'c', {d: (13, 13, 16, 16) for d in mc.FACES}))
-    return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=1.0, ty=-0.5)))
+    for part in ('drift_crystal', 'drift_crystal_ring'):
+        with open(os.path.join(MOD, 'models/block', part + '.json')) as f:
+            els += json.load(f)['elements']
+    for e in els:
+        e.pop('neoforge_data', None)
+        e.pop('shade', None)
+    return mc.model({'gem': 'endoverhaul:block/drift_crystal', 'ice': 'endoverhaul:block/drift_crystal_shard'}, els,
+                    display=disp(PLANT, gui(s=0.86)))
 
 
 
@@ -353,9 +356,9 @@ def breathbloom(ctx):
 
 
 SPROUT = {  # stem top, stem bottom, glow tip
-    'grove_sprout': ('542668', '3a184a', '78f0ff'),
-    'stable_grove_sprout': ('354665', '1e223c', 'ecfaff'),
-    'unstable_grove_sprout': ('24061f', '0e040e', 'ff78cd'),
+    'grove_sprout': ('7a3a9a', '4a1f62', '78f0ff'),
+    'stable_grove_sprout': ('4a6a92', '24344f', 'ecfaff'),
+    'unstable_grove_sprout': ('7a1656', '2a0a22', 'ff78cd'),
 }
 
 
@@ -696,7 +699,7 @@ def stone_texture(light, mid, dark, groove):
 
 
 def architectural_fragment(ctx):
-    tex = ctx.save_texture('architectural_fragment', stone_texture('788687', '647173', '465055', '586467'))
+    tex = ctx.save_texture('architectural_fragment', stone_texture('94a5a4', '7d8f90', '49585c', '2bb0a8'))
     def blk(frm, to, rot=None):
         w, h, d = (to[i] - frm[i] for i in range(3))
         f = lambda a, b: (0, 0, min(16, a), min(16, b))

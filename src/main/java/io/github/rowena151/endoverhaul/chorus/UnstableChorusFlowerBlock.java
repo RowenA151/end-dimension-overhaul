@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.chorus;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -10,7 +11,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -97,8 +97,8 @@ public class UnstableChorusFlowerBlock extends ChorusFlowerBlock {
                 level.setBlock(to, flower, Block.UPDATE_ALL);
                 level.blockUpdated(pos, air.getBlock());
                 level.sendParticles(ParticleTypes.PORTAL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.25, 0.25, 0.25, 0.4);
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, to.getX() + 0.5, to.getY() + 0.5, to.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.05);
-                level.playSound(null, to, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.35F, 1.6F);
+                level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), to.getX() + 0.5, to.getY() + 0.5, to.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.05);
+                level.playSound(null, to, ModSounds.VOID_SLIP.get(), SoundSource.BLOCKS, 0.35F, 1.4F);
                 return true;
             }
             level.setBlock(to, air, quiet);

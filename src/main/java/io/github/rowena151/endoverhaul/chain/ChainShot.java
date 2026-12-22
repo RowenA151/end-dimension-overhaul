@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.chain;
 import io.github.rowena151.endoverhaul.config.ChainConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.registry.ModChains;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sound.DragonVoice;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,7 +13,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -49,9 +51,11 @@ public class ChainShot extends Entity {
     private static final EntityDataAccessor<Byte> KIND = SynchedEntityData.defineId(ChainShot.class, EntityDataSerializers.BYTE);
 
     @Nullable private UUID target;
-    private double speed = 1.2, flown;
+    private double speed = 1.2, flown, reach = ChainConfig.maxRange();
     private float damage;
     private int foldTicks, holdLeft;
+    /** What the dragon whose chain it is growls when it catches a player. */
+    private SoundEvent growl = ModSounds.CLUSTER_DRAGON_GROWL.get();
     /** The block it is fixed to (post or anchor), or null (crystal, dragon). */
     @Nullable private BlockPos fixedTo;
     /** Tests: whether it has caught anything. */
@@ -77,10 +81,28 @@ public class ChainShot extends Entity {
         c.damage = damage;
         c.foldTicks = foldTicks;
         c.fixedTo = fixedTo;
+        c.growl = DragonVoice.at(level, from.x, from.z, ModSounds.CLUSTER_DRAGON_GROWL.get());
         c.setDeltaMovement(aim(target).subtract(from).normalize().scale(speed));
         level.addFreshEntity(c);
-        level.playSound(null, BlockPos.containing(from), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.6F, 0.6F);
+        level.playSound(null, BlockPos.containing(from), ModSounds.CHAIN_ANCHOR_FIRE.get(), SoundSource.HOSTILE, 1.6F, 1.0F);
         return c;
+    }
+
+    /** The dragon that threw it, whose voice it then is, wherever it hunts. */
+    public ChainShot thrownBy(ClusterDragon d) {
+        growl = DragonVoice.of(d, ModSounds.CLUSTER_DRAGON_GROWL.get());
+        return this;
+    }
+
+    /** It falls slack after flying {@code blocks}, not at {@code chains.maxRange}. */
+    public ChainShot reaching(double blocks) {
+        reach = blocks;
+        return this;
+    }
+
+    /** Still on its way: it has neither caught anything nor been drawn back. */
+    public boolean flying() {
+        return isAlive() && !caught && entityData.get(HELD) < 0;
     }
 
     /** Where a chain aims on {@code e}: its middle. */
@@ -130,7 +152,7 @@ public class ChainShot extends Entity {
             return;
         }
         Entity t = target == null ? null : server.getEntity(target);
-        if (t == null || !t.isAlive() || flown > ChainConfig.maxRange()) {
+        if (t == null || !t.isAlive() || flown > reach) {
             retract(server);
             return;
         }
@@ -149,7 +171,7 @@ public class ChainShot extends Entity {
             return;
         }
         if (block.getType() != HitResult.Type.MISS) {
-            server.playSound(null, block.getBlockPos(), SoundEvents.CHAIN_HIT, SoundSource.HOSTILE, 1.2F, 0.7F);
+            server.playSound(null, block.getBlockPos(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 1.2F, 0.8F);
             retract(server);
             return;
         }
@@ -161,8 +183,7 @@ public class ChainShot extends Entity {
     /** It caught {@code e}: a player is pulled down (folded, no fall damage); a dragon is chained to the anchor. */
     private void catchIt(ServerLevel server, Entity e) {
         caught = true;
-        server.playSound(null, e.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.8F, 0.5F);
-        server.playSound(null, e.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.5F, 1.6F);
+        server.playSound(null, e.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 1.8F, 0.8F);
         int hold;
         if (e instanceof ClusterDragon d && kind() == Kind.ANCHOR && fixedTo != null) {
             hold = ChainConfig.bindTicks();
@@ -170,7 +191,7 @@ public class ChainShot extends Entity {
         } else if (e instanceof ServerPlayer p) {
             if (damage > 0) p.hurt(server.damageSources().magic(), damage);
             // over a void gap a post's chain draws the player toward the post; a crystal's or the dragon's toward where it was thrown from
-            io.github.rowena151.endoverhaul.domain.Grounding.chainGround(p, fixedTo != null ? fixedTo : BlockPos.containing(origin()), foldTicks);
+            io.github.rowena151.endoverhaul.domain.Grounding.chainGround(p, fixedTo != null ? fixedTo : BlockPos.containing(origin()), foldTicks, growl);
             hold = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragTicks();
         } else {
             retract(server);
@@ -184,7 +205,7 @@ public class ChainShot extends Entity {
 
     /** Drawn back: a rattle, and it is gone. */
     private void retract(ServerLevel server) {
-        server.playSound(null, blockPosition(), SoundEvents.CHAIN_FALL, SoundSource.HOSTILE, 0.8F, 0.8F);
+        server.playSound(null, blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 0.8F, 0.8F);
         discard();
     }
 

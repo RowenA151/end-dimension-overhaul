@@ -2,7 +2,7 @@
 cyan star specks, pale below so a turning school flashes. Each wing beats in three parts, the beat running out to a cyan
 tip; two rolled head fins, and a whip of a tail in four links that glows toward its end.
 
-Model and clips in one file. Run from the repo root:  python3 scripts/models/skyray.py
+Model and clips in one file. Run from the repo root:  python3 scripts/models/skyray.py, then skyfish_moods.py (this starts the clip file afresh)
 Clips: swim (cruising with the school), glide (wings held out), dart (short hard beats), bank (a wingover, now and then), hurt, death.
 """
 import os, sys

@@ -2,20 +2,19 @@ package io.github.rowena151.endoverhaul.block;
 
 import io.github.rowena151.endoverhaul.enchant.VoidEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -135,9 +134,8 @@ public class VoidAltarBlockEntity extends BlockEntity {
         player.displayClientMessage(Component.translatable(r.key(), Enchantment.getFullname(e, VoidEnchanting.ceiling(e))), true);
         if (r != VoidEnchanting.Result.APPLIED) return;
         level.setBlock(worldPosition, state.setValue(VoidAltarBlock.SPENT, true), Block.UPDATE_ALL);
-        level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 0.5F);
-        level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 0.8F, 1.2F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5,
+        level.playSound(null, worldPosition, ModSounds.ALTAR_BIND.get(), SoundSource.BLOCKS, 1.2F, 0.9F);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5,
                 40, 0.3, 0.5, 0.3, 0.06);
     }
 

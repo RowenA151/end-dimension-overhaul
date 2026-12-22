@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.under.HeartHollowFeature;
 import io.github.rowena151.endoverhaul.under.HeartHollows;
+import io.github.rowena151.endoverhaul.under.HeartveinBlock;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import net.minecraft.core.BlockPos;
@@ -49,10 +50,22 @@ public final class HeartHollowSmoke {
             require(false, "no Dragon Heart in the cradle at " + cradle + " (shaft over it: " + CaveSites.inShaft(s, s.x(), s.top(), s.z(), 0) + "): " + col);
         }
         require(HeartHollows.cradled(end, cradle), "the Heart at " + cradle + " is not cradled: " + end.getBlockState(cradle.below()));
+        require(HeartHollows.hearts(end).contains(cradle), "the Heart at " + cradle + " is not among those that beat and give life");
         int veins = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int y = s.floor(); y <= s.top(); y++) if (end.getBlockState(m.set(s.x() + 1, y, s.z())).is(ModUnder.HEARTVEIN.get())) veins++;
         require(veins >= 8, "no Heart Tree trunk at " + cradle + " (" + veins + " veins)");
+        // the hollow's own veins past veinReach (limbs, roots, walls) are fed by its cradled Heart: they must not go spent
+        BlockPos far = null;
+        int reach = io.github.rowena151.endoverhaul.config.UnderConfig.veinReach(), limbs = 0;
+        for (BlockPos q : BlockPos.betweenClosed(s.x() - (int) s.rx(), s.floor() + 1, s.z() - (int) s.rz(), s.x() + (int) s.rx(), s.top(), s.z() + (int) s.rz())) {
+            if (q.distSqr(cradle) <= (double) (reach + 1) * (reach + 1) || !end.getBlockState(q).is(ModUnder.HEARTVEIN.get())) continue;
+            limbs++;
+            if (far == null) far = q.immutable();
+        }
+        require(limbs >= 40, "the Heart Tree has only " + limbs + " veins past " + reach + " blocks: no limbs or roots");
+        for (int i = 0; i < 400; i++) end.getBlockState(far).randomTick(end, far, end.random);
+        require(!end.getBlockState(far).getValue(HeartveinBlock.SPENT), "a vein of the hollow at " + far + " went spent with its Heart in the cradle");
         double life = HeartHollows.life(end, s.x() + 0.5, s.z() + 0.5);
         require(life >= 0.49, "the hollow's Heart gives life " + life + " over it");
         require(HeartHollows.life(end, s.x() + 200.5, s.z() + 0.5) < life, "the hollow's life reaches 200 blocks");

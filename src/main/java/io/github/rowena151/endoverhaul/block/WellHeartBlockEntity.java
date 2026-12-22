@@ -3,13 +3,13 @@ package io.github.rowena151.endoverhaul.block;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -455,9 +455,9 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** The well as a portal: a First comes or goes through it at {@code at}. */
     public static void portal(ServerLevel level, Vec3 at) {
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.3, at.z, 6, 0.3, 0.1, 0.3, 0.02);
-        level.playSound(null, at.x, at.y, at.z, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), SoundSource.NEUTRAL, 0.8F, 0.8F);
+        level.playSound(null, at.x, at.y, at.z, ModSounds.THE_FIRST_ARRIVE.get(), SoundSource.NEUTRAL, 0.8F, 0.8F);
     }
 
     /** {@code f} leaves through the well: it is gone from where it stood, with the well's sound and light. */
@@ -674,6 +674,49 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    // ---- what the First here make of each player (2026-12-22) ----
+
+    private final java.util.Map<java.util.UUID, io.github.rowena151.endoverhaul.first.Regard> regards = new java.util.HashMap<>();
+    /** When each player was last greeted here (not saved). */
+    private final java.util.Map<java.util.UUID, Long> greeted = new java.util.HashMap<>();
+
+    private io.github.rowena151.endoverhaul.first.Regard regardOf(java.util.UUID player, long now) {
+        regards.values().removeIf(r -> r.spent(now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade())); // the forgotten
+        return regards.computeIfAbsent(player, k -> new io.github.rowena151.endoverhaul.first.Regard(0, now, now, 0));
+    }
+
+    /** How the First here hold {@code player} now. */
+    public io.github.rowena151.endoverhaul.first.Regard.Tier regard(java.util.UUID player, long now) {
+        var r = regards.get(player);
+        if (r == null || !io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardOn()) return io.github.rowena151.endoverhaul.first.Regard.Tier.STRANGER;
+        return io.github.rowena151.endoverhaul.first.Regard.tier(r.score(now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade()),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.wrongedAt(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.knownAt(),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.friendAt());
+    }
+
+    /** {@code by} (a player; anyone else is ignored) did the First here a kindness worth {@code worth}. */
+    public void pleased(@javax.annotation.Nullable net.minecraft.world.entity.Entity by, long now, double worth) {
+        if (!(by instanceof Player p) || worth <= 0) return;
+        regardOf(p.getUUID(), now).please(now, worth, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardPerDay(),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardMax(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade());
+        setChanged();
+    }
+
+    /** {@code p} harmed one of the First here. */
+    public void wronged(Player p, long now, double worth) {
+        if (worth <= 0) return;
+        regardOf(p.getUUID(), now).wrong(now, worth, io.github.rowena151.endoverhaul.config.FirstDaysConfig.wrongedAt(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardMax(),
+                io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade());
+        setChanged();
+    }
+
+    /** Whether the First here greet {@code player} now; if so, not again for a while. */
+    public boolean greets(java.util.UUID player, long now) {
+        long every = io.github.rowena151.endoverhaul.config.FirstDaysConfig.greetCooldownTicks();
+        greeted.values().removeIf(at -> now - at >= every || at > now);
+        return greeted.putIfAbsent(player, now) == null;
+    }
+
     /** Whether the well takes one more Dragon Scale today; counts it if so. */
     public boolean takeScale(long now) {
         int cap = io.github.rowena151.endoverhaul.config.FirstConfig.scalesPerDay();
@@ -741,8 +784,8 @@ public class WellHeartBlockEntity extends BlockEntity {
                 level.setBlock(at, s.setValue(RiftGateBlock.CRACKS, io.github.rowena151.endoverhaul.rift.RiftNetwork.crackStage(moves, EndOverhaulConfig.riftMoveLimit())), 3);
             Vec3 c = Vec3.atCenterOf(at);
             level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.6, c.z, 6, 0.3, 0.3, 0.3, 0.02);
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 12, 0.3, 0.4, 0.3, 0.02);
-            level.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6F, 1.3F);
+            level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), c.x, c.y, c.z, 12, 0.3, 0.4, 0.3, 0.02);
+            level.playSound(null, at, ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
         }
         return mended;
     }
@@ -841,7 +884,7 @@ public class WellHeartBlockEntity extends BlockEntity {
      */
     public void shriek(ServerLevel level, LivingEntity attacker) {
         Vec3 c = Vec3.atCenterOf(worldPosition);
-        level.playSound(null, worldPosition, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_PULSE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, worldPosition, ModSounds.WELL_PULSE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         level.sendParticles(ParticleTypes.SONIC_BOOM, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
         attacker.addEffect(new MobEffectInstance(MobEffects.DARKNESS, EndOverhaulConfig.shriekDarknessTicks(), 0));
         double d = EndOverhaulConfig.shriekDistance();
@@ -914,6 +957,18 @@ public class WellHeartBlockEntity extends BlockEntity {
         net.minecraft.nbt.ListTag answered = new net.minecraft.nbt.ListTag();
         for (java.util.UUID id : askAnswered) answered.add(net.minecraft.nbt.NbtUtils.createUUID(id));
         tag.put("AskAnswered", answered);
+        net.minecraft.nbt.ListTag held = new net.minecraft.nbt.ListTag();
+        regards.forEach((id, r) -> {
+            if (level != null && r.spent(level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade())) return;
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Id", id);
+            e.putDouble("Score", r.rawScore());
+            e.putLong("At", r.at());
+            e.putLong("DayStart", r.dayStart());
+            e.putDouble("Gained", r.gainedToday());
+            held.add(e);
+        });
+        tag.put("Regards", held);
     }
 
     @Override
@@ -961,6 +1016,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         askGiven.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("AskGiven", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (t instanceof CompoundTag e && e.hasUUID("Id")) askGiven.put(e.getUUID("Id"), e.getInt("N"));
+        regards.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("Regards", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (t instanceof CompoundTag e && e.hasUUID("Id")) regards.put(e.getUUID("Id"),
+                    new io.github.rowena151.endoverhaul.first.Regard(e.getDouble("Score"), e.getLong("At"), e.getLong("DayStart"), e.getDouble("Gained")));
         askAnswered.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("AskAnswered", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) askAnswered.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }
