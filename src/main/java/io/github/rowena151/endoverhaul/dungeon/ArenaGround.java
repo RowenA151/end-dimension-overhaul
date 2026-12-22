@@ -25,13 +25,18 @@ public final class ArenaGround {
     public static int at(ArenaStyle style, int x, int z, Lay l) {
         int h = cut(style, x, z, l);
         if (h == 0 || style == ArenaStyle.LANTERN_CRYPT) return h;
-        // never more than a block higher or lower than the ground beside it
-        int side = Integer.signum(h), far = Math.abs(h);
-        for (int dx = -2; dx <= 2; dx++)
-            for (int dz = -2; dz <= 2; dz++) {
+        return eased((i, j) -> cut(style, i, j, l), x, z);
+    }
+
+    /** The height {@code cut} gives at (x, z), at most 3 either way, brought down until no step beside it is more than a block; between a rise and a hollow lies level ground. */
+    public static int eased(java.util.function.IntBinaryOperator cut, int x, int z) {
+        int h = cut.applyAsInt(x, z), side = Integer.signum(h), far = Math.abs(h);
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++) {
                 int k = Math.abs(dx) + Math.abs(dz);
-                if (k == 0 || k >= far) continue;
-                far = Math.min(far, Math.max(0, cut(style, x + dx, z + dz, l) * side) + k);
+                if (k == 0 || k > far) continue;
+                int there = cut.applyAsInt(x + dx, z + dz) * side;
+                far = Math.min(far, side > 0 && there < 0 ? k - 1 : Math.max(0, there) + k);
             }
         return side * far;
     }
