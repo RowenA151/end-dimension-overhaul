@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.stray;
 
+import io.github.rowena151.endoverhaul.config.GravityConfig;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
@@ -41,6 +42,9 @@ public final class StrayDoors {
             return new BlockPos(x, y, z);
         }
     }
+
+    /** Blocks before a doorway that no crystal field may reach. */
+    private static final int STEPS = 6;
 
     private static long mix(long z) {
         z = (z ^ (z >>> 33)) * 0xFF51AFD7ED558CCDL;
@@ -87,6 +91,28 @@ public final class StrayDoors {
             if (rough == 0) break;
         }
         return best;
+    }
+
+    /**
+     * Whether an Upfall Cluster hung at (x, y, z) could take hold of someone on the last steps to a doorway below it: they
+     * would fall up past it. World gen hangs none there.
+     */
+    public static boolean pulls(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int y, int z) {
+        if (!StrayHallConfig.on()) return false;
+        CaveSites sites = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l);
+        double wide = GravityConfig.grownWidth() + STEPS, deep = GravityConfig.grownLength() + OVERHEAD, up = GravityConfig.ceilingReach() + OVERHEAD;
+        for (int k = 0; k < sites.kinds().size(); k++) {
+            CaveSites.Kind kind = sites.kinds().get(k);
+            int reach = (int) Math.ceil(kind.reach() * 1.3 + 8 + wide), cell = kind.cell();
+            for (int i = Math.floorDiv(x - reach, cell); i <= Math.floorDiv(x + reach, cell); i++)
+                for (int j = Math.floorDiv(z - reach, cell); j <= Math.floorDiv(z + reach, cell); j++) {
+                    CaveSites.Site s = sites.site(k, i, j);
+                    if (s == null || Math.hypot(s.x() - x, s.z() - z) > reach || !rolled(s)) continue;
+                    Door d = of(s);
+                    if (d != null && Math.hypot(d.x - x, d.z - z) < wide && d.y - y < up && y - d.y < deep) return true;
+                }
+        }
+        return false;
     }
 
     /** The look of the cave whose doorway stands at {@code foot}, or null for one placed by hand. */

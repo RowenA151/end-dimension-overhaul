@@ -26,9 +26,9 @@
         "from": "back"
       },
       {
-        "entity": "endoverhaul:peeled",
-        "count": 1,
-        "from": "gate",
+        "entity": "minecraft:endermite",
+        "count": 3,
+        "from": "ring",
         "after": 120
       }
     ],
@@ -40,16 +40,16 @@
         "lead": true
       },
       {
-        "entity": "endoverhaul:shellward",
+        "entity": "endoverhaul:shellless_shulker",
         "count": 1,
         "from": "flanks",
-        "after": 80
+        "after": 100
       },
       {
         "entity": "minecraft:endermite",
         "count": 3,
         "from": "ring",
-        "after": 200
+        "after": 240
       }
     ]
   ],

@@ -2,7 +2,10 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.command.LocateDoorways;
+import io.github.rowena151.endoverhaul.config.GravityConfig;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
+import io.github.rowena151.endoverhaul.gravity.Upfall;
+import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModStray;
@@ -15,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** The smoke test's look at the stray doorways: how rare they are, the nearest of each cave as generated, and the hall behind it. */
@@ -112,6 +116,15 @@ final class StrayHallSmoke {
                         return "the way in is shut at " + at.relative(face, out).toShortString() + " by " + end.getBlockState(at.relative(face, out));
             }
         for (int out = 1; out <= 3; out++) if (!end.getBlockState(foot.relative(face, out).below()).isSolid()) return "no floor before it at " + foot.relative(face, out).below().toShortString();
+        // no crystal's field over the last steps: whoever walks to it would fall up past it (blocks, not points of interest: a chunk's come a tick later)
+        int wide = (int) Math.ceil(GravityConfig.grownWidth()) + 5, deep = (int) Math.ceil(GravityConfig.grownLength());
+        for (int cx = foot.getX() - wide >> 4; cx <= foot.getX() + wide >> 4; cx++) for (int cz = foot.getZ() - wide >> 4; cz <= foot.getZ() + wide >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+        for (BlockPos q : BlockPos.betweenClosed(foot.offset(-wide, -(int) GravityConfig.ceilingReach(), -wide), foot.offset(wide, deep, wide))) {
+            BlockState b = end.getBlockState(q);
+            if (!b.is(ModGravity.UPFALL_CLUSTER.get())) continue;
+            for (int out = 1; out <= 5; out++)
+                if (Upfall.holds(end, q, b, foot.relative(face, out).getCenter())) return "the crystal at " + q.toShortString() + " pulls whoever walks to it off the ground, " + out + " blocks out";
+        }
         int far = walk(end, foot.relative(face, 2), 9);
         return far < 9 ? "no way to walk to it from more than " + far + " blocks off" : null;
     }

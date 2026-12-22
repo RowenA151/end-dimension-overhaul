@@ -201,6 +201,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 double roll = r.nextDouble();
                 if (roll < cluster) {
+                    if (io.github.rowena151.endoverhaul.stray.StrayDoors.pulls(l, x, bottom - 1, z)) continue; // nobody could walk to that doorway
                     level.setBlock(below, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.DOWN)
                             .setValue(UpfallClusterBlock.NATURAL, true), Block.UPDATE_CLIENTS);
                     any = true;

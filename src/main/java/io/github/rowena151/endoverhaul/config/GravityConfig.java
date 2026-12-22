@@ -165,6 +165,10 @@ public final class GravityConfig {
     public static int drifterEdgeSearch() { return i(EDGE_SEARCH, 32); }
     public static int drifterDryOutTicks() { return i(DRY_OUT, 1200); }
 
+    /** The widest and longest a crystal grown on an underside can hold, with all its veins. */
+    public static double grownWidth() { return (1 + veinBoost()) * Math.max(prismFieldWidth(), clusterFieldWidth()); }
+    public static double grownLength() { return (1 + veinBoost()) * Math.max(prismFieldLength(), clusterFieldLength()); }
+
     /** The widest any field reaches from its cluster (the POI search radius). */
     public static int maxReach() {
         double veins = 1 + veinBoost();
