@@ -14,7 +14,6 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -25,7 +24,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * The Breath Fen's air on the client (docs/20), all from the live life value (DomainSync), never the biome alone. Down
  * in a fen's hollows (thinning to nothing {@code breathFen.hazeClear} blocks above the ground): where living dragons
- * give life, a thick violet-teal haze ({@code hazeDistance}), breath motes and spores drifting, the domain's low hum and
+ * give life, a thick violet-teal haze ({@code hazeDistance}), breath motes and spores drifting, a low wet bed and
  * now and then a pool bubbling or far wings; where there is none, a grey ash air ({@code ashDistance}), ash flakes
  * falling and no sound at all (the biome has no ambient sound of its own, and its music is silence when dead).
  */
@@ -153,7 +152,7 @@ public final class FenAmbience {
         if (here && life > 0 && r.nextDouble() < FenConfig.soundChance() * life) {
             BlockPos tear = nearTears(level, mc.player.blockPosition(), r);
             if (tear != null)
-                level.playLocalSound(tear, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.AMBIENT, 0.4F, 0.6F + r.nextFloat() * 0.2F, false);
+                level.playLocalSound(tear, ModSounds.AMBIENT_FEN_ADDITIONS.get(), SoundSource.AMBIENT, 1.0F, 0.9F + r.nextFloat() * 0.2F, false);
             else if (r.nextInt(4) == 0)
                 level.playLocalSound(mc.player.blockPosition().offset(r.nextInt(33) - 16, 6, r.nextInt(33) - 16), ModSounds.AMBIENT_DOMAIN_ADDITIONS.get(),
                         SoundSource.AMBIENT, 0.5F, 1.0F, false);
@@ -168,7 +167,7 @@ public final class FenAmbience {
         return null;
     }
 
-    /** The domain's low hum, as loud as the fen round you is alive; none when dead. */
+    /** The fen's own thick bed, as loud as the fen round you is alive; none when dead. */
     private static void sound(Minecraft mc, float volume) {
         if (loop != null && !loop.isStopped()) {
             loop.target = volume;
@@ -186,7 +185,7 @@ public final class FenAmbience {
         private int quiet;
 
         Loop() {
-            super(ModSounds.AMBIENT_DOMAIN_LOOP.get(), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+            super(ModSounds.AMBIENT_FEN_LOOP.get(), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
             looping = true;
             delay = 0;
             volume = 0.01F;
@@ -201,7 +200,7 @@ public final class FenAmbience {
                 stop();
                 return;
             }
-            volume += (Math.min(1, target) * 0.6F - volume) * 0.05F;
+            volume += (Math.min(1, target) * AmbientBeds.volume(location) - volume) * 0.05F;
             quiet = volume < 0.01F ? quiet + 1 : 0;
             if (quiet > 100) stop();
         }

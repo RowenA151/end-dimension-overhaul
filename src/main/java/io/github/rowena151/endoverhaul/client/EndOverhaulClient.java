@@ -215,6 +215,7 @@ public final class EndOverhaulClient {
         WeatherClient.register();
         WeatherSounds.register();
         GroveAmbience.register();
+        AmbientBeds.register(); // the biomes' beds make room for the music
         PatchBiomeAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
         EndMusic.register();
