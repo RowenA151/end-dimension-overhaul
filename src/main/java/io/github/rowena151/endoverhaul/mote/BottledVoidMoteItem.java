@@ -80,7 +80,10 @@ public class BottledVoidMoteItem extends TooltipItem {
             h.steady(p, level.getGameTime());
         nearestWell(level, p.blockPosition(), EndOverhaulConfig.moteReleaseRange()).ifPresent(w -> {
             WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, w);
-            if (heart != null) heart.moteReleased(level.getGameTime());
+            if (heart != null) {
+                heart.moteReleased(level.getGameTime());
+                if (m != null && m.isAddedToLevel()) io.github.rowena151.endoverhaul.first.FirstDays.moteFreed(level, heart, m);
+            }
             level.sendParticles(ParticleTypes.SCULK_SOUL, w.getX() + 0.5, w.getY() + 1.2, w.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.01);
         });
         return m;

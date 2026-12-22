@@ -77,6 +77,42 @@ public class FirstDaysGameTests {
         h.succeedWhen(() -> h.assertTrue(state[0] == 2, state[0] == 0 ? "they have not met" : "they never parted"));
     }
 
+    @GameTest(template = "empty27", batch = "first_search", timeoutTicks = 500)
+    public static void aFirstSearchesWhereItsPreyDugIn(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst f = first(h, be, FirstRole.GATHERER, 6, 6);
+        f.hurry(FirstDays.SearchGoal.class); // its other day goals wait
+        var mole = h.spawn(io.github.rowena151.endoverhaul.registry.ModPrey.SHARDMOLE.get(), new BlockPos(14, 1, 6));
+        mole.setPersistenceRequired();
+        f.setTarget(mole);
+        boolean[] bent = new boolean[1];
+        h.onEachTick(() -> bent[0] |= mole.burrowed() && f.doing() == TheFirst.Doing.FORAGE && f.distanceToSqr(mole) < 9);
+        h.succeedWhen(() -> {
+            h.assertTrue(bent[0], "it has not searched the ground: mole dug in " + mole.burrowed() + ", First " + f.doing() + " " + f.distanceTo(mole) + " off");
+            h.assertTrue(f.doing() == TheFirst.Doing.NONE, "it never gave up");
+            h.assertTrue(mole.isAlive(), "the dug-in mole was killed");
+        });
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty27", batch = "first_mote", timeoutTicks = 200)
+    public static void theFirstTurnToAMoteSetFree(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst f = first(h, be, FirstRole.MENDER, 9, 13);
+        var p = h.makeMockServerPlayerInLevel();
+        Vec3 at = h.absoluteVec(new Vec3(13.5, 2, 9.5));
+        p.moveTo(at.x, at.y, at.z);
+        h.runAfterDelay(5, () -> { // the well's place in the world's list is taken a tick late
+            var mote = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.release(h.getLevel(), p);
+            h.assertTrue(f.attending(mote), "it took no notice of the mote");
+            h.runAfterDelay(FirstDaysConfig.moteWatchTicks() + 5, () -> {
+                h.assertFalse(f.attending(), "it never turned away again");
+                h.getLevel().getServer().getPlayerList().remove(p);
+                h.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty27", batch = "first_kin_mourned")
     public static void kinMournOneThatDies(GameTestHelper h) {
         WellHeartBlockEntity be = well(h);

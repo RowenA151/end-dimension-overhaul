@@ -450,6 +450,84 @@ public final class FirstDays {
         }
     }
 
+    // ---- prey that dug itself in ----
+
+    /** It walks to where the Shardmole it hunted dug itself in, bends over the spot and searches the ground with its hands, then gives up. */
+    public static final class SearchGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private final TheFirst f;
+        @Nullable
+        private BlockPos at;
+        private int late, bent;
+
+        public SearchGoal(TheFirst f) {
+            this.f = f;
+            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean free() {
+            return f.getTarget() == null && !f.mourning() && !f.watchingNow() && !f.escorting() && !f.attending();
+        }
+
+        @Override
+        public boolean canUse() {
+            at = f.takeLostPrey();
+            return at != null && FirstDaysConfig.searchTicks() > 0 && free();
+        }
+
+        @Override
+        public void start() {
+            late = bent = 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return at != null && free() && late < 160 && bent < FirstDaysConfig.searchTicks();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (!(f.level() instanceof ServerLevel sl) || at == null) return;
+            f.getLookControl().setLookAt(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            if (bent == 0 && Math.hypot(f.getX() - at.getX() - 0.5, f.getZ() - at.getZ() - 0.5) > 1.6) {
+                if (late++ % 20 == 0) f.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 1.0);
+                return;
+            }
+            f.getNavigation().stop();
+            f.setDoing(Doing.FORAGE);
+            // Its hands turn the ground over.
+            var ground = sl.getBlockState(at.below());
+            if (++bent % 14 != 0 || ground.isAir()) return;
+            double a = f.getRandom().nextDouble() * Math.PI * 2;
+            sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground),
+                    at.getX() + 0.5 + Math.cos(a) * 0.5, at.getY() + 0.05, at.getZ() + 0.5 + Math.sin(a) * 0.5, 6, 0.15, 0.02, 0.15, 0.0);
+            sl.playSound(null, at, ground.getSoundType(sl, at.below(), f).getHitSound(), SoundSource.NEUTRAL, 0.35F, 0.7F + f.getRandom().nextFloat() * 0.2F);
+        }
+
+        @Override
+        public void stop() {
+            at = null;
+            f.setDoing(Doing.NONE);
+            f.getNavigation().stop();
+        }
+    }
+
+    // ---- a mote set free ----
+
+    /** A mote let out of its bottle by the well: those about who see it turn and watch it rise, and the nearest nods. */
+    public static void moteFreed(ServerLevel sl, WellHeartBlockEntity heart, net.minecraft.world.entity.Entity mote) {
+        int ticks = FirstDaysConfig.moteWatchTicks();
+        if (ticks <= 0) return;
+        List<TheFirst> near = heart.first(sl).stream().filter(k -> k.idle() && k.distanceToSqr(mote) < 16 * 16 && k.hasLineOfSight(mote))
+                .sorted(Comparator.comparingDouble(k -> k.distanceToSqr(mote))).toList();
+        for (TheFirst k : near) k.attend(mote, ticks, Doing.NONE);
+        if (!near.isEmpty()) near.get(0).playSoon("nod", Math.min(ticks / 2, 30)); // once it has turned
+    }
+
     // ---- a player at the well ----
 
     /**

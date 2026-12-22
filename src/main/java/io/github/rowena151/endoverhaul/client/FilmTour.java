@@ -393,6 +393,24 @@ final class FilmTour {
             star.setThrower(end.getServer().getPlayerList().getPlayers().get(0));
             end.addFreshEntity(star);
         });
+        sink.add("film-well-mote", List.of(), 110, () -> {
+            var mote = io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get().create(end);
+            mote.moveTo(at[0].getX() + 0.5, at[0].getY() + 2.2, at[0].getZ() - 2.5, 0, 0);
+            mote.markReleased();
+            mote.setHome(mote.blockPosition());
+            mote.addTag("film");
+            end.addFreshEntity(mote);
+            io.github.rowena151.endoverhaul.first.FirstDays.moteFreed(end, (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(at[0]), mote);
+        });
+        sink.add("film-well-mole", List.of(), 330, () -> {
+            var f = kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER);
+            BlockPos w = at[0];
+            int x = w.getX() + 1, z = w.getZ() - 5;
+            var mole = bring(end, "endoverhaul:shardmole", "", x + 0.5, z + 0.5, 90);
+            mole.moveTo(x + 0.5, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5);
+            f.hurry(io.github.rowena151.endoverhaul.first.FirstDays.SearchGoal.class);
+            f.setTarget(mole);
+        });
         sink.add("film-well-death", List.of(), 200, () -> kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER).hurt(end.damageSources().genericKill(), 1.0E6F));
         sink.add("film-well-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
