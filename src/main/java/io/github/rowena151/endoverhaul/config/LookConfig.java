@@ -75,7 +75,7 @@ public final class LookConfig {
     public static final Num FAR_AIR_END = d("endSky", "farAirEnd", 2400, 64, 16384, "Where nothing but sky is left at the latest, blocks (sooner where the far land ends sooner).");
     public static final Num FAR_AIR_CURVE = d("endSky", "farAirCurve", 4.0, 0.1, 10, "How much of it lies in the nearer part (0.1: evenly spread).");
     public static final Num FAR_LAYERS = t("endSky", "farLayers", 1, 0, 1,
-            "With Distant Horizons: 1 raises its Vertical Quality to High while in the End, if it is lower. The End stacks deep layer, land and sky islands over each other, and with fewer layers a spot it fills the air between them with thin columns (0: leave it be; its config file is never touched).");
+            "With Distant Horizons: 1 raises its Vertical Quality to High while in the End, if it is lower. The End stacks deep layer, land and sky islands over each other, and with fewer layers a spot it fills the air between them with thin columns (0: leave it be). That mod builds its picture of the land anew when this changes, so on entering and leaving the End.");
     public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
             "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
     public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,

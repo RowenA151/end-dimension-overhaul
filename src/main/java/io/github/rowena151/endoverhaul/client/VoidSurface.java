@@ -122,7 +122,7 @@ public final class VoidSurface {
             wash(b, pose, x0 + wide, y, z0, tint, fog, fogStart, fogEnd);
         }
         // The outer ring, from the tiled square out to a round horizon at the reach: rays from the camera, each from
-        // where it leaves the square to the reach, joined into quads. All past the fog, so all one colour.
+        // where it leaves the square to the reach, joined into quads. Past the fog it is all one colour; a longer fog fades on over it.
         float in0 = (float) (((ccx - range) << 4) - cam.x), in1 = (float) (((ccx + range) << 4) + wide - cam.x);
         float jn0 = (float) (((ccz - range) << 4) - cam.z), jn1 = (float) (((ccz + range) << 4) + wide - cam.z);
         float out = Math.max(reach, (float) Math.sqrt(Math.max(in0 * in0, in1 * in1) + Math.max(jn0 * jn0, jn1 * jn1)) + 16);

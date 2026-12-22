@@ -96,6 +96,13 @@ public final class FarLand {
     /** Its API is not the one we know: from here on nothing of this runs. */
     public static void broken(Throwable ex) {
         present = drawn = close = false;
+        try { // what of its settings we hold, given back if that much still works
+            if (kept) DistantHorizonsBridge.keepFog(false);
+            if (layered) DistantHorizonsBridge.moreLayers(false);
+        } catch (LinkageError | RuntimeException again) {
+            ex.addSuppressed(again);
+        }
+        kept = layered = false;
         EndOverhaul.LOGGER.warn("This Distant Horizons is not one we know: the void sea and the clouds draw over its land", ex);
     }
 
