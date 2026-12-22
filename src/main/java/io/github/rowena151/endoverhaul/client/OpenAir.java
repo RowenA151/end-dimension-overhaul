@@ -2,12 +2,12 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.lift.WindLift;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
-import io.github.rowena151.endoverhaul.terrain.Gusts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -26,14 +26,15 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * The open biomes' air (Dec 22), on the client: gusts of the End's one wind ({@link Gusts}) cross the Ribbons, the End
+ * The open biomes' air (Dec 22), on the client: gusts of the End's one wind ({@link io.github.rowena151.endoverhaul.terrain.Gusts}) cross the Ribbons, the End
  * Wastes, the Obsidian Wastes and the First Margin, streaming dust over the ground and out off the edges, with the sound
- * of the wind rising and falling to match; and crystals glint on the Crystal Shelf. Looks and sound only.
+ * of the wind rising and falling to match; and crystals glint on the Crystal Shelf. Where
+ * the wind meets a wall it streams up the face, which is where a glider is lifted ({@link WindLift}). Looks and sound only.
  */
 public final class OpenAir {
     private OpenAir() {}
 
-    private static final ResourceKey<Biome> WASTES = key("end_wastes"), MARGIN = key("first_margin"), RIBBONS = key("ribbons"), SHELF = key("crystal_shelf");
+    private static final ResourceKey<Biome> RIBBONS = key("ribbons"), SHELF = key("crystal_shelf");
     /** How hard it blows on the player, eased, 0..1. */
     private static float blowing;
     /** The same for {@link Howl}: 0 on the Ribbons, whose own bed is the wind there and swells with the gusts instead. */
@@ -52,22 +53,12 @@ public final class OpenAir {
         return floor + (1 - floor) * Math.min(1, blowing);
     }
 
-    private static double gust(ClientLevel level, double x, double z, double wind) {
-        return tourGust >= 0 ? tourGust : Gusts.strength(x, z, level.getGameTime(), wind, OpenLandConfig.gustFront(), OpenLandConfig.gustPeriod());
+    private static double gust(ClientLevel level, double x, double z) {
+        return tourGust >= 0 ? tourGust : WindLift.gust(level, x, z);
     }
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
-    }
-
-    /** How open to the wind a biome lies, 0..1. */
-    private static double exposure(ClientLevel level, BlockPos at) {
-        var b = level.getBiome(at);
-        if (b.is(RIBBONS)) return 1;
-        if (b.is(WASTES)) return OpenLandConfig.gustWastes();
-        if (b.is(ModPatchBiomes.OBSIDIAN_WASTES)) return OpenLandConfig.gustObsidian();
-        if (b.is(MARGIN)) return OpenLandConfig.gustMargin();
-        return 0;
     }
 
     private static void tick() {
@@ -81,7 +72,7 @@ public final class OpenAir {
         double px = mc.player.getX(), py = mc.player.getEyeY(), pz = mc.player.getZ();
         BlockPos at = BlockPos.containing(px, py, pz);
         double wind = Math.toRadians(OpenLandConfig.windDegrees()), wx = Math.cos(wind), wz = Math.sin(wind);
-        double here = exposure(level, at), gust = here <= 0 ? 0 : here * gust(level, px, pz, wind);
+        double here = WindLift.exposure(level, at), gust = here <= 0 ? 0 : here * gust(level, px, pz);
         // out of the wind under rock: a cave or an island's lee side is still
         if (gust > 0 && py < SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 24) gust *= 0.25;
         blowing += (float) (gust - blowing) * 0.04F;
@@ -90,12 +81,13 @@ public final class OpenAir {
             howl = new Howl();
             mc.getSoundManager().play(howl);
         }
-        if (here > 0) dust(level, px, py, pz, wind, wx, wz);
+        if (here > 0) dust(level, px, py, pz, wx, wz);
+        updraft(level, px, py, pz, wx, wz);
         if (level.getBiome(at).is(SHELF)) glints(level, at);
     }
 
     /** Dust off the ground round the player, each speck as thick and fast as the gust over its own column. */
-    private static void dust(ClientLevel level, double px, double py, double pz, double wind, double wx, double wz) {
+    private static void dust(ClientLevel level, double px, double py, double pz, double wx, double wz) {
         double most = OpenLandConfig.gustDust(), speed = OpenLandConfig.gustSpeed();
         int range = OpenLandConfig.gustRange();
         var r = level.random;
@@ -103,16 +95,34 @@ public final class OpenAir {
         for (int i = 0, n = Mth.ceil(most); i < n; i++) {
             // more of it upwind, so it blows past the player rather than starting behind them
             double x = px + (r.nextDouble() - 0.5) * 2 * range - wx * range * 0.35, z = pz + (r.nextDouble() - 0.5) * 2 * range - wz * range * 0.35;
-            double s = gust(level, x, z, wind);
+            double s = gust(level, x, z);
             if (r.nextDouble() * n >= most * s) continue;
             int bx = Mth.floor(x), bz = Mth.floor(z), ground = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, bx, bz);
             if (ground <= 0 || Math.abs(ground - py) > 24) continue; // the open sea, or another island far over or under
-            double open = exposure(level, m.set(bx, ground, bz));
+            double open = WindLift.exposure(level, m.set(bx, ground, bz));
             if (r.nextDouble() >= open) continue;
             double v = speed * (0.45 + 0.55 * s) * (0.75 + 0.5 * r.nextDouble()), u = r.nextDouble();
             boolean dark = level.getBiome(m).is(ModPatchBiomes.OBSIDIAN_WASTES);
             level.addParticle(dark ? ModWeather.WIND_ASH.get() : ModWeather.WIND_DUST.get(), x, ground + 0.1 + u * u * 2.2, z,
                     wx * v + (r.nextDouble() - 0.5) * 0.05, 0.005 + r.nextDouble() * 0.02, wz * v + (r.nextDouble() - 0.5) * 0.05);
+        }
+    }
+
+    /** Dust streaming up the walls the wind meets, only where it would lift a glider. */
+    private static void updraft(ClientLevel level, double px, double py, double pz, double wx, double wz) {
+        int range = OpenLandConfig.gustRange();
+        var r = level.random;
+        for (int i = 0, n = Mth.ceil(OpenLandConfig.gustDust() * 2); i < n; i++) { // most tries miss: only the strip along a wall's foot counts
+            double x = px + (r.nextDouble() - 0.5) * 2 * range, z = pz + (r.nextDouble() - 0.5) * 2 * range;
+            WindLift.Wall w = WindLift.wall(level, x, z);
+            if (w.turn() <= 0 || Math.abs(w.top() - py) > 24 || !WindLift.atFace(level, x, z, w)) continue;
+            double y = w.top() - 6 + r.nextDouble() * 8;
+            BlockPos at = BlockPos.containing(x, y, z);
+            if (!level.getBlockState(at).isAir()) continue;
+            double s = tourGust >= 0 ? w.turn() : WindLift.strength(level, x, y, z);
+            if (r.nextDouble() >= s) continue;
+            boolean dark = level.getBiome(at).is(ModPatchBiomes.OBSIDIAN_WASTES);
+            level.addParticle(dark ? ModWeather.WIND_ASH.get() : ModWeather.WIND_DUST.get(), x, y, z, wx * 0.12, 0.22 + 0.25 * s * r.nextDouble(), wz * 0.12);
         }
     }
 

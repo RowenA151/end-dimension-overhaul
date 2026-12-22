@@ -30,8 +30,9 @@ import software.bernie.geckolib.animation.RawAnimation;
 public class Tideray extends WaterKin {
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(Tideray.class, EntityDataSerializers.BOOLEAN);
     private static final String MODEL = "tideray";
-    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), GLIDE = Anims.loop(MODEL, "glide"), REST = Anims.loop(MODEL, "rest"),
-            DART = Anims.loop(MODEL, "dart"), DEATH = Anims.hold(MODEL, "death");
+    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), DART = Anims.loop(MODEL, "dart"), DEATH = Anims.hold(MODEL, "death");
+
+    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_belly", "glide_scoop"), REST = Anims.idles(MODEL, "rest", "rest_bury", "rest_peek");
 
     /** The tick it next changes between resting and swimming. */
     private int turnAt;
@@ -50,6 +51,15 @@ public class Tideray extends WaterKin {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(RESTING, false);
+    }
+
+    /** Client: when it lay down. */
+    private long restingSince;
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (RESTING.equals(key)) restingSince = level().getGameTime();
     }
 
     /** Whether it lies on the reef. */
@@ -102,6 +112,11 @@ public class Tideray extends WaterKin {
     @Override
     protected boolean touching() {
         return settling || resting();
+    }
+
+    @Override
+    public boolean calm() {
+        return super.calm() && !touching();
     }
 
     private double speed() {
@@ -207,6 +222,7 @@ public class Tideray extends WaterKin {
             state.setControllerSpeed(pose == SWIM || pose == DART ? Anims.gait(this, pose == DART ? 8 : 3, 0.7F, 1.8F) : 1.0F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(Anims.shoalMoods(this, MODEL, Tideray::resting));
         controllers.add(Anims.actions(this, MODEL, "hurt", "stir"));
     }
 
@@ -214,10 +230,10 @@ public class Tideray extends WaterKin {
         if (isDeadOrDying()) return DEATH;
         String tour = Anims.tourPose(this);
         if (tour != null) return Anims.loopOrHold(MODEL, tour);
-        if (resting()) return REST;
+        if (resting()) return REST.pick(this, COAST, 0.5, restingSince);
         double dx = getX() - xo, dz = getZ() - zo, v = Math.sqrt(dx * dx + dz * dz);
         if (v > 0.27) return DART;
         // ripple a while, coast a while
-        return (level().getGameTime() + (getUUID().hashCode() & 0xFF)) % 220 < 160 && v > 0.01 ? SWIM : GLIDE;
+        return v > 0.01 && Anims.strokes(this, COAST, 0.52) ? SWIM : GLIDE.pick(this, COAST, 0.4);
     }
 }

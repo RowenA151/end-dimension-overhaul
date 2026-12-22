@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GravityConfig {
     private GravityConfig() {}
 
-    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
+    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, PUSH, PUSH_CENTER, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
     private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN, VEIN_REACH, VEINS_FULL;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS, BREATH;
@@ -35,6 +35,10 @@ public final class GravityConfig {
                 .defineInRange("ceilingReach", 8.0, 0.0, 32.0);
         RISE = b.comment("Fastest a field lifts you, blocks a tick (0: no limit). With no ceiling over a field you bob at its top instead of being flung.")
                 .defineInRange("riseSpeed", 0.9, 0.0, 4.0);
+        PUSH = b.comment("How fast a beam on its side carries you along it (the lift out to an End Ship), blocks a tick; it slows to a drift over its last blocks.")
+                .defineInRange("pushSpeed", 0.8, 0.1, 3.0);
+        PUSH_CENTER = b.comment("Share of their way off its middle such a beam draws someone back each tick.")
+                .defineInRange("pushCentering", 0.2, 0.0, 1.0);
         GLIDE_RISE = b.comment("Fastest a field lifts someone gliding on an Elytra, blocks a tick (0: no limit). A glider who comes in rising faster keeps that speed.")
                 .defineInRange("glideRiseSpeed", 1.6, 0.0, 8.0);
         BRAKE = b.comment("Share of their speed someone falling fast into a field loses each tick, so it catches a long drop (0: none).")
@@ -109,6 +113,8 @@ public final class GravityConfig {
     public static double beamFieldWidth() { return d(BEAM_R, 2.5); }
     public static double ceilingReach() { return d(CEILING_REACH, 8.0); }
     public static double riseSpeed() { return d(RISE, 0.9); }
+    public static double pushCentering() { return d(PUSH_CENTER, 0.2); }
+    public static double pushSpeed() { return d(PUSH, 0.8); }
     public static double glideRiseSpeed() { return d(GLIDE_RISE, 1.6); }
     public static double slowFallRenewAt() { return d(SLOW_RENEW, 0.5); }
     public static int veinReach() { return i(VEIN_REACH, 3); }

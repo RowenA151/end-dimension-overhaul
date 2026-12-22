@@ -61,14 +61,16 @@ public class WindDust extends TextureSheetParticle {
         float px = (float) (Mth.lerp(partial, xo, x) - eye.x), py = (float) (Mth.lerp(partial, yo, y) - eye.y), pz = (float) (Mth.lerp(partial, zo, z) - eye.z);
         Vector3f along = new Vector3f((float) xd, (float) yd, (float) zd);
         Vector3f side = new Vector3f(along).cross(px, py, pz);
+        float near = Math.min(1, (px * px + py * py + pz * pz - 9) / 40); // one passing the eye would be a beam across the view
+        if (near <= 0) return;
         if (along.lengthSquared() < 1.0E-8F || side.lengthSquared() < 1.0E-8F) return; // seen end on
         along.normalize(wisp);
         side.normalize(quadSize);
         int light = getLightColor(partial);
-        vertex(buffer, px + along.x - side.x, py + along.y - side.y, pz + along.z - side.z, getU1(), getV1(), light);
-        vertex(buffer, px + along.x + side.x, py + along.y + side.y, pz + along.z + side.z, getU1(), getV0(), light);
-        vertex(buffer, px - along.x + side.x, py - along.y + side.y, pz - along.z + side.z, getU0(), getV0(), light);
-        vertex(buffer, px - along.x - side.x, py - along.y - side.y, pz - along.z - side.z, getU0(), getV1(), light);
+        vertex(buffer, px + along.x - side.x, py + along.y - side.y, pz + along.z - side.z, getU1(), getV1(), light, near);
+        vertex(buffer, px + along.x + side.x, py + along.y + side.y, pz + along.z + side.z, getU1(), getV0(), light, near);
+        vertex(buffer, px - along.x + side.x, py - along.y + side.y, pz - along.z + side.z, getU0(), getV0(), light, near);
+        vertex(buffer, px - along.x - side.x, py - along.y - side.y, pz - along.z - side.z, getU0(), getV1(), light, near);
     }
 
     /** Never darker than a dim light of its own, or it would be lost against the End's night. */
@@ -78,8 +80,8 @@ public class WindDust extends TextureSheetParticle {
         return LightTexture.pack(Math.max(LightTexture.block(light), 11), LightTexture.sky(light));
     }
 
-    private void vertex(VertexConsumer buffer, float vx, float vy, float vz, float u, float v, int light) {
-        buffer.addVertex(vx, vy, vz).setUv(u, v).setColor(rCol, gCol, bCol, alpha).setLight(light);
+    private void vertex(VertexConsumer buffer, float vx, float vy, float vz, float u, float v, int light, float near) {
+        buffer.addVertex(vx, vy, vz).setUv(u, v).setColor(rCol, gCol, bCol, alpha * near).setLight(light);
     }
 
     @Override

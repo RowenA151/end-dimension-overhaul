@@ -622,9 +622,8 @@ public class DungeonGameTests {
         Vec3 on = Vec3.atBottomCenterOf(trap.at);
         p.teleportTo(on.x, on.y, on.z);
         // it winds up first (gallery finding 7): time to see it and step off, and the client is told
-        h.runAfterDelay(4, () -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(trap.blinkAt() > h.getLevel().getGameTime(), "the trap stepped on is not winding up")).thenExecute(() -> {
             h.assertTrue(p.position().distanceTo(on) < 1.5, "the trap blinked its player with no warning");
-            h.assertTrue(trap.blinkAt() > h.getLevel().getGameTime(), "the trap stepped on is not winding up");
             var tag = core.getUpdateTag(h.getLevel().registryAccess());
             h.assertTrue(tag.contains("hazards"), "the client is not sent the traps: " + tag);
         });

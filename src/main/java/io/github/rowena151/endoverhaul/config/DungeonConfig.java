@@ -97,7 +97,7 @@ public final class DungeonConfig {
         LIFT_RADIUS = b.comment("Blocks round its mark a lift throws players and creatures up.").defineInRange("liftRadius", 1.75, 0.25, 6.0);
         LIFT_SPEED = b.comment("Upward speed a lift gives, blocks a tick (1.0 is about six blocks up).").defineInRange("liftSpeed", 1.0, 0.0, 4.0);
         ARRIVE_STAGGER = b.comment("Ticks between one creature of a squad being marked and the next.").defineInRange("arriveStaggerTicks", 3, 0, 200);
-        ARRIVE = b.comment("Ticks a creature's spot is marked on the floor before it comes in (0: at once).").defineInRange("arriveWarnTicks", 30, 0, 200);
+        ARRIVE = b.comment("Ticks the floor stirs where a creature will step out before it comes in (0: at once).").defineInRange("arriveWarnTicks", 30, 0, 200);
         LEAD_HEALTH = b.comment("A wave leader's extra max health (1.0: twice as much).").defineInRange("leadHealthBonus", 1.0, 0.0, 10.0);
         LEAD_SCALE = b.comment("How much bigger a wave leader stands (0.35: a third bigger).").defineInRange("leadScaleBonus", 0.35, 0.0, 2.0);
         LEAD_DAMAGE = b.comment("A wave leader's extra attack damage (0.25: a quarter more).").defineInRange("leadDamageBonus", 0.25, 0.0, 10.0);

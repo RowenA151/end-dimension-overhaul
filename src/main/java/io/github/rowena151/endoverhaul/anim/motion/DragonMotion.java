@@ -38,6 +38,8 @@ public final class DragonMotion {
         final boolean held;
         float t, weight;
         boolean wanted = true;
+        /** A one-shot broken off: seconds since, and how strongly it lay then. */
+        float broken = -1, from;
 
         Overlay(MotionClip clip, float strength, boolean held) {
             this.clip = clip;
@@ -57,7 +59,11 @@ public final class DragonMotion {
             new MotionRig.Feel("tail_1", 0.17F, 5.5F, 0.7F), new MotionRig.Feel("tail_2", 0.19F, 5, 0.65F), new MotionRig.Feel("tail_3", 0.21F, 4.4F, 0.6F),
             new MotionRig.Feel("tail_4", 0.23F, 3.9F, 0.58F), new MotionRig.Feel("tail_5", 0.26F, 3.4F, 0.55F), new MotionRig.Feel("tail_6", 0.29F, 3.0F, 0.52F),
             new MotionRig.Feel("tail_7", 0.32F, 2.7F, 0.5F), new MotionRig.Feel("tail", 0.35F, 2.4F, 0.48F), new MotionRig.Feel("mace", 0.35F, 2.4F, 0.45F),
-            new MotionRig.Feel("spine", 0.14F, 5, 0.36F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
+            new MotionRig.Feel("spine", 0.14F, 5, 0.36F), new MotionRig.Feel("mane", 0.14F, 5, 0.36F), new MotionRig.Feel("quills", 0.14F, 5, 0.36F),
+            new MotionRig.Feel("ruff", 0.13F, 5.5F, 0.4F), new MotionRig.Feel("crest", 0.16F, 4.5F, 0.42F), new MotionRig.Feel("barbel", 0.18F, 3, 0.34F),
+            new MotionRig.Feel("primary", 0.26F, 3.8F, 0.5F), new MotionRig.Feel("vane_tip", 0.24F, 4, 0.5F), new MotionRig.Feel("vane", 0.2F, 5, 0.6F),
+            new MotionRig.Feel("streamer", 0.38F, 2.1F, 0.42F),
+            new MotionRig.Feel("fin_", 0.2F, 4, 0.45F), new MotionRig.Feel("chin", 0.12F, 5, 0.4F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
 
     private final Function<String, MotionClip> clips;
     private final Nature nature;
@@ -67,6 +73,10 @@ public final class DragonMotion {
     private final List<Overlay> overlays = new ArrayList<>();
     /** Seconds in a stance, for one that began unseen. */
     private static final float SETTLED = 60;
+    /** Seconds into waking up by which its head is up. */
+    private static final float HEAD_UP = 1.3F;
+    /** Seconds in which it leaves off what it was in the middle of. */
+    private static final float BREAK_OFF = 0.45F;
     private float last = Float.NaN;
     private Stance stance;
     private String shown = "";
@@ -158,6 +168,7 @@ public final class DragonMotion {
         if (was != null) for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
         if (fresh) return;
         if (stance == Stance.REST && was == Stance.REST_WATCH) in = SETTLED; // it only lays its head down again
+        if (stance == Stance.WAKE && was == Stance.REST_WATCH) in = HEAD_UP;
         switch (stance) {
             case HANG -> { if (was == Stance.FLY || was == Stance.CHARGE) call("brake"); }
             case ROAR -> call("roar");
@@ -214,6 +225,7 @@ public final class DragonMotion {
         MotionClip c = clips.apply(first);
         if (c != null && in < c.length()) {
             show(first);
+            at = Math.max(at, in);
             once(first, at);
         } else {
             show(then);
@@ -300,7 +312,15 @@ public final class DragonMotion {
             }
             // a breath goes on into its held loop
             boolean spare = o.wanted && alive && !(o.clip.name().equals("breath") && (in > 1.2F || now.stance != Stance.BREATH));
-            o.weight = spare ? Math.min(1, o.weight + dt / 0.05F) : toward(o.weight, 0, dt, 7);
+            if (spare) {
+                o.weight = Math.min(1, o.weight + dt / 0.05F);
+            } else {
+                if (o.broken < 0) {
+                    o.broken = 0;
+                    o.from = o.weight;
+                } else o.broken += dt;
+                o.weight = o.from * (1 - ramp(0, BREAK_OFF, o.broken)); // let go of gently at first
+            }
             float tail = Math.min(1, (o.clip.length() - o.t) / 0.12F);
             if (tail <= 0 || !spare && o.weight < 0.004F) {
                 overlays.remove(i);

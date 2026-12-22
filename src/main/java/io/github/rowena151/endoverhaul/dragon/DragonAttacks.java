@@ -67,7 +67,7 @@ public final class DragonAttacks {
     /** Anchored, how far it has bunched up for its next thrash, 0 to 1. */
     private double flare;
 
-    /** Poses the client plays during an attack (synced by the dragon): see ClusterDragon#forPhase. */
+    /** Poses the client plays during an attack (synced by the dragon): see ClusterDragon#stance. */
     public static final int POSE_NONE = 0, POSE_HOVER = 1, POSE_ROAR = 2, POSE_BREATH = 3, POSE_DIVE = 4;
     /** No attack: gliding down to its perch, still well over it (ClusterDragon.settle). */
     public static final int POSE_SETTLE = 5;

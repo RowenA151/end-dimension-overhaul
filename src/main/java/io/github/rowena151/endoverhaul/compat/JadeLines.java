@@ -768,6 +768,38 @@ final class JadeLines {
         }
     }
 
+    /** The Knucklebone: what brings it out, and whether it wants a new house. */
+    enum KnuckleboneInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.boneshoals.Knucklebone k)) return;
+            if (k.shut()) grey(t, "knucklebone.shut");
+            grey(t, k.moving() ? "knucklebone.moving" : k.ready() ? "knucklebone.ready" : "knucklebone.settled");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("knucklebone");
+        }
+    }
+
+    /** The Rasp: what it is good for, and how much it has eaten to work on. */
+    enum RaspInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.rasp.Rasp r) grey(t, r.mode() == io.github.rowena151.endoverhaul.rasp.Rasp.GROOMING ? "rasp.grooming" : r.meal() > 0 ? "rasp.fed" : "rasp.hungry");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("rasp");
+        }
+    }
+
     /** The Wick: how to open its cage, and what a hand does after that. Whose it is stays its own business. */
     enum WickInfo implements IEntityComponentProvider {
         INSTANCE;
