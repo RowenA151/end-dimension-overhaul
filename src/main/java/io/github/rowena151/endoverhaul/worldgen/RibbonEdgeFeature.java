@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.biomelife.WayfarerUrnFeature;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -76,7 +77,7 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The strip's top block at (x, z), looked for round its maths' height (a shear may have lifted it), open above; or MIN_VALUE. */
     private static int walk(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int z, int about) {
-        for (int y = about + 3; y >= about - 3; y--)
+        for (int y = about + Math.max(3, EndOverhaulConfig.roughShearMax() + 1); y >= about - 3; y--)
             if (level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) return level.getBlockState(m.set(x, y + 1, z)).isAir() ? y : Integer.MIN_VALUE;
         return Integer.MIN_VALUE;
     }

@@ -190,7 +190,7 @@ Rowen's Fen decisions, built (config `breathFen.*`):
 
 ## The open biomes' land and wind (Dec 22)
 
-The End Wastes, First Margin, Ribbons, Obsidian Wastes and Crystal Shelf each got a shape of their own. All of it is plain rock the biome already had, and every number is under `openLand` in the startup config (`config/OpenLandConfig`). The shapes are pure maths in `terrain/` and `patchbiome/BladeFan`; the features write at most a chunk past their own.
+The End Wastes, First Margin, Ribbons, Obsidian Wastes and Crystal Shelf each got a shape of their own. All of it is plain rock the biome already had, and what you would tune is under `openLand` in the startup config (`config/OpenLandConfig`); the shapes' own proportions stay in their maths classes. The shapes are pure maths in `terrain/` and `patchbiome/BladeFan`; the features write at most a chunk past their own.
 
 - One wind blows over the whole End, toward `stacks.windDegrees` (25: a little south of east). Everything below follows it.
 - Floating islets (`worldgen/IsletFeature`, in place of vanilla's `end_island` plate, in every biome that has `floating_islets`): lumps of one to three lobes (the Ribbons' `Rubble`), a quarter of them thin tilted shards, a quarter with a tapering root, undersides darkening to Void Slate (obsidian over the Obsidian Wastes).
@@ -199,7 +199,7 @@ The End Wastes, First Margin, Ribbons, Obsidian Wastes and Crystal Shelf each go
 - First Margin (`worldgen/MarginCairnFeature`): way cairns, thicker on the ground and taller nearer the well; the step under each capstone juts toward it. Some have fallen, some carry an End Rod.
 - Obsidian Wastes: shards stand in fans that lean one way over a patch (`BladeFan.row`), and thin cracks (`terrain/Cracks`) of obsidian with crying obsidian in it run over the End Stone.
 - Crystal Shelf: clusters (`BladeFan.cluster`), one tall crystal with shorter ones splayed round it, instead of straight columns.
-- The wind itself (`client/OpenAir`, looks and sound only; `openLand.gusts`): gust fronts cross the land downwind (`terrain/Gusts`), streaming pale dust over the ground and off the edges (dark ash over the Obsidian Wastes), and the sound of the wind rises and falls with the gust the player stands in. Hardest on the Ribbons, then the Wastes, the Obsidian Wastes and the Margin. Shelf Crystals glint.
+- The wind itself (`client/OpenAir`, looks and sound only; `openLand.gusts`): gust fronts cross the land downwind (`terrain/Gusts`), streaming pale dust over the ground and off the edges (dark ash over the Obsidian Wastes), and the sound of the wind rises and falls with the gust the player stands in (on the Ribbons their own ambient loop does, so there is one wind, not two). Hardest on the Ribbons, then the Wastes, the Obsidian Wastes and the Margin. Shelf Crystals glint.
 
 Pictures: `scripts/tour.sh open` (`client/OpenBiomesTour`).
 

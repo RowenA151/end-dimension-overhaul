@@ -178,7 +178,8 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         boolean placed = false;
         int[] tip = new int[2];
         for (ShardCrown.Blade b : blades)
-            placed |= BladeFan.draw(b, x, y, z, 4, tip, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), pick(r, crying)));
+            if (BladeFan.grounded(b, x, y, z, (gx, gy, gz) -> level.getBlockState(new BlockPos(gx, gy, gz)).is(Blocks.END_STONE) || level.getBlockState(new BlockPos(gx, gy, gz)).is(Blocks.OBSIDIAN)))
+                placed |= BladeFan.draw(b, x, y, z, BladeFan.ROOT, tip, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), pick(r, crying)));
         return placed;
     }
 

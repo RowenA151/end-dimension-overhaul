@@ -46,4 +46,13 @@ class BladeFanTest {
             }
         }
     }
+
+    @Test
+    void bladesPastTheRimAreLeftOut() {
+        ShardCrown.Blade here = new ShardCrown.Blade(0, 0, 6, 0.2, 0, 1), past = new ShardCrown.Blade(4, 0, 6, 0.2, 0, 1);
+        BladeFan.Put island = (x, y, z) -> x < 3 && y <= 10; // its rim at x 3
+        assertTrue(BladeFan.grounded(here, 0, 10, 0, island));
+        assertTrue(!BladeFan.grounded(past, 0, 10, 0, island));
+        assertTrue(BladeFan.grounded(past, 0, 10, 0, (x, y, z) -> y <= 7), "a slope down is still ground");
+    }
 }

@@ -14,9 +14,9 @@ public final class OpenLandConfig {
 
     private static ModConfigSpec.DoubleValue ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR,
-            CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN;
+            CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE;
     private static ModConfigSpec.IntValue FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
-            CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS;
+            CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The open biomes' land forms (Dec 22, docs/11).").push("openLand");
@@ -32,14 +32,19 @@ public final class OpenLandConfig {
         WIND = b.comment("The way the End's wind blows, degrees (0: +x, 90: +z). The stacks' caps and the worn ground behind them point downwind.").defineInRange("windDegrees", 25, 0, 359);
         STACK_COVER = b.comment("Share of the land in stack fields, where stacks stand thick.").defineInRange("fieldCover", 0.3, 0.0, 1.0);
         STACK_SCALE = b.comment("Rough size of a stack field, blocks.").defineInRange("fieldScale", 170, 16, 4096);
+        STACK_FIELD = b.comment("How much commoner than roughTerrain's spireChance stacks are inside a field.").defineInRange("fieldDensity", 2.4, 0.0, 10.0);
+        STACK_LONE = b.comment("The same outside the fields.").defineInRange("loneDensity", 0.4, 0.0, 10.0);
         STACK_BEDS = b.comment("Share of a stack's beds that are Worn End Stone.").defineInRange("wornBeds", 0.28, 0.0, 1.0);
         STACK_SCOUR = b.comment("Length of the worn ground downwind of a stack, blocks (0: none).").defineInRange("scourLength", 6.0, 0.0, 12.0);
         b.pop();
         b.comment("Gusts of that wind, seen as dust streaming over the ground and off the edges, and heard (client; looks and sound only).").push("gusts");
         GUST_DUST = b.comment("Specks of dust a tick round the player at the height of a gust on the Ribbons (0: none).").defineInRange("dust", 22.0, 0.0, 64.0);
-        GUST_RANGE = b.comment("How far round the player the dust rises, blocks.").defineInRange("range", 26, 4, 64);
+        GUST_RANGE = b.comment("How far round the player the dust rises, blocks.").defineInRange("range", 26, 4, 32);
         GUST_SPEED = b.comment("Speed of the dust at the height of a gust, blocks a tick.").defineInRange("speed", 0.55, 0.05, 2.0);
-        GUST_VOLUME = b.comment("Loudness of the wind at the height of a gust on the Ribbons (0: silent).").defineInRange("volume", 0.35, 0.0, 1.0);
+        GUST_VOLUME = b.comment("Loudness of the wind at the height of a full gust off the Ribbons, whose own ambience is the wind there (0: silent).").defineInRange("volume", 0.35, 0.0, 1.0);
+        GUST_FRONT = b.comment("Blocks a gust's front moves downwind in a tick.").defineInRange("frontSpeed", 1.1, 0.05, 10.0);
+        GUST_PERIOD = b.comment("Ticks from one gust to the next, roughly.").defineInRange("period", 420, 100, 12000);
+        GUST_BED = b.comment("How loud the Ribbons' own wind stays in a lull, a share of its loudness at a gust's height.").defineInRange("ribbonsLull", 0.45, 0.0, 1.0);
         GUST_WASTES = b.comment("How hard it blows over the End Wastes, a share of the Ribbons'.").defineInRange("wastes", 0.6, 0.0, 1.0);
         GUST_OBSIDIAN = b.comment("The same over the Obsidian Wastes (its dust is dark ash).").defineInRange("obsidian", 0.4, 0.0, 1.0);
         GUST_MARGIN = b.comment("The same over the First Margin.").defineInRange("margin", 0.35, 0.0, 1.0);
@@ -55,7 +60,7 @@ public final class OpenLandConfig {
         b.comment("The First Margin's way cairns, whose capstones point to the nearest well.").push("cairns");
         CAIRN = b.comment("Chance per chunk of a cairn right by a well; it falls to about a third of this at cairnRange.").defineInRange("chance", 0.3, 0.0, 1.0);
         CAIRN_RANGE = b.comment("Farthest from its well a cairn stands, blocks.").defineInRange("range", 240, 16, 1024);
-        CAIRN_H = b.comment("Tallest a cairn's pillar stands, by its well, blocks.").defineInRange("maxHeight", 6, 2, 10);
+        CAIRN_H = b.comment("Tallest a cairn's pillar stands, by its well, blocks.").defineInRange("maxHeight", 6, 3, 10);
         CAIRN_FALLEN = b.comment("Share of cairns that have fallen and point nowhere.").defineInRange("fallenShare", 0.25, 0.0, 1.0);
         CAIRN_LIT = b.comment("Share of standing cairns topped with an End Rod.").defineInRange("litShare", 0.2, 0.0, 1.0);
         b.pop();
@@ -103,12 +108,17 @@ public final class OpenLandConfig {
     public static int windDegrees() { return get(WIND, 25); }
     public static double stackFieldCover() { return get(STACK_COVER, 0.3); }
     public static int stackFieldScale() { return get(STACK_SCALE, 170); }
+    public static double stackFieldDensity() { return get(STACK_FIELD, 2.4); }
+    public static double stackLoneDensity() { return get(STACK_LONE, 0.4); }
     public static double stackBedShare() { return get(STACK_BEDS, 0.28); }
     public static double stackScour() { return get(STACK_SCOUR, 6.0); }
 
     public static double gustDust() { return get(GUST_DUST, 22.0); }
     public static int gustRange() { return get(GUST_RANGE, 26); }
     public static double gustSpeed() { return get(GUST_SPEED, 0.55); }
+    public static double gustFront() { return get(GUST_FRONT, 1.1); }
+    public static int gustPeriod() { return get(GUST_PERIOD, 420); }
+    public static double gustBedFloor() { return get(GUST_BED, 0.45); }
     public static double gustVolume() { return get(GUST_VOLUME, 0.35); }
     public static double gustWastes() { return get(GUST_WASTES, 0.6); }
     public static double gustObsidian() { return get(GUST_OBSIDIAN, 0.4); }

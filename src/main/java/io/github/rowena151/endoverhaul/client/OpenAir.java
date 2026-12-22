@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.terrain.Gusts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -35,6 +36,8 @@ public final class OpenAir {
     private static final ResourceKey<Biome> WASTES = key("end_wastes"), MARGIN = key("first_margin"), RIBBONS = key("ribbons"), SHELF = key("crystal_shelf");
     /** How hard it blows on the player, eased, 0..1. */
     private static float blowing;
+    /** The same for {@link Howl}: 0 on the Ribbons, whose own bed is the wind there and swells with the gusts instead. */
+    private static float howling;
     private static Howl howl;
     /** Dev, the screenshot tour: how hard it blows everywhere, or below 0 for the weather's own gusts. */
     static volatile double tourGust = -1;
@@ -43,8 +46,14 @@ public final class OpenAir {
         return ResourceKey.create(Registries.BIOME, EndOverhaul.id(path));
     }
 
+    /** How loud the Ribbons' bed is now: its floor in a lull, whole at a gust's height. */
+    static float bedSwell() {
+        float floor = (float) OpenLandConfig.gustBedFloor();
+        return floor + (1 - floor) * Math.min(1, blowing);
+    }
+
     private static double gust(ClientLevel level, double x, double z, double wind) {
-        return tourGust >= 0 ? tourGust : Gusts.strength(x, z, level.getGameTime(), wind);
+        return tourGust >= 0 ? tourGust : Gusts.strength(x, z, level.getGameTime(), wind, OpenLandConfig.gustFront(), OpenLandConfig.gustPeriod());
     }
 
     static void register() {
@@ -65,18 +74,19 @@ public final class OpenAir {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.player == null || level.dimension() != Level.END) {
-            blowing = 0; // the howl ends itself
+            blowing = howling = 0; // the howl ends itself
             return;
         }
-        if (mc.isPaused()) return;
+        if (mc.isPaused() || !level.tickRateManager().runsNormally()) return; // particles added while ticks are frozen pile up and burst
         double px = mc.player.getX(), py = mc.player.getEyeY(), pz = mc.player.getZ();
         BlockPos at = BlockPos.containing(px, py, pz);
         double wind = Math.toRadians(OpenLandConfig.windDegrees()), wx = Math.cos(wind), wz = Math.sin(wind);
         double here = exposure(level, at), gust = here <= 0 ? 0 : here * gust(level, px, pz, wind);
         // out of the wind under rock: a cave or an island's lee side is still
-        if (gust > 0 && py < level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 24) gust *= 0.25;
+        if (gust > 0 && py < SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 24) gust *= 0.25;
         blowing += (float) (gust - blowing) * 0.04F;
-        if (blowing > 0.03F && level.getGameTime() % 20 == 0 && OpenLandConfig.gustVolume() > 0 && (howl == null || howl.isStopped() || !mc.getSoundManager().isActive(howl))) {
+        howling += (float) ((level.getBiome(at).is(RIBBONS) ? 0 : gust) - howling) * 0.04F;
+        if (howling > 0.03F && level.getGameTime() % 20 == 0 && OpenLandConfig.gustVolume() > 0 && (howl == null || howl.isStopped() || !mc.getSoundManager().isActive(howl))) {
             howl = new Howl();
             mc.getSoundManager().play(howl);
         }
@@ -95,7 +105,7 @@ public final class OpenAir {
             double x = px + (r.nextDouble() - 0.5) * 2 * range - wx * range * 0.35, z = pz + (r.nextDouble() - 0.5) * 2 * range - wz * range * 0.35;
             double s = gust(level, x, z, wind);
             if (r.nextDouble() * n >= most * s) continue;
-            int bx = Mth.floor(x), bz = Mth.floor(z), ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+            int bx = Mth.floor(x), bz = Mth.floor(z), ground = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, bx, bz);
             if (ground <= 0 || Math.abs(ground - py) > 24) continue; // the open sea, or another island far over or under
             double open = exposure(level, m.set(bx, ground, bz));
             if (r.nextDouble() >= open) continue;
@@ -134,12 +144,13 @@ public final class OpenAir {
 
         @Override
         public void tick() {
-            if (blowing < 0.01F) {
+            if (howling < 0.01F) {
                 stop();
                 return;
             }
-            volume = Math.max(0.001F, blowing * (float) OpenLandConfig.gustVolume());
-            pitch = 0.85F + 0.35F * blowing;
+            // the Hush silences it and music pushes it down, as they do the biomes' beds
+            volume = Math.max(0.001F, howling * (float) OpenLandConfig.gustVolume() * AmbientBeds.volume(ModSounds.AMBIENT_WIND_GUST.getId()));
+            pitch = 0.85F + 0.35F * howling;
         }
 
         @Override

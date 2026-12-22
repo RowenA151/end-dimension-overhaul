@@ -113,9 +113,10 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             BlockPos top = null;
             if (BladeFan.reach(blades) <= 15) // stays inside the area a feature may write
                 for (ShardCrown.Blade b : blades) {
+                    if (!BladeFan.grounded(b, x, y - 1, z, (gx, gy, gz) -> level.getBlockState(new BlockPos(gx, gy, gz)).isSolid())) continue;
                     int[] tip = new int[2];
                     // rooted a few blocks down through air only, so a crystal leaning over a slope still stands on it
-                    BladeFan.draw(b, x, y - 1, z, 3, tip, (bx, by, bz) -> {
+                    BladeFan.draw(b, x, y - 1, z, BladeFan.ROOT, tip, (bx, by, bz) -> {
                         BlockPos at = new BlockPos(bx, by, bz);
                         if (!level.getBlockState(at).isAir()) return false;
                         level.setBlock(at, crystal, Block.UPDATE_CLIENTS);

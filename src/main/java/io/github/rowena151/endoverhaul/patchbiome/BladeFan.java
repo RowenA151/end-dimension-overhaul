@@ -70,6 +70,16 @@ public final class BladeFan {
         return m;
     }
 
+    /** Blocks a blade's foot is rooted into the ground, and so how far below the fan's own ground a blade may still find some. */
+    public static final int ROOT = 4;
+
+    /** Whether a blade of a fan on the ground block (x, y, z) has ground of its own: past an island's rim it would hang in the air. */
+    public static boolean grounded(ShardCrown.Blade b, int x, int y, int z, Put solid) {
+        int px = (int) Math.floor(x + 0.5 + b.x(0)), pz = (int) Math.floor(z + 0.5 + b.z(0));
+        for (int k = 0; k <= ROOT; k++) if (solid.at(px, y - k, pz)) return true;
+        return false;
+    }
+
     /** Where a drawn blade's blocks go; answers whether the block was set. */
     @FunctionalInterface
     public interface Put {

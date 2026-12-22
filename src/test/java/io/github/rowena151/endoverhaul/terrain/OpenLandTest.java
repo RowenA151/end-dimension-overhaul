@@ -85,7 +85,7 @@ class OpenLandTest {
     void gustsComeAndGo() {
         double lo = 1, hi = 0;
         for (int t = 0; t < 12000; t += 20) {
-            double g = Gusts.strength(1000, -400, t, 0.4), next = Gusts.strength(1000, -400, t + 1, 0.4);
+            double g = Gusts.strength(1000, -400, t, 0.4, 1.1, 420), next = Gusts.strength(1000, -400, t + 1, 0.4, 1.1, 420);
             assertTrue(g >= 0 && g <= 1 && Math.abs(g - next) < 0.05, "jumps from " + g + " to " + next);
             lo = Math.min(lo, g);
             hi = Math.max(hi, g);

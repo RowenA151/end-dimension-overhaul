@@ -103,7 +103,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
                 changed = true;
             }
         // stacks stand in loose fields: thick where the field noise is high, a lone one here and there elsewhere
-        double field = stackField(seed, x0 + 8, z0 + 8) ? 2.4 : 0.4;
+        double field = stackField(seed, x0 + 8, z0 + 8) ? OpenLandConfig.stackFieldDensity() : OpenLandConfig.stackLoneDensity();
         if (r.nextDouble() < EndOverhaulConfig.roughSpireChance() * rough * field && spires(level, r, seed, zone, x0, z0, rough, minY, maxY)) {
             STATS.incrementAndGet(3);
             changed = true;
