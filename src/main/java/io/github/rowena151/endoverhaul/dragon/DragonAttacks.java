@@ -975,6 +975,7 @@ public final class DragonAttacks {
     private void followClimber() {
         ServerPlayer p = victim;
         if (p == null || !p.isAlive() || p.level() != d.level()) return;
+        if (t <= 1) climberY = p.getY(); // the wind-up begins once it hangs in place, a while after it set out
         climbing += (p.getY() - climberY - climbing) * 0.2;
         climberY = p.getY();
         double lead = climbing > 0.1 && io.github.rowena151.endoverhaul.gravity.Upfall.carried(p) ? climbing * (tele - t) : 0;
