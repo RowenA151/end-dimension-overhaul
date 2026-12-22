@@ -209,4 +209,27 @@ public class WyrmGameTests {
         ph.discard();
         h.succeed();
     }
+
+    /** A Wyrm killed in the air (and an Elder) comes down, lies there, and then goes. */
+    @GameTest(template = "empty5", batch = "wyrm_dying_fall", timeoutTicks = 200)
+    public static void aDyingWyrmFallsAndLies(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) for (int y = 5; y < 16; y++) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+        dies(h, wyrm(h, 12), () -> dies(h, io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get().create(h.getLevel()), h::succeed));
+    }
+
+    private static void dies(GameTestHelper h, net.minecraft.world.entity.Mob m, Runnable then) {
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 12, 2.5));
+        m.moveTo(at.x, at.y, at.z, 0, 0);
+        m.setPersistenceRequired();
+        if (!m.isAddedToLevel()) h.getLevel().addFreshEntity(m);
+        m.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        double floor = h.absoluteVec(new Vec3(0, 1, 0)).y;
+        h.runAfterDelay(35, () -> h.assertTrue(!m.isRemoved() && Math.abs(m.getY() - floor) < 0.1,
+                m.getType() + " died and " + (m.isRemoved() ? "is gone" : "hangs " + (m.getY() - floor) + " blocks up")));
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(m.isRemoved(), "the body of " + m.getType() + " never went");
+            then.run();
+        });
+    }
 }

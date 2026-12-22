@@ -28,6 +28,7 @@ final class FilmHerds {
             new Herd("vaulter", "endoverhaul:vaulter", 4, 9, 2.4),
             new Herd("brewer", "endoverhaul:end_brewer", 3, 7, 1.9),
             new Herd("crawler", "endoverhaul:chorus_crawler", 4, 6, 1.9),
+            new Herd("seam", "endoverhaul:seam_crawler", 3, 5, 1.7),
             new Herd("grazer", "endoverhaul:breath_grazer", 3, 10, 2.4),
             new Herd("puffwisp", "endoverhaul:puffwisp", 3, 8, 1.9));
 
@@ -35,6 +36,17 @@ final class FilmHerds {
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         for (Herd h : HERDS) if (wanted(onlys, "film-herd-" + h.name() + "-")) herd(end, h, sink);
+        if (wanted(onlys, "film-pod-")) pod(end, sink);
+        if (wanted(onlys, "film-podmeet-")) podMeet(end, sink);
+        if (wanted(onlys, "film-burst-")) burst(end, sink);
+        if (wanted(onlys, "film-moths-")) moths(end, sink);
+        if (wanted(onlys, "film-frogs-")) frogs(end, sink);
+        meet(end, onlys, "vault", "endoverhaul:vaulter", "", "endoverhaul:breath_grazer", "", 9, 220, sink);
+        meet(end, onlys, "pounce", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:tear_cube", ",Size:0", 5, 300, sink);
+        meet(end, onlys, "regard", "endoverhaul:peeled", "", "minecraft:enderman", "", 6, 300, sink);
+        meet(end, onlys, "remember", "endoverhaul:custodian", "", "endoverhaul:peeled", "", 6, 300, sink);
+        meet(end, onlys, "shell", "endoverhaul:shellless_shulker", "", "minecraft:shulker", "", 5, 300, sink);
+        meet(end, onlys, "orbs", "endoverhaul:chorus_moth", "", "endoverhaul:breath_grazer", "", 7, 260, sink);
         if (wanted(onlys, "film-pov-vaulter-")) pov(end, "vaulter", "endoverhaul:vaulter", 2, null, sink);
         if (wanted(onlys, "film-pov-moth-")) pov(end, "moth", "endoverhaul:chorus_moth", 4, "minecraft:lantern", sink);
     }
@@ -77,6 +89,174 @@ final class FilmHerds {
             FilmTour.fixed = null;
             FilmTour.cut();
         });
+    }
+
+    private static void water(ServerLevel end, String n, double eye, double back, VisualPassTour.Sink sink, Runnable cast) {
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + eye - 1.62) + " " + (z + back) + " 0 8"), 30, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.TEARS);
+        });
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.0, z + 2.0);
+            FilmHerds.cast.clear();
+            cast.run();
+        });
+    }
+
+    private static void end(String n, VisualPassTour.Sink sink) {
+        sink.add(n + "cut", List.of("tick rate 20"), 5, () -> {
+            FilmTour.fixed = null;
+            FilmTour.cut();
+        });
+    }
+
+    /** Void Drifters swim together, breach one after another, and make off when one is hurt. */
+    private static void pod(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-pod-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.entity.VoidDrifter> pod = new ArrayList<>();
+        water(end, n, 6, -20, sink, () -> {
+            pod.clear();
+            for (BlockPos p : BlockPos.betweenClosed(x - 26, y - 3, z - 7, x + 26, y + 12, z + 30)) { // room to swim and to leap
+                boolean rim = Math.abs(p.getX() - x) == 26 || p.getZ() == z - 7 || p.getZ() == z + 30;
+                end.setBlock(p, p.getY() >= y ? Blocks.AIR.defaultBlockState() : rim || p.getY() < y - 2 ? Blocks.END_STONE.defaultBlockState()
+                        : io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+            }
+            for (int i = 0; i < 4; i++) {
+                var d = (io.github.rowena151.endoverhaul.entity.VoidDrifter) FilmTour.bring(end, "endoverhaul:void_drifter", i == 3 ? ",Age:-24000" : "", x - 7 - i % 2 * 3, z + 3 + i * 5, -90);
+                d.setLarge(i == 0);
+                d.swimTo(-90, 100);
+                pod.add(d);
+            }
+        });
+        sink.add(n + "swim", List.of(), 40, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 5, z + 8);
+            FilmTour.roll("pod");
+        });
+        sink.add(n + "breach", List.of(), 260, () -> {
+            boolean up = false;
+            for (var d : pod) if (!up && (up = d.breach())) d.pod().follow();
+            say("breach", up);
+        });
+        sink.add(n + "bolt", List.of(), 120, () -> pod.get(1).pod().bolt(pod.get(1).position().add(0, 0, -3)));
+        end(n, sink);
+    }
+
+    /** Two Void Drifters greet, two young ones play, and all lie low under a dragon. */
+    private static void podMeet(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-podmeet-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.entity.VoidDrifter> pod = new ArrayList<>();
+        water(end, n, 5, -9, sink, () -> {
+            pod.clear();
+            for (BlockPos p : BlockPos.betweenClosed(x - 26, y - 3, z - 7, x + 26, y + 12, z + 30)) {
+                boolean rim = Math.abs(p.getX() - x) == 26 || p.getZ() == z - 7 || p.getZ() == z + 30;
+                end.setBlock(p, p.getY() >= y ? Blocks.AIR.defaultBlockState() : rim || p.getY() < y - 2 ? Blocks.END_STONE.defaultBlockState()
+                        : io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+            }
+            for (int i = 0; i < 4; i++) {
+                boolean young = i > 1;
+                var d = (io.github.rowena151.endoverhaul.entity.VoidDrifter) FilmTour.bring(end, "endoverhaul:void_drifter", young ? ",Age:-24000" : "", x + (i % 2 == 0 ? -5 : 5), z + (young ? 0 : 7), i % 2 == 0 ? -90 : 90);
+                d.setLarge(!young);
+                pod.add(d);
+            }
+        });
+        sink.add(n + "greet", List.of(), 320, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.5, z + 5);
+            FilmTour.roll("podmeet");
+            say("greet", pod.get(0).pod().meet(pod.get(1)));
+            say("play", pod.get(2).pod().meet(pod.get(3)));
+        });
+        sink.add(n + "low", List.of(), 170, () -> {
+            Entity d = EntityType.ENDER_DRAGON.create(end);
+            d.moveTo(x + 0.5, y + 22, z + 4, 90, 0);
+            ((net.minecraft.world.entity.Mob) d).setNoAi(true);
+            end.addFreshEntity(d);
+        });
+        sink.add(n + "gone", List.of(), 60, () -> FilmTour.strikeDragons(end));
+        end(n, sink);
+    }
+
+    /** An End Brewer bursts out as an Ingestor beside three others, and shrinks back. */
+    private static void burst(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-burst-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 0.6) + " " + (z - 5.5) + " 0 8"), 30, () -> stage(end, 6));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.0, z + 2.0);
+            cast.clear();
+            for (int i = 0; i < 3; i++) cast.add((PathfinderMob) FilmTour.bring(end, "endoverhaul:end_brewer", "", x - 2.5 + i * 2.6, z + i % 2 * -1.2, i * 80));
+        });
+        sink.add(n + "swell", List.of(), 220, () -> {
+            FilmTour.roll("burst");
+            FilmTour.bring(end, "endoverhaul:end_brewer", ",Swell:7,Changing:1b", x + 0.5, z + 3.5, 180);
+        });
+        sink.add(n + "shrink", List.of(), 300, () -> end.getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.Ingestor.class, cast.get(0).getBoundingBox().inflate(16)).forEach(io.github.rowena151.endoverhaul.brewer.Ingestor::shrink));
+        sink.add(n + "hurt", List.of(), 80, () -> cast.get(2).hurt(end.damageSources().generic(), 0.5F));
+        end(n, sink);
+    }
+
+    /** Chorus Moths settle on their perches and sleep, till a noise sends them up. */
+    private static void moths(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-moths-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 0.6) + " " + (z - 4.0) + " 0 8"), 30, () -> {
+            stage(end, 6);
+            for (int i = 0; i < 3; i++) end.setBlock(new BlockPos(x - 2 + i * 2, y, z + i % 2), Blocks.END_ROD.defaultBlockState(), 2);
+        });
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.3, z + 0.5);
+            cast.clear();
+            for (int i = 0; i < 3; i++) cast.add((PathfinderMob) FilmTour.bring(end, "endoverhaul:chorus_moth", "", x - 2 + i * 2.2, z + 2.5, i * 100));
+            cast.forEach(m -> Minds.of(m).settle());
+        });
+        sink.add(n + "sleep", List.of(), 620, () -> FilmTour.roll("moths"));
+        sink.add(n + "noise", List.of(), 80, () -> {
+            say("asleep", cast.stream().anyMatch(m -> ((io.github.rowena151.endoverhaul.prey.ChorusMoth) m).sleeping()));
+            say("noise", Minds.hear(end, new Vec3(x - 6, y + 1, z + 3), 16) > 0);
+        });
+        end(n, sink);
+    }
+
+    /** Two that meet (alive/Encounters). */
+    private static void meet(ServerLevel end, List<String> onlys, String name, String who, String whoNbt, String whom, String whomNbt, double dist, int ticks, VisualPassTour.Sink sink) {
+        String n = "film-meet-" + name + "-";
+        if (!wanted(onlys, n)) return;
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 0.4) + " " + (z + 0.5 - dist) + " 0 8"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.3, z + 1.0);
+            cast.clear();
+            cast.add((PathfinderMob) FilmTour.bring(end, who, whoNbt, x - 3.5, z + 1, -90));
+            other = FilmTour.bring(end, whom, whomNbt, x + 2.5, z + 1, 90);
+        });
+        sink.add(n + "meet", List.of(), ticks, () -> {
+            FilmTour.roll("meet-" + name);
+            say(name, io.github.rowena151.endoverhaul.alive.Encounters.ask(cast.get(0), name, other));
+        });
+        end(n, sink);
+    }
+
+    private static net.minecraft.world.entity.Mob other;
+
+    /** Tear Frogs round a pool: one croaks and the others answer; then somebody comes. */
+    private static void frogs(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-frogs-";
+        int x = FilmTour.X, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.pond.TearFrog> frogs = new ArrayList<>();
+        water(end, n, 1.4, -9.5, sink, () -> {
+            frogs.clear();
+            for (int i = 0; i < 5; i++) frogs.add((io.github.rowena151.endoverhaul.pond.TearFrog) FilmTour.bring(end, "endoverhaul:tear_frog", "", x - 2.5 + i * 1.4, z - 6.8 + i % 2 * 0.4, 150 + i * 20));
+        });
+        sink.add(n + "croak", List.of(), 160, () -> {
+            FilmTour.roll("frogs");
+            FilmTour.fixed = new Vec3(x + 0.5, FilmTour.Y + 0.4, z - 6);
+            frogs.get(0).playAmbientSound();
+        });
+        sink.add(n + "hush", List.of(), 120, () -> frogs.forEach(f -> f.chorus().hush()));
+        end(n, sink);
     }
 
     /** From a player's own eyes, standing still (with {@code held} in hand), while creatures come over. */

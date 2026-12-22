@@ -105,7 +105,8 @@ final class Company {
             met++;
             if (met == (first ? 8 : 26)) {
                 mob.playAmbientSound();
-                mind.perk(14);
+                mind.show("greet");
+                mind.alert(14);
             }
         }
 
@@ -147,7 +148,8 @@ final class Company {
                 mind.chase = null;
                 return false;
             }
-            if (!mob.isBaby() || !chance(MobLifeConfig.playInterval()) || !open(mind)) return false;
+            boolean grown = !mob.isBaby();
+            if (grown && !mind.nature.has(Nature.Trait.FROLICS) || !chance(grown ? MobLifeConfig.playInterval() * 4 : MobLifeConfig.playInterval()) || !open(mind)) return false;
             PathfinderMob with = null;
             for (PathfinderMob m : mob.level().getEntitiesOfClass(PathfinderMob.class, mob.getBoundingBox().inflate(8, 3, 8), m -> m != mob && m.getType() == mob.getType()))
                 if (open(Minds.of(m)) && (with == null || m.isBaby() && !with.isBaby())) with = m; // another young one if there is one
@@ -176,11 +178,15 @@ final class Company {
                 double touch = (mob.getBbWidth() + other.getBbWidth()) / 2 + 0.35;
                 if (c.since > 20 && mob.distanceToSqr(other) < touch * touch || c.since > 90) {
                     if (c.runner.onGround()) c.runner.getJumpControl().jump(); // caught: a hop, and about they turn
+                    if (Minds.of(c.other(c.runner)) instanceof Mind m) m.show("play");
                     c.runner = c.other(c.runner);
-                    c.since = 0;
+                    c.since = -30; // the next to run bows first, and the other waits for it
                 }
             }
-            if (c.runner == mob) {
+            if (c.since < 0) {
+                mob.getNavigation().stop();
+                mob.getLookControl().setLookAt(other, 30, 30);
+            } else if (c.runner == mob) {
                 if (!mob.getNavigation().isDone()) return;
                 Vec3 to = DefaultRandomPos.getPosAway(mob, 7, 3, other.position());
                 if (to != null) mob.getNavigation().moveTo(to.x, to.y, to.z, 1.4);

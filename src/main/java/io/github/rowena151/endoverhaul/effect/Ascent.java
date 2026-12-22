@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.effect;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.registry.ModPotions;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -10,7 +11,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -121,7 +121,7 @@ public final class Ascent {
         LAUNCHES.put(p.getUUID(), new Launch(target, p.getY(), p.getY(), 0, 0));
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, EndOverhaulConfig.ascentMaxLaunchTicks() + 20,
                 EndOverhaulConfig.ascentLift() - 1, false, false, false));
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.0F, 0.8F);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.SKY_GUST.get(), SoundSource.PLAYERS, 1.3F, 0.8F);
         return true;
     }
 

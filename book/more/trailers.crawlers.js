@@ -17,6 +17,9 @@ const fall = (P, k) => { P.g.rotation.order = 'YXZ'; P.g.rotation.x = -1.5*k; if
 const carve = (X, [x0,x1,y0,y1,z0,z1], solid, stone) => { for (let x=x0;x<=x1;x++) for (let y=y0;y<=y1;y++) for (let z=z0;z<=z1;z++) if (solid(x,y,z) && [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(([a,b,c]) => !solid(x+a,y+b,z+c))) X.put(x, y, z, stone(x,y,z)); };
 const PUFF = {flat:true, v:[0,.25,0], size:.42, life:.7, col:'#cfc9a0', add:false, op:.6};
 const placed = ([t, q]) => [t, {a:[0,0,5], ...q}]; // a shot given by `at` alone
+// a thing lying on the ground where something fell: it hops up, settles and turns, as a dropped item does
+const drop = (X, icon, s=.03) => { const m = window.WK.itemModel(icon, s); m.visible = false; X.s.add(m); return (t, t0, p) => { const q = t - t0; m.visible = q > 0; m.position.copy(p).y += .32 + Math.max(0, Math.sin(Math.min(q/.45, 1)*Math.PI))*.45 + (q > .45 ? Math.sin(q*2.4)*.06 : 0); m.rotation.y = q*1.6; }; };
+window.TR.dropped = drop;
 // -- end helpers --
 
 // ---------- Seam Crawler: stalks, freezes, pounces, misses, is hit, runs for the dark ----------
@@ -115,7 +118,60 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     ...[21.1,21.5,22,23.8,24.2,24.6].map(a => [a, X => X.emit('effect', X.P.g.position.clone().add(V3(a < 23.5 ? .9 : 0,a < 23.5 ? .4 : 1,0)), {n:5, r:.5, v:[0,.8,0], sp:.3, life:1, size:.22, col:'#8fb0d8'})]),
     [21.02,X => X.snd('seam_crawler/step')],[21.6,X => X.snd('seam_crawler/step')],[22.15,X => { X.snd('seam_crawler/step',.8); X.bits('end_stone', V3(-2.5,.6,-4), 5, {sp:1.4}); }],[22.7,X => X.bits('end_stone', V3(-2.4,2.6,-4), 4, {sp:1})],
     [24.1,X => X.snd('seam_crawler/ambient',.6)],[25.2,X => X.snd('seam_crawler/step',.7)],[26.12,X => { X.flash(X.lampG.position.clone().add(V3(0,.5,0)),'#ffc27a',.7,.5); X.emit('poof', X.lampG.position.clone(), {...PUFF, n:6, sp:.8, r:.1, size:.25}); }],[27.35,X => X.snd('seam_crawler/hurt',.5)],[27.5,X => X.snd('seam_crawler/step',.8)],[28.3,X => X.snd('seam_crawler/step',.7)]],
-  still:11.9});
+  still:11.9, more:[{ uses:X => [X.C, ...X.D, X.P],
+  // ---- the second part: what it does when it isn't after you, what it hunts, and a fight up close
+  dur:25,
+  set(X){
+    X.sac = new TH.Group(); X.sac.position.set(-1.6,2.55,-4.05); X.blk('crawler_sac', 0, 0, 0, {g:X.sac, s:1.2}); X.s.add(X.sac); X.sac.visible = false;
+    X.S = X.mob('scutter', {s:1.05}); X.S.g.visible = false; X.str = drop(X, 'string'); X.dusk = X.lamp(V3(1,4.2,2.6), '#b9b4ff', 0, 13);
+  },
+  upd(t, X){
+    const C = X.C, [D, E] = X.D, S = X.S, P = X.P, O = V3(-1.6,0,-2.9); X.dusk.intensity = 2.1; X.dusk.position.set(t < 10.6 ? 0 : 1, 3, t < 10.6 ? 2.4 : 3.4); X.lan.intensity = 0; X.lampG.position.set(0,-40,0); X.eye.intensity = .1; X.sh.visible = true;
+    // ---- a sac on the wall stirs, and a small one drops out
+    X.sac.visible = true; const st = seg(t,.5,2.1), sw = Math.sin(t*17)*.09*st*(t < 2.2 ? 1 : 0); X.sac.scale.set(1+sw, 1-sw*.7, 1+sw); X.sac.rotation.z = sw*.8; if (t > 2.2) X.sac.scale.setScalar(.72);
+    E.g.visible = t > 2.2 && t < 10.6; const u = cl((t-2.2)/.5);
+    if (t < 2.72){ E.g.position.set(-1.6, lerp(2.2,0,u*u), lerp(-3.9,-2.9,u)); E.g.rotation.set(.5*(1-u), E.hd = .3, 0, 'YXZ'); }
+    else { creep(E, X, [[3.5,-1.6,0,-2.9],[3.75,-.9,0,-2.2],[4.4,-.9,0,-2.2],[4.65,-.35,0,-1.5],[6.3,-.35,0,-1.5],[6.5,.35,0,-1.0],[10.6,.35,0,-1.0]], t, t < 5.6 ? C.g.position : t < 8.6 ? V3(3,0,1) : D.g.position, 12); E.g.rotation.x = 0; }
+    E.seq2([[2.2,'leap',1.4],[2.72,'freeze'],[3.48,'walk',1.5],[3.77,'freeze'],[4.38,'walk',1.5],[4.67,'greet'],[5.9,'freeze'],[6.28,'walk',1.5],[6.52,'play'],[8.5,'idle_twitch']], t, .1);
+    // ---- the grown one grooms and greets it, keeps watch while another sleeps, and then smells a meal
+    D.g.visible = t < 10.6; D.at(V3(3.1,0,-1.7), -.7); D.seq2([[0,'idle_taste'],[4.0,'doze_in'],[5.9,'doze']], t, .3);
+    const HK = [[0,1.0,0,-2.5],[10.6,1.0,0,-2.5],[10.65,-4.4,0,-.9],[11.2,-4.4,0,-.9],[12.4,-3.3,0,-.5],[13.0,-3.3,0,-.5],[13.9,-2.5,0,-.2],[14.7,-2.5,0,-.2]], prey = V3(1.3,0,1.2);
+    const FK = [[17.4,2.6,0,-.6],[18.0,1.6,0,.3],[18.75,1.6,0,.3],[18.95,.95,0,.85],[19.9,.95,0,.85],[20.25,1.55,0,.2],[25,1.55,0,.2]];
+    if (t < 14.7){ creep(C, X, HK, t, t < 5 ? E.g.position : t < 8.6 ? V3(2,0,3) : t < 10.6 ? V3(5,0,4) : S.g.position, 9); }
+    else if (t < 15.12){ const w = cl((t-14.7)/.4), a = V3(-2.5,0,-.2); C.at(arc(a, prey, w, 1.05), C.hd = yaw(a, prey)); C.g.rotation.order = 'YXZ'; C.g.rotation.x = -Math.cos(w*Math.PI)*.45; }
+    else if (t < 17.4){ C.at(prey, C.hd = yaw(V3(-2.5,0,-.2), prey) + seg(t,15.9,16.2)*.5); C.g.rotation.x = 0; }
+    else { creep(C, X, FK, t, P.g.position, 12); C.g.rotation.x = 0; }
+    C.seq2([[0,'idle_groom'],[4.4,'freeze'],[4.8,'greet'],[6.0,'idle_groom'],[8.9,'perk'],[9.5,'freeze'],[10.64,'freeze'],[11.18,'stalk'],[12.42,'freeze'],[12.98,'stalk'],[13.92,'pounce_windup',.9],[14.7,'leap',1.8],[15.12,'sprawl'],[16.3,'idle_twitch'],[17.4,'walk',1.3],[18.02,'bite_windup',2],[18.85,'bite_miss'],[19.68,'hurt'],[20.1,'freeze'],[20.62,'hurt'],[20.86,'death']], t, .1);
+    C.still = t > 8.9 && t < 13.9; C.hurt(t > 19.66 && t < 19.95 || t > 20.6 && t < 21.0 ? 1 : 0); C.g.visible = t < 22.3; if (t > 21) C.g.position.y = 0;
+    X.str(t, 22.3, V3(1.55,0,.2));
+    // ---- the Scutter: digs, freezes, rolls up under the pounce, bowls off, opens and runs
+    S.g.visible = t > 10.6 && t < 17.4; const SK = [[10.6,3.6,0,2.6],[11.3,2.2,0,1.7],[12.2,2.2,0,1.7],[12.7,1.3,0,1.2],[15.05,1.3,0,1.2],[15.6,3.0,0,2.5],[16.0,3.5,0,2.9],[16.6,3.5,0,2.9],[17.6,8.6,0,5.4]]; creep(S, X, SK, t, V3(-.6,0,1.6), 10);
+    if (t > 14.75 && t < 16.1) S.g.position.y = Math.abs(Math.sin((t-15.05)*7))*.28*cl((16-t)*1.4)*(t > 15.05 ? 1 : 0); S.seq2([[10.6,'walk',1.1],[11.3,'forage'],[12.2,'walk',1.1],[12.7,'forage'],[14.25,'perk'],[14.72,'curl_in',2],[15.05,'curled_roll',1.3],[16.0,'curled'],[16.2,'uncurl',1.8],[16.62,'run']], t, .1); S.hurt(t > 15.08 && t < 15.3 ? .8 : 0);
+    // ---- the player: only for the fight
+    P.g.visible = t > 17.0; const PK = [[17,4.6,0,3.8],[17.7,.7,0,1.9],[18.6,.7,0,1.9],[18.95,-.1,0,2.5],[19.35,-.1,0,2.5],[19.65,.35,0,1.75],[23,.35,0,1.75],[25,.35,0,1.75]]; P.path(PK, t); P.g.rotation.x = 0;
+    const pr = t > 17.75; if (pr){ P.g.rotation.y = turn(P, X, yaw(P.g.position, C.g.visible ? C.g.position : V3(1.55,0,.2)), 10); if (t > 18.55 && t < 19.05){ const k = Math.sin((t-18.55)/.5*Math.PI); P.g.position.y = k*.22; P.g.rotation.x = -.14*k; } } else P.hd = P.g.rotation.y;
+    gaze(P, X, t < 22.4 ? low(C,.4) : V3(1.55,.35,.2), 9); P.parts.right_arm.rotation.x = -.35 - seg(t,18.9,19.3)*.4*(1-seg(t,21,21.6)); P.swing(t, 19.54, 1.15); P.swing(t, 20.46, 1.1);
+    C.g.updateMatrixWorld(true); X.head = C.ready ? C.wpos('head') : low(C); X.eyes = C.g.localToWorld(V3(0,.34,.62)); X.eye.position.copy(X.head).add(V3(0,.4,0)); X.pc = P.g.position.clone().add(V3(0,1.2,0)); X.c = low(C,.35); X.e = low(E,.2); X.sp = low(S,.2);
+  },
+  shots:[
+    [0, {on:X => V3(-1.55,1.9,-3.9), at:(X,t,u) => V3(.5-u*.2,1.25,-1.3), fov:46, fov2:40, dof:.8}],
+    [2.15, {on:X => X.e.clone().lerp(X.c,.35).add(V3(0,.15,0)), at:(X,t,u) => V3(-2.3+u*.5,.5,-.3+u*.3), fov:48, dof:.7, focus:X => X.e, follow:7}],
+    [6.1, {on:X => X.e.clone().lerp(X.c,.25).add(V3(0,.12,0)), at:(X,t,u) => V3(-.9+u*.2,.42,.7), fov:46, fov2:41, dof:.9, focus:X => X.e}],
+    [7.9, {on:X => V3(2.2,.35,-2), at:(X,t,u) => V3(3.0-u*.15,.6,1.0-u*.2), fov:48, fov2:42, dof:.9, focus:(X,t) => V3(3.1,.3,-1.5).lerp(X.eyes, seg(t,8.8,9.2))}],
+    [10.6, {on:X => X.sp.clone().lerp(X.c,.12).add(V3(-.3,.25,0)), at:(X,t,u) => V3(4.2-u*.3,.6,3.6), fov:46, focus:(X,t) => X.sp.clone().lerp(X.c, seg(t,11.5,12)*(1-seg(t,12.9,13.2))), dof:1.2, follow:3}],
+    [12.75, {on:X => X.head.clone().add(V3(.25,.02,0)), at:(X,t,u) => V3(-1.3-u*.1,.42,1.5-u*.25), fov:44, focus:X => X.eyes, dof:.9, follow:6}],
+    [14.55, {on:X => V3(-.1,.6,.7), at:() => V3(.9,.6,4.9), fov:52, dof:.5}],
+    [15.5, {on:X => X.sp.clone().lerp(X.c,.3), at:(X,t,u) => V3(1.0,.8,5.0), fov:48, follow:5, dof:.6}],
+    [17.3, {on:X => X.pc.clone().lerp(X.c,.55), at:(X,t,u) => V3(-1.9+u*.2,.75,-.7), fov:54, follow:6, dof:.5}],
+    [19.45, {on:X => X.c.clone().add(V3(-.3,.35,.4)), at:(X,t,u) => V3(3.6-u*.2,.8,2.7), fov:48, follow:6, dof:.6}],
+    [22.2, {on:X => V3(1.5,.4,.3), at:(X,t,u) => V3(2.8-u*.2,.7,2.3-u*.2), fov:44, fov2:38, dof:.9}]],
+  caps:[[.6,'The small ones hatch from sacs in the dark.'],[4.6,''],[6.2,'Left alone, they groom and play.'],[8.2,'One sleeps, and another keeps watch.'],[10.7,''],[11.8,'They hunt Scutters.'],[15.3,'Rolled up tight, this one gets away.'],[17.6,'Up close it rears before it bites. Step back.'],[19.5,'Now.'],[20.6,''],[22.3,'It may leave you a little String.'],[24.4,'']],
+  cues:[[.6,X => X.snd('seam_crawler/ambient',.5,1.3)],[2.2,X => { X.snd('seam_crawler/drop',.7,1.3); X.bits('crawler_sac', V3(-1.6,2.4,-3.8), 12, {sp:2.2, up:.6}); X.emit('poof', V3(-1.6,2.3,-3.8), {...PUFF, flat:false, n:8, sp:1, r:.3, size:.3}); }],[2.7,X => { X.emit('poof', V3(-1.6,.1,-2.9), {...PUFF, n:7, sp:1.2, r:.15, size:.26}); }],[3.5,X => X.snd('seam_crawler/step',.4,1.5)],[4.4,X => X.snd('seam_crawler/step',.4,1.5)],[4.9,X => X.snd('seam_crawler/ambient',.6)],[6.6,X => X.snd('seam_crawler/ambient',.45,1.45)],[6.3,X => X.snd('seam_crawler/step',.4,1.5)],
+    [8.95,X => X.snd('scutter/dig',.35)],[11.5,X => { X.snd('scutter/dig',.6); X.bits('end_stone', V3(1.9,.1,1.7), 4, {sp:1.4}); }],[12.9,X => { X.snd('scutter/dig',.6); X.bits('end_stone', V3(1.0,.1,1.3), 4, {sp:1.4}); }],[13.92,X => X.snd('seam_crawler/windup')],[14.7,X => { X.snd('seam_crawler/pounce'); X.emit('poof', V3(-2.5,.1,-.2), {...PUFF, n:8, sp:1.6, r:.2}); }],[14.76,X => X.snd('scutter/curl')],
+    [15.08,X => { X.snd('scutter/hurt',.7); X.shake(.8); X.C.jolt(1.2); X.emit('crit', X.sp, {n:8, sp:2.8, v:[.6,1.2,.6], size:.18, life:.45, g:5}); X.emit('poof', V3(1.3,.12,1.2), {...PUFF, n:16, sp:2.4, r:.3}); }],[16.65,X => X.snd('scutter/step',.8,1.2)],[17.0,X => X.snd('scutter/step',.6,1.2)],[17.45,X => X.snd('seam_crawler/step')],
+    [18.04,X => X.snd('seam_crawler/rear')],[18.95,X => { X.snd('seam_crawler/bite',.8); X.shake(.4); X.emit('poof', V3(.7,.1,1.2), {...PUFF, n:9, sp:1.6, r:.2, size:.32}); }],
+    ...[19.66,20.6].map((a, i) => [a, X => { X.snd(i ? 'seam_crawler/death' : 'seam_crawler/hurt'); X.shake(.6); X.emit('crit', X.c, {n:10, sp:3.6, v:[.8,1.6,-.4], size:.2, life:.5, g:5}); }]),
+    [22.28,X => { X.emit('poof', V3(1.55,.3,.2), {n:14, r:.4, v:[0,.5,0], sp:.8, size:.4, life:.8, col:'#e6e2f0', add:false, op:.7}); }]]}]});
 
 // ---------- Chime Crawler: the pack circles, one rings its crystals and bursts; a good hit breaks the note ----------
 trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow', cave:true, haze:'#33205a', hazeK:.55, top:'#0c0518', fog:[9,32], amb:.5, ambCol:'#c2b0ff', skyCol:'#a78fe8', bounce:'#4a3a5c', key:.42, keyCol:'#e6d6ff', keyAt:[3,15,4], rim:.75, rimCol:'#d08cff', fill:.24, moteN:70, moteCol:'#e2b4ff', bloom:1.1, lift:'#0d0724', tint:'#fff0fa',
@@ -132,7 +188,7 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     X.put(-2,6,-4,'chime_nest'); X.put(-1,6,-4,'amethyst_block'); X.put(-3,6,-4,'amethyst_block'); X.put(-2,5,-4,'amethyst_block'); // on a bracket in the back wall
     X.bud = ['small_amethyst_bud','medium_amethyst_bud','large_amethyst_bud','amethyst_cluster'].map(b => { const m = X.blk(b, -3.3, .5, -1.5, {ry:.4}); return m; });
     X.B = X.mob('chime-crawler', {s:1.1}); X.D = [1,.94,1.02].map(s => X.mob('chime-crawler', {s})); X.P = X.player(); X.P.hold('sword', .05);
-    X.glow = X.lamp(V3(), '#c98aff', .4, 7); X.rings = [0,1,2].map(() => X.ring('#e2b0ff')); X.warn = X.ring('#d9a0ff', .55); X.warn2 = X.ring('#c88cff', .3); X.boom = X.ring('#ffffff'); X.boom2 = X.ring('#d9a0ff'); [X.boom, X.boom2].forEach(m => { m.geometry = new TH.RingGeometry(.8, 1, 64); });
+    X.glow = X.lamp(V3(), '#c98aff', .4, 7);
     X.lamp(V3(-7,2.6,-1), '#b06cff', .7, 9); X.lamp(V3(7,3,1), '#8f7dff', .6, 9); X.lamp(V3(-2.4,4.2,-1.6), '#c09aff', .7, 7);
     X.shaft(V3(2.6,11,4.4), V3(.4,-.4,.6), 3.6, '#d9c4ff', .1);
     // the pack goes round in darts and stops, each on its own beat
@@ -174,13 +230,13 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     P.hurt(t > 8.97 && t < 9.3 || t > 9.97 && t < 10.3 ? 1 : 0);
     // ---- the bud that grows a stage at a time
     const st = t < 1.1 ? 0 : t < 2.0 ? 1 : t < 2.9 ? 2 : 3, gt = [0,1.1,2.0,2.9][st]; X.bud.forEach((m, i) => { m.visible = i === st; m.scale.setScalar(1 + .28*Math.exp(-(t-gt)*7)*Math.cos((t-gt)*18)*(st ? 1 : 0)); m.position.y = .5*m.scale.y; });
-    // ---- the note made visible: rings closing on the crystals, the reach on the ground, then the wave
+    // ---- the note made visible: sparks drawn into the crystals, motes shaken up off the floor, then the wave
     const h1 = cl((t-11.42)/1.5)*(t < 12.92 ? 1 : 0), h2 = cl((t-16.95)/1.5)*(t < 18.42 ? 1 : 0), k = Math.max(h1, h2), bp = B.g.position;
     B.g.updateMatrixWorld(true); X.eyes = B.g.localToWorld(V3(0,.38,.66)); X.cr = B.g.localToWorld(V3(0,1.0,-.5)); X.glow.position.copy(X.cr); if (t < 3.6) X.glow.position.set(-3.3,1.1,-1.1); X.glow.intensity = t < 3.6 ? .35 + .8*Math.exp(-(t-gt)*4)*(st ? 1 : 0) : .2 + k*1.1*(.8 + .2*Math.sin(t*(30+k*40)));
-    X.rings.forEach((r, i) => { const u = (t*(1.2 + k*1.4) + i/3) % 1; r.visible = k > .02; r.position.copy(X.cr); r.scale.setScalar(.3 + (1-u)*1.6); r.material.opacity = k*u*.7; });
-    const wk = Math.min(1, k*4); X.warn.visible = X.warn2.visible = k > .01; X.warn.position.set(bp.x,.05,bp.z); X.warn.scale.setScalar(4*ss(wk)); X.warn.material.opacity = .35 + k*.5 + Math.sin(t*30)*.1*k; X.warn2.position.set(bp.x,.04,bp.z); X.warn2.scale.setScalar(4*((t*1.6)%1)); X.warn2.material.opacity = k*(1-(t*1.6)%1)*.6;
-    if (k > .02) X.pour('mo', 46, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283; X.emit('end_rod', V3(bp.x+Math.cos(a)*4*ss(wk), .15, bp.z+Math.sin(a)*4*ss(wk)), {n:1, r:0, v:[0,.7,0], sp:.1, size:.13, life:.6, col:'#e2b0ff'}); } });
-    [X.boom, X.boom2].forEach((m, i) => { const q = (t-12.92-i*.09)/.5; m.visible = q > 0 && q < 1; m.position.set(bp.x,.35+i*.5,bp.z); m.scale.setScalar(.5 + Math.max(0,1-(1-q)*(1-q))*4.1); m.material.opacity = 1-q; });
+    if (k > .02) X.pour('gather', 34, n => X.emit('end_rod', X.cr, {n, r:1.3, shell:true, v:[0,0,0], sp:-1.9, size:.13, life:.6, col:'#e2b0ff'}));
+    if (k > .02) X.pour('mo', 40, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283, r = .5+Math.random()*(.8+k*1.6); X.emit('end_rod', V3(bp.x+Math.cos(a)*r, .15, bp.z+Math.sin(a)*r), {n:1, r:0, v:[-Math.cos(a)*r*.9,1.3,-Math.sin(a)*r*.9], sp:.1, size:.12, life:.7, col:'#e2b0ff'}); } });
+    const wv = (t-12.92)/.45;
+    if (wv > 0 && wv < 1) X.pour('wave', 420, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283, r = .5+wv*3.4; X.emit('end_rod', V3(bp.x+Math.cos(a)*r, .15+Math.random()*.7, bp.z+Math.sin(a)*r), {n:1, r:.1, v:[Math.cos(a)*3,.9,Math.sin(a)*3], sp:.5, size:.17, life:.5, g:2, col:j%3 ? '#d9a0ff' : '#ffffff'}); } });
     X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.b = low(B,.5);
   },
   shots:[
@@ -200,7 +256,7 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     [21.9, {on:X => X.b, a:[36,-16,4.8], b:[20,-22,4], fov:48, follow:7, dof:.6}],
     [23.35, {on:X => X.pc.clone().add(V3(-.4,-.2,-.4)), at:(X,t,u) => V3(-5.1+u*.2,.6+u*.15,-.85), fov:48, focus:(X,t) => V3(-3.3,.6,-1.5).lerp(X.pc, seg(t,24.2,24.9)), dof:.8, follow:5}],
     [26.0, {on:X => V3(-2.1,3.15,-4), at:(X,t,u) => V3(-1.3-u*.2,1.3+u*.3,-.2-u*.3), fov:52, fov2:38, focus:X => V3(-2,3,-4.2), dof:.6}]].map(placed),
-  caps:[[.9,'They tend the amethyst, and it grows.'],[3.9,''],[5.2,'But they hunt as a pack.'],[8.6,'Two bite. The rest circle.'],[11.2,'One starts to ring its crystals.'],[12.3,'Be out of the ring when the note breaks.'],[15.4,''],[16.9,'Or hit it hard enough'],[18.45,'and the note dies.'],[20.6,''],[22.6,'They nest in the Crystal Hollows.'],[27.4,'']],
+  caps:[[.9,'They tend the amethyst, and it grows.'],[3.9,''],[5.2,'But they hunt as a pack.'],[8.6,'Two bite. The rest circle.'],[11.2,'One starts to ring its crystals.'],[12.3,'Be well away when the note breaks.'],[15.4,''],[16.9,'Or hit it hard enough'],[18.45,'and the note dies.'],[20.6,''],[22.6,'They nest in the Crystal Hollows.'],[27.4,'']],
   cues:[[.5,X => X.snd('chime_crawler/ambient',.8)],...[1.1,2.0,2.9].map((a, i) => [a, X => { X.snd('chime_crawler/chime',.55,.9+i*.14); X.emit('end_rod', V3(-3.3,.7,-1.5), {n:10+i*4, r:.25, v:[0,.5,0], sp:.7, size:.12, life:.9, col:'#e8c4ff'}); }]),
     [3.65,X => { X.snd('chime_crawler/step',.7); X.C0 = 0; }],[4.55,X => X.snd('chime_crawler/ambient',.9)],[5.2,X => X.snd('chime_crawler/step',.8)],[6.2,X => X.snd('chime_crawler/chime',.6)],[6.9,X => X.snd('chime_crawler/step',.8)],[7.75,X => X.snd('chime_crawler/step',.8)],[8.7,X => X.snd('chime_crawler/step')],
     ...[8.32,9.32].map(a => [a, X => X.snd('chime_crawler/rear',.8)]),...[8.97,9.97].map((a, i) => [a, X => { X.snd('chime_crawler/bite'); X.shake(.6); X.D[i].jolt(.8); X.emit('crit', X.pc.clone().add(V3(0,-.5,0)), {n:7, sp:2.8, v:[0,1.2,0], size:.18, life:.4, g:5}); }]),[9.75,X => X.snd('chime_crawler/step')],
@@ -210,6 +266,64 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     [16.2,X => X.snd('chime_crawler/step',.8)],
     [18.42,X => { X.snd('chime_crawler/break'); X.shake(1.2); X.flash(X.cr.clone().add(V3(0,.6,.6)),'#e6c8ff',1.2,.3); X.emit('crit', X.cr, {n:12, sp:4.4, v:[0,1.6,0], size:.2, life:.55, g:5}); X.bits('amethyst_block', X.cr, 16, {sp:5, up:3.4}); }],
     [19.9,X => X.snd('chime_crawler/step',.9)],[20.3,X => X.snd('chime_crawler/step',.8)],[20.85,X => X.snd('chime_crawler/step')],[21.8,X => X.snd('chime_crawler/step',.7)],[24.4,X => X.snd('chime_crawler/ambient',.7)],[26,X => X.snd('chime_crawler/chime',.4,.8)]],
-  still:11.95});
+  still:11.95, more:[{ uses:X => [X.B, ...X.D, X.P],
+  // ---- the second part: a fed nest, the hush, a fight one on one, and the pack at rest
+  dur:26,
+  set(X){
+    X.nest = new TH.Group(); X.nest.position.set(-.6,1.55,-4.1); X.blk('chime_nest', 0, 0, 0, {g:X.nest}); X.s.add(X.nest); X.nest.visible = false; X.ngl = X.lamp(V3(-.6,1.6,-3.0), '#c98aff', 0, 6); X.day = X.lamp(V3(1,3.4,3), '#d8c8ff', 0, 13);
+    X.ama = X.blk('amethyst_block', 1.2, .5, 1.9); X.ama.visible = false; X.sh = drop(X, 'amethyst'); X.st = drop(X, 'string');
+    X.gift = window.WK.itemModel('amethyst', .03); X.gift.position.set(0,-.64,.16); X.gift.rotation.set(Math.PI/2,Math.PI/2,0); X.P.parts.left_arm.add(X.gift); X.gift.visible = false;
+  },
+  upd(t, X){
+    const B = X.B, P = X.P, [D, E, F] = X.D, hit = 10.55, thaw = 13.6, still = t > hit && t < thaw; X.bud.forEach((m, i) => { m.visible = i === 3; m.scale.setScalar(1); m.position.y = .5; }); X.glow.intensity = .2; X.day.intensity = 1.0;
+    X.nest.visible = X.ama.visible = true;
+    // ---- two shards into the nest; it hums, and a grown one climbs out
+    const fed = [2.0,2.7].filter(q => t > q).length, k = seg(t,2.0,2.4)*.5 + seg(t,2.7,3.1)*.5, big = seg(t,3.6,4.7)*(t < 4.75 ? 1 : 0), w = Math.sin(t*21)*.06*big; X.nest.scale.set(1+w,1-w*.7,1+w); X.ngl.intensity = .3 + k*.7 + big*.9 - seg(t,4.75,5.4)*1.1; X.gift.visible = t < 2.7;
+    B.g.visible = t > 4.75 && t < 22.6;
+    // ---- the player: feeds the nest, is found by the pack, rings the block, walks out between them, fights the one that follows
+    const PK = [[0,2.8,0,1.4],[1.5,-.35,0,-2.75],[3.1,-.35,0,-2.75],[3.7,.35,0,-1.8],[6.2,.35,0,-1.8],[7.0,.9,0,.9],[11.2,.9,0,.9],[13.3,4.7,0,3.6],[15.0,4.7,0,3.6],[15.5,5.2,0,4.2],[15.95,5.2,0,4.2],[16.3,4.6,0,3.4],[17.7,4.6,0,3.4],[18.5,3.0,0,5.2],[22,3.0,0,5.2]];
+    P.path(PK, t); const v = kf(PK,t+.05).sub(kf(PK,t-.05)), run = Math.hypot(v.x,v.z)/.1, pp = P.g.position.clone(); P.g.visible = t < 18.9;
+    const FK = [[13.6,1.6,0,.4],[13.9,1.6,0,.4],[14.5,3.5,0,2.4],[15.2,3.5,0,2.4],[15.38,4.0,0,3.0],[26,4.0,0,3.0]];
+    if (run < 1.2){ P.g.rotation.y = turn(P, X, yaw(pp, t < 3.4 ? V3(-.6,0,-4.1) : t < 6.4 ? low(B) : t < 9.9 ? [D,E,F][(t*1.1|0)%3].g.position : t < 11.4 ? V3(1.2,0,1.9) : E.g.position), 10); } else P.hd = P.g.rotation.y;
+    if (t > 11.2 && t < 13.3) P.g.rotation.y += Math.sin(t*3)*.25; // he looks from one to the next as he backs out
+    gaze(P, X, t < 3.6 ? V3(-.6,1.6,-4.1) : t < 6.4 ? low(B) : t < 9.9 ? low([D,E,F][(t*1.1|0)%3]) : t < 10.8 ? V3(1.2,.5,1.9) : t < 13.3 ? low([D,F][(t*1.2|0)%2]) : low(E), 9);
+    P.parts.left_arm.rotation.x = -(t > 1.4 && t < 3 ? .5 + 1.0*Math.max(Math.sin(cl((t-1.7)/.55)*Math.PI), Math.sin(cl((t-2.4)/.55)*Math.PI)) : .1); P.parts.right_arm.rotation.x = -.35;
+    const re = seg(t,10.0,10.45)*(1-seg(t,10.6,11.0)); if (re > 0){ P.g.position.y -= .3*re; P.g.rotation.x = .35*re; P.parts.right_leg.rotation.x = .9*re; P.parts.left_leg.rotation.x = -.7*re; } else P.g.rotation.x = 0; P.swing(t, 10.42, 1); P.swing(t, 16.2, 1.15); P.swing(t, 17.1, 1.1);
+    // ---- the grown one from the nest
+    if (t < 6.2){ const y = lerp(1.5,.35,seg(t,4.75,5.6)); B.onWall = true; B.g.position.set(-.6 + seg(t,5.0,5.6)*.1, y, -4.47); B.orient(V3(0,0,1), V3(.12,-1,0)); }
+    else { B.onWall = false; B.g.rotation.order = 'YXZ'; creep(B, X, [[6.2,-.5,0,-3.2],[6.9,-1.4,0,-2.0],[9.4,-1.4,0,-2.0],[9.8,-.9,0,-1.4],[13.6,-.9,0,-1.4],[14.6,-2.6,0,-2.6],[23,-2.6,0,-2.6]], t, t < 13.6 ? pp : V3(0,0,3)); }
+    B.seq2([[4.7,'climb',1.3],[5.65,'freeze'],[6.2,'walk',1.2],[6.95,'idle_twitch'],[9.4,'walk',1.1],[9.8,'freeze'],[13.6,'walk',1.2],[14.7,'idle_groom'],[19.0,'doze_in'],[20.9,'doze']], t, .12);
+    // ---- the pack: closes in, one leaps, all freeze in the middle of it
+    const KD = [[6.2,-5.6,0,2.4],[7.4,-2.0,0,2.7],[8.0,-2.0,0,2.7],[8.5,-1.3,0,2.0],[9.4,-1.3,0,2.0],[9.7,-.6,0,1.6],[13.6,-.6,0,1.6],[15,-5.2,0,3.4],[26,-5.2,0,3.4]], KF = [[6.2,1.6,0,6.6],[7.6,.8,0,4.1],[8.2,.8,0,4.1],[8.7,1.6,0,3.7],[9.6,1.6,0,3.7],[9.9,2.2,0,3.1],[13.6,2.2,0,3.1],[15.0,-1.4,0,5.0],[26,-1.4,0,5.0]];
+    D.g.visible = F.g.visible = t > 6 && t < 18.4; creep(D, X, KD, t, pp, 11); D.seq2([[6,'walk',1.2],[7.42,'freeze'],[7.98,'walk',1.2],[8.52,'freeze'],[9.38,'walk',1.2],[9.72,'freeze'],[13.55,'idle_twitch',1.6],[13.9,'walk',1.4],[15,'freeze']], t, .1);
+    creep(F, X, KF, t, pp, 11); F.seq2([[6,'walk',1.2],[7.62,'freeze'],[8.18,'walk',1.2],[8.72,'stalk'],[9.58,'walk',1.2],[9.92,'freeze'],[13.55,'idle_twitch',1.6],[13.95,'walk',1.4],[15,'freeze']], t, .1);
+    E.g.visible = t > 6 && t < 19.2; E.g.rotation.order = 'YXZ'; E.g.rotation.x = 0; const lp = cl((t-9.95)/.45), a0 = V3(4.6,0,.2), a1 = V3(2.1,0,.6);
+    if (t < 9.95) creep(E, X, [[6.2,7.6,0,-1.6],[7.8,5.2,0,.4],[8.6,5.2,0,.4],[9.1,4.6,0,.2]], t, pp, 11); else if (t < 13.6){ E.at(arc(a0, a1, lp, .8), E.hd = yaw(a0, a1) - .2); if (lp < 1) E.g.rotation.x = -Math.cos(lp*Math.PI)*.4; } else creep(E, X, FK, t, pp, 11);
+    E.seq2([[6,'walk',1.2],[7.82,'freeze'],[8.58,'walk',1.2],[9.12,'freeze'],[9.95,'leap',1.6],[10.45,'freeze'],[13.55,'idle_twitch',1.6],[13.88,'walk',1.4],[14.52,'bite_windup',2],[15.22,'bite_miss'],[16.33,'hurt'],[16.75,'freeze'],[17.23,'hurt'],[17.45,'death']], t, .1);
+    [B, D, E, F].forEach(A => A.still = still || A.cur === 'freeze'); E.hurt(t > 16.31 && t < 16.6 || t > 17.21 && t < 17.6 ? 1 : 0); X.sh(t, 18.95, V3(3.8,0,3.2)); X.st(t, 19.05, V3(4.35,0,2.7)); if (t > 20.4){ X.sh(0,1,B.g.position); X.st(0,1,B.g.position); }
+    // ---- at rest: one asleep, one at the crystal, one spinning on the wall
+    if (t > 20.4){ E.g.visible = true; E.hurt(0); E.at(V3(-4.1,0,-2.4), -.9); E.seq2([[20,'idle_taste'],[23,'idle_groom']], t, .2); D.g.visible = true; D.onWall = true; D.g.position.set(-3.3,2.5,-4.47); D.orient(V3(0,0,1), V3(.3,1,0)); D.seq2([[20,'spin']], t, .2); B.g.visible = true; B.g.position.set(-1.3,0,-2.6); B.g.rotation.y = .7; F.g.visible = false; }
+    // ---- the note that hushes them: a wave over the floor, and the block goes dull
+    const bw = (t-hit)/1.0;
+    if (bw > 0 && bw < 1) X.pour('bell', 200*(1-bw)+60, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283, r = .5+(1-(1-bw)*(1-bw))*6; X.emit('end_rod', V3(1.2+Math.cos(a)*r, .2+Math.random()*.8, 1.9+Math.sin(a)*r), {n:1, r:.1, v:[Math.cos(a)*1.6,.4,Math.sin(a)*1.6], sp:.2, size:.14, life:.6, col:'#e6c8ff'}); } });
+    X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.b = low(B,.4); if (t > 20.4) X.ngl.intensity = .25; X.ee = low(E,.4); B.g.updateMatrixWorld(true); X.glow.position.copy(low(B,1));
+  },
+  shots:[
+    [0, {on:X => X.pc.clone().lerp(V3(-.6,1.5,-4), .5), at:(X,t,u) => V3(2.6-u*.5,1.2,-1.2-u*.3), fov:48, fov2:42, follow:5, focus:X => V3(-.6,1.5,-3.8), dof:.7}],
+    [3.3, {on:X => V3(-.55,1.15,-4.1), at:(X,t,u) => V3(-2.2+u*.2,.75,-1.5), fov:46, dof:.8}],
+    [6.1, {on:X => X.pc.clone().add(V3(0,-.45,0)), at:(X,t,u) => V3(4.9-u*.6,1.3,5.6-u*.4), fov:52, follow:4, dof:.4}],
+    [8.6, {on:X => X.pc.clone().add(V3(.7,-.5,0)), at:(X,t,u) => V3(-2.4+u*.2,.6,.4), fov:52, follow:5, dof:.6}],
+    [10.2, {on:X => V3(1.2,.5,1.3), at:(X,t,u) => V3(3.2+u*.5,2.2+u*.7,5.2+u*.5), fov:50, dof:.3}],
+    [11.7, {on:X => X.pc.clone().add(V3(-.6,-.35,-.3)), at:(X,t,u) => V3(3.9+u*.4,1.0,7.0), fov:50, follow:4, focus:X => X.pc, dof:.6}],
+    [13.7, {on:X => X.pc.clone().lerp(X.ee,.55), at:(X,t,u) => V3(1.9+u*.2,.7,5.0), fov:52, follow:5, dof:.6}],
+    [16.05, {on:X => X.ee.clone().add(V3(.2,.3,.1)), at:(X,t,u) => V3(5.6-u*.2,1.0,.4), fov:50, follow:6, dof:.6}],
+    [18.8, {on:X => V3(4.05,.4,3), at:(X,t,u) => V3(5.6-u*.2,.7,4.6-u*.2), fov:42, dof:.9}],
+    [20.4, {on:X => V3(-2.7,1.1,-3.1), at:(X,t,u) => V3(-.6-u*.5,1.1+u*.2,1.4-u*.3), fov:50, fov2:44, dof:.4}]],
+  caps:[[.5,'Two Amethyst Shards, and a nest lays.'],[3.5,'In time a grown one climbs out.'],[6.4,''],[7.2,'When they close in, look for amethyst.'],[10.4,'Ring it, and they all freeze.'],[12.0,'You have three seconds.'],[14.2,'One on one, it rears before it bites.'],[15.9,'Step back, then strike.'],[17.6,''],[18.9,'String, and half the time a shard.'],[20.8,'Left in peace, they tend their crystals and sleep.'],[25.4,'']],
+  cues:[...[2.0,2.7].map((a, i) => [a, X => { X.snd('chime_crawler/chime',.7,1.1+i*.15); X.emit('end_rod', V3(-.6,1.6,-3.5), {n:12, r:.35, v:[0,.4,.2], sp:.8, size:.12, life:.9, col:'#e8c4ff'}); }]),[3.7,X => X.snd('chime_crawler/chime',.5,.7)],[4.75,X => { X.snd('chime_crawler/ambient'); X.bits('amethyst_block', V3(-.6,1.3,-3.6), 12, {sp:2.4, up:1}); X.emit('end_rod', V3(-.6,1.4,-3.5), {n:16, r:.4, sp:1.6, v:[0,.2,.4], size:.14, life:.8, col:'#e8c4ff'}); X.flash(V3(-.6,1.6,-3),'#d8a8ff',1,.5); }],
+    ...[6.4,7.3,8.1,8.7,9.5].map(a => [a, X => X.snd('chime_crawler/step',.7)]),[7.6,X => X.snd('chime_crawler/ambient',.9)],[9.95,X => X.snd('chime_crawler/rear',.9)],
+    [10.55,X => { X.snd('chime_crawler/chime',1,.75); X.shake(.4); X.flash(V3(1.2,1.4,1.9),'#e6c8ff',1.4,.7); X.emit('note', V3(1.2,1.2,1.9), {n:5, r:.4, v:[0,1.1,0], sp:.5, life:.9, size:.24, col:'#e2b0ff'}); X.emit('end_rod', V3(1.2,.8,1.9), {n:40, flat:true, r:.5, shell:true, sp:7, v:[0,.4,0], drag:1.5, life:.8, size:.18, col:'#f0d8ff'}); }],[13.6,X => X.snd('chime_crawler/ambient',.8)],[14.0,X => X.snd('chime_crawler/step',.9)],
+    [14.54,X => X.snd('chime_crawler/rear')],[15.3,X => { X.snd('chime_crawler/bite',.8); X.shake(.4); X.emit('poof', V3(4.3,.1,3.3), {...PUFF, n:9, sp:1.6, r:.2, size:.32}); }],...[16.31,17.21].map((a, i) => [a, X => { X.snd(i ? 'chime_crawler/death' : 'chime_crawler/hurt'); X.shake(.6); X.emit('crit', X.ee, {n:10, sp:3.6, v:[-.6,1.6,-.6], size:.2, life:.5, g:5}); X.bits('amethyst_block', X.ee, 5, {sp:3, up:2}); }]),
+    [18.9,X => X.emit('poof', V3(4.0,.3,3.0), {n:14, r:.4, v:[0,.5,0], sp:.8, size:.4, life:.8, col:'#e6e2f0', add:false, op:.7})],[21.2,X => X.snd('chime_crawler/ambient',.5)],[23.4,X => X.snd('chime_crawler/chime',.4,.85)]]}]});
 
 }

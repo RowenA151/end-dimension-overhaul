@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.registry.ModMotes;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -45,7 +46,7 @@ public class BottledVoidMoteItem extends TooltipItem {
         if (!level.getBlockState(at).canBeReplaced() || !state.canSurvive(level, at)) return net.minecraft.world.InteractionResult.PASS;
         if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
         level.setBlock(at, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
-        level.playSound(null, at, SoundEvents.GLASS_PLACE, SoundSource.BLOCKS, 0.8F, 1.4F);
+        level.playSound(null, at, ModSounds.VOID_MOTE_RELEASE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         if (p == null || !p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
         return net.minecraft.world.InteractionResult.CONSUME;
     }
@@ -80,7 +81,10 @@ public class BottledVoidMoteItem extends TooltipItem {
             h.steady(p, level.getGameTime());
         nearestWell(level, p.blockPosition(), EndOverhaulConfig.moteReleaseRange()).ifPresent(w -> {
             WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, w);
-            if (heart != null) heart.moteReleased(level.getGameTime());
+            if (heart != null) {
+                heart.moteReleased(level.getGameTime());
+                if (m != null && m.isAddedToLevel()) io.github.rowena151.endoverhaul.first.FirstDays.moteFreed(level, heart, m);
+            }
             level.sendParticles(ParticleTypes.SCULK_SOUL, w.getX() + 0.5, w.getY() + 1.2, w.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.01);
         });
         return m;
@@ -89,7 +93,7 @@ public class BottledVoidMoteItem extends TooltipItem {
     /** The mote's light leans toward the nearest Void Well: a short trail of particles only its holder sees. */
     public static Optional<BlockPos> shake(ServerLevel level, Player p) {
         Optional<BlockPos> well = nearestWell(level, p.blockPosition(), EndOverhaulConfig.moteSense());
-        level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.5F, 1.8F);
+        level.playSound(null, p.blockPosition(), ModSounds.VOID_MOTE_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 1.2F);
         if (well.isEmpty()) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.mote.still"), true);
             return well;

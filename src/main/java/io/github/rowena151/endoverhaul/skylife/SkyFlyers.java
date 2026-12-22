@@ -25,6 +25,8 @@ public final class SkyFlyers {
                 .counting(SkyFlyers::resident).placedBy((level, near, at, n) -> Skyfish.place(level, ModSkyfish.SKYRAY.get(), Skyfish.Species.SKYRAY, at, n));
         kind("moonfish", ModSkyfish.MOONFISH, SkyFlyersConfig.MOONFISH, 5, 3)
                 .counting(SkyFlyers::resident).placedBy((level, near, at, n) -> Skyfish.place(level, ModSkyfish.MOONFISH.get(), Skyfish.Species.MOONFISH, at, n));
+        kind("skylance", ModSkyfish.SKYLANCE, SkyFlyersConfig.SKYLANCES, 5, 3)
+                .counting(SkyFlyers::resident).placedBy((level, near, at, n) -> Skyfish.place(level, ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, at, n));
         kind("onlooker_flock", ModOnlookers.ONLOOKER, SkyFlyersConfig.ONLOOKERS, 6, 3).counting(m -> m instanceof Onlooker o && o.skyHome() != null)
                 .placedBy((level, near, at, n) -> flock(level, at, n));
         kind("puffwisp_drift", ModPuffwisps.PUFFWISP, SkyFlyersConfig.PUFFWISPS, 6, 7).counting(m -> m instanceof Puffwisp w && w.skyHome() != null && !w.isPersistenceRequired() && !w.isLeashed())

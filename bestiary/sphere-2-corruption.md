@@ -155,6 +155,57 @@ _Creature (a First set rigid) · Hostile, not a boss · **Built** (2026-12-19)_ 
 **Design notes**
 - Full design and as-built notes: [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md). Every number is in the `custodian` config section.
 
+## The Stilled
+_Creature (an Enderman come to rest) · Neutral · **Built** (2026-12-22)_ — An Enderman the dragons held so long that it can no longer blink, chained in their cities to keep the walls.
+
+**Look.** An Enderman's frame bowed until its hands nearly reach the floor, thick at the wrists, eyes gone dim and narrow. An iron collar with a broken length of chain, shackles, a hod of purpur on its back, a rag at its waist. Freed, it wears none of it and stands a head taller.
+
+**Habitat.** The rooms of End Cities, at most one to a room. Held in Domain Cities, already free in Decaying ones.
+
+**Field notes.** Lifts a block, carries it to a wall, sets it, leans on it until it holds. It does this whether or not the wall needs it.
+
+**Behaviours**
+- Pays players no mind, stares included.
+- Remembers city blocks broken near it, and puts them back.
+- Struck, it turns on you with every other one in earshot: a shove, and a slow two-fisted slam that cracks the floor before it.
+- Never leaves its part of the city.
+- Its domain's dragon dies: the irons fall off, and it is free.
+
+| Input | Response |
+| --- | --- |
+| A city block broken nearby | Put back half a minute later, same shape, same way round |
+| Struck | It and its fellows fight |
+| Dragon slain | Freed: stands up, looks at its hands, then at the sky |
+| Freed and led on a lead | Stays where it is let go and makes crumbled purpur there whole |
+
+**Drops.** Purpur; a chain if it still wears its own.
+
+**Design notes**
+- As-built notes and config: [docs/12-ecology.md](../docs/12-ecology.md).
+
+## The Wick
+_Creature (Enderman-kin, hollowed out for a light) · Passive · **Built** (2026-12-22)_ — A small one the dragons caged round a flame and stood in their cities as a lamp.
+
+**Look.** Slight, no taller than you. Its ribs are the bars of a cage with a white flame in it, shut by an iron door whose latch is on the outside. A lamp's iron cap on its head, a second light on a pole in its hand, a chain on one foot.
+
+**Habitat.** A room here and there in an End City. Caged in Domain Cities, already open in Decaying ones.
+
+**Field notes.** Lifts its lamp to lights that aren't there. Looks down through its own bars and taps at the latch.
+
+**Behaviours**
+- Follows whoever opens it, from a few steps ahead, and looks back to see that they come.
+- Lights the ground round it.
+- Stands at the edge of a long drop with its arm across the way.
+- Folds up over its light near a monster on the hunt. Never fights.
+
+| Input | Response |
+| --- | --- |
+| Used, caged | The door falls; it straightens, and its flame stands tall |
+| Used again by its friend | Sits down with its pole upright, a lamp; used once more, it comes along |
+| Its friend walks toward a drop | Lamp out over the edge, two bell strokes |
+| Left far behind | Blinks to its friend's side |
+| Dragon slain | The cage opens by itself; it follows the first who uses it |
+
 ## End Brewer
 _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-15)_ — A living brewing stand grown in the End Cities' brewing rooms from spilled potions and void tears.
 

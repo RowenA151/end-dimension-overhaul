@@ -81,7 +81,7 @@ final class Moods {
         @Override
         public void start() {
             ticks = MobLifeConfig.boltTicks();
-            mind.perk(ticks + 20);
+            mind.alert(ticks + 20);
             if (mob instanceof Shardmole m && m.canDig()) { // it never outruns anything
                 m.setBurrowed(true);
                 ticks = 0;
@@ -111,9 +111,55 @@ final class Moods {
         }
     }
 
+    /** Something burst out beside it: down it goes, and then it looks up at what is standing there. */
+    static final class Duck extends Minded {
+        private int ticks;
+
+        Duck(Mind mind) {
+            super(mind, Flag.MOVE, Flag.LOOK, Flag.JUMP);
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mind.burst != null && (mob.tickCount > mind.burstUntil || !mind.burst.isAlive())) mind.burst = null;
+            return mind.burst != null && (mob.onGround() || mob.isNoGravity());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mind.burst != null && mind.burst.isAlive() && ticks < MobLifeConfig.duckTicks() + 50 && mob.hurtTime == 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            mob.getNavigation().stop();
+            mind.alert(MobLifeConfig.duckTicks() + 50);
+            mind.show("cower");
+        }
+
+        @Override
+        public void tick() {
+            if (++ticks == MobLifeConfig.duckTicks()) mind.unshow("cower");
+            if (ticks >= MobLifeConfig.duckTicks() - 6) mob.getLookControl().setLookAt(mind.burst, 12, 60);
+        }
+
+        @Override
+        public void stop() {
+            mind.burst = null;
+            mind.unshow("cower");
+        }
+    }
+
     /** A dragon goes over: it holds still and follows it with its eyes; a Scutter curls up, a Shardmole digs in. */
     static final class Hush extends Minded {
         private int ticks;
+        private boolean cowers;
 
         Hush(Mind mind) {
             super(mind, Flag.MOVE, Flag.LOOK, Flag.JUMP);
@@ -135,7 +181,9 @@ final class Moods {
         public void start() {
             ticks = -mob.getRandom().nextInt(6);
             mob.getNavigation().stop();
-            mind.perk(MobLifeConfig.dreadTicks() + 10);
+            mind.alertUntil = mob.tickCount + MobLifeConfig.dreadTicks() + 10;
+            mob.setPose(Mind.ALERT);
+            mind.show("look_up");
             mind.peace = 0;
         }
 
@@ -148,6 +196,10 @@ final class Moods {
             if (ticks < 0 || !hide) return;
             if (mob instanceof Scutter s) s.curl(MobLifeConfig.dreadTicks());
             else if (mob instanceof Shardmole m && m.canDig()) m.setBurrowed(true);
+            else {
+                mind.show("cower");
+                cowers = true;
+            }
         }
 
         @Override
@@ -162,6 +214,8 @@ final class Moods {
             mind.dread = null;
             mind.dreadReady = mob.tickCount + MobLifeConfig.dreadCooldown();
             mind.alertUntil = mob.tickCount + 20;
+            if (cowers) mind.unshow("cower");
+            cowers = false;
             if (gone && mob instanceof Scutter s && s.curled() && mob.hurtTime == 0) s.curl(30);
         }
     }
@@ -170,6 +224,7 @@ final class Moods {
     static final class Doze extends Minded {
         private int ticks, walk;
         @Nullable private PathfinderMob beside;
+        @Nullable private net.minecraft.core.BlockPos nest;
 
         Doze(Mind mind) {
             super(mind, Flag.MOVE, Flag.LOOK, Flag.JUMP);
@@ -183,16 +238,41 @@ final class Moods {
             beside = null;
             for (PathfinderMob m : mind.herd) if (m.getPose() == Mind.DOZING && m.distanceToSqr(mob) < 100) beside = m;
             // One that lies down draws the rest.
-            return mind.sleepy || chance(beside != null ? MobLifeConfig.dozeInterval() / 4 + 1 : MobLifeConfig.dozeInterval());
+            if (!mind.sleepy && !chance(beside != null ? MobLifeConfig.dozeInterval() / 4 + 1 : MobLifeConfig.dozeInterval())) return false;
+            if (mind.nature.has(Nature.Trait.GUARDS)) {
+                var kin = mind.kin();
+                if (!kin.isEmpty() && kin.stream().noneMatch(Doze::watches)) return false;
+            }
+            nest = null;
+            if (mind.nature.has(Nature.Trait.NESTS)) {
+                nest = net.minecraft.core.BlockPos.findClosestMatch(mob.blockPosition(), 10, 5,
+                        p -> mob.level().getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_NEST.get())).orElse(null);
+                return nest != null;
+            }
+            return true;
+        }
+
+        private static boolean watches(PathfinderMob m) {
+            return Minds.of(m) instanceof Mind o && !o.dozing() && !o.bedward;
+        }
+
+        private boolean home() {
+            double dx = nest.getX() + 0.5 - mob.getX(), dz = nest.getZ() + 0.5 - mob.getZ();
+            return dx * dx + dz * dz < 3.2 * 3.2; // as near as its width lets a path end
         }
 
         @Override
         public void start() {
             mind.sleepy = false;
+            mind.bedward = true; // so that no two of them leave the watch to each other
             int most = MobLifeConfig.dozeTicks();
             ticks = most / 3 + mob.getRandom().nextInt(most * 2 / 3 + 1);
             walk = beside == null ? 0 : 100;
-            if (beside != null) mob.getNavigation().moveTo(beside, 0.7);
+            if (nest != null) {
+                walk = 200;
+                if (home()) lie();
+                else mob.getNavigation().moveTo(nest.getX() + 0.5, nest.getY(), nest.getZ() + 0.5, 0.8);
+            } else if (beside != null) mob.getNavigation().moveTo(beside, 0.7);
             else lie();
         }
 
@@ -204,6 +284,11 @@ final class Moods {
 
         @Override
         public void tick() {
+            if (walk > 0 && nest != null) {
+                if (home()) lie();
+                else if ((walk -= 2) <= 0 || mob.getNavigation().isDone()) ticks = 0; // no way to it
+                return;
+            }
             if (walk > 0) {
                 double near = (mob.getBbWidth() + beside.getBbWidth()) / 2 + 0.4 + mind.ahead() * 1.5;
                 if ((walk -= 2) <= 0 || mob.getNavigation().isDone() || mob.distanceToSqr(beside) < near * near) lie();
@@ -219,14 +304,19 @@ final class Moods {
 
         @Override
         public void stop() {
-            if (mind.dozing()) mob.setPose(Pose.STANDING);
+            if (mind.dozing()) {
+                mob.setPose(Pose.STANDING);
+                if (ticks <= 0) mind.show("wake"); // slept its fill: it takes its time
+            }
             if (ticks > 0) {
                 mind.perk(30); // woken: head up at once, and it turns to whoever it was
                 var p = mind.intruder();
                 if (p != null && mind.sound == null) mind.hear(p.getEyePosition());
             }
             mind.peace = 0;
+            mind.bedward = false;
             beside = null;
+            nest = null;
         }
     }
 }

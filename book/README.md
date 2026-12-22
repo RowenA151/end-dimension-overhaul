@@ -13,7 +13,15 @@ Republish it with every file in this folder, `creatures/` included.
   give it a place. `more/tales.pages.js`: the pages the guide has no text for (a first session, lore, sound, other mods, design).
 - `more/bestiary.pages.js`: the creatures' pages. Each opens on a trailer: `more/trailers.js` is the stage (sets, camera,
   particles, sound), `more/trailers.<area>.js` one trailer per creature, `more/actors.js` plays the GeckoLib animations.
-  `sounds.json` holds their sounds (`scripts/book-sounds.py`), `shots/beasts.png` the portraits (`scripts/book-portraits.js`).
+  A trailer is a main film plus `more:` chapters, each with its own clock, and must play the same from any point (the slider
+  jumps). No rings, lanes or aiming lines: the creature's own body and effects give the warning. `say:` gives the First their
+  voice (`voices.json`, made by `scripts/book-voices.py`).
+- `more/fresh.js` and `packs/fresh-moves/`: the trailers' players wear Fresh Moves (CC BY-NC-SA 4.0: keep the credit on the
+  Bestiary page and `LICENSE.md`; repack with `scripts/book-fresh-moves.py`). Fresh Animations may only be shown in videos, so its
+  files never go in here: trailers with vanilla mobs are filmed (`scripts/book-film-trailer.js`) and listed in `FILMS` in
+  `more/trailers.js`; their mp4s go in `films/<id>.mp4` in the published book, not in git, and are kept in the project files
+  (`book-films/trailers/`). A published version holds 256 MiB at most, so keep a trailer's film under about 5 MB.
+- `sounds.json` holds the creatures' sounds (`scripts/book-sounds.py`), `shots/beasts.png` the portraits (`scripts/book-portraits.js`).
 - `creatures/`: the mod's GeckoLib creature models, animations and textures, converted for the viewer.
   Regenerate with `python3 scripts/book-creatures.py <src> book/creatures`, where `<src>` has one folder per
   creature id (e.g. `threshold-keeper/`) holding its `.geo.json`, `.animation.json` and one texture `.png`. The mod keeps
@@ -22,10 +30,8 @@ Republish it with every file in this folder, `creatures/` included.
 - A scene id `mob:<id>@<v>` draws `<id>`'s model with `creatures/<id>-<v>.png` and only that variant's optional bones
   (`role_<v>_*` on the First, `var_<v>` on the Lith; a plain `mob:the-first` hides every role piece and `mob:lith` shows
   `var_grove`). The First's six role textures are copied in as `creatures/the-first-<role>.png` from
-  `textures/entity/the_first_<role>.png`; copy them again when they change. The dragons' variants are copied the same way:
-  `wild-dragon-young.png` (the Young Dragon, from `young_dragon.png`: it has no model of its own and is drawn on the wild
-  dragon's, with the juvenile bone scales of `MOB_BONE_SCALE` in `world.js`), and the old hides `cluster-dragon-old.png`
-  and `wild-dragon-old.png` from `textures/entity/dragon_age/`.
+  `textures/entity/the_first_<role>.png`; copy them again when they change. The old dragons' hides, `cluster-dragon-old.png`
+  and `wild-dragon-old.png`, are copied the same way from `textures/entity/dragon_age/`.
 - `stories.js`: the three video stories and their scenes; its header says how to add one. `more/stories.pages.js` draws them and
   `player.js` plays them. The mp4s go in `films/`, are not in git, and are kept in the project files (`book-films/`).
 - `tunes.js` and `music/`: the music page's players and its 40-second cuts of `sounds/music/*.ogg`. Cut one again with

@@ -4,6 +4,9 @@
 //
 // trailer(id, {title, dur, biome, amb, key, fog:[near,far], set(X), upd(t, X, dt), shots, cues, caps, still})
 //   shots: [t0, {on, a:[az, el, dist], b:[az, el, dist], fov, dy}]  az 0 looks at the set from +z; a moves to b until the next shot
+//   say:   [t0, speaker, name, line, seconds] a line of the First: heard in their own voice (scripts/book-voices.py), its meaning in italics
+//   more:  [{dur, set(X), upd(t, X, dt), shots, cues, caps, say, slow, uses:X => [creatures]}, ...]  further chapters after a dip to black, each on its own
+//          clock from 0 (X.lt); see chapters()
 //   cues:  [t0, X => ...]  one-shot events: X.emit (particles), X.flash (light), X.shake, X.snd (sound)
 //   caps:  [t0, 'text']    '' clears it
 {
@@ -13,17 +16,43 @@ const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chai
 
 // ---------- sound: off until the reader turns it on; one trailer plays at a time ----------
 let AC = null, live = null, on = false; const BUF = {};
-let pack = null; // sounds.json holds every cue as base64 mp3; it is fetched the first time sound is turned on
+const packs = {}, pack = f => packs[f] = packs[f] || fetch(f).then(r => r.json()); // sounds.json holds every cue as base64 mp3, voices.json what the First say; each is fetched the first time it is wanted
 const bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i=0;i<s.length;i++) a[i] = s.charCodeAt(i); return a.buffer; };
-const buf = n => BUF[n] || (BUF[n] = (pack = pack || fetch('sounds.json').then(r => r.json())).then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n]), ok, no))).catch(() => null));
+const buf = n => BUF[n] || (BUF[n] = pack(n.startsWith('voice/') ? 'voices.json' : 'sounds.json').then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n]), ok, no))).catch(() => null));
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
+// ---------- filmed trailers: the same trailer, filmed with the player and the game's own mobs on Fresh Moves and Fresh Animations ----------
+// (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets films/<id>.mp4 and never their files.
+// The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
+const FILMS = new Set(['peeled', 'onlooker', 'lith', 'shellless-shulker', 'custodian', 'wyrm-shadow']); // the ones with an Enderman, a shulker or a cat in them
+const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
+async function reel(id, e){
+  if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
+  try { const r = await fetch(`films/${id}.mp4`, {signal:ctl.signal}); if (!r.ok) return null; const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], {type:'video/mp4'})); REELS.set(id, u);
+    for (const [k, b] of REELS) if (REELS.size > 2 && k !== id){ URL.revokeObjectURL(b); REELS.delete(k); } return u; } catch (x) { return null; } finally { clearInterval(gone); }
+}
+function tape(S, v, id){
+  if (window.REEL || window.FILMING) return; if (S.tape){ S.tape.pause(); S.tape = null; Object.assign(S.film, S.real.film); S.dark = S.real.dark; S.redo = true; } S.real = S.real || {film:{...S.film}, dark:S.dark};
+  const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; v.cv.after(e);
+  e.addEventListener('loadeddata', () => { if (S.tape || !e.isConnected || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); window.WORLD.mount(v.el); });
+  // a host that won't play a film from memory gets it the plain way
+  e.addEventListener('error', () => { if (e.src.startsWith('blob:')) e.src = `films/${id}.mp4`; else e.remove(); }); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else e.remove(); }), 400);
+  const w = setInterval(() => { if (!e.isConnected) return clearInterval(w); if (S.tape === e && !e.paused && performance.now() - S.rolled > 500) e.pause(); }, 400); // out of sight: stop
+}
+function roll(S){
+  const e = S.tape; S.rolled = performance.now(); if (on && live !== S && !window.WORLD.views().some(v => v.S === live)){ live = S; marks(); } e.muted = !(on && live === S);
+  if (S.ft >= e.duration - .02 || e.ended){ if (S.playing || S.ft > e.duration){ S.ft = 0; S.redo = true; } }
+  if (S.redo || Math.abs(S.ft - e.currentTime) > (S.playing ? .4 : .05)){ if (!e.seeking || S.redo){ e.currentTime = S.ft; S.redo = false; } }
+  else if (S.playing && !e.seeking) S.ft = e.currentTime;
+  if (S.playing === e.paused){ if (S.playing) e.play().catch(() => {}); else e.pause(); }
+}
 // ---------- restart button and timeline, along the bottom of every trailer (they go to full screen with it) ----------
 const css = document.createElement('style'); css.textContent = `
 .tbar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 10px 4px;background:linear-gradient(transparent,rgba(10,6,18,.78));color:#f4efff;font:500 13px/1 "Pixelify Sans",sans-serif}
 .tbar button{font:inherit;min-height:40px;padding:0 10px;border-radius:7px;border:1px solid #6a5a7a;background:rgba(20,12,32,.62);color:inherit;cursor:pointer}
 .tbar input{flex:1;min-width:0;height:40px;margin:0;accent-color:#b98cff;cursor:pointer;touch-action:none}
 .tbar .tc{color:inherit;font-size:13px;min-width:5.6em;text-align:right}
-.f3.trailer .v3d .capt{bottom:60px}.f3.trailer .v3d .ttl{bottom:max(24%,72px)}`; document.head.appendChild(css);
+.v3d .capt.tongue{font-style:italic}.v3d .tape{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.v3d.taped .capt,.v3d.taped .ttl{display:none}
+.f3.trailer .v3d .capt{bottom:60px}.f3.trailer .v3d .ttl{bottom:max(26%,112px)}`; document.head.appendChild(css);
 // arrow keys on the timeline: listened for ahead of the full-screen view, which keeps keys to itself
 addEventListener('keydown', e => { const d = e.target.nudge && {ArrowRight:2, ArrowUp:2, ArrowLeft:-2, ArrowDown:-2, PageUp:10, PageDown:-10, Home:-1e4, End:1e4}[e.key]; if (d){ e.preventDefault(); e.stopPropagation(); e.target.nudge(d); } }, true);
 function bar(S, v){
@@ -41,7 +70,7 @@ window.TRAILER = {
   sound(S){
     if (on && live === S){ on = false; marks(); return; }
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
-    on = true; live = S; (S.sounds || []).forEach(buf); marks();
+    on = true; live = S; if (S.tape) S.tape.muted = false; else (S.sounds || []).forEach(buf); marks();
   }};
 function play(S, n, vol=1, rate=1){
   if (!on) return;
@@ -207,7 +236,7 @@ function weight(A, i, t, dt, back){
   // a knock runs through the whole body
   if (w.j > .005){ w.j *= Math.exp(-dt*7); const q = w.j*Math.cos((t - w.jt)*26); A.inner.scale.set(1 + q*.1, 1 - q*.13, 1 + q*.1); } else A.inner.scale.set(1,1,1);
 }
-// films made on our own machine move players and vanilla mobs by resource packs (book-film/fresh.js); the live page never does
+// players wear Fresh Moves (more/fresh.js); vanilla mobs wear Fresh Animations only in films made on our own machine, never on the live page
 const FILM = () => !!(window.FRESH && window.FRESHRIG);
 function stage(id, o){
   const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], people:[], fresh:[], wind:{value:0}, t:0, dt:0};
@@ -324,12 +353,15 @@ function stage(id, o){
     if (o.key !== 0 && !o.fixKey){ const k = o.keyAt || [7,15,9]; key.target.position.set(Math.round(FO.x), Math.round(FO.y), Math.round(FO.z)); key.position.set(k[0], k[1], k[2]).add(key.target.position); }
     return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(typeof q.roll === 'function' ? q.roll(X, t, u) : lerp(q.roll || 0, q.roll2 ?? q.roll ?? 0, u))};
   };
-  const caps = o.caps || [], cues = o.cues || [];
-  const S = {scene:s, tint:new TH.Color(o.tint || '#ffe8f4'), lift:new TH.Color(o.lift || '#0e0a20'), paint(R, cam, w, h){ const ok = develop(this, o, R, cam, w, h); if (ok) this.bloom = this.grade = 0; return ok; }, labels:[], cam:{fov:40}, still:o.still || 4, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
+  const say = (o.say || []).map(([t, who, as, line, dur], i) => ({t, name:`voice/${id}-${i + 1}`, text:as ? as + ': ' + line : line})), tongue = new Set(say.map(q => q.text));
+  const caps = (o.caps || []).concat(say.map(q => [q.t + .3, q.text])).sort((a, b) => a[0] - b[0]), cues = (o.cues || []).concat(say.map(q => [q.t, X => X.snd(q.name)])).sort((a, b) => a[0] - b[0]);
+  const S = {scene:s, tint:new TH.Color(o.tint || '#ffe8f4'), lift:new TH.Color(o.lift || '#0e0a20'), paint(R, cam, w, h){ if (this.tape) return true; const ok = develop(this, o, R, cam, w, h); if (ok) this.bloom = this.grade = 0; return ok; }, labels:[], cam:{fov:40}, still:o.still || 4, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])).concat(say.map(q => q.name)))], X, tongue,
     ft:RM ? (o.still || 4) : 0, playing:!RM,
-    dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, 0) * (RM ? 0 : 1),
+    dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, ...(o.breaks || []).map(b => 1 - Math.abs(t - b)/.3), 0) * (RM ? 0 : 1),
     film:{dur:o.dur, steps:[[0,'']].concat(caps), cam},
     update(T, dt, L, v){
+      if (this.tape) return roll(this);
+      if (v && v.cap) v.cap.classList.toggle('tongue', tongue.has(v.cap.textContent));
       if (!X.mobs.every(m => m.ready)){ if (!RM) this.ft = 0; return; }
       if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
@@ -338,19 +370,21 @@ function stage(id, o){
       if (o.slow && this.playing && !window.REEL && t > X.t && t - X.t < .12) for (const [a, b, k] of o.slow) if (X.t >= a && X.t < b){ t = this.ft = X.t + (t - X.t)*k; break; } // slow: [[from, to, speed], ...] stretches a moment
       this.go(t);
     },
-    init(v){ bar(this, v); },
+    init(v){ bar(this, v); if (FILMS.has(id)) tape(this, v, id); },
     // a jump along the timeline: everything the trailer set up on the way is set again without sound or sparks, then the last second and a half runs, so the pose, the springs and the particles are what they would have been
     jump(t){
       const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;
       if (had < 0){ X.t = 1e9; this.go(0); }
       if (t > 0){
-        X.emit = X.bits = X.flash = X.shake = () => {}; for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ X.t = a; f(X); }
+        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).map(b => b - .02).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them
+        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] < a) this.go(ends.shift()); X.t = a; f(X); } ends.forEach(b => this.go(b));
         [X.emit, X.bits, X.flash, X.shake] = keep; X.t = Math.max(from, had); this.go(X.t + 1e-4); while (X.t < t - 1e-3) this.go(Math.min(t, X.t + .05)); }
       X.mute = false;
     },
     go(t){
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
-      if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
+      if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.userData.away ? A.g.userData.was : A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
+      if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
@@ -418,7 +452,20 @@ const flyOf = A => (K, t, q={}) => { const p = line(K, t), v = line(K, t+.12).su
   if (hz > .02) A.fy = Math.atan2(v.x, v.z); const y2 = Math.hypot(v2.x, v2.z) > .02 ? Math.atan2(v2.x, v2.z) : A.fy || 0, dy = Math.atan2(Math.sin(y2 - A.fy), Math.cos(y2 - A.fy));
   const mid = q.mid || 0; A.inner.position.y = -mid; A.g.position.copy(p).y += mid; A.g.rotation.set(-Math.atan2(v.y, Math.max(hz, .001))*(q.pitch ?? .8)*k, q.yaw ?? (A.fy || 0), -cl(dy*(q.bank ?? 1.2), -.75, .75)*k, 'YXZ'); A.v = v.divideScalar(.24); return p; };
 
-const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, o); };
+// ---------- chapters: o.more follows the first part, each with a clock of its own, and all of it is one trailer ----------
+// What a chapter's set() adds to the scene (creatures, players, items, lamps) is seen in that chapter only; blocks it puts
+// stay, so another stage goes far to the side (x + 200). The first part's creatures and players are put away unless uses(X) names
+// them; its loose items and lamps are the chapter's to hide, by a cue at 0.
+const chapters = o => {
+  if (!o.more) return o; let at = 0; const P = [o, ...o.more].map(q => { const p = {q, t0:at, t1:at + q.dur}; at = p.t1; return p; }), local = (p, f) => typeof f !== 'function' ? f : (X, t, u) => f(X, t - p.t0, u), here = (p, k, w) => (p.q[k] || []).map(([t, ...r]) => [t + p.t0, ...(w ? w(r) : r)]);
+  const part = t => P.find(p => t < p.t1) || P[P.length-1], put = (X, now) => { const use = new Set((now.q.uses ? now.q.uses(X) : []).filter(Boolean).map(a => a.g || a)); for (const p of P) for (const g of p.own){ const on = p === now || use.has(g); if (!on && !g.userData.away){ g.userData.away = true; g.userData.was = g.visible; g.visible = false; } else if (on && g.userData.away){ g.userData.away = false; g.visible = g.userData.was; } } };
+  return {...o, dur:at, breaks:P.slice(1).map(p => p.t0), slow:P.flatMap(p => (p.q.slow || []).map(([a, b, k]) => [a + p.t0, b + p.t0, k])),
+    set(X, ...z){ for (const p of P){ const was = new Set(X.s.children); if (p.q.set) p.q.set(X, ...z); p.own = X.s.children.filter(c => !was.has(c) && (p !== P[0] || X.mobs.some(A => A.g === c) || X.people.some(A => A.g === c))); } },
+    upd(t, X, dt){ const p = part(t); put(X, p); X.lt = t - p.t0; p.q.upd(X.lt, X, dt); if (p !== P[0]) for (const A of P.flatMap(q => q.own)) if (A.userData.away) A.visible = false; },
+    shots:P.flatMap(p => here(p, 'shots', ([q, ...r]) => [p === P[0] ? q : {...q, on:q.on && local(p, q.on), at:local(p, q.at), focus:local(p, q.focus), roll:local(p, q.roll)}, ...r])),
+    caps:P.flatMap(p => (p === P[0] ? [] : [[p.t0, '']]).concat(here(p, 'caps'))), say:P.flatMap(p => here(p, 'say')), cues:P.flatMap(p => here(p, 'cues'))};
+};
+const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(o)); };
 const cellAt = (X, x, y, z) => X.cell(x, y, z) || '';
 window.TR = Object.assign({trailer, SET, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
 }

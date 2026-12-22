@@ -11,6 +11,8 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.compat.dh.DistantHorizonsBridge;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.LookConfig;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -35,7 +37,7 @@ import org.lwjgl.opengl.GL30;
  * <ul>
  *   <li>{@link #merge}: before the effects are drawn ({@link PackPass}), the far land's depth is written into the game's,
  *       wherever no loaded chunk was drawn. Land past the game's far plane goes just inside it: behind everything we draw.</li>
- *   <li>{@link #beforeShown}: from under the Starveil the sky layer is not to be seen, so its far islands are taken out
+ *   <li>{@link #beforeFog}: from under the Starveil the sky layer is not to be seen, so its far islands are taken out
  *       before they are laid over the frame, as {@code LevelRendererSkyCullMixin} does for the near ones.</li>
  *   <li>{@link #fog}: it takes all terrain fog away, and with it the deep layer's gloom, the Starveil's band, the storm banks'
  *       and the grove's haze. Where one of those closes in, the fog stays, over the far land too.</li>
@@ -47,7 +49,7 @@ public final class FarLand {
     private FarLand() {}
 
     @Nullable
-    private static ShaderInstance mergeShader, cutShader;
+    private static ShaderInstance mergeShader, cutShader, airShader;
     /** The game's depth, copied: it can't be read while it is written. */
     @Nullable
     private static RenderTarget near;
@@ -55,16 +57,19 @@ public final class FarLand {
     private static final Matrix4f toFarScreen = new Matrix4f();
     private static float reach;
     private static boolean drawn, present;
-    /** The far depth with the sky taken out, and the two framebuffers it goes through. */
+    /** Far land up to here is the Void Tears: the void sea's shade ({@link VoidSurface}) lies just under their far, coarser top. */
+    private static final double TEARS = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL + 2;
+    /** A copy of the far depth with its framebuffer, and a framebuffer onto the far land's own textures. */
     private static int cutTexture, cutBuffer, farBuffer, cutWidth, cutHeight;
 
     @SubscribeEvent
     static void shaders(RegisterShadersEvent e) {
         if (!ModList.get().isLoaded("distanthorizons")) return;
-        mergeShader = cutShader = null;
+        mergeShader = cutShader = airShader = null;
         try {
             e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("far_land_merge"), DefaultVertexFormat.POSITION), s -> mergeShader = s);
             e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("far_land_cut"), DefaultVertexFormat.POSITION), s -> cutShader = s);
+            e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("far_air"), DefaultVertexFormat.POSITION), s -> airShader = s);
         } catch (Exception | LinkageError ex) {
             EndOverhaul.LOGGER.warn("The far land's shaders did not load: the void sea and the clouds draw over Distant Horizons' land", ex);
         }
@@ -80,6 +85,7 @@ public final class FarLand {
             return;
         }
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> drawn = false);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> layers());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             drawn = false;
             close = false;
@@ -87,8 +93,16 @@ public final class FarLand {
         });
     }
 
-    private static void broken(Throwable ex) {
-        present = drawn = false;
+    /** Its API is not the one we know: from here on nothing of this runs. */
+    public static void broken(Throwable ex) {
+        present = drawn = close = false;
+        try { // what of its settings we hold, given back if that much still works
+            if (kept) DistantHorizonsBridge.keepFog(false);
+            if (layered) DistantHorizonsBridge.moreLayers(false);
+        } catch (LinkageError | RuntimeException again) {
+            ex.addSuppressed(again);
+        }
+        kept = layered = false;
         EndOverhaul.LOGGER.warn("This Distant Horizons is not one we know: the void sea and the clouds draw over its land", ex);
     }
 
@@ -99,14 +113,25 @@ public final class FarLand {
         drawn = present;
     }
 
+    /** Whether Distant Horizons is there, and is one we know. */
+    static boolean present() {
+        return present;
+    }
+
     /** Whether far land was drawn this frame. */
     static boolean drawn() {
         return drawn;
     }
 
-    /** How far out there is land to see: the loaded chunks' edge, or the far land's. */
-    static float reach(float loaded) {
-        return drawn ? Math.max(loaded, reach) : loaded;
+    /** Whether anything of ours will be drawn over it: in the End, or with First-sight's grade on anywhere. */
+    static boolean wanted() {
+        var level = Minecraft.getInstance().level;
+        return drawn && level != null && (level.dimension() == Level.END || FirstSightClient.active());
+    }
+
+    /** How far out the far land goes, in blocks. */
+    static float reach() {
+        return reach;
     }
 
     /** Whether a fog of ours closes in this frame, and to where; whether Distant Horizons was told so. */
@@ -120,16 +145,18 @@ public final class FarLand {
      */
     static void fog(ViewportEvent.RenderFog e) {
         if (!present) return;
-        close = CloseFog.closing();
+        // Blindness and Darkness close in nearer than ours, and Distant Horizons leaves those alone by itself
+        close = CloseFog.closing() && !DeepVeil.blind(e.getCamera());
         if (close) {
-            float by = 1 + (Math.max(1, reach / Math.max(1, CloseFog.plain())) - 1) * (1 - CloseFog.amount());
+            // by the same factor a step, so half way in the fog already hides most of the far land
+            float by = (float) Math.pow(Math.max(1, reach / Math.max(1, CloseFog.plain())), 1 - CloseFog.amount());
             closePlanes[0] = e.getNearPlaneDistance() * by;
             closePlanes[1] = e.getFarPlaneDistance() * by;
             e.setNearPlaneDistance(closePlanes[0]);
             e.setFarPlaneDistance(closePlanes[1]);
             e.setCanceled(true);
         }
-        if (close == kept) return;
+        if (!close && !kept) return; // while it is on, asked again every frame: Distant Horizons clears it itself in each frame it draws
         kept = close;
         try {
             DistantHorizonsBridge.keepFog(kept);
@@ -138,10 +165,74 @@ public final class FarLand {
         }
     }
 
+    /** Whether its Vertical Quality is raised now. */
+    private static boolean layered;
+
+    /** The End needs more layers a spot than Distant Horizons keeps by default: asks for them there, and gives them back on leaving. */
+    private static void layers() {
+        var level = Minecraft.getInstance().level;
+        boolean want = present && level != null && level.dimension() == Level.END && LookConfig.FAR_LAYERS.i() == 1;
+        if (!present || want == layered && (!want || level.getGameTime() % 100 != 0)) return; // it may forget: asked again now and then
+        try {
+            layered = DistantHorizonsBridge.moreLayers(want) && want;
+        } catch (LinkageError | RuntimeException ex) {
+            broken(ex);
+        }
+    }
+
+    /** Whether the far land gets the End's own air this frame, and Distant Horizons' fog stays away. */
+    public static boolean airy() {
+        var level = Minecraft.getInstance().level;
+        return drawn && airShader != null && LookConfig.FAR_AIR.get() > 0 && level != null && level.dimension() == Level.END && !DeckMesh.shaderPackInUse()
+                && Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE;
+    }
+
+    /** Where that air starts, and where all is sky. */
+    static float airStart() {
+        return Math.min(LookConfig.FAR_AIR_START.f(), airEnd() * 0.5F);
+    }
+
+    static float airEnd() {
+        return Math.min(LookConfig.FAR_AIR_END.f(), reach * 0.95F);
+    }
+
+    /** Lays the air over near and far land, each by its true distance, before anything see-through is drawn on them. */
+    private static void air(int far, Matrix4f projection, Matrix4f modelView) {
+        ShaderInstance s = airShader;
+        s.setSampler("FarSampler", far);
+        s.setSampler("NearSampler", near.getDepthTextureId());
+        s.safeGetUniform("FarToWorld").set(new Matrix4f(toFarScreen).invert());
+        s.safeGetUniform("NearToWorld").set(new Matrix4f(projection).mul(modelView).invert());
+        s.safeGetUniform("Air").set(airStart(), airEnd(), LookConfig.FAR_AIR_CURVE.f());
+        s.safeGetUniform("Strength").set(LookConfig.FAR_AIR.f());
+        AbyssSky.colours(s);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO,
+                GlStateManager.DestFactor.ONE);
+        quad(s);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+    }
+
     /** The start and end of the fog of ours that closes in now; null: none does. */
     @Nullable
     public static float[] closeFog() {
         return close ? closePlanes : null;
+    }
+
+    private static int colourTexture() {
+        try {
+            return DistantHorizonsBridge.colorTexture();
+        } catch (LinkageError | RuntimeException ex) {
+            broken(ex);
+            return 0;
+        }
     }
 
     private static int depthTexture() {
@@ -156,7 +247,7 @@ public final class FarLand {
     /** Writes the far land's depth into the main target's where nothing nearer was drawn. The main target is bound after. */
     static void merge(Matrix4f projection, Matrix4f modelView) {
         ShaderInstance s = mergeShader;
-        int far = drawn && s != null ? depthTexture() : 0;
+        int far = wanted() && s != null ? depthTexture() : 0;
         if (far == 0) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (near == null || near.isStencilEnabled() != main.isStencilEnabled()) {
@@ -166,41 +257,51 @@ public final class FarLand {
         } else if (near.width != main.width || near.height != main.height) near.resize(main.width, main.height, Minecraft.ON_OSX);
         near.copyDepthFrom(main);
         main.bindWrite(true);
+        if (airy()) air(far, projection, modelView);
         s.setSampler("FarSampler", far);
         s.setSampler("NearSampler", near.getDepthTextureId());
         s.safeGetUniform("FarToNear").set(new Matrix4f(projection).mul(modelView).mul(new Matrix4f(toFarScreen).invert()));
         RenderSystem.colorMask(false, false, false, false);
-        screen(s);
-        RenderSystem.colorMask(true, true, true, true);
+        try {
+            screen(s);
+        } finally {
+            RenderSystem.colorMask(true, true, true, true);
+        }
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
     }
 
-    /** Distant Horizons is about to lay the far land over the frame: takes the sky layer out of it for an eye under the veil. */
-    public static void beforeShown() {
+    /**
+     * Distant Horizons has drawn the far land and is about to fog it and lay it over the frame: takes the sky layer out of it
+     * for an eye under the veil, and the Void Tears, which stood out as a pale floor: the void sea's shade goes there. Not under a shader pack, which draws the far land itself, into buffers of its own.
+     */
+    public static void beforeFog() {
         Minecraft mc = Minecraft.getInstance();
         ShaderInstance s = cutShader;
-        if (!drawn || s == null || mc.level == null || mc.level.dimension() != Level.END) return;
-        int from = Starveil.cullFrom(mc.gameRenderer.getMainCamera());
-        if (from == Integer.MAX_VALUE) return;
-        int far = depthTexture();
-        if (far == 0) return;
+        if (!drawn || s == null || mc.level == null || mc.level.dimension() != Level.END || DeckMesh.shaderPackInUse()) return;
+        var camera = mc.gameRenderer.getMainCamera();
+        double y = camera.getPosition().y;
+        int from = Starveil.cullFrom(camera);
+        int far = depthTexture(), colour = colourTexture();
+        if (far == 0 || colour == 0) return;
         int target = GlStateManager.getBoundFramebuffer();
         RenderTarget main = mc.getMainRenderTarget();
         int w = main.width, h = main.height;
         if (cutTexture == 0 || cutWidth != w || cutHeight != h) build(w, h);
 
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, cutBuffer);
-        GlStateManager._viewport(0, 0, w, h);
-        s.setSampler("FarSampler", far);
-        s.safeGetUniform("FarToWorld").set(new Matrix4f(toFarScreen).invert());
-        s.safeGetUniform("CutFrom").set((float) (from - mc.gameRenderer.getMainCamera().getPosition().y));
-        screen(s);
+        // its depth, copied: it can't be read while it is written
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, farBuffer);
+        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, colour, 0);
+        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, far, 0);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, cutBuffer);
+        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
 
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, farBuffer);
-        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, far, 0);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, cutBuffer);
-        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+        GlStateManager._viewport(0, 0, w, h);
+        s.setSampler("FarSampler", cutTexture);
+        s.safeGetUniform("FarToWorld").set(new Matrix4f(toFarScreen).invert());
+        s.safeGetUniform("Keep").set(y > TEARS && EndOverhaulConfig.voidSurface() ? (float) (TEARS - y) : -1e9F, from == Integer.MAX_VALUE ? 1e9F : (float) (from - y));
+        screen(s);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -213,6 +314,11 @@ public final class FarLand {
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.disableCull();
+        quad(s);
+        RenderSystem.enableCull();
+    }
+
+    private static void quad(ShaderInstance s) {
         RenderSystem.setShader(() -> s);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         b.addVertex(0, 0, 0);
@@ -220,7 +326,6 @@ public final class FarLand {
         b.addVertex(1, 1, 0);
         b.addVertex(0, 1, 0);
         BufferUploader.drawWithShader(b.buildOrThrow());
-        RenderSystem.enableCull();
     }
 
     /** A 32-bit float depth texture, as Distant Horizons' own is (a blit of depth needs matching formats). */
@@ -240,8 +345,6 @@ public final class FarLand {
         GL11.glReadBuffer(GL11.GL_NONE);
         farBuffer = GlStateManager.glGenFramebuffers();
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, farBuffer);
-        GL11.glDrawBuffer(GL11.GL_NONE);
-        GL11.glReadBuffer(GL11.GL_NONE);
     }
 
     private static void releaseCut() {

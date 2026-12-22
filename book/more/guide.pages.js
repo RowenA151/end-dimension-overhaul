@@ -61,7 +61,7 @@ const CH = [
 ['biomes', 'The islands', () => [
   one('biomes', {shot:['land-grove-high', 'A Chorus Grove, with an Eyrie’s towers behind it']}),
   page('A land that lives and dies', `<p>Every biome knows whether a dragon lives near. The same place is lush under a living one and grey once it is gone, and it changes slowly, even where you have already walked.</p><div class="shots">${[['life-1','Alive'],['life-2','Dying'],['life-3','Dead'],['life-4','Coming back']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div><p>Moss turns to ash, pools dry up, coral bleaches, Duskcaps dim and stop bouncing you. A reborn dragon or a placed Dragon Heart brings it all back.</p><p>Two places do not care: the Crystal Shelf and the Void Kelp Forest.</p>`),
-  land('End Wastes', 'land-wastes', 'Open Wastes, with a waymark arch', 'The commonest land, and the quietest: End Stone, scattered islands, a little chorus. It is where wild dragons nest and where the First live.', 'waymark_arches', null, ['Scutter','The Lith','Wild Dragon','The Hollow','The Onlooker']),
+  land('End Wastes', 'land-wastes', 'Open Wastes, with a waymark arch', 'The commonest land, and the quietest: End Stone, scattered islands, a little chorus. It is where Ragwings nest and where the First live.', 'waymark_arches', null, ['Scutter','The Lith','Ragwing','The Hollow','The Onlooker']),
   land('Obsidian Wastes', 'land-obsidian', 'Black glass over End Stone', 'Dark and jagged. The First quarried here, and their old lift frames still stand over the pits.', 'shard_crown', null, ['Shardmole','The Peeled','Scutter','The Onlooker']),
   land('The Ribbons', 'land-ribbons', 'Strips of stone in two layers, crossing over the void', 'Long, wide strips of End Stone that cross above and below one another, with almost nothing on them. Void Drifters run in the tears beneath.', 'waypost', null, ['Void Drifter','The Lith','Puffwisp']),
   {title:'A Waypost', html:`<h2>A Waypost</h2>${pic('g-land-waypost', 'The upper door: walk in below, come out on the strip above')}${pic('g-land-arch', 'A Waymark Arch in the Wastes, its opening toward a well')}`},
@@ -97,23 +97,23 @@ const CH = [
   page('The way back up', `<p>There are five ways out of the deep, and none of them needs an Ender Pearl.</p>${tb(['',''],[
     ['A Deep Breach','Ride its Breathing Slates from ledge to ledge.'],['A Great Spout','Stand in it and it carries you to the top of a big island.'],['Void Tendrils','Some of the Kelp Forest’s reach all the way down. Climb.'],['A Void Drifter','Leaps from the sea to a low island.'],['The sea','Fall in, and you are home in the Overworld.']], 'facts')}${who(['Void Drifter','Tear Cube','Seam Crawler'])}`)]],
 ['sky', 'The sky', () => [
-  one('sky_layer', {shot:['sky-roost', 'A High Roost, with Sky Dragons round it']}),
+  one('sky_layer', {shot:['sky-roost', 'A High Roost, with Veilwings round it']}),
   page('Getting up there', `<p>Until you have killed a cluster dragon, its chain drags you back if you try to glide up. So the first trip is on something else.</p>${tb(['',''],[
     ['A living Eyrie','Something rises by the Roost while its dragon is calm. Step in and it lifts you to just under the veil. Once you have killed a dragon it takes you all the way.'],
     ['An Elder Wyrm','Tame one with Coral Dust and ride it up. No chain holds its rider.'],
     ['Stormglass','A Lift Pad set on it reaches 320 blocks: a road you build once.'],
     ['A Fixed Star','Once locked, a Sealed First Liquid lands you on its Halo.'],
     ['Wings','After your first kill, the sky is open. Fly.']], 'facts')}${pic('g-sky-glass', 'Stormglass on a Roost’s rim', 1)}${text(E.stormglass.x)}<p>To come down, jump. The veil catches you.</p>`),
-  one('elder_perch', {shot:['sky-perch', 'The nest on its twisted spire'], who:['Elder Wyrm','Sky Dragon','Wyrm']}),
+  one('elder_perch', {shot:['sky-perch', 'The nest on its twisted spire'], who:['Elder Wyrm','Veilwing','Wyrm']}),
   page('The Halo', `${pic('g-sky-halo', 'Broken rings, with Drift Crystals to leap the gaps', 1)}<p>Two or three rings of stone round a pale core, far out over the Wastes. The rings are broken, and the Drift Crystals at the breaks let you leap across to the middle.</p>${pic('g-sky-star', 'The Fixed Star, held in its cage of End Rods', 1)}${text(E.fixed_star.x)}`),
-  page('The Wyrm Cradle', `${pic('g-sky-cot', 'A brood rock above the storm', 1)}<p>High over a dragon’s domain, dark rocks with bowls scraped into the top. Wyrm Eggs lie in them, and the Wyrms that laid them are never far.</p>${pic('g-sky-eggs', 'A clutch in its bowl', 1)}<p>Take one and they come for you. Set it in a domain and it hatches yours.</p>${who(['Wyrm','Elder Wyrm','Sky Dragon'])}`),
+  page('The Wyrm Cradle', `${pic('g-sky-cot', 'A brood rock above the storm', 1)}<p>High over a dragon’s domain, dark rocks with bowls scraped into the top. Wyrm Eggs lie in them, and the Wyrms that laid them are never far.</p>${pic('g-sky-eggs', 'A clutch in its bowl', 1)}<p>Take one and they come for you. Set it in a domain and it hatches yours.</p>${who(['Wyrm','Elder Wyrm','Veilwing'])}`),
   page('The Starward Shoals', `${pic('g-sky-shoals', 'Small islets in open air, and a dragon passing')}<p>Everywhere else up here: small islets scattered in the light, some with a stand of chorus, some with a pool. A Spore Puff on one throws you to the next.</p><div class="shots"><figure><img src="shots/g-sky-pool.jpg" alt="An islet with a tear pool" loading="lazy"><figcaption>A tear pool</figcaption></figure><figure><img src="shots/g-sky-chorus.jpg" alt="An islet with chorus" loading="lazy"><figcaption>A stand of chorus</figcaption></figure></div>${who(['Skyray','Moonfish','Puffwisp','The Onlooker','The Lith'])}`),
   page('Storms adrift', `${pic('g-sky-storm', 'Rain falling from a drifting bank')}<p>Pieces of the dragons’ storm break off and wander, at every height. From outside one is a slow violet mountain. Inside you see almost nothing, and neither does whatever is following you.</p>${pic('g-sky-storm-over', 'A bank from above')}`)]],
 ['dragon', 'Dragons and their domains', () => [
   one('domains'),
   reel('dragon_tide', 'The breath tide', 'Eight days in 24 seconds. The clouds sink and climb with the moon.'),
   reel('dragon_ground', 'A Chain Post at work', 'Glide under the clouds near one and it brings you down. Break it and that sky is yours.'),
-  one('the_dragon', {shot:['fight-hover', 'An Eyrie Dragon over its own island'], who:['Eyrie Dragon','Wild Dragon','Young Dragon','Sky Dragon','Wyrm']}),
+  one('the_dragon', {shot:['fight-hover', 'An Eyrie Sovereign over its own island'], who:['Eyrie Sovereign','Ragwing','Eyas','Veilwing','Wyrm']}),
   one('dragon_fight', {shot:['fight-barrage', 'Cyan rings: where the next hit lands']}),
   page('Reading its attacks', `<p>Every attack warns you first. Cyan is breath, or the ground about to be hit. Pale is safe. Gold is chain.</p><div class="shots">${[['fight-charge','The charge: it rears, then comes straight'],['fight-spiral','Spiral breath: walk with the gap'],['fight-storm','Storm call: rings where lightning will land'],['fight-strike','…and the strike'],['fight-down','Downdraft: get out of the ring'],['fight-ground','On the ground: your turn']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`),
   one('crystal_towers', {shot:['tower-foot', 'The caged ladder, a gravity crystal at its foot']}),
@@ -165,7 +165,7 @@ const CH = [
   page('What you can ride', `${pic('g-ride-drifter', 'Void Drifters at rest under the Inverted Shelf')}${tb(['',''],[
     ['Void Drifter','Swims the tears and leaps from them. Hold jump to charge the leap. Feed it Tendril Pods.'],
     ['The Vaulter','A looping climber. Tame one and it goes where you look. A Chorus Saddle makes it quicker and sharper to turn.'],
-    ['Elder Wyrm','Flies through a dragon’s breath without harm. Steer with a Breathbloom on a Stick.'],
+    ['Elder Wyrm','Flies through a dragon’s breath without harm. Steer it bare-handed. A Breathbloom on a Stick gives a burst of speed.'],
     ['The Lith','You do not steer it. Get on, and see where it goes.']], 'facts')}${who(['Void Drifter','The Vaulter','Elder Wyrm','The Lith'])}`),
   one('gravity_set'),
   reel('entry_gravity', 'One jump, five gravities', 'The same sprint and jump each time.', 'cases'),

@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -20,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -43,8 +43,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *   <li><b>Veil catch</b>: a fall through the Starveil ({@code veilY}) faster than {@code veilCatchSpeed} is held to
  *       {@code veilCatchFall} and lands with no fall damage. No effect is given; it is the veil, not a biome.</li>
  *   <li><b>The sky chain</b> (the journey guideline: the dragon's death opens the sky): a player who has not yet slain a
- *       cluster dragon ({@code minecraft:end/kill_dragon}) is chained down when they glide or ride a thermal above
- *       {@code chainFloor}, the same chain Chain Posts use. Elder Wyrm riders and Lift Pads are not held.</li>
+ *       cluster dragon, or fought in its last fight ({@code minecraft:end/kill_dragon}), is chained down when they glide or ride a thermal above
+ *       {@code chainFloor}, the same chain Chain Posts use. The Dragonwing Elytra, Elder Wyrm riders and Lift Pads are not
+ *       held.</li>
  *   <li><b>Breath Thermals</b>: 3 x 3 columns beside the Roost's crags that lift anyone in them from the storm deck to
  *       over the crag while the domain's dragon lives: vanilla Levitation, then Slow Falling until they land. While it
  *       fights they lift nobody: whoever is in one comes down on Slow Falling. Gliders and mounts, which Levitation
@@ -139,7 +140,7 @@ public final class SkyRuntime {
         }
 
         // Breath Thermals (and whether they may carry this player)
-        boolean opened = skyOpen(p);
+        boolean opened = unchained(p);
         boolean lift = SkyConfig.thermals() && y >= SkyConfig.thermalBottom() - 8 && y <= 440 && thermals(p, s, level, opened, now);
         if (!lift) stopLift(p, s);
         landed(p, s, now);
@@ -155,11 +156,27 @@ public final class SkyRuntime {
         s.catchUntil = now + SkyConfig.veilCatchTicks();
         s.soft = true;
         p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 24, 0.8, 0.4, 0.8, 0.02);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.6F);
+        p.serverLevel().playSound(null, p.blockPosition(), ModSounds.SKY_CATCH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.veil_catch").withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
-    /** Whether the sky is open to {@code p}: they have slain a cluster dragon (or the sky chain is off). */
+    /**
+     * Whether the sky chain leaves {@code p} alone: the sky is open to them, or they wear the dragon's own wing, which its
+     * chains don't hold. In a shared world only some have the kill, and a Dragonwing may be a friend's gift.
+     */
+    public static boolean unchained(ServerPlayer p) {
+        return skyOpen(p) || io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem.wornBy(p);
+    }
+
+    /** One server tick of the sky's rules for {@code p}, whose level must be the End, as if no chain had caught them lately. For tests. */
+    public static void tickForTests(ServerPlayer p) {
+        State s = new State();
+        s.chainedAt = Long.MIN_VALUE / 2;
+        STATES.put(p.getUUID(), s);
+        tick(p);
+    }
+
+    /** Whether the sky is open to {@code p}: they have slain a cluster dragon or helped to (or the sky chain is off). */
     public static boolean skyOpen(ServerPlayer p) {
         if (!SkyConfig.skyChain()) return true;
         var adv = p.server.getAdvancements().get(KILL_DRAGON);
@@ -181,7 +198,7 @@ public final class SkyRuntime {
         s.catchUntil = now + SkyConfig.veilCatchTicks();
         ServerLevel l = p.serverLevel();
         for (int i = 0; i < 24; i++) l.sendParticles(new io.github.rowena151.endoverhaul.dragon.MarkParticle(io.github.rowena151.endoverhaul.chain.ChainWard.GOLD, 0.8F), p.getX(), p.getY() - i * 1.5, p.getZ(), 2, 0.05, 0.05, 0.05, 0.0);
-        l.playSound(null, p.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.5F, 0.6F);
+        l.playSound(null, p.blockPosition(), ModSounds.DOMAIN_GROUNDED.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.chained").withStyle(ChatFormatting.DARK_PURPLE), true);
     }
 
@@ -256,7 +273,7 @@ public final class SkyRuntime {
         if (!s.lifted && now - s.gustAt > 100) {
             s.gustAt = now;
             p.serverLevel().sendParticles(ParticleTypes.SMALL_GUST, p.getX(), p.getY() + 0.3, p.getZ(), 4, 0.5, 0.1, 0.5, 0.0);
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.AMBIENT, 0.6F, 0.8F);
+            p.serverLevel().playSound(null, p.blockPosition(), ModSounds.SKY_GUST.get(), SoundSource.AMBIENT, 1.0F, 1.0F);
         }
         s.lifted = true;
         return true;
@@ -373,7 +390,7 @@ public final class SkyRuntime {
         w.setPersistenceRequired();
         w.getPersistentData().putLong(LENT_TAG, level.getGameTime() + SkyConfig.nestRideTicks());
         level.sendParticles(ParticleTypes.END_ROD, nest.getX() + 0.5, nest.getY() + 1.5, nest.getZ() + 0.5, 30, 1.2, 0.8, 1.2, 0.03);
-        level.playSound(null, nest, io.github.rowena151.endoverhaul.registry.ModSounds.ELDER_WYRM_TAME.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
+        level.playSound(null, nest, ModSounds.ELDER_WYRM_TAME.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.nest_taken").withStyle(ChatFormatting.AQUA), true);
         return w;
     }

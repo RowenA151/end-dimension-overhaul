@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.brewer;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -17,7 +18,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -153,6 +153,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             state.setControllerSpeed(nominal > 0 ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 2.0F) : 1F);
             return state.setAndContinue("idle".equals(p) ? idles.pick(this) : poses.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, k)));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, model, true));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
     }
 
@@ -362,7 +363,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         brewTicks = EndOverhaulConfig.brewerBrewTicks();
         entityData.set(DATA_STATE, BREWING);
         entityData.set(DATA_COLOR, new PotionContents(potion).getColor());
-        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+        level().playSound(null, blockPosition(), ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         return true;
     }
 
@@ -452,13 +453,13 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         if (held.is(ModBrewer.BREWER_CAGE_ITEM.get()) && !BrewerCageItem.filled(held) && !(this instanceof Ingestor)) {
             // Caught in a cage (T17), to be carried off and set down somewhere else. Only a calm one goes in quietly.
             if (feral() || isLeashed() || isPassenger() || isVehicle()) {
-                if (!level().isClientSide) level().playSound(null, blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.NEUTRAL, 0.8F, 0.7F);
+                if (!level().isClientSide) level().playSound(null, blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.NEUTRAL, 0.8F, 0.7F);
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
             if (!level().isClientSide) {
                 ItemStack caged = BrewerCageItem.holding(this);
                 player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, caged, false));
-                level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.NEUTRAL, 0.8F, 1.2F);
+                level().playSound(null, blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.NEUTRAL, 0.8F, 1.2F);
                 gameEvent(net.minecraft.world.level.gameevent.GameEvent.ENTITY_INTERACT, player);
                 discard();
             }
@@ -474,7 +475,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
                 spawnAtLocation(drop, getBbHeight() * 0.5F);
             }
             empty();
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            level().playSound(null, blockPosition(), ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             if (level() instanceof ServerLevel sl)
                 sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.3, getZ(), 12, 0.3, 0.1, 0.3, 0.1);
             return InteractionResult.SUCCESS;
@@ -494,7 +495,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             clump.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
             player.setItemInHand(hand, clump);
             playAction("take_clump");
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            level().playSound(null, blockPosition(), ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             if (--clumps <= 0) empty();
             return InteractionResult.SUCCESS;
         }
@@ -510,18 +511,19 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             if (breathy && last && (sl.getBlockState(blockPosition()).is(ModBrewer.BREWER_CAGE.get())
                     || !sl.noCollision(this, ModBrewer.INGESTOR.get().getDimensions().makeBoundingBox(position())))) breathy = false;
             if (!breathy) {
-                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                level().playSound(null, blockPosition(), ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
                 return InteractionResult.CONSUME;
             }
             held.consume(1, player);
             entityData.set(DATA_SWELL, breathFed() + 1);
             if (breathFed() < EndOverhaulConfig.ingestorGel()) playAction("feed");
             sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() * 0.6, getZ(), 12, 0.3, 0.3, 0.3, 0.01);
-            sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            sl.playSound(null, blockPosition(), ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             if (breathFed() >= EndOverhaulConfig.ingestorGel()) {
                 if (isLeashed()) dropLeash(true, true); // too big for a lead
                 stopRiding();
                 setChange(LEAVING);
+                io.github.rowena151.endoverhaul.alive.Minds.watch(this); // the others look on as it swells
             }
             return InteractionResult.SUCCESS;
         }
@@ -529,7 +531,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             // Its own residue: it brews itself, and buds. Once a day.
             if (level().isClientSide) return InteractionResult.SUCCESS;
             if (level().getGameTime() < nextBud) {
-                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                level().playSound(null, blockPosition(), ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
                 return InteractionResult.CONSUME;
             }
             held.consume(1, player);
@@ -539,7 +541,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             entityData.set(DATA_STATE, BREWING);
             entityData.set(DATA_COLOR, BUD_COLOR);
             playAction("feed");
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            level().playSound(null, blockPosition(), ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
         ItemStack real = Cultures.real(held); // a bottled culture brews as the ingredient in it
@@ -561,7 +563,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         setFeral(false);
         playAction("demonstrate"); // it shows off its bulb to whoever calmed it
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0.0);
-        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 0.8F, 1.15F);
+        level().playSound(null, blockPosition(), ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 0.8F, 1.15F);
     }
 
     private void empty() {
@@ -583,7 +585,10 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
                 changed(sl);
                 if (isRemoved()) return;
                 setChange(STEADY); // something stopped it: it stays as it is
-            } else if (change() == ARRIVING && changeTicks >= arriveTicks()) setChange(STEADY);
+            } else if (change() == ARRIVING && changeTicks >= arriveTicks()) {
+                setChange(STEADY);
+                io.github.rowena151.endoverhaul.alive.Minds.welcome(this); // small again: one of the others comes to see who it is
+            }
         }
         if (feral() && isLeashed()) calm(); // led home on a lead, it settles
         if (isBaby() && --growTicks <= 0) setBaby(false);
@@ -608,7 +613,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         if (brewTicks <= 0) {
             clumps = EndOverhaulConfig.brewerClumps();
             entityData.set(DATA_STATE, READY);
-            sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_READY.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            sl.playSound(null, blockPosition(), ModSounds.END_BREWER_READY.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
     }
 
@@ -620,7 +625,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         if (!sl.noCollision(this, ModBrewer.INGESTOR.get().getDimensions().makeBoundingBox(position()))) return; // walled in meanwhile: it stays small, and the next gel tries again
         Ingestor i = become(ModBrewer.INGESTOR.get());
         if (i == null) return;
-        sl.playSound(null, i.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_SWELL.get(), SoundSource.NEUTRAL, 1.4F, 1.0F);
+        sl.playSound(null, i.blockPosition(), ModSounds.END_BREWER_SWELL.get(), SoundSource.NEUTRAL, 1.4F, 1.0F);
+        io.github.rowena151.endoverhaul.alive.Minds.duck(i);
         sl.sendParticles(ParticleTypes.DRAGON_BREATH, i.getX(), i.getY() + 1.5, i.getZ(), 60, 1.2, 1.2, 1.2, 0.02);
     }
 
@@ -651,7 +657,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         }
         baby.setPersistenceRequired();
         sl.addFreshEntity(baby);
-        sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_BUD.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+        sl.playSound(null, blockPosition(), ModSounds.END_BREWER_BUD.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | BUD_COLOR), getX(), getY() + 0.5, getZ(), 10, 0.4, 0.3, 0.4, 1.0);
     }
 
@@ -736,22 +742,22 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return state() == BREWING ? io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_BREW.get() : io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_AMBIENT.get();
+        return state() == BREWING ? ModSounds.END_BREWER_BREW.get() : ModSounds.END_BREWER_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_HURT.get();
+        return ModSounds.END_BREWER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_DEATH.get();
+        return ModSounds.END_BREWER_DEATH.get();
     }
 
     @Override
     protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_STEP.get(), 0.5F, 1.0F);
+        playSound(ModSounds.END_BREWER_STEP.get(), 0.5F, 1.0F);
     }
 
     @Override

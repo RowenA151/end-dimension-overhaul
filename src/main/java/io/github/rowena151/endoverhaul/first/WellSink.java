@@ -18,7 +18,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -173,7 +172,7 @@ public final class WellSink {
                 level.sendParticles(ParticleTypes.SCULK_SOUL, cx + dx / len * 0.4, py, cz + dz / len * 0.4, 0, dx / len * lean, 0.35, dz / len * lean, 0.08);
         }
         if (ticks % 6 == 0) level.sendParticles(ParticleTypes.SQUID_INK, cx, cy + 0.1, cz, 3, 0.4, 0.0, 0.4, 0.005);
-        if (ticks == WellEntryConfig.sinkTicks() / 2) level.playSound(null, cx, cy, cz, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.7F, 0.6F);
+        if (ticks == WellEntryConfig.sinkTicks() / 2) level.playSound(null, cx, cy, cz, ModSounds.WELL_STIR.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         int slow = WellEntryConfig.sinkSlowness();
         if (slow > 0) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, slow - 1, false, false, false));
         if (ticks < WellEntryConfig.sinkTicks()) {

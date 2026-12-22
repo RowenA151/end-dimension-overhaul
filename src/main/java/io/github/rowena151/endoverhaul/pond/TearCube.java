@@ -369,9 +369,14 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
             return FlyerCombatConfig.slamLift();
         }
 
+        /** Loose tears and grit run to it over the ground; squeezed flat, it sheds tears that fly up off it. */
         @Override
-        protected double markRadius() {
-            return getBbWidth() / 2 + FlyerCombatConfig.slamReach();
+        protected void brace(ServerLevel level, Vec3 dir, int left) {
+            super.brace(level, dir, left);
+            Vec3 heart = position().add(0, getBbHeight() * 0.4, 0);
+            io.github.rowena151.endoverhaul.combat.Effort.gather(level, random, heart, getBbWidth() + 1, 2);
+            io.github.rowena151.endoverhaul.combat.Effort.rake(level, random, position(), heart, getBbWidth() + 0.5, 2);
+            if (left < lock()) level.sendParticles(ParticleTypes.GLOW, getX(), getY() + getBbHeight() * 0.6, getZ(), 2 * getSize(), getBbWidth() * 0.45, 0.1, getBbWidth() * 0.45, 0.1);
         }
 
         @Override
@@ -415,7 +420,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
             triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "slam");
             playSound(ModSounds.TEAR_CUBE_SLAM.get(), 1.2F, 1.0F);
             if (level() instanceof ServerLevel sl) {
-                double r = markRadius();
+                double r = getBbWidth() / 2 + FlyerCombatConfig.slamReach();
                 // tears thrown up all round: their own light shows in the End's dark
                 sl.sendParticles(ParticleTypes.GLOW, getX(), getY() + 0.2, getZ(), 6 * getSize(), r / 2, 0.1, r / 2, 0.2);
                 sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, getBlockStateOn()), getX(), getY() + 0.1, getZ(), 12 * getSize(), r / 2, 0.1, r / 2, 0.15);

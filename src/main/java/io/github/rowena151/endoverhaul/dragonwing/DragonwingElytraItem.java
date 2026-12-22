@@ -19,7 +19,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
  * The Dragonwing Elytra (docs/05, dragon kill rewards): an elytra lined with two of the dragon's wing membranes. Chain
- * Posts don't hold it (see Grounding), it lasts twice as long, but inside a living domain the air it was taken from
+ * Posts don't hold it (see Grounding), nor does the sky chain (see SkyRuntime), it lasts twice as long, but inside a living domain the air it was taken from
  * burns it {@code dragonwing.domainBurn} times as fast. Mended only with Wing Membrane or Dragon Scales.
  */
 public class DragonwingElytraItem extends ElytraItem {
@@ -29,7 +29,11 @@ public class DragonwingElytraItem extends ElytraItem {
 
     /** Whether {@code e} is gliding on a working Dragonwing Elytra, worn on the chest or in Elytra Slot's back slot. */
     public static boolean glidingOn(LivingEntity e) {
-        if (!e.isFallFlying()) return false;
+        return e.isFallFlying() && wornBy(e);
+    }
+
+    /** Whether the wings {@code e} would glide on are a working Dragonwing Elytra, on the chest or in Elytra Slot's back slot. */
+    public static boolean wornBy(LivingEntity e) {
         ItemStack chest = e.getItemBySlot(EquipmentSlot.CHEST);
         // A working elytra on the chest is the one flying; otherwise an Elytra Slot back slot may be.
         ItemStack wings = chest.canElytraFly(e) ? chest : io.github.rowena151.endoverhaul.compat.Trinkets.backDragonwing(e);

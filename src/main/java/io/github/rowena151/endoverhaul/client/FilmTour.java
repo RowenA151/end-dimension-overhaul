@@ -40,7 +40,7 @@ final class FilmTour {
     private FilmTour() {}
 
     /** Where a mob is filmed: on the bare floor, or with a wall to climb, or with chorus to work. */
-    enum Set { FLOOR, WALL, CHORUS }
+    enum Set { FLOOR, WALL, CHORUS, TEARS }
 
     /** One mob's film: what it hunts (null: nothing), camera distance in blocks and its height over the floor. */
     private record Film(String mob, String type, Set set, String prey, double dist, double eye, String nbt) {}
@@ -63,14 +63,18 @@ final class FilmTour {
             new Film("frog", "endoverhaul:tear_frog", Set.FLOOR, null, 4, 1.6, ""),
             new Film("cube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 5, 1.6, ",Size:1"),
             new Film("bigcube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Size:3,MergeCooldown:9999,DrinkCooldown:9999"),
+            new Film("elder", "endoverhaul:elder_wyrm", Set.FLOOR, null, 13, 1.6, ""),
             new Film("wyrm", "endoverhaul:wyrm", Set.FLOOR, "minecraft:pig", 10, 1.6, ""),
             new Film("shadow", "endoverhaul:wyrm_shadow", Set.FLOOR, "minecraft:pig", 11, 1.6, ""),
             // No Lith: it lives only on a lane LithManager laid, and leaves at once anywhere else (tour: anim-lith).
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
+            new Film("stilled", "endoverhaul:stilled", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Domain:1L") /* held: film land is no dragon's */,
+            new Film("vaulter-ride", "endoverhaul:vaulter", Set.FLOOR, null, 4.5, 1.6, ",Passengers:[{id:\"minecraft:armor_stand\",ShowArms:1b,ArmorItems:[{id:\"minecraft:leather_boots\",count:1},{id:\"minecraft:leather_leggings\",count:1},{id:\"minecraft:leather_chestplate\",count:1},{}]}]"),
             new Film("custodian", "endoverhaul:custodian", Set.FLOOR, "minecraft:pig", 8, 1.6, ""),
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
@@ -88,6 +92,8 @@ final class FilmTour {
     private static Vec3 aim;
     /** A spot the camera looks at instead of the mob (a film of several); null: it follows the mob. */
     static volatile Vec3 fixed;
+    /** How much of the way to the mob the camera turns each frame. */
+    static volatile double ease = 0.08;
     private static ExecutorService writer;
 
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
@@ -103,9 +109,13 @@ final class FilmTour {
                 END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 8) + " 0 0"), 160, () -> onClient(() -> Minecraft.getInstance().options.hideGui = true));
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
+        FilmCity.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         FilmHerds.stops(end, onlys, sink);
+        if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
         for (Film f : FILMS)
@@ -156,7 +166,7 @@ final class FilmTour {
                     .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).findFirst().orElse(null)));
         }
         sink.add(n + "-hurt", List.of(), 30, () -> actor.hurt(end.damageSources().generic(), 1));
-        sink.add(n + "-death", List.of(), 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
+        sink.add(n + "-death", List.of(), f.type().endsWith("wyrm") ? 100 : 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
         sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
             EndOverhaul.LOGGER.info("FILM {}: {} ended {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
             cut();
@@ -181,6 +191,7 @@ final class FilmTour {
             fixed = new Vec3(X + 0.5, Y + (f.dist() > 8 ? 2.6 : 0.9), Z + 2.5); // the flyers need sky
             prey[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 2.5, 90);
             pack.add(bring(end, f.type(), f.nbt(), X - 3.5, Z + 2.5, -90));
+            if (pack.getFirst() instanceof io.github.rowena151.endoverhaul.crawler.SeamCrawler c) c.setPounceCooldown(0); // else it is on its prey, and biting, before it may
             pack.forEach(m -> hunt(m, prey[0]));
         });
         sink.add(n + "-stand", List.of(), 220, () -> roll("fight-" + f.mob()));
@@ -212,6 +223,99 @@ final class FilmTour {
         if (!m.isAlive() || m.getTarget() != null) return;
         if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(prey); // it hunts no one who left it alone
         else m.setTarget(prey);
+    }
+
+    /** The Aberrant's blink-strike (scripts/film.sh blink), three times. */
+    private static void blink(ServerLevel end, VisualPassTour.Sink sink) {
+        Mob[] m = new Mob[2];
+        sink.add("film-blink-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 6.5) + " 0 6"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-blink-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 1.2, Z + 2.5);
+            m[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 2.5, Z + 2.5, 90);
+            m[1] = bring(end, "endoverhaul:aberrant_enderman", ",attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]", X - 2.5, Z + 2.5, -90);
+            roll("blink");
+        });
+        for (int i = 0; i < 3; i++) sink.add("film-blink-" + i, List.of(), 90, () -> {
+            var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
+            a.moveTo(X - 3.5, Y, Z + 2.5, -90, 0);
+            a.beginBlink(m[0]); // on its own it blinks only at players
+        });
+        sink.add("film-blink-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /**
+     * Provoked Grazers (scripts/film.sh grazerpack): three on a villager that lets itself be dragged in and gulped, then on one
+     * that steps out of the rush of air, then one of them struck in mid-breath.
+     */
+    private static void grazerPack(ServerLevel end, VisualPassTour.Sink sink) {
+        Mob[] prey = new Mob[1];
+        List<io.github.rowena151.endoverhaul.entity.BreathGrazer> herd = new ArrayList<>();
+        int[] seen = {0, 0, 0}; // breaths begun, the pose last tick, ticks swelling
+        sink.add("film-grazerpack-set", List.of("tick rate 20", END + "tp @s " + (X + 7.5) + " " + (Y + 1.4) + " " + (Z - 3.5) + " 50 6"), 30, () -> {
+            cut();
+            strike(end);
+            herd.clear();
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-grazerpack-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.8, Y + 1.5, Z + 2.5);
+            // it does not walk, but whatever pushes it moves it
+            prey[0] = bring(end, "minecraft:villager", ",Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000},{id:\"minecraft:generic.movement_speed\",base:0}]", X + 4.5, Z + 2.5, 90);
+            for (int i = 0; i < 3; i++) herd.add((io.github.rowena151.endoverhaul.entity.BreathGrazer) bring(end, "endoverhaul:breath_grazer", "", X - 4.5 + i, Z + 0.5 + 2 * i, -90));
+        });
+        sink.add("film-grazerpack-calm", List.of(), 40, () -> roll("grazerpack"));
+        sink.add("film-grazerpack-fight", List.of(), 700, () -> {
+            packFilm = true;
+            herd.get(0).provoke(prey[0]);
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Pre e) -> {
+                if (packFilm && e.getLevel() == end) direct(prey[0], herd, seen);
+            });
+        });
+        // Then through the eyes of the one they drag: the player's own client has to move them.
+        sink.add("film-grazerpack-you", List.of("gamemode survival @s", "effect give @s minecraft:resistance 60 1 true", END + "tp @s " + (X + 4.5) + " " + Y + " " + (Z + 2.5) + " 90 -5"), 320, () -> {
+            packFilm = false;
+            fixed = null;
+            prey[0].discard();
+            star = -1; // the player's own view
+            var me = end.players().get(0);
+            for (int i = 0; i < herd.size(); i++) {
+                herd.get(i).discard();
+                herd.set(i, (io.github.rowena151.endoverhaul.entity.BreathGrazer) bring(end, "endoverhaul:breath_grazer", "", X - 4.5 + i, Z + 0.5 + 2 * i, -90));
+            }
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Pre e) -> {
+                if (e.getLevel() != end || end.getGameTime() % 10 != 0 || !herd.get(0).isAlive()) return;
+                if (herd.get(0).packPose() == 0) herd.get(0).provoke(me); // once the game mode has changed
+                EndOverhaul.LOGGER.info("FILM grazerpack you: pose {}, player at {} health {}", herd.get(0).packPose(), me.position(), me.getHealth());
+            });
+        });
+        sink.add("film-grazerpack-end", List.of("gamemode spectator @s"), 5, () -> {});
+        sink.add("film-grazerpack-cut", List.of("tick rate 20"), 5, () -> {
+            packFilm = false;
+            fixed = null;
+            cut();
+        });
+    }
+
+    private static boolean packFilm;
+
+    /** The villager's part in {@link #grazerPack}, each tick: {@code seen} holds the breaths begun and the herd's last pose. */
+    private static void direct(Mob prey, List<io.github.rowena151.endoverhaul.entity.BreathGrazer> herd, int[] seen) {
+        int pose = herd.get(0).packPose(), inhale = io.github.rowena151.endoverhaul.entity.GrazerPack.INHALE;
+        if (pose != seen[1]) EndOverhaul.LOGGER.info("FILM grazerpack: pose {} after {}, breath {}, prey at {}", pose, seen[1], seen[0], prey.position());
+        if (pose == inhale && seen[1] != inhale) seen[0]++;
+        if (pose == io.github.rowena151.endoverhaul.entity.GrazerPack.GATHER && seen[1] == io.github.rowena151.endoverhaul.entity.GrazerPack.WINDED) prey.moveTo(X + 4.5, Y, Z + 2.5, 90, 0);
+        seen[2] = pose == io.github.rowena151.endoverhaul.entity.GrazerPack.SWELL ? seen[2] + 1 : 0;
+        boolean marked = seen[0] == 1 && seen[2] > io.github.rowena151.endoverhaul.config.GrazerPackConfig.swellTicks() + 6 || seen[0] == 2 && pose == inhale;
+        if (marked && prey.getZ() < Z + 6.5) prey.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, 0, 0.2)); // out of the rush at a walk
+        if (pose == inhale && seen[0] == 3 && prey.distanceTo(herd.get(0)) < 5) for (var g : herd.subList(1, 3)) g.provoke(prey);
+        seen[1] = pose;
     }
 
     /** A Sky Dragon hunting a villager who never moves (scripts/film.sh skydragon): its breaths, its rearing up and its stoop. */
@@ -322,6 +426,24 @@ final class FilmTour {
             star.setThrower(end.getServer().getPlayerList().getPlayers().get(0));
             end.addFreshEntity(star);
         });
+        sink.add("film-well-mote", List.of(), 110, () -> {
+            var mote = io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get().create(end);
+            mote.moveTo(at[0].getX() + 0.5, at[0].getY() + 2.2, at[0].getZ() - 2.5, 0, 0);
+            mote.markReleased();
+            mote.setHome(mote.blockPosition());
+            mote.addTag("film");
+            end.addFreshEntity(mote);
+            io.github.rowena151.endoverhaul.first.FirstDays.moteFreed(end, (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(at[0]), mote);
+        });
+        sink.add("film-well-mole", List.of(), 330, () -> {
+            var f = kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER);
+            BlockPos w = at[0];
+            int x = w.getX() + 1, z = w.getZ() - 5;
+            var mole = bring(end, "endoverhaul:shardmole", "", x + 0.5, z + 0.5, 90);
+            mole.moveTo(x + 0.5, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5);
+            f.hurry(io.github.rowena151.endoverhaul.first.FirstDays.SearchGoal.class);
+            f.setTarget(mole);
+        });
         sink.add("film-well-death", List.of(), 200, () -> kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER).hurt(end.damageSources().genericKill(), 1.0E6F));
         sink.add("film-well-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
@@ -357,6 +479,38 @@ final class FilmTour {
         });
     }
 
+    /** A Moonfish close by (scripts/film.sh moonfish): hanging in the air, each of its antics, and how it dies. */
+    private static void moonfish(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-moonfish-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.6) + " " + (Z - 2.6) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-moonfish-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2.35, Z + 1.5);
+            actor = bring(end, "endoverhaul:moonfish", ",NoAI:1b", X + 0.5, Z + 1.5, 140);
+            actor.moveTo(X + 0.5, Y + 1.75, Z + 1.5);
+        });
+        String[] clips = {"glide", "blow", "tumble", "lap", "dizzy", "puff"};
+        int[] ticks = {80, 108, 86, 80, 84, 44};
+        for (int i = 0; i < clips.length; i++) {
+            String clip = clips[i];
+            boolean first = i == 0;
+            sink.add("film-moonfish-" + clip, List.of(), ticks[i], () -> {
+                if (first) roll("moonfish");
+                actor.setCustomName(net.minecraft.network.chat.Component.literal("anim:" + clip)); // Anims.tourPose
+            });
+        }
+        sink.add("film-moonfish-death", List.of(), 70, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2.8, Z + 1.5); // it goes up
+            actor.hurt(end.damageSources().genericKill(), 1.0E6F);
+        });
+        sink.add("film-moonfish-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
     /** One block of liquid let into the floor, on ground of its own. */
     private static void pit(ServerLevel end, int x, int z, BlockState liquid) {
         end.setBlock(new BlockPos(x, Y - 2, z), Blocks.END_STONE.defaultBlockState(), 2);
@@ -366,10 +520,12 @@ final class FilmTour {
     static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
         EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type));
         Mob m = (Mob) t.create(end);
+        net.minecraft.nbt.ListTag riders;
         try {
             var tag = m.saveWithoutId(new net.minecraft.nbt.CompoundTag());
             tag.merge(net.minecraft.nbt.TagParser.parseTag("{PersistenceRequired:1b" + nbt + "}"));
             m.load(tag);
+            riders = tag.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new IllegalStateException(e);
         }
@@ -378,10 +534,17 @@ final class FilmTour {
         m.setYHeadRot(yaw);
         m.addTag("film");
         end.addFreshEntity(m);
+        for (int i = 0; i < riders.size(); i++)
+            EntityType.create(riders.getCompound(i), end).ifPresent(r -> {
+                r.moveTo(x, Y, z, yaw, 0);
+                r.addTag("film");
+                end.addFreshEntity(r);
+                r.startRiding(m, true);
+            });
         return m;
     }
 
-    private static void go(double dx, double dz, double speed) {
+    static void go(double dx, double dz, double speed) {
         actor.getNavigation().stop();
         actor.getNavigation().moveTo(X + 0.5 + dx, Y, Z + 0.5 + dz, speed);
     }
@@ -390,6 +553,13 @@ final class FilmTour {
         List<Entity> all = new ArrayList<>();
         for (Entity e : end.getAllEntities()) if (!(e instanceof net.minecraft.world.entity.player.Player)) all.add(e);
         all.forEach(Entity::discard);
+    }
+
+    /** Has the camera follow {@code m}. */
+    static void follow(Mob m) {
+        actor = m;
+        fixed = null;
+        star = m.getId();
     }
 
     static void strikeDragons(ServerLevel end) {
@@ -404,11 +574,17 @@ final class FilmTour {
             boolean wall = set == Set.WALL && p.getZ() >= Z + 7 && p.getY() < Y + 5;
             end.setBlock(p, p.getY() < Y || wall ? floor : air, 2);
         }
+        if (set == Set.TEARS) for (BlockPos p : BlockPos.betweenClosed(X - 11, Y - 2, Z - 6, X + 11, Y - 1, Z + 11)) end.setBlock(p, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
         if (set == Set.CHORUS)
             for (int[] at : new int[][] {{-3, 3}, {2, 4}}) net.minecraft.world.level.block.ChorusFlowerBlock.generatePlant(end, new BlockPos(X + at[0], Y, Z + at[1]), net.minecraft.util.RandomSource.create(7), 6);
     }
 
     // ---- camera (render thread) ----
+
+    /** For a tour that films by itself, with {@link #roll} and {@link #cut} and its own camera. */
+    static void ownCamera() {
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+    }
 
     static void roll(String name) {
         File dir = new File(Minecraft.getInstance().gameDirectory, "film/" + name);
@@ -445,7 +621,7 @@ final class FilmTour {
         Entity m = mc.level.getEntity(star);
         if (m != null) {
             Vec3 at = m.getPosition((float) e.getPartialTick()).add(0, m.getBbHeight() * 0.5, 0);
-            aim = aim == null ? at : aim.lerp(at, 0.08);
+            aim = aim == null ? at : aim.lerp(at, ease);
         }
         if (fixed != null) aim = fixed;
         if (aim == null) return;

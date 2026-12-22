@@ -62,6 +62,11 @@ public final class WeatherClient {
         return deckClock + partial * deckRate;
     }
 
+    /** How many ticks of {@link #deckTime} pass in a game tick now. */
+    static double deckRate() {
+        return Math.max(1, deckRate);
+    }
+
     /** The End's sky, with the weather's soft light added to the dark (a Mote Swarm's, an Ember Fall's). */
     public static final class EndEffects extends DimensionSpecialEffects.EndEffects {
         @Override
@@ -78,6 +83,7 @@ public final class WeatherClient {
         @Override
         public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int pixelX,
                 int pixelY, Vector3f colors) {
+            EndLight.ambient(colors);
             DeepVeil.light(colors);
             float strike = StormGround.flash(partialTicks);
             if (strike > 0) {

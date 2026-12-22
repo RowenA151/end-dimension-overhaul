@@ -106,7 +106,7 @@ public final class FenConfig {
         LEDGE_MAX = b.comment("Most a ledge juts out, blocks.").defineInRange("rookeryLedgeMax", 3, 1, 4);
         TEAR_LIFT = b.comment("Upward speed a tear-fall (a column of sealed Void Tears) gives whatever is in it, blocks a tick; crouch to sink.")
                 .defineInRange("tearLiftSpeed", 0.3, 0.0, 2.0);
-        TEAR_LIFT_COLUMN = b.comment("Least height of a sealed tears column that lifts (pools are shallower).").defineInRange("tearLiftColumn", 3, 2, 64);
+        TEAR_LIFT_COLUMN = b.comment("Least height of a one-wide fall of sealed tears that lifts (pools never do: you swim in them).").defineInRange("tearLiftColumn", 3, 2, 64);
         HOME_MIN = b.comment("Least joined Fen Silt set down by hand that makes a home tear pond (it works only in a living domain or a Heart's zone).")
                 .defineInRange("homePondMin", 4, 1, 64);
         HOME_REFILL = b.comment("Chance per random tick that a home pond's silt with no tears over it fills one (needs tears already over some of the pond).")
