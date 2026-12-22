@@ -21,7 +21,7 @@ public final class SkySolid {
     private static final java.util.Set<SkyShapes.Mat> NO_GROUND = java.util.EnumSet.of(SkyShapes.Mat.VINE, SkyShapes.Mat.VINE_RIPE, SkyShapes.Mat.VINE_TIP,
             SkyShapes.Mat.CRYSTAL_CLUSTER_DOWN, SkyShapes.Mat.BREATHBLOOM, SkyShapes.Mat.CHORUS, SkyShapes.Mat.CHORUS_FLOWER, SkyShapes.Mat.TEARS,
             SkyShapes.Mat.SPORE_PUFF, SkyShapes.Mat.DRIFT_CRYSTAL, SkyShapes.Mat.WYRM_EGG, SkyShapes.Mat.END_ROD, SkyShapes.Mat.CHAIN, SkyShapes.Mat.URN,
-            SkyShapes.Mat.RUIN_URN, SkyShapes.Mat.SHULKER, SkyShapes.Mat.CITY_CHEST_NORTH, SkyShapes.Mat.CITY_CHEST_EAST, SkyShapes.Mat.CITY_CHEST_SOUTH, SkyShapes.Mat.CITY_CHEST_WEST);
+            SkyShapes.Mat.RUIN_URN, SkyShapes.Mat.STAR_URN, SkyShapes.Mat.SHULKER, SkyShapes.Mat.CITY_CHEST_NORTH, SkyShapes.Mat.CITY_CHEST_EAST, SkyShapes.Mat.CITY_CHEST_SOUTH, SkyShapes.Mat.CITY_CHEST_WEST);
 
     public SkySolid(ClusterLattice lattice, SkyLayout.Params sky) {
         this.lattice = lattice;

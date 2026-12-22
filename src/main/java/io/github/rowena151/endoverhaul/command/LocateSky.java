@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyAerie;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyObservatory;
 import io.github.rowena151.endoverhaul.skylayer.SkyRuins;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,7 +20,7 @@ import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 
-/** {@code /endoverhaul locate aerie} and {@code skyruin}: the nearest Elder Aeries (the High Roosts' dungeons) and ruins of the Starward Shoals. Pure layout maths, like {@link LocateDomains}. */
+/** {@code /endoverhaul locate aerie}, {@code observatory} and {@code skyruin}: the nearest Elder Aeries (the High Roosts' dungeons), Starward Observatories (the Halos') and ruins of the Starward Shoals. Pure layout maths, like {@link LocateDomains}. */
 final class LocateSky {
     private LocateSky() {}
 
@@ -43,6 +44,29 @@ final class LocateSky {
                         "/execute in minecraft:the_end run tp @s " + d[0] + " " + (d[1] + 1) + " " + d[2]));
             }
         return send(src, "Nearest Elder Aeries in the End's sky", origin, reach, found, "/endoverhaul locate aerie", n);
+    }
+
+    static int observatories(CommandContext<CommandSourceStack> c, Reach reach, int count) throws CommandSyntaxException {
+        CommandSourceStack src = c.getSource();
+        ClusterLattice lattice = EndLattice.get(src.getServer());
+        SkyLayout.Params p = SkyConfig.layout();
+        BlockPos origin = Locate.originIn(src, Dim.END);
+        int n = count < 0 ? LocateConfig.defaultCount() : count, cells = Math.min(40, reach.blocks() / p.haloCell() + 1);
+        int ci = Math.floorDiv(origin.getX(), p.haloCell()), cj = Math.floorDiv(origin.getZ(), p.haloCell());
+        List<Found> found = new ArrayList<>();
+        if (SkyConfig.islands())
+            for (int i = ci - cells; i <= ci + cells; i++)
+                for (int j = cj - cells; j <= cj + cells; j++) {
+                    SkyLayout.Halo h = SkyLayout.halo(lattice, p, i, j);
+                    SkyObservatory.Observatory o = h == null ? null : SkyObservatory.at(p.observatory(), h);
+                    if (o == null) continue;
+                    double dist = Math.hypot(o.x() - origin.getX(), o.z() - origin.getZ());
+                    if (dist > reach.blocks()) continue;
+                    int[] d = o.door();
+                    found.add(new Found("Starward Observatory", "Its stair leaves the Halo's spoke at y " + (d[1] + 1), null, new BlockPos(d[0], d[1] + 1, d[2]), true, dist,
+                            "/execute in minecraft:the_end run tp @s " + d[0] + " " + (d[1] + 1) + " " + d[2]));
+                }
+        return send(src, "Nearest Starward Observatories in the End's sky", origin, reach, found, "/endoverhaul locate observatory", n);
     }
 
     static int ruins(CommandContext<CommandSourceStack> c, Reach reach, int count) throws CommandSyntaxException {

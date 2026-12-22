@@ -45,9 +45,9 @@ public class DungeonGameTests {
 
     @GameTest(template = "empty5")
     public static void theThemeTableLoadsWithHooksForLaterBiomes(GameTestHelper h) {
-        h.assertTrue(DungeonThemes.all().size() >= 23, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
+        h.assertTrue(DungeonThemes.all().size() >= 24, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
         for (String id : new String[] {"hollow_pith_alive", "hollow_pith_quiet", "shulker_hive_spire", "sunken_reliquary", "chain_forge_alive", "fallen_spire_quiet",
-                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned", "elder_aerie_alive", "elder_aerie_quiet"})
+                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned", "elder_aerie_alive", "elder_aerie_quiet", "starward_observatory"})
             h.assertTrue(DungeonThemes.byId("endoverhaul:" + id).isPresent(), "no theme " + id);
         for (var t : DungeonThemes.all()) {
             h.assertTrue(t.waves().size() == 3, t.id() + " has " + t.waves().size() + " waves");

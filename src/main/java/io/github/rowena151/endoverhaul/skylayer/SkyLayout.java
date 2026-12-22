@@ -29,9 +29,9 @@ public final class SkyLayout {
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
             int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
-            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyRuins.Params ruins) {
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyRuins.Params ruins, SkyObservatory.Params observatory) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyRuins.Params.DEFAULT);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyRuins.Params.DEFAULT, SkyObservatory.Params.DEFAULT);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
@@ -476,6 +476,9 @@ public final class SkyLayout {
                 int reach = HALO_REACH;
                 if (h.x() + reach < x0 || h.x() - reach > x1 || h.z() + reach < z0 || h.z() - reach > z1) continue;
                 out.add(new SkyShapes.HaloShape(h, p.dressing()));
+                SkyObservatory.Observatory o = SkyObservatory.at(p.observatory(), h);
+                int near = SkyObservatory.R;
+                if (o != null && h.x() + near >= x0 && h.x() - near <= x1 && h.z() + near >= z0 && h.z() - near <= z1) out.add(new SkyObservatory.ObservatoryShape(o));
             }
         // cradle rocks and shoal islets
         int cc = p.cradleCell();

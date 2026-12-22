@@ -262,8 +262,19 @@ off its largest one by `ruinChance` (0.3, where there is room: about one every 4
 Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
 the islet to each chest and urn and back. Tour: `skyx-ruins`.
 
+## The Starward Observatory
+`skylayer/SkyObservatory`, config `skyLayer.observatory`; the Halo's dungeon, one under every Fixed Star by default
+(`observatoryChance`). `/endoverhaul locate observatory`. The First read the sky here. A stepped bowl hangs inside the inner ring, 19
+blocks under the platform: its floor is a star map (constellations of Shelf Crystal joined by slate), twelve pillars stand round
+the rim for the hours, one side has broken away. Two broken bands of an armillary sphere and four worlds stand round the star
+overhead. A stair winds down from the spoke, so a Fixed Star lock lands a player on the way in.
+The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
+`starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shulkers, Aberrant Endermen, Wyrm
+Shadows (the bowl is open, so they have the air they need), a Shellward last; crystal falls from the sphere. It pays no
+Threshold Keys. `SkyObservatoryTest` walks from the landing to the core, vault and urns and back up. Tour: `skyx-observatory`.
+
 ## Not built yet
-The Starward Observatory dungeon, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
+A First-sight map from the Halo, Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests

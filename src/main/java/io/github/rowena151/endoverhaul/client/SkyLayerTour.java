@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyObservatory;
 import io.github.rowena151.endoverhaul.skylayer.SkyRuins;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
@@ -73,7 +74,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds", "aerie", "ruins")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds", "aerie", "ruins", "observatory")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -94,6 +95,7 @@ final class SkyLayerTour {
                 case "deeds" -> deeds(sink);
                 case "aerie" -> aerie(sink);
                 case "ruins" -> ruins(sink);
+                case "observatory" -> observatory(sink);
                 default -> {}
             }
         }
@@ -160,6 +162,43 @@ final class SkyLayerTour {
                 eye(v[0] + 0.5 + (c[0] - v[0]) * 0.25, v[1] + 1.6, v[2] + 0.5 + (c[2] - v[2]) * 0.25, c[0] + 0.5, c[1] + 2, c[2] + 0.5);
             });
         }
+    }
+
+    /** The nearest Starward Observatory: from off its rings, from under, from over the bowl's broken side, down its stair, and from the core and the vault. */
+    private static void observatory(VisualPassTour.Sink sink) {
+        String n = "skyx-observatory";
+        var at = new java.util.concurrent.atomic.AtomicReference<SkyObservatory.Observatory>();
+        sink.add(n, List.of(), 520, () -> {
+            SkyLayout.Halo best = null;
+            for (int i = -6; i <= 6; i++)
+                for (int j = -6; j <= 6; j++) {
+                    SkyLayout.Halo h = SkyLayout.halo(lat, p, i, j);
+                    if (h != null && (best == null || Math.hypot(h.x(), h.z()) < Math.hypot(best.x(), best.z()))) best = h;
+                }
+            at.set(SkyObservatory.at(p.observatory(), best));
+            load(best.x(), best.z(), 90);
+            see(at.get(), 0.5, 52, 16, 0, 0, -4);
+        });
+        sink.add(n + "-side", List.of(), 160, () -> see(at.get(), 1.9, 34, 12, 0, 0, -4));
+        sink.add(n + "-low", List.of(), 160, () -> see(at.get(), 3.6, 42, -40, 0, 0, -10));
+        sink.add(n + "-over", List.of(), 160, () -> see(at.get(), -0.6, 23, 14, 0, 0, -14));
+        sink.add(n + "-stair", List.of(), 160, () -> see(at.get(), at.get().turn() * -0.12, 21, at.get().from() + 5, at.get().turn() * 0.8, 17, -9));
+        sink.add(n + "-core", List.of(), 160, () -> {
+            int[] v = at.get().vault();
+            eye(at.get().x() + 0.5 - (v[0] - at.get().x()) * 1.1, at.get().y() - 13.5, at.get().z() + 0.5 - (v[2] - at.get().z()) * 1.1, v[0] + 0.5, v[1] + 4, v[2] + 0.5);
+        });
+        sink.add(n + "-vault", List.of(), 160, () -> {
+            int[] v = at.get().vault();
+            eye(at.get().x() + 0.5 + (v[0] - at.get().x()) * 0.7, v[1] + 1.6, at.get().z() + 0.5 + (v[2] - at.get().z()) * 0.7, at.get().x() + 0.5, at.get().y() - 14, at.get().z() + 0.5);
+        });
+        sink.add(n + "-floor", List.of(), 160, () -> see(at.get(), 2.4, 13, -4, 0, 0, -19));
+        sink.add(n + "-far", List.of(), 160, () -> see(at.get(), 0.9, 105, 24, 0, 0, 0));
+    }
+
+    /** Stands the eye {@code d} from an Observatory's middle at bearing {@code b} off its spoke and {@code h} over the platform, looking at the second such spot. */
+    private static void see(SkyObservatory.Observatory o, double b, double d, double h, double b2, double d2, double h2) {
+        double p1 = o.spoke() + b, p2 = o.spoke() + b2;
+        eye(o.x() + 0.5 + Math.cos(p1) * d, o.y() + h, o.z() + 0.5 + Math.sin(p1) * d, o.x() + 0.5 + Math.cos(p2) * d2, o.y() + h2, o.z() + 0.5 + Math.sin(p2) * d2);
     }
 
     /** The Torn Tower and the Slipped Mooring nearest the first Eyrie: from their islet, from the far side, from over and under, and from where the loot is. */
