@@ -123,7 +123,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Stormglass** (`stormglass`): a lit, slanted crystal; under more glass or a Lift Pad a straight shaft (`tip` false); light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
   End); natural clusters grow a block on a random tick at `stormglassGrowChance` while the domain lives, never past 3 tall.
   A Lift Pad set on Stormglass reaches `skyLiftReach` 320 (the Sky Lift: a permanent player-built way up). Drops itself.
-- **Fixed Star** (`fixed_star`): unbreakable, light 15, no drop. Use it to lock it as your star (`StarLock`): a Sealed
+- **Fixed Star** (`fixed_star`): slow to break, light 15, no drop. Use it to lock it as your star (`StarLock`): a Sealed
   First Liquid or Potion of Dimensional Phase then lands you on the Halo's inner ring (`SkyLayout.haloLanding`), the
   only landing allowed on a sky island (`PositionalTravel.standable`).
 

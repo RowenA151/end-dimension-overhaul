@@ -2,11 +2,13 @@ package io.github.rowena151.endoverhaul.city;
 
 import io.github.rowena151.endoverhaul.config.StilledConfig;
 import io.github.rowena151.endoverhaul.config.WickConfig;
+import io.github.rowena151.endoverhaul.config.YokedConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.registry.ModCityFolk;
 import io.github.rowena151.endoverhaul.stilled.Stilled;
 import io.github.rowena151.endoverhaul.wick.Wick;
+import io.github.rowena151.endoverhaul.yoked.Yoked;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -21,12 +24,13 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * Who stands in an End City's rooms as it is placed: at most one to a room, one of the Stilled or a
- * Wick, held in a Domain City and already free in a Decaying one. Its spot comes from the seed and the room's template alone, so every chunk of the
+ * Wick, held in a Domain City and already free in a Decaying one; and one of the Yoked at the city's foot. Its spot comes from the seed and the room's template alone, so every chunk of the
  * room agrees on it and only the one that holds it places it. World gen: thread safe, never touches the server level.
  */
 public final class CityFolk {
@@ -34,7 +38,7 @@ public final class CityFolk {
 
     private static final Set<String> ROOMS = Set.of("base_floor", "second_floor_1", "second_floor_2", "third_floor_1", "third_floor_2");
     /** Salts of the seed's rolls for this (CityState.roll). */
-    private static final int CHANCE = 70, SPOT = 71, TURN = 72, LADEN = 73, WICK = 74;
+    private static final int CHANCE = 70, SPOT = 71, TURN = 72, LADEN = 73, WICK = 74, YOKED = 75, YOKED_SIDE = 76;
     /** Share of the held ones first met with a block already in their hands. */
     private static final double LADEN_SHARE = 0.4;
     /** Each room template's open floor, in its own coordinates; a template goes when its resources are reloaded. */
@@ -42,15 +46,15 @@ public final class CityFolk {
 
     /** {@code cityAt}: where the whole city stands, which decides whose it is; its outer rooms can lie past the domain's edge. */
     public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, BlockPos cityAt, StructurePlaceSettings settings, CityState state) {
+        // A city's houses up on its bridges stand on a base floor too; only the first, in the chunk it starts from, is its foot.
+        if (name.equals("base_floor") && at.getX() >> 4 == cityAt.getX() >> 4 && at.getZ() >> 4 == cityAt.getZ() >> 4) atItsFoot(level, template, at, cityAt, settings, state);
         if (!ROOMS.contains(name)) return;
         long seed = level.getSeed();
         int x = at.getX(), y = at.getY(), z = at.getZ();
         boolean decaying = state == CityState.DECAYING;
         boolean stilled = CityState.roll(seed, x, y, z, CHANCE) < (decaying ? StilledConfig.decayedRoomChance() : StilledConfig.roomChance());
         if (!stilled && CityState.roll(seed, x, y, z, WICK) >= (decaying ? WickConfig.decayedRoomChance() : WickConfig.roomChance())) return;
-        List<BlockPos> floor = FLOORS.computeIfAbsent(template, CityFolk::floor);
-        // The base floor's middle is the altar's, or a stair's down to an undercroft cut after this.
-        if ("base_floor".equals(name)) floor = floor.stream().filter(p -> Math.max(Math.abs(p.getX() - 4), Math.abs(p.getZ() - 4)) > 1).toList();
+        List<BlockPos> floor = FLOORS.computeIfAbsent(template, t -> floor(t, name));
         if (floor.isEmpty()) return;
         BlockPos local = floor.get((int) (CityState.roll(seed, x, y, z, SPOT) * floor.size()));
         BlockPos spot = at.offset(StructureTemplate.calculateRelativePosition(settings, local));
@@ -82,6 +86,46 @@ public final class CityFolk {
         level.addFreshEntity(who);
     }
 
+    /**
+     * One of the Yoked on level ground outside the city's lowest room, on the first of eight sides (from a rolled one) that
+     * has any. The chunk with the room's corner decides for them all; they lie within a chunk of it, which generation may read.
+     */
+    private static void atItsFoot(WorldGenLevel level, StructureTemplate template, BlockPos at, BlockPos cityAt, StructurePlaceSettings settings, CityState state) {
+        if (settings.getBoundingBox() != null && !settings.getBoundingBox().isInside(at)) return;
+        long seed = level.getSeed();
+        int x = at.getX(), y = at.getY(), z = at.getZ();
+        boolean decaying = state == CityState.DECAYING;
+        if (CityState.roll(seed, x, y, z, YOKED) >= (decaying ? YokedConfig.decayedCityChance() : YokedConfig.cityChance())) return;
+        BlockPos middle = at.offset(StructureTemplate.calculateRelativePosition(settings, new BlockPos(template.getSize().getX() / 2, 0, template.getSize().getZ() / 2)));
+        int from = (int) (CityState.roll(seed, x, y, z, YOKED_SIDE) * 8);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 4 * (from + i);
+            BlockPos spot = level(level, middle.offset((int) Math.round(9.5 * Math.cos(a)), 0, (int) Math.round(9.5 * Math.sin(a))));
+            if (spot == null || Math.abs(spot.getX() - x) > 16 || Math.abs(spot.getZ() - z) > 16) continue;
+            Yoked k = ModCityFolk.YOKED.get().create(level.getLevel());
+            if (k == null) return;
+            k.setHome(spot);
+            if (decaying) k.setOpen();
+            else k.setDomainKey(EndCities.nearestKey(seed, cityAt.getX(), cityAt.getZ()));
+            k.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, (float) Math.toDegrees(a) + 90, 0); // side on to the wall
+            level.addFreshEntity(k);
+            return;
+        }
+    }
+
+    /** The ground at {@code near}'s column if three blocks by three of it are level there and open for three above; null: not so. */
+    @Nullable
+    private static BlockPos level(WorldGenLevel level, BlockPos near) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, near.getX(), near.getZ());
+        if (top < near.getY() - 8 || top > near.getY() + 5) return null;
+        BlockPos spot = near.atY(top);
+        for (BlockPos p : BlockPos.betweenClosed(spot.offset(-1, 0, -1), spot.offset(1, 0, 1))) {
+            if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) return null;
+            for (int i = 0; i < 3; i++) if (!level.getBlockState(p.above(i)).getCollisionShape(level, p.above(i)).isEmpty()) return null;
+        }
+        return spot;
+    }
+
     /** The domain key of one no dragon keeps. */
     public static final long NOBODY = Long.MAX_VALUE;
 
@@ -92,15 +136,24 @@ public final class CityFolk {
         return e == null || e.state() == DomainState.ACTIVE;
     }
 
-    /** Where one could stand in a room: on its purpur floor with air over it, and a wall on every side of it. */
-    static List<BlockPos> floor(StructureTemplate t) {
+    /**
+     * Whether the storey over a room, placed after it, builds its stair through this column (local to the room), or it is
+     * the base floor's middle, kept open for what a city holds under it.
+     */
+    private static boolean stairwell(String room, int x, int z) {
+        if (room.equals("base_floor")) return x >= 3 && x <= 5 && z >= 3 && z <= 5 || z == 2 && (x == 3 || x == 6 || x == 7) || x == 7 && (z == 3 || z == 4) || x == 6 && z == 4;
+        return room.startsWith("second_floor") && z == 9 && x >= 2 && x <= 8;
+    }
+
+    /** Where one could stand in a room: on its purpur floor with air over it, a wall on every side of it, and off the way up. */
+    static List<BlockPos> floor(StructureTemplate t, String room) {
         Set<BlockPos> air = blocks(t, Blocks.AIR), walls = blocks(t, Blocks.END_STONE_BRICKS);
         List<BlockPos> out = new ArrayList<>();
         int top = t.getSize().getY();
         for (BlockPos p : blocks(t, Blocks.PURPUR_BLOCK)) {
             boolean open = p.getY() + 3 < top;
             for (int i = 1; i <= 3 && open; i++) open = air.contains(p.above(i));
-            if (!open) continue;
+            if (!open || stairwell(room, p.getX(), p.getZ())) continue;
             for (Direction d : Direction.Plane.HORIZONTAL) open &= walled(p.above(), d, air, walls);
             if (open) out.add(p.above());
         }

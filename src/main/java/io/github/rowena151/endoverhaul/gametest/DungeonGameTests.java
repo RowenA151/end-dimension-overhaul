@@ -164,6 +164,43 @@ public class DungeonGameTests {
         });
     }
 
+    /** Broken mid-trial, the core takes the trial with it: its creatures go, nobody is paid, and nothing drops. */
+    @GameTest(template = "empty27", batch = "dungeon_broken_core", timeoutTicks = 100)
+    public static void aBrokenCoreEndsItsTrialUnwon(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
+        var mobs = core.liveMobs();
+        h.assertTrue(!mobs.isEmpty(), "the wave brought nothing in");
+        h.getLevel().destroyBlock(h.absolutePos(CORE), true, p);
+        h.assertTrue(h.getBlockState(CORE).isAir(), "the core is still there: " + h.getBlockState(CORE));
+        h.assertTrue(mobs.stream().noneMatch(Entity::isAlive), "the broken core's creatures stayed");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(CORE)).inflate(4)).isEmpty(), "the core dropped something");
+        h.assertFalse(((TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT))).owes(p.getUUID()), "a broken core's trial is owed");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** Broken with loot owed, the vault gives it up: each fighter's share for that fighter alone, those away included. */
+    @GameTest(template = "empty27", batch = "dungeon_broken_vault", timeoutTicks = 100)
+    public static void aBrokenVaultSpillsWhatItOwes(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        var away = java.util.UUID.randomUUID();
+        TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+        vault.owe(java.util.List.of(p.getUUID(), away), "endoverhaul:fallen", false, true, false);
+        h.getLevel().destroyBlock(h.absolutePos(VAULT), true, p);
+        var spilt = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(VAULT)).inflate(4));
+        for (var id : java.util.List.of(p.getUUID(), away))
+            h.assertTrue(spilt.stream().anyMatch(i -> id.equals(i.getTarget())), "nothing spilt for " + (id == away ? "the one away" : "the one here"));
+        h.assertTrue(spilt.stream().noneMatch(i -> i.getTarget() == null), "a share anyone can take: " + spilt);
+        for (ItemEntity i : spilt) i.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", batch = "dungeon_keyed", timeoutTicks = 100)
     public static void aThresholdKeyWakesAKeyedRunAndIsUsedUp(GameTestHelper h) {
         arena(h);
