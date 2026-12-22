@@ -12,18 +12,19 @@ import io.github.rowena151.endoverhaul.registry.ModFen;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.terrain.BreathFen;
+import io.github.rowena151.endoverhaul.terrain.FenPool;
 import io.github.rowena151.endoverhaul.terrain.TallTerrain;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity;
-import io.github.rowena151.endoverhaul.worldgen.TearPoolFeature;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * The Breath Fen's ground (docs/20), one chunk at a time in the lakes step: sinks the low hollows into big islands
  * ({@link BreathFen#hollow}: a pure function of the column, so neighbouring chunks agree with no seam), floors them with
- * moss in ragged patches, sets a tear pool in a deep hollow, and lays what the fen's seeded life asks for: where the
+ * moss in ragged patches, sets tear pools on its terraces, and lays what the fen's seeded life asks for: where the
  * dragons round it would give life ({@code breathFen.aliveGenLife}), Breath Moss with carpets and Breathbloom buds over
  * wet pools of Void Tears; elsewhere Ashen Moss, bare crumbled stone, Fen Ash and dry cracked pools. The live life
  * value then greys or revives every one of those on random ticks, so the seeded look is only where it starts.
@@ -45,7 +46,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  */
 public class FenFeature extends Feature<NoneFeatureConfiguration> {
     private static final long BASIN_SALT = 0x3A9C2E71F0B5D846L, MOSS_SALT = 0x51D7A0E3C9248B6FL, DITHER_SALT = 0x0C3B9E5A7D2F1846L,
-            CARPET_SALT = 0x7F4E1A2B9C6D3058L, BLOOM_SALT = 0x1B5C8D2E7A9F3064L, POOL_SALT = 0x6A2D9F1C4E7B5038L, WILLOW_SALT = 0x4D83B1F6E20C9A75L;
+            CARPET_SALT = 0x7F4E1A2B9C6D3058L, BLOOM_SALT = 0x1B5C8D2E7A9F3064L, POOL_SALT = 0x6A2D9F1C4E7B5038L, WILLOW_SALT = 0x4D83B1F6E20C9A75L,
+            SHORE_SALT = 0x2B7E94D05A1CF683L, SHORE_BLOOM_SALT = 0x65F0A3C81D9E2B47L;
 
     /** Hollows carved and pools made so far, alive and dead (the smoke test logs them). */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(6);
@@ -161,7 +163,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             boolean built = Rookery.build(level, seed, cx, cz, hollow, aliveHere);
             if (built) prime(level, cx, cz);
         }
-        List<BlockPos> pools = pool(level, seed, cx, cz, hollow, aliveHere);
+        List<Pool> pools = pool(level, seed, cx, cz, hollow, floors, aliveHere, blooms);
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         for (BlockPos b : blooms)
             if (level.getBlockState(b).isAir() && level.getBlockState(b.below()).is(ModBloom.BREATH_MOSS.get()) && bud.canSurvive(level, b)) level.setBlock(b, bud, 2);
@@ -171,18 +173,26 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Willows stooping over the chunk's pools, and now and then one alone in a hollow. Each keeps inside the chunk. */
-    private static void willows(WorldGenLevel level, ClusterLattice l, long seed, int cx, int cz, int[] hollow, List<BlockPos> pools, boolean alive) {
+    private static void willows(WorldGenLevel level, ClusterLattice l, long seed, int cx, int cz, int[] hollow, List<Pool> pools, boolean alive) {
         if (level.getChunk(cx, cz).hasAnyStructureReferences()) return;
         RandomSource r = RandomSource.create(seed ^ WILLOW_SALT ^ (cx * 341873128712L + cz * 132897987541L));
         int lo = FenWillow.REACH, hi = 15 - FenWillow.REACH;
-        for (BlockPos c : pools) {
-            if (r.nextDouble() >= FenConfig.willowChance()) continue;
-            for (int t = 0; t < 12; t++) {
-                Direction from = Direction.from2DDataValue(r.nextInt(4));
-                int x = c.getX() + from.getStepX() * (4 + r.nextInt(2)) + (from.getStepX() == 0 ? r.nextInt(3) - 1 : 0);
-                int z = c.getZ() + from.getStepZ() * (4 + r.nextInt(2)) + (from.getStepZ() == 0 ? r.nextInt(3) - 1 : 0);
-                if (willow(level, l, cx, cz, x, z, r, from.getOpposite(), alive)) break;
+        for (Pool pool : pools) {
+            if (pool.foot() < 0) continue;
+            // At the foot the pool went round, stooping over the most tears.
+            int fx = pool.foot() / 16, fz = pool.foot() % 16, most = 0;
+            Direction toward = null;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                int n = 0;
+                for (int out = 2; out <= 4; out++)
+                    for (int w = -1; w <= 1; w++)
+                        if (pool.shape().wet(fx + d.getStepX() * out + d.getStepZ() * w, fz + d.getStepZ() * out + d.getStepX() * w)) n++;
+                if (n > most) {
+                    most = n;
+                    toward = d;
+                }
             }
+            if (toward != null) willow(level, l, cx, cz, (cx << 4) + fx, (cz << 4) + fz, r, toward, alive);
         }
         if (r.nextDouble() >= FenConfig.willowStray()) return;
         for (int t = 0; t < 6; t++) {
@@ -212,93 +222,95 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         return GroundMath.unit(seed ^ BLOOM_SALT, x, y, z) < FenConfig.bloomChance() ? ModBloom.BREATHBLOOM.get().defaultBlockState() : null;
     }
 
-    /** Up to {@code terracePools} tear pools (their middles are returned, y meaningless), the first in the chunk's deepest hollow, wet over Fen Silt where the fen is generated alive, dry and cracked where not. */
-    private static List<BlockPos> pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, boolean alive) {
+    /** A pool made here: its shape on the chunk's columns, and the column kept dry for a willow (-1: none). */
+    private record Pool(FenPool.Shape shape, int foot) {}
+
+    /**
+     * Up to {@code terracePools} tear pools, the first round the chunk's deepest hollow, each on a terrace no other pool here
+     * took ({@link FenPool} draws them): tears over Fen Silt where the fen is generated alive, dry and cracked where not, with
+     * a mossy shore ({@link #shore}). Leaves room in some for a willow's foot ({@code willowChance}).
+     */
+    private static List<Pool> pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, int[] floors, boolean alive, List<BlockPos> blooms) {
         // Pools come before structures (lakes step); none in a chunk a structure reaches (as TearPoolFeature).
         if (level.getChunk(cx, cz).hasAnyStructureReferences()) return List.of();
         RandomSource r = RandomSource.create(seed ^ POOL_SALT ^ (cx * 341873128712L + cz * 132897987541L));
         if (r.nextDouble() >= FenConfig.poolChance()) return List.of();
-        int depth = FenConfig.poolDepth(), minHollow = FenConfig.poolMinHollow();
-        // First at the chunk's deepest hollow column (its floor is flattest there), then at random spots.
+        ClusterLattice l = EndLattice.forSeed(seed);
+        FenPool.Settings s = FenConfig.pools();
+        int x0 = cx << 4, z0 = cz << 4, minHollow = Math.max(1, FenConfig.poolMinHollow()), lo = FenWillow.REACH, hi = 15 - FenWillow.REACH;
+        int[] ground = new int[256], solid = new int[256];
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int k = 0; k < 256; k++) {
+            int x = x0 + k / 16, z = z0 + k % 16;
+            ground[k] = FenPool.NONE;
+            if (floors[k] == Integer.MIN_VALUE || Rookery.near(l, cx, cz, x, z)) continue; // only the fen's own ground, and not under the Stack
+            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+            while (y > level.getMinBuildHeight() + 8 && !level.getBlockState(p.set(x, y, z)).isSolid() && level.getBlockState(p).getFluidState().isEmpty()) y--;
+            while (solid[k] < 24 && level.getBlockState(p.set(x, y - solid[k], z)).isSolid()) solid[k]++;
+            if (solid[k] > 0) ground[k] = y;
+        }
         int deep = -1;
         for (int dx = 4; dx < 12; dx++)
             for (int dz = 4; dz < 12; dz++) if (deep < 0 || hollow[dx * 16 + dz] > hollow[deep]) deep = dx * 16 + dz;
-        // Up to terracePools pools, each on a terrace no other pool here took (a ring of pools down the hollow).
         java.util.Set<Integer> taken = new java.util.HashSet<>();
-        List<BlockPos> made = new ArrayList<>();
+        List<Pool> made = new ArrayList<>();
         for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made.size() < FenConfig.terracePools(); t++) {
-            int dx = t == 0 ? deep / 16 : 4 + r.nextInt(8), dz = t == 0 ? deep % 16 : 4 + r.nextInt(8);
-            if (hollow[dx * 16 + dz] < Math.max(1, minHollow) || taken.contains(hollow[dx * 16 + dz])) continue;
-            if (Rookery.near(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(seed), cx, cz, (cx << 4) + dx, (cz << 4) + dz)) continue; // not under the Stack
-            int radius = t % 2 == 0 ? 2 : 2 + r.nextInt(2);
-            BlockPos centre = new BlockPos((cx << 4) + dx, 0, (cz << 4) + dz);
-            if (!level(level, centre, radius + 1, FenConfig.poolLevel())) continue;
-            prime(level, cx, cz);
-            if (!TearPoolFeature.pool(level, centre, radius, depth, Heightmap.Types.WORLD_SURFACE_WG)) continue;
-            lineWithSilt(level, centre, radius, alive);
+            int dx = t == 0 ? deep / 16 : 4 + r.nextInt(8), dz = t == 0 ? deep % 16 : 4 + r.nextInt(8), at = dx * 16 + dz;
+            if (hollow[at] < minHollow || taken.contains(hollow[at])) continue;
+            int foot = -1;
+            if (r.nextDouble() < FenConfig.willowChance()) {
+                int fx = lo + r.nextInt(hi - lo + 1), fz = lo + r.nextInt(hi - lo + 1);
+                if (Math.max(Math.abs(fx - dx), Math.abs(fz - dz)) >= 2) foot = fx * 16 + fz;
+            }
+            FenPool.Shape shape = FenPool.shape(s, ground, solid, dx, dz, foot, r::nextDouble);
+            if (shape == null) continue;
+            taken.add(hollow[at]);
+            fill(level, x0, z0, shape, alive);
+            shore(level, seed, x0, z0, shape, ground, alive, blooms);
+            for (int k = 0; k < 256; k++) if (shape.wet(k / 16, k % 16) || shape.shore(k / 16, k % 16, 1)) ground[k] = FenPool.NONE; // no other pool cuts into it
             STATS.incrementAndGet(alive ? POOLS_ALIVE : POOLS_DEAD);
-            taken.add(hollow[dx * 16 + dz]);
-            made.add(centre);
+            made.add(new Pool(shape, foot));
         }
         return made;
     }
 
-    /**
-     * Levels the hollow's floor in the square of {@code reach} round {@code centre} down to its lowest ground, when that
-     * floor steps at most {@code most} blocks: each higher column loses its top rock and keeps its floor block (moss,
-     * ash-grey moss or stone), so a pool sits flat in a bowl that slopes. False (nothing changed) where the floor is
-     * steeper or any column is not solid ground.
-     */
-    static boolean level(WorldGenLevel level, BlockPos centre, int reach, int most) {
-        int n = 2 * reach + 1;
-        int[] ground = new int[n * n];
-        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+    /** Digs a pool: tears (none where the fen is dead) over Fen Silt that remembers their depth, open above. Public for game tests. */
+    public static void fill(LevelAccessor level, int x0, int z0, FenPool.Shape shape, boolean alive) {
+        BlockState silt = ModFen.FEN_SILT.get().defaultBlockState().setValue(FenSiltBlock.DRY, !alive), air = Blocks.AIR.defaultBlockState(),
+                tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dx = -reach; dx <= reach; dx++)
-            for (int dz = -reach; dz <= reach; dz++) {
-                int x = centre.getX() + dx, z = centre.getZ() + dz;
-                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
-                while (y > level.getMinBuildHeight() + 4 && level.getBlockState(p.set(x, y, z)).getFluidState().isEmpty()
-                        && !level.getBlockState(p).isSolid()) y--;
-                BlockState g = level.getBlockState(p.set(x, y, z));
-                if (!g.isSolid() || !g.getFluidState().isEmpty()) return false;
-                ground[(dx + reach) * n + dz + reach] = y;
-                lo = Math.min(lo, y);
-                hi = Math.max(hi, y);
+        for (int dx = 0; dx < 16; dx++)
+            for (int dz = 0; dz < 16; dz++) {
+                int n = shape.depth()[dx * 16 + dz], x = x0 + dx, z = z0 + dz;
+                if (n == 0) continue;
+                for (int y = shape.level() + 8; y > shape.level(); y--) if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, air, 2);
+                for (int y = shape.level(); y > shape.level() - n; y--) level.setBlock(p.set(x, y, z), alive ? tears : air, 2);
+                level.setBlock(p.set(x, shape.level() - n, z), silt.setValue(FenSiltBlock.DEPTH, n), 2);
             }
-        if (hi - lo > most) return false;
-        BlockState air = Blocks.AIR.defaultBlockState();
-        for (int dx = -reach; dx <= reach; dx++)
-            for (int dz = -reach; dz <= reach; dz++) {
-                int x = centre.getX() + dx, z = centre.getZ() + dz, g = ground[(dx + reach) * n + dz + reach];
-                if (g == lo) continue;
-                for (int y = lo; y < g; y++) if (!level.getBlockState(p.set(x, y, z)).isSolid()) return false;
-            }
-        for (int dx = -reach; dx <= reach; dx++)
-            for (int dz = -reach; dz <= reach; dz++) {
-                int x = centre.getX() + dx, z = centre.getZ() + dz, g = ground[(dx + reach) * n + dz + reach];
-                if (g == lo) continue;
-                BlockState top = level.getBlockState(p.set(x, g, z));
-                for (int y = g + 2; y > lo; y--) if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, air, 2);
-                level.setBlock(p.set(x, lo, z), top, 2);
-            }
-        return true;
     }
 
-    /** Under every column of tears round {@code centre}, Fen Silt holding the column's depth; a dead fen's pool is emptied and its silt dry. */
-    static void lineWithSilt(WorldGenLevel level, BlockPos centre, int radius, boolean alive) {
-        BlockState silt = ModFen.FEN_SILT.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx++)
-            for (int dz = -radius; dz <= radius; dz++) {
-                int x = centre.getX() + dx, z = centre.getZ() + dz;
-                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
-                int n = 0;
-                while (n < 4 && level.getBlockState(p.set(x, y - n, z)).getFluidState().getType().isSame(ModFluids.VOID_TEARS.get())) n++;
-                if (n == 0) continue;
-                level.setBlock(p.set(x, y - n, z), silt.setValue(FenSiltBlock.DEPTH, Math.min(3, n)).setValue(FenSiltBlock.DRY, !alive), 2);
-                if (!alive) for (int k = 0; k < n; k++) level.setBlock(p.set(x, y - k, z), air, 2);
+    /**
+     * The pool's shore: moss where the End Stone meets the tears ({@code poolShoreMoss}, less a column further out), thick with
+     * Breathbloom buds ({@code poolShoreBloom}); in a dead fen the floor such moss leaves.
+     */
+    private static void shore(WorldGenLevel level, long seed, int x0, int z0, FenPool.Shape shape, int[] ground, boolean alive, List<BlockPos> blooms) {
+        for (int k = 0; k < 256; k++) {
+            int dx = k / 16, dz = k % 16, y = ground[k];
+            if (y == FenPool.NONE || y < shape.level() || y > shape.level() + 1 || !shape.shore(dx, dz, 2)) continue;
+            BlockPos at = new BlockPos(x0 + dx, y, z0 + dz);
+            double share = FenConfig.poolShoreMoss() * (shape.shore(dx, dz, 1) ? 1 : 0.4);
+            boolean moss = level.getBlockState(at).is(ModBloom.BREATH_MOSS.get());
+            if (!moss && (!level.getBlockState(at).is(Blocks.END_STONE) || GroundMath.unit(seed ^ SHORE_SALT, at.getX(), y, at.getZ()) >= share)) continue;
+            if (!alive) {
+                io.github.rowena151.endoverhaul.life.LifeRules.layDeadFenFloor(level, at, 2);
+                continue;
             }
+            if (!moss) {
+                level.setBlock(at, ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+                STATS.incrementAndGet(MOSS_ALIVE);
+            }
+            if (GroundMath.unit(seed ^ SHORE_BLOOM_SALT, at.getX(), y, at.getZ()) < FenConfig.poolShoreBloom()) blooms.add(at.above());
+        }
     }
 
     /** The clearance mask at End (x, z), but full strength inside a domain (the lift's domain share is the lift's, not the fen's). */

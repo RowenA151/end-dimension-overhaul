@@ -13,9 +13,9 @@ public final class FenConfig {
     private FenConfig() {}
 
     private static ModConfigSpec.IntValue SCALE, BASIN_SCALE, SOLID_BELOW, MOSS_NOISE, POOL_MIN_HOLLOW, POOL_DEPTH, POOL_TRIES, POOL_LEVEL, BLOOM_SPACING, PARTICLE_RANGE,
-            HAZE_DISTANCE, ASH_DISTANCE, HAZE_CLEAR, POOL_MAX;
+            HAZE_DISTANCE, ASH_DISTANCE, HAZE_CLEAR, POOL_MAX, POOL_CELLS;
     private static ModConfigSpec.DoubleValue COVER, COVER_DOMAIN, DOMAIN_BAND, CLEAR_RAMP, MAX_DEPTH, EDGE_RAMP, MIN_R, FULL_R, RIM_F, FULL_F, BASIN_SHARE,
-            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE,
+            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE, POOL_RADIUS_MIN, POOL_RADIUS_MAX, POOL_ISLET, SHORE_MOSS, SHORE_BLOOM,
             DEAD_LIFE, ALIVE_LIFE, GREY_CHANCE, RECOVER_CHANCE, CRUMBLE_CHANCE, ASH_SETTLE, ASH_CLEAR, POOL_TICK, BLOOM_GROW, HEART_LIFE,
             SPAWN_LIFE, GRAZER_FACTOR, HAZE_MOTES, ASH_FALL, SOUND_CHANCE, TEAR_LIFT, HOME_REFILL, PEELED_CHANCE;
     private static ModConfigSpec.BooleanValue ROOKERY;
@@ -63,8 +63,14 @@ public final class FenConfig {
         BLOOM_GEN = b.comment("Chance an alive fen's moss block grows a Breathbloom bud when generated.").defineInRange("bloomChance", 0.025, 0.0, 1.0);
         POOL_CHANCE = b.comment("Chance a chunk of fen with a deep enough hollow holds a tear pool.").defineInRange("poolChance", 0.5, 0.0, 1.0);
         POOL_MIN_HOLLOW = b.comment("Least hollow depth (blocks) at a spot for a tear pool there.").defineInRange("poolMinHollow", 2, 0, 16);
-        POOL_DEPTH = b.comment("Deepest a fen's tear pool is, blocks.").defineInRange("poolDepth", 2, 1, 4);
-        POOL_LEVEL = b.comment("Most a hollow's floor may step under a pool's spot; the spot is levelled flat first.").defineInRange("poolLevel", 3, 0, 8);
+        POOL_DEPTH = b.comment("Deepest a fen's tear pool is, blocks (its middle; the shore is one deep).").defineInRange("poolDepth", 3, 1, 3);
+        POOL_LEVEL = b.comment("Most the ground may stand over a pool's tears and still be dug away for it; a higher terrace becomes its bank.").defineInRange("poolLevel", 1, 0, 4);
+        POOL_RADIUS_MIN = b.comment("Smallest mean radius of a tear pool, blocks (it follows its terrace, and keeps inside its chunk).").defineInRange("poolRadiusMin", 3.5, 1.5, 8.0);
+        POOL_RADIUS_MAX = b.comment("Largest mean radius of a tear pool, blocks.").defineInRange("poolRadiusMax", 6.5, 1.5, 8.0);
+        POOL_CELLS = b.comment("Fewest columns of tears that make a pool; a spot with less room gets none.").defineInRange("poolMinColumns", 14, 1, 196);
+        POOL_ISLET = b.comment("Chance that a pool wide enough for one has an islet.").defineInRange("poolIsletChance", 0.45, 0.0, 1.0);
+        SHORE_MOSS = b.comment("Share of a pool's shore that is moss.").defineInRange("poolShoreMoss", 0.75, 0.0, 1.0);
+        SHORE_BLOOM = b.comment("Share of a living pool's mossy shore with a Breathbloom bud.").defineInRange("poolShoreBloom", 0.1, 0.0, 1.0);
         POOL_TRIES = b.comment("Spots tried per chunk for a pool.").defineInRange("poolTries", 6, 1, 32);
         POOL_MAX = b.comment("Most silt blocks one pool switches between wet and dry at once.").defineInRange("poolMaxBlocks", 256, 16, 4096);
         DEAD_LIFE = b.comment("Live life below which a fen is dead: moss greys, pools dry, ash falls, nothing spawns, no sound.").defineInRange("deadLife", 0.1, 0.0, 1.0);
@@ -116,7 +122,7 @@ public final class FenConfig {
         PEELED_CAP = b.comment("Most Peeled round a player before a dead fen spawns more.").defineInRange("deadPeeledCap", 3, 0, 32);
         PEELED_GROUP = b.comment("Most Peeled a dead fen spawns at once.").defineInRange("deadPeeledGroup", 2, 1, 8);
         // Willows (2026-12-22): the fen's height and cover.
-        WILLOW = b.comment("Chance a fen's tear pool has a willow stooping over it: a low Pith tree with pale Stabilised fronds and long Driftvines (withered in a dead fen).")
+        WILLOW = b.comment("Chance a fen's tear pool is given room for a willow stooping over it: a low Pith tree with pale Stabilised fronds and long Driftvines (withered in a dead fen).")
                 .defineInRange("willowChance", 0.75, 0.0, 1.0);
         WILLOW_STRAY = b.comment("Chance a chunk of hollow also has a willow away from any pool.").defineInRange("willowStrayChance", 0.2, 0.0, 1.0);
         WILLOW_MIN = b.comment("Shortest willow trunk, blocks.").defineInRange("willowHeightMin", 5, 4, 12);
@@ -160,8 +166,15 @@ public final class FenConfig {
     public static double bloomChance() { return v(BLOOM_GEN, 0.025); }
     public static double poolChance() { return v(POOL_CHANCE, 0.5); }
     public static int poolMinHollow() { return i(POOL_MIN_HOLLOW, 2); }
-    public static int poolDepth() { return i(POOL_DEPTH, 2); }
-    public static int poolLevel() { return i(POOL_LEVEL, 3); }
+    /** What a tear pool may be; the largest radius is never under the smallest. */
+    public static io.github.rowena151.endoverhaul.terrain.FenPool.Settings pools() {
+        double min = v(POOL_RADIUS_MIN, 3.5);
+        return new io.github.rowena151.endoverhaul.terrain.FenPool.Settings(min, Math.max(min, v(POOL_RADIUS_MAX, 6.5)), i(POOL_DEPTH, 3), i(POOL_LEVEL, 1),
+                i(POOL_CELLS, 14), v(POOL_ISLET, 0.45));
+    }
+
+    public static double poolShoreMoss() { return v(SHORE_MOSS, 0.75); }
+    public static double poolShoreBloom() { return v(SHORE_BLOOM, 0.1); }
     public static int poolTries() { return i(POOL_TRIES, 6); }
     public static int poolMaxBlocks() { return i(POOL_MAX, 256); }
     public static double deadLife() { return v(DEAD_LIFE, 0.1); }
