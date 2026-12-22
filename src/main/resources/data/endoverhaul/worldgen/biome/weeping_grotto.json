@@ -11,6 +11,17 @@
         "type": "endoverhaul:tear_drip"
       },
       "probability": 0.004
+    },
+    "ambient_sound": "endoverhaul:ambient.grotto.loop",
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.grotto.additions",
+      "tick_chance": 0.006
+    },
+    "mood_sound": {
+      "sound": "endoverhaul:ambient.cave.mood",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
     }
   },
   "features": [

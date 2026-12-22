@@ -19,6 +19,7 @@ public final class ElderWyrmLife {
                 .chain("whisker_right", "whisker_right_tip").turn(Y, 0.05F, 1).drag(5, -3).sway(Z, -4, 2.8F, 0.4F).feel(2, 0.3F, 1, 25).done()
                 .twitch("cheek_frill_left", Y, 10, 6).twitch("cheek_frill_right", Y, -10, 6.5F)
                 .lean("body_1", 0.02F, 1, 3, 12)
+                .blink(7F, 0.32F, "eye_left", "eye_right")
                 .runSpeed(6)
                 .build();
     }

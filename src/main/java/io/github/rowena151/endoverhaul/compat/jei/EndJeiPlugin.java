@@ -50,6 +50,18 @@ public final class EndJeiPlugin implements IModPlugin {
                 return o == null ? "" : o.toString();
             }
         });
+        r.registerSubtypeInterpreter(io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get(), new mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter<>() {
+            @Override
+            public Object getSubtypeData(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                return io.github.rowena151.endoverhaul.brewer.Cultures.key(s);
+            }
+
+            @Override
+            public String getLegacyStringSubtypeInfo(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                String k = io.github.rowena151.endoverhaul.brewer.Cultures.key(s);
+                return k == null ? "" : k;
+            }
+        });
     }
 
     @Override
