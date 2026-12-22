@@ -98,6 +98,7 @@ public final class DrownedReliquary {
         double fall = s.rx() + 1.5; // under the Throat's lip a fall lands here: Abyss Moss there, never bare tile
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
+        java.util.Set<Long> lamps = panelLamps(door, R);
         for (int x = Math.max(x0, c[0] - ext); x <= Math.min(x0 + 15, c[0] + ext); x++)
             for (int z = Math.max(z0, c[1] - ext); z <= Math.min(z0 + 15, c[1] + ext); z++) {
                 double dx = x + 0.5 - (c[0] + 0.5), dz = z + 0.5 - (c[1] + 0.5), d = Math.hypot(dx, dz), t = Math.atan2(dz, dx);
@@ -146,7 +147,7 @@ public final class DrownedReliquary {
                             level.setBlock(m.set(x, y, z), y > top && roll(h, 25 + (y & 7)) < 0.25 ? cobbled : y == top + 1 ? polished : bricks, Block.UPDATE_CLIENTS);
                         // the gate's jambs stand whole whatever the wall has lost
                         if (angleOff(t, door) * d <= 2.9) for (int y = top + 1; y <= top + 5; y++) level.setBlock(m.set(x, y, z), polished, Block.UPDATE_CLIENTS);
-                        else reliquaryPanel(level, m, x, z, d, t, door, F, alive);
+                        else reliquaryPanel(level, m, x, z, d, t, door, F, alive, lamps.contains(BlockPos.asLong(x - c[0], 0, z - c[1])));
                     }
                 } else if (d <= R + 2.5) {
                     // a rubble apron round the wall's foot, flush with the slab where there is slab
@@ -176,14 +177,34 @@ public final class DrownedReliquary {
         return any;
     }
 
+    /** The one wall column of each panel that holds its lamp (offsets from the hall's middle): nearest the panel's bearing, on the wall's inner side. */
+    private static java.util.Set<Long> panelLamps(double door, int R) {
+        java.util.Set<Long> out = new java.util.HashSet<>();
+        int n = UnderConfig.reliquaryPillars();
+        for (int i = 1; i < n; i++) {
+            double a = door + i * Math.PI * 2 / n, best = Double.MAX_VALUE;
+            int mx = (int) Math.round(Math.cos(a) * (R + 1)), mz = (int) Math.round(Math.sin(a) * (R + 1)), bx = 0, bz = 0;
+            for (int x = mx - 2; x <= mx + 2; x++)
+                for (int z = mz - 2; z <= mz + 2; z++) {
+                    double d = Math.hypot(x, z), cost = angleOff(Math.atan2(z, x), a) * d + (d - R) * 0.5;
+                    if (d <= R + 0.5 || d > R + 1.6 || cost >= best) continue;
+                    best = cost;
+                    bx = x;
+                    bz = z;
+                }
+            if (best < Double.MAX_VALUE) out.add(BlockPos.asLong(bx, 0, bz));
+        }
+        return out;
+    }
+
     /** Between each pair of pillars, a panel in the wall where a relic was kept: polished slate round a lamp, out where the breach is quiet. */
-    private static void reliquaryPanel(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int z, double d, double t, double door, int F, boolean alive) {
+    private static void reliquaryPanel(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int z, double d, double t, double door, int F, boolean alive, boolean lampHere) {
         int n = UnderConfig.reliquaryPillars();
         if (n <= 0) return;
         double step = Math.PI * 2 / n, off = Math.abs(t - door - Math.round((t - door) / step) * step) * d;
         if (off > 1.5) return;
         for (int y = F + 1; y <= F + 4; y++) {
-            boolean lamp = off <= 0.5 && y == F + 3;
+            boolean lamp = lampHere && y == F + 3;
             BlockState b = lamp ? alive ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : ModGround.VOID_SLATE_TILES.get().defaultBlockState()
                     : ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
             if (!level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, b, Block.UPDATE_CLIENTS);

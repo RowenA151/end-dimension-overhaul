@@ -95,12 +95,12 @@ abstract class RuinBuild extends BuildPiece {
 
     /**
      * A picture laid flush into a wall that has a room behind it (a {@link #mural} would cut through): design
-     * {@code design} seven wide and five high, its left column (as seen from the room) at {@code (x, z)}, its top row at {@code y}.
+     * {@code design} seven wide, its top {@code rows} rows, its left column (as seen from the room) at {@code (x, z)}, its top row at {@code y}.
      */
-    protected void relief(int x, int y, int z, Direction into, int design) {
+    protected void relief(int x, int y, int z, Direction into, int design, int rows) {
         String[] m = MURALS[Math.floorMod(design, MURALS.length)];
         Direction right = into.getClockWise();
-        for (int row = 0; row < m.length; row++)
+        for (int row = 0; row < Math.min(rows, m.length); row++)
             for (int col = 0; col < m[row].length(); col++) {
                 int wx = x + right.getStepX() * col, wz = z + right.getStepZ() * col, wy = y - row;
                 set(wx, wy, wz, switch (m[row].charAt(col)) {
@@ -108,7 +108,7 @@ abstract class RuinBuild extends BuildPiece {
                     case 'C' -> CRYING;
                     case 'P' -> purpur(wx, wy, wz);
                     case 'Q' -> pillar(wx, wy, wz);
-                    case 'W' -> END_STONE;
+                    case 'W' -> io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState();
                     default -> wall(wx, wy, wz);
                 });
             }

@@ -496,7 +496,7 @@ public class KeeperDungeonPiece extends RuinBuild {
         mural(6, 5, 36, Direction.WEST, murals + 1, 3, 3);
         mural(16, 5, 34, Direction.EAST, 4, 3, 3);
         corbels(7, 32, 15, 38, 6);
-        relief(14, 9, 31, Direction.SOUTH, 0); // the Eye, over the door the Keeper guards
+        relief(14, 8, 31, Direction.SOUTH, 0, 4); // the Eye, over the door the Keeper guards: under the corbels, resting on the door's lintel
         for (int[] c : new int[][] {{8, 34}, {14, 34}}) {
             set(c[0], 6, c[1], CHAIN);
             set(c[0], 5, c[1], SOUL_LANTERN);
