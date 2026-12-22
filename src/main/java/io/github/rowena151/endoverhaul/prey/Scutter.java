@@ -16,7 +16,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySelector;
@@ -264,7 +263,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
             level.addFreshEntity(item);
         }
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), getX(), getY() + 0.1, getZ(), 12, 0.2, 0.05, 0.2, 0.1);
-        playSound(SoundEvents.SNIFFER_DIGGING_STOP, 0.6F, 1.6F);
+        playSound(ModSounds.SCUTTER_DIG.get(), 0.6F, 1.0F);
         if (fed) {
             digsLeft = Math.max(0, digsLeft - 1);
             digCooldown = io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterDigCooldown();
@@ -371,7 +370,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.SILVERFISH_STEP, 0.1F, 1.3F);
+        playSound(ModSounds.SCUTTER_STEP.get(), 0.3F, 1.0F);
     }
 
     @Override

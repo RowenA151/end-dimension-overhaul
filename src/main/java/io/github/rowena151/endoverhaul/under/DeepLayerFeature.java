@@ -139,6 +139,17 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < 256; i++) {
             int x = x0 + (i & 15), z = z0 + (i >> 4);
             layer.column(x, z, col);
+            // the Hushed Shoals: sculk takes the rock, and there is no moss and no light on it
+            if ((col.n > 0 || col.stack != null) && HushedShoals.in(l, x, z)) {
+                double high = col.stack == null ? sea : col.stackTop;
+                for (int k = 0; k < col.n; k++) {
+                    high = Math.max(high, col.hi[k]);
+                    int top = (int) Math.ceil(col.hi[k]) - 1;
+                    if (top > tops[i] && slateOnly(level.getBlockState(m.set(x, top, z)))) tops[i] = top;
+                }
+                any |= HushedShoals.grow(level, HushedShoals.patches(l.seed()), x, z, sea, (int) Math.ceil(high), r);
+                continue;
+            }
             for (int k = 0; k < col.n; k++) {
                 int top = (int) Math.ceil(col.hi[k]) - 1, bottom = (int) Math.floor(col.lo[k]);
                 // the top: moss in patches, thick where a spout's spray falls
@@ -159,7 +170,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 boolean tip = true;
                 for (Direction d : Direction.Plane.HORIZONTAL)
                     // rock beside it, not what a neighbour chunk may already have hung there, so the answer never hangs on gen order
-                    if (slateOnly(level.getBlockState(n.setWithOffset(m, d)))) {
+                    if (slate(level.getBlockState(n.setWithOffset(m, d)))) {
                         tip = false;
                         break;
                     }
@@ -242,8 +253,9 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         return st.is(ModGround.VOID_SLATE.get());
     }
 
-    private static boolean slate(BlockState st) {
-        return st.is(ModGround.VOID_SLATE.get()) || st.is(ModUnder.ABYSS_MOSS.get());
+    /** The deep layer's rock, whatever grew on it: the same answer before and after a neighbour chunk is dressed. */
+    static boolean slate(BlockState st) {
+        return st.is(ModGround.VOID_SLATE.get()) || st.is(ModUnder.ABYSS_MOSS.get()) || st.is(Blocks.SCULK) || st.is(Blocks.SCULK_CATALYST);
     }
 
     /** A spout column of radius {@code rad} at (cx, cz) from {@code y0} up to {@code y1}, into open air only. */

@@ -32,7 +32,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * Moth Roost (plan Dec 21, Lantern Hollow): a papery lantern that hangs from a hollow's ceiling and works like a bee nest
  * for Chorus Moths. Up to {@code roostCapacity} moths rest inside ({@link #MOTHS}); each adds light (a full roost is light
  * 14, which Seam Crawlers never step into). A moth that made a chorus flower grow brings home a dust ({@link #DUST}, to 5).
- * At night the roost lets its moths out (they fly up the flue, {@link MothFlights}); by day they come home. With two or
+ * At night the roost lets its moths out (they fly up the flue, {@link MothFlights}); by day they come home. In a hollow a
+ * few are always out while a player is near, and lost ones are made up for ({@link RoostLife}). With two or
  * more moths in and a chorus flower near, it hatches a new moth every {@code hatchTicks}, under the {@code mothCap}.
  * Shears on a full roost: calmed by a light of 10 under it, 3 Moth Dust; not calmed, the moths scatter and the dust is
  * lost. Silk Touch keeps the roost with its moths (the item keeps the state); without it the moths fly off.
@@ -79,7 +80,13 @@ public class MothRoostBlock extends Block {
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         level.scheduleTick(pos, this, UnderConfig.roostTickInterval());
-        if (WeatherMath.night(level.getDayTime())) {
+        boolean night = WeatherMath.night(level.getDayTime());
+        var hollow = MothFlights.hollowAt(level, pos);
+        if (hollow != null) {
+            RoostLife.tick(level, pos, hollow, night);
+            state = level.getBlockState(pos);
+        }
+        if (night) {
             if (state.getValue(MOTHS) > 0) release(level, pos, true);
             return;
         }
@@ -104,16 +111,22 @@ public class MothRoostBlock extends Block {
         if (!(s.getBlock() instanceof MothRoostBlock)) return 0;
         int n = s.getValue(MOTHS);
         for (int i = 0; i < n; i++) {
-            ChorusMoth m = ModPrey.CHORUS_MOTH.get().create(level);
-            if (m == null) continue;
-            m.moveTo(pos.getX() + 0.5, pos.getY() - 0.6, pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
-            m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
-            MothFlights.setHome(m, pos);
-            if (flight) MothFlights.startPlume(level, m, pos);
-            level.addFreshEntity(m);
+            ChorusMoth m = letOut(level, pos, MobSpawnType.TRIGGERED);
+            if (m != null && flight) MothFlights.startPlume(level, m, pos);
         }
         level.setBlockAndUpdate(pos, s.setValue(MOTHS, 0));
         return n;
+    }
+
+    /** A moth of this roost's, new in the air under it (the caller counts it out of the block), or null. */
+    @javax.annotation.Nullable
+    static ChorusMoth letOut(ServerLevel level, BlockPos pos, MobSpawnType why) {
+        ChorusMoth m = ModPrey.CHORUS_MOTH.get().create(level);
+        if (m == null) return null;
+        m.moveTo(pos.getX() + 0.5, pos.getY() - 0.6, pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+        m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), why, null);
+        MothFlights.setHome(m, pos);
+        return level.addFreshEntity(m) ? m : null;
     }
 
     /** A hatching: with 2 or more moths in, a chorus flower near and few moths about, a new moth joins (inside if there is room). */

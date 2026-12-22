@@ -80,8 +80,18 @@ public final class SeamCrawlerSpawner {
      */
     public static boolean isCaveSpot(LevelReader level, BlockPos feet) {
         if (!level.getBlockState(feet).isAir() || !level.getBlockState(feet.above()).isAir()) return false;
-        if (!level.getBlockState(feet.below()).is(net.minecraft.world.level.block.Blocks.END_STONE)) return false; // a cave floor, not a city's
+        var floor = level.getBlockState(feet.below());
+        // the deep layer (approved 2026-12-20, built 2026-12-22): its dark rock, under a shoal or in the Hushed Shoals' open sculk
+        if ((floor.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get()) || floor.is(net.minecraft.world.level.block.Blocks.SCULK))
+                && io.github.rowena151.endoverhaul.under.UnderBiomes.deep(level.getBiome(feet)))
+            return darkInTheDeep(level, feet);
+        if (!floor.is(net.minecraft.world.level.block.Blocks.END_STONE)) return false; // a cave floor, not a city's
         return underRoof(level, feet, EndOverhaulConfig.crawlerSpawnDepth()) && level.getMaxLocalRawBrightness(feet) < EndOverhaulConfig.crawlerLightLimit();
+    }
+
+    /** No block light at all: Abyss Moss keeps them off, however faint its glow. */
+    public static boolean darkInTheDeep(LevelReader level, BlockPos feet) {
+        return level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, feet) == 0;
     }
 
     /**

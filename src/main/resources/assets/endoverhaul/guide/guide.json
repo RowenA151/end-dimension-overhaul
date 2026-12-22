@@ -463,6 +463,9 @@
           "page": "chainbound_crawler_spawn_egg"
         },
         {
+          "page": "bound_cocoon"
+        },
+        {
           "page": "shellward_spawn_egg"
         },
         {
@@ -680,6 +683,12 @@
           "icon": "endoverhaul:abyss_moss",
           "title": "guide.endoverhaul.title.deep_layer",
           "picture": "deep_layer"
+        },
+        {
+          "page": "hushed_shoals",
+          "icon": "minecraft:sculk",
+          "title": "guide.endoverhaul.title.hushed_shoals",
+          "picture": "hushed_shoals"
         },
         {
           "page": "abyss_moss"

@@ -530,6 +530,15 @@ DEEP = {
 ........
 .......-
 ........""",
+    "hushed_shoals": """
+..+..#..
+........
+.#..+..+
+...--...
++..--.#.
+........
+..#..+..
+.+.....+""",
     "deep_breach": """
 ..----..
 .-++++-.
@@ -662,7 +671,7 @@ def sheet(out):
     """Everything on parchment, for a look by eye: icons, markers and a small island of each biome."""
     tint = {"rift_gate": 0xBE82FF, "chained_rift_gate": 0xA6AEC6, "dragon_gate": 0xF0C860, "threshold_portal": 0x40E0C8,
             "eyrie_portal": 0xE6D28C, "cold_doorway": 0x54D8E0, "void_well": 0x40C8E0}
-    page = Image.new("RGBA", (340, 330), (226, 205, 158, 255))
+    page = Image.new("RGBA", (340, 394), (226, 205, 158, 255))
     for i, k in enumerate(KINDS):
         page.alpha_composite(icon(ICONS[k]).resize((24, 24), 0), (6 + 36 * i, 4))
         base, accent = MARKERS[k]()

@@ -154,12 +154,49 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     /** Where a moth rests: a chorus flower or blooming fronds near {@code from}, else an End Rod near it, else null. Public for tests. */
     @Nullable
     public static BlockPos perchNear(Level level, BlockPos from) {
+        return perchNear(level, from, p -> true);
+    }
+
+    /** {@link #perchNear(Level, BlockPos)}, only of the perches {@code open} takes. */
+    @Nullable
+    private static BlockPos perchNear(Level level, BlockPos from, java.util.function.Predicate<BlockPos> open) {
         int r = EndOverhaulConfig.mothFlowerRange();
         if (r <= 0) return null;
         var flower = BlockPos.findClosestMatch(from, r, Math.max(2, r / 2), p -> flower(level.getBlockState(p))
-                && level.getBlockState(p.above()).isAir());
+                && level.getBlockState(p.above()).isAir() && open.test(p));
         if (flower.isPresent()) return flower.get().immutable();
-        return io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level, from, r);
+        return io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level, from, r, r / 2 + 1, r / 2 + 1, open);
+    }
+
+    /** Where it stands on a perch. */
+    private static Vec3 spotOn(BlockPos perch) {
+        return Vec3.atBottomCenterOf(perch.above()).add(0, 0.02, 0);
+    }
+
+    /** Whether it can fly straight to {@code to}: it steers in a line, and would press against whatever is between. */
+    private boolean straightTo(Vec3 to) {
+        return lineTo(to).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    private net.minecraft.world.phys.BlockHitResult lineTo(Vec3 to) {
+        return level().clip(new net.minecraft.world.level.ClipContext(position().add(0, 0.2, 0), to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+    }
+
+    /**
+     * Whether it can fly to the top of {@code perch}. From lower down the line meets the perch's own side first: that is
+     * open too, since it climbs as it steers and slides up over the edge. From right under it, it could not get round.
+     * Public for tests.
+     */
+    public boolean reaches(BlockPos perch) {
+        var hit = lineTo(spotOn(perch));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(perch) && hit.getDirection() != net.minecraft.core.Direction.DOWN;
+    }
+
+    /** The perch it would settle on from here: the nearest it can fly to, or null. Public for tests. */
+    @Nullable
+    public BlockPos perchInReach() {
+        return perchNear(level(), blockPosition(), this::reaches);
     }
 
     /**
@@ -194,7 +231,9 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         @Override
         public boolean canUse() {
             if (random.nextInt(60) != 0) return false;
-            perch = perchNear(level(), blockPosition());
+            int less = EndOverhaulConfig.mothCaveSettle();
+            if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
+            perch = perchInReach();
             return perch != null;
         }
 
@@ -210,7 +249,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         public void start() {
             ticks = 200;
             rest = 0;
-            spot = Vec3.atBottomCenterOf(perch.above()).add(0, 0.02, 0);
+            spot = spotOn(perch);
         }
 
         @Override
@@ -260,11 +299,39 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         @Override
         public void start() {
             ticks = 100;
+            Vec3 in = underRoof();
+            if (in != null) {
+                target = in;
+                return;
+            }
             double x = getX() + (random.nextDouble() * 2 - 1) * 6, z = getZ() + (random.nextDouble() * 2 - 1) * 6;
             int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
             // Over the void it keeps near its own height.
             double y = ground <= level().getMinBuildHeight() + 1 ? getY() + random.nextDouble() * 2 - 1 : ground + 1 + random.nextDouble() * 4;
             target = new Vec3(x, y, z);
+        }
+
+        /**
+         * Under a roof (a Lantern Hollow, a cave), a spot in open air over the floor it can fly straight to (inside a
+         * hollow its own spot when there is none); null in the open or with no floor near. By the surface's height alone it would press up against the ceiling.
+         */
+        @Nullable
+        private Vec3 underRoof() {
+            var site = io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition());
+            boolean hollow = site != null && getBlockY() <= site.top() + 2; // in the dome, not up its flue
+            if (!hollow && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) <= getBlockY() + 1) return null;
+            BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+            for (int i = 0; i < 8; i++) {
+                double reach = 8 * (7 - i) / 7.0; // nearer each try, its own column last
+                double x = getX() + (random.nextDouble() * 2 - 1) * reach, z = getZ() + (random.nextDouble() * 2 - 1) * reach;
+                int y = getBlockY(), low = y - EndOverhaulConfig.mothFloorSearch();
+                if (!level().getBlockState(m.set(Mth.floor(x), y, Mth.floor(z))).isAir()) continue;
+                while (y > low && level().getBlockState(m.set(Mth.floor(x), y - 1, Mth.floor(z))).isAir()) y--;
+                if (y <= low) continue; // no floor near: out over a drop
+                Vec3 to = new Vec3(x, y + 1 + random.nextDouble() * EndOverhaulConfig.mothCaveHeight(), z);
+                if (straightTo(to)) return to;
+            }
+            return hollow ? position() : null;
         }
 
         @Override

@@ -312,7 +312,7 @@ public final class EndOverhaulConfig {
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
     private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
-            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
+            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOTH_CAVE_SETTLE, MOTH_FLOOR_SEARCH, MOTH_CAVE_HEIGHT, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
             MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE, MOLE_OBSIDIAN;
@@ -591,8 +591,8 @@ public final class EndOverhaulConfig {
         KEEPER_DUNGEON_WELL_CLEARANCE = b.comment("A dungeon's footprint keeps at least this far from a First well's Heart.").defineInRange("wellClearance", 24, 0, 1024);
         KEEPER_DUNGEON_DOMAIN_DISTANCE = b.comment("No dungeon closer than this to the edge of any dragon's domain.").defineInRange("domainDistance", 384, 0, 100000);
         KEEPER_DUNGEON_COVER = b.comment("Blocks of island stone left over the Keeper's hall at least.").defineInRange("cover", 4, 1, 64);
-        KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a mob spawner in an alcove off its corridor.").define("spawner", true);
-        KEEPER_DUNGEON_SPAWNER_MOB = b.comment("The mob that spawner makes (an entity id).").define("spawnerMob", "endoverhaul:chainbound_crawler");
+        KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a Bound Cocoon (or a mob spawner, see spawnerMob) in an alcove off its corridor.").define("spawner", true);
+        KEEPER_DUNGEON_SPAWNER_MOB = b.comment("An entity id puts a spawner of that mob there; empty hangs a Bound Cocoon, which hatches Chainbound Crawlers.").define("spawnerMob", "");
         b.pop();
         b.pop();
         b.comment("The Threshold Stronghold: the Overworld satellite entrance, and the pillagers camped at it.").push("stronghold");
@@ -1084,6 +1084,9 @@ public final class EndOverhaulConfig {
         MOTH_STARTLE_RANGE = b.comment("Chorus Moth: blocks within which a player startles a resting moth into flashing its eye spots (0: never).").defineInRange("mothStartleRange", 2.5, 0.0, 16.0);
         MOTH_STARTLE_COOLDOWN = b.comment("Chorus Moth: fewest ticks between two startles (the startle lasts 24).").defineInRange("mothStartleCooldown", 160, 24, 12000);
         MOTH_PUFF_DELAY = b.comment("Chorus Moth: ticks after it lands on a flower it pollinates that its dust puff plays (at least 17, the landing clip, so its wings are folded).").defineInRange("mothPuffDelay", 20, 17, 200);
+        MOTH_CAVE_SETTLE = b.comment("Chorus Moth: in a Lantern Hollow it looks for a flower to rest on this many times less often than outside, so most are seen in the air.").defineInRange("mothCaveSettle", 5, 1, 100);
+        MOTH_FLOOR_SEARCH = b.comment("Chorus Moth: blocks down it looks for a floor to flutter over when under a roof (a cave, a Lantern Hollow).").defineInRange("mothFloorSearch", 40, 1, 128);
+        MOTH_CAVE_HEIGHT = b.comment("Chorus Moth: most blocks over the floor it flutters under a roof.").defineInRange("mothCaveHeight", 12, 1, 32);
         MOLE_INTERVAL = b.comment("Shardmole: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("shardmoleSpawnInterval", 600, 0, 72000);
         MOLE_CHANCE = b.comment("Shardmole: chance each try spawns one or two, at full life.").defineInRange("shardmoleSpawnChance", 0.3, 0.0, 1.0);
         MOLE_WILD = b.comment("Shardmole: share of its spawn chance where there is no life.").defineInRange("shardmoleWildShare", 0.4, 0.0, 1.0);
@@ -1870,6 +1873,7 @@ public final class EndOverhaulConfig {
         DOMAIN_MUSIC_MAX = b.comment("Most ticks between plays of the domain theme.").defineInRange("domainMusicMaxDelay", 36000, 0, 720000);
         WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
         WASTES_MUSIC_MAX = b.comment("Most ticks between plays of the Wastes piano.").defineInRange("wastesMusicMaxDelay", 48000, 0, 720000);
+        SkyLifeConfig.defineMusic(b);
         DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
         WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
         STORM_RUMBLE_CHANCE = b.comment("Chance a tick, in a full Dragon Storm, of a far rumble.").defineInRange("stormRumbleChance", 0.008, 0.0, 1.0);
@@ -2242,6 +2246,7 @@ public final class EndOverhaulConfig {
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
+        CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
@@ -2549,7 +2554,7 @@ public final class EndOverhaulConfig {
         try {
             return KEEPER_DUNGEON_SPAWNER_MOB.get();
         } catch (IllegalStateException e) {
-            return "endoverhaul:chainbound_crawler";
+            return "";
         }
     }
     public static int strongholdPillagers() { return safe(STRONGHOLD_PILLAGERS, 4); }
@@ -2648,6 +2653,9 @@ public final class EndOverhaulConfig {
     public static double mothPollinateChance() { return safeD(MOTH_POLLINATE, 0.25); }
     public static double mothStartleRange() { return safeD(MOTH_STARTLE_RANGE, 2.5); }
     public static int mothStartleCooldown() { return safe(MOTH_STARTLE_COOLDOWN, 160); }
+    public static int mothCaveSettle() { return safe(MOTH_CAVE_SETTLE, 5); }
+    public static int mothFloorSearch() { return safe(MOTH_FLOOR_SEARCH, 40); }
+    public static int mothCaveHeight() { return safe(MOTH_CAVE_HEIGHT, 12); }
     public static int mothPuffDelay() { return safe(MOTH_PUFF_DELAY, 20); }
     public static int shardmoleSpawnInterval() { return safe(MOLE_INTERVAL, 600); }
     public static double shardmoleSpawnChance() { return safeD(MOLE_CHANCE, 0.3); }

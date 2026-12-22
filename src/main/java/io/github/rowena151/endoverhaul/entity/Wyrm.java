@@ -171,7 +171,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
         playAction("anger");
-        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_HURT.get(), SoundSource.HOSTILE, 0.8F, 0.6F);
+        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_HURT.get(), SoundSource.HOSTILE, 0.8F, 0.75F);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight(), getZ(), 20, 0.4, 0.2, 0.4, 0.02);
         if (angerTicks <= 0) turnAngry();
     }
@@ -731,6 +731,18 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 // In the sky (docs/22) it needs no land under it: off through the open air, up there to stay (a tended one round its home).
                 Vec3 from = homed ? Vec3.atCenterOf(home).add(0, 6, 0) : position();
                 double lo = homed ? 0 : 6, far = homed ? io.github.rowena151.endoverhaul.config.WyrmConfig.homeRange() : io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyReach();
+                // the brood draws them: now and then the next drift is round the nearest brood rock
+                if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.broodDrawChance()) {
+                    int[] brood = io.github.rowena151.endoverhaul.skylayer.SkyLayout.broodNear(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(sl.getSeed()),
+                            io.github.rowena151.endoverhaul.config.SkyConfig.layout(), getX(), getZ());
+                    if (brood != null) {
+                        double a = random.nextDouble() * Math.PI * 2;
+                        Vec3 to = new Vec3(brood[0] + Math.cos(a) * (brood[3] + 5), brood[1] + 3 + random.nextInt(7), brood[2] + Math.sin(a) * (brood[3] + 5)).subtract(from);
+                        Vec3 t = from.add(to.length() > far ? to.scale(far / to.length()) : to);
+                        t = new Vec3(t.x, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(t.y), t.z);
+                        if (sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(Wyrm.this, getBoundingBox().move(t.subtract(position())))) return t;
+                    }
+                }
                 for (int i = 0; i < 6; i++) {
                     double a = random.nextDouble() * Math.PI * 2, d = lo + random.nextDouble() * Math.max(0, far - lo);
                     Vec3 t = new Vec3(from.x + Math.cos(a) * d, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(from.y + random.nextInt(13) - 6), from.z + Math.sin(a) * d);
@@ -875,7 +887,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
 
     @Override
     public float getVoicePitch() {
-        return 1.8F + (random.nextFloat() - 0.5F) * 0.2F;
+        return 1.0F + (random.nextFloat() - 0.5F) * 0.2F;
     }
 
     @Override

@@ -266,4 +266,9 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return geoCache;
     }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(ModSounds.SHARDMOLE_STEP.get(), 0.5F, 1.0F);
+    }
 }

@@ -156,6 +156,37 @@ def lattice():
     buf+=breath[:,None]
     return reverb(buf,5.0,0.5)
 
+def call(f0, dur, vel):
+    # a far cry: a soft horn sliding up, then down past where it began, with wind in it
+    n=int(dur*SR); t=np.arange(n)/SR; u=t/dur
+    f=f0*2**((np.interp(u,[0,0.25,0.6,1],[-2,3,2,-5]))/12)
+    ph=2*np.pi*np.cumsum(f)/SR
+    s=sum(np.sin(k*ph)*a for k,a in ((1,1),(2,0.45),(3,0.2),(4,0.08)))+lp(rng.standard_normal(n),20)*0.5
+    s*=np.sin(np.pi*u)**1.6*vel
+    pan=rng.uniform(0.25,0.75)
+    return np.stack([s*(1-pan),s*pan],1)*1.6
+
+def sky():
+    # The sky biomes (~130 s): high, wide strings in D lydian that rarely settle, thin air under them, a few glass notes,
+    # and far cries answering one another: the dragons'.
+    chords=[[50,62,69,76],[52,64,68,74],[50,61,66,73],[47,62,66,73],[43,62,66,74],[45,61,64,71],[50,62,68,76],[43,59,66,73],[50,62,69,78]]
+    D=13.5; total=D*len(chords)+9
+    buf=np.zeros((int(total*SR),2))
+    for i,c in enumerate(chords):
+        for j,nn in enumerate(c):
+            place(buf,strings(midi(nn),D+5,a=4.5,r=5.0,bright=7 if j==0 else 5,vib=0.003,det=0.004)*(0.6 if j==0 else 0.4),i*D)
+    for at,nn,du in ((20,81,5),(27,80,4),(33,78,8),(61,83,4),(67,81,5),(74,76,9),(101,81,4),(107,85,5),(113,81,9)):
+        place(buf,strings(midi(nn),du+3,a=1.8,r=3.0,bright=4,vib=0.005)*0.3,at)
+    for at,nn in ((9,86),(14.5,81),(41,88),(46,85),(54,81),(83,90),(88,86),(95.5,81),(118,86)):
+        place(buf,bell(midi(nn),8,0.2),at)
+    for at,f,v in ((48,196,0.5),(52.5,165,0.35),(90,220,0.4),(94,147,0.5)):
+        place(buf,call(f,3.6,v),at)
+    n=len(buf); t=np.arange(n)/SR
+    air=np.stack([lp(lp(rng.standard_normal(n),48),24),lp(lp(rng.standard_normal(n),48),24)],1) # soft: no hiss
+    print('strings', np.sqrt((buf**2).mean()), 'air', 0.35*np.sqrt((air**2).mean()))
+    buf+=air*(0.35+0.3*np.sin(2*np.pi*t/17.0))[:,None]*env(n,8,10)[:,None]
+    return reverb(buf,6.0,0.5)
+
 # Music discs play from a jukebox, positioned in the world: they must be mono.
 MONO={'lattice'}
 
@@ -168,6 +199,6 @@ def write_mono(name, x):
 out=sys.argv[1]
 which=sys.argv[2:]
 for w in which:
-    x={'domain':domain,'wastes':wastes,'fight':fight,'lattice':lattice}[w]()
+    x={'domain':domain,'wastes':wastes,'fight':fight,'lattice':lattice,'sky':sky}[w]()
     (write_mono if w in MONO else write)(f'{out}/{w}.ogg',x)
     print(w, len(x)/SR)

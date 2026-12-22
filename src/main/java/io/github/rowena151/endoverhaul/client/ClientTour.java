@@ -988,6 +988,8 @@ public final class ClientTour {
                         if (f.getNavigation().isDone()) f.getNavigation().moveTo(ax0 + 10.5, ay0 + 1, az0 - 2.5, 1.0);
                 }));
         }
+        // The Crawlers, their attacks and nests: CrawlerTour.
+        if (has(onlys, "crawl")) CrawlerTour.stops(ox + 80, 200, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         // Animation pass (fliers): AnimFlyTour.
         if (has(onlys, "film")) FilmTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // living mobs, on film
         if (has(onlys, "anim-fly")) AnimFlyTour.stops(server, ox + 40, oz - 120, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1273,6 +1275,7 @@ public final class ClientTour {
         if (has(onlys, "well-ages")) StructTourWellAges.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if ((has(onlys, "st-extra") || has(onlys, "st-heart")))
             StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "hush")) HushedShoalsTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's sculk
         if (has(onlys, "deepx")) DeepLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the reshaped deep layer
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

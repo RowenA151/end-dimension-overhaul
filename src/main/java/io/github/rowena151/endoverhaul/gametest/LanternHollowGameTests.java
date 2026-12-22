@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.MothFlights;
 import io.github.rowena151.endoverhaul.under.MothRoostBlock;
+import io.github.rowena151.endoverhaul.under.RoostLife;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -90,6 +91,149 @@ public final class LanternHollowGameTests {
         var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(h.absolutePos(ROOST)).inflate(3));
         h.assertTrue(out.size() == 3, out.size() + " moths out");
         h.assertTrue(h.absolutePos(ROOST).equals(MothFlights.home(out.get(0))), "a moth forgot its roost");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void anEmptiedRoostFillsAgainUpToItsShare(GameTestHelper h) {
+        h.setBlock(ROOST, roost(0, 0));
+        BlockPos abs = h.absolutePos(ROOST);
+        h.assertFalse(RoostLife.restock(h.getLevel(), abs, 0), "a roost that should be empty got a moth");
+        for (int i = 0; i < 3; i++) h.assertTrue(RoostLife.restock(h.getLevel(), abs, 3), "no moth " + (i + 1) + " came back");
+        h.assertFalse(RoostLife.restock(h.getLevel(), abs, 3), "a full roost got a fourth moth");
+        MothRoostBlock.release(h.getLevel(), abs, false);
+        h.assertFalse(RoostLife.restock(h.getLevel(), abs, 3), "moths that are only out were made up for");
+        for (ChorusMoth m : h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(abs).inflate(3))) m.discard();
+        h.assertTrue(RoostLife.restock(h.getLevel(), abs, 3), "lost moths were not made up for");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aRoostLetsAFewMothsOutForCompany(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 0));
+        BlockPos abs = h.absolutePos(ROOST);
+        AABB room = new AABB(abs).inflate(4);
+        h.assertTrue(RoostLife.company(h.getLevel(), abs, room, 2) != null, "no first moth came out");
+        h.assertTrue(RoostLife.company(h.getLevel(), abs, room, 2) != null, "no second moth came out");
+        h.assertTrue(RoostLife.company(h.getLevel(), abs, room, 2) == null, "a third came out over the most");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 1, "the moths out are still counted in");
+        h.succeed();
+    }
+
+    /** By day a moth goes home from above its roost too (moths used to press on the lantern's top for good). */
+    @GameTest(template = "empty5", timeoutTicks = 500)
+    public static void aMothOverItsRoostGoesIn(GameTestHelper h) {
+        h.getLevel().setDayTime(6000);
+        h.setBlock(ROOST, roost(0, 0));
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 5.1, 2.5));
+        MothFlights.setHome(m, h.absolutePos(ROOST));
+        h.succeedWhen(() -> h.assertTrue(!m.isAlive() && h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 1, "the moth is still out"));
+    }
+
+    /** Come to an emptied roost at night, or in a quiet hollow: moths still turn up in the dome, up to the quiet number. */
+    @GameTest(template = "empty5")
+    public static void anEmptyDomeGetsMothsWhileSomeoneIsNear(GameTestHelper h) {
+        BlockPos abs = h.absolutePos(ROOST);
+        AABB room = new AABB(abs).inflate(4);
+        for (boolean night : new boolean[] {true, false}) {
+            h.setBlock(ROOST, roost(0, 0));
+            if (night) for (int i = 0; i < 200; i++) RoostLife.keep(h.getLevel(), abs, room, false, false, true);
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ChorusMoth.class, room).isEmpty(), "moths came with nobody near");
+            for (int i = 0; i < 400; i++) RoostLife.keep(h.getLevel(), abs, room, false, true, night);
+            var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, room);
+            int most = io.github.rowena151.endoverhaul.config.UnderConfig.mothsOutQuiet();
+            h.assertTrue(!out.isEmpty() && out.size() <= most, out.size() + " moths out " + (night ? "at night" : "by day"));
+            if (night) h.assertTrue(out.size() == most, "only " + out.size() + " moths out at night");
+            out.forEach(ChorusMoth::discard);
+        }
+        h.succeed();
+    }
+
+    /** Under a roof a moth flutters about over the floor, instead of pressing up under the ceiling toward the surface. */
+    @GameTest(template = "empty5", timeoutTicks = 1600)
+    public static void aMothUnderARoofFluttersLow(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y <= 24; y++)
+                    h.setBlock(new BlockPos(x, y, z), y == 0 || y == 24 || x == 0 || x == 4 || z == 0 || z == 4 ? Blocks.GLASS : Blocks.AIR); // air too: a test this small has a barrier ceiling at 5, a false floor
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 20, 2.5));
+        // Its flight is random, so how soon it comes down varies: pressed against the ceiling, it never would.
+        h.succeedWhen(() -> {
+            double y = h.relativeVec(m.position()).y;
+            h.assertTrue(m.isAlive() && y > 0.9 && y < 16, "the moth is at height " + y);
+            for (int x = 0; x < 5; x++)
+                for (int z = 0; z < 5; z++)
+                    for (int yy = 0; yy <= 24; yy++) h.setBlock(new BlockPos(x, yy, z), Blocks.AIR);
+            m.discard();
+        });
+    }
+
+    /** A rod it can see but not fly to, behind a wall, does not keep it pressed against that wall. */
+    @GameTest(template = "empty5", timeoutTicks = 500)
+    public static void aMothDoesNotPressAgainstAWallForAPerch(GameTestHelper h) {
+        for (int x = 0; x < 4; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y <= 24; y++)
+                    h.setBlock(new BlockPos(x, y, z), y == 0 || y == 24 || x == 0 || x == 3 || z == 0 || z == 4 ? Blocks.GLASS : Blocks.AIR); // air too: a test this small has a barrier ceiling at 5, a false floor
+        for (int y = 12; y <= 22; y += 5) h.setBlock(new BlockPos(4, y, 2), Blocks.END_ROD);
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2, 20, 2.5));
+        int[] high = {0};
+        h.onEachTick(() -> {
+            if (h.getTick() > 250 && h.relativeVec(m.position()).y > 15) high[0]++;
+        });
+        h.runAfterDelay(400, () -> {
+            h.assertTrue(m.isAlive() && high[0] == 0, "it hung by the rods behind the glass for " + high[0] + " ticks");
+            for (int x = 0; x < 5; x++)
+                for (int z = 0; z < 5; z++)
+                    for (int y = 0; y <= 24; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            m.discard();
+            h.succeed();
+        });
+    }
+
+    /** From below and beside it a moth takes a flower and really gets onto it; from right under it, or with a wall between, not. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aMothReachesAFlowerFromBelowItsTop(GameTestHelper h) {
+        BlockPos stem = new BlockPos(2, 2, 2), flower = stem.above();
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.END_STONE);
+        h.setBlock(stem, Blocks.END_STONE);
+        h.setBlock(flower, Blocks.CHORUS_FLOWER);
+        Vec3[] from = {new Vec3(0.5, 2.6, 2.5), new Vec3(4.5, 2.6, 2.5), new Vec3(2.5, 2.6, 0.5), new Vec3(4.4, 2.8, 4.4)};
+        Vec3 top = h.absoluteVec(new Vec3(2.5, 4.02, 2.5));
+        java.util.List<ChorusMoth> moths = new java.util.ArrayList<>();
+        for (Vec3 v : from) {
+            ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), v);
+            m.goalSelector.removeAllGoals(g -> true); // only the steering a settling moth does, below
+            m.setPersistenceRequired();
+            h.assertTrue(h.absolutePos(flower).equals(m.perchInReach()), "from " + v + " it takes " + m.perchInReach());
+            moths.add(m);
+        }
+        ChorusMoth under = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 1.2, 0.8));
+        h.setBlock(stem, Blocks.AIR);
+        under.setPos(h.absoluteVec(new Vec3(2.5, 2.1, 2.5)));
+        h.assertFalse(under.reaches(h.absolutePos(flower)), "it means to fly up through the flower");
+        h.setBlock(stem, Blocks.END_STONE);
+        under.discard();
+        h.onEachTick(() -> moths.removeIf(m -> {
+            m.getMoveControl().setWantedPosition(top.x, top.y, top.z, 1.0);
+            if (m.position().distanceToSqr(top) >= 0.3) return false;
+            m.discard();
+            return true;
+        }));
+        h.succeedWhen(() -> h.assertTrue(moths.isEmpty(), moths.size() + " moths did not get onto the flower"));
+    }
+
+    /** The nearest rod is behind a wall: it takes the next one, not none. */
+    @GameTest(template = "empty5")
+    public static void aMothTakesTheNearestRodItCanFlyTo(GameTestHelper h) {
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(3, y, z), Blocks.GLASS);
+        h.setBlock(new BlockPos(4, 2, 2), Blocks.END_ROD);
+        BlockPos open = new BlockPos(0, 1, 0);
+        h.setBlock(open, Blocks.END_ROD);
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 2.5, 2.5));
+        h.assertFalse(m.reaches(h.absolutePos(new BlockPos(4, 2, 2))), "it means to fly through the glass");
+        h.assertTrue(h.absolutePos(open).equals(m.perchInReach()), "it takes " + m.perchInReach());
+        m.discard();
         h.succeed();
     }
 

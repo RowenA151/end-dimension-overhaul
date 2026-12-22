@@ -205,6 +205,145 @@ class SkyLayoutTest {
         assertTrue(some > 24, "islands within reach of " + some + " of 40 spots");
     }
 
+    /** The blocks of every shape within {@code r} chunks of (x, z), later shapes over earlier ones, as the feature lays them. */
+    private static Map<List<Integer>, SkyShapes.Mat> world(ClusterLattice l, int x, int z, int r) {
+        Map<List<Integer>, SkyShapes.Mat> out = new java.util.HashMap<>();
+        for (int i = -r; i <= r; i++)
+            for (int j = -r; j <= r; j++) {
+                int x0 = ((x >> 4) + i) << 4, z0 = ((z >> 4) + j) << 4;
+                for (SkyShapes.Shape s : SkyLayout.shapesNear(l, P, x0, z0)) s.fill(x0, z0, (bx, by, bz, m) -> out.put(List.of(bx, by, bz), m));
+            }
+        return out;
+    }
+
+    private static final java.util.Set<SkyShapes.Mat> VINES = java.util.EnumSet.of(SkyShapes.Mat.VINE, SkyShapes.Mat.VINE_RIPE, SkyShapes.Mat.VINE_TIP);
+
+    /** Everything that hangs, stands or is poured on an island is held where it is, and a stalk keeps to its chunk. Returns how much of each there is. */
+    private static Map<SkyShapes.Mat, Integer> held(ClusterLattice l, int cx, int cz, int r) {
+        return held(world(l, cx, cz, r + 1), cx, cz, r); // a chunk more all round, so an island at the edge is seen whole
+    }
+
+    private static Map<SkyShapes.Mat, Integer> held(Map<List<Integer>, SkyShapes.Mat> w, int cx, int cz, int r) {
+        Map<SkyShapes.Mat, Integer> count = new EnumMap<>(SkyShapes.Mat.class);
+        w.forEach((at, m) -> {
+            if (Math.abs((at.get(0) >> 4) - (cx >> 4)) > r || Math.abs((at.get(2) >> 4) - (cz >> 4)) > r) return;
+            count.merge(m, 1, Integer::sum);
+            int x = at.get(0), y = at.get(1), z = at.get(2);
+            SkyShapes.Mat up = w.get(List.of(x, y + 1, z)), down = w.get(List.of(x, y - 1, z));
+            assertTrue(y >= P.biomeBottom() && y <= TOP, m + " out of the sky at " + at);
+            if (VINES.contains(m)) assertTrue(up != null && up != SkyShapes.Mat.VINE_TIP, "a vine hangs from nothing at " + at);
+            if (m == SkyShapes.Mat.CRYSTAL_CLUSTER_DOWN) assertSame(SkyShapes.Mat.SHELF_CRYSTAL, up, "a cluster hangs from nothing at " + at);
+            if (m == SkyShapes.Mat.BREATHBLOOM) assertSame(SkyShapes.Mat.BREATH_MOSS, down, "a bloom off its moss at " + at);
+            if (m == SkyShapes.Mat.SPORE_PUFF || m == SkyShapes.Mat.DRIFT_CRYSTAL) assertSame(SkyShapes.Mat.END_STONE, down, m + " on nothing at " + at);
+            if (m == SkyShapes.Mat.CHORUS_FLOWER) assertSame(SkyShapes.Mat.CHORUS, down, "a flower on nothing at " + at);
+            if (m == SkyShapes.Mat.CHORUS) {
+                assertTrue(Math.floorMod(x, 16) >= 0 && (down == SkyShapes.Mat.CHORUS || down == SkyShapes.Mat.END_STONE || down == null), "chorus in " + down + " at " + at);
+                if (up != null && down != null) // vanilla's rule (ChorusPlantBlock.canSurvive): a piece held above and below breaks with chorus beside it
+                    for (int[] s : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                        assertTrue(w.get(List.of(x + s[0], y, z + s[1])) != SkyShapes.Mat.CHORUS, "chorus that breaks on its first update at " + at);
+                if (down == null) { // an arm: its trunk is beside it, in the same chunk, with open air over it
+                    boolean arm = false;
+                    for (int[] s : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                        arm |= w.get(List.of(x + s[0], y, z + s[1])) == SkyShapes.Mat.CHORUS && w.get(List.of(x + s[0], y - 1, z + s[1])) == SkyShapes.Mat.CHORUS
+                                && w.get(List.of(x + s[0], y + 1, z + s[1])) == null && (x + s[0]) >> 4 == x >> 4 && (z + s[1]) >> 4 == z >> 4;
+                    assertTrue(arm, "chorus holds on to nothing at " + at);
+                }
+            }
+            if (m == SkyShapes.Mat.TEARS)
+                for (int[] s : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}}) {
+                    SkyShapes.Mat by = w.get(List.of(x + s[0], y + s[1], z + s[2]));
+                    assertTrue(by == SkyShapes.Mat.TEARS || by == SkyShapes.Mat.END_STONE || by == SkyShapes.Mat.VOID_SLATE, "a pool runs out at " + at + " past " + by);
+                }
+        });
+        return count;
+    }
+
+    @Test
+    void theIslandsCarryTheirOwn() {
+        ClusterLattice l = lattice(20261214L);
+        int e = l.settings().endScale();
+        Map<SkyShapes.Mat, Integer> all = new EnumMap<>(SkyShapes.Mat.class);
+        for (int[] at : new int[][] {{0, 0}, {1, 0}, {0, 1}}) {
+            SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(at[0], at[1]));
+            held(l, r.x(), r.z(), r.radius() / 16 + 2).forEach((m, n) -> all.merge(m, n, Integer::sum));
+        }
+        assertTrue(all.getOrDefault(SkyShapes.Mat.SCORCHED, 0) > 60, "burnt rock on the Roosts " + all);
+        assertTrue(all.getOrDefault(SkyShapes.Mat.HOARD, 0) > 40, "Hoard Crystal under the crags " + all);
+        assertTrue(all.getOrDefault(SkyShapes.Mat.VINE_TIP, 0) > 40, "Driftvines " + all);
+
+        int halos = 0, crystals = 0, spires = 0;
+        for (int i = -12; i <= 12 && halos < 6; i++)
+            for (int j = -12; j <= 12 && halos < 6; j++) {
+                SkyLayout.Halo h = SkyLayout.halo(l, P, i, j);
+                if (h == null) continue;
+                halos++;
+                var n = held(l, h.x(), h.z(), 4);
+                crystals += n.getOrDefault(SkyShapes.Mat.DRIFT_CRYSTAL, 0);
+                spires += n.getOrDefault(SkyShapes.Mat.CRYSTAL_CLUSTER_DOWN, 0);
+            }
+        assertTrue(crystals >= halos * 2 && spires >= halos * 2, crystals + " crystals and " + spires + " spires on " + halos + " Halos");
+
+        Map<SkyShapes.Mat, Integer> open = new EnumMap<>(SkyShapes.Mat.class);
+        int cots = 0, rocks = 0;
+        Cluster c = l.cluster(0, 0);
+        for (int i = -6; i <= 6; i++)
+            for (int j = -6; j <= 6; j++) {
+                SkyLayout.Rock k = SkyLayout.cradleRock(l, P, Math.floorDiv(c.centerX() * e, P.cradleCell()) + i, Math.floorDiv(c.centerZ() * e, P.cradleCell()) + j);
+                if (k == null) continue;
+                rocks++;
+                var w = world(l, k.x(), k.z(), 2);
+                held(l, k.x(), k.z(), 2).forEach((m, n) -> open.merge(m, n, Integer::sum));
+                for (int[] a : SkyDressing.cots(P.dressing(), k)) {
+                    if (io.github.rowena151.endoverhaul.entity.WyrmNook.size((dx, dy, dz) -> w.containsKey(List.of(a[0] + dx, a[1] + dy, a[2] + dz))) == 1) cots++;
+                }
+            }
+        assertTrue(rocks > 5 && cots >= rocks * 1.5, cots + " cots a Wyrm fits round " + rocks + " brood rocks");
+        assertTrue(open.getOrDefault(SkyShapes.Mat.BREATHBLOOM, 0) >= rocks, "blooms in the Cradle " + open);
+
+        Map<SkyDressing.Growth, Integer> grown = new EnumMap<>(SkyDressing.Growth.class);
+        for (int i = 40; i < 60; i++)
+            for (int j = 40; j < 60; j++)
+                for (SkyLayout.Rock k : SkyLayout.shoals(l, P, i, j)) {
+                    SkyDressing.Growth g = SkyDressing.growth(P.dressing(), k);
+                    if (grown.merge(g, 1, Integer::sum) <= 25 && g != SkyDressing.Growth.NONE) held(l, k.x(), k.z(), 2).forEach((m, n) -> open.merge(m, n, Integer::sum));
+                }
+        for (SkyDressing.Growth g : SkyDressing.Growth.values()) assertTrue(grown.getOrDefault(g, 0) > 10, "growth on the Shoals " + grown);
+        assertTrue(open.getOrDefault(SkyShapes.Mat.CHORUS_FLOWER, 0) > 20 && open.getOrDefault(SkyShapes.Mat.TEARS, 0) > 100, "chorus and pools " + open);
+    }
+
+    /** The same over many worlds, for what goes wrong only on a rare island. */
+    @Test
+    void chorusVinesAndCrystalsHoldInEveryWorld() {
+        int chorus = 0, halos = 0, gapped = 0;
+        for (long seed : new long[] {7919, 15838, 79190, 5, 77}) {
+            ClusterLattice l = lattice(seed);
+            SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(0, 0));
+            held(l, r.x(), r.z(), r.radius() / 16 + 2);
+            for (int i = 20; i < 60; i++)
+                for (int j = 20; j < 60; j++)
+                    for (SkyLayout.Rock k : SkyLayout.shoals(l, P, i, j))
+                        if (SkyDressing.growth(P.dressing(), k) == SkyDressing.Growth.CHORUS) {
+                            chorus++;
+                            // the islet alone: where another has grown through it, the feature clears what no longer holds
+                            Map<List<Integer>, SkyShapes.Mat> w = new java.util.HashMap<>();
+                            for (int cx = -2; cx <= 2; cx++)
+                                for (int cz = -2; cz <= 2; cz++)
+                                    new SkyShapes.RockShape(k, P.dressing()).fill(((k.x() >> 4) + cx) << 4, ((k.z() >> 4) + cz) << 4, (x, y, z, m) -> w.put(List.of(x, y, z), m));
+                            held(w, k.x(), k.z(), 1);
+                        }
+            for (int i = -8; i <= 8; i++)
+                for (int j = -8; j <= 8; j++) {
+                    SkyLayout.Halo h = SkyLayout.halo(l, P, i, j);
+                    if (h == null) continue;
+                    halos++;
+                    var n = held(l, h.x(), h.z(), 4);
+                    if (n.getOrDefault(SkyShapes.Mat.DRIFT_CRYSTAL, 0) >= 4) gapped++;
+                }
+        }
+        assertTrue(chorus > 300 && halos > 40, chorus + " chorus islets and " + halos + " Halos looked at");
+        assertTrue(gapped > halos * 0.9, "Halos with crystals to leap by: " + gapped + " of " + halos);
+    }
+
     @Test
     void anEmptyChunkCostsNothing() {
         ClusterLattice l = lattice(5);

@@ -705,8 +705,8 @@ public final class SmokeTest {
             }
             require(urns == 4, urns + " urns round the Keeper's vault at " + v);
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
-                BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.SPAWNER);
-                require(end.getBlockState(sp).is(net.minecraft.world.level.block.Blocks.SPAWNER), "no spawner at " + sp);
+                BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.COCOON);
+                require(end.getBlockState(sp).is(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.BOUND_COCOON.get()), "no Bound Cocoon at " + sp);
             }
             BlockPos mouth = piece.mouth();
             require(end.getBlockState(mouth).isAir()
@@ -3747,6 +3747,7 @@ public final class SmokeTest {
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
+        add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in deep_shelf, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
         add.accept(new Check("Weeping Grotto (plan Dec 21): the nearest grotto is hollow, in its biome, with sealed tear pools on Void Slate", () -> WeepingGrottoSmoke.check(end, l)));
         add.accept(new Check("Lantern Hollow (plan Dec 21): the nearest hollow is a dome in its biome, with Moth Roosts, a chorus garden and an open flue", () -> LanternHollowSmoke.check(end, l)));

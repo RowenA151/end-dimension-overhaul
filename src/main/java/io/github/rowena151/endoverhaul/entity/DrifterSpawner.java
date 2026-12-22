@@ -48,6 +48,9 @@ public final class DrifterSpawner {
     public static VoidDrifter trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
         int range = EndOverhaulConfig.drifterRange();
         int cap = EndOverhaulConfig.drifterCap(), kelp = EndOverhaulConfig.drifterKelpCap(), ribbon = EndOverhaulConfig.drifterRibbonCap();
+        cap = capAt(cap, p.getY());
+        kelp = capAt(kelp, p.getY());
+        ribbon = capAt(ribbon, p.getY());
         int near = level.getEntitiesOfClass(VoidDrifter.class, new AABB(p.blockPosition()).inflate(range, 128, range)).size();
         if (near >= Math.max(cap, Math.max(kelp, ribbon))) return null;
         RandomSource r = level.random;
@@ -78,6 +81,11 @@ public final class DrifterSpawner {
         if (d.isSpawnCancelled()) return null;
         level.addFreshEntity(d);
         return d;
+    }
+
+    /** The cap for a player at height {@code y}: more for one who has come down into the deep layer (approved 2026-12-20). A cap of 0 stays off there too. */
+    public static int capAt(int cap, double y) {
+        return cap > 0 && y < io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop() ? Math.max(cap, io.github.rowena151.endoverhaul.config.HushedConfig.drifterCap()) : cap;
     }
 
     /**

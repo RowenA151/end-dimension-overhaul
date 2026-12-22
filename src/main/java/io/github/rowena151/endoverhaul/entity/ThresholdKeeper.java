@@ -14,7 +14,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
@@ -253,7 +252,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         getNavigation().stop();
         entityData.set(DATA_PHASE, phase);
         play("emerge");
-        level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 2.0F, 0.4F);
+        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_AWAKEN.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
         if (!level().isClientSide) KeeperCompanions.onAwaken(this, getTarget());
         if (level() instanceof ServerLevel sl) {
             double r = KeeperCombatConfig.coopRange();
@@ -261,7 +260,6 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 if (!p.isSpectator() && !p.getAbilities().instabuild && p.isAlive() && p.distanceToSqr(this) <= r * r) counted.add(p.getUUID());
             rescale();
         }
-        level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
 
     @Override
@@ -321,7 +319,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             entity.setDeltaMovement(entity.getDeltaMovement().add(0.0, KeeperCombatConfig.meleeLift() * Math.max(0.0, 1.0 - resist), 0.0));
             if (level() instanceof ServerLevel sl) net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(sl, entity, src);
         }
-        playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 1.0F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_ATTACK.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
         return hit;
     }
 
@@ -403,9 +401,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         sweepWindup = slamWindup = glareWindup = -1;
         sweepsLeft = 0;
         getNavigation().stop();
-        level().playSound(null, blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 2.5F, 0.4F);
-        level().playSound(null, blockPosition(), next == BARED ? SoundEvents.ENDER_EYE_DEATH : SoundEvents.IRON_GOLEM_DAMAGE,
-                SoundSource.HOSTILE, 2.0F, 0.5F);
+        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_BREAK_CHAINS.get(), SoundSource.HOSTILE, 2.5F, 1.0F);
+        if (next == BARED) level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_EYE_OPENS.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
         if (level() instanceof ServerLevel sl)
             sl.sendParticles(next == BARED ? ParticleTypes.END_ROD : ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.6, getZ(), 30, 0.6, 0.8, 0.6, 0.05);
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
@@ -627,7 +624,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             t.hurtMarked = true;
             int cd = EndOverhaulConfig.keeperPullCooldown();
             pullCooldown = phase >= UNBOUND ? cd * 7 / 10 : cd;
-            level().playSound(null, blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.5F, 0.5F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
             if (level() instanceof ServerLevel sl) {
                 for (int i = 0; i <= 10; i++) {
                     Vec3 p = position().add(0, 1.5, 0).lerp(t.position().add(0, 1, 0), i / 10.0);
@@ -661,7 +658,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             sweepWindup = EndOverhaulConfig.keeperSweepWindup();
             getNavigation().stop();
             play("sweep");
-            level().playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.4F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SWEEP.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
         }
 
         @Override
@@ -723,7 +720,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             slamWindup = EndOverhaulConfig.keeperSlamWindup();
             getNavigation().stop();
             play("slam");
-            level().playSound(null, blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 1.0F, 0.5F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         }
 
         @Override
@@ -754,7 +751,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 e.push(away.x * KeeperCombatConfig.slamKnockback(), KeeperCombatConfig.slamLift(), away.z * KeeperCombatConfig.slamKnockback());
                 e.hurtMarked = true;
             }
-            level().playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.0F, 0.6F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SLAM.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             if (level() instanceof ServerLevel sl)
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 3, r / 3, 0.1, r / 3, 0);
             slamCooldown = EndOverhaulConfig.keeperSlamCooldown();
@@ -788,7 +785,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             glareWindup = EndOverhaulConfig.keeperGlareWindup();
             getNavigation().stop();
             play("glare");
-            level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.5F, 0.6F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
         }
 
         @Override
@@ -818,9 +815,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             if (--glareWindup >= 0) return;
             if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.keeperGlareRange() + 2) {
                 aim.hurt(damageSources().indirectMagic(ThresholdKeeper.this, ThresholdKeeper.this), (float) EndOverhaulConfig.keeperGlareDamage());
-                level().playSound(null, aim.blockPosition(), SoundEvents.GUARDIAN_ATTACK, SoundSource.HOSTILE, 1.5F, 0.6F);
+                level().playSound(null, aim.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE_HIT.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
             } else {
-                level().playSound(null, blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.0F, 0.8F);
+                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE_MISS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             }
             glareCooldown = EndOverhaulConfig.keeperGlareCooldown();
         }
@@ -839,5 +836,23 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     @Override
     protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_STEP.get(), 1.0F, 1.0F);
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return phase == DORMANT ? null : io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_AMBIENT.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 200;
+    }
+
+    /** The golem under it plays its own cracks and blows: a Keeper has its own. */
+    @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        if (sound == net.minecraft.sounds.SoundEvents.IRON_GOLEM_DAMAGE) sound = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_CRACK.get();
+        else if (sound == net.minecraft.sounds.SoundEvents.IRON_GOLEM_ATTACK) sound = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_ATTACK.get();
+        super.playSound(sound, volume, pitch);
     }
 }

@@ -1,10 +1,16 @@
 package io.github.rowena151.endoverhaul.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -49,5 +55,13 @@ public abstract class DragonStrafeTelegraphMixin extends AbstractDragonPhaseInst
     @Inject(method = "doServerTick", at = @At("TAIL"))
     private void endoverhaul$gather(CallbackInfo ci) {
         if (dragon instanceof ClusterDragon c && fireballCharge > endoverhaul$chargeBefore) c.aimingFireball(fireballCharge, endoverhaul$chargeBefore == 0);
+    }
+
+    /** The spit is its own sound, not vanilla's level event 1017. */
+    @WrapOperation(method = "doServerTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;levelEvent(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V"))
+    private void endoverhaul$spitSound(Level level, Player except, int event, BlockPos pos, int data, Operation<Void> original) {
+        if (dragon instanceof ClusterDragon) dragon.playSound(ModSounds.CLUSTER_DRAGON_SHOOT.get(), 10.0F, 0.9F + dragon.getRandom().nextFloat() * 0.2F);
+        else original.call(level, except, event, pos, data);
     }
 }

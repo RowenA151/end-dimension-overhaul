@@ -52,7 +52,11 @@ public enum Moment implements StringRepresentable {
     /** Sank into a First well's liquid and was carried through the Lattice (first.WellSink). */
     WELL_ENTERED("well_entered"),
     /** Handed a Wellkeeper the whole of what its well asked that day (first.WellAskOffer). */
-    WELL_ASK_ANSWERED("well_ask_answered");
+    WELL_ASK_ANSWERED("well_ask_answered"),
+    /** Broke a wild Wyrm Egg on a brood rock in the sky, and drew its Wyrms. */
+    BROOD_ROBBED("brood_robbed"),
+    /** Locked a Fixed Star as their star. */
+    FIXED_STAR_LOCKED("fixed_star_locked");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

@@ -863,4 +863,9 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
             remove(RemovalReason.KILLED);
         }
     }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(ModSounds.ELDER_WYRM_STEP.get(), 0.6F, 1.0F);
+    }
 }

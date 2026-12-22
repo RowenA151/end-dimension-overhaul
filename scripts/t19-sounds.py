@@ -42,7 +42,7 @@ BLOCK_SETS = {
 
 
 def ev(name, pitch=1.0, volume=1.0, weight=None):
-    o = {"name": "minecraft:" + name, "type": "event"}
+    o = {"name": name if ":" in name else "minecraft:" + name, "type": "event"}
     if volume != 1.0:
         o["volume"] = volume
     if pitch != 1.0:
@@ -76,13 +76,6 @@ def main():
         if not key.endswith(".step"):
             subs[sub] = text
 
-    # Creatures without a full set: the Ingestor (it had the Brewer's voice) and the Chorus Crawler's feet.
-    mob("entity.ingestor.ambient", "block.bubble_column.whirlpool_ambient", 0.5, "Ingestor churns", 0.7)
-    mob("entity.ingestor.hurt", "entity.slime.hurt", 0.5, "Ingestor hurts")
-    mob("entity.ingestor.death", "block.glass.break", 0.5, "Ingestor shatters")
-    mob("entity.ingestor.step", "block.honey_block.step", 0.6, None, 0.8)
-    mob("entity.chorus_crawler.step", "entity.silverfish.step", 1.3, None)
-
     # Weather (T14's kinds): a storm bed and rumbles, the Hush's onset, embers, the swarm's chimes.
     new["weather.storm.loop"] = one("ambient.basalt_deltas.loop", 0.6, 0.5)
     mob("weather.storm.rumble", "entity.lightning_bolt.thunder", 0.5, "Storm rumbles over the Roost", 0.25)
@@ -101,20 +94,20 @@ def main():
     new["ambient.shelf.loop"] = one("ambient.warped_forest.loop", 0.8, 0.25)
     new["ambient.kelp.loop"] = one("ambient.underwater.loop", 0.7, 0.3)
     sounds["ambient.domain.additions"]["sounds"] = [
-        ev("entity.ender_dragon.flap", 0.6, 0.15, 3),
+        ev("endoverhaul:entity.cluster_dragon.flap", 0.6, 0.15, 3),
         {"name": "minecraft:block/chain/break1", "volume": 0.06, "pitch": 0.5, "weight": 1},
         ev("block.chorus_flower.grow", 0.6, 0.12, 1),
         ev("entity.breeze.idle_air", 0.5, 0.1, 2),
     ]
     sounds["ambient.margin.additions"]["sounds"] = [
-        ev("entity.ender_dragon.flap", 0.6, 0.12, 2),
+        ev("endoverhaul:entity.cluster_dragon.flap", 0.6, 0.12, 2),
         ev("block.sculk.spread", 0.5, 0.15, 2),
         ev("block.sculk_sensor.clicking", 0.6, 0.08, 1),
     ]
     sounds["ambient.margin.additions"]["subtitle"] = "subtitles.endoverhaul.ambient.margin"
     subs["subtitles.endoverhaul.ambient.margin"] = "Sculk creeps; wings far off"
     sounds["ambient.wastes.additions"]["sounds"] = [
-        ev("entity.enderman.ambient", 0.5, 0.12, 3),
+        ev("endoverhaul:entity.the_first.ambient", 0.5, 0.12, 3),
         ev("block.amethyst_block.chime", 0.3, 0.1, 1),
     ]
     sounds["ambient.shelf.additions"]["sounds"] = [
@@ -128,15 +121,14 @@ def main():
     ]
     # The Enhanced Grove (the Eyrie's own island): played by the server (sound/EyrieAmbience) on top of the grove's.
     new["ambient.eyrie.additions"] = {"sounds": [
-        ev("entity.ender_dragon.growl", 0.6, 0.08, 1),
-        ev("entity.ender_dragon.flap", 0.7, 0.25, 3),
+        ev("endoverhaul:entity.cluster_dragon.growl", 0.6, 0.08, 1),
+        ev("endoverhaul:entity.cluster_dragon.flap", 0.7, 0.25, 3),
         ev("block.amethyst_block.resonate", 0.5, 0.3, 2),
         ev("block.chain.step", 0.5, 0.2, 1),
     ], "subtitle": "subtitles.endoverhaul.ambient.eyrie"}
     subs["subtitles.endoverhaul.ambient.eyrie"] = "The Eyrie stirs"
 
     # The First's sculk (T19): a Wellkeeper answering a shrieker; a catalyst fed at the well.
-    mob("entity.the_first.answer", "block.sculk_shrieker.shriek", 0.6, "A Wellkeeper answers the shriek", 0.5)
     mob("block.sculk_catalyst.well_bloom", "block.sculk_catalyst.bloom", 0.7, "Sculk drinks the well's XP", 1.5)
 
     # Steps already there got no subtitle: vanilla's footsteps line.

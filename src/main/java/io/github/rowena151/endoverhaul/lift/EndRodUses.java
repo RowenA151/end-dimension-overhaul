@@ -84,6 +84,12 @@ public final class EndRodUses {
     /** The nearest End Rod to {@code centre} within {@code range} blocks sideways, {@code down} below and {@code up} above, or null. Loaded chunks only. */
     @Nullable
     public static BlockPos nearestRod(Level level, BlockPos centre, int range, int down, int up) {
+        return nearestRod(level, centre, range, down, up, p -> true);
+    }
+
+    /** {@link #nearestRod(Level, BlockPos, int, int, int)}, only of the rods {@code fit} takes. */
+    @Nullable
+    public static BlockPos nearestRod(Level level, BlockPos centre, int range, int down, int up, java.util.function.Predicate<BlockPos> fit) {
         if (range <= 0) return null;
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
@@ -95,7 +101,7 @@ public final class EndRodUses {
                 for (int dy = -down; dy <= up; dy++) {
                     double d = dx * dx + dy * dy + dz * dz;
                     if (d >= bestD) continue;
-                    if (level.getBlockState(p.set(x, centre.getY() + dy, z)).is(Blocks.END_ROD)) {
+                    if (level.getBlockState(p.set(x, centre.getY() + dy, z)).is(Blocks.END_ROD) && fit.test(p)) {
                         best = p.immutable();
                         bestD = d;
                     }

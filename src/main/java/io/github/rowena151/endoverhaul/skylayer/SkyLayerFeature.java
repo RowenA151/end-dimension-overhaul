@@ -57,16 +57,30 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         int top = level.getMaxBuildHeight() - 1, bottom = level.getMinBuildHeight();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean[] any = {false};
+        List<BlockPos> chorus = new java.util.ArrayList<>();
         for (SkyShapes.Shape s : shapes)
             s.fill(x0, z0, (x, y, z, m) -> {
                 if (y < bottom || y > top || x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) return;
-                level.setBlock(p.set(x, y, z), state(m), 2);
+                p.set(x, y, z);
+                boolean vine = m == SkyShapes.Mat.VINE || m == SkyShapes.Mat.VINE_RIPE || m == SkyShapes.Mat.VINE_TIP;
+                if (vine && !level.isEmptyBlock(p)) return; // a vine never cuts into the island under it
+                level.setBlock(p, state(m), 2);
                 // world gen places a block without its onPlace, which starts an egg's clock: a fresh egg starts it on its first tick
                 if (m == SkyShapes.Mat.WYRM_EGG)
                     level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), 0);
+                if (m == SkyShapes.Mat.CHORUS || m == SkyShapes.Mat.CHORUS_FLOWER) chorus.add(p.immutable());
                 any[0] = true;
                 n[0]++;
             });
+        // where two islands have grown through each other, a cut stalk goes: foot first, so what stood on it goes too
+        for (BlockPos at : chorus) {
+            BlockState s = level.getBlockState(at);
+            if ((s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER)) && !s.canSurvive(level, at)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        }
+        // a stalk stands inside this chunk whole, so joining its pieces reads no neighbour that is still to be made
+        for (BlockPos at : chorus)
+            if (level.getBlockState(at).is(Blocks.CHORUS_PLANT))
+                level.setBlock(at, net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, at, Blocks.CHORUS_PLANT.defaultBlockState()), 2);
         return any[0];
     }
 
@@ -91,6 +105,20 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case END_ROD -> Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.UP);
             case DRIFT_CRYSTAL -> io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.NATURAL, true);
+            case SCORCHED -> io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get().defaultBlockState();
+            case HOARD -> io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+            case VINE -> io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE_PLANT.get().defaultBlockState();
+            case VINE_RIPE -> io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE_PLANT.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.chorus.Driftvine.BERRIES, true);
+            case VINE_TIP -> io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE.get().defaultBlockState();
+            case SHELF_CRYSTAL -> io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get().defaultBlockState();
+            case CRYSTAL_CLUSTER_DOWN -> io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_CLUSTER.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, Direction.DOWN);
+            case BREATHBLOOM -> io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM.get().defaultBlockState();
+            case CHORUS -> Blocks.CHORUS_PLANT.defaultBlockState();
+            case CHORUS_FLOWER -> Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5);
+            case TEARS -> io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
+            case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);
         };
