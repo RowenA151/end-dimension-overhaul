@@ -165,25 +165,42 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
     private static final software.bernie.geckolib.animation.RawAnimation BREATHE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "breathe"),
             CRUMBLE = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crumble"),
             PLAY_DEAD = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "still"),
-            DOCK = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dock"),
+            DOCK = software.bernie.geckolib.animation.RawAnimation.begin()
+                    .then("animation.lith.dock", software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE).thenLoop("animation.lith.docked"),
             LIMP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "limp");
     /** Under way: its drift, a slow list, its loose chunks stirring, its tendrils sweeping (T13a). */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles DRIFTS =
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_stir", "drift_tendrils");
+    /** With nobody on its back it swims: big strokes of its loose rocks that riders, who are placed by the server, could not follow. */
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles SWIMS =
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "swim", "swim_peer", "swim_shake", "swim_bank");
+    /** Whether anybody stands on its back, looked up twice a second. */
+    private boolean laden;
+    private long ladenLook = Long.MIN_VALUE / 2; // halved: now - MIN_VALUE overflows
+
+    /** Whether anybody rides it or stands on it (or right beside it: its corners reach past its box when it is turned). Public for tests. */
+    public boolean laden() {
+        long now = level().getGameTime();
+        if (now < ladenLook || now - ladenLook >= 10) {
+            ladenLook = now;
+            laden = !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(0, 2, 0), e -> e != this && !(e instanceof Lith)).isEmpty();
+        }
+        return laden || isVehicle();
+    }
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Its seams breathe whatever else it does; over that it drifts, settles against a shore, or crumbles.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "breathe", 0,
                 state -> mode() == STILL ? software.bernie.geckolib.animation.PlayState.STOP : state.setAndContinue(BREATHE)));
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> {
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 14, state -> {
             String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
             if (tour != null) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, tour));
             if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(CRUMBLE);
             if (mode() == DOCKED) return state.setAndContinue(DOCK);
             if (mode() == STILL) return state.setAndContinue(PLAY_DEAD);
             if (entityData.get(DATA_LIMPING)) return state.setAndContinue(LIMP);
-            return state.setAndContinue(DRIFTS.pick(this));
+            return state.setAndContinue((laden() ? DRIFTS : SWIMS).pick(this));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "undock", "settle", "greet"));
     }
