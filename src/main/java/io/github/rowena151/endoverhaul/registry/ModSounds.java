@@ -11,7 +11,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The mod's own sounds (docs/16). Every creature's ({@code entity.*}) is made from scratch by
- * scripts/mob-sounds.py; the rest are re-pitched vanilla sounds (assets/endoverhaul/sounds.json). Each has its own subtitle. Zone beds play through the biomes' ambient and additions sounds.
+ * scripts/mob-sounds.py, every biome's and the weather's by scripts/world-sounds.py; what is left is re-pitched vanilla sounds
+ * (assets/endoverhaul/sounds.json). Each has its own subtitle. Zone beds play through the biomes' ambient and additions sounds.
  */
 public final class ModSounds {
     private ModSounds() {}
@@ -220,12 +221,39 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_EYRIE_ADDITIONS = reg("ambient.eyrie.additions");
 
     // The sky biomes (docs/22; biome JSON): thin high wind over all four, and each one's own.
-    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SKY_LOOP = reg("ambient.sky.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SKY_MOOD = reg("ambient.sky.mood");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_ROOST_ADDITIONS = reg("ambient.roost.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HALO_ADDITIONS = reg("ambient.halo.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_ADDITIONS = reg("ambient.cradle.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_ADDITIONS = reg("ambient.shoals.additions");
+
+    // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_LOOP = reg("ambient.wastes.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_OBSIDIAN_LOOP = reg("ambient.obsidian.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_RIBBONS_LOOP = reg("ambient.ribbons.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DUSKCAP_LOOP = reg("ambient.duskcap.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FEN_LOOP = reg("ambient.fen.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_INVERTED_LOOP = reg("ambient.inverted.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_GROTTO_LOOP = reg("ambient.grotto.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRYSTAL_HOLLOW_LOOP = reg("ambient.crystal_hollow.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_LANTERN_LOOP = reg("ambient.lantern.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HEART_HOLLOW_LOOP = reg("ambient.heart_hollow.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BREACH_LOOP = reg("ambient.breach.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_ROOST_LOOP = reg("ambient.roost.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HALO_LOOP = reg("ambient.halo.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_LOOP = reg("ambient.cradle.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_LOOP = reg("ambient.shoals.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_OBSIDIAN_ADDITIONS = reg("ambient.obsidian.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_RIBBONS_ADDITIONS = reg("ambient.ribbons.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DUSKCAP_ADDITIONS = reg("ambient.duskcap.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FEN_ADDITIONS = reg("ambient.fen.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_INVERTED_ADDITIONS = reg("ambient.inverted.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_GROTTO_ADDITIONS = reg("ambient.grotto.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRYSTAL_HOLLOW_ADDITIONS = reg("ambient.crystal_hollow.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_LANTERN_ADDITIONS = reg("ambient.lantern.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HEART_HOLLOW_ADDITIONS = reg("ambient.heart_hollow.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BREACH_ADDITIONS = reg("ambient.breach.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CAVE_MOOD = reg("ambient.cave.mood");
 
     // T19: weather (client/WeatherSounds).
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STORM_LOOP = reg("weather.storm.loop");
