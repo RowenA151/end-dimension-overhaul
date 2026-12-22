@@ -163,7 +163,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
             if (tickCount % 2 != 0) return;
             double r = EndOverhaulConfig.stareRange();
             for (Player p : sl.players()) {
-                if (p.distanceToSqr(this) > r * r || !p.canBeSeenAsEnemy() || hidesGaze(p)) continue;
+                if (p.distanceToSqr(this) > r * r || !p.canBeSeenAsEnemy() || io.github.rowena151.endoverhaul.domain.EndermanCalm.hidesGaze(p, this)) continue;
                 if (io.github.rowena151.endoverhaul.domain.EndermanCalm.stareTicks(p, this, now) >= EndOverhaulConfig.peeledStareTicks()) {
                     lookingBackAt = p.getUUID();
                     lookBackEnds = now + EndOverhaulConfig.peeledLookBackTicks();
@@ -174,7 +174,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
             if (lookingBackAt == null) return;
         }
         Player p = sl.getPlayerByUUID(lookingBackAt);
-        if (p == null || !p.isAlive() || !p.canBeSeenAsEnemy() || p.level() != sl || hidesGaze(p)
+        if (p == null || !p.isAlive() || !p.canBeSeenAsEnemy() || p.level() != sl || io.github.rowena151.endoverhaul.domain.EndermanCalm.hidesGaze(p, this)
                 || p.distanceToSqr(this) > EndOverhaulConfig.stareRange() * (double) EndOverhaulConfig.stareRange()) {
             lookingBackAt = null;
             return;
@@ -212,12 +212,6 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
             if (lookingBackAt != null && level().getPlayerByUUID(lookingBackAt) instanceof Player p)
                 getLookControl().setLookAt(p, 360F, 360F);
         }
-    }
-
-    /** Whether this player's gaze is hidden from it: a carved pumpkin (or modded mask), or a dragon head. */
-    private boolean hidesGaze(Player p) {
-        return p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEnderMask(p, this)
-                || io.github.rowena151.endoverhaul.domain.EndermanCalm.wearsDragonHead(p);
     }
 
     /** Whether it is looking back at a player who held its eyes (about to attack). Public for tests. */

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.EndermanCalm;
+import java.util.ArrayDeque;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -13,6 +14,8 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -57,6 +60,8 @@ public final class EndermanGameTests {
         h.assertFalse(EndermanCalm.allowAnger(s.enderman(), s.player(), t0 + need - 2), "angered before " + need + " ticks of staring");
         EndermanCalm.track(s.player(), t0 + need - 1);
         h.assertTrue(EndermanCalm.allowAnger(s.enderman(), s.player(), t0 + need - 1), "no anger after " + need + " ticks of staring");
+        h.assertTrue(s.enderman().isAngryAt(s.player()), "a finished stare was not remembered");
+        s.enderman().stopBeingAngry(); // or it would answer any look at once, below
         // A flicker within the grace keeps the count; looking away for longer resets it.
         int grace = EndOverhaulConfig.stareGraceTicks();
         look(s.player(), s.player().getEyePosition().add(-5, 0, -5));
@@ -64,6 +69,7 @@ public final class EndermanGameTests {
         look(s.player(), s.enderman().getEyePosition());
         EndermanCalm.track(s.player(), t0 + need + 1);
         h.assertTrue(grace < 1 || EndermanCalm.allowAnger(s.enderman(), s.player(), t0 + need + 1), "a one-tick flicker broke the stare");
+        s.enderman().stopBeingAngry();
         look(s.player(), s.player().getEyePosition().add(-5, 0, -5));
         for (int i = 2; i <= grace + 3; i++) EndermanCalm.track(s.player(), t0 + need + i);
         look(s.player(), s.enderman().getEyePosition());
@@ -87,8 +93,62 @@ public final class EndermanGameTests {
         h.onEachTick(() -> EndermanCalm.track(s.player(), h.getLevel().getGameTime()));
         h.runAfterDelay(EndOverhaulConfig.stareTicks() / 2, () -> h.assertFalse(angers(s), "half a stare angered it"));
         h.succeedWhen(() -> {
-            h.assertTrue(angers(s), "three seconds of staring did not anger it");
+            h.assertTrue(angers(s), "a held stare did not anger it");
             s.enderman().discard();
+        });
+    }
+
+    /**
+     * The rule as played: a live Enderman strolling about, watched by a player whose aim trails its eyes by a human
+     * reaction time. It must stop, look back and then attack; its AI is on, unlike the tests of the hook above.
+     */
+    @GameTest(template = "empty5", batch = "endermanstare", timeoutTicks = 200)
+    public static void aStrolledPastStareStillAngersALiveEnderman(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(x, 0, z, Blocks.END_STONE);
+        Pair s = face(h);
+        EnderMan e = s.enderman();
+        e.setNoAi(false);
+        e.setPersistenceRequired();
+        ArrayDeque<Vec3> seen = new ArrayDeque<>();
+        boolean[] right = {false}, warned = {false};
+        h.onEachTick(() -> {
+            // The warning: it stands and faces the player before it takes them on.
+            if (e.getTarget() == null && e.getNavigation().isDone() && e.getLookControl().isLookingAtTarget()
+                    && e.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal().getClass().getName().contains("EndermanCalm")))
+                warned[0] = true;
+            seen.addLast(e.getEyePosition());
+            if (seen.size() > 5) look(s.player(), seen.removeFirst());
+            EndermanCalm.track(s.player(), h.getLevel().getGameTime());
+            if (e.getTarget() == null && e.getNavigation().isDone() && !warned[0]) {
+                right[0] = !right[0];
+                Vec3 to = h.absoluteVec(new Vec3(right[0] ? 4.5 : 0.5, 1, 4.5));
+                e.getNavigation().moveTo(to.x, to.y, to.z, 1.0);
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(e.getTarget() == s.player(), "staring at a strolling Enderman never angered it");
+            h.assertTrue(warned[0], "it attacked without looking back first");
+            e.discard();
+        });
+    }
+
+    /** A carved pumpkin hides the stare from a live Enderman: no look back, no anger. */
+    @GameTest(template = "empty5", batch = "endermanmask", timeoutTicks = 200)
+    public static void aCarvedPumpkinHidesTheStareFromALiveEnderman(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(x, 0, z, Blocks.END_STONE);
+        Pair s = face(h);
+        EnderMan e = s.enderman();
+        e.setNoAi(false);
+        e.setPersistenceRequired();
+        s.player().setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
+        h.onEachTick(() -> {
+            look(s.player(), e.getEyePosition());
+            EndermanCalm.track(s.player(), h.getLevel().getGameTime());
+            h.assertTrue(e.getTarget() == null && !e.isAngryAt(s.player()), "an Enderman saw a stare through a carved pumpkin");
+        });
+        h.runAfterDelay(EndOverhaulConfig.stareTicks() * 3L, () -> {
+            e.discard();
+            h.succeed();
         });
     }
 
