@@ -1,5 +1,5 @@
-"""The first Ragwing's poses and moves, which the Veilwing's and the Eyas's clips still borrow (sky_dragon_anims.py,
-young_dragon_anims.py). The Ragwing's own clips are ragwing_anims.py's."""
+"""The first Ragwing's poses and moves, which the Eyas's clips still borrow
+(young_dragon_anims.py). The Ragwing's own clips are ragwing_anims.py's."""
 import math
 
 import cluster_dragon_anims as C

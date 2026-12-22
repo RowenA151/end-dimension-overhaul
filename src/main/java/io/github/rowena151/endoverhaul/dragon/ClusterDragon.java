@@ -51,9 +51,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
 
     /** Client: one-shots not yet drawn. */
-    private final java.util.ArrayDeque<String> calls = new java.util.ArrayDeque<>();
-    /** Client: ticks {@link #calls} has waited to be drawn. */
-    private int waiting;
+    private final io.github.rowena151.endoverhaul.anim.MotionCalls calls = new io.github.rowena151.endoverhaul.anim.MotionCalls();
     /** Client: the attack pose of the last tick. */
     private int poseWas;
     /** Client: its {@link #beat} and what it watched, as of the last tick. */
@@ -72,14 +70,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
 
     public java.util.Queue<String> motionCalls() {
-        return calls;
+        return calls.waiting();
     }
 
     /** Client: does {@code move} over what it is doing (forgotten if it is not drawn within a few ticks). */
     private void call(String move) {
-        while (calls.size() >= 6) calls.poll();
-        calls.add(move);
-        if (move.equals("hurt")) calls.add(random.nextBoolean() ? "flinch_left" : "flinch_right");
+        calls.add(move, random.nextBoolean());
     }
 
     /** What it is doing, for its body to show (both sides; drawn on the client by DragonPoser). */
@@ -313,15 +309,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // DragonPoser poses it: this only carries the server's one-shots to the client
-        var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3, state -> software.bernie.geckolib.animation.PlayState.STOP) {
-            @Override
-            public boolean tryTriggerAnimation(String anim) {
-                if (level().isClientSide) call(anim);
-                return true;
-            }
-        };
-        for (String a : ACTIONS) action.triggerableAnim(a, RawAnimation.begin().thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name("cluster_dragon", a)));
-        controllers.add(action);
+        controllers.add(io.github.rowena151.endoverhaul.anim.MotionCalls.carrier(this, "cluster_dragon", this::call, ACTIONS));
     }
 
     @Override
@@ -816,8 +804,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             }
             poseWas = posed;
             moveTick();
-            waiting = calls.isEmpty() ? 0 : waiting + 1;
-            if (waiting > 5) calls.clear(); // nobody was looking
+            calls.tick();
         }
         // A dragon that is not its cluster's recorded dragon (a stale copy reloaded with an old chunk, or a leftover
         // in a slain domain) leaves, so a cluster never has two.
