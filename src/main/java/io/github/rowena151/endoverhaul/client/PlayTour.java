@@ -69,7 +69,7 @@ final class PlayTour {
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
     private static final double EDGE = 4;
-    /** On a scene's name: the bot backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
+    /** On the name of an arena or a Keeper's hall: the bot backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
     private static final String CAREFUL = "_careful";
     private static final int NOTICE = 6;
     /** On a scene's name: plain iron armour and sword. */
@@ -97,6 +97,9 @@ final class PlayTour {
     /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
     private static volatile Vec3 perched;
     private static int downTicks, unreached;
+    /** HUNT: how long the target has been out of sight with the bot getting nowhere, since when, and how long it still walks round. */
+    private static int blocked, detour;
+    private static Vec3 blockedAt = Vec3.ZERO;
     private static volatile boolean careful;
     /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
     private static volatile Vec3 threat;
@@ -128,13 +131,14 @@ final class PlayTour {
                 EndOverhaul.LOGGER.warn("PLAY no such scene: {}", scene);
                 continue;
             }
-            switch (scene) {
+            String name = scene.replace(CAREFUL, "").replace(IRON, ""); // what is played; the rest says how
+            switch (name) {
                 case "arrive" -> scene(sink, scene, () -> stand(ax - 5.5, az - 7.5), 2400, Bot.WANDER);
                 // the dragon's three phases: its towers standing, its towers down, and down to its last quarter
                 case "fight", "fight2", "fight3" -> scene(sink, scene, () -> {
                     arena(perch);
-                    if (!scene.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
-                    if (scene.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
+                    if (!name.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
+                    if (name.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
                 }, 3600, Bot.FIGHT);
                 // for the attacks only a player off the ground meets: up a tower by its crystal, and gliding with the towers down
                 case "fighttower" -> scene(sink, scene, () -> {
@@ -147,17 +151,17 @@ final class PlayTour {
                     perched = home.add(0, 45, 0);
                 }, 2000, Bot.GLIDE);
                 // the Threshold Keeper in its hall
-                case "keeper", "keeper2", "keeper3", "keeper_careful", "keeper2_careful", "keeper3_careful" ->
-                        scene(sink, scene, () -> keeper(ax, az, scene.startsWith("keeper2") ? 1 : scene.startsWith("keeper3") ? 2 : 0), 1700, Bot.HUNT);
+                case "keeper", "keeper2", "keeper3" ->
+                        scene(sink, scene, () -> keeper(ax, az, name.equals("keeper2") ? 1 : name.equals("keeper3") ? 2 : 0), 1700, Bot.HUNT);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 default -> {
                     // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
                     ArenaStyle style = null;
-                    for (ArenaStyle a : ArenaStyle.values()) if (scene.replace(CAREFUL, "").replace(IRON, "").equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
+                    for (ArenaStyle a : ArenaStyle.values()) if (name.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
                     ArenaStyle arena = style;
                     if (arena != null) scene(sink, scene, () -> trial(arena, c), 1900, Bot.HUNT);
                     else scene(sink, scene, () -> {
-                        if (!structure(scene)) biome(scene);
+                        if (!structure(name)) biome(name);
                     }, 1200, Bot.WANDER);
                 }
             }
@@ -176,7 +180,7 @@ final class PlayTour {
             core = null;
             home = null;
             fell = died = null;
-            unreached = drawTicks = 0;
+            unreached = drawTicks = blocked = detour = 0;
             lastTrial = "";
             place.run();
         });
@@ -636,7 +640,7 @@ final class PlayTour {
             swing(mc, me, foe);
             return;
         }
-        if (home != null && me.position().distanceTo(home) > 28 && headingTicks < 60) {
+        if (home != null && me.position().distanceTo(home) > 28 && headingTicks <= 0) {
             heading = yawTo(me, home);
             headingTicks = 160;
         } else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 90 - 45, 160);
@@ -658,7 +662,24 @@ final class PlayTour {
         for (Entity e : mc.level.entitiesForRendering())
             if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
                     && m.distanceTo(me) < 24 && Math.abs(m.getY() - me.getY()) < 6 && (foe == null || m.distanceTo(me) < foe.distanceTo(me))) foe = m;
+        if (foe != null && detour > 0) {
+            detour--;
+            walk(mc, me, heading);
+            aim(me, heading, 6, 0.3F);
+            return;
+        }
         if (foe != null) {
+            // behind a wall: after two seconds on the same spot it walks round
+            if (me.hasLineOfSight(foe) || me.position().distanceToSqr(blockedAt) > 2.25) {
+                blocked = 0;
+                blockedAt = me.position();
+            } else if (++blocked > 40) {
+                blocked = 0;
+                detour = 50;
+                mc.options.keyUse.setDown(false);
+                turn(me, me.getRandom().nextBoolean() ? 100 : -100, 60);
+                return;
+            }
             // it can't be walked to (up a ledge, over a drop): three arrows, then it tries to walk again
             if (unreached > 115) unreached = 0;
             unreached = foe.distanceTo(me) > 3.5 && me.position().distanceToSqr(me.xo, me.yo, me.zo) < 0.001 ? unreached + 1 : Math.max(0, unreached - 4);

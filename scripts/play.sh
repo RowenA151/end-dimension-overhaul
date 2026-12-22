@@ -17,7 +17,8 @@ if [ "${PLAY_AUDIO:-0}" = 1 ]; then
   printf '[wave]\nfile=%s\n' "$PWD/run-tour/play/audio.wav" > "$ALSOFT_CONF"
 fi
 
-# A fight changes the world for good (towers down, a dead dragon or Keeper), so each one gets its own copy; the rest share one.
+# A fight changes the world for good (towers down, a dead dragon), and a careful or iron player meets
+# the same arena or Keeper as a plain one, so each of these gets its own copy; the rest share one.
 # The tour world itself is put back as it was.
 world=run-tour/saves/tour
 [ -d "$world" ] || { echo "no tour world in $world: run scripts/tour.sh once, or copy run-smoke/world there" >&2; exit 1; }
@@ -31,7 +32,7 @@ play() {
   TOUR_KEEP_WORLD=1 TOUR_GRADLE_ARGS="-PtourSize=640x360 ${TOUR_GRADLE_ARGS:-}" scripts/tour.sh "play-go,$(printf 'play-%s,' "$@")play-done"
 }
 walks=()
-for s in "$@"; do case $s in fight*|*_careful) play "$s" ;; *) walks+=("$s") ;; esac; done
+for s in "$@"; do case $s in fight*|*_careful|*_iron) play "$s" ;; *) walks+=("$s") ;; esac; done
 [ ${#walks[@]} = 0 ] || play "${walks[@]}"
 for s in "$@"; do
   d=run-tour/play/$s
