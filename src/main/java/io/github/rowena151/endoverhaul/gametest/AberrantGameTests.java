@@ -212,7 +212,8 @@ public class AberrantGameTests {
             for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
         Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 4));
         a.setPersistenceRequired();
-        a.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.05); // or it is beside its prey, clawing, before its first blink is due
+        // No claws: a mock player counts as creative, and vanilla's melee goal drops such a target each time it stops.
+        a.goalSelector.removeAllGoals(g -> g instanceof io.github.rowena151.endoverhaul.combat.SwingGoal);
         var p = survivor(h, new BlockPos(13, 1, 13), 45.0F);
         boolean[] marked = {false};
         h.onEachTick(() -> {
@@ -221,7 +222,7 @@ public class AberrantGameTests {
         });
         h.succeedWhen(() -> {
             h.assertTrue(marked[0], "a hunting Aberrant never wound up a blink-strike: target " + (a.getTarget() == p) + ", distance " + a.distanceTo(p)
-                    + ", mood " + a.mood() + ", on ground " + a.onGround());
+                    + ", mood " + a.mood() + ", on ground " + a.onGround() + ", hunting for " + a.huntedFor() + " ticks, blink ready " + a.blinkReady() + ", sees it " + a.hasLineOfSight(p));
             h.assertTrue(a.lastBlinkHit() != null, "it never landed");
             done(h, p, a);
         });

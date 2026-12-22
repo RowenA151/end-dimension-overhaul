@@ -198,11 +198,11 @@ public class Aberrant extends EnderMan {
     }
 
     /** Game ticks since it started hunting its present target (0 if it is not hunting). */
-    long huntedFor() {
+    public long huntedFor() {
         return huntSince < 0 ? 0 : level().getGameTime() - huntSince;
     }
 
-    boolean blinkReady() {
+    public boolean blinkReady() {
         long now = level().getGameTime();
         return huntedFor() >= AberrantConfig.firstBlinkDelay() && AberrantRules.ready(now, lastBlink, AberrantConfig.blinkCooldown());
     }
