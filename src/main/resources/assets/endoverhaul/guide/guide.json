@@ -498,6 +498,14 @@
           "zoom": 0.8
         },
         {
+          "page": "skylance_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "gloamfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
         },
