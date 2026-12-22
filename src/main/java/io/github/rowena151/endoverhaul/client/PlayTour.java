@@ -1,12 +1,19 @@
 package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.rowena151.endoverhaul.command.LocateStructures;
+import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
+import io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece;
+import io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure;
+import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileWriter;
@@ -54,7 +61,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE }
+    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
@@ -79,7 +86,10 @@ final class PlayTour {
     private static volatile Vec3 home;
     /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
     private static volatile Vec3 perched;
-    private static int downTicks;
+    private static int downTicks, unreached;
+    /** The Trial Core of the arena being played, or null. */
+    private static TrialCoreBlockEntity core;
+    private static String lastTrial = "";
     /** How much land the last {@link #room} had. */
     private static int land;
     private static String lastDragon = "", lastMusic = "";
@@ -122,8 +132,17 @@ final class PlayTour {
                     for (Entity x : near(EndCrystal.class, perch)) x.discard();
                     perched = home.add(0, 45, 0);
                 }, 2000, Bot.GLIDE);
+                // the Threshold Keeper in its hall
+                case "keeper" -> scene(sink, scene, () -> keeper(ax, az), 2400, Bot.HUNT);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
-                default -> scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
+                default -> {
+                    // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
+                    ArenaStyle style = null;
+                    for (ArenaStyle a : ArenaStyle.values()) if (scene.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
+                    ArenaStyle arena = style;
+                    if (arena != null) scene(sink, scene, () -> trial(arena, c), 2400, Bot.HUNT);
+                    else scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
+                }
             }
         }
         sink.add("play-done", List.of(), 40, () -> {
@@ -137,6 +156,8 @@ final class PlayTour {
         List<String> kit = new ArrayList<>(List.of("gamemode spectator @s", "clear @s", "effect clear @s"));
         sink.add("play-" + scene + "-place", kit, 160, () -> {
             cut();
+            core = null;
+            lastTrial = "";
             place.run();
         });
         List<String> gear = new ArrayList<>(List.of("gamemode survival @s",
@@ -155,6 +176,7 @@ final class PlayTour {
             var p = player();
             p.fallDistance = 0;
             roll(scene);
+            if (core != null) EndOverhaul.LOGGER.info("PLAY trial started: {}", core.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
             bot = how;
         });
         sink.add("play-" + scene + "-cut", List.of(), 10, PlayTour::cut);
@@ -240,6 +262,56 @@ final class PlayTour {
                     }
         }
         EndOverhaul.LOGGER.warn("PLAY no footing on any of {} towers", crystals.size());
+    }
+
+    /** In the nearest arena of this kind, a few steps from its Trial Core. */
+    private static void trial(ArenaStyle style, Cluster c) {
+        var lat = EndLattice.get(server);
+        double e = lat.settings().endScale();
+        for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 16_000)) {
+            if (s.style() != style) continue;
+            for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((s.x() >> 4) + cx, (s.z() >> 4) + cz);
+            for (int cx = -1; cx <= 1; cx++)
+                for (int cz = -1; cz <= 1; cz++)
+                    for (var be : end.getChunk((s.x() >> 4) + cx, (s.z() >> 4) + cz).getBlockEntities().values())
+                        if (be instanceof TrialCoreBlockEntity t) {
+                            core = t;
+                            beside(t.getBlockPos(), 5);
+                            return;
+                        }
+        }
+        EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
+    }
+
+    /** In the nearest Keeper's dungeon to the spawn cluster, across the hall from its post. */
+    private static void keeper(int ax, int az) {
+        var holder = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(KeeperDungeonStructure.KEY);
+        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(ax, 64, az), 1, 24000)) {
+            var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+            var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+            if (start == null || !start.isValid() || !(start.getPieces().get(0) instanceof KeeperDungeonPiece piece)) continue;
+            var box = piece.getBoundingBox();
+            for (int cx = (box.minX() >> 4) - 1; cx <= (box.maxX() >> 4) + 1; cx++) for (int cz = (box.minZ() >> 4) - 1; cz <= (box.maxZ() >> 4) + 1; cz++) end.getChunk(cx, cz);
+            beside(piece.post(), 8);
+            return;
+        }
+        EndOverhaul.LOGGER.warn("PLAY no Keeper's dungeon");
+    }
+
+    /** On a floor about {@code away} from {@code at} and near its height, facing it; the bot then stays about there. */
+    private static void beside(BlockPos at, int away) {
+        home = Vec3.atBottomCenterOf(at);
+        for (int k = 0; k < 64; k++)
+            for (int dy = 2; dy >= -3; dy--) {
+                double a = k % 16 * Math.PI / 8, d = away - k / 16;
+                BlockPos p = at.offset(Mth.floor(Math.cos(a) * d), dy, Mth.floor(Math.sin(a) * d));
+                if (!end.getBlockState(p).getCollisionShape(end, p).isEmpty() || !end.getBlockState(p.above()).getCollisionShape(end, p.above()).isEmpty()
+                        || end.getBlockState(p.below()).getCollisionShape(end, p.below()).isEmpty()) continue;
+                player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                EndOverhaul.LOGGER.info("PLAY placed at {}, beside {}", p, at);
+                return;
+            }
+        EndOverhaul.LOGGER.warn("PLAY no floor beside {}", at);
     }
 
     /** On the floor of the nearest {@code name} biome to the main domain. */
@@ -354,6 +426,11 @@ final class PlayTour {
     /** The dragon's attack, phase and health, whenever they change. */
     private static void dragonTick() {
         if (log == null) return;
+        if (core != null) {
+            String now = core.run().phase() + " wave " + core.run().wave() + " mobs " + core.liveMobs().size();
+            if (!now.equals(lastTrial)) note("TRIAL", now);
+            lastTrial = now;
+        }
         var ds = new ArrayList<ClusterDragon>();
         end.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(ClusterDragon.class), d -> true, ds, 1);
         if (ds.isEmpty()) return;
@@ -413,7 +490,11 @@ final class PlayTour {
             // the server has a new player for it now: back to where it died, to carry on
             Vec3 at = fell;
             fell = null;
-            server.execute(() -> stand(at.x, at.z));
+            boolean inside = bot == Bot.HUNT && home != null; // an arena or a hall, maybe under the ground
+            server.execute(() -> {
+                if (inside) beside(BlockPos.containing(home), 8);
+                else stand(at.x, at.z);
+            });
             return;
         }
         if (ticks % 100 == 0) census(mc, me);
@@ -422,6 +503,7 @@ final class PlayTour {
         switch (bot) {
             case WANDER -> wander(mc, me);
             case FIGHT -> fight(mc, me);
+            case HUNT -> hunt(mc, me);
             case CLIMB -> climb(mc, me);
             case GLIDE -> glide(mc, me);
             default -> {}
@@ -438,7 +520,11 @@ final class PlayTour {
                 n.merge(id, 1, Integer::sum);
                 near.merge(id, (double) e.distanceTo(me), Math::min);
             }
-        StringBuilder b = new StringBuilder();
+        // what a player really sees about it: our own creatures within 48 blocks
+        int ours = 0;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof LivingEntity && e.distanceTo(me) < 48 && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals(EndOverhaul.MODID)) ours++;
+        StringBuilder b = new StringBuilder("ours in 48: " + ours + "; ");
         n.forEach((k, v) -> b.append(k).append(" x").append(v).append(String.format(" (%.0f) ", near.get(k))));
         var biome = mc.level.getBiome(me.blockPosition()).unwrapKey().map(k -> k.location().getPath()).orElse("?");
         note("ABOUT", String.format("%s at %.0f %.0f %.0f light %d fps %d tick %.1f ms particles %s: %s", biome, me.getX(), me.getY(), me.getZ(),
@@ -474,6 +560,25 @@ final class PlayTour {
             return;
         }
         if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 90 - 45, 160);
+        walk(mc, me, heading);
+        aim(me, heading, 6, 0.15F);
+    }
+
+    /** Goes after every monster about, the nearest first, and keeps to the arena it was put in. */
+    private static void hunt(Minecraft mc, LocalPlayer me) {
+        Mob foe = null;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
+                    && m.distanceTo(me) < 24 && Math.abs(m.getY() - me.getY()) < 6 && (foe == null || m.distanceTo(me) < foe.distanceTo(me))) foe = m;
+        if (foe != null) {
+            // it can't be walked to (up a ledge, over a drop): the bow, until it moves
+            unreached = foe.distanceTo(me) > 3.5 && me.position().distanceToSqr(me.xo, me.yo, me.zo) < 0.001 ? unreached + 1 : Math.max(0, unreached - 4);
+            if (unreached > 40) shootAt(mc, me, foe.getBoundingBox().getCenter());
+            else swing(mc, me, foe);
+            return;
+        }
+        if (home != null && me.position().distanceTo(home) > 9) heading = yawTo(me, home);
+        else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 120 - 60, 60);
         walk(mc, me, heading);
         aim(me, heading, 6, 0.15F);
     }
@@ -530,11 +635,16 @@ final class PlayTour {
             aim(me, heading, 0, 0.2F);
             return;
         }
-        me.getInventory().selected = 1;
         Vec3 at = target.getBoundingBox().getCenter();
         if (target == dragon) at = at.add(dragon.position().subtract(dragon.xo, dragon.yo, dragon.zo).scale(at.distanceTo(me.getEyePosition()) / 2.7));
-        aim(me, yawTo(me, at), arc(at.subtract(me.getEyePosition())), 0.6F);
+        shootAt(mc, me, at);
         walk(mc, me, heading);
+    }
+
+    /** One tick of drawing the bow at a point and letting go once it is fully drawn. */
+    private static void shootAt(Minecraft mc, LocalPlayer me, Vec3 at) {
+        me.getInventory().selected = 1;
+        aim(me, yawTo(me, at), arc(at.subtract(me.getEyePosition())), 0.6F);
         if (me.getUseItem().getItem() instanceof BowItem && ++drawTicks > 22) {
             mc.options.keyUse.setDown(false);
             drawTicks = 0;
