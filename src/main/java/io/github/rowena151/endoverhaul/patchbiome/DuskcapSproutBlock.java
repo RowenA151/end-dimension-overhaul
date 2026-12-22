@@ -95,14 +95,13 @@ public class DuskcapSproutBlock extends Block implements BonemealableBlock {
         else grow(level, random, pos, state);
     }
 
-    /** Grows the clump at {@code pos} into a Duskcap as high as its room allows. Returns false, the clump left standing, with too little. */
+    /**
+     * Grows the clump at {@code pos} into a Duskcap, lower where its room is, never through a wall or roof. Returns false,
+     * the clump left standing, with too little room for the smallest.
+     */
     public static boolean grow(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
         int min = DuskcapConfig.sproutHeightMin(), h = min + random.nextInt(Math.max(1, DuskcapConfig.sproutHeightMax() - min + 1));
-        int room = 1;
-        while (room < h + 1 + DuskcapFeature.CAP_RISE && !level.isOutsideBuildHeight(pos.above(room)) && level.getBlockState(pos.above(room)).canBeReplaced()) room++;
-        h = Math.min(h, room - 1 - DuskcapFeature.CAP_RISE);
-        if (h < min) return false;
-        level.removeBlock(pos, false);
-        return DuskcapFeature.giant(level, random, pos, h);
+        while (h >= min && !DuskcapFeature.roomToGrow(level, pos, h)) h--;
+        return h >= min && DuskcapFeature.grown(level, random, pos, h);
     }
 }

@@ -229,12 +229,17 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         return ModPatchBiomes.DUSKCAP_STEM.get().defaultBlockState();
     }
 
-    /** Sets {@code at} if it is air (or replaceable plant growth). */
+    /** Sets {@code at} if it is air (or replaceable plant growth, or sprouts: a stalk grows through them). */
     static boolean put(WorldGenLevel level, BlockPos at, BlockState s) {
         BlockState was = level.getBlockState(at);
-        if (!was.isAir() && !was.canBeReplaced()) return false;
+        if (!open(was)) return false;
         level.setBlock(at, s, Block.UPDATE_CLIENTS);
         return true;
+    }
+
+    /** Whether a Duskcap may grow into this block. */
+    static boolean open(BlockState was) {
+        return was.isAir() || was.canBeReplaced() || was.is(ModPatchBiomes.DUSKCAP_SPROUTS.get());
     }
 
     /** The ground under a stalk stays End Stone (mycelium under a block would turn to dirt). */
@@ -249,8 +254,37 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
      * a drooping rim. Public for game tests. Writes within 3 + 10 blocks of the foot sideways and h + 4 up.
      */
     public static boolean giant(WorldGenLevel level, RandomSource r, BlockPos foot, int h) {
+        return giant(level, r, foot, h, true);
+    }
+
+    /** Most a giant grown from sprouts leans, blocks: less than a wild one, so it stays over the room it was given. */
+    private static final int GROWN_LEAN = 1;
+
+    /** A giant grown by hand: nearly straight, with a thin ring of sprouts and no young ones. */
+    static boolean grown(WorldGenLevel level, RandomSource r, BlockPos foot, int h) {
+        return giant(level, r, foot, h, false);
+    }
+
+    /** Whether a grown giant {@code h} high has room at {@code foot}: its stalk's way up, and every block its cap may fill. */
+    static boolean roomToGrow(net.minecraft.world.level.LevelReader level, BlockPos foot, int h) {
+        if (level.isOutsideBuildHeight(foot.above(h + CAP_RISE))) return false;
+        for (int k = 1; k < h; k++) if (!open(level.getBlockState(foot.above(k)))) return false;
+        int reach = (int) Math.ceil(capRadius(h, 1)) + 1 + GROWN_LEAN;
+        for (BlockPos p : BlockPos.betweenClosed(foot.offset(-reach, h - 2, -reach), foot.offset(reach, h + CAP_RISE, reach))) {
+            if (Math.hypot(p.getX() - foot.getX(), p.getZ() - foot.getZ()) > reach) continue;
+            BlockState s = level.getBlockState(p);
+            if (!open(s) && !s.is(net.minecraft.tags.BlockTags.LEAVES)) return false;
+        }
+        return true;
+    }
+
+    private static double capRadius(int h, double roll) {
+        return Math.min(9, 3.0 + h / 4.0 + roll);
+    }
+
+    private static boolean giant(WorldGenLevel level, RandomSource r, BlockPos foot, int h, boolean wild) {
         int thick = h >= 16 ? 2 : 1;
-        double a = r.nextDouble() * Math.PI * 2, lean = r.nextDouble() * 3.0;
+        double a = r.nextDouble() * Math.PI * 2, lean = r.nextDouble() * (wild ? 3.0 : GROWN_LEAN);
         double lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
         boolean placed = false;
         int tx = foot.getX(), tz = foot.getZ();
@@ -273,11 +307,11 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 boolean corner = (dx == -1 || dx == thick) && (dz == -1 || dz == thick);
                 if (corner) continue;
                 for (int k = 0; k < (thick == 2 ? 2 : 1); k++) placed |= put(level, foot.offset(dx, k, dz), stem());
-                root(level, foot.offset(dx, 0, dz));
+                if (wild || level.getLevel().dimension() == net.minecraft.world.level.Level.END) root(level, foot.offset(dx, 0, dz)); // a player's ground elsewhere is left alone
             }
         if (thick == 2) dress(level, r, foot, h, lx, lz);
-        cluster(level, r, foot);
-        double rad = Math.min(9, 3.0 + h / 4.0 + r.nextDouble());
+        cluster(level, r, foot, wild);
+        double rad = capRadius(h, r.nextDouble());
         placed |= dome(level, r, tx + (thick - 1) / 2.0, tz + (thick - 1) / 2.0, foot.getY() + h, rad) != Integer.MIN_VALUE;
         return placed;
     }
@@ -305,9 +339,9 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
             }
     }
 
-    /** Young Duskcaps close round a giant's foot, and a ring of sprouts outside them, broken here and there. */
-    private static void cluster(WorldGenLevel level, RandomSource r, BlockPos foot) {
-        int most = DuskcapConfig.giantCluster(), n = most == 0 ? 0 : r.nextInt(most + 1);
+    /** Young Duskcaps close round a giant's foot, and a ring of sprouts outside them, broken here and there; one grown by hand gets only a few sprouts. */
+    private static void cluster(WorldGenLevel level, RandomSource r, BlockPos foot, boolean wild) {
+        int most = DuskcapConfig.giantCluster(), n = most == 0 || !wild ? 0 : r.nextInt(most + 1);
         for (int i = 0; i < n; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * 1.5;
             BlockPos at = floor(level, foot.offset((int) Math.round(Math.cos(a) * d), 2, (int) Math.round(Math.sin(a) * d)));
@@ -316,7 +350,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
             root(level, at);
             crown(level, at.above());
         }
-        double closed = DuskcapConfig.sproutRing(), rad = 4 + r.nextDouble() * 2;
+        double closed = wild ? DuskcapConfig.sproutRing() : DuskcapConfig.sproutRingGrown(), rad = 4 + r.nextDouble() * 2;
         if (closed <= 0) return;
         BlockPos last = null;
         for (int i = 0; i < 48; i++) {

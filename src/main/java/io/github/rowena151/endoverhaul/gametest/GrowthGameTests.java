@@ -110,4 +110,39 @@ public final class GrowthGameTests {
         ground(h);
         h.succeed();
     }
+
+    /** A small stalk grows down to the ground through sprouts at its foot. */
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aStalkGrowsThroughSprouts(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos foot = ground(h);
+        level.setBlockAndUpdate(foot, ModPatchBiomes.DUSKCAP_SPROUTS.get().defaultBlockState());
+        DuskcapFeature.stalk(level, RandomSource.create(1), foot);
+        h.assertTrue(level.getBlockState(foot).is(ModPatchBiomes.DUSKCAP_STEM.get()), "the stalk stands on sprouts");
+        ground(h);
+        h.succeed();
+    }
+
+    /** A Duskcap grown by hand never reaches past a wall taller than it may grow, and leaves mycelium outside the End alone. */
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aGrownDuskcapKeepsToItsRoom(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = ground(h);
+        var block = ModPatchBiomes.DUSKCAP_SPROUTS.get();
+        var full = block.defaultBlockState().setValue(io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock.SPROUTS, 3);
+        int top = io.github.rowena151.endoverhaul.config.DuskcapConfig.sproutHeightMax() + 4;
+        for (int y = 0; y <= top; y++) for (int z = -11; z <= 11; z++) level.setBlockAndUpdate(at.offset(3, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+        for (int seed = 0; seed < 12; seed++) {
+            level.setBlockAndUpdate(at, full);
+            h.assertFalse(io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock.grow(level, RandomSource.create(seed), at, full), "a Duskcap grew against a wall");
+            h.assertTrue(level.getBlockState(at).is(block), "the clump was lost with no Duskcap grown");
+        }
+        ground(h);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(2, -1, 2))) level.setBlockAndUpdate(p, Blocks.MYCELIUM.defaultBlockState());
+        level.setBlockAndUpdate(at, full);
+        h.assertTrue(io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock.grow(level, RandomSource.create(1), at, full), "no Duskcap grew in the open");
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(2, -1, 2))) h.assertFalse(level.getBlockState(p).is(Blocks.END_STONE), "a player's mycelium turned to End Stone");
+        ground(h);
+        h.succeed();
+    }
 }

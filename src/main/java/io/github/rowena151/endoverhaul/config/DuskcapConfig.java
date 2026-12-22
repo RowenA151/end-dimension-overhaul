@@ -16,7 +16,7 @@ public final class DuskcapConfig {
     private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, DIM_FACTOR, DIM_DAMAGE, GLIDE_LIFT, GLIDE_MIN, GLIDE_BACK, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
 
     private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER, SPROUT_PATCHES, SPROUT_PATCH, SPROUT_MIN_H, SPROUT_MAX_H;
-    private static ModConfigSpec.DoubleValue VEIL, RING, SPROUT_GROW;
+    private static ModConfigSpec.DoubleValue VEIL, RING, RING_GROWN, SPROUT_GROW;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -58,6 +58,7 @@ public final class DuskcapConfig {
         VEIL = b.comment("Chance a tall giant wears a veil: a pale ring round its stem under the cap.").defineInRange("giantVeilChance", 0.6, 0.0, 1.0);
         CLUSTER = b.comment("Most young Duskcaps, waist high, round a giant's foot.").defineInRange("giantCluster", 2, 0, 16);
         RING = b.comment("How closed the ring of Duskcap Sprouts round a giant's foot is (0: none, 1: no gap).").defineInRange("sproutRing", 0.7, 0.0, 1.0);
+        RING_GROWN = b.comment("The same for a Duskcap grown with Bone Meal (0.15 gives back about the three sprouts it took, now and then more).").defineInRange("sproutRingGrown", 0.15, 0.0, 1.0);
         SPROUT_PATCHES = b.comment("Clumps of Duskcap Sprouts tried on a Duskcap chunk's floor.").defineInRange("sproutPatches", 4, 0, 16);
         SPROUT_PATCH = b.comment("Most sprouts in one clump.").defineInRange("sproutPatchSize", 7, 1, 32);
         SPROUT_GROW = b.comment("Chance a Bone Meal grows a full clump of sprouts into a Duskcap.").defineInRange("sproutGrowChance", 0.4, 0.0, 1.0);
@@ -84,6 +85,7 @@ public final class DuskcapConfig {
     }
 
     public static double sproutRing() { return get(RING, 0.7); }
+    public static double sproutRingGrown() { return get(RING_GROWN, 0.15); }
     public static int sproutPatches() { return get(SPROUT_PATCHES, 4); }
     public static int sproutPatchSize() { return get(SPROUT_PATCH, 7); }
     public static double sproutGrowChance() { return get(SPROUT_GROW, 0.4); }
