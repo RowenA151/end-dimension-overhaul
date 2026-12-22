@@ -291,7 +291,7 @@ final class ArrivalCourtHenge {
                 for (int y = 0; y <= UP; y++) q.put(a, y, c, sarsen(p, true, a, y, c));
                 int oa = a < 0 ? -1 : 1;
                 q.put(a + oa, 0, c, q.stair(Blocks.END_STONE_BRICK_STAIRS, -oa, 0, false));
-                            }
+            }
             if (p.onIsland(-2, c) && p.onIsland(3, c)) {
                 for (int a = -2; a <= 3; a++) q.put(a, UP + 1, c, b(ModGround.POLISHED_VOID_SLATE.get()));
                 for (int a = -3; a <= 4; a += 7) q.put(a, UP + 1, c, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), a < 0 ? 1 : -1, 0, true));

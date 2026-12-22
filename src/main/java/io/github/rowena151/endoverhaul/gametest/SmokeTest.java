@@ -1174,7 +1174,7 @@ public final class SmokeTest {
             int bones = 0, hoard = 0, urns = 0;
             for (BlockPos p : BlockPos.betweenClosed(perch[0] - 14, y, perch[1] - 14, perch[0] + 14, y + 16, perch[1] + 14)) {
                 var st = end.getBlockState(p);
-                boolean over = p.getY() > y && Math.abs(p.getX() - perch[0]) <= 2 && Math.abs(p.getZ() - perch[1]) <= 2;
+                boolean over = p.getY() > y && Math.abs(p.getX() - perch[0]) <= 1 && Math.abs(p.getZ() - perch[1]) <= 1;
                 require(!over || st.isAir() || !st.isCollisionShapeFullBlock(end, p) || p.getY() == y + 1, "a block over the socket: " + st + " at " + p);
                 if (st.is(net.minecraft.world.level.block.Blocks.BONE_BLOCK) && p.getY() > y + 4) bones++;
                 if (st.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard++;

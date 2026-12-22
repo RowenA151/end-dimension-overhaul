@@ -95,7 +95,7 @@ final class SpireForm {
                     if (y == top) {
                         double k = b.at(x, y, z, 41);
                         if (k < .3) m = m.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || m.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())
-                                ? crumbledSlab(false) : m.is(slateBricks().getBlock()) || m.is(cobbledSlate().getBlock()) ? slateBrickSlab(false) : esbSlab(false);
+                                ? crumbledSlab(false) : m.is(esb().getBlock()) || m.is(crackedBricks().getBlock()) ? esbSlab(false) : slateBrickSlab(false);
                         else if (k > .86) m = crying();
                     }
                     b.put(m, x, y, z);
