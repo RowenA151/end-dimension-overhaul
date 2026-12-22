@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** The wandering Liths' loops (docs/22): their clock, and that each planned one is open air from end to end and calls at real islands. */
 class SkyRoutesTest {
     private static final SkyLayout.Params SKY = SkyLayout.Params.DEFAULT;
-    private static final SkyRoutes.Params P = new SkyRoutes.Params(640, 1, 90, 230, 5, 0.35, 304, 436, 48);
+    private static final SkyRoutes.Params P = new SkyRoutes.Params(448, 1, 90, 230, 5, 0.35, 304, 436, 48);
 
     private static LithRoute ring(int n, double r, LithRoute.Stop... stops) {
         double[][] pts = new double[n][];

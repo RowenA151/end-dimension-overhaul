@@ -215,6 +215,7 @@ public class SkyFlyersGameTests {
             w.setNoAi(false);
             w.hurt(h.getLevel().damageSources().generic(), 1000);
             int gel = h.getLevel().getEntitiesOfClass(ItemEntity.class, AABB.ofSize(c, 30, 60, 30), e -> e.getItem().is(ModMaterials.BREATH_GEL.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, AABB.ofSize(c, 30, 60, 30), e -> e.getItem().is(ModMaterials.BREATH_GEL.get())).stream().allMatch(Entity::isNoGravity), "its gel falls into the void");
             h.assertTrue(gel >= SkyFlyersConfig.giantGel(), "a giant popped into only " + gel + " gel");
             h.succeed();
         });
@@ -300,5 +301,57 @@ public class SkyFlyersGameTests {
         long now = h.getLevel().getGameTime();
         h.assertTrue(Lith.where(back, now).distanceTo(Lith.where(lane, now)) < 0.1, "it came back " + Lith.where(back, now).distanceTo(Lith.where(lane, now)) + " blocks off");
         h.succeed();
+    }
+
+    /** A loop that leads out of the ticking chunks and back: the Lith left frozen out there is set down where its clock has it. */
+    @GameTest(template = "empty5", batch = "skylith3", timeoutTicks = 300)
+    public static void aWandererFrozenAtTheEdgeOfTheTickingWorldComesBack(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var level = h.getLevel();
+            LithLanes.Lane lane = wanderer(h, 4, 0.2);
+            Lith lith = LithManager.spawn(level, lane, level.getGameTime(), false);
+            // Where it would stand had its loop led it out: in a chunk that is loaded but doesn't tick.
+            var c = new net.minecraft.world.level.ChunkPos(lith.blockPosition());
+            net.minecraft.core.BlockPos out = null;
+            for (int d = 1; d < 12 && out == null; d++) {
+                var at = new net.minecraft.world.level.ChunkPos(c.x + d, c.z).getMiddleBlockPosition((int) lith.getY());
+                level.getChunk(c.x + d, c.z);
+                if (!level.isPositionEntityTicking(at)) out = at;
+            }
+            h.assertTrue(out != null, "every chunk ticks");
+            lith.setPos(out.getX() + 0.5, lith.getY(), out.getZ() + 0.5);
+            long now = level.getGameTime();
+            LithManager.wake(level, lane, lith, now);
+            h.assertTrue(lith.position().distanceTo(Lith.where(lane, now)) < 0.1, "it is still frozen " + lith.position().distanceTo(Lith.where(lane, now)) + " blocks off its loop");
+            Vec3 from = lith.position();
+            h.runAfterDelay(30, () -> {
+                h.assertTrue(lith.isAlive() && lith.position().distanceTo(from) > 1, "it does not drift on");
+                lith.discard();
+                LithLanes.get(level).removeLane(lane.id);
+                done(h);
+            });
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "skylith4", timeoutTicks = 300)
+    public static void aSecondRiderWhoLogsOutWaitsAtAnIsland(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var level = h.getLevel();
+            LithLanes.Lane lane = wanderer(h, 5, 0.2);
+            Lith lith = LithManager.spawn(level, lane, level.getGameTime(), false);
+            ServerPlayer p = h.makeMockServerPlayerInLevel(), q = h.makeMockServerPlayerInLevel();
+            for (ServerPlayer r : List.of(p, q)) {
+                r.setGameMode(GameType.SURVIVAL);
+                h.assertTrue(r.startRiding(lith, true), "a rider did not get on");
+            }
+            level.getServer().getPlayerList().remove(q);
+            h.assertTrue(lane.route.stops().stream().anyMatch(s -> q.position().distanceTo(new Vec3(s.x(), s.y(), s.z())) < 0.1), "they were saved in the open sky at " + q.position());
+            h.assertTrue(p.getVehicle() == lith, "the other rider was put off");
+            p.stopRiding();
+            level.getServer().getPlayerList().remove(p);
+            lith.discard();
+            LithLanes.get(level).removeLane(lane.id);
+            done(h);
+        });
     }
 }

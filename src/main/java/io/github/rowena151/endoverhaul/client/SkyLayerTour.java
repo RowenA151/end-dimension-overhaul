@@ -372,6 +372,9 @@ final class SkyLayerTour {
     }
 
     private static void tally(String biome) {
+        for (var lane : io.github.rowena151.endoverhaul.lith.LithLanes.get(end).near(player().getX(), player().getZ(), 200))
+            if (lane.wanders()) EndOverhaul.LOGGER.info("TOUR skyx life {} loop: its Lith {} off, its nearest point {} off", biome, (int) io.github.rowena151.endoverhaul.lith.Lith.where(lane, end.getGameTime()).distanceTo(player().position()),
+                    (int) java.util.Arrays.stream(lane.route.points()).mapToDouble(q -> new Vec3(q[0], q[1], q[2]).distanceTo(player().position())).min().orElse(-1));
         for (EntityType<?> t : List.of(ModSkyLife.SKY_DRAGON.get(), ModWyrms.WYRM.get(), io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(),
                 io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get(),
                 io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), io.github.rowena151.endoverhaul.registry.ModLith.LITH.get()))

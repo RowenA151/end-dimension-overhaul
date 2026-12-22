@@ -74,7 +74,7 @@ public final class SkyFlyersConfig {
         FLEE = b.comment("Blocks within which a school scatters from anything in the tag endoverhaul:skyfish_flee (dragons and Wyrms; 0: never).").defineInRange("fleeRange", 20, 0, 64);
         SCARED = b.comment("Ticks a school stays scattered before it forms up again.").defineInRange("scatterTicks", 70, 1, 1200);
         FOLLOW = b.comment("Blocks within which a school forms up round a gliding player, inside its own patch (0: never).").defineInRange("escortRange", 32, 0, 96);
-        DRAFT_FISH = b.comment("Skyfish that must be near a gliding player for the school to carry them (0: off).").defineInRange("draftFish", 3, 0, 64);
+        DRAFT_FISH = b.comment("Skyfish that must be near a gliding player for the school to carry them (0: off). This and the push and lift below move the player, so each player's own config file sets theirs.").defineInRange("draftFish", 3, 0, 64);
         DRAFT_RANGE = b.comment("Blocks within which they count.").defineInRange("draftRange", 9, 1, 32);
         PUSH = b.comment("Skyrays: blocks a tick of speed gained each tick, the way the glider looks.").defineInRange("skyrayPush", 0.035, 0.0, 1.0);
         PUSH_MAX = b.comment("Skyrays: the speed (blocks a tick) past which they no longer push.").defineInRange("skyrayPushMax", 1.5, 0.0, 4.0);
@@ -98,17 +98,17 @@ public final class SkyFlyersConfig {
         GIANT_MAX = b.comment("Largest size of a giant.").defineInRange("giantScaleMax", 9.0, 1.0, 15.0);
         GIANT_HEALTH = b.comment("A giant's health.").defineInRange("giantHealth", 40.0, 1.0, 1024.0);
         GIANT_GEL = b.comment("Breath Gel a giant drops on top of a plain one's.").defineInRange("giantGel", 8, 0, 64);
-        BOUNCE = b.comment("Blocks a tick a giant throws up whatever lands on it (0: no bounce; sneak to sink through).").defineInRange("bounce", 1.3, 0.0, 3.9);
+        BOUNCE = b.comment("Blocks a tick a giant throws up whatever lands on it (0: no bounce; sneak to sink through). A player is thrown by their own config file's value.").defineInRange("bounce", 1.3, 0.0, 3.9);
         PUFFWISPS.define(b);
         b.pop();
 
         b.comment("Liths that wander the sky biomes on long, winding loops, calling at a few sky islands on the way.").push("skyLiths");
-        LITH_CELL = b.comment("The sky is cut into squares this many blocks wide; each may hold one wandering Lith.").defineInRange("cell", 640, 256, 8192);
-        LITH_CHANCE = b.comment("Chance that a square has one (0: none).").defineInRange("chance", 0.8, 0.0, 1.0);
+        LITH_CELL = b.comment("The sky is cut into squares this many blocks wide; each may hold one wandering Lith.").defineInRange("cell", 448, 256, 8192);
+        LITH_CHANCE = b.comment("Chance that a square has one (0: none).").defineInRange("chance", 0.9, 0.0, 1.0);
         LITH_MIN = b.comment("Nearest its loop comes to its middle.").defineInRange("radiusMin", 90, 32, 1024);
         LITH_MAX = b.comment("Farthest its loop goes from its middle.").defineInRange("radiusMax", 230, 48, 1024);
         LITH_STOPS = b.comment("Most islands it calls at (it needs two at least).").defineInRange("stopsMax", 5, 2, 12);
-        LITH_PAUSE = b.comment("Ticks it waits at each.").defineInRange("pauseTicks", 300, 0, 24000);
+        LITH_PAUSE = b.comment("Ticks it waits at each.").defineInRange("pauseTicks", 300, 20, 24000);
         LITH_SPEED = b.comment("Blocks a tick it drifts at.").defineInRange("speed", 0.16, 0.01, 1.0);
         LITH_CLIMB = b.comment("Steepest climb of a loop, blocks up a block along.").defineInRange("climbMax", 0.35, 0.05, 1.0);
         LITH_FIND = b.comment("Blocks from a player in the sky within which a square's loop is worked out.").defineInRange("findRange", 320, 64, 1024);
@@ -154,8 +154,8 @@ public final class SkyFlyersConfig {
     public static double giantHealth() { return safeD(GIANT_HEALTH, 40.0); }
     public static int giantGel() { return safe(GIANT_GEL, 8); }
     public static double bounce() { return safeD(BOUNCE, 1.3); }
-    public static int lithCell() { return safe(LITH_CELL, 640); }
-    public static double lithChance() { return safeD(LITH_CHANCE, 0.8); }
+    public static int lithCell() { return safe(LITH_CELL, 448); }
+    public static double lithChance() { return safeD(LITH_CHANCE, 0.9); }
     public static int lithRadiusMin() { return safe(LITH_MIN, 90); }
     public static int lithRadiusMax() { return safe(LITH_MAX, 230); }
     public static int lithStopsMax() { return safe(LITH_STOPS, 5); }

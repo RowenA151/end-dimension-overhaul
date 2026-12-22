@@ -40,7 +40,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * A skyfish of the sky biomes (docs/22): the Skyray, a small manta, or the Moonfish, a living bubble. They live in the
  * open air and need no land: a {@link School} of them swims round its own patch of sky, scatters from dragons and Wyrms
  * ({@link #FLEE}) and closes up again. A player gliding among them is carried ({@link Slipstream}). Wild ones are not
- * saved; a named, leashed or egg-spawned one is, with its patch.
+ * saved; a named or egg-spawned one is, with its patch.
  */
 public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** What skyfish scatter from: dragons and Wyrms. */
@@ -167,7 +167,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (!(level() instanceof ServerLevel sl) || isLeashed()) return;
+        if (!(level() instanceof ServerLevel sl)) return;
         if (school == null) join(findSchool(sl));
         school.tick(sl);
         long now = sl.getGameTime();
@@ -248,6 +248,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return true; // it swims in the open sky: no light or ground rule
     }
 
+    /** It keeps to its school, not to a lead. */
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
     /** A school is close company: another fish is no obstruction. */
     @Override
     public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
@@ -296,13 +302,13 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     @Override
     public boolean shouldBeSaved() {
-        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || isLeashed());
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
     }
 
     /** No chance despawn in sight: a school goes as one, past 144 blocks. */
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !isPersistenceRequired() && !hasCustomName() && !isLeashed() && distance > 144 * 144;
+        return !isPersistenceRequired() && !hasCustomName() && distance > 144 * 144;
     }
 
     @Override

@@ -112,9 +112,39 @@ public final class LithManager {
                 lanes.changed();
             }
             // A Lith still playing its crumble counts until it is removed, so its lane doesn't spawn a second one meanwhile.
-            if (lane.entity != null && end.getEntity(lane.entity) instanceof Lith l && !l.isRemoved()) continue;
+            if (lane.entity != null && end.getEntity(lane.entity) instanceof Lith l && !l.isRemoved()) {
+                wake(end, lane, l, now);
+                continue;
+            }
             spawn(end, lane, now, true);
         }
+    }
+
+    /**
+     * A Lith whose way led out of the ticking chunks stands frozen in the first one that is only loaded. Once its lane's
+     * clock has come round to a ticking place, it is set down there. Public for tests.
+     */
+    public static void wake(ServerLevel end, LithLanes.Lane lane, Lith l, long now) {
+        if (end.isPositionEntityTicking(l.blockPosition()) || lane.dying && !lane.wanders()) return;
+        Vec3 at = Lith.where(lane, now);
+        if (!end.isPositionEntityTicking(BlockPos.containing(at))) return;
+        l.setPos(at);
+        for (var e : l.getPassengers()) l.positionRider(e);
+    }
+
+    /**
+     * A rider who logs out on a wanderer someone else still rides is saved without it, in the open sky: they wait at its
+     * nearest island instead. (A lone rider is saved with the Lith.)
+     */
+    public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {
+        var p = e.getEntity();
+        if (!(p.getVehicle() instanceof Lith l) || l.getPassengers().size() < 2 || !(l.level() instanceof ServerLevel sl)) return;
+        LithLanes.Lane lane = LithLanes.get(sl).lane(l.laneId());
+        if (lane == null || !lane.wanders()) return;
+        Vec3 at = Lith.shoreNearer(lane, l.position(), sl.getGameTime());
+        p.stopRiding();
+        p.setPos(at);
+        p.resetFallDistance();
     }
 
     @Nullable

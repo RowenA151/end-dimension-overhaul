@@ -228,7 +228,14 @@ public final class SkyRoutes {
             Berth b = berths[who.get(k)];
             stops.add(new LithRoute.Stop(at.get(k), b.lx, b.ly, b.lz));
         }
-        return new LithRoute(pts, stops);
+        // Walked once more as the Lith will go it, for what the points beside a berth, tied to its height, may clip.
+        LithRoute route = new LithRoute(pts, stops);
+        int steps = (int) (route.length() * 2);
+        for (int k = 0; k < steps; k++) {
+            double[] at0 = route.point(k / (double) steps);
+            if (!solid.open(at0[0], at0[2], 2.1, at0[1] + 0.05, at0[1] + BODY + 1)) return who.get(nearestStop(at, (int) ((long) k * len / steps), len));
+        }
+        return route;
     }
 
     /** Lifts points until none lies more than {@code rise} under the next: every climb is an even one. */

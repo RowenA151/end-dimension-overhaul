@@ -169,7 +169,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
 - **Puffwisp drifts**: 30% have a giant, 5 to 9 times the size. It throws up what lands on it (sneak to sink through), spares
   the fall, and pops into 8 more Breath Gel. No lead, no breeding.
-- **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 640-block squares, 80% with one Lith at most, on a
+- **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 448-block squares, most with one Lith, on a
   closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the
   seed alone, off the server thread. Ride it; brought down with a rider aboard, it lasts to its next island.
 

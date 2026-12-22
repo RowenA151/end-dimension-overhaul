@@ -31,6 +31,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -78,9 +79,20 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new PanicGoal(this, 2.0));
+        // A giant only drifts: a path for a body that size takes the server tens of milliseconds to find.
+        goalSelector.addGoal(1, new PanicGoal(this, 2.0) {
+            @Override
+            public boolean canUse() {
+                return !giant() && super.canUse();
+            }
+        });
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.2, this::isFood, false));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.2, this::isFood, false) {
+            @Override
+            public boolean canUse() {
+                return !giant() && super.canUse();
+            }
+        });
         goalSelector.addGoal(5, new DriftGoal());
     }
 
@@ -143,10 +155,16 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
 
     /** Whether {@code e} is coming down on this giant's sac: over its middle, falling or still, and not sneaking to sink through. */
     public boolean bounces(Entity e) {
-        if (!giant() || !isAlive() || e == this || e instanceof Puffwisp || e.isPassenger() || e.noPhysics || e.isSpectator() || e.isShiftKeyDown()) return false;
+        if (!giant() || !isAlive() || e == this || isFlyer(e) || e.isPassenger() || e.noPhysics || e.isSpectator() || e.isShiftKeyDown()) return false;
         if (e instanceof Player p && p.getAbilities().flying || e.getDeltaMovement().y > 0.05) return false;
         net.minecraft.world.phys.AABB b = getBoundingBox(), o = e.getBoundingBox();
         return o.minY <= b.maxY + 0.1 && o.minY >= b.maxY - Math.max(1.5, b.getYsize() * 0.4) && o.maxX > b.minX && o.minX < b.maxX && o.maxZ > b.minZ && o.minZ < b.maxZ;
+    }
+
+    /** What holds itself up in the air is not thrown. */
+    private static boolean isFlyer(Entity e) {
+        return e.isNoGravity() || e instanceof FlyingAnimal || e instanceof io.github.rowena151.endoverhaul.entity.Wyrm
+                || e instanceof net.minecraft.world.entity.FlyingMob || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon;
     }
 
     /** The throw {@code e} gets off its sac: up, keeping its way on. */
@@ -181,6 +199,18 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         super.dropCustomDeathLoot(level, source, recentlyHit);
         int gel = io.github.rowena151.endoverhaul.config.SkyFlyersConfig.giantGel();
         if (giant() && gel > 0) spawnAtLocation(new ItemStack(ModMaterials.BREATH_GEL.get(), gel));
+    }
+
+    /** What a giant pops into hangs in the air where it was: it lives over the open sky. */
+    @Nullable
+    @Override
+    public ItemEntity spawnAtLocation(ItemStack stack, float up) {
+        ItemEntity item = super.spawnAtLocation(stack, up);
+        if (item != null && giant()) {
+            item.setNoGravity(true);
+            item.setDeltaMovement(item.getDeltaMovement().multiply(0.6, 0, 0.6));
+        }
+        return item;
     }
 
     @Override
