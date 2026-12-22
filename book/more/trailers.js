@@ -31,7 +31,7 @@ async function reel(id, e){
     for (const [k, b] of REELS) if (REELS.size > 2 && k !== id){ URL.revokeObjectURL(b); REELS.delete(k); } return u; } catch (x) { return null; } finally { clearInterval(gone); }
 }
 function tape(S, v, id){
-  if (window.REEL) return; if (S.tape){ S.tape.pause(); S.tape = null; Object.assign(S.film, S.real.film); S.dark = S.real.dark; S.redo = true; } S.real = S.real || {film:{...S.film}, dark:S.dark};
+  if (window.REEL || window.FILMING) return; if (S.tape){ S.tape.pause(); S.tape = null; Object.assign(S.film, S.real.film); S.dark = S.real.dark; S.redo = true; } S.real = S.real || {film:{...S.film}, dark:S.dark};
   const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; v.cv.after(e);
   e.addEventListener('loadeddata', () => { if (S.tape || !e.isConnected || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); window.WORLD.mount(v.el); });
   // a host that won't play a film from memory gets it the plain way

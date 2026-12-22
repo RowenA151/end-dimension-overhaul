@@ -1,6 +1,6 @@
 // Films one of the book's trailers, with sound, as it plays on the page:
 //   node scripts/book-film-trailer.js <trailer id> [out.mp4] [from] [to]        from, to: seconds of the trailer
-// Writes out.mp4 (1280x880, 24 a second, H.264 and AAC) and the poster frame next to it as out.jpg.
+// Writes out.mp4 (960x660, 24 a second, H.264 and AAC) and the poster frame next to it as out.jpg.
 // Players and vanilla mobs move by the Fresh Moves and Fresh Animations resource packs when they are unpacked in
 // $FRESH_DIR/fm and $FRESH_DIR/fa (default /tmp/packs); without them, or with PLAIN=1, it films the book's own look.
 // The packs are only read here and handed to a page on this machine. Never commit or publish them; a film made with them carries their credit.
@@ -29,7 +29,7 @@ async function open(id, w, h, o={}){
   const br = await pw.chromium.launch({args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), pg = await br.newPage({viewport:{width:w + 20, height:h + 20}}), close = async () => { await br.close(); srv.close(); };
   pg.on('pageerror', e => console.error('PAGE ' + e.message)); pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) console.error('PAGE ' + m.text().slice(0, 400)); });
   await pg.route(/fonts\.g/, r => r.abort()); const P = o.packs === undefined ? packs() : o.packs;
-  await pg.addInitScript(({p, reel}) => { window.FRESH = p || {mobs:{}, jpm:{}, tex:{}}; if (reel) window.REEL = 1; window.requestAnimationFrame = () => 1;
+  await pg.addInitScript(({p, reel}) => { window.FILMING = 1; window.FRESH = p || {mobs:{}, jpm:{}, tex:{}}; if (reel) window.REEL = 1; window.requestAnimationFrame = () => 1;
     // the same chance every time, so that pages sharing one film agree on every spark
     let s = 7; Math.random = () => (s = s*16807 % 2147483647)/2147483647; window.reseed = () => { s = 7; };
     // a trailer smooths its edges in its own buffer; the last pass is one flat quad, and drawing that smoothed too only costs time
