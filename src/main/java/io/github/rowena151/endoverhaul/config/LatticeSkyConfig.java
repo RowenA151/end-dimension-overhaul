@@ -33,7 +33,7 @@ public final class LatticeSkyConfig {
         STAR_HEIGHT = b.comment("Degrees above the horizon the lowest Fixed Star stands (it rises over the bound figure where they would meet).")
                 .defineInRange("starHeight", 24.0, 0.0, 80.0);
         STAR_SPREAD = b.comment("Degrees of height the Fixed Stars are spread over above that.").defineInRange("starSpread", 8.0, 0.0, 60.0);
-        STAR_SIZE = b.comment("Reach of a Fixed Star's rays in the Lattice, degrees.").defineInRange("starSize", 2.2, 0.2, 15.0);
+        STAR_SIZE = b.comment("Reach of a Fixed Star's rays in the Lattice, degrees.").defineInRange("starSize", 3.0, 0.2, 15.0);
         GLIMPSE_RANGE = b.comment("End blocks round a trip's far end in which an End City, a Keeper's hold, a quarry or a living domain shows as a sign star.")
                 .defineInRange("glimpseRange", 384.0, 0.0, 4096.0);
         GLIMPSE_CHECKS = b.comment("Most structure starts confirmed for one far end (nearest candidates first); a candidate not confirmed is never shown.")

@@ -288,13 +288,15 @@ public final class LatticeSkyRenderer {
      * short; the one the gaze rests on brightens in a broken ring.
      */
     private static void fixedStar(BufferBuilder b, Matrix4f pose, LatticeSky.Dir d, double size, boolean open, boolean on, double time) {
-        float a = (open ? 0.85F : 0.35F) * (0.94F + 0.06F * (float) Math.sin(time * 0.04)) * (on && open ? 1.25F : 1F);
-        double r = size * (open ? 1.0 : 0.55) * (on && open ? 1.3 : 1.0);
+        float a = (open ? 0.95F : 0.55F) * (0.94F + 0.06F * (float) Math.sin(time * 0.04)) * (on && open ? 1.25F : 1F);
+        double r = size * (open ? 1.0 : 0.65) * (on && open ? 1.3 : 1.0);
         float s = (float) Math.tan(Math.toRadians(r)) * DIST;
         SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), s * 0.9F, STAR, 0.32F * a, 16);
         SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), s * 0.3F, WHITE, Math.min(1F, a), 10);
         Vector3f n = new Vector3f((float) d.x(), (float) d.y(), (float) d.z()).normalize();
-        Vector3f[] f = SkyDraw.frame(n);
+        // Upright whatever way it lies: one pair of rays toward the zenith.
+        Vector3f up = new Vector3f(0, 1, 0).sub(new Vector3f(n).mul(n.y)).normalize();
+        Vector3f[] f = {up, new Vector3f(n).cross(up)};
         float t = (float) Math.tan(Math.toRadians(r));
         for (int k = 0; k < 4; k++) {
             Vector3f out = new Vector3f(k % 2 == 0 ? f[0] : f[1]).mul(k < 2 ? t : -t), mid = new Vector3f(out).mul(0.45F).add(n), end = out.add(n);

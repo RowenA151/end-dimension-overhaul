@@ -147,7 +147,7 @@ public final class LatticeSky {
      * the spread above it (degrees), and the reach of a star's rays (degrees).
      */
     public record StarLook(double height, double spread, double size) {
-        public static final StarLook DEFAULT = new StarLook(24, 8, 2.2);
+        public static final StarLook DEFAULT = new StarLook(24, 8, 3.0);
     }
 
     /**
