@@ -145,6 +145,7 @@ public final class EndInfo {
             "fragment_rubble",
             "peeled_spawn_egg",
             "custodian_spawn_egg",
+            "stilled_spawn_egg",
             "rift_tether",
             "sealed_first_liquid",
             "severed_tether",

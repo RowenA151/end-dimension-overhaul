@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.life;
 
 import io.github.rowena151.endoverhaul.config.LifeCatchupConfig;
 import io.github.rowena151.endoverhaul.registry.ModLife;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -16,9 +17,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import io.github.rowena151.endoverhaul.coral.DomainCoralBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,9 +45,10 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  *   <em>life key</em> ({@link LifeEnv#key}: each nearby domain's state, kill time and fading strength, the life-spot
  *   {@link LifeEpoch}, a slow clock). A check samples the live looks; a chunk whose blocks show another life starts a
  *   catch-up toward it.</li>
- *   <li><b>Catch-up.</b> A chunk's 256 columns are visited in a fixed shuffle ({@link CatchupPace#order}), paced over
- *   {@code dieMinutes} or {@code reviveMinutes} (a new chunk at {@code newChunkMinutes}, by default at once), so the land
- *   greys or greens a few scattered columns at a time. Each column is read from its surface down, only in the sections
+ *   <li><b>Catch-up.</b> The change crosses loaded land as a ragged front ({@link LifeFront}): in toward the Eyrie as life
+ *   goes, out from it as life returns. A chunk's 256 columns are visited in the order the front reaches them, paced over
+ *   {@code dieMinutes} or {@code reviveMinutes}; a chunk loaded after the change, or with no source near, takes a fixed
+ *   shuffle at once ({@link CatchupPace#order}), and a new chunk {@code newChunkMinutes} (by default no time). Each column is read from its surface down, only in the sections
  *   whose palette holds a block that follows life, and each such block is brought to the column's live look by
  *   {@link LifeRules}.</li>
  *   <li><b>Budget.</b> Everything (checks, sweep, columns) stops for the tick at {@code budgetMicros},
@@ -76,15 +79,14 @@ public final class LifeCatchup {
             return start + (duration * progress) / CatchupPace.COLUMNS;
         }
 
-        Job(long pos, long target, long start, long duration, boolean dying, long mask, int progress) {
+        Job(long pos, long target, long start, long duration, boolean dying, long mask, int[] order) {
             this.pos = pos;
             this.target = target;
             this.start = start;
             this.duration = duration;
             this.dying = dying;
-            this.order = CatchupPace.order(pos);
+            this.order = order;
             this.mask = mask;
-            this.progress = progress;
         }
     }
 
@@ -97,6 +99,8 @@ public final class LifeCatchup {
         final ArrayDeque<Long> checks = new ArrayDeque<>();
         final Set<Long> checking = new HashSet<>();
         final Set<Long> fresh = new HashSet<>();
+        /** Chunks loaded since their last check: a change they missed is past, so no front crosses them. */
+        final Set<Long> arrived = new HashSet<>();
         final Map<Long, Job> jobs = new HashMap<>();
         final ArrayDeque<Long> jobOrder = new ArrayDeque<>();
         final Set<Long> ordered = new HashSet<>();
@@ -216,8 +220,10 @@ public final class LifeCatchup {
                     st.loaded.remove(ev[0]);
                     st.jobs.remove(ev[0]);
                     st.fresh.remove(ev[0]);
+                    st.arrived.remove(ev[0]);
                 } else {
                     st.loaded.add(ev[0]);
+                    st.arrived.add(ev[0]);
                     if (ev[1] == 2) st.fresh.add(ev[0]);
                     enqueue(st, ev[0]);
                 }
@@ -331,6 +337,7 @@ public final class LifeCatchup {
         ChunkLife data = chunk.getExistingDataOrNull(ModLife.CHUNK_LIFE.get());
         boolean fresh = data == null;
         st.fresh.remove(pos);
+        boolean arrived = st.arrived.remove(pos);
         long shown = fresh ? genSignature(level, chunk, env, t) : data.shown();
         long live = liveSignature(level, chunk, env, t);
         long target = LifeLook.merge(shown, live);
@@ -357,14 +364,28 @@ public final class LifeCatchup {
             chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(target, key, target, 0, -1));
             return;
         }
-        boolean dying = LifeLook.dying(shown, target);
+        // Part way, what the land was turning to counts too: life back before it was all grey is life coming back.
+        boolean dying = LifeLook.dying(partial ? data.target() : shown, target);
         double minutes = env.minutes(fresh, dying);
         if (redo && target == shown && !partial) minutes = 0; // a clock ran out (coral): look the chunk over at once
         int progress = !fresh && data.target() == target && data.catchingUp() ? data.progress() : 0;
         long duration = CatchupPace.ticks(minutes * paceScale);
-        // Resumed part way (the chunk was unloaded mid-way): the clock picks up where it stood.
+        // Resumed part way (the chunk was unloaded mid-way): the clock picks up where it stood. The columns done are gone
+        // over again (each is left alone if it shows its look), as the order may not be the one they were done in.
         long start = now - (duration * progress) / CatchupPace.COLUMNS;
-        job = new Job(pos, target, start, duration, dying, mask, progress);
+        int[] order = null;
+        double speed = LifeCatchupConfig.frontSpeed() / 20;
+        if (speed > 0 && duration > 0 && !fresh && !arrived && progress == 0) {
+            LifeFront front = env.front(level, chunk.getPos().getMiddleBlockPosition(chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 8, 8)));
+            if (front != null) {
+                speed /= paceScale; // the test pace: the front keeps its width
+                order = front.order(chunk.getPos().x, chunk.getPos().z, dying, speed, duration);
+                start = now + front.delay(chunk.getPos().x, chunk.getPos().z, dying, speed, LifeCatchupConfig.frontSpan());
+                // Its target moved on (a fading domain) after the front had come, or while it waited: it does not wait again.
+                if (job != null && job.dying == dying) start = job.progress > 0 ? now : Math.min(start, job.start);
+            }
+        }
+        job = new Job(pos, target, start, duration, dying, mask, order != null ? order : CatchupPace.order(pos));
         st.jobs.put(pos, job);
         if (st.ordered.add(pos)) st.jobOrder.add(pos);
         chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(shown, key, target, progress, -1));
@@ -470,11 +491,15 @@ public final class LifeCatchup {
         return true;
     }
 
+    /** Ash or motes off a block that changed under open air, to every player near enough to see them. */
     private static void wisp(ServerLevel level, BlockPos p, boolean dying) {
         if (!LifeCatchupConfig.particles() || level.random.nextDouble() >= LifeCatchupConfig.particleChance()) return;
         int count = LifeCatchupConfig.particleCount();
-        if (count <= 0) return;
-        level.sendParticles(dying ? ParticleTypes.WHITE_ASH : ParticleTypes.GLOW, p.getX() + 0.5, p.getY() + 1.1, p.getZ() + 0.5, count, 0.3, 0.2, 0.3, 0.0);
+        if (count <= 0 || level.getBlockState(p.above()).isSolidRender(level, p.above())) return;
+        SimpleParticleType type = dying ? ModWeather.LIFE_ASH.get() : ModWeather.LIFE_MOTE.get();
+        double x = p.getX() + 0.5, y = p.getY() + 1.1, z = p.getZ() + 0.5, range = LifeCatchupConfig.particleRange();
+        for (ServerPlayer player : level.players())
+            if (player.distanceToSqr(x, y, z) <= range * range) level.sendParticles(player, type, true, x, y, z, count, 0.3, 0.05, 0.3, 0.0);
     }
 
     // ---- tests and the admin command ----
@@ -514,6 +539,14 @@ public final class LifeCatchup {
             it.remove();
         }
         st.sweep = null;
+    }
+
+    /**
+     * Whether a catch-up has the chunk at {@code pos} in hand, under way or waiting for its front: the blocks' own random
+     * ticks then leave their look alone, or they would turn at random ahead of it. Server thread only.
+     */
+    public static boolean holds(ServerLevel level, BlockPos pos) {
+        return catchingUp(level, new ChunkPos(pos));
     }
 
     /** Whether a catch-up is under way in this chunk. */
