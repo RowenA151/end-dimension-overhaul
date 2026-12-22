@@ -82,6 +82,21 @@ public class MobUsesGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "mobuses_far", timeoutTicks = 600)
+    public static void aShardmoleThatCantReachTheOreGivesTheShardBack(GameTestHelper h) {
+        BlockPos ore = new BlockPos(4, 0, 4);
+        h.setBlock(ore, Blocks.IRON_ORE);
+        for (int y = 1; y < 4; y++) h.setBlock(new BlockPos(0, y, 0), Blocks.STONE); // up on a pillar: too far to jump
+        for (int y = 4; y < 5; y++) for (BlockPos p : new BlockPos[] {new BlockPos(1, y, 0), new BlockPos(0, y, 1), new BlockPos(1, y, 1)}) h.setBlock(p, Blocks.GLASS);
+        Shardmole m = h.spawn(ModPrey.SHARDMOLE.get(), new Vec3(0.5, 4, 0.5));
+        m.seek(h.absolutePos(ore));
+        h.succeedWhen(() -> {
+            h.assertTrue(m.ore() == null && !m.pointing(), "still after it");
+            h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds().inflate(2), i -> i.getItem().is(Items.AMETHYST_SHARD)).isEmpty(), "it kept the shard");
+            m.discard();
+        });
+    }
+
     @GameTest(template = "empty5", batch = "mobuses")
     public static void aShardmoleWithNoOreNearKeepsNoShard(GameTestHelper h) {
         floor(h, Blocks.STONE);
@@ -128,6 +143,9 @@ public class MobUsesGameTests {
         BlockPos night = ChorusMoth.perchNear(h.getLevel(), m.blockPosition());
         for (int i = 0; i < 200; i++) m.pollinate(h.absolutePos(crop));
         int age = h.getBlockState(crop).getValue(CropBlock.AGE);
+        h.setBlock(crop, Blocks.PITCHER_CROP);
+        h.assertFalse(m.pollinate(h.absolutePos(crop)), "it grew half a Pitcher Crop");
+        h.setBlock(crop, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
         BlockPos grown = ChorusMoth.perchNear(h.getLevel(), m.blockPosition());
         h.getLevel().setDayTime(was);
         h.getLevel().updateSkyBrightness();
@@ -225,7 +243,7 @@ public class MobUsesGameTests {
         h.assertTrue(p.getMainHandItem().getCount() == 1, "it took a second shell");
         h.succeedWhen(() -> {
             var shulkers = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, h.getBounds());
-            h.assertTrue(shulkers.size() == 1 && shulkers.get(0).isPersistenceRequired() && s.isRemoved(), "shulkers " + shulkers);
+            h.assertTrue(shulkers.size() == 1 && shulkers.get(0).isPersistenceRequired() && shulkers.get(0).getTags().contains(ShelllessShulker.RESHELLED) && s.isRemoved(), "shulkers " + shulkers);
             shulkers.get(0).discard();
         });
     }

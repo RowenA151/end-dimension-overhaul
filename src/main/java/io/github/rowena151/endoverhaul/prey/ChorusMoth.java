@@ -186,6 +186,8 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     private static BlockState grown(BlockState s) {
         if (!s.is(TENDS)) return null;
         if (s.getBlock() instanceof net.minecraft.world.level.block.CropBlock c) return c.isMaxAge(s) ? null : c.getStateForAge(c.getAge(s) + 1);
+        if (!(s.getBlock() instanceof net.minecraft.world.level.block.StemBlock || s.getBlock() instanceof net.minecraft.world.level.block.SweetBerryBushBlock
+                || s.getBlock() instanceof net.minecraft.world.level.block.NetherWartBlock)) return null; // a Pitcher Crop is two blocks high: a step is more than its age
         for (var p : s.getProperties()) if (p.getName().equals("age") && p instanceof net.minecraft.world.level.block.state.properties.IntegerProperty age) {
             int most = java.util.Collections.max(age.getPossibleValues()), now = s.getValue(age);
             return now < most ? s.setValue(age, now + 1) : null;

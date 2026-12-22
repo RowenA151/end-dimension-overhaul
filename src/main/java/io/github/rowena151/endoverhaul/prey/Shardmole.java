@@ -42,6 +42,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -104,6 +105,8 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     @Nullable
     private BlockPos ore;
     private int walkLeft, pointLeft;
+    /** Blocks from the ore at which it forgets it. */
+    private static final int FORGETS = 48;
     /** Ticks it is still chewing the shard, before it sets out (server). */
     private int chews;
     private static final int CHEWS = 50;
@@ -155,7 +158,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         int r = MobUsesConfig.oreRange(), down = MobUsesConfig.oreDepth();
         BlockPos me = blockPosition(), best = null;
         double near = Double.MAX_VALUE;
-        for (BlockPos p : BlockPos.betweenClosed(me.offset(-r, -down, -r), me.offset(r, down / 2, r))) {
+        for (BlockPos p : BlockPos.betweenClosed(me.offset(-r, -down, -r), me.offset(r, -1, r))) {
             double d = p.distSqr(me);
             if (d >= near || !level().isLoaded(p) || !level().getBlockState(p).is(FINDS) || shown.contains(p) || !buried(p)) continue;
             near = d;
@@ -172,6 +175,10 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     /** On its way to the ore, then dug in over it, every tick (server). Runs here, since dug in it has no goals. */
     private void prospect() {
         if (ore == null) return;
+        if (ore.distSqr(blockPosition()) > FORGETS * FORGETS || !level().isLoaded(ore)) { // carried off, or in another world
+            ore = null;
+            return;
+        }
         BlockState there = level().getBlockState(ore);
         if (!there.is(FINDS)) { // somebody has dug it up
             ore = null;
@@ -191,6 +198,10 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             }
             return;
         }
+        if (burrowed()) { // something hurt it on the way: it goes on once it is out again
+            if (--walkLeft <= 0) giveUp();
+            return;
+        }
         double dx = ore.getX() + 0.5 - getX(), dz = ore.getZ() + 0.5 - getZ();
         boolean over = dx * dx + dz * dz < 0.8;
         if (!over && walkLeft-- > 0) {
@@ -199,10 +210,21 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             else if (walkLeft % 20 == 0) getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(ore.getX(), getY(), ore.getZ()), 0), 1.5);
             return;
         }
-        if (!canDig() && walkLeft-- > -100) return; // no ground to dig in right here: it may yet slide off
+        if (!over || !canDig()) { // it can't get there, or there is no ground to dig in
+            if (!over || walkLeft-- <= 0) giveUp();
+            return;
+        }
         getNavigation().stop();
-        if (canDig()) setBurrowed(true);
+        setBurrowed(true);
         pointLeft = MobUsesConfig.orePointTicks();
+    }
+
+    /** It can't get to where the ore is: it shakes itself and spits the shard out. The next one finds another. */
+    private void giveUp() {
+        ore = null;
+        getNavigation().stop();
+        if (!burrowed()) triggerAnim(Anims.ACTION, "idle_shake");
+        spawnAtLocation(Items.AMETHYST_SHARD);
     }
 
     private final class SeekGoal extends Goal {

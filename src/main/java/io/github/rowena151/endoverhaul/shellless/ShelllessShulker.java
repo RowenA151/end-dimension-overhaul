@@ -398,6 +398,8 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
     // ---- a shell again ----
 
+    /** Tag of a Shulker that was given its shell by hand: it never sheds it. */
+    public static final String RESHELLED = "endoverhaul.reshelled";
     /** Ticks until the shell it was given is on, 0 when it has none (server). */
     private int donning;
 
@@ -442,6 +444,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         if (made == null) return;
         net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, made);
         made.setPersistenceRequired();
+        made.addTag(RESHELLED);
         sl.playSound(null, made.getX(), made.getY(), made.getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.SHELL_SHED.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.75F);
     }
 

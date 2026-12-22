@@ -14,7 +14,7 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * A creature somebody took along is theirs: once led on a lead, or carried in a boat or minecart, it is kept after it is let
+ * A creature somebody took along is theirs: once led on a lead (or a Tether Lead), or carried in a boat or minecart, it is kept after it is let
  * go. Most of the End's creatures are ethereal, so without this one led all the way home was gone the first time you walked off.
  */
 public final class Keeping {
@@ -30,7 +30,7 @@ public final class Keeping {
     }
 
     /** Somebody's from now on, if it is a peaceful creature of the mod. */
-    static void keep(Entity e) {
+    public static void keep(Entity e) {
         if (MobUsesConfig.keepLed() && e instanceof Mob m && !(m instanceof Enemy) && m.isAlive()
                 && BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getNamespace().equals(EndOverhaul.MODID)) m.setPersistenceRequired();
     }

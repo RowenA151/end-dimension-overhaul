@@ -18,8 +18,8 @@ public final class MobUsesConfig {
         KEEP_LED = b.comment("Whether a creature of the mod that a player has put on a lead, or that has ridden in a boat or minecart, is kept from then on",
                 "(false: it despawns like a wild one once it is let go).").define("keepLed", true);
         ORE_RANGE = b.comment("Blocks to each side a Shardmole fed an Amethyst Shard feels for buried ore (0: it takes no shards).").defineInRange("shardmoleOreRange", 10, 0, 24);
-        ORE_DEPTH = b.comment("Blocks below (and half as many above) it feels.").defineInRange("shardmoleOreDepth", 12, 1, 32);
-        ORE_WALK = b.comment("Most ticks it takes to get to the ore before it digs in where it is.").defineInRange("shardmoleOreWalkTicks", 300, 20, 6000);
+        ORE_DEPTH = b.comment("Blocks below it feels (never above: it can only show what lies under it).").defineInRange("shardmoleOreDepth", 12, 1, 32);
+        ORE_WALK = b.comment("Most ticks it takes to get to the ore before it gives up and spits the shard out.").defineInRange("shardmoleOreWalkTicks", 300, 20, 6000);
         ORE_POINT = b.comment("Ticks it stays dug in over the ore, throwing up bits of it.").defineInRange("shardmoleOrePointTicks", 400, 20, 12000);
         ANYWHERE_FORAGE = b.comment("Whether a fed Scutter also finds things in soil, sand, gravel and Nether ground (loot tables gameplay/scutter_forage_*).")
                 .define("scutterForagesAnywhere", true);
