@@ -75,6 +75,7 @@ final class FilmTour {
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
             new Film("stilled", "endoverhaul:stilled", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Domain:1L") /* held: film land is no dragon's */,
             new Film("vaulter-ride", "endoverhaul:vaulter", Set.FLOOR, null, 4.5, 1.6, ",Passengers:[{id:\"minecraft:armor_stand\",ShowArms:1b,ArmorItems:[{id:\"minecraft:leather_boots\",count:1},{id:\"minecraft:leather_leggings\",count:1},{id:\"minecraft:leather_chestplate\",count:1},{}]}]"),
+            new Film("yoked", "endoverhaul:yoked", Set.FLOOR, null, 7, 2.0, ""),
             new Film("custodian", "endoverhaul:custodian", Set.FLOOR, "minecraft:pig", 8, 1.6, ""),
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));

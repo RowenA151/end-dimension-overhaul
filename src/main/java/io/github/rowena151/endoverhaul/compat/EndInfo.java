@@ -149,6 +149,7 @@ public final class EndInfo {
             "custodian_spawn_egg",
             "stilled_spawn_egg",
             "wick_spawn_egg",
+            "yoked_spawn_egg",
             "rift_tether",
             "sealed_first_liquid",
             "severed_tether",
