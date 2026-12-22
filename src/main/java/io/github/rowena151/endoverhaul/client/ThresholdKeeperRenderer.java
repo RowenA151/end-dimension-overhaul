@@ -9,7 +9,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** The Threshold Keeper's final model (GeckoLib): end stone, chains and the Eye's keystone. */
-public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> {
+public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> implements QuickCubes<ThresholdKeeper> {
     public ThresholdKeeperRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new Model());
         shadowRadius = 0.9F;

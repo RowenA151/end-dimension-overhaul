@@ -6,7 +6,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Onlooker (docs/19): a great pale eye with a glowing violet iris, dark lids and three glowing nerve threads. */
-public class OnlookerRenderer extends GeoEntityRenderer<Onlooker> {
+public class OnlookerRenderer extends GeoEntityRenderer<Onlooker> implements QuickCubes<Onlooker> {
     public OnlookerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("onlooker", "onlooker", true));
         addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its iris, the stars in its pupil and its threads

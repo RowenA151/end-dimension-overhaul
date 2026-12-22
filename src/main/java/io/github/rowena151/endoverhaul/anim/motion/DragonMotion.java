@@ -65,6 +65,11 @@ public final class DragonMotion {
             new MotionRig.Feel("streamer", 0.38F, 2.1F, 0.42F),
             new MotionRig.Feel("fin_", 0.2F, 4, 0.45F), new MotionRig.Feel("chin", 0.12F, 5, 0.4F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
 
+    /** {@link #FEEL} for a body whose loose parts answer {@code quick} times faster: a smaller one. */
+    public static List<MotionRig.Feel> feel(float quick) {
+        return quick == 1 ? FEEL : FEEL.stream().map(f -> new MotionRig.Feel(f.prefix(), f.settle() / quick, f.freq() * quick, f.damping())).toList();
+    }
+
     private final Function<String, MotionClip> clips;
     private final Nature nature;
     private final MotionRig rig;
@@ -112,7 +117,12 @@ public final class DragonMotion {
             if (o.t < 0.2F) return;
             if (o.t < clip.length() * 0.7F) strength = 0.55F;
         }
+        if (!nature.habits.contains(name)) dropHabits(); // it leaves off what it was at, or the two poses add up
         overlays.add(new Overlay(clip, strength, false));
+    }
+
+    private void dropHabits() {
+        for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
     }
 
     private boolean busy() {
@@ -165,7 +175,7 @@ public final class DragonMotion {
         in = fresh ? SETTLED : 0; // come upon already doing it: not just lying down, or landing
         habitAt = -1;
         // what it was about to do of its own accord, it leaves
-        if (was != null) for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
+        if (was != null) dropHabits();
         if (fresh) return;
         if (stance == Stance.REST && was == Stance.REST_WATCH) in = SETTLED; // it only lays its head down again
         if (stance == Stance.WAKE && was == Stance.REST_WATCH) in = HEAD_UP;

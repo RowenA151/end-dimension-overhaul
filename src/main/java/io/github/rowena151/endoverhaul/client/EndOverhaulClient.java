@@ -281,6 +281,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void musicBook(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) {
         e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EndMusic::load);
+        e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> QuickCubes.forget());
     }
 
     @SubscribeEvent

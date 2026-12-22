@@ -21,7 +21,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * The Vaulter (GeckoLib, scripts/models/vaulter.py): a pale chorus-husk inchworm. The end-rod nubs along its spine are
  * its charge meter: an emissive layer with as many nubs lit as the synced charge allows, tail to head, and its seam.
  */
-public class VaulterRenderer extends GeoEntityRenderer<Vaulter> {
+public class VaulterRenderer extends GeoEntityRenderer<Vaulter> implements QuickCubes<Vaulter> {
     /** The bones the arch bends (scripts/models/vaulter.py). */
     private static final String[] ARCH_BONES = {"seg_mid", "seg_f1", "seg_f2", "seg_f3", "head", "seg_b1", "seg_b2", "seg_b3", "tail"};
     /** The share of its rearing up in a leap that shows with a rider on its back, and to that rider in first person. */
