@@ -118,7 +118,17 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
         goalSelector.addGoal(2, new SwingGoal(this, 1.0,
                 Swing.of(MobCombatConfig.PEELED_RIGHT, "swipe_windup", "swipe", "swipe_miss", 3, ModSounds.PEELED_WINDUP, ModSounds.PEELED_SWIPE).then(1),
                 Swing.of(MobCombatConfig.PEELED_LEFT, "backhand_windup", "backhand", "swipe_miss", 3, null, ModSounds.PEELED_SWIPE).asFollowUp(),
-                Swing.of(MobCombatConfig.PEELED_WHIP, "whip_windup", "whip", "whip_miss", 3, ModSounds.PEELED_STRETCH, ModSounds.PEELED_WHIP).marked()));
+                Swing.of(MobCombatConfig.PEELED_WHIP, "whip_windup", "whip", "whip_miss", 3, ModSounds.PEELED_STRETCH, ModSounds.PEELED_WHIP).marked()) {
+            /** Sparks run into the claw it lifts for a swipe; for the whip its hand rakes up the ground as well. */
+            @Override
+            protected void mark(Swing s, int left) {
+                super.mark(s, left);
+                if (!(level() instanceof ServerLevel sl) || left <= s.lead()) return;
+                net.minecraft.world.phys.Vec3 back = net.minecraft.world.phys.Vec3.directionFromRotation(0, yBodyRot).scale(-1);
+                if (s.line()) io.github.rowena151.endoverhaul.combat.Effort.rake(sl, getRandom(), position().add(back), position().add(back.scale(1.4)).add(0, 1.2, 0), 0.7, 2);
+                else io.github.rowena151.endoverhaul.combat.Effort.gather(sl, getRandom(), position().add(back.scale(0.3)).add(0, getBbHeight() * 0.95, 0), 1.1, 2);
+            }
+        });
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8, 0.0F));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -235,7 +245,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
         heart.peeledSteppedIn(level);
         for (TheFirst f : level.getEntitiesOfClass(TheFirst.class, new AABB(well).inflate(EndOverhaulConfig.firstOfferRadius() * 2), TheFirst::isAlive))
             f.getLookControl().setLookAt(getX(), getEyeY(), getZ());
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 60, 0.6, 1.2, 0.6, 0.05);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 60, 0.6, 1.2, 0.6, 0.05);
         level.sendParticles(ParticleTypes.SCULK_SOUL, well.getX() + 0.5, well.getY() + 1, well.getZ() + 0.5, 12, 0.4, 0.4, 0.4, 0.02);
         level.playSound(null, well, ModSounds.WELL_SWALLOW.get(), SoundSource.NEUTRAL, 1.2F, 0.6F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(getLeashHolder(), io.github.rowena151.endoverhaul.advancement.Moment.PEELED_RETURNED);

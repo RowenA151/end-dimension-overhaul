@@ -111,6 +111,7 @@ final class FilmTour {
         FilmCity.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
@@ -220,6 +221,31 @@ final class FilmTour {
         if (!m.isAlive() || m.getTarget() != null) return;
         if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(prey); // it hunts no one who left it alone
         else m.setTarget(prey);
+    }
+
+    /** The Aberrant's blink-strike (scripts/film.sh blink), three times. */
+    private static void blink(ServerLevel end, VisualPassTour.Sink sink) {
+        Mob[] m = new Mob[2];
+        sink.add("film-blink-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 6.5) + " 0 6"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-blink-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 1.2, Z + 2.5);
+            m[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 2.5, Z + 2.5, 90);
+            m[1] = bring(end, "endoverhaul:aberrant_enderman", ",attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]", X - 2.5, Z + 2.5, -90);
+            roll("blink");
+        });
+        for (int i = 0; i < 3; i++) sink.add("film-blink-" + i, List.of(), 90, () -> {
+            var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
+            a.moveTo(X - 3.5, Y, Z + 2.5, -90, 0);
+            a.beginBlink(m[0]); // on its own it blinks only at players
+        });
+        sink.add("film-blink-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
     }
 
     /**

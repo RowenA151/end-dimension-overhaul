@@ -11,6 +11,9 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -46,6 +49,8 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
         double hoardRadius = EndOverhaulConfig.hoardCrystalVeinRadius(), hoardFill = EndOverhaulConfig.hoardCrystalVeinFill();
         int depth = EndOverhaulConfig.slateDepth(), jitter = EndOverhaulConfig.slateJitter(), min = level.getMinBuildHeight();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        // a chunk still being generated; one already in the world (/place) must hear of every change
+        boolean fresh = chunk instanceof ProtoChunk && !(chunk instanceof ImposterProtoChunk);
         int placed = 0;
         // V1-J: the Ribbons are thin strips and stay End Stone through (slate on them shows as a comb from the side)
         ClusterLattice tl = EndLattice.forSeed(seed);
@@ -89,8 +94,18 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 int limit = GroundMath.slateDepth(seed, x, z, depth, jitter);
                 int run = 0;
+                LevelChunkSection section = null;
                 for (int y = top; y >= min; y--) {
-                    BlockState s = chunk.getBlockState(m.set(x, y, z));
+                    if (section == null || (y & 15) == 15) {
+                        section = chunk.getSection(chunk.getSectionIndex(y));
+                        if (section.hasOnlyAir()) { // sixteen blocks of open air
+                            run = 0;
+                            y &= ~15;
+                            section = null;
+                            continue;
+                        }
+                    }
+                    BlockState s = section.getBlockState(lx, y & 15, lz);
                     if (s.isAir() || !s.getFluidState().isEmpty()) {
                         run = 0;
                         continue;
@@ -105,7 +120,10 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                     if (y < hangTop) continue;
                     if (y >= stackFloor && Math.abs(lx - 8) <= 7 && Math.abs(lz - 8) <= 7) continue;
                     if (!features.isEmpty() && io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.inFeature(tt, features, x, y, z)) continue;
-                    chunk.setBlockState(m, GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance, hoardRadius, hoardFill) ? hoard : slate, false);
+                    if (GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance, hoardRadius, hoardFill)) chunk.setBlockState(m.set(x, y, z), hoard, false);
+                    // Slate for End Stone changes no height map and no light, so it skips the chunk's own bookkeeping for both.
+                    else if (fresh) section.setBlockState(lx, y & 15, lz, slate);
+                    else chunk.setBlockState(m.set(x, y, z), slate, false);
                     placed++;
                 }
             }

@@ -39,7 +39,7 @@ public final class ModCityFolk {
             () -> egg(WICK, 0x2C2635, 0xF6E4FF, "tooltip.endoverhaul.wick_spawn_egg"));
     /** The light a Wick stands in; it has no item. */
     public static final DeferredBlock<WickGlowBlock> WICK_GLOW = BLOCKS.register("wick_glow", () -> new WickGlowBlock(BlockBehaviour.Properties.of().replaceable()
-            .strength(-1.0F, 3600000.8F).noLootTable().noOcclusion().noCollission().pushReaction(PushReaction.DESTROY).lightLevel(s -> s.getValue(WickGlowBlock.LEVEL))));
+            .sound(ModSounds.MOTE_LIGHT).strength(-1.0F, 3600000.8F).noLootTable().noOcclusion().noCollission().pushReaction(PushReaction.DESTROY).lightLevel(s -> s.getValue(WickGlowBlock.LEVEL))));
 
     private static DeferredSpawnEggItem egg(java.util.function.Supplier<? extends EntityType<? extends net.minecraft.world.entity.Mob>> type, int back, int spots, String tooltip) {
         return new DeferredSpawnEggItem(type, back, spots, new net.minecraft.world.item.Item.Properties()) {

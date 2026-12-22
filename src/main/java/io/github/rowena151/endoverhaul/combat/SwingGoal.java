@@ -317,7 +317,9 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     }
 
     /** Called on the tick {@code s} comes down, whether or not it hits anyone: for what it does to the ground. */
-    protected void cameDown(Swing s) {}
+    protected void cameDown(Swing s) {
+        if (s.line() && mob.level() instanceof ServerLevel sl) Effort.lash(sl, mob.position(), ahead(), s.blow().get().reach() + mob.getBbWidth() / 2);
+    }
 
     /** Called once each attack is over: did it land? */
     protected void missedOrHit(boolean hit) {}
@@ -376,8 +378,10 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     /** Each tick of an attack until its blow lands, {@code left} ticks from now: what shows that it comes. */
     protected void mark(Swing s, int left) {
         if (!s.line() || !(mob.level() instanceof ServerLevel sl)) return;
-        Blow b = s.blow().get();
-        Tell.strip(sl, mob.position(), ahead(), b.reach() + mob.getBbWidth() / 2 + 0.6, stripWidth(), b.windup() + s.lead(), left);
+        // sparks run into the arm it holds back, and its feet dig in as it is about to let go
+        Vec3 arm = mob.position().add(0, mob.getBbHeight() * 0.62, 0).subtract(ahead().scale(0.6));
+        if (left > s.lead()) Effort.gather(sl, mob.getRandom(), arm, 1.8, 4);
+        else Effort.scuff(sl, mob, ahead(), 3);
     }
 
     private void sound(@Nullable Supplier<SoundEvent> s) {
