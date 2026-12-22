@@ -69,7 +69,7 @@ def wyrm():
     jade = flat((160, 200, 188), var=7, edge=0.22, seed=13)
     fang = flat((236, 230, 206), var=4, edge=0.0, seed=14)
     ivory = horn((196, 186, 150), (240, 234, 210), 15)
-    tongue = flat((206, 104, 214), var=6, edge=0.0, seed=16)
+    tongue = flat((190, 94, 198), var=6, edge=0.0, seed=16)
     iris = eye((190, 255, 240), (236, 255, 250))
     d.drop("head", [(-3.5, 9.3, -21.4), (3.15, 9.3, -21.4), (-1.4, 9.6, -27.35), (0.5, 9.6, -27.35)])
     face = d.bone("face", "head", (0, 8.6, -17))

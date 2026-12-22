@@ -183,7 +183,7 @@ FRILL = Material((170, 200, 220), fn=frill_fn)
 HORN = Material((230, 222, 200), fn=horn_fn)
 SADDLE_M = Material((112, 92, 146), fn=saddle_fn)
 EYE = eye((110, 236, 214), (206, 255, 246), slit=(24, 20, 44), seed=9)
-TONGUE = Material((206, 124, 206), var=6, edge=0)
+TONGUE = Material((196, 114, 196), var=6, edge=0)
 DARK = Material((58, 46, 80), var=4, edge=0.1)
 MOUTH = Material((150, 70, 120), var=6)
 TOOTH = Material((246, 240, 228), var=3, edge=0)
@@ -545,6 +545,11 @@ def lids(b, shut):
     return b
 
 
+def awake(b):
+    """Eyes held open: for clips that play over the coil, which shuts them."""
+    return lids(b, lambda t: 0.0)
+
+
 def flick(b, out, reach, jaw=None):
     """The forked tongue slid out by out(t) (0 in the mouth .. 1 out, quivering up and down), the jaw parting for it."""
     b["tongue"] = {"position": lambda t: [0, 0, -reach * out(t)],
@@ -756,25 +761,25 @@ def eat():
     swallows, the throat bulging down the neck."""
     L = 1.6
     e = env(L, 0.25, 0.3)
-    return clip(L, {"neck_1": {"rotation": lambda t: [-10 * e(t), 26 * e(t), 0]},
+    return clip(L, awake({"neck_1": {"rotation": lambda t: [-10 * e(t), 26 * e(t), 0]},
                     "neck_2": {"rotation": lambda t: [-14 * e(t), 34 * e(t), 0]},
                     "head": {"rotation": lambda t: [16 * e(t), 30 * e(t), 10 * e(t)]},
                     "jaw": {"rotation": lambda t: [26 * bump(0.35, 0.15)(t) + 7 * max(0.0, math.sin(TAU * t * 4)) * env(L, 0.4, 0.2, start=0.5)(t), 0, 0]},
                     "throat": {"scale": lambda t: [1 + 0.3 * bump(1.25, 0.2)(t), 1 + 0.4 * bump(1.25, 0.2)(t), 1]},
                     "cheek_frill_right": {"rotation": lambda t: [0, -14 * e(t), 0]},
-                    "cheek_frill_left": {"rotation": lambda t: [0, 14 * e(t), 0]}}, loop=False)
+                    "cheek_frill_left": {"rotation": lambda t: [0, 14 * e(t), 0]}}), loop=False)
 
 
 def refuse():
     """No breath here: it turns its head away with a snort and a shake, frills flattened."""
     L = 1.2
     e = env(L, 0.15, 0.3)
-    return clip(L, {"neck_2": {"rotation": lambda t: [-6 * e(t), -24 * e(t), 0]},
+    return clip(L, awake({"neck_2": {"rotation": lambda t: [-6 * e(t), -24 * e(t), 0]},
                     "head": {"rotation": lambda t: [-10 * e(t), -18 * e(t) + 10 * math.sin(TAU * t * 3) * e(t), 8 * math.sin(TAU * t * 3) * e(t)]},
                     "jaw": {"rotation": lambda t: [8 * bump(0.3, 0.12)(t), 0, 0]},
                     "cheek_frill_right": {"rotation": lambda t: [0, 26 * e(t), 0]},
                     "cheek_frill_left": {"rotation": lambda t: [0, -26 * e(t), 0]},
-                    "head_crest": {"rotation": lambda t: [16 * e(t), 0, 0]}}, loop=False)
+                    "head_crest": {"rotation": lambda t: [16 * e(t), 0, 0]}}), loop=False)
 
 
 def tame():
@@ -818,12 +823,12 @@ def look_around():
     L = 3.6
     e = env(L, 0.15, 0.2)
     look = lambda t: 40 * math.sin(TAU * t / L) * e(t)
-    return clip(L, flick({"neck_1": {"rotation": lambda t: [-4 * e(t), look(t) * 0.25, 0]},
+    return clip(L, flick(awake({"neck_1": {"rotation": lambda t: [-4 * e(t), look(t) * 0.25, 0]},
                     "neck_2": {"rotation": lambda t: [-4 * e(t), look(t) * 0.3, 0]},
                     "head": {"rotation": lambda t: [-4 * e(t), look(t) * 0.45, 6 * math.sin(TAU * t / L) * e(t)]},
                     "head_crest": {"rotation": lambda t: [-14 * e(t), 0, 0]},
                     "cheek_frill_right": {"rotation": lambda t: [0, -12 * e(t), 0]},
-                    "cheek_frill_left": {"rotation": lambda t: [0, 12 * e(t), 0]}}, tastes(0.85, 2.5), 5.0), loop=False)
+                    "cheek_frill_left": {"rotation": lambda t: [0, 12 * e(t), 0]}}), tastes(0.85, 2.5), 5.0), loop=False)
 
 
 def shake():

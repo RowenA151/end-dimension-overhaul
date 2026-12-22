@@ -16,7 +16,7 @@ lands in a ground hollow and coils down to rest, and wakes with a stretch and a 
 import copy
 import math
 
-from animlib import TAU, add, base_of, bump, env, fresh, load, mul, over, sn, write
+from animlib import TAU, add, base_of, bump, closing, env, fresh, load, mul, over, sn, write
 
 M = "wyrm"
 BODY = ["body_%d" % i for i in range(1, 8)] + ["tail_tip"]
@@ -408,7 +408,7 @@ def knuckled_kept(name):
 
 
 def main():
-    write(M, {"shed": knuckled_kept("shed"),"hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
+    write(M, {"shed": knuckled_kept("shed"), "death": closing(M, "death", 0.8, 1.6), "hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
               "curl": curl(), "coil": coil(), "wake": wake(),
               "look_around": look_around(), "stretch": stretch(), "preen": preen(), "tail_flick": tail_flick(),
               "scratch": scratch(), "shake": shake(), "anger": anger(), "bite": bite()})

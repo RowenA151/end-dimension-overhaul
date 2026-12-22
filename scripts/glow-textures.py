@@ -107,6 +107,8 @@ class Mask:
         im = Image.new('RGBA', (self.w, self.h), (0, 0, 0, 0))
         bp = base.load()
         out = im.load()
+        own = [sum(bp[x, y][:3]) for y in range(self.h) for x in range(self.w) if self.px[y][x][1] is OWN and bp[x, y][3]]
+        pupil = 0.55 * max(own, default=0)  # against the eye's brightest texel: a paled hide lifts its pupils too
         for y in range(self.h):
             for x in range(self.w):
                 a, c = self.px[y][x]
@@ -114,7 +116,7 @@ class Mask:
                     continue
                 if c is OWN:
                     c = bp[x, y][:3]
-                    if sum(c) < 180:
+                    if sum(c) < pupil:
                         continue
                 out[x, y] = (round(c[0] * a), round(c[1] * a), round(c[2] * a), 255)
         im.save(path)
