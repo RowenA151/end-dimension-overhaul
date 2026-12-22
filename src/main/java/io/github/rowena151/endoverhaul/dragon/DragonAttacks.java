@@ -887,16 +887,16 @@ public final class DragonAttacks {
             hold(look.add(flat(d.position().subtract(look)).scale(GC_STANDOFF.get())), APPROACH_SPEED.get());
             send(level, mark(GOLD, 1.5F), mouth().x, mouth().y - 0.2, mouth().z, 4, 0.4, 0.2, 0.4, 0.0);
             if (t % 5 == 0) {
-                sound(level, SoundEvents.CHAIN_STEP, 3.0F, 0.6F + 0.05F * t);
+                sound(level, ModSounds.CHAIN_RATTLE.get(), 3.0F, 0.6F + 0.05F * t);
                 // and in the ears of whoever it is for: they may be flying away from it, out of earshot
-                victim.playNotifySound(SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 1.0F, 0.6F + 0.05F * t);
+                victim.playNotifySound(ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 1.0F, 0.6F + 0.05F * t);
             }
         } else if (t == tele) {
             d.playAction("spit");
             chain = ChainShot.fire(level, ChainShot.Kind.DRAGON, mouth(), victim,
                     DragonFightPlan.chainSpeed(GC_SPEED.get(), flew / Math.max(1, level.getGameTime() - seenSince - 1), GC_GAIN.get(), GC_TOP.get()),
                     dmg(GC_DAMAGE.get()), GC_FOLD.i(), null).thrownBy(d).reaching(GC_REACH.get());
-            sound(level, SoundEvents.CHAIN_PLACE, 4.0F, 0.5F);
+            sound(level, ModSounds.CHAIN_RATTLE.get(), 4.0F, 0.5F);
             hold(d.position(), 0.0);
         } else if (t >= tele + 5 && (chain == null || !chain.flying()) || t >= tele + GC_WAIT.i()) {
             chain = null;
@@ -1131,7 +1131,7 @@ public final class DragonAttacks {
         send(level, PUFF, c.x, c.y + 1, c.z, 60, 1.5, 1.0, 1.5, 0.35);
         d.playAction("hurt");
         sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.75F);
-        sound(level, SoundEvents.CHAIN_BREAK, 4.0F, 0.6F);
+        sound(level, ModSounds.CHAIN_SNAP.get(), 4.0F, 0.6F);
         for (ServerPlayer p : near(level, c, r + 2)) {
             if (p.distanceTo(d) > r) continue;
             strike(p, dmg(TH_DAMAGE.get()), physical());
