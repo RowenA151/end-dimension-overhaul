@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * The small cave biomes cut into the End's noise ({@code endoverhaul:cave_biomes}; the router takes the min of it and
  * the islands): each {@link CaveSites} chamber and its shaft to the surface. A chamber block is cut only where the
  * uncarved island ({@code island}) is solid {@code caveBiomes.floorThickness} under it (so the floor rises where the
- * island's underside does) and {@code roofThickness} over the roof, so a chamber never opens to the void below or holes the top; the shaft is
+ * island's underside does) and {@code roofThickness} over it (so the roof sinks where the island's top does), so a chamber never opens to the void below or holes the top; the shaft is
  * the one way in.
  *
  * <p>Thread safe: the sites are pure and cached per lattice; the island is read through the caves' per-thread column
@@ -100,46 +100,76 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
 
     private static CaveSites make(ClusterLattice l) {
         BigLand land = new BigLand(l);
-        return new CaveSites(l.seed(), UnderConfig.caveKinds(), (kind, x, z, r) -> {
-            if (!land.near(x, z)) return 0;
-            // the island first: big ones cover about 1% of the End, so nearly every spot tried ends here
-            double least = EndOverhaulConfig.cavesMinIslandHeight(), rim = least + UnderConfig.caveHostRimHeightExtra();
-            if (ClusterIslandsDensity.height(l, x, z) < least + UnderConfig.caveHostHeightExtra()) return 0;
-            for (int k = 0; k < 8; k++) {
-                double a = k * Math.PI / 4;
-                if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < rim) return 0;
+        return new CaveSites(l.seed(), UnderConfig.caveKinds(), new CaveSites.Probe() {
+            @Override
+            public double chance(CaveSites.Kind kind, int x, int z, double r) {
+                return siteChance(l, land, kind, x, z, r);
             }
-            double c = UnderConfig.caveChance(kind.id(), EndBiomes.zone(l, x, z));
-            if (c <= 0) return 0;
-            if (EndZones.nearEyrie(l, x, z, UnderConfig.caveEyrieClearance() + r)) return 0;
-            int e = l.settings().endScale();
-            Cluster cl = l.nearestCluster(x / (double) e, z / (double) e);
-            for (var sat : cl.satellites())
-                if (Math.hypot(sat.x() * (double) e - x, sat.z() * (double) e - z) < UnderConfig.caveSatelliteClearance() + r) return 0;
-            for (var d : l.domainsAround(x / (double) e, z / (double) e)) // a wild dragon's nest: its small island is its own
-                if (d.wild() != 0 && Math.hypot(d.centerX() * (double) e - x, d.centerZ() * (double) e - z) < UnderConfig.caveWildNestClearance() + r) return 0;
-            Cluster dom = EndZones.domainCluster(l, x / (double) e, z / (double) e);
-            if (dom != null && dom.domainRadius() > 0) c *= UnderConfig.caveRimWeight(kind.id(), dom.distance(x / (double) e, z / (double) e) / dom.domainRadius());
-            if (c <= 0) return 0;
-            // clear of what stands on the island: its way in would hole a floor, or be buried
-            double reach = kind.breach() != null ? kind.reach() : r;
-            int clear = (int) Math.ceil(reach) + (kind.breach() != null ? UnderConfig.breachStructureClearance() : UnderConfig.caveStructureClearance());
-            int wells = kind.id().equals(UnderConfig.HEART.id()) ? Math.max(clear, UnderConfig.heartWellClearance()) : clear;
-            if (TallTerrainDensity.wellDistance(l, x, z, wells) < wells) return 0;
-            if (TallTerrainDensity.structureDistance(l, x, z, clear) < clear) return 0;
-            if (TallTerrainDensity.spireDistance(l, x, z) < clear) return 0;
-            // A dome is cut only where the island's rock reaches caveFloorThickness under its floor (compute, below): an
-            // island whose underside rises over that across the dome left most of it solid (Dec 21, seed -42: a Lantern
-            // Hollow hung 2 of its 9 roosts). Its middle and half way out must reach under the highest floor the kind draws.
-            if (kind.breach() == null)
-                for (int k = 0; k < 5; k++) {
-                    double a = k * Math.PI / 2, rr = k == 4 ? 0 : r * 0.5;
-                    double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(
-                            ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * rr), (int) (z + Math.sin(a) * rr)));
-                    if (Double.isNaN(bottom) || bottom > kind.floorMax() - UnderConfig.caveFloorThickness() - 1) return 0;
-                }
-            return c;
+
+            @Override
+            public int[] fit(CaveSites.Kind kind, int x, int z, double r, int floor, int h) {
+                return kind.breach() != null ? new int[] {floor, h} : room(l, kind, x, z, r, floor, h); // a breach's keel brings its own rock
+            }
         }, UnderConfig.caveSiteTries());
+    }
+
+    private static double siteChance(ClusterLattice l, BigLand land, CaveSites.Kind kind, int x, int z, double r) {
+        if (!land.near(x, z)) return 0;
+        // the island first: big ones cover about 1% of the End, so nearly every spot tried ends here
+        double least = EndOverhaulConfig.cavesMinIslandHeight(), rim = least + UnderConfig.caveHostRimHeightExtra();
+        if (ClusterIslandsDensity.height(l, x, z) < least + UnderConfig.caveHostHeightExtra()) return 0;
+        for (int k = 0; k < 8; k++) {
+            double a = k * Math.PI / 4;
+            if (ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) < rim) return 0;
+        }
+        double c = UnderConfig.caveChance(kind.id(), EndBiomes.zone(l, x, z));
+        if (c <= 0) return 0;
+        if (EndZones.nearEyrie(l, x, z, UnderConfig.caveEyrieClearance() + r)) return 0;
+        int e = l.settings().endScale();
+        Cluster cl = l.nearestCluster(x / (double) e, z / (double) e);
+        for (var sat : cl.satellites())
+            if (Math.hypot(sat.x() * (double) e - x, sat.z() * (double) e - z) < UnderConfig.caveSatelliteClearance() + r) return 0;
+        for (var d : l.domainsAround(x / (double) e, z / (double) e)) // a wild dragon's nest: its small island is its own
+            if (d.wild() != 0 && Math.hypot(d.centerX() * (double) e - x, d.centerZ() * (double) e - z) < UnderConfig.caveWildNestClearance() + r) return 0;
+        Cluster dom = EndZones.domainCluster(l, x / (double) e, z / (double) e);
+        if (dom != null && dom.domainRadius() > 0) c *= UnderConfig.caveRimWeight(kind.id(), dom.distance(x / (double) e, z / (double) e) / dom.domainRadius());
+        if (c <= 0) return 0;
+        // clear of what stands on the island: its way in would hole a floor, or be buried
+        double reach = kind.breach() != null ? kind.reach() : r;
+        int clear = (int) Math.ceil(reach) + (kind.breach() != null ? UnderConfig.breachStructureClearance() : UnderConfig.caveStructureClearance());
+        int wells = kind.id().equals(UnderConfig.HEART.id()) ? Math.max(clear, UnderConfig.heartWellClearance()) : clear;
+        if (TallTerrainDensity.wellDistance(l, x, z, wells) < wells) return 0;
+        if (TallTerrainDensity.structureDistance(l, x, z, clear) < clear) return 0;
+        if (TallTerrainDensity.spireDistance(l, x, z) < clear) return 0;
+        return c;
+    }
+
+    /** How far the island's true underside and top stray from {@link io.github.rowena151.endoverhaul.terrain.TallTerrain#vanillaBottom its mean}: its 3D noise. */
+    private static final int UNDER_SLACK = 4, TOP_SLACK = 2;
+
+    /**
+     * The room the island holds at a spot: a dome is cut only where rock reaches {@code caveFloorThickness} under its floor
+     * and {@code caveRoofThickness} over its roof ({@link #compute}). So the floor lies over the island's underside and
+     * the roof under its top across the room's middle, moved no further from the drawn ones than that takes; null where
+     * the kind's own range has no such room (Dec 21, seed -42: a Lantern Hollow mostly uncut; Dec 22: a Crystal Hollow
+     * whose tree hung under its island, a Heart Hollow left part solid).
+     */
+    private static int[] room(ClusterLattice l, CaveSites.Kind kind, int x, int z, double r, int floor, int h) {
+        double low = Double.NEGATIVE_INFINITY, top = Double.POSITIVE_INFINITY;
+        for (int k = 0; k <= 8; k++) {
+            double a = k * Math.PI / 4, rr = k == 8 ? 0 : r * 0.6;
+            double f = ClusterIslandsDensity.height(l, (int) (x + Math.cos(a) * rr), (int) (z + Math.sin(a) * rr * kind.zScale()));
+            double under = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(f);
+            if (Double.isNaN(under)) return null;
+            low = Math.max(low, under);
+            // the dome is a fifth lower out there
+            top = Math.min(top, io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaTop(f) + (k == 8 ? 0 : 0.2 * kind.hMin()));
+        }
+        int least = (int) Math.ceil(low) + UnderConfig.caveFloorThickness() + UNDER_SLACK, most = (int) Math.floor(top) - UnderConfig.caveRoofThickness() - TOP_SLACK;
+        floor = Math.max(floor, least);
+        if (floor + h > most) floor = Math.max(least, most - h);
+        h = Math.min(h, most - floor);
+        return floor > kind.floorMax() || h < kind.hMin() ? null : new int[] {floor, h};
     }
 
     /**
@@ -172,13 +202,14 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
                 continue;
             }
             if (CaveSites.inChamber(s, x, y, z, 0)) {
-                double roof = CaveSites.roofAt(s, x, z);
                 // caveFloorThickness of rock under the air at y (y - thickness .. y - 1), not under the planned floor: where the island's underside
                 // rises over the plan the floor rises with it (an uneven floor), instead of the whole column staying
                 // solid (Dec 21, seed -42: a Lantern Hollow left mostly uncut, its garden 20 litter blocks).
                 if (EndCaveDensity.islandAt(island, x, y - UnderConfig.caveFloorThickness(), z) <= 0) return 1;
-                if (EndCaveDensity.islandAt(island, x, (int) Math.ceil(roof) + UnderConfig.caveRoofThickness(), z) <= 0
-                        && !CaveSites.inShaft(s, x, (int) Math.ceil(roof) + 1, z, 1)) return 1;
+                // and caveRoofThickness over it: under a dip in the island's top the roof sinks with it, where the whole column
+                // once stayed solid (Dec 22, seed 123456789: a pillar where a Heart Tree's cradle hangs)
+                if (EndCaveDensity.islandAt(island, x, y + UnderConfig.caveRoofThickness(), z) <= 0
+                        && !CaveSites.inShaft(s, x, (int) Math.ceil(CaveSites.roofAt(s, x, z)) + 1, z, 1)) return 1;
                 return -1;
             }
         }

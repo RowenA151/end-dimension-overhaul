@@ -107,6 +107,14 @@ public final class CaveSites {
     public interface Probe {
         /** The chance a site of {@code kind} centred at End block (x, z) with radius {@code r} stands (0: not here). */
         double chance(Kind kind, int x, int z, double r);
+
+        /**
+         * The floor y and dome height, as {floor, h}, that the rock at (x, z) holds, as near the drawn ones as it allows;
+         * null when no room of this kind fits there. Asked only where {@link #chance} allows a site.
+         */
+        default int[] fit(Kind kind, int x, int z, double r, int floor, int h) {
+            return new int[] {floor, h};
+        }
     }
 
     private static final Site NONE = new Site(null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -174,10 +182,12 @@ public final class CaveSites {
             long sseed = r.nextLong();
             double c = probe.chance(kind, x, z, rx);
             if (c <= 0) continue;
+            int[] room = probe.fit(kind, x, z, rx, floor, h);
+            if (room == null) continue;
             if (roll >= c) return NONE;
             // an earlier kind wins where two would share an island
             for (int j = 0; j < k; j++) if (near(j, x, z, rx + kinds.get(j).rMax() + 24)) return NONE;
-            return new Site(kind, x, z, floor, rx, rx * kind.zScale(), h, ph, sx, sz, sseed);
+            return new Site(kind, x, z, room[0], rx, rx * kind.zScale(), room[1], ph, sx, sz, sseed);
         }
         return NONE;
     }

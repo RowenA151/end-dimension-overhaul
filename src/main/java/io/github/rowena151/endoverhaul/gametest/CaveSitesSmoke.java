@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
@@ -11,6 +12,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
  * The smoke test's look at the cave biomes near the spawn Eyrie, as generated: the island hosts most of each chamber
@@ -44,12 +46,72 @@ final class CaveSitesSmoke {
                     }
             found.sort(Comparator.comparingDouble(s -> Math.hypot(s.x() - ox, s.z() - oz)));
             if (found.isEmpty()) bad.add("no " + kind.id() + " within 40 cells of the spawn Eyrie");
+            planned(end, sites, k, ox, oz, bad);
             for (CaveSites.Site s : found.subList(0, Math.min(EACH, found.size()))) {
                 String line = look(end, s, bad);
                 EndOverhaul.LOGGER.info("SMOKE cave {} at {} {}, {} from the Eyrie: {}", kind.id(), s.x(), s.z(), (int) Math.hypot(s.x() - ox, s.z() - oz), line);
             }
         }
         if (!bad.isEmpty()) throw new IllegalStateException(String.join("; ", bad));
+    }
+
+    /** Sites of each kind measured by the noise alone, and the share of a room's middle that must have rock under its floor and over its roof. */
+    private static final int MEASURED = 60;
+    private static final double SOUND = 0.75, MOST = 0.8;
+
+    /**
+     * The nearest {@link #MEASURED} rooms of a kind against the island's own noise, without generating them: a floor
+     * planned under the island's underside hangs over the void, a roof planned over its top leaves the room uncut
+     * (Dec 22, seeds 77 and 123456789: a Choir Tree under its island, half a Heart Hollow solid).
+     * The island's 3D noise can't be read where sites are planned, so a few still miss: their roof sinks with the ground
+     * over it and slate foots their floor ({@code CaveWalls.footing}).
+     */
+    private static void planned(ServerLevel end, CaveSites sites, int k, double ox, double oz, List<String> bad) {
+        CaveSites.Kind kind = sites.kinds().get(k);
+        if (kind.breach() != null) return; // its keel brings its own rock
+        DensityFunction[] island = {null};
+        end.getChunkSource().randomState().router().finalDensity().mapAll(new DensityFunction.Visitor() {
+            @Override
+            public DensityFunction apply(DensityFunction f) {
+                if (f instanceof CaveBiomeDensity c) island[0] = c.island();
+                return f;
+            }
+        });
+        int cx = Math.floorDiv((int) ox, kind.cell()), cz = Math.floorDiv((int) oz, kind.cell()), seen = 0, sound = 0, floors = 0, roofs = 0, columns = 0;
+        CaveSites.Site worst = null;
+        double least = 1;
+        for (int r = 0; r < 40 && seen < MEASURED; r++)
+            for (int i = -r; i <= r && seen < MEASURED; i++)
+                for (int j = -r; j <= r && seen < MEASURED; j++) {
+                    CaveSites.Site s = Math.max(Math.abs(i), Math.abs(j)) == r ? sites.site(k, cx + i, cz + j) : null;
+                    if (s == null) continue;
+                    seen++;
+                    int n = 0, good = 0;
+                    for (int x = s.x() - 24; x <= s.x() + 24; x += 3)
+                        for (int z = s.z() - 24; z <= s.z() + 24; z += 3) {
+                            if (CaveSites.out(s, x, z) > 0.75) continue;
+                            boolean floor = rock(island[0], x, s.floor() - UnderConfig.caveFloorThickness(), z);
+                            boolean roof = rock(island[0], x, (int) Math.ceil(CaveSites.roofAt(s, x, z)) + UnderConfig.caveRoofThickness(), z);
+                            n++;
+                            if (floor && roof) good++;
+                            if (!floor) floors++;
+                            if (!roof) roofs++;
+                        }
+                    columns += n;
+                    double share = good / (double) Math.max(1, n);
+                    if (share >= SOUND) sound++;
+                    if (share < least) {
+                        least = share;
+                        worst = s;
+                    }
+                }
+        EndOverhaul.LOGGER.info("SMOKE cave {} planned: {} of {} rooms fit their island ({} of {} columns have no rock under the floor, {} none over the roof); worst {}", kind.id(),
+                sound, seen, floors, columns, roofs, worst == null ? "none" : (int) (least * 100) + "% at " + worst.x() + " " + worst.floor() + " " + worst.z() + " h " + worst.h());
+        if (sound < seen * MOST) bad.add("only " + sound + " of " + seen + " planned " + kind.id() + " rooms fit their island");
+    }
+
+    private static boolean rock(DensityFunction island, int x, int y, int z) {
+        return island.compute(new DensityFunction.SinglePointContext(x, y, z)) > 0;
     }
 
     private static String look(ServerLevel end, CaveSites.Site s, List<String> bad) {

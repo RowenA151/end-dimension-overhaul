@@ -76,7 +76,27 @@ final class CaveWalls {
         return any;
     }
 
+    /**
+     * Rock under a room's floor where the island's underside hangs over the plan: Void Slate from the floor up to that
+     * underside, ragged below, so no tree, stair or pool stands over the void. Before anything else is placed.
+     */
+    static void footing(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = x0; x < x0 + 16; x++)
+            for (int z = z0; z < z0 + 16; z++) {
+                int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
+                if (roof < s.floor() || !level.getBlockState(m.set(x, s.floor() - 1, z)).isAir()) continue;
+                int under = s.floor();
+                while (under <= roof && level.getBlockState(m.set(x, under, z)).isAir()) under++;
+                if (under > roof) continue; // open right through: no rock here to grow from
+                int foot = s.floor() - 2 - (int) Math.round(1 + n(s, x, 0, z, 5, 7));
+                for (int y = under - 1; y >= foot; y--) if (level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, slate, Block.UPDATE_CLIENTS);
+            }
+    }
+
     static void paint(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        footing(level, s, x0, z0);
         double cover = UnderConfig.wallCover(s.kind().id());
         if (cover <= 0) return;
         int y0 = s.floor() - 1, y1 = s.top() + 1;

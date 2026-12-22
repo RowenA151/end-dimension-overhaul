@@ -49,13 +49,13 @@ nearest way in):
 | | Before | Now |
 |---|---|---|
 | Any cave biome | 1,310 | 200 |
-| Weeping Grotto | 2,560 | 400 |
+| Weeping Grotto | 2,560 | 430 |
 | Crystal Hollow | 1,890 | 470 |
 | Lantern Hollow | 5,220 | 490 |
 | Deep Breach | 2,920 | 730 |
-| Heart Hollow | 7,990 | 1,630 |
+| Heart Hollow | 7,990 | 1,620 |
 
-Far out in the Wastes, where there is less than half as much land, the nearest of any kind is about 380 off (was 1,640).
+Far out in the Wastes, where there is less than half as much land, the nearest of any kind is about 400 off (was 1,640).
 - **Why they were rare**: a site needs a big island, and those cover about 1% of the End. Each grid cell tried 8 spots
   and gave up, so nearly every big island was missed. It now tries `caveBiomes.siteTries` 100, and the wall of a chamber
   may stand on slightly lower ground than its middle (`hostRimHeightExtra` 6, `hostHeightExtra` 12).
@@ -66,6 +66,9 @@ Far out in the Wastes, where there is less than half as much land, the nearest o
   All mouths but the Deep Breach's are wider, those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
   clusters), and chorus trees and giant Duskcaps stand back so their crowns don't roof a mouth
   (`mouthTreeClearance`; a pocket's one Elder keeps its place).
+- **They fit their island**: a site's floor and height are drawn, then moved to where the island's underside and top leave
+  room (`CaveBiomeDensity.room`; no site where there is none). Where the island's noise still differs, the roof sinks with
+  the ground over it and Void Slate foots the floor (`CaveWalls.footing`), so no tree or pool hangs over the void.
 - To change how common one is, set the `chance...` keys of its own config section.
 - The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
 

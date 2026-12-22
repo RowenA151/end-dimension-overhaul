@@ -337,7 +337,7 @@ public final class UnderConfig {
     public static int sealedPoolDepth() { return get(G_SEALED_DEPTH, 4); }
 
     // ---- Lantern Hollow ----
-    public static final CaveSites.Kind LANTERN = new CaveSites.Kind("endoverhaul:lantern_hollow", 0x3B9E5D17C40A6F21L, 256, 16, 20, 0.85, 22, 26, 18, 22,
+    public static final CaveSites.Kind LANTERN = new CaveSites.Kind("endoverhaul:lantern_hollow", 0x3B9E5D17C40A6F21L, 256, 16, 20, 0.85, 20, 26, 18, 25,
             1.5, 0.45, 6.0, 4);
     static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.85, EndZones.Zone.MUSHROOM, 0.85);
     private static ModConfigSpec.IntValue L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,

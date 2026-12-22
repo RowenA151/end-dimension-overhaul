@@ -130,6 +130,8 @@ public final class FenSmoke {
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
         for (int x = at[0] - 20; x <= at[0] + 20; x++)
             for (int z = at[1] - 20; z <= at[1] + 20; z++) {
+                // a cave biome's way in is not the fen's ground: its room's pool shows down the shaft
+                if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull(), x, z, 0)) continue;
                 ChunkAccess ch = end.getChunk(x >> 4, z >> 4);
                 // The column's real top, scanned down, then under a thin ash layer. (This once read the WORLD_SURFACE height and took
                 // 1 off it, but getHeight is already the top block: every top was one too low, so an ash-covered column read as Ashen
