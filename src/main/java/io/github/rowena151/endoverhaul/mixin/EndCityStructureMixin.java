@@ -42,6 +42,12 @@ public abstract class EndCityStructureMixin {
 
     @Inject(method = "generatePieces", at = @At("RETURN"))
     private void endoverhaul$done(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
+        // A Crystal Shelf has one Cathedral and many places for a city: where the two would meet, no city stands.
+        if (io.github.rowena151.endoverhaul.shelf.CathedralSites.meets(context.seed(), ((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces())) {
+            builder.clear();
+            EndCities.LAYING_OUT.remove();
+            return;
+        }
         // Before the towers break: the altar's keeps its top.
         io.github.rowena151.endoverhaul.city.CityTops.choose(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces());
         // A Decaying City's broken towers: some tops still lean on their stumps, some lie fallen beside them (placed last).

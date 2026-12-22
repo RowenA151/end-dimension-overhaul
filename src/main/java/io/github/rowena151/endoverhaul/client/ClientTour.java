@@ -632,7 +632,7 @@ public final class ClientTour {
                 ow1 + "tp @s " + (ox + 8.5) + " " + (ewY + 5) + " " + (ewZ - 13.5) + " 0 18"), 100));
         STOPS.add(new Stop("elderwyrm", List.of("time set noon", ow1 + "tp @e[type=endoverhaul:elder_wyrm] " + ox + " -200 " + ewZ, ow1 + "tp @e[tag=ewhusk] " + ox + " -200 " + ewZ, // into the void: no loot on the deck
                 ow1 + "fill " + (ox - 2) + " " + ewY + " " + (ewZ - 6) + " " + (ox + 18) + " " + ewY + " " + (ewZ + 6) + " minecraft:end_stone",
-                sumE + (ox + 13.5) + " " + (ewY + 1) + " " + (ewZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[150f,0f],CustomName:'\"anim:coil\"'}",
+                sumE + (ox + 13.5) + " " + (ewY + 1) + " " + (ewZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,Rotation:[150f,0f],CustomName:'\"anim:curl\"'}",
                 sumE + (ox + 3.5) + " " + (ewY + 4) + " " + (ewZ + 0.5) + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[120f,0f],CustomName:'\"anim:hover\"'}",
                 sumE + (ox + 8.5) + " " + (ewY + 8) + " " + (ewZ + 16.5) + " {PersistenceRequired:1b,NoAI:1b,NoGravity:1b,Rotation:[180f,0f],Tags:[\"ewride\"]}",
                 // a stand-in rider (a Husk holding the stick) on one seen side on, to check the seat
@@ -653,13 +653,13 @@ public final class ClientTour {
         STOPS.add(new Stop("elderwyrm-ride-end", List.of("ride @s dismount", "item replace entity @s weapon.mainhand with minecraft:air", "gamemode spectator @s"), 5,
                 () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false)));
         animRow("elderwyrm-anim", ow1, "elder_wyrm", "", ox, ewY, ewZ + 40, 7.0, 9.0,
-                "hover", "ridden", "glide", "rise", "descend", "slither", "coil", "land", "death");
+                "hover", "hover+carry", "swim", "swim+carry", "hover+tame", "slither", "curl", "coil", "death");
         animEnd("elderwyrm-anim");
-        // The Elder Wyrm's body close up: one held near straight (hover), one swimming (glide), one climbing (rise), one
-        // rowing along the ground (slither) and one coiled, side on, from above and from three quarters, so a joint
+        // The Elder Wyrm's body close up: one hanging in the air, one swimming, one stretching, one going
+        // along the ground and one coiled, side on, from above and from three quarters, so a joint
         // that opens or steps shows.
         int ebZ = ewZ + 70;
-        String[] ebClips = {"hover", "glide", "rise", "slither", "coil"};
+        String[] ebClips = {"hover", "swim", "hover+stretch", "slither", "curl"};
         STOPS.add(new Stop("elderwyrm-body-go", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
                 ow1 + "tp @s " + (ox + 2.0) + " " + (ewY + 2.6) + " " + (ebZ - 6.0) + " 0 12"), 100));
         List<String> eb = new ArrayList<>(List.of("time set noon", ow1 + "tp @e[type=endoverhaul:elder_wyrm,tag=!ewride,tag=!ewhusk] " + ox + " -200 " + ebZ, // into the void: no loot on the deck
@@ -669,11 +669,11 @@ public final class ClientTour {
         STOPS.add(new Stop("elderwyrm-body-setup", eb, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
         STOPS.add(new Stop("elderwyrm-body-straight-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.0) + " " + (ebZ - 4.0) + " 0 8"), 40));
         STOPS.add(new Stop("elderwyrm-body-straight-34", List.of(ow1 + "tp @s " + (ox - 3.5) + " " + (ewY + 4.5) + " " + (ebZ - 4.5) + " -40 30"), 30));
-        STOPS.add(new Stop("elderwyrm-body-glide-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.0) + " " + (ebZ + 4.0) + " 0 8"), 30));
-        STOPS.add(new Stop("elderwyrm-body-glide-top", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 5.5) + " " + (ebZ + 8.5) + " 0 90"), 30));
-        STOPS.add(new Stop("elderwyrm-body-glide-top-later", List.of(), 12));
-        STOPS.add(new Stop("elderwyrm-body-glide-back", List.of(ow1 + "tp @s " + (ox + 8.5) + " " + (ewY + 4.0) + " " + (ebZ + 5.5) + " 120 25"), 30));
-        STOPS.add(new Stop("elderwyrm-body-rise-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.2) + " " + (ebZ + 12.0) + " 0 5"), 30));
+        STOPS.add(new Stop("elderwyrm-body-swim-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.0) + " " + (ebZ + 4.0) + " 0 8"), 30));
+        STOPS.add(new Stop("elderwyrm-body-swim-top", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 5.5) + " " + (ebZ + 8.5) + " 0 90"), 30));
+        STOPS.add(new Stop("elderwyrm-body-swim-top-later", List.of(), 12));
+        STOPS.add(new Stop("elderwyrm-body-swim-back", List.of(ow1 + "tp @s " + (ox + 8.5) + " " + (ewY + 4.0) + " " + (ebZ + 5.5) + " 120 25"), 30));
+        STOPS.add(new Stop("elderwyrm-body-stretch-side", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 2.2) + " " + (ebZ + 12.0) + " 0 5"), 30));
         STOPS.add(new Stop("elderwyrm-body-slither-34", List.of(ow1 + "tp @s " + (ox - 2.5) + " " + (ewY + 4.0) + " " + (ebZ + 19.5) + " -30 30"), 30));
         STOPS.add(new Stop("elderwyrm-body-slither-top", List.of(ow1 + "tp @s " + (ox + 1.5) + " " + (ewY + 5.5) + " " + (ebZ + 24.5) + " 0 90"), 30));
         STOPS.add(new Stop("elderwyrm-body-coil", List.of(ow1 + "tp @s " + (ox + 0.5) + " " + (ewY + 3.6) + " " + (ebZ + 29.5) + " 0 40"), 30));
@@ -682,7 +682,7 @@ public final class ClientTour {
         // The Elder Wyrm's neck into its skull, close up: held level (hover), turning (look_around), curling round to eat,
         // refusing and shaking, side on, from three quarters front and back, and from above, so a step at the join shows.
         int enZ = ewZ + 120;
-        String[] enClips = {"hover", "look_around", "eat", "refuse", "shake"};
+        String[] enClips = {"hover", "hover+look_around", "hover+eat", "hover+refuse", "hover+shake"};
         STOPS.add(new Stop("elderwyrm-neck-go", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
                 ow1 + "tp @s " + (ox - 0.7) + " " + (ewY + 2.0) + " " + (enZ - 3.0) + " 0 8"), 100));
         List<String> en = new ArrayList<>(List.of("time set noon", ow1 + "tp @e[type=endoverhaul:elder_wyrm,tag=ewneck] " + ox + " -200 " + enZ,
@@ -692,10 +692,10 @@ public final class ClientTour {
         STOPS.add(new Stop("elderwyrm-neck-setup", en, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
         for (int i = 0; i < enClips.length; i++) {
             double z = enZ + 0.5 + 6 * i;
-            String cn = enClips[i].replace('_', '-');
-            // the join sits 1.6 blocks ahead of the summon point (toward -x), about 0.8 blocks up; jy is where the
+            String cn = enClips[i].replace("hover+", "").replace('_', '-');
+            // the join sits 1.9 blocks ahead of the summon point (toward -x), about a block up; jy is where the
             // camera's feet go for an eye level with it
-            double jx = ox + 0.5 - 1.6, jy = ewY + 1.8 - 1.62;
+            double jx = ox + 0.5 - 1.9, jy = ewY + 2.0 - 1.62;
             STOPS.add(new Stop("elderwyrm-neck-" + cn + "-side", List.of(ow1 + "tp @s " + jx + " " + (jy - 0.1) + " " + (z - 2.2) + " 0 4"), 30));
             STOPS.add(new Stop("elderwyrm-neck-" + cn + "-34", List.of(ow1 + "tp @s " + (jx - 1.5) + " " + (jy + 1.0) + " " + (z - 1.5) + " -45 25"), 30));
             STOPS.add(new Stop("elderwyrm-neck-" + cn + "-back", List.of(ow1 + "tp @s " + (jx + 1.5) + " " + (jy + 1.0) + " " + (z - 1.5) + " 45 25"), 30));
@@ -1390,6 +1390,7 @@ public final class ClientTour {
         if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
         if (has(onlys, "ctower")) TowerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "citylift")) CityLiftTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
+        if (has(onlys, "cityclimb")) CityClimbTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a player on foot from the ground floor to the altar
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

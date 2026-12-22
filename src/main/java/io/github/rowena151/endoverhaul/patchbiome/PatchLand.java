@@ -2,15 +2,19 @@ package io.github.rowena151.endoverhaul.patchbiome;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
  * The island tops of one chunk that lie in a patch biome (V1-I), for its features: End Stone tops by the final surface
  * heightmap (it follows the rough terrain cut earlier in the chunk), the biome asked once per 4x4 quart column. Reads
- * only the chunk being decorated, so it is safe on any world-gen thread.
+ * only the chunk being decorated and the pieces of the structures round it, so it is safe on any world-gen thread.
  */
 final class PatchLand {
     /** Island top y per column (index x + z * 16 in the chunk), or {@link Integer#MIN_VALUE} where there is none in the biome. */
@@ -20,6 +24,8 @@ final class PatchLand {
      * cover spills over (w4 audit B1); {@link Integer#MIN_VALUE} elsewhere. Formations never stand on these.
      */
     final int[] spill = new int[256];
+    /** Columns too near a structure for anything to root there ({@link #GROWTH_CLEAR}). */
+    private final boolean[] crowded = new boolean[256];
     final int x0, z0;
     int land, spilled;
 
@@ -50,6 +56,12 @@ final class PatchLand {
 
     private static PatchLand of(WorldGenLevel level, int cx, int cz, ResourceKey<Biome> biome, ResourceKey<Biome> spillBiome, int headroom) {
         PatchLand p = new PatchLand(cx << 4, cz << 4);
+        var built = built(level, cx, cz);
+        if (built == null) {
+            java.util.Arrays.fill(p.tops, Integer.MIN_VALUE);
+            java.util.Arrays.fill(p.spill, Integer.MIN_VALUE);
+            return p;
+        }
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         byte[] in = new byte[16]; // 0 not asked, 1 in the biome, 2 not, 3 in the spill biome
         int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight();
@@ -57,6 +69,8 @@ final class PatchLand {
             p.tops[i] = Integer.MIN_VALUE;
             p.spill[i] = Integer.MIN_VALUE;
             int x = p.x0 + (i & 15), z = p.z0 + (i >> 4);
+            p.crowded[i] = near(built, x, z, GROWTH_CLEAR);
+            if (p.crowded[i] && near(built, x, z, GROUND_CLEAR)) continue;
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + headroom > maxY) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // open sea, a structure, a pool
@@ -99,60 +113,65 @@ final class PatchLand {
         return tops[lx + lz * 16];
     }
 
-    /** Land columns at least {@code margin} blocks inside the chunk, as indexes. */
+    /** Land columns at least {@code margin} blocks inside the chunk and well clear of any structure, as indexes: where growth may root. */
     java.util.List<Integer> inner(int margin) {
         java.util.List<Integer> out = new java.util.ArrayList<>();
         for (int i = 0; i < 256; i++) {
             int lx = i & 15, lz = i >> 4;
-            if (tops[i] != Integer.MIN_VALUE && lx >= margin && lx <= 15 - margin && lz >= margin && lz <= 15 - margin) out.add(i);
+            if (tops[i] != Integer.MIN_VALUE && !crowded[i] && lx >= margin && lx <= 15 - margin && lz >= margin && lz <= 15 - margin) out.add(i);
         }
         return out;
     }
 
-    /** Whether no structure starts or references lie on this chunk or those round it (their ground stays as built). */
-    static boolean free(WorldGenLevel level, int cx, int cz) {
-        for (int i = -1; i <= 1; i++)
-            for (int j = -1; j <= 1; j++) {
-                if (!level.hasChunk(cx + i, cz + j)) continue;
-                var c = level.getChunk(cx + i, cz + j);
-                if (!c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) return false;
-            }
-        return true;
+    /** Blocks round a structure's pieces whose ground stays as built. */
+    private static final int GROUND_CLEAR = 2;
+    /** Blocks round a structure's pieces where nothing roots: the widest growth, a Shard Crown, reaches 15 from its foot. */
+    private static final int GROWTH_CLEAR = 16;
+
+    private static boolean near(java.util.List<BoundingBox> built, int x, int z, int by) {
+        for (BoundingBox b : built)
+            if (x >= b.minX() - by && x <= b.maxX() + by && z >= b.minZ() - by && z <= b.maxZ() + by) return true;
+        return false;
     }
+
     /**
-     * Whether no structure on this chunk or those round it reaches down to {@code yTop} or below there: {@link #free} for
-     * growth under the islands, where a quarry or a hall standing on an island's top is no reason to leave the underside
-     * bare (2026-12-21: biomes anywhere put Obsidian Quarries over the Inverted Shelf, and its chandeliers went missing).
-     * Reads the structures' pieces from their start chunks, as vanilla's own decoration does (the features step may read
-     * starts up to 8 chunks out); a start farther than that counts as reaching down. Thread safe: reads the region only.
+     * Whether no structure on this chunk or those round it reaches down to {@code yTop} or below there: for growth under
+     * the islands, where a quarry or a hall standing on an island's top is no reason to leave the underside bare
+     * (2026-12-21: biomes anywhere put Obsidian Quarries over the Inverted Shelf, and its chandeliers went missing).
      */
     static boolean freeBelow(WorldGenLevel level, int cx, int cz, int yTop) {
-        int minX = (cx - 1) << 4, minZ = (cz - 1) << 4, maxX = ((cx + 2) << 4) - 1, maxZ = ((cz + 2) << 4) - 1;
-        for (int i = -1; i <= 1; i++)
-            for (int j = -1; j <= 1; j++) {
-                if (!level.hasChunk(cx + i, cz + j)) continue;
-                var c = level.getChunk(cx + i, cz + j);
-                for (var start : c.getAllStarts().values())
-                    if (reaches(start, minX, minZ, maxX, maxZ, yTop)) return false;
-                for (var e : c.getAllReferences().entrySet())
-                    for (long ref : e.getValue()) {
-                        net.minecraft.world.level.ChunkPos p = new net.minecraft.world.level.ChunkPos(ref);
-                        if (Math.max(Math.abs(p.x - cx), Math.abs(p.z - cz)) > 8) return false;
-                        var start = level.getChunk(p.x, p.z, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(e.getKey());
-                        if (start == null) return false;
-                        if (reaches(start, minX, minZ, maxX, maxZ, yTop)) return false;
-                    }
-            }
+        var built = built(level, cx, cz);
+        if (built == null) return false;
+        for (BoundingBox b : built) if (b.minY() <= yTop) return false;
         return true;
     }
 
-    /** Whether a piece of {@code start} lies over the area (minX..maxX, minZ..maxZ) at {@code yTop} or below. */
-    private static boolean reaches(net.minecraft.world.level.levelgen.structure.StructureStart start, int minX, int minZ, int maxX, int maxZ, int yTop) {
-        if (!start.isValid()) return false;
-        for (var piece : start.getPieces()) {
-            var b = piece.getBoundingBox();
-            if (b.minY() <= yTop && b.maxX() >= minX && b.minX() <= maxX && b.maxZ() >= minZ && b.minZ() <= maxZ) return true;
-        }
-        return false;
+    /**
+     * The boxes of every structure piece over this chunk or those round it; null when one can't be known. A structure
+     * keeps only the ground by its own pieces: a whole forest once stayed bare because a city stood on its island's far
+     * side. Reads the pieces from their start chunks, as vanilla's own decoration does (the features step may read
+     * starts up to 8 chunks out); a start farther than that can't be known. Thread safe: reads the region only.
+     */
+    private static java.util.List<BoundingBox> built(WorldGenLevel level, int cx, int cz) {
+        BoundingBox area = new BoundingBox((cx - 1) << 4, Integer.MIN_VALUE, (cz - 1) << 4, ((cx + 2) << 4) - 1, Integer.MAX_VALUE, ((cz + 2) << 4) - 1);
+        java.util.Set<StructureStart> starts = new java.util.LinkedHashSet<>();
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) {
+                if (!level.hasChunk(cx + i, cz + j)) continue;
+                var c = level.getChunk(cx + i, cz + j);
+                starts.addAll(c.getAllStarts().values());
+                for (var e : c.getAllReferences().entrySet())
+                    for (long ref : e.getValue()) {
+                        ChunkPos p = new ChunkPos(ref);
+                        if (Math.max(Math.abs(p.x - cx), Math.abs(p.z - cz)) > 8) return null;
+                        var start = level.getChunk(p.x, p.z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(e.getKey());
+                        if (start == null) return null;
+                        starts.add(start);
+                    }
+            }
+        java.util.List<BoundingBox> out = new java.util.ArrayList<>();
+        for (StructureStart start : starts)
+            if (start.isValid()) for (var piece : start.getPieces()) if (piece.getBoundingBox().intersects(area)) out.add(piece.getBoundingBox());
+        return out;
     }
 }
