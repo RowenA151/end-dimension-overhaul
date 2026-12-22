@@ -149,6 +149,8 @@ public class PinstoneGameTests {
         f.setPersistenceRequired();
         h.runAfterDelay(EndOverhaulConfig.pinstoneFirstCheckTicks() + 2, () -> {
             try {
+                h.assertTrue(f.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning() && g.getFlags().contains(net.minecraft.world.entity.ai.goal.Goal.Flag.MOVE)).count() == 1,
+                        "something besides leaving the field moves the First");
                 h.assertTrue(f.inPinField(), "the First did not notice the Pinstone field");
                 var target = f.getNavigation().getTargetPos();
                 if (target != null)
