@@ -1,10 +1,9 @@
 // The friends, trailer 6: The Keeper (scripts: FRIENDS-SCRIPT.md). a the last room, b the other side, c the hall, d after.
 for (const s of ['blocks','overworld','satellite','arrival','keeper']) document.write(`<script src="../film/sets/${s}.js"><\/script>`);
 {
-const {scene, TH, V3, ss, seg, cl, lerp, arc, yaw, hn, friends, eyeOf, place, walk, line, armour, coat} = window.TR, hd = P => P.eyeP(), at = (n, dy=0) => X => X.F.C[n].eyeP().add(V3(0,dy,0)), stand = (P, p, y, t) => P.go([[0,...p],[99,...p]], t, {yaw:y});
+const {scene, TH, V3, ss, seg, cl, lerp, arc, yaw, hn, friends, eyeOf, place, walk, line, armour, coat, hammer} = window.TR, hd = P => P.eyeP(), at = (n, dy=0) => X => X.F.C[n].eyeP().add(V3(0,dy,0)), stand = (P, p, y, t) => P.go([[0,...p],[99,...p]], t, {yaw:y});
 const NIGHT = {hemi:.17, key:.8, keyCol:'#b9ccff', hor:'#164a5a', glow:'#4fa3b4', shaft:'#4d8a9a', ex:.95};
 const WEAR = {corrie:['head body arms feet',1.12], bett:['body arms legs feet',1.05], tuck:['head body feet',1.3], mother:['body legs feet',1]};
-const hammer = (X, P, hand) => { const g = new TH.Group(), a = X.blk('stripped_oak_log', 0, -.1, 0, {g}), b = X.blk('iron_block', 0, .3, 0, {g}); a.scale.set(.085,.78,.085); b.scale.set(.46,.22,.22); if (hand){ g.position.set(-.0625,-.62,.3); g.rotation.set(Math.PI/2,0,0); P.parts.right_arm.add(g); } else { g.position.set(.05,-.45,-.24); g.rotation.set(0,0,2.5); P.parts.body.add(g); } return g; };
 const swatch = (g, w, h, d, x, y, z, c, r=0) => { const q = new TH.Mesh(new TH.BoxGeometry(w,h,d), new TH.MeshLambertMaterial({color:c})); q.position.set(x,y,z); q.rotation.z = r; q.castShadow = true; g.add(q); return q; };
 // Wren's old scarf: folded through Mam's belt, or held out in her hand
 const scarf = () => { const g = new TH.Group(); swatch(g,.2,.09,.12,0,.02,0,'#e0b458'); for (const [x, n, r] of [[-.06,4,.05],[.07,3,-.06]]) for (let i=0;i<n;i++) swatch(g,.14-i*.004,.125,.04,x+r*i*.03,-.07-i*.115,.02+(i%2)*.008,i%2 ? '#c2923a' : '#e0b458',r); return g; };

@@ -1,4 +1,4 @@
-# The Four Friends: scripts, trailers 1 to 4 (second version)
+# The Four Friends: scripts, trailers 1 to 7 (second version)
 
 Rowen, 2026-12-22: "I still think your dialogue is shit for these, for the friends in particular. Make the scenes better."
 The first version had four people trading wry one-liners while nothing happened. Rules for this one:
@@ -350,3 +350,61 @@ MAM: Put that on.
 Over her shoulder he looks at somebody standing well back by the gate. Mam turns round. Wren has one hand on the wall. Nobody moves.
 Mam takes the scarf out of her belt and holds it out.
 Title: THE KEEPER
+
+## 7 The Second Chain
+About 2:20. The door is open and all of them could just go home.
+
+### 7a The court
+The frame is lit. Tuck is already on the step. Wren has stopped at the bottom of it, one hand on the new Eye.
+
+MAM: Come on.
+WREN: You go. I'll shut it.
+BETT: Shut it? We only just got it open.
+Something crosses the sky, low, and takes a long time to finish crossing. Everybody ducks except Wren, who watches which way it goes.
+TUCK: Would that fit?
+CORRIE: What, through there? No. (She measures it with her hands.) No.
+It comes round again, lower. It has seen the light.
+MAM: So shut it from ours.
+HOB: You can't. It only goes from this side.
+She looks at him, and at Wren, and at the two of them standing there the same way.
+MAM: Right. Where's it live?
+
+### 7b The ledge
+The dragon's island across the gap: five towers, five chains running in to the middle. Corrie is drawing it on a sandwich paper.
+
+CORRIE: And how do you get up there?
+WREN: Dunno. I fell off it.
+BETT: When?
+WREN: Both times.
+Mam isn't looking at the dragon. She's looking at the chain.
+MAM: Who made that?
+HOB: Third link's cracked.
+She looks again. It is. She looks at him.
+
+### 7c The chain
+Storm. Mam and Hob either side of the bad link with a hammer each. The dragon is on its perch and turning round.
+
+MAM: Not there. Here.
+BETT: (out in the open, swinging the lantern) Oi! Over here, you fat lump!
+It turns to look at her.
+BETT: Oh, no.
+It comes. Wren has her by the collar and they go behind a rock. The hammers fall into the forge's rhythm, one, two, one, two. The dragon hears that and swings round.
+CORRIE: Hob! Hob, it's coming back!
+MAM: Again.
+The link goes, and the chain goes, and then the others, one after the other. The dragon stops, a yard from them, and looks at the end of the chain. Then it opens its wings and goes up, straight up, till it's a dot.
+TUCK: Is it coming back?
+
+### 7d Two days
+Nettlecombe, first light. Two hammers going in the forge. One of them is Wren's. The gold scarf is on its hook. Hob is in the doorway in his coat with a pack on.
+
+MAM: Two days?
+HOB: Might be three.
+She goes on hammering. Then she stops, and comes and does up his top button.
+Corrie is waiting at the gate with a clean sheet of paper. Bett is mending the fence.
+BETT: You owe me a sheep.
+CORRIE: I know! I'm coming back!
+Over the rise, by herself, comes the fat sheep, still chewing. A bit of rope is hanging off her.
+TUCK: Bett! Bett, look!
+Bett looks at the sheep for some time. She puts the mallet down.
+BETT: Wait!
+Title: THE SECOND CHAIN

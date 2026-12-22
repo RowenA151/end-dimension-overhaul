@@ -59,6 +59,13 @@ TAKES = {
  'c10': [('corrie', 'c23_if', "What if he's--", .1, 1.3), ('corrie', 'c25_asleep', "It's asleep. Is it asleep?", 2.13, 4.72)],
  't9': [('tuck', 't23_cold', "It's only cold for a second.", 0, 1.76), ('tuck', 't24_behind', 'Behind you!', 4.3, 5.25)],
  'h11': [('hob', 'h25_move', 'Move!', .15, 1.06), ('hob', 'h26_ages', 'You took ages.', 2.54, 4.24)],
+ # trailer 7, The Second Chain
+ 'm9': [('mother', 'm27_come', 'Come on.', .05, 1.0), ('mother', 'm27_ours', 'So shut it from ours.', 2.05, 4.75), ('mother', 'm27_live', "Right. Where's it live?", 5.31, 6.9), ('mother', 'm28_made', 'Who made that?', 7.6, 8.88), ('mother', 'm29_here', 'Not there. Here!', 9.44, 11.25), ('mother', 'm29_again', 'Again!', 11.74, 12.56), ('mother', 'm30_two', 'Two days?', 13.18, 14.24)],
+ 'b12': [('bett', 'b27_shut', 'Shut it? We only just got it open.', .2, 2.95), ('bett', 'b28_when', 'When?', 3.62, 4.2), ('bett', 'b29_oi', 'Oi! Over here, you fat lump!', 5.26, 7.65), ('bett', 'b29_no', 'Oh, no.', 8.44, 9.68), ('bett', 'b30_owe', 'You owe me a sheep.', 10.56, 11.88), ('bett', 'b30_wait', 'Wait!', 12.53, 13.36)],
+ 'c11': [('corrie', 'c27_what', 'What, through there? No.', .15, 2.7), ('corrie', 'c27_no', 'No.', 3.84, 4.65), ('corrie', 'c28_how', 'And how do you get up there?', 5.13, 7.87), ('corrie', 'c29_back', "Hob! Hob, it's coming back!", 8.32, 10.56), ('corrie', 'c30_know', "I know! I'm coming back!", 11.08, 13.2)],
+ 't10': [('tuck', 't27_fit', 'Would that fit?', .08, 1.42), ('tuck', 't29_back', 'Is it coming back?', 2.82, 4.02), ('tuck', 't30_look', 'Bett! Bett, look!', 4.55, 6.4)],
+ 'h12': [('hob', 'h27_side', "You can't. It only goes from this side.", .08, 2.74), ('hob', 'h28_third', "Third link's cracked.", 3.81, 5.02), ('hob', 'h30_three', 'Might be three.', 6.64, 7.84)],
+ 'w7': [('wren', 'w27_go', "You go. I'll shut it.", .24, 1.88), ('wren', 'w28_dunno', 'Dunno. I fell off it.', 3.21, 4.88), ('wren', 'w28_both', 'Both times.', 6.22, 7.2)],
 }
 os.makedirs(D, exist_ok=True); P = D + 'lines.json'; L = json.load(open(P)) if os.path.exists(P) else {}
 for take, lines in TAKES.items():
