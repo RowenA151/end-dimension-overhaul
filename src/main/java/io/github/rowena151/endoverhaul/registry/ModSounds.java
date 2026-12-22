@@ -232,6 +232,18 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_ADDITIONS = reg("ambient.cradle.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_ADDITIONS = reg("ambient.shoals.additions");
 
+    // The deep layer (docs/21; biome JSON, client/DeepSounds), all made by scripts/deep-sounds.py.
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DEEP_LOOP = reg("ambient.deep.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DEEP_MOOD = reg("ambient.deep.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DEEP_ADDITIONS = reg("ambient.deep.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HUSHED_LOOP = reg("ambient.hushed.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HUSHED_ADDITIONS = reg("ambient.hushed.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WATERS_LOOP = reg("ambient.waters.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WATERS_ADDITIONS = reg("ambient.waters.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEARSPOUT_RUSH = reg("block.tearspout.rush");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEARSPOUT_CATCH = reg("block.tearspout.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HANGING_WATERS_POUR = reg("block.hanging_waters.pour");
+
     // T19: weather (client/WeatherSounds).
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STORM_LOOP = reg("weather.storm.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STORM_RUMBLE = reg("weather.storm.rumble");

@@ -1934,5 +1934,12 @@
   "subtitles.endoverhaul.entity.chime_crawler.break": "Chime Crawler's note breaks",
   "subtitles.endoverhaul.entity.chainbound_crawler.stir": "Bound Cocoon stirs",
   "subtitles.endoverhaul.entity.chainbound_crawler.hatch": "Bound Cocoon opens",
-  "subtitles.endoverhaul.entity.tear_cube.drink": "Tear Cube drinks"
+  "subtitles.endoverhaul.entity.tear_cube.drink": "Tear Cube drinks",
+  "subtitles.endoverhaul.ambient.deep.mood": "Something shifts in the deep",
+  "subtitles.endoverhaul.ambient.deep.additions": "The deep echoes",
+  "subtitles.endoverhaul.ambient.hushed.additions": "Sculk creeps",
+  "subtitles.endoverhaul.ambient.waters.additions": "Water stirs overhead",
+  "subtitles.endoverhaul.block.tearspout.rush": "Tearspout rushes",
+  "subtitles.endoverhaul.block.tearspout.catch": "Tearspout catches",
+  "subtitles.endoverhaul.block.hanging_waters.pour": "Water falls"
 }

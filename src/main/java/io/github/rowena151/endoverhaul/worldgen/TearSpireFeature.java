@@ -17,8 +17,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
 /**
  * A tear spire (Rowen: the void-tear sea "should look more alien"): a squat cone of obsidian, banded with amethyst and
  * veined with crying obsidian, rising from the sea floor out through the tears. Its top is amethyst, a little of it
- * budding on its open shell, so a spire is a renewable amethyst source in the End, and it is crowned with a cluster. It only fills tears and air, so it never cuts into an island. The origin is the
- * first block above the sea floor.
+ * budding on its open shell, so a spire is a renewable amethyst source in the End, and it is crowned with a cluster. It only fills tears and air, so it never cuts into an island. The origin gives
+ * the column; the spire stands on the sea floor there.
  */
 public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
     /** Every number of a spire, set in configured_feature/tear_spire.json (rarity is in the placed feature). */
@@ -35,6 +35,11 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
                 Codec.floatRange(0f, 1f).fieldOf("crying").forGetter(Config::crying)).apply(i, Config::new));
     }
 
+    private static final java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> TEARS = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK;
+
+    /** Open blocks a spire keeps over its tip. */
+    private static final int HEADROOM = 4;
+
     public TearSpireFeature(Codec<Config> codec) {
         super(codec);
     }
@@ -43,23 +48,30 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
     public boolean place(FeaturePlaceContext<Config> ctx) {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
-        BlockPos o = ctx.origin();
-        // The surface of the tears (the generator's sea level is not what WorldGenRegion reports here).
-        BlockPos.MutableBlockPos w = o.mutable();
-        while (w.getY() < level.getMaxBuildHeight() && level.getBlockState(w).is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get()))
-            w.move(Direction.UP);
-        int sea = w.getY();
+        // The placement gives the column alone (a heightmap would stop at the shoal or the lake over it): down through the
+        // tears from their surface to the sea floor.
+        int sea = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL;
+        BlockPos.MutableBlockPos w = ctx.origin().mutable().setY(sea);
+        while (w.getY() > level.getMinBuildHeight() && !level.getBlockState(w).is(TEARS.get())) w.move(Direction.DOWN);
+        sea = w.getY() + 1;
+        while (w.getY() > level.getMinBuildHeight() && level.getBlockState(w).is(TEARS.get())) w.move(Direction.DOWN);
+        BlockState bed = level.getBlockState(w);
+        if (!bed.is(Blocks.OBSIDIAN) && !bed.is(Blocks.AMETHYST_BLOCK) && !bed.is(Blocks.CRYING_OBSIDIAN)) return false;
+        BlockPos o = w.above();
         Config c = ctx.config();
         int top = sea + 1 + c.riseMin() + r.nextInt(Math.max(1, c.riseMax() - c.riseMin() + 1)); // tip rises riseMin..riseMax above the tears
         int height = top - o.getY();
         if (height < 6) return false;
         double base = c.baseMin() + r.nextDouble() * Math.max(0, c.baseMax() - c.baseMin()); // squat cones, unlike the thin Void Tendrils
         double leanX = (r.nextDouble() - 0.5) * c.lean(), leanZ = (r.nextDouble() - 0.5) * c.lean();
-        // Keep clear of islands and anything built over the sea: every column around the footprint must be open sea.
+        // Keep clear of rock, water and anything built over the sea: the footprint must be open from the tears to over the
+        // tip. A shoal or a hanging lake higher up is no bar (they roof much of the void).
         int reach = (int) Math.ceil(base + Math.max(Math.abs(leanX), Math.abs(leanZ)) * height) + 2;
         for (int x = -reach; x <= reach; x += 2)
             for (int z = -reach; z <= reach; z += 2)
-                if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, o.getX() + x, o.getZ() + z) > sea + 1) return false;
+                if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, o.getX() + x, o.getZ() + z) > sea + 1)
+                    for (int y = sea + 1; y <= top + HEADROOM; y++)
+                        if (!level.getBlockState(w.set(o.getX() + x, y, o.getZ() + z)).isAir()) return false;
         int band = 4 + r.nextInt(3);
         int crystalFrom = o.getY() + (int) (height * (1 - c.crystalShare())); // the top of the cone is amethyst
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -101,6 +113,6 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
     }
 
     private static boolean replaceable(BlockState s) {
-        return s.isAir() || s.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get());
+        return s.isAir() || s.is(TEARS.get());
     }
 }

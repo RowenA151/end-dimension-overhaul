@@ -9,32 +9,12 @@
       "type": "minecraft:in_square"
     },
     {
-      "type": "minecraft:heightmap",
-      "heightmap": "OCEAN_FLOOR_WG"
-    },
-    {
-      "type": "minecraft:block_predicate_filter",
-      "predicate": {
-        "type": "minecraft:all_of",
-        "predicates": [
-          {
-            "type": "minecraft:matching_blocks",
-            "offset": [
-              0,
-              -1,
-              0
-            ],
-            "blocks": [
-              "minecraft:obsidian",
-              "minecraft:amethyst_block",
-              "minecraft:crying_obsidian"
-            ]
-          },
-          {
-            "type": "minecraft:matching_blocks",
-            "blocks": "endoverhaul:void_tears"
-          }
-        ]
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:constant",
+        "value": {
+          "absolute": -62
+        }
       }
     },
     {

@@ -214,6 +214,7 @@ public final class EndOverhaulClient {
         StormFog.register();
         WeatherClient.register();
         WeatherSounds.register();
+        DeepSounds.register();
         GroveAmbience.register();
         PatchBiomeAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
