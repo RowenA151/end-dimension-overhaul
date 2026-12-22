@@ -1,7 +1,7 @@
 // Pages for the intro area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
 // Chapters: Where it stands, Design philosophy, A first session, Scale and geometry. Current at main PR 335.
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 const story = s => `<p class="story">${s}</p>`;
 
 // ---------------------------------------------------------------- Where it stands

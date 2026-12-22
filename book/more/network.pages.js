@@ -1,6 +1,6 @@
 // Pages for the network area: BOOK.add(chapter, [{title, html}, ...]) using the kit in window.CK.
 {
-const {I, BI, tb, st, fig, pfilm, pfig, mfig, mobPage, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
+const {I, BI, tb, st, fig, pfilm, pfig, film, lbars, btn, th, ent, bars, blk, web, tip, steps} = window.CK;
 const D = window.ICONDEF;
 // Icons the network figures use (items from vanilla and the mod that the base set lacks).
 D('nw-crying','block',{O:'#1b1426',o:'#3a2050',G:'#120c1c',g:'#9b4bff'});

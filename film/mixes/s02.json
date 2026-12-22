@@ -1,0 +1,1 @@
+{"title": "2. Far Shore", "dur": 73, "clips": [{"id": "s02a", "at": 0, "len": 73}], "vo": [["s2a", 1.4], ["s2b", 14.2], ["s2c", 43.4], ["s2d", 50.6]], "beds": [["sfx/wind.mp3", 0, 73, 9, 1.5, 2]], "music": [["wastes_long_way.flac", 0.5, 47, 5, 2, 1.2], ["domain_wingbeat.flac", 49.6, 64, 9, 1.5, 4], ["wastes_old_light.flac", 63, 73, 4, 2, 2.5]]}
