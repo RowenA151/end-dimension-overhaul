@@ -40,7 +40,7 @@ final class MusicTour {
         for (String b : List.of("high_roost", "halo", "wyrm_cradle", "starward_shoals"))
             sink.add("music-" + b, List.of("execute in minecraft:the_end run tp @s 3000 400 3000", HERE + b), 160, () -> {});
         sink.add("musicfight-keeper", List.of("execute in minecraft:overworld run tp @s 0 200 0", "execute at @s run fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 minecraft:stone",
-                "execute at @s run summon endoverhaul:threshold_keeper ~3 ~ ~ {NoAI:1b}"), 100, () -> {});
+                "execute at @s run summon endoverhaul:threshold_keeper ~3 ~ ~ {NoAI:1b,Phase:1}"), 100, () -> {});
         sink.add("musicfight-keeper-fight", List.of(), 160, () -> bar(true));
         sink.add("musicfight-keeper-over", List.of("kill @e[type=endoverhaul:threshold_keeper]"), 160, () -> bar(false));
     }

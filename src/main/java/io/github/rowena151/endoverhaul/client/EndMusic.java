@@ -60,8 +60,8 @@ public final class EndMusic {
     private static final Deque<String> recent = new ArrayDeque<>();
     @Nullable private static String next;
     private static String nextMood = SILENT;
-    /** A dragon died in the fight just heard: its own piece comes next. */
-    private static boolean fell;
+    /** A dragon died in the fight just heard: until this tick of the clock, its own piece comes next. */
+    private static long fellUntil;
     private static int away;
     private static long clock, phraseAt;
     private static final Map<String, Long> heard = new HashMap<>();
@@ -86,21 +86,25 @@ public final class EndMusic {
     private static void onSelect(SelectMusicEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) {
-            fell = false;
+            fellUntil = 0;
             return;
         }
-        if (!EndOverhaulConfig.endMusic()) return;
         Music original = e.getOriginalMusic();
         boolean end = mc.level.dimension() == Level.END;
         String foe = foe(mc);
+        if (!EndOverhaulConfig.endMusic()) { // vanilla's music; but its dragon theme is not the Keeper's
+            if (original == Musics.END_BOSS && KEEPER.equals(foe)) e.setMusic(Musics.END);
+            return;
+        }
         boolean fight = foe != null;
         if (!fight && !end) { // the Keeper's halls are in the Overworld too
             if (ours(e.getPlayingMusic()) && playing != null) playing.leave();
-            fell = false;
+            fellUntil = 0;
             return;
         }
         if (!fight && original != Musics.END) return; // a menu or screen's own music
-        if (fight) fell = foe.equals(FIGHT) && (fell || dragonDying(mc));
+        if (fight && dragonDying(mc)) fellUntil = clock + MusicConfig.afterWithin();
+        boolean fell = clock < fellUntil;
         String biome = fight ? foe : biomeMood(mc);
         if (biome == null) { // a biome with no mood of its own: vanilla's End music, once ours has played out
             if (ours(e.getPlayingMusic())) e.setMusic(new Music(SoundEvents.MUSIC_END, original.getMinDelay(), original.getMaxDelay(), false));
@@ -135,7 +139,7 @@ public final class EndMusic {
             next = MusicPicker.pick(pieces, recent, RANDOM::nextDouble);
             nextMood = mood;
         }
-        if (after) {
+        if (after && fell) {
             e.setMusic(new Music(event(next), MusicConfig.afterDelay(), MusicConfig.afterDelay(), !ours));
             return;
         }
@@ -149,7 +153,7 @@ public final class EndMusic {
     private static String foe(Minecraft mc) {
         if (!mc.gui.getBossOverlay().shouldPlayMusic()) return null;
         double r = EndOverhaulConfig.keeperBossBarRange() * 2.0; // the bar itself says the fight is on; this only finds whose
-        if (!mc.level.getEntitiesOfClass(ThresholdKeeper.class, mc.player.getBoundingBox().inflate(r)).isEmpty()) return KEEPER;
+        if (!mc.level.getEntitiesOfClass(ThresholdKeeper.class, mc.player.getBoundingBox().inflate(r), k -> k.syncedPhase() != ThresholdKeeper.DORMANT).isEmpty()) return KEEPER;
         return mc.level.dimension() == Level.END ? FIGHT : null;
     }
 
@@ -172,7 +176,7 @@ public final class EndMusic {
         if (next == null || !music.getEvent().value().getLocation().equals(EndOverhaul.id("music.end." + next))) return null;
         playing = new EndTrack(next, music.getEvent().value(), 1, 1);
         away = 0;
-        if (nextMood.equals(AFTER)) fell = false;
+        if (nextMood.equals(AFTER)) fellUntil = 0;
         if (phrase != null) phrase.leave(); // it was not tuned to this piece
         recent.addLast(next);
         while (recent.size() > MusicConfig.noRepeat()) recent.removeFirst();
@@ -234,7 +238,7 @@ public final class EndMusic {
 
     /** Where no phrase belongs: outside the End, in a fight, and wherever silence is meant. */
     private static boolean noPhrases(Minecraft mc) {
-        return fell || mc.player == null || mc.level.dimension() != Level.END || !EndOverhaulConfig.endMusic() || LatticeClient.inLattice() || LatticeClient.inDeadLattice()
+        return clock < fellUntil || mc.player == null || mc.level.dimension() != Level.END || !EndOverhaulConfig.endMusic() || LatticeClient.inLattice() || LatticeClient.inDeadLattice()
                 || mc.gui.getBossOverlay().shouldPlayMusic() || WeatherClient.factor(WeatherKind.HUSH) >= 0.3F || SILENT.equals(biomeMood(mc));
     }
 
