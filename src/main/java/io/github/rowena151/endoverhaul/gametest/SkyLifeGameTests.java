@@ -251,6 +251,52 @@ public final class SkyLifeGameTests {
         h.succeed();
     }
 
+    /** A fish that slips away from under its jaws: they snap shut on nothing and it lets it go. */
+    @GameTest(template = "empty5", batch = "sky_dragon11")
+    public static void aSkyDragonsJawsSnapOnAMissedBite(GameTestHelper h) {
+        TestChunks.force(h, 128);
+        SkyDragon d = dragon(h, 40);
+        var fish = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get().create(h.getLevel());
+        fish.moveTo(d.getX() + 30, d.getY() - 14, d.getZ() + 6);
+        fish.setNoAi(true);
+        h.getLevel().addFreshEntity(fish);
+        try {
+            h.assertTrue(d.goFeed(h.getLevel()), "it sees no fish");
+            h.assertTrue(fly(d, SkyLifeConfig.feedTicks(), () -> {
+                if (d.jawsFrom(fish) < 6.5) fish.setPos(fish.position().add(0, 7, 0)); // it darts away
+                return d.missesForTests() > 0;
+            }), "its jaws never snapped (mode " + d.mode() + ", " + d.jawsFrom(fish) + " off)");
+            h.assertTrue(d.mode() == SkyDragon.SOARING && fish.isAlive() && !fish.isPassenger(), "it did not let it go");
+        } finally {
+            fish.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** From its perch it sees a player come near and watches them before it leaves; one who sneaks there it has not seen. */
+    @GameTest(template = "empty5", batch = "sky_dragon12")
+    public static void aPerchedSkyDragonWatchesWhoComesNear(GameTestHelper h) {
+        SkyDragon d = dragon(h, 40);
+        var p = h.makeMockServerPlayerInLevel();
+        try {
+            p.setShiftKeyDown(true);
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.noticeDistance() * 0.8, d.getY(), d.getZ());
+            d.sitForTests();
+            fly(d, 25, () -> false);
+            h.assertFalse(d.watching() == p, "it saw a player sneaking far off");
+            p.setShiftKeyDown(false);
+            fly(d, 25, () -> false);
+            h.assertTrue(d.isPerched() && d.watching() == p, "it watches " + d.watching() + " (mode " + d.mode() + ")");
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
+            h.assertTrue(fly(d, 25, () -> !d.isPerched()), "it lets a player walk up to it");
+        } finally {
+            p.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
     /** Saved with its catch in its jaws, it eats it after all; hurt while it carries one, it lets go. */
     @GameTest(template = "empty5", batch = "sky_dragon9")
     public static void aSkyDragonNeverKeepsItsCatch(GameTestHelper h) {
@@ -321,6 +367,7 @@ public final class SkyLifeGameTests {
                 fly(b, 1, () -> false);
                 if (i >= 300 && a.distanceTo(b) < 36) near++;
             }
+            h.assertTrue(a.mode() == SkyDragon.WINGING && b.mode() == SkyDragon.SOARING, "they never changed places (modes " + a.mode() + " and " + b.mode() + ")");
             h.assertTrue(near > 160, "together " + near + " of 200 ticks, now " + a.distanceTo(b) + " apart (mode " + b.mode() + ")");
         } finally {
             a.discard();
