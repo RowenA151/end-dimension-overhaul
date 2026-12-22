@@ -300,7 +300,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         if (fading() > 0) {
             // A visitor's fade: it comes apart into sculk souls and motes, rising.
             for (int i = 0; i < 3; i++)
-                level().addParticle(random.nextInt(3) == 0 ? net.minecraft.core.particles.ParticleTypes.SCULK_SOUL : net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                level().addParticle(random.nextInt(3) == 0 ? net.minecraft.core.particles.ParticleTypes.SCULK_SOUL : io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                         getRandomX(0.8), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.8), 0, 0.03 + random.nextDouble() * 0.03, 0);
             return;
         }
@@ -782,7 +782,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     /** Hurt: it is no longer here. No shard, no sculk. */
     public void blinkAway(ServerLevel sl) {
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.6, getZ(), 30, 0.3, 1.0, 0.3, 0.05);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + 1.6, getZ(), 30, 0.3, 1.0, 0.3, 0.05);
         sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.8F, 1.3F);
         discard();
     }

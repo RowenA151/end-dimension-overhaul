@@ -1,5 +1,5 @@
-"""Textures for the underground track (plan Dec 21): Tearspout (animated rising tears), Abyss Moss (alive and quiet),
-Weeping Stone, the Void Tears cauldron content and the Moth Roost.
+"""Textures for the underground track (plan Dec 21): Tearspout (animated rising tears) and the Moth Roost.
+Abyss Moss, Weeping Stone and the Void Tears cauldron content are drawn by block-texture-pass.py.
 Palette: abyss cyan #3FE6D2, pale #C8FFF6, navy #0E2A3A. Run from the repo root."""
 import random
 from PIL import Image
@@ -28,50 +28,7 @@ def spout():
     with open(OUT + "tearspout.png.mcmeta", "w") as fh:
         fh.write('{"animation":{"frametime":2,"interpolate":true}}\n')
 
-def moss(name, base, hi, glow, share):
-    rnd = random.Random(name)
-    img = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            r = rnd.random()
-            c = lerp(base, hi, rnd.random() * 0.6)
-            if r < share:
-                c = glow
-            img.putpixel((x, y), c + (255,))
-    img.save(OUT + name + ".png")
-
 spout()
-moss("abyss_moss", (16, 56, 66), (24, 92, 96), (63, 230, 210), 0.12)
-moss("abyss_moss_quiet", (28, 48, 54), (44, 70, 74), (70, 120, 116), 0.08)
-
-def weeping_stone():
-    rnd = random.Random("weeping_stone")
-    img = Image.new("RGBA", (16, 16))
-    streaks = {rnd.randrange(16): (rnd.randrange(4), rnd.randint(5, 12)) for _ in range(4)}
-    for y in range(16):
-        for x in range(16):
-            c = lerp((206, 208, 160), (232, 223, 174), rnd.random() * 0.7)
-            if rnd.random() < 0.08:
-                c = (176, 182, 140)
-            if x in streaks:
-                y0, ln = streaks[x]
-                if y0 <= y < y0 + ln:
-                    c = lerp((63, 230, 210), (200, 255, 246), (y - y0) / ln)
-            img.putpixel((x, y), c + (255,))
-    img.save(OUT + "weeping_stone.png")
-
-def tears_content():
-    rnd = random.Random("void_tears_content")
-    img = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            c = lerp((31, 122, 128), (63, 230, 210), rnd.random() * 0.5)
-            img.putpixel((x, y), c + (230,))
-    img.save(OUT + "void_tears_content.png")
-
-weeping_stone()
-tears_content()
-
 def roost():
     paper, shade, gold = (226, 214, 236), (190, 172, 206), (232, 223, 174)
     for name, glow in (("moth_roost_side", False), ("moth_roost_side_lit", True)):

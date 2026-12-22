@@ -7,7 +7,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -89,7 +88,7 @@ public class CrackedVaultBlockEntity extends BlockEntity {
             level.addFreshEntity(e);
         }
         level.playSound(null, worldPosition, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.0F, 0.7F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, out.x, out.y, out.z, 16, 0.2, 0.2, 0.2, 0.03);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), out.x, out.y, out.z, 16, 0.2, 0.2, 0.2, 0.03);
     }
 
     @Override

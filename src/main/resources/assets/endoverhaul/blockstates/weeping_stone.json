@@ -1,1 +1,63 @@
-{"variants":{"":{"model":"endoverhaul:block/weeping_stone"}}}
+{
+  "variants": {
+    "": [
+      {
+        "model": "endoverhaul:block/weeping_stone",
+        "weight": 2
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone",
+        "y": 90,
+        "weight": 2
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone",
+        "y": 180,
+        "weight": 2
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone",
+        "y": 270,
+        "weight": 2
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_long",
+        "weight": 1
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_long",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_long",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_long",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_damp",
+        "weight": 3
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_damp",
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_damp",
+        "y": 180,
+        "weight": 3
+      },
+      {
+        "model": "endoverhaul:block/weeping_stone_damp",
+        "y": 270,
+        "weight": 3
+      }
+    ]
+  }
+}

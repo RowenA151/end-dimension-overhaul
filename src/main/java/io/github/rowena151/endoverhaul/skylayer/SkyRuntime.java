@@ -179,7 +179,7 @@ public final class SkyRuntime {
         s.soft = true;
         s.catchUntil = now + SkyConfig.veilCatchTicks();
         ServerLevel l = p.serverLevel();
-        for (int i = 0; i < 24; i++) l.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() - i * 1.5, p.getZ(), 2, 0.05, 0.05, 0.05, 0.0);
+        for (int i = 0; i < 24; i++) l.sendParticles(new io.github.rowena151.endoverhaul.dragon.MarkParticle(io.github.rowena151.endoverhaul.chain.ChainWard.GOLD, 0.8F), p.getX(), p.getY() - i * 1.5, p.getZ(), 2, 0.05, 0.05, 0.05, 0.0);
         l.playSound(null, p.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.5F, 0.6F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.chained").withStyle(ChatFormatting.DARK_PURPLE), true);
     }

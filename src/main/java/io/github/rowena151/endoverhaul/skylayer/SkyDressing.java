@@ -16,8 +16,9 @@ public final class SkyDressing {
 
     /** Every number here (config {@code skyLayer.dressing}; the vines' berries and floor are {@code driftvineGenBerries} and the sky's own bottom). */
     public record Params(int scorchFans, int hoardVeins, double preyBones, double vines, int vineLength, double vineBerries, int vineFloor, int haloCrystals, double haloSpires,
-            int cotsMin, int cotsMax, double cradleBlooms, double chorusShare, double poolShare, double sporePuffs) {
-        public static final Params DEFAULT = new Params(2, 3, 0.45, 0.03, 9, 0.3, 304, 10, 0.05, 2, 4, 0.12, 0.45, 0.3, 0.3);
+            int cotsMin, int cotsMax, double cradleBlooms, double chorusShare, double poolShare, double sporePuffs,
+            double arches, double needles, double clefts, int pebbles) {
+        public static final Params DEFAULT = new Params(2, 3, 0.45, 0.03, 9, 0.3, 304, 10, 0.05, 2, 4, 0.12, 0.45, 0.3, 0.3, 0.35, 0.3, 0.6, 5);
     }
 
     private static double unit(long h) {
@@ -210,6 +211,79 @@ public final class SkyDressing {
         return r.extra() == 0 && u < p.sporePuffs() ? Growth.SPORE_PUFF : Growth.NONE;
     }
 
+    /** What a large islet is shaped like, past its low back: seen from far off, no two of a chain look alike. */
+    public enum Form { PLAIN, ARCH, NEEDLES, CLEFT }
+
+    /**
+     * The form of islet {@code r}: an arch may stand over anything but a pool with a crystal on its bank, needles over all
+     * but a pool, a cleft only where nothing grows. Chorus comes first: where a form would leave it no room, there is none.
+     */
+    public static Form form(Params p, SkyLayout.Rock r) {
+        if (r.cradle() || r.radius() < 6) return Form.PLAIN;
+        double u = unit(r.seed() + 401);
+        Growth g = growth(p, r);
+        if (u < p.arches()) return g == Growth.POOL && r.extra() > 0 || g == Growth.CHORUS && !room(r, Form.ARCH) ? Form.PLAIN : Form.ARCH;
+        if (g == Growth.POOL) return Form.PLAIN;
+        if (u < p.arches() + p.needles()) return g == Growth.CHORUS && !room(r, Form.NEEDLES) ? Form.PLAIN : Form.NEEDLES;
+        return g == Growth.NONE && unit(r.seed() + 402) < p.clefts() ? Form.CLEFT : Form.PLAIN;
+    }
+
+    /** A rough ball of rock at (x, y, z), inside the chunk only: End Stone, Void Slate where its noise passes {@code slate}. */
+    private static void lump(int x0, int z0, Sink sink, long seed, double x, double y, double z, double r, double slate) {
+        int cx = (int) Math.round(x), cy = (int) Math.round(y), cz = (int) Math.round(z), n = (int) Math.ceil(r);
+        for (int i = -n; i <= n; i++)
+            for (int j = -n; j <= n; j++) {
+                if (!in(cx + i, cz + j, x0, z0)) continue;
+                for (int k = -n; k <= n; k++)
+                    if (Math.sqrt(i * i + j * j + k * k) <= r)
+                        sink.set(cx + i, cy + k, cz + j, SkyShapes.noise(seed + 61, (cx + i + cz + j) / 5.0, (cy + k) / 2.2) > slate ? Mat.VOID_SLATE : Mat.END_STONE);
+            }
+    }
+
+    /** A wind-worn arch across islet {@code r}, clear of its chorus; one in three has lost its middle. Driftvines hang from a whole one. */
+    static void arch(SkyLayout.Rock r, java.util.function.IntBinaryOperator land, int x0, int z0, Sink sink) {
+        double b = unit(r.seed() + 310) * Math.PI * 2 + Math.PI / 2, dx = Math.cos(b), dz = Math.sin(b), span = r.radius() * 0.72;
+        double tall = 6 + r.radius() * 0.3 + 3 * unit(r.seed() + 411), lean = 1.5 + 2.5 * unit(r.seed() + 412); // away from the chorus
+        int one = land.applyAsInt((int) Math.round(r.x() + dx * span), (int) Math.round(r.z() + dz * span));
+        int two = land.applyAsInt((int) Math.round(r.x() - dx * span), (int) Math.round(r.z() - dz * span));
+        boolean broken = unit(r.seed() + 413) < 0.33;
+        int n = 60;
+        for (int k = 0; k <= n; k++) {
+            double f = k / (double) n, a = f * Math.PI, up = Math.sin(a), along = Math.cos(a) * span;
+            if (broken && f > 0.4 && f < 0.62) continue;
+            double x = r.x() + dx * along - dz * lean * up, z = r.z() + dz * along + dx * lean * up, y = one + (two - one) * f - 0.5 + tall * up;
+            lump(x0, z0, sink, r.seed(), x, y, z, 1.75 - 0.65 * up, 0.55);
+        }
+        if (broken) return;
+        for (int k = 0; k < 3; k++) {
+            double f = 0.36 + 0.14 * k, a = f * Math.PI, up = Math.sin(a), along = Math.cos(a) * span;
+            int x = (int) Math.round(r.x() + dx * along - dz * lean * up), z = (int) Math.round(r.z() + dz * along + dx * lean * up);
+            int under = (int) Math.round(one + (two - one) * f - 0.5 + tall * up) - 1, len = 1 + (int) (unit(r.seed() + 420 + k) * 3);
+            put(x0, z0, sink, x, under, z, Mat.END_STONE); // what it hangs from, whatever the rounding
+            for (int q = 1; q <= len; q++) put(x0, z0, sink, x, under - q, z, q == len ? Mat.VINE_TIP : Mat.VINE);
+        }
+    }
+
+    /** Two or three leaning needles of rock on the side of islet {@code r} away from its chorus, an End Rod alight on each. */
+    static void needles(SkyLayout.Rock r, java.util.function.IntBinaryOperator land, int x0, int z0, Sink sink) {
+        double side = unit(r.seed() + 310) * Math.PI * 2 + Math.PI;
+        int n = 2 + (int) (unit(r.seed() + 431) * 2);
+        for (int k = 0; k < n; k++) {
+            double a = side + (k - (n - 1) / 2.0) * 0.95, d = r.radius() * (0.5 + 0.12 * unit(r.seed() + 432 + k));
+            double x = r.x() + Math.cos(a) * d, z = r.z() + Math.sin(a) * d, lx = 0.16 * Math.cos(a), lz = 0.16 * Math.sin(a);
+            int foot = land.applyAsInt((int) Math.round(x), (int) Math.round(z)), tall = (k == 0 ? 10 : 5) + (int) (unit(r.seed() + 436 + k) * 5);
+            double wide = Math.min(2.7, d - 1.1); // its foot stays off the crystal in the middle
+            for (int y = 0; y <= tall; y++) lump(x0, z0, sink, r.seed() + k, x + lx * y, foot + y, z + lz * y, wide * Math.pow(1 - y / (tall + 1.0), 0.85), 0.68);
+            put(x0, z0, sink, (int) Math.round(x + lx * tall), foot + tall + 1, (int) Math.round(z + lz * tall), Mat.END_ROD);
+        }
+    }
+
+    /** How far (x, z) lies from the middle of the cleft through islet {@code r}, which passes beside its crystal. */
+    static double cleft(SkyLayout.Rock r, int x, int z) {
+        double b = unit(r.seed() + 310) * Math.PI * 2;
+        return Math.abs((z - r.z()) * Math.cos(b) - (x - r.x()) * Math.sin(b) - 2.8 + 1.4 * (SkyShapes.noise(r.seed() + 71, x / 3.0, z / 3.0) - 0.5));
+    }
+
     /** A tear pool's radius on islet {@code r}. */
     static double poolRadius(SkyLayout.Rock r) {
         return r.radius() >= 8 ? 3.2 : 2.6;
@@ -248,6 +322,18 @@ public final class SkyDressing {
     }
 
     private static final int[][] SIDES = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+
+    private static boolean room(SkyLayout.Rock r, Form form) {
+        for (Stalk s : chorus(r)) if (clear(r, form, s)) return true;
+        return false;
+    }
+
+    /** Whether stalk {@code s} stands clear of what shapes islet {@code r}: an arch or needles take the other side. */
+    static boolean clear(SkyLayout.Rock r, Form form, Stalk s) {
+        if (form == Form.PLAIN) return true;
+        double side = unit(r.seed() + 310) * Math.PI * 2, out = (s.x() - r.x()) * Math.cos(side) + (s.z() - r.z()) * Math.sin(side);
+        return out >= (form == Form.ARCH ? 3.6 : 2.2);
+    }
 
     /** Writes a stalk standing on {@code land}: a trunk, then arms out from its top, each climbing to a flower. */
     static void stalk(Stalk s, java.util.function.IntBinaryOperator land, int x0, int z0, Sink sink) {

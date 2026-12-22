@@ -58,7 +58,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "storms", "dress")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "storms", "dress", "forms", "deeds")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -74,6 +74,8 @@ final class SkyLayerTour {
                 case "fly" -> fly(sink);
                 case "storms" -> storms(sink);
                 case "dress" -> dress(sink);
+                case "forms" -> forms(sink);
+                case "deeds" -> deeds(sink);
                 default -> {}
             }
         }
@@ -527,14 +529,95 @@ final class SkyLayerTour {
             });
     }
 
+    /** The shapes of the Shoals' large islets, each from beside it. */
+    private static void forms(VisualPassTour.Sink sink) {
+        for (SkyDressing.Form f : List.of(SkyDressing.Form.ARCH, SkyDressing.Form.NEEDLES, SkyDressing.Form.CLEFT)) {
+            String n = "skyx-forms-" + f.name().toLowerCase(java.util.Locale.ROOT);
+            sink.add(n, List.of(), 340, () -> {
+                SkyLayout.Rock k = islet(r -> SkyDressing.form(p.dressing(), r) == f);
+                if (k == null) return;
+                load(k.x(), k.z(), 80);
+                eye(k.x() + k.radius() * 1.6 + 8, k.top() + 9, k.z() + k.radius() + 6, k.x(), k.top() + 2, k.z());
+            });
+            sink.add(n + "-far", List.of(), 100, () -> {
+                SkyLayout.Rock k = islet(r -> SkyDressing.form(p.dressing(), r) == f);
+                if (k != null) eye(k.x() - 44, k.top() + 12, k.z() + 34, k.x(), k.top(), k.z());
+            });
+        }
+    }
+
+    private static SkyDragon star, second;
+
+    private static SkyDragon dragonAt(double x, double y, double z) {
+        SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(end);
+        d.moveTo(x, y, z, 0, 0);
+        d.keepTo(new BlockPos((int) x, (int) y, (int) z), SkyLayout.NEST);
+        end.addFreshEntity(d);
+        return d;
+    }
+
+    /** What the Sky Dragons do: one takes a skyfish and carries it off, two fly together, one sleeps in the nest. */
+    private static void deeds(VisualPassTour.Sink sink) {
+        sink.add("skyx-deeds-go", List.of("gamerule doMobSpawning false"), 200, () -> {
+            SkyLayout.Crag m = mainCrag();
+            load(m.x(), m.z(), 160);
+            eye(m.x() + 80, m.top() + 60, m.z() + 60, m.x(), m.top() + 50, m.z());
+        });
+        sink.add("skyx-deeds-stoop", List.of(), 24, () -> {
+            SkyLayout.Crag m = mainCrag();
+            double x = m.x() + 90, y = m.top() + 75, z = m.z() + 90;
+            star = dragonAt(x, y, z);
+            var fish = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get().create(end);
+            fish.moveTo(x + 40, y - 18, z, 0, 0);
+            fish.setNoAi(true);
+            end.addFreshEntity(fish);
+            star.goFeed(end);
+            eye(x + 34, y - 12, z + 30, x + 24, y - 10, z);
+        });
+        sink.add("skyx-deeds-catch", List.of(), 50, () -> {});
+        for (int k = 0; k < 2; k++) {
+            double off = k == 0 ? 13 : 7;
+            sink.add("skyx-deeds-carry" + (k == 0 ? "" : "-close"), List.of(), 9, () -> {
+                EndOverhaul.LOGGER.info("TOUR skyx deeds: mode {} carrying {}", star.mode(), star.getPassengers());
+                beside(star, off, 1);
+            });
+        }
+        sink.add("skyx-deeds-pair", List.of(), 260, () -> {
+            star.discard();
+            SkyLayout.Crag m = mainCrag();
+            star = dragonAt(m.x() + 60, m.top() + 50, m.z() + 60);
+            star.soar();
+            second = dragonAt(m.x() + 84, m.top() + 54, m.z() + 60);
+            second.pairUp(end);
+            eye(m.x() + 80, m.top() + 60, m.z() + 60, m.x(), m.top() + 50, m.z());
+        });
+        for (String at : List.of("one", "two", "three")) sink.add("skyx-deeds-pair-" + at, List.of(), at.equals("one") ? 10 : 40, () -> {
+            EndOverhaul.LOGGER.info("TOUR skyx deeds: {} apart, mode {}", star.distanceTo(second), second.mode());
+            beside(star, 34, 8);
+        });
+        sink.add("skyx-deeds-asleep", List.of(), 200, () -> {
+            star.discard();
+            second.discard();
+            int[] n = roost().nest();
+            star = dragonAt(n[0] + 0.5, n[1] + 1, n[2] + 0.5);
+            star.curlUp();
+            eye(n[0] + 15, n[1] + 9, n[2] + 13, n[0], n[1] + 1, n[2]);
+        });
+        sink.add("skyx-deeds-end", List.of(), 5, () -> star.discard());
+    }
+
     /** An islet near the first domain that carries {@code g}. */
     private static SkyLayout.Rock grown(SkyDressing.Growth g) {
+        return islet(k -> SkyDressing.growth(p.dressing(), k) == g);
+    }
+
+    private static SkyLayout.Rock islet(java.util.function.Predicate<SkyLayout.Rock> want) {
         SkyLayout.Rock from = find(false);
         int ci = Math.floorDiv(from.x(), p.shoalCell()), cj = Math.floorDiv(from.z(), p.shoalCell());
         for (int r = 0; r < 12; r++)
             for (int i = ci - r; i <= ci + r; i++)
                 for (int j = cj - r; j <= cj + r; j++)
-                    for (SkyLayout.Rock k : SkyLayout.shoals(lat, p, i, j)) if (SkyDressing.growth(p.dressing(), k) == g) return k;
+                    for (SkyLayout.Rock k : SkyLayout.shoals(lat, p, i, j)) if (want.test(k)) return k;
         return null;
     }
 

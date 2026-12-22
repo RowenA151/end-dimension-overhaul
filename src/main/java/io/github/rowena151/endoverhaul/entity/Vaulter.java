@@ -587,7 +587,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             float c = (float) charge;
             sl.playSound(null, getX(), getY(), getZ(), ModSounds.VAULTER_LEAP.get(), getSoundSource(), 0.6F + 0.6F * c, 1.2F - 0.4F * c);
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0, getZ(), Math.round(4 + 16 * c), getBbWidth() * 0.4, 0.3, getBbWidth() * 0.4, 0.05);
-            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.1, getZ(), Math.round(10 + 30 * c), getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.1);
+            sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + 0.1, getZ(), Math.round(10 + 30 * c), getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.1);
         }
     }
 
@@ -677,7 +677,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         if (returning > 0) return true;
         if (!isTame() || lastGround == null || EndOverhaulConfig.vaulterReturnTicks() <= 0
                 || !sl.dimension().location().toString().equals(lastGroundDim)) return false;
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.5, getZ(), 30, getBbWidth() * 0.5, 0.4, getBbWidth() * 0.5, 0.1);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + 0.5, getZ(), 30, getBbWidth() * 0.5, 0.4, getBbWidth() * 0.5, 0.1);
         ejectPassengers();
         leaping = false;
         setCharge(0);
@@ -707,7 +707,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         setNoGravity(false);
         resetFallDistance();
         if (lastGround != null) teleportTo(lastGround.getX() + 0.5, lastGround.getY(), lastGround.getZ() + 0.5);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.5, getZ(), 40, getBbWidth() * 0.5, 0.4, getBbWidth() * 0.5, 0.05);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + 0.5, getZ(), 40, getBbWidth() * 0.5, 0.4, getBbWidth() * 0.5, 0.05);
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.VAULTER_LAND.get(), getSoundSource(), 1.0F, 1.1F);
     }
 

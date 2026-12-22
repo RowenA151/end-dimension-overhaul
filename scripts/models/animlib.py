@@ -193,6 +193,14 @@ def hand_over(clips, main="idle", ease=0.5):
 
 
 # ---------------------------------------------------------------- writing
+def closing(model, name, start, end, shut=0.86):
+    """A kept clip with the eyes shutting between start and end seconds (a death)."""
+    c = load(model)["animations"]["animation.%s.%s" % (model, name)]
+    for side in ("left", "right"):
+        c["bones"]["eye_" + side] = {"scale": {"0.0": [1, 1, 1], str(start): [1, 1, 1], str(end): [1, round(1 - shut, 3), 1]}}
+    return c
+
+
 def write(model, clips):
     """Adds or replaces `clips` ({short name: clip}) in the model's animation file; every other clip is kept as it is."""
     path = os.path.join(ROOT, model + ".animation.json")
