@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * The sky's islands (docs/22): every crag, ring, brood rock and islet ({@link SkyLayout#shapesNear}) that reaches this
@@ -27,8 +28,23 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
-    private static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> URN_LOOT = ResourceKey.create(
-            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/elder_aerie"));
+    private static final ResourceKey<LootTable> AERIE_URN = loot("pots/elder_aerie"), MOORING_URN = loot("pots/slipped_mooring"), STAR_URN = loot("pots/starward_observatory"),
+            TOWER_CHEST = loot("chests/torn_tower");
+
+    private static ResourceKey<LootTable> loot(String path) {
+        return ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id(path));
+    }
+
+    /** The loot a container of material {@code m} is laid with; null for anything else. */
+    private static ResourceKey<LootTable> loot(SkyShapes.Mat m) {
+        return switch (m) {
+            case URN -> AERIE_URN;
+            case RUIN_URN -> MOORING_URN;
+            case STAR_URN -> STAR_URN;
+            case CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST -> TOWER_CHEST;
+            default -> null;
+        };
+    }
 
     /** Cost counters for the smoke test's report: [chunks, nanos, chunks with a shape, nanos in those, blocks set]. */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(5);
@@ -68,16 +84,22 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 p.set(x, y, z);
                 boolean vine = m == SkyShapes.Mat.VINE || m == SkyShapes.Mat.VINE_RIPE || m == SkyShapes.Mat.VINE_TIP;
                 if (vine && !level.isEmptyBlock(p)) return; // a vine never cuts into the island under it
+                if (m == SkyShapes.Mat.SHULKER) {
+                    shulker(level, p);
+                    return;
+                }
                 level.setBlock(p, state(m), 2);
                 // world gen places a block without its onPlace, which starts an egg's clock: a fresh egg starts it on its first tick
                 if (m == SkyShapes.Mat.WYRM_EGG)
                     level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), 0);
                 if (m == SkyShapes.Mat.CHORUS || m == SkyShapes.Mat.CHORUS_FLOWER) chorus.add(p.immutable());
-                if (m == SkyShapes.Mat.TRIAL_CORE && level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) {
-                    core.setGround(SkyLayout.Biome.HIGH_ROOST.id); // its themes are the Roost's own, whatever a pack does to the biome there
+                if ((m == SkyShapes.Mat.TRIAL_CORE || m == SkyShapes.Mat.OBSERVATORY_CORE) && level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) {
+                    // its themes are its own biome's, whatever a pack does to the biome there
+                    core.setGround((m == SkyShapes.Mat.TRIAL_CORE ? SkyLayout.Biome.HIGH_ROOST : SkyLayout.Biome.HALO).id);
                     core.setWild(); // like the other dungeons with no gate home, it pays no Threshold Keys
                 }
-                if (m == SkyShapes.Mat.URN) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), URN_LOOT);
+                ResourceKey<LootTable> loot = loot(m);
+                if (loot != null) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), loot);
                 any[0] = true;
                 n[0]++;
             });
@@ -93,9 +115,22 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         return any[0];
     }
 
+    /** A shulker clinging to the floor under {@code p}, as in the cities; it stays there. */
+    private static void shulker(WorldGenLevel level, BlockPos p) {
+        net.minecraft.world.entity.monster.Shulker s = net.minecraft.world.entity.EntityType.SHULKER.create(level.getLevel());
+        if (s == null) return;
+        s.setPersistenceRequired();
+        s.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+        level.addFreshEntity(s);
+    }
+
     private static BlockState vault(Direction face) {
         return io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get().defaultBlockState()
                 .setValue(io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock.FACING, face);
+    }
+
+    private static BlockState chest(Direction face) {
+        return Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, face);
     }
 
     /** The block for each sky material. */
@@ -132,13 +167,24 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case CHORUS -> Blocks.CHORUS_PLANT.defaultBlockState();
             case CHORUS_FLOWER -> Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5);
             case TEARS -> io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
-            case TRIAL_CORE -> io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get().defaultBlockState();
+            case TRIAL_CORE, OBSERVATORY_CORE -> io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get().defaultBlockState();
             case TRIAL_VAULT_NORTH -> vault(Direction.NORTH);
             case TRIAL_VAULT_EAST -> vault(Direction.EAST);
             case TRIAL_VAULT_SOUTH -> vault(Direction.SOUTH);
             case TRIAL_VAULT_WEST -> vault(Direction.WEST);
-            case URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
+            case URN, RUIN_URN, STAR_URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
             case CHAIN -> Blocks.CHAIN.defaultBlockState();
+            case PURPUR -> Blocks.PURPUR_BLOCK.defaultBlockState();
+            case CRUMBLED_PURPUR -> io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get().defaultBlockState();
+            case PURPUR_PILLAR -> Blocks.PURPUR_PILLAR.defaultBlockState();
+            case PURPUR_SLAB -> Blocks.PURPUR_SLAB.defaultBlockState();
+            case MAGENTA_GLASS -> Blocks.MAGENTA_STAINED_GLASS.defaultBlockState();
+            case CRACKED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
+            case CITY_CHEST_NORTH -> chest(Direction.NORTH);
+            case CITY_CHEST_EAST -> chest(Direction.EAST);
+            case CITY_CHEST_SOUTH -> chest(Direction.SOUTH);
+            case CITY_CHEST_WEST -> chest(Direction.WEST);
+            case SHULKER -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);
