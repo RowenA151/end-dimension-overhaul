@@ -81,6 +81,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   body, breath, spit or sparks coming off it, air and dust dragged toward it, ground that shakes, lifts or cracks,
   and its sound. The fight must stay readable and fair with that alone: if you can't tell what is coming, make the wind-up
   bigger, longer or louder. Colours still say what it is: cyan is breath, gold is a chain.
+  This holds inside dungeons too: a creature's blow gets no floor mark. A trap that is part of the room (a blink well, a beam's vent)
+  may keep a glow of its own on the block that makes it.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
