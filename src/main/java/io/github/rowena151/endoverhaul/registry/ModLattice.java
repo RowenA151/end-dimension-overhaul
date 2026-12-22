@@ -28,13 +28,18 @@ public final class ModLattice {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<io.github.rowena151.endoverhaul.sky.StarLock>> STAR_LOCK = ATTACHMENTS.register("star_lock",
             () -> AttachmentType.builder(() -> io.github.rowena151.endoverhaul.sky.StarLock.NONE).serialize(io.github.rowena151.endoverhaul.sky.StarLock.CODEC).build());
 
+    /** The Fixed Stars a player has touched: the Lattice shows them from any distance. Kept through death. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<io.github.rowena151.endoverhaul.skylayer.KnownStars>> KNOWN_STARS = ATTACHMENTS.register("known_stars",
+            () -> AttachmentType.builder(() -> io.github.rowena151.endoverhaul.skylayer.KnownStars.NONE)
+                    .serialize(io.github.rowena151.endoverhaul.skylayer.KnownStars.CODEC).copyOnDeath().build());
+
     /** Who threw a Drifting Ender Eye, so it comes back to them when its flight ends. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<java.util.UUID>> DRIFT_OWNER = ATTACHMENTS.register("drift_owner",
             () -> AttachmentType.builder(() -> new java.util.UUID(0L, 0L)).serialize(net.minecraft.core.UUIDUtil.CODEC).build());
 
     public static void register(IEventBus bus) {
         ATTACHMENTS.register(bus);
-        bus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> e.registrar("3").optional() // 3: LatticeView carries the aimed figure's link count (2: passing wells and the glimpse, w5 B)
+        bus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> e.registrar("4").optional() // 4: Fixed Stars; 3: LatticeView carries the aimed figure's link count (2: passing wells and the glimpse, w5 B)
                 .playToClient(io.github.rowena151.endoverhaul.travel.LatticeView.TYPE, io.github.rowena151.endoverhaul.travel.LatticeView.STREAM_CODEC,
                         (v, ctx) -> io.github.rowena151.endoverhaul.travel.LatticeView.receive(v, ctx.player().level().getGameTime())));
         LatticeTravel.register();
