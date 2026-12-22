@@ -67,14 +67,14 @@ public final class Pod {
         }
         int every = MobLifeConfig.breachInterval(), lith = MobLifeConfig.lithBreachInterval();
         if (lith > 0 && self.underLith()) every = every <= 0 ? lith : Math.min(every, lith); // they go up to it as it passes
-        if (breachIn == 0 && every > 0 && MobLifeConfig.enabled() && !self.isLeashed() && self.getRandom().nextInt(every) == 0 && self.breach()) follow();
+        if (breachIn == 0 && friend == null && every > 0 && MobLifeConfig.enabled() && !self.isLeashed() && self.getRandom().nextInt(every) == 0 && self.breach()) follow();
     }
 
     /** It has leapt: the others go up after it, the nearest first. Public for tests and films. */
     public void follow() {
         look();
         for (VoidDrifter d : near)
-            if (!d.isVehicle() && !d.isLeashed() && d.pod().breachIn == 0 && d.getRandom().nextInt(4) != 0) {
+            if (!d.isVehicle() && !d.isLeashed() && d.pod().breachIn == 0 && d.pod().friend == null && d.getRandom().nextInt(4) != 0) {
                 d.pod().breachIn = 6 + (int) (d.distanceTo(self) * 2) + d.getRandom().nextInt(12);
                 d.pod().tries = 12;
             }

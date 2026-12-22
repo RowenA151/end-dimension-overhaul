@@ -37,9 +37,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class MobLifeWaterGameTests {
     /** What a pen or pool covers can reach past the template's own chunks, where nothing would tick. */
     private static void force(GameTestHelper h, boolean on) {
-        if (on) MobLifeGameTests.dismiss(h);
         ChunkPos c = new ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
-        for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 3; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
+        if (on) {
+            MobLifeGameTests.dismiss(h);
+            TestChunks.force(h, c.x - 2, c.z - 2, c.x + 2, c.z + 3);
+        } else for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 3; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, false);
     }
 
     /** A long pool of tears, 23 wide (they veer as they swim, and none leaps with a shore close by), its surface near relative y 2.9, open above. */
@@ -327,11 +329,11 @@ public class MobLifeWaterGameTests {
         VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 12, 0), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 20, 180);
         a.setLarge(false);
         b.setLarge(false);
-        boolean[] asked = {false}, met = {false}, up = {false, false};
+        boolean[] met = {false}, up = {false, false};
         double[] moved = {0};
         Vec3[] at = {null};
         h.onEachTick(() -> {
-            if (h.getTick() >= 25 && !asked[0]) asked[0] = a.pod().meet(b);
+            if (h.getTick() >= 25 && !met[0]) a.pod().meet(b); // asked again if something came between them; no more once they have met
             if (a.pod().meeting() && b.pod().meeting()) {
                 met[0] = true;
                 if (at[0] == null) at[0] = a.position();
