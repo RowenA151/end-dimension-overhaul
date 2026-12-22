@@ -381,8 +381,8 @@ function stage(id, o){
       const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;
       if (had < 0){ X.t = 1e9; this.go(0); }
       if (t > 0){
-        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).map(b => b - .02).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them
-        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] < a) this.go(ends.shift()); X.t = a; f(X); } ends.forEach(b => this.go(b));
+        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).flatMap(b => [b - .02, b + .001]).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them, and the start of the next, so its cues find what its first frame sets
+        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] <= a + .002) this.go(ends.shift()); X.t = a; try { f(X); } catch (e){ X.t = a - .002; this.go(a - .001); X.t = a; f(X); } /* it reads what the frame before it sets: draw that one first */ } ends.forEach(b => this.go(b));
         [X.emit, X.bits, X.flash, X.shake] = keep; X.t = Math.max(from, had); this.go(X.t + 1e-4); while (X.t < t - 1e-3) this.go(Math.min(t, X.t + .05)); }
       X.mute = false;
     },
