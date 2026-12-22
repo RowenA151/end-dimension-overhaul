@@ -7,7 +7,6 @@ drawn by block-texture-pass.py) and draws the two transition blocks Rowen kept, 
 
 Usage: python3 scripts/t6-ground-textures.py <ecosystem-qa-2026-12-16 dir> [out-assets-dir]
 """
-import math
 import os
 import random
 import shutil
@@ -25,12 +24,6 @@ os.makedirs(BLOCK, exist_ok=True)
 COPY = ['chorus_loam', 'chorus_loam_top', 'scorched_end_stone', 'scorched_end_stone_bricks']
 for n in COPY:
     shutil.copyfile(os.path.join(V3, n + '.png'), os.path.join(BLOCK, n + '.png'))
-
-
-def hx(s):
-    s = s.lstrip('#')
-    return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
-
 
 # ---- Breath Moss: the three breathing frames as one strip, played 0 1 2 1 (see breath_moss.png.mcmeta)
 frames = [Image.open(os.path.join(V2, 'breath_moss_f%d.png' % i)).convert('RGBA') for i in range(3)]

@@ -97,8 +97,8 @@ def bar(p, q, t, tex, uv, z=8.0, depth=None, extra=0.0, round_=True, uvs=None):
 def polyline(pts, t, tex, uv, z=8.0, depth=None, round_=True, uvs=None, closed=False):
     els = []
     seq = list(pts) + ([pts[0]] if closed else [])
-    for a, b in zip(seq, seq[1:]):
-        els += bar(a, b, t, tex, uv, z=z, depth=depth, extra=t * 0.3, round_=round_, uvs=uvs)
+    for i, (a, b) in enumerate(zip(seq, seq[1:])):  # neighbours overlap at the bend: keep their faces off one plane
+        els += bar(a, b, t, tex, uv, z=z + (0.03 if i % 2 else -0.03), depth=depth, extra=t * 0.3, round_=round_, uvs=uvs)
     return els
 
 
