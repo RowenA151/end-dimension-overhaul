@@ -63,20 +63,29 @@ public class DuskcapBlock extends Block {
             super.fallOn(level, state, pos, entity, fall);
             return;
         }
+        entity.causeFallDamage(fall, state.getValue(LIT) ? 0.0F : (float) DuskcapConfig.dimCapFallDamage(), level.damageSources().fall());
+        if (level instanceof ServerLevel sl) thump(sl, state, pos, entity, fall);
+    }
+
+    /** What lands knocks the spores loose: more of them, and a deeper thump, the harder it fell; a dim cap has none to give. */
+    static void thump(ServerLevel level, BlockState state, BlockPos pos, net.minecraft.world.entity.Entity entity, float fall) {
         boolean lit = state.getValue(LIT);
-        entity.causeFallDamage(fall, lit ? 0.0F : (float) DuskcapConfig.dimCapFallDamage(), level.damageSources().fall());
-        if (!(level instanceof ServerLevel sl)) return;
-        // what lands knocks the spores loose: more of them, and a deeper thump, the harder it fell; a dim cap has none to give
         int n = (int) (Math.min(fall, 10) * io.github.rowena151.endoverhaul.config.GrowthConfig.bounceSpores());
         if (n <= 0) return;
-        if (lit) sl.sendParticles(ModGrowth.mote(ModGrowth.LILAC), entity.getX(), pos.getY() + 1.1, entity.getZ(), n, 0.7, 0.1, 0.7, 0.05);
-        sl.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.DUSKCAP.getFallSound(), net.minecraft.sounds.SoundSource.BLOCKS, lit ? 1.0F : 0.7F, (lit ? 1.1F : 0.9F) - 0.05F * Math.min(fall, 10));
+        if (lit) level.sendParticles(ModGrowth.mote(ModGrowth.LILAC), entity.getX(), pos.getY() + 1.1, entity.getZ(), n, 0.7, 0.1, 0.7, 0.05);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.DUSKCAP.getFallSound(), net.minecraft.sounds.SoundSource.BLOCKS, lit ? 1.0F : 0.7F, (lit ? 1.1F : 0.9F) - 0.05F * Math.min(fall, 10));
     }
 
     @Override
     public void updateEntityAfterFallOn(net.minecraft.world.level.BlockGetter level, net.minecraft.world.entity.Entity entity) {
         net.minecraft.world.phys.Vec3 v = entity.getDeltaMovement();
         double back = bounce(level.getBlockState(entity.getOnPosLegacy()));
+        if (back > 0 && v.y < 0 && !entity.isSuppressingBounce() && entity instanceof net.minecraft.world.entity.LivingEntity glider && glider.isFallFlying()) {
+            // Still in the air, on both sides, or the landing would fold the wings.
+            entity.setDeltaMovement(CapGlide.thrown(v, back));
+            entity.setOnGround(false);
+            return;
+        }
         if (back <= 0 || entity.isSuppressingBounce() || v.y >= -DuskcapConfig.capBounceMinSpeed()) {
             super.updateEntityAfterFallOn(level, entity);
             return;

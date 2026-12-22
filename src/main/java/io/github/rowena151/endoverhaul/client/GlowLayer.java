@@ -42,6 +42,20 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
         this(renderer, strength, false);
     }
 
+    /** How much brighter one is just now (1: as ever). */
+    @FunctionalInterface
+    public interface Lift<T> {
+        float of(T animatable, float partialTick);
+    }
+
+    @javax.annotation.Nullable private Lift<T> lift;
+
+    /** Brightens each one by {@code lift}. */
+    public GlowLayer<T> brighter(Lift<T> lift) {
+        this.lift = lift;
+        return this;
+    }
+
     /** With {@code far}, it brightens with distance ({@code look.glow.farBoost}): for what is seen from across an arena. */
     public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength, boolean far) {
         super(renderer);
@@ -73,6 +87,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             float partialTick, int light, int overlay) {
         if (animatable instanceof Entity e && e.isInvisible()) return;
         float s = LookConfig.glowLayers() ? (float) strength.getAsDouble() : 0.0F; // a flare is a warning: it shows with the glows off too
+        if (lift != null) s *= lift.of(animatable, partialTick);
         float flares = flare.of(animatable, partialTick);
         if (animatable instanceof io.github.rowena151.endoverhaul.dragon.ClusterDragon d) flares += (float) strength.getAsDouble() * LookConfig.GLOW_GATHER.f() * d.gathered(partialTick);
         if (s <= 0.001F && flares <= 0.001F) return;

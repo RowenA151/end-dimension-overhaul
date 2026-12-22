@@ -108,15 +108,17 @@ public class MobLifeWaterGameTests {
         lead.setLarge(false);
         calf.setLarge(false);
         calf.setBaby(true);
-        h.runAfterDelay(30, () -> {
-            h.assertTrue(calf.pod().leader() == lead && lead.pod().leader() == null, "the grown one does not lead");
+        // Each looks round once a second, and only once it ticks and floats, so there is no fixed tick by which the young one has seen the other.
+        h.startSequence().thenWaitUntil(() -> {
+            h.assertTrue(calf.pod().leader() == lead && lead.pod().leader() == null, "the grown one does not lead: ages " + lead.tickCount + " " + calf.tickCount
+                    + ", near " + calf.pod().near() + " and " + lead.pod().near() + ", at " + h.relativeVec(lead.position()) + " and " + h.relativeVec(calf.position()));
             h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(calf.driftYaw())) < 40, "the young one heads " + calf.driftYaw() + ", not after it");
+        }).thenExecute(() -> {
             lead.hurt(h.getLevel().damageSources().explosion(null, null), 1);
             lead.pod().bolt(lead.position().add(0, 0, 8));
             h.assertTrue(lead.pod().bolting() && calf.pod().bolting(), "the pod did not make off");
             clear(h);
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = "empty5", batch = "moblife_frogs", timeoutTicks = 160)
