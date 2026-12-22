@@ -7031,6 +7031,115 @@
       "endoverhaul:entity/wick/blink3"
     ]
   },
+  "entity.yoked.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.ambient",
+    "sounds": [
+      "endoverhaul:entity/yoked/ambient1",
+      "endoverhaul:entity/yoked/ambient2",
+      "endoverhaul:entity/yoked/ambient3",
+      "endoverhaul:entity/yoked/ambient4"
+    ]
+  },
+  "entity.yoked.free": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.free",
+    "sounds": [
+      "endoverhaul:entity/yoked/free1",
+      "endoverhaul:entity/yoked/free2",
+      "endoverhaul:entity/yoked/free3",
+      "endoverhaul:entity/yoked/free4"
+    ]
+  },
+  "entity.yoked.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.hurt",
+    "sounds": [
+      "endoverhaul:entity/yoked/hurt1",
+      "endoverhaul:entity/yoked/hurt2",
+      "endoverhaul:entity/yoked/hurt3",
+      "endoverhaul:entity/yoked/hurt4"
+    ]
+  },
+  "entity.yoked.death": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.death",
+    "sounds": [
+      "endoverhaul:entity/yoked/death1",
+      "endoverhaul:entity/yoked/death2"
+    ]
+  },
+  "entity.yoked.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/yoked/step1",
+      "endoverhaul:entity/yoked/step2",
+      "endoverhaul:entity/yoked/step3",
+      "endoverhaul:entity/yoked/step4",
+      "endoverhaul:entity/yoked/step5"
+    ]
+  },
+  "entity.yoked.irons": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.irons",
+    "sounds": [
+      "endoverhaul:entity/yoked/irons1",
+      "endoverhaul:entity/yoked/irons2",
+      "endoverhaul:entity/yoked/irons3"
+    ]
+  },
+  "entity.yoked.freed": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.freed",
+    "sounds": [
+      "endoverhaul:entity/yoked/freed1",
+      "endoverhaul:entity/yoked/freed2"
+    ]
+  },
+  "entity.yoked.stow": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.stow",
+    "sounds": [
+      "endoverhaul:entity/yoked/stow1",
+      "endoverhaul:entity/yoked/stow2",
+      "endoverhaul:entity/yoked/stow3",
+      "endoverhaul:entity/yoked/stow4"
+    ]
+  },
+  "entity.yoked.tip": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.tip",
+    "sounds": [
+      "endoverhaul:entity/yoked/tip1",
+      "endoverhaul:entity/yoked/tip2",
+      "endoverhaul:entity/yoked/tip3",
+      "endoverhaul:entity/yoked/tip4"
+    ]
+  },
+  "entity.yoked.kneel": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.kneel",
+    "sounds": [
+      "endoverhaul:entity/yoked/kneel1",
+      "endoverhaul:entity/yoked/kneel2",
+      "endoverhaul:entity/yoked/kneel3"
+    ]
+  },
+  "entity.yoked.hunker": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.hunker",
+    "sounds": [
+      "endoverhaul:entity/yoked/hunker1",
+      "endoverhaul:entity/yoked/hunker2",
+      "endoverhaul:entity/yoked/hunker3"
+    ]
+  },
+  "entity.yoked.blink": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.blink",
+    "sounds": [
+      "endoverhaul:entity/yoked/blink1",
+      "endoverhaul:entity/yoked/blink2",
+      "endoverhaul:entity/yoked/blink3"
+    ]
+  },
+  "block.trial_core.crystal": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.crystal",
+    "sounds": [
+      "endoverhaul:block/trial_core/crystal1",
+      "endoverhaul:block/trial_core/crystal2",
+      "endoverhaul:block/trial_core/crystal3"
+    ]
+  },
   "entity.tideray.ambient": {
     "subtitle": "subtitles.endoverhaul.entity.tideray.ambient",
     "sounds": [

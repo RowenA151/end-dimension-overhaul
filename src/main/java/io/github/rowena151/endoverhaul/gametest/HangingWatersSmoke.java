@@ -99,6 +99,7 @@ public final class HangingWatersSmoke {
             require(s.canSurvive(end, p), "a tendril holds on to nothing at " + p + ": " + s);
             tendrils++;
         }
+        EndOverhaul.LOGGER.info("SMOKE Void Tendrils round the cairn lake: {}", tendrils);
         require(tendrils > 20, "only " + tendrils + " Void Tendrils round the cairn lake");
 
         // scooped out of its underside, a block fills up again for good

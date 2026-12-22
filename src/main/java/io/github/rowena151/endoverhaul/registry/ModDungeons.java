@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * The repeatable dungeons (change plan, Dec 21): the Trial Core that runs a dungeon's waves and the Trial Vault that
- * pays each fighter once. Both are world gen's only (no item, unbreakable like vanilla's vault).
+ * pays each fighter once. Both are world gen's only (no item; they mine like vanilla's vault and drop nothing).
  */
 public final class ModDungeons {
     private ModDungeons() {}
@@ -35,7 +35,7 @@ public final class ModDungeons {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
 
     public static final DeferredBlock<TrialCoreBlock> TRIAL_CORE = BLOCKS.register("trial_core",
-            () -> new TrialCoreBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noLootTable()
+            () -> new TrialCoreBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable()
                     .sound(SoundType.VAULT).pushReaction(PushReaction.BLOCK).noOcclusion()
                     .lightLevel(s -> switch (s.getValue(TrialCoreBlock.STATE)) {
                         case ACTIVE -> 14;
@@ -44,7 +44,7 @@ public final class ModDungeons {
                         case COOLING -> 3;
                     })));
     public static final DeferredBlock<TrialVaultBlock> TRIAL_VAULT = BLOCKS.register("trial_vault",
-            () -> new TrialVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noLootTable()
+            () -> new TrialVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable()
                     .sound(SoundType.VAULT).pushReaction(PushReaction.BLOCK).noOcclusion()
                     .lightLevel(s -> s.getValue(TrialVaultBlock.READY) ? 12 : 5)));
 
