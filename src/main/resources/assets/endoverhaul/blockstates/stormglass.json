@@ -1,8 +1,72 @@
 {
   "variants": {
-    "natural=false,quiet=false": {"model": "endoverhaul:block/stormglass"},
-    "natural=true,quiet=false": {"model": "endoverhaul:block/stormglass"},
-    "natural=false,quiet=true": {"model": "endoverhaul:block/stormglass_quiet"},
-    "natural=true,quiet=true": {"model": "endoverhaul:block/stormglass_quiet"}
+    "quiet=false,tip=false": [
+      {
+        "model": "endoverhaul:block/stormglass_shaft"
+      },
+      {
+        "model": "endoverhaul:block/stormglass_shaft",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/stormglass_shaft",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/stormglass_shaft",
+        "y": 270
+      }
+    ],
+    "quiet=false,tip=true": [
+      {
+        "model": "endoverhaul:block/stormglass"
+      },
+      {
+        "model": "endoverhaul:block/stormglass",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/stormglass",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/stormglass",
+        "y": 270
+      }
+    ],
+    "quiet=true,tip=false": [
+      {
+        "model": "endoverhaul:block/stormglass_shaft_quiet"
+      },
+      {
+        "model": "endoverhaul:block/stormglass_shaft_quiet",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/stormglass_shaft_quiet",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/stormglass_shaft_quiet",
+        "y": 270
+      }
+    ],
+    "quiet=true,tip=true": [
+      {
+        "model": "endoverhaul:block/stormglass_quiet"
+      },
+      {
+        "model": "endoverhaul:block/stormglass_quiet",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/stormglass_quiet",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/stormglass_quiet",
+        "y": 270
+      }
+    ]
   }
 }
