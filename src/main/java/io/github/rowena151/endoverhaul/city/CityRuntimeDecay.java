@@ -87,9 +87,9 @@ public final class CityRuntimeDecay {
             io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, chunk.getPos());
             for (StructurePiece piece : start.getPieces()) {
                 BoundingBox box = piece.getBoundingBox();
-                if (!box.intersects(inChunk)) continue;
+                if (!box.intersects(inChunk) || piece instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece) continue; // the hall below keeps standing
                 boolean ship = piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && "ship".equals(templateOf(t));
-                changed += decayBox(end, intersection(box, inChunk), ship, held(end, intersection(box, inChunk)), start.getBoundingBox().minY());
+                changed += decayBox(end, intersection(box, inChunk), ship, held(end, intersection(box, inChunk)), start.getPieces().get(0).getBoundingBox().minY());
             }
         }
         if (!pending) chunk.setData(ModCities.CITY_DECAYED.get(), true);

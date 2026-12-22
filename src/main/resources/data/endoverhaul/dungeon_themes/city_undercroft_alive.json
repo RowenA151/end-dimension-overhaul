@@ -1,0 +1,60 @@
+{
+  "biomes": [
+    "endoverhaul:end_city"
+  ],
+  "life": "alive",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/city_undercroft_alive",
+  "waves": [
+    [
+      {
+        "entity": "minecraft:shulker",
+        "count": 2,
+        "from": "flanks"
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
+        "from": "gate",
+        "after": 80
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:stilled",
+        "count": 2,
+        "from": "back"
+      },
+      {
+        "entity": "minecraft:shulker",
+        "count": 1,
+        "from": "flanks",
+        "after": 100
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:stilled",
+        "count": 1,
+        "from": "back",
+        "lead": true
+      },
+      {
+        "entity": "minecraft:shulker",
+        "count": 2,
+        "from": "flanks",
+        "after": 60
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
+        "from": "gate",
+        "after": 200
+      }
+    ]
+  ],
+  "hazards": {
+    "falls": 2,
+    "fall": "minecraft:purpur_block"
+  }
+}
