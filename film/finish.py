@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Join a scene's clips, mix its sound, set captions and titles: python3 finish.py s01 [out.mp4]"""
+import json, os, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get('OUT', '/tmp/film'); s = sys.argv[1]; o = sys.argv[2] if len(sys.argv) > 2 else f'{OUT}/{s}.final.mp4'
+M = json.load(open(f'{HERE}/mixes/{s}.json')); T = lambda t: f'{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}'
+ass = '''[Script Info]
+PlayResX: 1280
+PlayResY: 576
+ScaledBorderAndShadow: yes
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: C,Cormorant Garamond,29,&H00F4F2EA,&H0,&H90201408,&H80100A04,-1,-1,0,0,100,100,.4,0,1,1.8,1.4,2,120,120,26,1
+Style: T,Cormorant Garamond,66,&H00FFFFFF,&H0,&HA0403018,&H60201408,-1,0,0,0,100,100,20,0,1,0,2,5,40,40,40,1
+Style: S,Cormorant Garamond,27,&H00F0F2E8,&H0,&HA0403018,&H60201408,0,-1,0,0,100,100,3,0,1,0,1.5,5,40,40,40,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+'''
+VL = json.load(open(f'{HERE}/audio/vo/lines.json'))
+for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []) for a, b, t in VL[n]]: ass += f'Dialogue: 0,{T(a+.25)},{T(b+.4)},C,,0,0,0,,{{\\fad(180,260)}}{t}\n'
+for a, b, t, *u in M.get('titles', []):
+    ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
+    if u: ass += f'Dialogue: 1,{T(a+.9)},{T(b)},S,,0,0,0,,{{\\pos(640,312)\\fad(1000,900)}}{u[0]}\n'
+open(f'{OUT}/{s}.ass', 'w').write(ass)
+clips = [a for c in M['clips'] for a in ('-ss', str(c.get('from', 0)), '-t', str(c['len']), '-i', f"{OUT}/{c['id']}.mp4")]; n = len(M['clips'])
+subprocess.run([sys.executable, f'{HERE}/mix.py', f'{HERE}/mixes/{s}.json', f'{OUT}/{s}.wav'], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', *clips, '-i', f'{OUT}/{s}.wav', '-filter_complex', ''.join(f'[{i}:v]' for i in range(n)) + f"concat=n={n}:v=1,setpts=N/24/TB,fps=24,ass={OUT}/{s}.ass:fontsdir={HERE}/fonts[v]", '-map', '[v]', '-map', f'{n}:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', os.environ.get('CRF', '19'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', str(M['dur']), o], check=True)
+print(o, os.path.getsize(o)//1024, 'KB')

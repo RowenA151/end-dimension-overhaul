@@ -176,6 +176,48 @@ public final class DragonAttackGameTests {
         });
     }
 
+    /** A glider flying straight away from it at full tilt is caught all the same: to slip the chain they must turn. */
+    @GameTest(template = "empty27", batch = "dragon_glider", timeoutTicks = 200)
+    public static void theChainCatchesOneWhoOnlyFliesAway(GameTestHelper h) {
+        TestChunks.force(h, h.getBounds().expandTowards(0, 0, 300));
+        ClusterDragon d = dragon(h, new Vec3(13.5, 40, 13.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 40, 53.5));
+        p.setNoGravity(true);
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "Grounding Chain did not start");
+        boolean[] caught = {false};
+        h.onEachTick(() -> {
+            if (caught[0]) return;
+            p.setPos(p.getX(), p.getY(), p.getZ() + 1.5);
+            Vec3 by = d.attacks().driveForTests(); // no AI: it is flown by hand
+            if (by != null) d.setPos(d.position().add(by));
+            d.attacks().tickForTests(h.getLevel());
+            // asked of the chain itself: a player this new to the world cannot be hurt yet, and in this flat world, so low it counts as void, no one is pulled down
+            caught[0] = h.getLevel().getEntitiesOfClass(ChainShot.class, p.getBoundingBox().inflate(300)).stream().anyMatch(ChainShot::hasCaught);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(caught[0], "still gliding, " + (int) p.distanceTo(d) + " blocks off");
+            h.getLevel().getEntitiesOfClass(ChainShot.class, p.getBoundingBox().inflate(300)).forEach(net.minecraft.world.entity.Entity::discard);
+            done(h, d, p);
+        });
+    }
+
+    /** Someone gliding high up is chained or strafed, never breathed at on the ground beneath them; too far off, it closes in first. */
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void nothingMeantForTheGroundGoesForAFlier(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 7, 13.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 1, 13.5));
+        for (Attack a : new Attack[] {Attack.STORM_CALL, Attack.BREATH_SWEEP, Attack.TALON_RAKE, Attack.DOWNDRAFT, Attack.STARFALL_DIVE, Attack.ABYSS_BARRAGE})
+            h.assertTrue(d.attacks().suitsForTests(h.getLevel(), a, p), a + " is not for someone on the ground");
+        h.assertFalse(d.attacks().suitsForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "it chains someone on the ground");
+        p.startFallFlying();
+        for (Attack a : new Attack[] {Attack.STORM_CALL, Attack.BREATH_SWEEP, Attack.TALON_RAKE, Attack.DOWNDRAFT, Attack.STARFALL_DIVE, Attack.ABYSS_BARRAGE})
+            h.assertFalse(d.attacks().suitsForTests(h.getLevel(), a, p), a + " goes for a glider");
+        h.assertTrue(d.attacks().suitsForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "it does not chain a glider");
+        p.setPos(d.getX() + io.github.rowena151.endoverhaul.config.DragonAttackConfig.GC_RANGE.get() + 2, d.getY(), d.getZ());
+        h.assertFalse(d.attacks().suitsForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "it chains a glider out of its range");
+        done(h, d, p);
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void theGroundingChainFliesAtAFlier(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
