@@ -527,6 +527,22 @@
           "zoom": 0.8
         },
         {
+          "page": "tideray_spawn_egg",
+          "zoom": 0.75
+        },
+        {
+          "page": "bellfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "deepwisp_spawn_egg",
+          "zoom": 0.7
+        },
+        {
+          "page": "reedlance_spawn_egg",
+          "zoom": 0.65
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
         },
@@ -776,6 +792,9 @@
         },
         {
           "page": "moth_roost"
+        },
+        {
+          "page": "moth_cocoon"
         },
         {
           "page": "crystal_hollow",

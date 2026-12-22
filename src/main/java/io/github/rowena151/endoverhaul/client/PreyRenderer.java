@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.config.CocoonConfig;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.prey.Shardmole;
@@ -45,6 +46,10 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
             int light, int overlay, int colour) {
         super.preRender(pose, e, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
         if (!isReRender && e.isBaby()) pose.scale(0.5F, 0.5F, 0.5F);
+        if (!isReRender && e instanceof ChorusMoth m && m.fed()) { // it swells with every meal on its way to a cocoon
+            float s = 1 + (float) CocoonConfig.fedSize() * Math.min(1F, m.meals() / (float) Math.max(1, CocoonConfig.meals()));
+            pose.scale(s, s, s);
+        }
     }
 
     /** The Scutter, the Shardmole and the Chorus Moth act out their own deaths (a flip onto the back, a roll onto the side, a tumble). */
