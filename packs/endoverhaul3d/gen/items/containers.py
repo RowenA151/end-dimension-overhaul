@@ -723,8 +723,8 @@ def driftberries(ctx):
 
     def berry(p, r=1.5):
         x, y, z = p
-        els.append(cube('s', (x - r, y - 2 * r + 0.3, z - r), (x + r, y + 0.3, z + r), (3, 5, 6, 8),
-                        {'up': (3, 5, 6, 6), 'down': (4, 8, 5, 9)}))
+        els.append(cube('s', (x - r, y - 2 * r + 0.3, z - r), (x + r, y + 0.3, z + r), (2, 6, 5, 9),
+                        {'up': (2, 6, 5, 7), 'down': (2, 8, 5, 9)}))
     els.append(cube('k', (7.7, 14.0, 7.7), (8.3, 16.0, 8.3), (0, 0, 1, 2), rotation=((8, 14, 8), 'z', -22.5),
                     skip=('down',)))
     berry(stem(j, 'z', -45, 5.0))

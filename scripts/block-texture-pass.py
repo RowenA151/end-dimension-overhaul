@@ -365,6 +365,157 @@ def void_tears_content():
     save(im, 'block/void_tears_content')
 
 
+def ashen_moss():
+    """Dead moss: the living cushions dried to grey, with straw-dry tufts."""
+    im = ramp(clumps('ashen moss', 40, (1.2, 2.2), 1.2), ['56564e', '66675d', '75766a', '848477', '95947f'], [10, 24, 32, 24, 10])
+    for x, y, tuft in ((2, 3, ['.a', 'ab']), (10, 1, ['a.', 'ba']), (6, 9, ['aa', '.b']), (13, 12, ['.a', 'ba']), (1, 13, ['ab'])):
+        art(im, tuft, {'a': 'aba577', 'b': '8a8562'}, x, y, True)
+    save(im, 'block/ashen_moss')
+
+
+VEINS = ['..v.......v.....', '..v......v......', '...v.....v......', '...vv...v.......', '..v..v..v.......', '..v...vv......v.',
+         '.v.....v.....v..', '.v.....v.....v..', '..v.....v...v...', '..v.....v...vv..', '...v.....v.v..v.', '...v......vv....',
+         '...vv......v....', '...v.v....v.....', '..v.......v.....', '..v.......v.....']
+
+
+def heartvein():
+    """Dark heartwood with branching veins that swell where they meet; spent, the veins have gone to ash."""
+    sets = {'': (['1c1030', '271744', '331f55', '412a68'], ['8a3cb8', 'c45be0', 'eda4ff']),
+            '_spent': (['232326', '2e2e32', '3a3a3e', '48484c'], ['5b5b60', '77777c', '94949a'])}
+    for suffix, (wood, vein) in sets.items():
+        side = ramp(clumps('heartvein', 36, (0.8, 1.6), 2.4, 1.5), wood, [20, 34, 30, 16])
+        for y, row in enumerate(VEINS):
+            for x, ch in enumerate(row):
+                if ch != 'v':
+                    continue
+                n = sum(VEINS[(y + j) % 16][(x + i) % 16] == 'v' for i in (-1, 0, 1) for j in (-1, 0, 1)) - 1
+                put(side, x, y, vein[2] if n > 3 else vein[1])
+                if VEINS[y][(x + 1) % 16] != 'v':
+                    put(side, x + 1, y, vein[0] if n > 2 else wood[0], True)
+        save(side, 'block/heartvein' + suffix)
+        top = canvas()
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, y - 7.5
+                d = (dx * dx + dy * dy) ** 0.5 + 0.5 * np.sin(3 * np.arctan2(dy, dx) + 1)
+                c = wood[3] if x in (0, 15) or y in (0, 15) else wood[1 + int(d) % 2]
+                if d < 1.6:
+                    c = vein[2]
+                elif d < 2.6:
+                    c = vein[1]
+                elif d < 3.3:
+                    c = vein[0]
+                put(top, x, y, c)
+        for x, y in ((7, 3), (6, 2), (6, 1), (11, 5), (12, 4), (13, 4), (12, 9), (13, 10), (10, 12), (10, 13), (11, 14),
+                     (5, 12), (4, 13), (3, 9), (2, 9), (1, 10), (3, 5), (2, 4), (7, 4), (4, 6), (11, 9), (5, 11), (10, 11), (4, 9), (11, 6)):
+            put(top, x, y, vein[1] if max(abs(x - 7.5), abs(y - 7.5)) < 5 else vein[0])
+        save(top, 'block/heartvein' + suffix + '_top')
+
+
+def pulse_pods():
+    """Ribbed pods on the same UVs as their models: cap top left, side at the right, stalk above it."""
+    c = ['0e2a3a', '155a66', '1f8c8c', '2fc0b4', '3fe6d2', 'c8fff6']
+    for stage, (cap, sx, sw, sh) in enumerate(((4, 11, 4, 5), (6, 9, 6, 7), (8, 8, 8, 9))):
+        im = canvas()
+        for y in range(cap):
+            for x in range(cap):
+                d = max(abs(x - (cap - 1) / 2), abs(y - (cap - 1) / 2)) / (cap / 2)
+                arm = min(abs(x - (cap - 1) / 2), abs(y - (cap - 1) / 2)) < 1
+                put(im, x, y, c[min(5, (1 if d > 0.8 else 3 if d > 0.4 else 4) + (stage > 0 and arm and d < 0.8))])
+        for y in range(sh):
+            for x in range(sw):
+                rib = x % 2 if stage else 0
+                k = (3 if stage else 2) - rib - (y > sh * 0.7) + (stage == 2 and y < sh * 0.4)
+                if x == sw - 1:
+                    k -= 1
+                if y == sh - 1:
+                    k = 0
+                put(im, sx + x, 4 + y, c[max(0, min(4, k))])
+        if stage:
+            for x in range(1, sw - 1, 2 if stage == 2 else 3):
+                put(im, sx + x, 6, c[5])
+                put(im, sx + x, 7, c[4])
+        for x, y, k in ((13, 0, 1), (13, 1, 2), (14, 1, 0), (13, 2, 1), (14, 2, 0), (14, 3, 0), (13, 3, 1)):
+            put(im, x, y, ('4a1f5c', '6e2d86', '9a4fb4')[k])
+        save(im, 'block/pulse_pod_stage%d' % stage)
+
+
+def well_heart():
+    """The heart under a well: dark growth gathered to a lit knot on top, spilling glowing roots down the sides."""
+    dark = ['071015', '0b181f', '10242d', '18343f']
+    base = lambda seed: ramp(clumps(seed), dark, [26, 34, 26, 14])
+    top = base('well heart top')
+    knot = ['....d..d....', '..d.dccd.d..', '...dcCCcd...', '.ddcCWWCcdd.', '...cCWPCc...', '.ddcCPWCcd..', '...dcCCcddd.', '..d.dccd....', '.d...dd..d..', '......d.....']
+    art(top, knot, {'d': '145058', 'c': '1f9a96', 'C': '3fe6d2', 'W': 'c8fff6', 'P': '8ff5e8'}, 2, 3)
+    for x, y in ((1, 1), (13, 1), (14, 13), (2, 14), (8, 14)):
+        put(top, x, y, '2bb0a8')
+    save(top, 'block/well_heart_top')
+    side = base('well heart side')
+    roots = [6, 8, 5, 4, 7, 10, 6, 4, 5, 9, 7, 4, 6, 11, 8, 5]
+    for x, n in enumerate(roots):
+        for y in range(n):
+            t = y / n
+            put(side, x, y, mix('1f9a96', '3fe6d2', t) if y > n - 4 else mix('10242d', '1a5a62', t))
+        put(side, x, n - 1, 'c8fff6' if n > 7 else '7af0e2')
+    for x, y in ((3, 10), (8, 12), (15, 9), (11, 8)):
+        put(side, x, y, '2bb0a8')
+    save(side, 'block/well_heart_side')
+    under = base('well heart under')
+    for y in range(16):
+        for x in range(16):
+            d = max(abs(x - 7.5), abs(y - 7.5))
+            if d > 6.5:
+                put(under, x, y, dark[3] if x + y < 15 else dark[2])
+    for x, y in ((7, 7), (8, 8), (5, 9), (10, 5)):
+        put(under, x, y, '1a5a62')
+    save(under, 'block/well_heart_bottom')
+
+
+def stripped_pith():
+    """Peeled pith: long grain lines, like vanilla's stripped logs."""
+    rnd = random.Random('stripped pith')
+    c = ['c3a9c8', 'd0b9d5', 'dccae0', 'e6d8e9', 'f0e6f2']
+    im = canvas()
+    for x, k in enumerate((1, 2, 3, 3, 2, 3, 4, 3, 2, 1, 2, 3, 4, 3, 3, 2)):
+        run, shift = 0, 0
+        for y in range(16):
+            if run == 0:
+                run, shift = rnd.randint(3, 7), rnd.choice((-1, 0, 0, 0, 1))
+            run -= 1
+            put(im, x, y, c[max(0, min(4, k + shift))])
+    save(im, 'block/stripped_chorus_pith')
+
+
+def chorus_trapdoor():
+    """A lattice of planks with a lit edge, matching the Chorus Door."""
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            bar = x in (7, 8) or y in (7, 8)
+            if min(x, y, 15 - x, 15 - y) < 3 or bar:
+                put(im, x, y, ('a08ca4', 'b8a6bc', 'a08ca4', '937e97')[(x * 3 + y) % 7 % 4])
+    bevel(im, 0, 0, 15, 15, '8f7b93', '6a506c', '4f3a52')
+    for ox in (3, 9):
+        for oy in (3, 9):  # dark lip above and left of each hole, light below
+            for i in range(-1, 5):
+                put(im, ox + i, oy - 1, '6a506c')
+                put(im, ox - 1, oy + i, '6a506c')
+                put(im, ox + i, oy + 4, 'c9b9cc')
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        put(im, x, y, 'e8dfae')
+    save(im, 'block/chorus_trapdoor')
+
+
+def grove_sprout_icons():
+    """The sprout icons: thicker stems with a lit side, in each sprout's colours."""
+    rows = ['.......t........', '......tTt.......', '..t....m....t...', '.tTt...ms..tTt..', '..m....ms...m...', '..ms...ms...ms..',
+            '..ms...ms..ms...', '...mm..ms..ms...', '....ss.msmms....', '.....ssmmss.....', '.......ms.......', '......mms.......',
+            '..mm...ms.mm....', '...ssm.mmms.....', '.....ssmss......']
+    for name, m, s, t, hi in (('', '7a3a9a', '4a1f62', 'b450dc', '8ff3ff'), ('stable_', '4a6a92', '24344f', '86b2c6', 'f2ffff'),
+                              ('unstable_', '7a1656', '2a0a22', 'cf3a94', 'ff9fd4')):
+        save(art(canvas(), rows, {'m': m, 's': s, 't': t, 'T': hi}, 0, 1), 'block/' + name + 'grove_sprout')
+
+
 if __name__ == '__main__':
     crystal_set()
     weeping_stone()
@@ -382,3 +533,10 @@ if __name__ == '__main__':
     fixed_star()
     spore_puff()
     void_tears_content()
+    ashen_moss()
+    heartvein()
+    pulse_pods()
+    well_heart()
+    stripped_pith()
+    chorus_trapdoor()
+    grove_sprout_icons()
