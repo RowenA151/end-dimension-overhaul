@@ -293,10 +293,9 @@ CORRIE: Can I help?
 MAM: Pump.
 She pumps. Bett holds a breastplate up against Tuck. It covers him to the knees.
 BETT: You're stopping here.
-TUCK: You need four.
-BETT: We don't need four!
-TUCK: He'd come for me.
-Mam takes the plate off Bett and starts cutting it down to his size.
+TUCK: You said that last time.
+BETT: Yeah, and--
+She doesn't finish it. Mam takes the plate off Bett and starts cutting it down to his size.
 
 ### 5d The road
 Four of them in iron at the gate, and it doesn't fit any of them. The fourth isn't Hob. She has a hammer.
