@@ -467,12 +467,12 @@ STAGGER = dict(right=(-2.5, -0.5), left=(2.5, 0.5))
 
 
 def punch(t):
-    """Punch (lands at 0.4 s, keeperCombat.punchWindup): it sinks and turns away as its free left fist is drawn back,
+    """Punch (lands at 0.6 s, keeperCombat.punchWindup): it sinks and turns away as its free left fist is drawn back,
     holds a beat, then the whole body unwinds behind the blow, stepping its weight through; slow to gather itself."""
     p = {"_replace": {"pelvis", "waist", "chest", "upper_arm_left", "forearm_left"}}
-    wind = sst(0.0, 0.24, t) * (1 - sst(0.3, 0.4, t))
-    hit = sst(0.3, 0.4, t) * (1 - sst(0.56, 0.95, t))
-    jar = settle(t, 0.4, 1.0, 3.0, 7.0) if t > 0.4 else 0.0
+    wind = sst(0.0, 0.3, t) * (1 - sst(0.5, 0.6, t))
+    hit = sst(0.5, 0.6, t) * (1 - sst(0.76, 1.15, t))
+    jar = settle(t, 0.6, 1.2, 3.0, 7.0) if t > 0.6 else 0.0
     pos(p, "pelvis", 0, -1.8 - 0.8 * wind - 1.6 * hit, 1.6 * wind - 2.6 * hit)
     rot(p, "waist", -3 * wind + 7 * hit, -12 * wind + 14 * hit, 0)
     rot(p, "chest", -5 * wind + 10 * hit + 2 * jar, -24 * wind + 26 * hit, 0)
@@ -632,7 +632,7 @@ def main():
         "stride": compose(STRIDE["T"], make_gait(STRIDE, _K_STRIDE), base=WALK, rate=WALK.length / STRIDE["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}),
         "stalk": compose(STALK["T"], make_gait(STALK, _K_STALK, stalk_extra), base=WALK, rate=WALK.length / STALK["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}),
         "run": compose(RUN["T"], make_gait(RUN, _K_RUN, run_extra), base=WALK, rate=WALK.length / RUN["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}, fps=40),
-        "punch": compose(1.0, punch, loop=False, fps=40),
+        "punch": compose(1.2, punch, loop=False, fps=40),
         "slam": compose(1.6, slam, loop=False, fps=30),
         "glare": compose(1.8, glare, loop=False, fps=30),
         "phase_shift": compose(1.2, phase_shift, loop=False, fps=30),

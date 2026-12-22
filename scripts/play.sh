@@ -2,7 +2,9 @@
 # A survival bot plays the End (client/PlayTour) and writes down what a player hears, sees and is hit by.
 # Usage: scripts/play.sh <scene> ...   scenes: arrive, domain, fight (fight2 towers down, fight3 nearly dead, fighttower up a tower,
 # fightglide on an elytra), keeper (keeper2, keeper3: other halls), trial_<arena> (trial_chain_forge ..., see dungeon/ArenaStyle; with
-# _careful on the end it backs off from wind-ups, with _iron it wears plain iron), aerie, observatory (the sky's dungeons), a structure's name (end_city, first_well ...), or any End biome's name (end_wastes, high_roost ...)
+# _careful on the end it backs off from wind-ups, with _iron it wears plain iron), a structure's name (end_city, first_well ...), or any End biome's name (end_wastes, high_roost ...),
+# or mob_<creature> / herd_<creature>: half a minute beside one, or eight, to hear it (mob_wyrm, herd_scutter ...)
+# Also aerie and observatory: the sky's two dungeons, their Trial Cores started as the bot comes in.
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.
