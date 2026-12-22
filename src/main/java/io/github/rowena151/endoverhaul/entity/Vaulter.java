@@ -108,6 +108,9 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private int chargeTicks;
     /** Client: how far into its arch it is drawn (0..1), last tick and this, eased toward the charge. */
     private float archO, arch;
+    /** Client: the share of its inching hump that shows: whole, its back rose a block through a rider at every step. */
+    private float humpO = 1, hump = 1;
+    private static final float RIDDEN_HUMP = 0.3F;
     /** Server: ticks it stays wary of food after being stared at while offered some. */
     private int spooked;
     /** Server, tamed: the last ground it stood on (docs/19's return after a fall), and ticks left before it is back. */
@@ -340,6 +343,11 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     /** Client: how far into its arch it is drawn at {@code partialTick} (0 straight, 1 the full arch). */
     public float arch(float partialTick) {
         return Mth.lerp(partialTick, archO, arch);
+    }
+
+    /** Client: how much of its gait's bend shows now (0.3..1): eased, so mounting it or landing does not snap its back. */
+    public float hump(float partialTick) {
+        return Mth.lerp(partialTick, humpO, hump);
     }
 
     /** On the ground, rising from a leap, or gliding down from one (synced). */
@@ -689,6 +697,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             archO = arch;
             float target = (float) Math.sin(chargeFraction() * Math.PI / 2);
             arch += (target - arch) * 0.5F;
+            humpO = hump;
+            hump += ((isVehicle() && phase() == GROUND ? RIDDEN_HUMP : 1) - hump) * 0.3F;
         }
         io.github.rowena151.endoverhaul.mount.Mounts.keepRidersSoft(this);
         if (leaping) {

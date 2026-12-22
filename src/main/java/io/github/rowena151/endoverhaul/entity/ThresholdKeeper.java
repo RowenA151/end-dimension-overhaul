@@ -697,6 +697,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             getNavigation().stop();
             play("chain_pull");
             int follow = pullWindup - KeeperCombatConfig.pullLock();
+            var coil = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_COIL.get();
+            if (follow > 0) playSound(coil, 1.2F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(coil, follow));
             if (level() instanceof ServerLevel sl && follow > 0) Telegraph.beam(sl, ThresholdKeeper.this, position().add(0, 1.8, 0), aim, 0.2, Telegraph.GOLD, follow);
         }
 
@@ -722,7 +724,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 Vec3 to = aim.position().subtract(position()).multiply(1, 0, 1);
                 length = Math.min(EndOverhaulConfig.keeperPullMax(), to.length()) + 1.0;
                 dir = to.normalize();
-                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
+                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), SoundSource.HOSTILE, 1.5F,
+                        io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), lock)); // it bites as it hauls
                 if (level() instanceof ServerLevel sl && lock > 0)
                     Telegraph.strip(sl, ThresholdKeeper.this, position(), position().add(dir.scale(length)), KeeperCombatConfig.pullWidth(), Telegraph.GOLD, lock);
             }
