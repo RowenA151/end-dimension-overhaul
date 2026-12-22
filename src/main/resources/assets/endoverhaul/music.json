@@ -17,6 +17,7 @@
     "endoverhaul:deep_breach": "deep",
     "endoverhaul:deep_shelf": "deep",
     "endoverhaul:hushed_shoals": "hushed",
+    "endoverhaul:hanging_waters": "waters",
     "endoverhaul:high_roost": "sky_roost",
     "endoverhaul:halo": "sky_halo",
     "endoverhaul:wyrm_cradle": "sky_cradle",
@@ -180,6 +181,13 @@
       "ribbons_narrow_land": 1,
       "withered_what_was_here": 1,
       "sky_loose_stars": 1
+    },
+    "waters": {
+      "kelp_slow_water": 2,
+      "kelp_between_the_leaves": 2,
+      "cave_weeping": 3,
+      "deep_no_floor": 1,
+      "hushed_two_notes": 1
     },
     "withered": {
       "wastes_far_shore": 2,

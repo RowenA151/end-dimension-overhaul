@@ -133,7 +133,7 @@ def held_in_air():
 
 # ------------------------------------------------------------------------------------------------ the Void Kelp Forest
 
-@track('kelp_slow_water', -4, 'Slow Water', kelp=4, fen=2, grotto=2, duskcap=1, shoals=1)
+@track('kelp_slow_water', -4, 'Slow Water', kelp=4, fen=2, grotto=2, duskcap=1, shoals=1, waters=2)
 def slow_water():
     # Everything sways: harp rising and sinking under a solo violin that takes long bows. F minor (Ab major).
     s = Song(170, 41); beat = 1.02
@@ -308,7 +308,7 @@ def refraction():
     for t, q in ((28, 'f#3'), (88, 'd#3'), (132, 'b2')): s.play('lo', cellos(), q, t, 16, 40, .25, .2, a=6, r=8)
     return s.mix({'g': dict(dry=.2, wet=.65, rt=10, dark=5500, hp=200, shimmer=.15), 'r': dict(dry=.1, wet=.55, rt=9, lp=5000), 'k': dict(dry=.15, wet=.5, rt=8, lp=3000), 'halo': dict(dry=.15, wet=.4, rt=9, lp=3600), 'lo': dict(dry=.2, wet=.5, rt=8, lp=900)}, -26, 2, 14)
 
-@track('kelp_between_the_leaves', 3, 'Between the Leaves', kelp=3, fen=1, grotto=1, shoals=1)
+@track('kelp_between_the_leaves', 3, 'Between the Leaves', kelp=3, fen=1, grotto=1, shoals=1, waters=2)
 def between_the_leaves():
     # Violas leaning in and out like something breathing under water, a flute that only ever says two notes. Eb major, on C.
     s = Song(176, 80); ch = [['c3', 'g3', 'eb4'], ['ab2', 'eb3', 'c4'], ['bb2', 'f3', 'd4'], ['g2', 'd3', 'bb3']]
@@ -432,7 +432,7 @@ def slow_heart():
     line(s, 'b', bassoon, [('bb2', 3), ('f3', 4.4), ('eb3', 1.8), ('c3', 3.4), ('bb2', 7)], 48, .45, -.3, .4, 1.4, .3); line(s, 'b', horn, [('f3', 3), ('bb3', 4.4), ('ab3', 1.8), ('f3', 3.4), ('gb3', 7)], 96, .5, .3, .4, 1.4, .3, 30); line(s, 'b', bassoon, [('db3', 3), ('c3', 3), ('bb2', 10)], 140, .4, -.3, .4, 1.4, .3)
     return s.mix({'d': dict(dry=.25, wet=.5, rt=6, dark=900, lp=500), 'st': dict(dry=.35, wet=.5, rt=7, lp=2000), 'b': dict(dry=.1, wet=.6, rt=8, lp=2000)}, -25, 1, 14)
 
-@track('cave_weeping', 3, 'What the Stone Weeps', grotto=4, kelp=1, fen=1, heart_cave=1)
+@track('cave_weeping', 3, 'What the Stone Weeps', grotto=4, kelp=1, fen=1, heart_cave=1, waters=3)
 def weeping():
     # Drops: single piano notes falling at no particular time, and a viola that nearly finds a tune in them. G phrygian.
     s = Song(176, 90); rng = np.random.default_rng(90); t = 4
@@ -442,7 +442,7 @@ def weeping():
     lay(s, 'pool', cloud(cellos, ['g2', 'd3', 'c3', 'eb3', 'g2'], 168, 90, 15, win=.6), 2, .25, 20, 25)
     return s.mix({'p': dict(dry=.2, wet=.6, rt=8, dark=3000, lp=3200, hp=90), 'v': dict(dry=.18, wet=.55, rt=7, lp=2600), 'pool': dict(dry=.35, wet=.35, lp=600)}, -25.5, 1, 14)
 
-@track('deep_no_floor', -2, 'No Floor', deep=5, hushed=1, inverted=1)
+@track('deep_no_floor', -2, 'No Floor', deep=5, hushed=1, inverted=1, waters=1)
 def no_floor():
     # Always going down, never arriving: each line sinks, and the next begins a little higher. G minor.
     s = Song(186, 91)
@@ -455,7 +455,7 @@ def no_floor():
     lay(s, 'v', cloud(tuba, ['g1', 'd2', 'g1', 'f1'], 178, 91, 15, win=.7), 2, .4, 20, 30); s.add('air', wind(184, 80, 400, 91), 0, .8)
     return s.mix({'c': dict(dry=.12, wet=.6, rt=9.5, dark=1700, lp=1800), 'b': dict(dry=.3, wet=.45, rt=8, lp=600), 'r': dict(dry=.1, wet=.55, rt=10, lp=1500), 'v': dict(dry=.45, wet=.35, lp=400), 'air': dict(dry=.4, wet=.3, lp=450)}, -26, 4, 16, low=28)
 
-@track('hushed_two_notes', 1, 'Two Notes', hushed=4, deep=1, withered=1)
+@track('hushed_two_notes', 1, 'Two Notes', hushed=4, deep=1, withered=1, waters=1)
 def two_notes():
     # A half step, very low, asked again and again; nothing answers. F phrygian.
     s = Song(180, 92)
@@ -717,7 +717,7 @@ def ph_gliding():
 
 BIOMES = dict(end_wastes='wastes', obsidian_wastes='obsidian', ribbons='ribbons', duskcap_forest='duskcap', crystal_shelf='shelf', void_kelp_forest='kelp', inverted_shelf='inverted',
               first_margin='margin', chorus_grove='grove', breath_fen='fen', crystal_hollow='crystal_cave', lantern_hollow='lantern_cave', heart_hollow='heart_cave', weeping_grotto='grotto',
-              deep_breach='deep', deep_shelf='deep', hushed_shoals='hushed', high_roost='sky_roost', halo='sky_halo', wyrm_cradle='sky_cradle', starward_shoals='sky_shoals')
+              deep_breach='deep', deep_shelf='deep', hushed_shoals='hushed', hanging_waters='waters', high_roost='sky_roost', halo='sky_halo', wyrm_cradle='sky_cradle', starward_shoals='sky_shoals')
 QUIET = ['withered', 'margin', 'hushed']  # long silences between pieces
 SKY = {'roost': 'sky_roost', 'halo': 'sky_halo', 'cradle': 'sky_cradle', 'shoals': 'sky_shoals'}
 
