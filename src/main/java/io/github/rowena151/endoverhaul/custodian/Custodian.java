@@ -437,7 +437,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
 
     /** Its slab: a hard hit at arm's length that throws you back. */
     private void swing(LivingEntity t) {
-        if (attackCooldown > 0 || swingLeft >= 0) return;
+        if (attackCooldown > 0 || swingLeft >= 0 || phase() != Phase.STILL) return; // never with a blink on its way
         attackCooldown = EndOverhaulConfig.custodianAttackCooldown();
         playAction("attack");
         swingAt = t;
