@@ -2443,6 +2443,7 @@ public final class SmokeTest {
                 if (made != null) made.discard();
             }
         }));
+        add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
             require(end.getMaxBuildHeight() == 448 && end.getMinBuildHeight() == -64, "End build range " + end.getMinBuildHeight() + ".." + end.getMaxBuildHeight());
             var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
@@ -3787,6 +3788,7 @@ public final class SmokeTest {
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
         add.accept(new Check("Deep: Hanging Waters (2026-12-22): a cairn lake hangs where the maths puts it and holds, with its fall and fish", () -> HangingWatersSmoke.check(end, l)));
+        add.accept(new Check("stray tendrils (2026-12-22): a few Void Tendrils hang under ordinary End islands, and only a few", () -> StrayTendrilsSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
         add.accept(new Check("Cave biomes (Rowen, Dec 22: no longer rare): the ones nearest the spawn Eyrie are cut whole, each with a way in open to the sky", () -> CaveSitesSmoke.check(end, l)));
@@ -3797,6 +3799,7 @@ public final class SmokeTest {
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Stray doorways (Rowen, 2026-12-22): about one cave in eight holds one, whole and open, and its hall can be walked from end to end", () -> StrayHallSmoke.check(end, l)));
         add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
+        add.accept(new Check("teleport landings (Rowen, Dec 22): a found biome or structure puts you well inside it, at its own height, on ground", () -> LandingSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
@@ -3811,6 +3814,7 @@ public final class SmokeTest {
         int pass = 0;
         String only = System.getProperty("endoverhaul.smokeOnly", "");
         // the world-gen benchmark (perf pass) runs only when asked for: -PsmokeOnly=benchmark
+        if (only.contains("Overworld landings")) add.accept(new Check("Overworld landings (only when asked for)", () -> LandingSmoke.overworld(ow)));
         if (only.contains("benchmark")) add.accept(new Check("world-gen benchmark (logged only)", () -> WorldgenBenchmark.run(end, l)));
         if (!only.isEmpty()) checks.removeIf(c -> java.util.Arrays.stream(only.split("\\|")).noneMatch(c.name()::contains));
         if (checks.isEmpty()) {

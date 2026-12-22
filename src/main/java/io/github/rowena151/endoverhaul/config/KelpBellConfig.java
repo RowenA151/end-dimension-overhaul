@@ -9,8 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class KelpBellConfig {
     private KelpBellConfig() {}
 
-    private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX, CROWN_MIN, CROWN_MAX, FRINGE_MIN, FRINGE_MAX, FRINGE_DROP, FRINGE_SKIRT;
-    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT;
+    private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX, CROWN_MIN, CROWN_MAX, FRINGE_MIN, FRINGE_MAX, FRINGE_DROP, FRINGE_SKIRT, STRAY_STRANDS, STRAY_MIN, STRAY_MAX;
+    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT, STRAY;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Void Kelp Forest's Bell (Dec 21): on the biggest island of each square, a hollow ring of long tendrils hangs from",
@@ -43,6 +43,11 @@ public final class KelpBellConfig {
         FRINGE_MAX = b.comment("Longest strand over the edge.").defineInRange("fringeMax", 15, 1, 64);
         FRINGE_DROP = b.comment("Least drop at a rim, blocks, for kelp to hang over it.").defineInRange("fringeDrop", 7, 3, 64);
         FRINGE_SKIRT = b.comment("Blocks of Tendril Mat that hang down over the edge in the middle of a clump, above the strands (0: strands only).").defineInRange("fringeSkirt", 5, 0, 16);
+        STRAY = b.comment("Chance a chunk of an ordinary End island (biome tag endoverhaul:stray_tendrils) hangs one small clump of Void Tendrils from its underside (0: none).")
+                .defineInRange("strayChance", 0.2, 0.0, 1.0);
+        STRAY_STRANDS = b.comment("Most strands in such a clump.").defineInRange("strayStrands", 4, 1, 16);
+        STRAY_MIN = b.comment("Shortest of its strands.").defineInRange("strayMin", 3, 1, 32);
+        STRAY_MAX = b.comment("Longest of its strands.").defineInRange("strayMax", 11, 1, 32);
         b.pop();
     }
 
@@ -78,5 +83,9 @@ public final class KelpBellConfig {
     public static int fringeMax() { return get(FRINGE_MAX, 15); }
     public static int fringeSkirt() { return get(FRINGE_SKIRT, 5); }
     public static int fringeDrop() { return get(FRINGE_DROP, 7); }
+    public static double strayChance() { return get(STRAY, 0.2); }
+    public static int strayStrands() { return get(STRAY_STRANDS, 4); }
+    public static int strayMin() { return Math.min(get(STRAY_MIN, 3), get(STRAY_MAX, 11)); }
+    public static int strayMax() { return get(STRAY_MAX, 11); }
     public static int deepMax() { return get(DEEP_MAX, 40); }
 }

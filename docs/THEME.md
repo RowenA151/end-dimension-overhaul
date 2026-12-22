@@ -8,6 +8,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 ## The feel
 - **Cold, vast, lonely, old.** The End is a place to live in, cross and change. It is not a dungeon or a quest.
   It gathers a story instead of telling one (lore = the End was the First's home before the Sift).
+  History (Rowen, 2026-12-22): the End was once like the vanilla End; then the dragons' whole dimension merged into it from
+  above, bringing the creatures and the stability. Endermen and the End City mobs are the First, regressed and enslaved by the
+  dragons. The deep layer's sculk is the First who sank with the oldest islands. Full version: docs/13-lore.md.
 - **Austere, not whimsical.** Mojang's Sift (2027) is pastel and crowded; the End wins by contrast. Cut cute
   ideas rather than dress them up. A "mystical" biome is epic and vanilla-feeling, never cartoonish.
 - **Vanilla plus.** Everything should look like something Mojang could have shipped, built from vanilla ideas
