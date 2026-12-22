@@ -63,15 +63,15 @@ def idle_parts(L=IL, k=1):
     the heart rising and falling inside it, the frill rippling, and on each tendril a wave running down its three
     joints (each tendril at its own phase), the tips curling a touch."""
     c = lambda n: n * k
-    b = {"root": {"position": lambda t: [0, 0.7 * s(c(1), t, L), 0]},
-         "body": {"rotation": lambda t: [2 * s(c(1), t, L, 1.2), 6 * s(c(1), t, L, 0.4), 2 * s(c(1), t, L, 2.4)]},
-         "sac": {"scale": lambda t: [1 + 0.03 * s(c(1), t, L, 0.6), 1 + 0.04 * s(c(1), t, L, 0.6 + math.pi), 1 + 0.03 * s(c(1), t, L, 0.6)]},
-         "heart": {"position": lambda t: [0, 0.35 * s(c(1), t, L, 0.9), 0]},
-         "frill": {"scale": lambda t: [1 + 0.04 * s(c(2), t, L), 1, 1 + 0.04 * s(c(2), t, L)]}}
+    b = {"root": {"position": lambda t: [0, 1.8 * s(c(1), t, L), 0]},
+         "body": {"rotation": lambda t: [5 * s(c(1), t, L, 1.2), 14 * s(c(1), t, L, 0.4), 6 * s(c(1), t, L, 2.4)]},
+         "sac": {"scale": lambda t: [1 + 0.07 * s(c(2), t, L, 0.6), 1 + 0.09 * s(c(2), t, L, 0.6 + math.pi), 1 + 0.07 * s(c(1), t, L, 0.6)]},
+         "heart": {"position": lambda t: [0, 0.8 * s(c(1), t, L, 0.9), 0]},
+         "frill": {"scale": lambda t: [1 + 0.10 * s(c(2), t, L), 1, 1 + 0.10 * s(c(2), t, L)]}}
     for i in range(5):
         for j in range(3):
             ph = 1.3 * i + 0.9 * j
-            b[tb(i, j)] = {"rotation": (lambda ph, j: lambda t: [(4 + 2 * j) * s(c(1), t, L, -ph), 0, (2.5 + j) * s(c(1), t, L, 1.1 - ph)])(ph, j)}
+            b[tb(i, j)] = {"rotation": (lambda ph, j: lambda t: [(8 + 5 * j) * s(c(1), t, L, -ph), 0, (5 + 3 * j) * s(c(1), t, L, 1.1 - ph)])(ph, j)}
     return b
 
 
@@ -137,8 +137,8 @@ def idle_stretch():
         for j in range(3):
             # damp the sway (pull the joints back toward hanging straight) and reach them a little in under the body
             x, z = splay(i, -3 - 2 * j)
-            m[tb(i, j)] = {"rotation": (lambda x, z, i, j: lambda t: [x * e(t) - (4 + 2 * j) * e(t) * s(2, t, VL, -(1.3 * i + 0.9 * j)), 0,
-                                                                     z * e(t) - (2.5 + j) * e(t) * s(2, t, VL, 1.1 - (1.3 * i + 0.9 * j))])(x, z, i, j)}
+            m[tb(i, j)] = {"rotation": (lambda x, z, i, j: lambda t: [x * e(t) - (8 + 5 * j) * e(t) * s(2, t, VL, -(1.3 * i + 0.9 * j)), 0,
+                                                                     z * e(t) - (5 + 3 * j) * e(t) * s(2, t, VL, 1.1 - (1.3 * i + 0.9 * j))])(x, z, i, j)}
     return var(m)
 
 
@@ -167,16 +167,16 @@ def drift():
         u = (t / L) % 1.0
         return math.sin(math.pi * u / 0.3) if u < 0.3 else 0.0  # quick squeeze, then refill
     refill = lambda t: 0.5 - 0.5 * math.cos(TAU * t / L)
-    b = {"body": {"rotation": lambda t: [10 + 2 * squeeze(t), 0, 0]},
-         "root": {"position": lambda t: [0, 0.4 * squeeze(t), -0.5 * squeeze(t)]},
-         "sac": {"scale": lambda t: [1 - 0.1 * squeeze(t) + 0.03 * refill(t), 1 + 0.06 * squeeze(t), 1 - 0.1 * squeeze(t) + 0.03 * refill(t)]},
+    b = {"body": {"rotation": lambda t: [13 + 9 * squeeze(t), 0, 4 * s(1, t, L, 0.8)]},
+         "root": {"position": lambda t: [0, 1.3 * squeeze(t), -1.6 * squeeze(t)]},
+         "sac": {"scale": lambda t: [1 - 0.2 * squeeze(t) + 0.06 * refill(t), 1 + 0.16 * squeeze(t), 1 - 0.2 * squeeze(t) + 0.06 * refill(t)]},
          "heart": {"scale": lambda t: [1 + 0.15 * squeeze(t)] * 3},
-         "frill": {"scale": lambda t: [1 - 0.12 * squeeze(t), 1, 1 - 0.12 * squeeze(t)]}}
+         "frill": {"scale": lambda t: [1 - 0.24 * squeeze(t), 1, 1 - 0.24 * squeeze(t)]}}
     for i in range(5):
         for j in range(3):
             # trail back (+X), a wave down each tendril after the stroke, the inward pull as the sac squeezes
             x, z = splay(i, -6 * (j == 0))
-            b[tb(i, j)] = {"rotation": (lambda i, j, x, z: lambda t: [(14 + 6 * j) + (5 + 3 * j) * s(1, t, L, -1.1 * j - 0.6 * i) + x * squeeze(t),
+            b[tb(i, j)] = {"rotation": (lambda i, j, x, z: lambda t: [(14 + 6 * j) + (9 + 6 * j) * s(1, t, L, -1.1 * j - 0.6 * i) + x * squeeze(t),
                                                                      0, (3 + j) * s(1, t, L, 0.9 - 1.1 * j - 0.6 * i) + z * squeeze(t)])(i, j, x, z)}
     return clip(L, b)
 
@@ -186,15 +186,15 @@ def tethered():
     a bob back), the tendrils hanging straight down toward its holder."""
     L = 3.0
     tug = lambda t: bump(0.6, 0.18)(t) + 0.6 * bump(2.0, 0.15)(t)
-    b = {"root": {"position": lambda t: [0, 0.6 * s(1, t, L) - 0.8 * tug(t), 0]},
-         "body": {"rotation": lambda t: [3 * tug(t), 0, 2 * s(1, t, L, 1.0)]},
-         "sac": {"scale": lambda t: [0.97 + 0.02 * tug(t), 1.06 - 0.04 * tug(t), 0.97 + 0.02 * tug(t)]},
+    b = {"root": {"position": lambda t: [0, 1.4 * s(1, t, L) - 1.8 * tug(t), 0]},
+         "body": {"rotation": lambda t: [8 * tug(t), 0, 6 * s(1, t, L, 1.0)]},
+         "sac": {"scale": lambda t: [0.96 + 0.06 * tug(t), 1.08 - 0.12 * tug(t), 0.96 + 0.06 * tug(t)]},
          "heart": {"scale": lambda t: [1.05 + 0.1 * s(2, t, L)] * 3}}
     for i in range(5):
         for j in range(3):
             x, z = splay(i, -4 - 2 * j)
-            b[tb(i, j)] = {"rotation": (lambda i, j, x, z: lambda t: [x + 2 * s(1, t, L, -1.3 * i - 0.9 * j) - 6 * tug(t) * (j + 1) / 3, 0,
-                                                                     z + 1.5 * s(1, t, L, 1.0 - 1.3 * i - 0.9 * j)])(i, j, x, z)}
+            b[tb(i, j)] = {"rotation": (lambda i, j, x, z: lambda t: [x + 7 * s(1, t, L, -1.3 * i - 0.9 * j) - 6 * tug(t) * (j + 1) / 3, 0,
+                                                                     z + 5 * s(1, t, L, 1.0 - 1.3 * i - 0.9 * j)])(i, j, x, z)}
     return clip(L, b)
 
 
@@ -221,9 +221,9 @@ def hurt():
     L = 0.5
     hit = env(L, 0.12, 0.7)
     wob = lambda t: math.sin(TAU * t * 5) * math.exp(-5 * t)
-    b = {"sac": {"scale": lambda t: [1 + 0.18 * hit(t), 1 - 0.18 * hit(t), 1 + 0.18 * hit(t)]},
-         "heart": {"position": lambda t: [0, -1.0 * hit(t), 0]},
-         "body": {"rotation": lambda t: [6 * wob(t), 0, -4 * wob(t)]}}
+    b = {"sac": {"scale": lambda t: [1 + 0.3 * hit(t), 1 - 0.36 * hit(t), 1 + 0.3 * hit(t)]},
+         "heart": {"position": lambda t: [0, -1.6 * hit(t), 0]},
+         "body": {"rotation": lambda t: [16 * wob(t), 0, -13 * wob(t)]}}
     for i in range(5):
         x, z = splay(i, 26)
         b[tb(i, 0)] = {"rotation": (lambda x, z: lambda t: [x * hit(t), 0, z * hit(t)])(x, z)}

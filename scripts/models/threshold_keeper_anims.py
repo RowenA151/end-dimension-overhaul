@@ -158,8 +158,27 @@ def contra(p, w, sink=1.6):
 
 
 def guard(t):
-    """Its idle stance with nothing added: the base idle with a guard's slight contrapposto onto its right leg."""
-    return contra({}, 0.45)
+    """Its idle stance: a guard's contrapposto onto its right leg, but alive enough to read across a hall. Its bulk
+    heaves with a slow breath like stone grinding, its weight rolls toward the middle and back, the head turns to one
+    side, holds, and to the other, and the chain and keystone swing after all of it. Starts and ends in the plain
+    stance, where the other idles take over."""
+    p = {}
+    roll = 0.5 - 0.5 * math.cos(TAU * t / IL)
+    br = 0.5 - 0.5 * math.cos(TAU * t / (IL / 2))
+    contra(p, 0.45 - 0.85 * roll, sink=1.6 + 0.7 * br)
+    rot(p, "waist", 2.5 * br, 0, 0)
+    rot(p, "chest", 5.0 * br, 0, 0)
+    look = 26 * (sst(0.9, 1.9, t) - 2 * sst(3.5, 4.7, t) + sst(6.4, 7.5, t))
+    rot(p, "head", -5.0 * br, look, 0)
+    rot(p, "chest", 0, 0.22 * look, 0)
+    for side, s in SIDES:
+        rot(p, "upper_arm_" + side, -7 * (0.5 - 0.5 * math.cos(TAU * t / (IL / 2) - 0.5)) + 0.9, 0, s * 4.5 * br)
+        rot(p, "forearm_" + side, -8 * br, 0, 0)
+    e = math.sin(math.pi * t / IL)
+    rot(p, "chain_1", 10 * e * math.sin(TAU * t / 4 - 0.6), 0, 7 * e * math.sin(TAU * t / 4))
+    rot(p, "chain_2", 8 * e * math.sin(TAU * t / 4 - 1.2), 0, 5 * e * math.sin(TAU * t / 4 - 0.6))
+    rot(p, "keystone", 10 * e * math.sin(TAU * t / 4 - 1.8), 0, 8 * e * math.sin(TAU * t / 4 - 1.2))
+    return p
 
 
 IL = 8.0
@@ -405,9 +424,9 @@ def gait(t, T, step, st, lift, k, hip):
 STRIDE = dict(T=1.0, step=14.0, stance=0.62, lift=3.0, rest=-1.8)
 STALK = dict(T=0.9, step=14.0, stance=0.6, lift=2.6, rest=-3.0)
 RUN = dict(T=0.7, step=16.0, stance=0.42, lift=3.6, rest=-2.4)
-_K_STRIDE = {"arm": 14, "arm_bias": -2, "elbow": 8, "twist": 6, "roll": 2.5, "shift": 1.0, "lean": 4, "impact": 0.8, "chain": 1.0}
-_K_STALK = {"arm": 7, "arm_bias": -20, "elbow": 26, "twist": 5, "roll": 2, "shift": 0.8, "lean": 12, "impact": 0.6, "chain": 0.7}
-_K_RUN = {"arm": 34, "arm_bias": -6, "elbow": 30, "twist": 9, "roll": 3, "shift": 0.6, "lean": 18, "impact": 1.6, "chain": 1.8}
+_K_STRIDE = {"arm": 22, "arm_bias": -2, "elbow": 8, "twist": 11, "roll": 4.5, "shift": 1.6, "lean": 5, "impact": 1.5, "chain": 1.6}
+_K_STALK = {"arm": 7, "arm_bias": -20, "elbow": 26, "twist": 9, "roll": 3.5, "shift": 1.3, "lean": 14, "impact": 1.1, "chain": 1.2}
+_K_RUN = {"arm": 34, "arm_bias": -6, "elbow": 30, "twist": 13, "roll": 4.5, "shift": 0.9, "lean": 20, "impact": 2.2, "chain": 2.2}
 
 
 def nominal(g):
@@ -531,7 +550,7 @@ def check_smooth(name, c, limit=50.0):
 
 def main():
     clips = {
-        "idle_guard": compose(IL, lambda t: guard(t), loop=True, fps=6),
+        "idle_guard": compose(IL, guard, loop=True, fps=12),
         "idle_scan": compose(IL, idle_scan),
         "idle_chains": compose(IL, idle_chains),
         "idle_shift": compose(IL, idle_shift),
