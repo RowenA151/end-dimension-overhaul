@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The deep tear sea's ripple (client/DeepSea): a tileable net of soft, broken pale-cyan caustic lines on black
+"""The deep tear sea's ripple (client/WaterSheen): a tileable net of soft, broken pale-cyan caustic lines on black
 (the game adds it over the sea, so black adds nothing)."""
 import math
 import random

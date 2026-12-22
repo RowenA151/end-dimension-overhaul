@@ -23,6 +23,9 @@ public final class UnderBiomes {
     /** The sculk stretches of the deep layer (2026-12-22). */
     public static final String HUSHED_SHOALS = "endoverhaul:hushed_shoals";
 
+    /** Where real water hangs over the void (2026-12-22). */
+    public static final String HANGING_WATERS = "endoverhaul:hanging_waters";
+
     private static final Set<EndZones.Zone> ALL = Set.copyOf(EnumSet.allOf(EndZones.Zone.class));
 
     /** The deep layer: every quart in its band, under any surface biome. */
@@ -51,9 +54,9 @@ public final class UnderBiomes {
         boolean test(ClusterLattice lattice, int x, int z);
     }
 
-    /** Whether a biome is one of the deep layer's two. */
+    /** Whether a biome is one of the deep layer's three. */
     public static boolean deep(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
-        return biome.is(DEEP_SHELF_KEY) || biome.is(HUSHED_KEY);
+        return biome.is(DEEP_SHELF_KEY) || biome.is(HUSHED_KEY) || biome.is(WATERS_KEY);
     }
 
     /** A small cave biome: its chamber and shaft (grown 2 blocks) wherever {@link CaveSites} puts one of its kind. */
@@ -85,6 +88,9 @@ public final class UnderBiomes {
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> HUSHED_KEY = net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(HUSHED_SHOALS));
 
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> WATERS_KEY = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(HANGING_WATERS));
+
     /** Registers the rules (mod construction). */
     public static void register() {
         VerticalBiomeRules.GLOBAL.register(cave(WEEPING_GROTTO, -40));
@@ -92,6 +98,7 @@ public final class UnderBiomes {
         VerticalBiomeRules.GLOBAL.register(cave(CRYSTAL_HOLLOW, -40));
         VerticalBiomeRules.GLOBAL.register(cave(DEEP_BREACH, -40));
         VerticalBiomeRules.GLOBAL.register(cave(HEART_HOLLOW, -40));
+        VerticalBiomeRules.GLOBAL.register(deepPart(HANGING_WATERS, io.github.rowena151.endoverhaul.worldgen.HangingWatersSource::wet));
         VerticalBiomeRules.GLOBAL.register(deepPart(HUSHED_SHOALS, HushedShoals::in));
         VerticalBiomeRules.GLOBAL.register(DEEP);
     }

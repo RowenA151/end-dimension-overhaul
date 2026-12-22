@@ -6,6 +6,7 @@
   "mixins": [
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
+    "HeldWaterMixin",
     "ChunkMapHoldersInvoker",
     "ChunkMapUnloadSpinMixin",
     "ItemStackOverchargeMixin",
@@ -89,6 +90,7 @@
     "ItemRendererOverchargeMixin",
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",
+    "MusicManagerMixin",
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin"
