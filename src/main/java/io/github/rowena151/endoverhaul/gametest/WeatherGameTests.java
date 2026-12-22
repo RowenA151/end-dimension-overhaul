@@ -4,6 +4,11 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.bloom.BreathbloomBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.crawler.ChorusCrawler;
+import io.github.rowena151.endoverhaul.domain.DomainRegistry;
+import io.github.rowena151.endoverhaul.domain.DomainState;
+import io.github.rowena151.endoverhaul.domain.DomainSync;
+import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.domain.StormBreak;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
@@ -107,6 +112,26 @@ public final class WeatherGameTests {
         });
     }
 
+    /** A domain's storm breaks from its dragon's death, gathers from a rise, and is whole for a dragon there since the start; clients are told which. */
+    @GameTest(template = "empty")
+    public static void aStormBreaksWithItsDragonAndGathersWithTheNext(GameTestHelper h) {
+        var p = io.github.rowena151.endoverhaul.config.DomainSkyConfig.params();
+        long now = 1_000_000;
+        var first = new DomainRegistry.Entry(DomainState.ACTIVE, 500, 500);
+        var dead = new DomainRegistry.Entry(DomainState.SLAIN, 500, now - 100);
+        var risen = new DomainRegistry.Entry(DomainState.ACTIVE, 500, now - 100);
+        var settled = new DomainRegistry.Entry(DomainState.ACTIVE, 500, now - p.gatherTicks());
+        h.assertTrue(Domains.stormPhase(null, now) == StormBreak.Phase.WHOLE && Domains.stormPhase(first, now) == StormBreak.Phase.WHOLE, "a first dragon's storm is not whole");
+        h.assertTrue(Domains.stormPhase(dead, now) == StormBreak.Phase.BREAKING, "a dead dragon's storm does not break");
+        h.assertTrue(Domains.stormPhase(risen, now) == StormBreak.Phase.GATHERING, "a risen dragon's storm does not gather");
+        h.assertTrue(Domains.stormPhase(settled, now) == StormBreak.Phase.WHOLE, "a risen dragon's storm never closes");
+        var sent = new DomainSync.InDomain(false, 160, 16, -4000, 3616, 1200, new DomainSync.Storm(StormBreak.Phase.BREAKING, now - 100), java.util.List.of());
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        DomainSync.InDomain.STREAM_CODEC.encode(buf, sent);
+        h.assertTrue(DomainSync.InDomain.STREAM_CODEC.decode(buf).equals(sent) && buf.readableBytes() == 0, "the storm's state is lost on the way to the client");
+        h.succeed();
+    }
+
     /** A Mote Swarm brings each player only a few real motes: a caught one is not replaced. */
     @GameTest(template = "empty27", batch = "weather_swarm")
     public static void aMoteSwarmBringsOnlyAFewMotes(GameTestHelper h) {
@@ -183,7 +208,8 @@ public final class WeatherGameTests {
         h.runAfterDelay(45, () -> {
             try {
                 h.assertTrue(d.weather() == WeatherKind.HUSH, "the dragon does not know it is a Hush");
-                h.assertTrue(d.isResting() && d.calm(), "the dragon got up in a Hush (a trespass or its sit's end)");
+                h.assertTrue(d.isResting() && d.calm(), "the dragon got up in a Hush (a trespass or its sit's end): resting " + d.isResting() + ", calm " + d.calm() + ", "
+                        + d.getPhaseManager().getCurrentPhase().getPhase() + ", health " + d.getHealth() + ", hunt " + d.huntTarget());
                 var hit = h.getLevel().damageSources().playerAttack(p);
                 for (int i = 1; i < EndOverhaulConfig.hushProvokeHits(); i++) {
                     d.hurt(d.head, hit, 1.0F);
