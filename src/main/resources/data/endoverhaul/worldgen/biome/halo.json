@@ -14,9 +14,9 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:white_ash"
+        "type": "minecraft:end_rod"
       },
-      "probability": 0.0008
+      "probability": 0.0012
     },
     "ambient_sound": "endoverhaul:ambient.halo.loop",
     "additions_sound": {

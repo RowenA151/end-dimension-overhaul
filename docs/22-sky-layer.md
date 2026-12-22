@@ -69,7 +69,9 @@ island's seed, inside one chunk only, like the islands themselves.
 - **Wyrm Cradle**: 2-4 **cots** round each brood rock (`cotsMin/Max`): small stones with a ringed, moss-lined hollow and a rib
   curling over it, each a nook a Wyrm curls up in (`WyrmNook`); Breathblooms on the brood rock's moss (`breathbloomChance` 0.12).
 - **Starward Shoals**: large islets carry chorus (`chorusShare` 0.45) or a tear pool (`poolShare` 0.3); a small one with no Drift
-  Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next.
+  Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next. Large ones differ in shape, so a chain reads
+  from afar (`SkyDressing.Form`): a wind-worn arch hung with Driftvines (`archShare` 0.35, one in three broken), leaning needles with
+  an End Rod alight on each (`needleShare` 0.3), or a cleft with Shelf Crystal along its floor (`cleftShare`). Small stones drift round them (`pebbles` 5).
 - **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
   `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
   to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.
@@ -98,6 +100,10 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
     one dragon to a perch. When it rises it sometimes
     (`dragonShedChance` 0.25) leaves a **Dragon Scale**: the peaceful way to earn from it, and what the nest's offering takes.
+  - `dragonFeedChance`: it stoops on a school of skyfish (`#endoverhaul:sky_prey`), one pass. What it catches it carries off in its
+    jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away.
+  - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other.
+  - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
     (`dragonWaryDistance`).
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, spits a dragon's
@@ -107,6 +113,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
     past `dragonDespawnDistance`, never saved unless named.
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
+  Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 

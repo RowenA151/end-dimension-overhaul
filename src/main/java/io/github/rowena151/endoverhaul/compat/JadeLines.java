@@ -742,7 +742,7 @@ final class JadeLines {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (a.getEntity() instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d)
-                grey(t, d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
+                grey(t, d.mode() == io.github.rowena151.endoverhaul.skylife.SkyDragon.ASLEEP ? "sky_dragon.asleep" : d.mode() == io.github.rowena151.endoverhaul.skylife.SkyDragon.FEEDING ? "sky_dragon.feeding" : d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
         }
 
         @Override
