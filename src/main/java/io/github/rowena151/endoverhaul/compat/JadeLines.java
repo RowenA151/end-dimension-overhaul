@@ -726,6 +726,21 @@ final class JadeLines {
         }
     }
 
+    /** The Wick: how to open its cage, and what a hand does after that. Whose it is stays its own business. */
+    enum WickInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.wick.Wick w) grey(t, !w.isOpen() ? "wick.caged" : w.isResting() ? "wick.resting" : "wick.free");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wick");
+        }
+    }
+
     /** A Wyrm Shadow (audit 2 ticket E): where it comes from and what keeps it off. */
     enum WyrmShadowInfo implements IEntityComponentProvider {
         INSTANCE;

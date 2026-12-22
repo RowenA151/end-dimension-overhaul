@@ -56,6 +56,9 @@ public final class ModPatchBiomes {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.patchbiome.CapGlide::before);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.patchbiome.CapGlide::after);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.patchbiome.CapGlide::soften);
         // The Inverted Shelf is chosen by height under other biomes' islands (change plan 2026-12-20, docs/21).
         io.github.rowena151.endoverhaul.lattice.VerticalBiomeRules.GLOBAL.register(new io.github.rowena151.endoverhaul.worldgen.InvertedShelfRule());
     }
