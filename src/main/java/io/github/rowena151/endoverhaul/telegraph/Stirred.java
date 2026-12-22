@@ -3,8 +3,11 @@ package io.github.rowena151.endoverhaul.telegraph;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
@@ -21,6 +24,7 @@ public final class Stirred {
     /** Client: {@code bits} pieces of the ground jump, anywhere within {@code radius} of {@code at}. */
     public static void ground(Level level, Vec3 at, double radius, int bits) {
         RandomSource random = level.random;
+        bits = (int) (bits * Mth.clamp(radius * radius / 25, 0.5, 4.0)); // as thick over a wide reach as over a narrow one
         for (int i = 0; i < bits; i++) {
             double r = radius * Math.sqrt(random.nextDouble()), a = random.nextDouble() * Math.PI * 2;
             double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
@@ -31,21 +35,34 @@ public final class Stirred {
         }
     }
 
-    /** Server: the ground within {@code radius} of {@code at} bursts up, {@code bits} pieces of it. Nothing over open air. */
+    /**
+     * Server: the ground within {@code radius} of {@code at} bursts up in several spots, about {@code bits} pieces of it in all;
+     * where there is none within {@code down} blocks, wind rushes past instead. Seen on the fewest particles too.
+     */
     public static void burst(ServerLevel level, Vec3 at, double radius, int bits, int down) {
-        BlockPos floor = floor(level, at.x, at.y, at.z, down);
-        if (floor != null) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(floor)),
-                at.x, top(level, floor) + 0.1, at.z, bits, radius * 0.45, 0.05, radius * 0.45, 0.15);
+        int spots = Mth.clamp(bits / 4, 1, 8), each = Math.max(1, bits / spots);
+        for (int i = 0; i < spots; i++) {
+            double r = radius * Math.sqrt((i + level.random.nextDouble()) / spots), a = level.random.nextDouble() * Math.PI * 2;
+            double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
+            BlockPos floor = floor(level, x, at.y, z, down);
+            if (floor == null) send(level, ParticleTypes.CLOUD, new Vec3(x, at.y + level.random.nextDouble() * 2, z), 1, 0.3, 0.02);
+            else send(level, new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(floor)), new Vec3(x, top(level, floor) + 0.1, z), each, radius * 0.2, 0.15);
+        }
     }
 
-    /** Client: {@code motes} of air fly to {@code mouth} from up to {@code reach} blocks off, out of a cone about {@code from}. */
-    public static void air(Level level, Vec3 mouth, Vec3 from, double reach, double spread, int motes) {
+    private static void send(ServerLevel level, ParticleOptions what, Vec3 at, int count, double spread, double speed) {
+        for (ServerPlayer p : level.players()) level.sendParticles(p, what, true, at.x, at.y, at.z, count, spread, 0.05, spread, speed);
+    }
+
+    /** Client: {@code motes} of air fly to {@code mouth} from up to {@code reach} blocks off, out of a cone about {@code from}; it moves by {@code drift} a tick. */
+    public static void air(Level level, Vec3 mouth, Vec3 from, double reach, double spread, Vec3 drift, int motes) {
         RandomSource random = level.random;
         Vec3 dir = from.normalize();
         for (int i = 0; i < motes; i++) {
             double far = reach * (0.35 + 0.65 * random.nextDouble());
             Vec3 off = dir.add((random.nextDouble() - 0.5) * spread, (random.nextDouble() - 0.5) * spread, (random.nextDouble() - 0.5) * spread).scale(far);
-            level.addAlwaysVisibleParticle(ModWeather.DRAWN_AIR.get(), mouth.x + off.x, mouth.y + off.y, mouth.z + off.z, -off.x, -off.y, -off.z);
+            Vec3 to = mouth.add(drift.scale(9 + off.length() * 1.2)); // where the mouth will be when the mote is there (client/DrawnAir's flight)
+            level.addAlwaysVisibleParticle(ModWeather.DRAWN_AIR.get(), to.x + off.x, to.y + off.y, to.z + off.z, -off.x, -off.y, -off.z);
         }
     }
 

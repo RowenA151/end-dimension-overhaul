@@ -544,7 +544,7 @@ public final class EndOverhaulConfig {
         KEEPER_SLAM_DAMAGE = b.comment("Damage of the Chain Slam.").defineInRange("slamDamage", 9.0, 0.0, 256.0);
         KEEPER_SLAM_WINDUP = b.comment("Ticks the slam is telegraphed before it lands.").defineInRange("slamWindup", 20, 0, 600);
         KEEPER_SLAM_COOLDOWN = b.comment("Ticks between slams.").defineInRange("slamCooldown", 140, 0, 6000);
-        KEEPER_GLARE_RANGE = b.comment("The Eye's Glare: a charged beam that only lands if the target is still in sight.").defineInRange("glareRange", 20.0, 1.0, 64.0);
+        KEEPER_GLARE_RANGE = b.comment("How far the Eye's Glare reaches, blocks: it only lands if the target is still in sight.").defineInRange("glareRange", 20.0, 1.0, 64.0);
         KEEPER_GLARE_DAMAGE = b.comment("Damage of the Glare.").defineInRange("glareDamage", 8.0, 0.0, 256.0);
         KEEPER_GLARE_WINDUP = b.comment("Ticks the Glare charges before it fires.").defineInRange("glareWindup", 30, 0, 600);
         KEEPER_GLARE_COOLDOWN = b.comment("Ticks between Glares.").defineInRange("glareCooldown", 120, 0, 6000);

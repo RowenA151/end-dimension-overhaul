@@ -61,7 +61,8 @@ public class ChainShot extends Entity {
     private SoundEvent growl = ModSounds.CLUSTER_DRAGON_GROWL.get();
     /** The block it is fixed to (post or anchor), or null (crystal, dragon). */
     @Nullable private BlockPos fixedTo;
-    /** The Keeper's: where it is thrown to, how many ticks it takes there, how long it has been out, and whether it is coming back. */
+    /** The Keeper's: who threw it, where to, how many ticks it takes there, how long it has been out, and whether it is coming back. */
+    @Nullable private Entity by;
     @Nullable private Vec3 thrownTo;
     private int out, age;
     private boolean home;
@@ -96,14 +97,15 @@ public class ChainShot extends Entity {
     }
 
     /**
-     * The Threshold Keeper's: thrown straight from {@code from} to {@code to} in {@code out} ticks, it lies there until it is
-     * hauled in ({@link #haul}). It follows nobody.
+     * The Threshold Keeper's: thrown straight from {@code from} to {@code to} in {@code out} ticks, it stays there until it is
+     * hauled in ({@link #haul}), or until {@code by} is gone. It follows nobody.
      */
-    public static ChainShot cast(ServerLevel level, Vec3 from, Vec3 to, int out) {
+    public static ChainShot cast(ServerLevel level, Entity by, Vec3 from, Vec3 to, int out) {
         ChainShot c = new ChainShot(ModChains.CHAIN_SHOT.get(), level);
         c.setPos(from);
         c.entityData.set(ORIGIN, from.toVector3f());
         c.entityData.set(KIND, (byte) Kind.KEEPER.ordinal());
+        c.by = by;
         c.thrownTo = to;
         c.out = Math.max(1, out);
         level.addFreshEntity(c);
@@ -121,11 +123,11 @@ public class ChainShot extends Entity {
         setPos(aim(e));
     }
 
-    /** Out, lying there, then home hand over hand; never left behind if whoever threw it is gone. */
+    /** Out, taut where it landed, then home hand over hand; never left behind if whoever threw it is gone. */
     private void castTick(ServerLevel server) {
         Vec3 from = origin();
         if (!home) {
-            if (++age > LEFT_LYING) retract(server);
+            if (by == null || !by.isAlive() || ++age > LEFT_LYING) retract(server);
             else setPos(from.lerp(thrownTo, Math.min(1.0, (double) age / out)));
             return;
         }

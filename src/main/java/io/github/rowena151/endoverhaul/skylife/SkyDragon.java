@@ -783,12 +783,12 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             setMode(REARING, 0);
             playAction("roar");
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 1.3F);
-            entityData.set(GATHERING, Gathering.of(STOOPS, SkyLifeConfig.rearTicks()));
+            entityData.set(GATHERING, Gathering.of(STOOPS, SkyLifeConfig.rearTicks(), 0));
         } else {
             inhale = SkyLifeConfig.inhaleTicks();
             if (inhale < SPIT_LEAD) playAction("spit");
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.6F);
-            entityData.set(GATHERING, Gathering.of(BREATHES, inhale));
+            entityData.set(GATHERING, Gathering.of(BREATHES, inhale, 0));
         }
     }
 
@@ -1037,7 +1037,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         super.tick();
         if (!level().isClientSide) return;
         if (Gathering.kind(entityData.get(GATHERING)) == BREATHES)
-            Stirred.air(level(), throat(), heading(), 9.0 * renderScale() + 3.0, 0.9, 3 + (int) (7 * gathered(0)));
+            Stirred.air(level(), throat(), heading(), 5.0, 1.1, position().subtract(xo, yo, zo), 3 + (int) (7 * gathered(0)));
         dropO = drop;
         rollO = roll;
         climbO = climb;

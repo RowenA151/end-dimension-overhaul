@@ -74,10 +74,10 @@ public final class SkyLifeConfig {
         AGGRO = b.comment("Ticks a sky dragon hunts whoever hurt it, from the last hurt (0: it never fights back).").defineInRange("dragonAngerTicks", 700, 0, 72000);
         ATTACK_EVERY = b.comment("Ticks a hunting sky dragon circles between two of its attacks.").defineInRange("dragonAttackInterval", 70, 10, 72000);
         BREATHS = b.comment("Breaths it spits before each stoop.").defineInRange("dragonBreathsPerStoop", 2, 0, 64);
-        INHALE = b.comment("Ticks it draws breath, a line on its quarry, before it spits.").defineInRange("dragonInhaleTicks", 14, 1, 200);
+        INHALE = b.comment("Ticks it draws breath, air streaming into its jaws, before it spits.").defineInRange("dragonInhaleTicks", 14, 1, 200);
         REAR = b.comment("Ticks it rears up and hangs in the air, roaring, before it stoops.").defineInRange("dragonRearTicks", 26, 1, 200);
-        STOOP_LOCK = b.comment("The spot it stoops at stays where it is from this many ticks before it falls: get out of the circle.").defineInRange("dragonStoopLock", 8, 0, 200);
-        STOOP_REACH = b.comment("Radius of that circle, blocks: whoever is still in it when the dragon comes is struck.").defineInRange("dragonStoopReach", 4.0, 0.5, 32.0);
+        STOOP_LOCK = b.comment("The spot it stoops at stays where it is from this many ticks before it falls: get clear of it.").defineInRange("dragonStoopLock", 8, 0, 200);
+        STOOP_REACH = b.comment("How far from that spot, blocks, it still strikes as it comes down.").defineInRange("dragonStoopReach", 4.0, 0.5, 32.0);
         MISS_TICKS = b.comment("Ticks it labours back up after a stoop that caught nobody, slow and near: the time to strike it.").defineInRange("dragonMissTicks", 50, 0, 1200);
         MISS_SPEED = b.comment("Its speed meanwhile, blocks a tick.").defineInRange("dragonMissSpeed", 0.25, 0.05, 3.0);
         FURY = b.comment("Below this share of its health it stoops twice in a row. 0: never.").defineInRange("dragonFuryBelow", 0.5, 0.0, 1.0);

@@ -71,8 +71,8 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
     @Override
     public void render(PoseStack pose, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
             float partialTick, int light, int overlay) {
-        if (!LookConfig.glowLayers() || animatable instanceof Entity e && e.isInvisible()) return;
-        float s = (float) strength.getAsDouble();
+        if (animatable instanceof Entity e && e.isInvisible()) return;
+        float s = LookConfig.glowLayers() ? (float) strength.getAsDouble() : 0.0F; // a flare is a warning: it shows with the glows off too
         float flares = flare.of(animatable, partialTick);
         if (s <= 0.001F && flares <= 0.001F) return;
         var mc = Minecraft.getInstance();

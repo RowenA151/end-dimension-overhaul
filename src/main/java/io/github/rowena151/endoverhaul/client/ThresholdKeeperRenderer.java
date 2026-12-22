@@ -47,6 +47,10 @@ public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> 
         public void setCustomAnimations(ThresholdKeeper e, long instanceId, software.bernie.geckolib.animation.AnimationState<ThresholdKeeper> state) {
             super.setCustomAnimations(e, instanceId, state);
             LifeLayer.apply(this, e, instanceId, state, "threshold_keeper");
+            getBone("chain_1").ifPresent(b -> { // thrown, it is out there (chain/ChainShot), not in its hand
+                b.setHidden(e.chainThrown());
+                b.setChildrenHidden(e.chainThrown());
+            });
         }
     }
 }
