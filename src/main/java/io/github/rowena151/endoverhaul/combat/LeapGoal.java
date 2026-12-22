@@ -60,6 +60,11 @@ public abstract class LeapGoal extends Goal implements WindUp {
         return 8;
     }
 
+    /** Ticks in the air after which something holds it up there: longer where gravity is weak, as in a Drift field. */
+    private int longest() {
+        return (int) Math.clamp(3 * lift() / Math.max(0.001, mob.getGravity()), 40, 400);
+    }
+
     /** Does touching its target in the air end the leap? If not it comes down first, and {@link #missed} is that landing. */
     protected boolean strikesInTheAir() {
         return true;
@@ -145,7 +150,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
         if (strikesInTheAir() && !lost(aim) && mob.getBoundingBox().inflate(0.35).intersects(aim.getBoundingBox())) {
             over = true;
             landed(aim);
-        } else if (time < -3 && (mob.onGround() || mob.isInWater()) || time < -40) {
+        } else if (time < -3 && (mob.onGround() || mob.isInWater()) || time < -longest()) {
             over = true;
             missed();
         }
@@ -157,7 +162,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
         double up = lift + Math.max(0, way.y) * 0.12;
         // How far 1 block/tick carries it before it falls back to the spot's height (vanilla's gravity and air drag).
         double y = 0, vy = up, reach = 0, vx = 1;
-        for (int i = 0; i < 40 && (vy > 0 || y > way.y); i++) {
+        for (int i = 0; i < 200 && (vy > 0 || y > way.y); i++) {
             y += vy;
             reach += vx;
             vy = (vy - mob.getGravity()) * 0.98;

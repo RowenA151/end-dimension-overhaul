@@ -13,8 +13,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
- * Tells a client whether its player is inside an active domain, where the nearest living domain's breath layer
- * hangs (centre and radius in End blocks), so it can draw the layer from below or from outside, and the domains that
+ * Tells a client whether its player is inside an active domain, where the nearest domain's breath layer
+ * hangs (centre and radius in End blocks, and whether its storm is whole, breaking or gathering), so it can draw the layer from below or from outside, and the domains that
  * give life round it (centre, radius, their dragons' strength), so it can work out the life value anywhere near with
  * the same pure sum the server uses. The client works out the tide height from its own day time.
  */
@@ -27,6 +27,19 @@ public final class DomainSync {
     public static volatile int clientCloudMean = 160, clientTideAmplitude = 16;
     /** On the client: the breath layer in view (centre x, z and radius in End blocks; radius 0 when none is near). */
     public static volatile int clientLayerX, clientLayerZ, clientLayerRadius;
+    /** On the client: what that layer's storm is doing, and since which game tick ({@link StormBreak}). */
+    public static volatile Storm clientStorm = Storm.WHOLE;
+
+    /** A storm's phase and the game tick it began (0 for a whole storm, so nothing is resent while it stays one). */
+    public record Storm(StormBreak.Phase phase, long since) {
+        public static final Storm WHOLE = new Storm(StormBreak.Phase.WHOLE, 0);
+
+        static Storm of(@javax.annotation.Nullable DomainRegistry.Entry entry, long now) {
+            StormBreak.Phase p = Domains.stormPhase(entry, now);
+            return p == StormBreak.Phase.WHOLE ? WHOLE : new Storm(p, entry.stateSince());
+        }
+    }
+
     /** On the client: the domains giving life round the player (End blocks, strength 0..1). */
     public static volatile List<DomainLife.Source> clientSources = List.of();
 
@@ -52,7 +65,7 @@ public final class DomainSync {
         return out;
     }
 
-    public record InDomain(boolean active, int cloudMean, int tideAmplitude, int layerX, int layerZ, int layerRadius,
+    public record InDomain(boolean active, int cloudMean, int tideAmplitude, int layerX, int layerZ, int layerRadius, Storm storm,
             List<DomainLife.Source> sources) implements CustomPacketPayload {
         public static final Type<InDomain> TYPE = new Type<>(EndOverhaul.id("in_domain"));
         public static final StreamCodec<FriendlyByteBuf, InDomain> STREAM_CODEC = StreamCodec.of((buf, p) -> {
@@ -62,6 +75,8 @@ public final class DomainSync {
             buf.writeInt(p.layerX());
             buf.writeInt(p.layerZ());
             buf.writeVarInt(p.layerRadius());
+            buf.writeByte(p.storm().phase().ordinal());
+            buf.writeLong(p.storm().since());
             buf.writeVarInt(p.sources().size());
             for (DomainLife.Source s : p.sources()) {
                 buf.writeInt((int) s.x());
@@ -72,11 +87,12 @@ public final class DomainSync {
         }, buf -> {
             boolean active = buf.readBoolean();
             int mean = buf.readVarInt(), amp = buf.readVarInt(), lx = buf.readInt(), lz = buf.readInt(), lr = buf.readVarInt();
+            Storm storm = new Storm(StormBreak.Phase.byOrdinal(buf.readByte()), buf.readLong());
             int n = Math.min(64, buf.readVarInt());
             List<DomainLife.Source> sources = new ArrayList<>(n);
             for (int i = 0; i < n; i++)
                 sources.add(new DomainLife.Source(buf.readInt(), buf.readInt(), buf.readVarInt(), (buf.readByte() & 0xFF) / (double) STEPS));
-            return new InDomain(active, mean, amp, lx, lz, lr, List.copyOf(sources));
+            return new InDomain(active, mean, amp, lx, lz, lr, storm, List.copyOf(sources));
         });
 
         @Override
@@ -94,20 +110,21 @@ public final class DomainSync {
                     clientLayerX = payload.layerX();
                     clientLayerZ = payload.layerZ();
                     clientLayerRadius = payload.layerRadius();
+                    clientStorm = payload.storm();
                     clientSources = payload.sources();
                 }));
     }
 
     /** {@code layer}: {x, z, radius} of the living domain whose breath layer is in view, or null. */
     public static void send(ServerPlayer p, boolean active, @javax.annotation.Nullable int[] layer) {
-        send(p, active, layer, List.of());
+        send(p, active, layer, Storm.WHOLE, List.of());
     }
 
-    /** As {@link #send(ServerPlayer, boolean, int[])}, with the life sources round the player ({@link #quantise}d). */
-    public static void send(ServerPlayer p, boolean active, @javax.annotation.Nullable int[] layer, List<DomainLife.Source> sources) {
+    /** As {@link #send(ServerPlayer, boolean, int[])}, with what the layer's storm is doing and the life sources round the player ({@link #quantise}d). */
+    public static void send(ServerPlayer p, boolean active, @javax.annotation.Nullable int[] layer, Storm storm, List<DomainLife.Source> sources) {
         if (p.connection == null || !p.connection.hasChannel(InDomain.TYPE)) return; // a test player, or a client without the mod
         PacketDistributor.sendToPlayer(p, new InDomain(active, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cloudMean(),
                 io.github.rowena151.endoverhaul.config.EndOverhaulConfig.tideAmplitude(), layer == null ? 0 : layer[0], layer == null ? 0 : layer[1],
-                layer == null ? 0 : layer[2], List.copyOf(sources)));
+                layer == null ? 0 : layer[2], storm, List.copyOf(sources)));
     }
 }

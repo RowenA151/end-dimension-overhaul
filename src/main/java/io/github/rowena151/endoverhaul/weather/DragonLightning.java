@@ -15,6 +15,18 @@ public class DragonLightning extends LightningBolt {
         setVisualOnly(true);
     }
 
+    private boolean told;
+
+    /** On the client, its first tick shows where it struck: the burst and the flash come with the bolt, not on a clock of their own. */
+    @Override
+    public void tick() {
+        if (level().isClientSide && !told) {
+            told = true;
+            DomainWeather.clientStruck.accept(blockPosition());
+        }
+        super.tick();
+    }
+
     /** Seen across the Roost: as far as the storm is sent (vanilla's bolt is drawn only within 64 blocks). */
     @Override
     public boolean shouldRenderAtSqrDistance(double distSqr) {

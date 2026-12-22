@@ -351,6 +351,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_REAR.get(), 1.5F, getVoicePitch());
         }
 
+        /** Blocks before the spot at which the dive comes low enough to bite someone standing. */
+        private static final double MARK_BEFORE = 2.5;
+
         private void rear(net.minecraft.world.entity.LivingEntity t) {
             if (time > FlyerCombatConfig.rearLock()) spot = t.position().add(0, t.getBbHeight() * 0.5, 0);
             Vec3 to = spot.subtract(position()), flat = to.multiply(1, 0, 1).normalize();
@@ -372,7 +375,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                     net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, Wyrm.this));
             if (ground.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
             Vec3 at = ground.getLocation();
-            Telegraph.strip(sl, Wyrm.this, at.subtract(flat.scale(2.5)), at.add(flat.scale(Math.max(1, FlyerCombatConfig.divePast()))),
+            Telegraph.strip(sl, Wyrm.this, at.subtract(flat.scale(MARK_BEFORE)), at.add(flat.scale(Math.max(1, FlyerCombatConfig.divePast()))),
                     getBbWidth() + 2 * FlyerCombatConfig.diveReach(), Telegraph.CYAN, time + (int) Math.ceil(to.length() / FlyerCombatConfig.diveSpeed()));
         }
 
