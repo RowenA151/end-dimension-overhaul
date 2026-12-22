@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.enchant;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -104,8 +104,7 @@ public final class VoidBinding {
         if (rest.isEmpty()) player.setItemInHand(bookHand, new ItemStack(Items.BOOK, book.getCount()));
         else book.set(DataComponents.STORED_ENCHANTMENTS, rest);
         if (!free && cost > 0) player.giveExperienceLevels(-cost);
-        level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 0.7F);
-        level.playSound(null, player.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.8F, 1.6F);
+        level.playSound(null, player.blockPosition(), ModSounds.ALTAR_BIND.get(), SoundSource.PLAYERS, 1.0F, 1.1F);
         level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1.0, player.getZ(), 30, 0.4, 0.6, 0.4, 0.05);
         var first = fit.get(0);
         return Component.translatable("message.endoverhaul.void_bind.done", Enchantment.getFullname(first.getKey(), first.getIntValue()));

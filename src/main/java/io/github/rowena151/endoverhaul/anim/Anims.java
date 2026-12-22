@@ -60,6 +60,12 @@ public final class Anims {
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleMainShare())];
         }
 
+        /** As {@link #pick(net.minecraft.world.entity.Entity)}, but in slots of its own length, the main idle in {@code mainShare} of them. */
+        public RawAnimation pick(net.minecraft.world.entity.Entity e, int slotTicks, double mainShare) {
+            if (forcedIdle >= 0 || e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING || e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT) return pick(e);
+            return clips[IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), clips.length, slotTicks, mainShare)];
+        }
+
         public int size() {
             return clips.length;
         }
@@ -148,6 +154,34 @@ public final class Anims {
     public static float gaitFor(double speed, double nominal, float min, float max) {
         if (nominal <= 0) return 1;
         return (float) Math.max(min, Math.min(max, speed / nominal));
+    }
+
+    /** The controller of a creature's moods (alive/): asleep by its pose, the rest triggered. */
+    public static final String MOOD = "mood";
+
+    /**
+     * Over the base pose and under its actions: lies down and sleeps for as long as its pose says so, and plays its
+     * waking, pricking up, looking up, greeting and playing when triggered; {@code cowers} until told to stop. A triggered
+     * one gives way when it dies, falls asleep, walks off or is {@code hidden} (curled up, dug in).
+     */
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> moods(T owner, String model, boolean cowers) {
+        return moods(owner, model, cowers, t -> false);
+    }
+
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> moods(T owner, String model, boolean cowers,
+            java.util.function.Predicate<T> hidden) {
+        RawAnimation asleep = RawAnimation.begin().thenPlay(name(model, "doze_in")).thenLoop(name(model, "doze"));
+        AnimationController<T> c = new AnimationController<>(owner, MOOD, 5, state -> {
+            boolean dozing = owner.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING;
+            if (owner.isDeadOrDying()) return PlayState.STOP;
+            if (state.getController().isPlayingTriggeredAnimation())
+                return dozing || owner.walkAnimation.speed() > 0.3F || hidden.test(owner) ? PlayState.STOP : PlayState.CONTINUE;
+            return dozing ? state.setAndContinue(asleep) : PlayState.STOP;
+        });
+        c.receiveTriggeredAnimations();
+        for (String a : new String[] {"wake", "perk", "look_up", "greet", "play"}) c.triggerableAnim(a, once(model, a));
+        if (cowers) c.triggerableAnim("cower", loop(model, "cower"));
+        return c;
     }
 
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */

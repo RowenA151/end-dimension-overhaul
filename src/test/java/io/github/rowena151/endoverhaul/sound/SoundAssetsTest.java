@@ -125,11 +125,38 @@ class SoundAssetsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /** Rowen, 2026-12-22: so do blocks. What a block sounds like when it is broken, stepped on, placed, hit or landed on is the mod's own. */
+    @Test
+    void blockSoundsAreOurOwn() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int n = 0;
+        for (Map.Entry<String, JsonElement> e : json("sounds.json").entrySet()) {
+            if (!e.getKey().matches("block\\.[a-z_]+\\.(break|step|place|hit|fall)")) continue;
+            n++;
+            for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds"))
+                if (!s.isJsonPrimitive() || !s.getAsString().startsWith("endoverhaul:block/")) bad.add(e.getKey() + " plays " + s);
+        }
+        assertTrue(n > 200, "found only " + n + " block sounds");
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** And so does everything else: no event of the mod plays a vanilla sound, re-pitched or not. */
+    @Test
+    void nothingBorrowsAVanillaSound() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> e : json("sounds.json").entrySet())
+            for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
+                String name = s.isJsonPrimitive() ? s.getAsString() : s.getAsJsonObject().get("name").getAsString();
+                if (!name.startsWith("endoverhaul:")) bad.add(e.getKey() + " plays " + name);
+            }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
     /** Each biome is told apart by ear: a bed and far-off sounds that no other biome has. */
     @Test
     void everyBiomeHasItsOwnBed() throws IOException {
-        // The Breath Fen's bed follows the life there, so the client plays it (FenAmbience); the deep layer's three have their own change.
-        java.util.Set<String> elsewhere = java.util.Set.of("breath_fen", "deep_shelf", "hushed_shoals", "hanging_waters");
+        // The Breath Fen's bed follows the life there, so the client plays it (FenAmbience).
+        java.util.Set<String> elsewhere = java.util.Set.of("breath_fen");
         JsonObject sounds = json("sounds.json");
         Map<String, String> owner = new java.util.HashMap<>();
         List<String> bad = new ArrayList<>();

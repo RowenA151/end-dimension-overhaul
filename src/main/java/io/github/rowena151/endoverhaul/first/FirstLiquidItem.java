@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.block.XpAltarBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
@@ -55,7 +56,7 @@ public class FirstLiquidItem extends TooltipItem {
             if (player != null) player.displayClientMessage(Component.translatable("message.endoverhaul.first_liquid.full"), true);
             return InteractionResult.FAIL;
         }
-        sl.playSound(null, at, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, 1.0F, 0.8F);
+        sl.playSound(null, at, ModSounds.FIRST_LIQUID_SPILL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         sl.playSound(null, at, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1.0F, 1.0F);
         if (player != null) {
             ItemStack left = ItemUtils.createFilledResult(ctx.getItemInHand(), player, new ItemStack(Items.GLASS_BOTTLE));

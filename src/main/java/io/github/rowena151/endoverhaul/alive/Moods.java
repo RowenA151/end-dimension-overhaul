@@ -81,7 +81,7 @@ final class Moods {
         @Override
         public void start() {
             ticks = MobLifeConfig.boltTicks();
-            mind.perk(ticks + 20);
+            mind.alert(ticks + 20);
             if (mob instanceof Shardmole m && m.canDig()) { // it never outruns anything
                 m.setBurrowed(true);
                 ticks = 0;
@@ -114,6 +114,7 @@ final class Moods {
     /** A dragon goes over: it holds still and follows it with its eyes; a Scutter curls up, a Shardmole digs in. */
     static final class Hush extends Minded {
         private int ticks;
+        private boolean cowers;
 
         Hush(Mind mind) {
             super(mind, Flag.MOVE, Flag.LOOK, Flag.JUMP);
@@ -135,7 +136,9 @@ final class Moods {
         public void start() {
             ticks = -mob.getRandom().nextInt(6);
             mob.getNavigation().stop();
-            mind.perk(MobLifeConfig.dreadTicks() + 10);
+            mind.alertUntil = mob.tickCount + MobLifeConfig.dreadTicks() + 10;
+            mob.setPose(Mind.ALERT);
+            mind.show("look_up");
             mind.peace = 0;
         }
 
@@ -148,6 +151,10 @@ final class Moods {
             if (ticks < 0 || !hide) return;
             if (mob instanceof Scutter s) s.curl(MobLifeConfig.dreadTicks());
             else if (mob instanceof Shardmole m && m.canDig()) m.setBurrowed(true);
+            else {
+                mind.show("cower");
+                cowers = true;
+            }
         }
 
         @Override
@@ -162,6 +169,8 @@ final class Moods {
             mind.dread = null;
             mind.dreadReady = mob.tickCount + MobLifeConfig.dreadCooldown();
             mind.alertUntil = mob.tickCount + 20;
+            if (cowers) mind.unshow("cower");
+            cowers = false;
             if (gone && mob instanceof Scutter s && s.curled() && mob.hurtTime == 0) s.curl(30);
         }
     }
@@ -219,7 +228,10 @@ final class Moods {
 
         @Override
         public void stop() {
-            if (mind.dozing()) mob.setPose(Pose.STANDING);
+            if (mind.dozing()) {
+                mob.setPose(Pose.STANDING);
+                if (ticks <= 0) mind.show("wake"); // slept its fill: it takes its time
+            }
             if (ticks > 0) {
                 mind.perk(30); // woken: head up at once, and it turns to whoever it was
                 var p = mind.intruder();

@@ -7,13 +7,15 @@ trailing, arms floating up from its sides, and every motion starts at the hips a
 looser it hangs (drift_loose: its joints part and its limbs fall out of time with each other); a Bottled Void Mote
 steadies it (steady: drawn together, upright, breathing, the halo turning true). Its variations: an arm reaching for
 something it can't hold, a look back the way it came, curled up like a seed, a try at the stretch-phase that it can no
-longer finish, and a slow turn about in the air.
+longer finish, and a slow turn about in the air. What is left of its manners is wrong: it hears with a jerk that its body
+does not follow, and it greets another Hollow by tilting its head, slowly, further than a neck goes.
 
-Usage: python3 scripts/models/hollow_anims.py
+Usage: python3 scripts/models/hollow_anims.py   (after hollow_touchup.py, which gives it the shroud)
 """
 import math
 
 from animlib import write
+from moments import Moments, snap
 from posekit import (TAU, arrive, check_loop, clip, loop_noise, merge, mirror, pos, rot, scaled, scl, settle, ss, sst,
                      wave, window)
 
@@ -51,6 +53,10 @@ def hang(t, L, loose=0.0, tight=0.0):
         rot(p, "foot_" + side, (26 + 6 * wave(t, P, -2.2 - lp)) * k, 0, 0)
     rot(p, "tabard_front", 6 * wave(t, P, -1.2) * k, 0, 3 * wave(t, L, -1.0) * k)
     rot(p, "tabard_back", 8 * wave(t, P, -1.4) * k, 0, 3 * wave(t, L, -1.2) * k)
+    # the rags of its mantle: last of all, the long one's tip a beat behind the rest of it
+    rot(p, "shroud_left", (9 + 8 * wave(t, P, -1.9)) * k, 0, 5 * wave(t, L, -1.6) * k)
+    rot(p, "shroud_left_tip", (7 + 11 * wave(t, P, -2.9)) * k, 0, 8 * wave(t, L, -2.7) * k)
+    rot(p, "shroud_right", (8 + 9 * wave(t, P, -2.6)) * k, 0, 6 * wave(t, L, -0.6) * k)
     # the halo turns slowly and tilts; its shards drift apart and back
     rot(p, "halo", 8 * wave(t, L, 0.4) * k, 35 * wave(t, L), 4 * wave(t, P) * k)
     for i, h in enumerate(HALOS):
@@ -294,6 +300,85 @@ def death(t):
     return p
 
 
+# ---------------------------------------------------------------- small moments (from the drift's first pose and back)
+def perk(t):
+    """Something, somewhere: its head snaps round and up and stops dead, too fast for the rest of it. The body only
+    gets there after; the flakes jump outward and hang."""
+    p = {}
+    a = snap(t, 0.02, 0.07, 0.2) * (1 - sst(0.38, 0.6, t))
+    b = snap(t, 0.07, 0.12, 0.12) * (1 - sst(0.4, 0.6, t))
+    rot(p, "head", -20 * a, 30 * a, 11 * a)
+    rot(p, "neck", -7 * a, 9 * a, 0)
+    pos(p, "head", 0, 0.8 * a, 0)
+    rot(p, "chest", -4 * b, 7 * b, 0)
+    pos(p, "root", 0, 0.9 * b, 0.5 * b)
+    rot(p, "halo", -10 * b, -25 * a, 0)
+    for side, s in SIDES:
+        late = snap(t, 0.09 if s > 0 else 0.12, 0.1) * (1 - sst(0.42, 0.6, t))
+        rot(p, "upper_arm_" + side, -7 * late, 0, s * 9 * late)
+        rot(p, "forearm_" + side, -12 * late, 0, 0)
+        rot(p, "hand_" + side, -22 * late, 0, s * 6 * late)
+        rot(p, "shin_" + side, 8 * late, 0, 0)
+    for n, k in (("shroud_left", 14), ("shroud_left_tip", 22), ("shroud_right", 18)):
+        rot(p, n, k * snap(t, 0.1, 0.12, 0.3) * (1 - sst(0.36, 0.6, t)), 0, 0)
+    for i, f in enumerate(FLAKES):
+        r = 1.8 * snap(t, 0.03 + 0.006 * i, 0.09) * (1 - sst(0.3, 0.6, t))
+        pos(p, f, r * math.cos(i * 2.1), 0.5 * r, r * math.sin(i * 2.1))
+    return p
+
+
+def look_up(t):
+    """It sinks, and its face turns up to the sky the First fell out of; it follows something across it, arms lifting
+    from its sides as if it might be let go; then its head comes down before the rest."""
+    p = {}
+    up = sst(0.1, 0.75, t) * (1 - sst(1.85, 2.45, t))
+    body = sst(0.0, 0.6, t) * (1 - sst(1.95, 2.5, t))
+    arms = sst(0.35, 1.2, t) * (1 - sst(1.9, 2.5, t))
+    side_ = 30 * (sst(0.15, 0.7, t) - 2 * sst(0.85, 1.85, t) + sst(1.95, 2.45, t))
+    pos(p, "root", 0, -2.0 * body, 0.8 * body)
+    rot(p, "torso", -7 * body, 0.15 * side_, 0)
+    rot(p, "chest", -9 * body, 0.25 * side_, 0)
+    rot(p, "neck", -16 * up, 0.3 * side_, 0)
+    rot(p, "head", -40 * up, 0.8 * side_, -0.12 * side_)
+    rot(p, "halo", 22 * up, 0, 0)
+    for side, s in SIDES:
+        a = arms * (1 if s > 0 else 0.7)
+        rot(p, "upper_arm_" + side, -6 * a, 0, s * 20 * a)
+        rot(p, "forearm_" + side, -10 * a, 0, s * 8 * a)
+        rot(p, "hand_" + side, -26 * a, 0, s * 10 * a)
+        rot(p, "thigh_" + side, -20 * body, 0, 0)
+        rot(p, "shin_" + side, 36 * body, 0, 0)
+        rot(p, "foot_" + side, -4 * body, 0, 0)
+    for n, k in (("shroud_left", 13), ("shroud_left_tip", 10), ("shroud_right", 11)):
+        rot(p, n, k * arms, 0, 0)
+    rot(p, "tabard_back", 9 * body, 0, 0)
+    return p
+
+
+def greet(t):
+    """To another Hollow: it leans in, and its head tilts, slowly, over past its shoulder, further than a neck goes,
+    and there gives one small jerk further still. One hand opens at its side. Then it comes upright."""
+    p = {}
+    tilt = sst(0.05, 0.62, t) * (1 - sst(0.86, 1.17, t))
+    jerk = snap(t, 0.66, 0.05, 0.3) * (1 - sst(0.86, 1.1, t))
+    lean = sst(0.0, 0.5, t) * (1 - sst(0.82, 1.2, t))
+    rot(p, "torso", 7 * lean, 0, 0)
+    rot(p, "chest", 6 * lean, 0, -5 * tilt)
+    rot(p, "neck", 6 * lean, 0, 20 * tilt)
+    rot(p, "head", -20 * lean, 0, 48 * tilt + 13 * jerk)
+    pos(p, "head", 1.0 * tilt, 0.5 * tilt, 0)
+    pos(p, "root", 0, -0.8 * lean, -1.6 * lean)
+    rot(p, "halo", 0, 0, -22 * tilt - 8 * jerk)
+    h = sst(0.12, 0.6, t) * (1 - sst(0.85, 1.2, t))
+    rot(p, "upper_arm_right", -30 * h, 0, 6 * h)
+    rot(p, "forearm_right", -34 * h, 0, 0)
+    rot(p, "hand_right", -36 * h - 10 * jerk, 0, 0)
+    rot(p, "upper_arm_left", 6 * h, 0, -4 * h)
+    for n, k in (("shroud_left", -9), ("shroud_left_tip", 16), ("shroud_right", -8)):
+        rot(p, n, k * sst(0.1, 0.62, t) * (1 - sst(0.9, 1.2, t)), 0, 0)
+    return p
+
+
 def main():
     c = {}
     c["drift"] = clip(DL, drift)
@@ -308,6 +393,10 @@ def main():
     c["fade_away"] = clip(3.2, fade_away, loop=False, fps=20)
     c["hurt"] = clip(0.5, hurt, loop=False, fps=40)
     c["death"] = clip(2.0, death, loop="hold", fps=20)
+    m = Moments(M, base=c["drift"])
+    c["perk"] = m.once(0.6, perk, fps=40)
+    c["look_up"] = m.once(2.5, look_up, fps=16)
+    c["greet"] = m.once(1.2, greet, fps=30)
     for n, cl in c.items():
         check_loop(n, cl)
     write(M, c)
