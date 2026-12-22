@@ -122,4 +122,7 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
 - Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.
-- Tests: `TurnsTest`, `MobCombatGameTests`. Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.
+- Wyrm (`wyrmDive`): angered, it circles you a little above. In its turn it rears, neck drawn back into an S, hissing, with a strip marked on the ground; then it dives in a straight line through where you stood, bites once as it passes and climbs away. A dive you step out of or block leaves it reeling in the air, open to a blow. It bites no other way.
+- Wyrm-shadow (`shadowFlare`): before each swoop it stops dead in the air, upright, wings spread and trembling, for `flareTicks` or until it has its turn. Hurt it then and the swoop is off.
+- Tear Cube (`tearCubeSlam`): size 3 and up sinks into a wide crouch, a ring as wide as the blow closes on the spot, and it comes down there on everyone round it, then lies splatted for a moment. Every cube's touch hurts only as it hops into you (and `contactTicks` after), never while it merely stands against you.
+- Tests: `TurnsTest`, `MobCombatGameTests`, `FlyerCombatGameTests` (the last three). Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.

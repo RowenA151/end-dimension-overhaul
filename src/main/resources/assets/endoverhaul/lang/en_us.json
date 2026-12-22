@@ -1969,5 +1969,11 @@
   "subtitles.endoverhaul.entity.peeled.whip": "Peeled's arm whips out",
   "subtitles.endoverhaul.entity.aberrant.windup": "Aberrant Enderman draws back",
   "subtitles.endoverhaul.entity.aberrant.claw": "Aberrant Enderman claws",
-  "subtitles.endoverhaul.entity.the_first.strike": "The First strikes"
+  "subtitles.endoverhaul.entity.the_first.strike": "The First strikes",
+  "subtitles.endoverhaul.entity.wyrm.rear": "Wyrm rears back",
+  "subtitles.endoverhaul.entity.wyrm.dive": "Wyrm dives",
+  "subtitles.endoverhaul.entity.wyrm.bite": "Wyrm bites",
+  "subtitles.endoverhaul.entity.wyrm_shadow.flare": "Wyrm-shadow spreads its wings",
+  "subtitles.endoverhaul.entity.tear_cube.gather": "Tear Cube gathers itself",
+  "subtitles.endoverhaul.entity.tear_cube.slam": "Tear Cube slams down"
 }

@@ -126,6 +126,7 @@ window.MOBSTATES = {
 'tear-cube': [
   ['Idle', 'Main idle and its variations', ['idle','idle_wobble','idle','idle_swirl','idle','idle_settle']],
   ['Hopping', 'Crouch, hop, fall, land', ['crouch','hop','fall','land']],
+  ['Slamming', 'A big one sinks into a wide crouch, comes down on you, splats', ['slam_windup','slam']],
   ['Hurt and death', '', ['hurt','death']]],
 'tear-frog': [
   ['Idle', 'Main idle and its variations', ['idle','idle_look','idle','idle_shift','idle','idle_settle','look','sac_puff','croak']],
@@ -186,7 +187,7 @@ window.MOBSTATES = {
   ['Hovering', 'Main hover and its variations', ['hover','look_around','hover','stretch','hover','preen','tail_flick','scratch','shake']],
   ['Moving', 'Drifts, swims, bursts ahead, swoops', ['drift','swim','burst','swoop']],
   ['Curled', 'Curls up to rest, coils, wakes', ['curl','coil','wake']],
-  ['Angry', 'Hunts and bites', ['anger','hunt','bite']],
+  ['Angry', 'Warns, circles, rears back, dives; reels if it misses', ['anger','hunt','rear','lunge','reel']],
   ['Shedding', '', ['shed']],
   ['Hurt, fall, death', '', ['hurt','fall','death']]],
 'elder-wyrm': [
@@ -199,7 +200,7 @@ window.MOBSTATES = {
 'wyrm-shadow': [
   ['Gliding', 'Main glide and its variations', ['glide','glide_ripple','glide','glide_roll','glide','glide_snap','glide_soar']],
   ['Circling', '', ['circle_left','circle_right','climb']],
-  ['Attacking', 'Swoops, bites, recoils', ['swoop','bite','recoil']],
+  ['Attacking', 'Hangs still with wings spread, swoops, bites, recoils', ['flare','swoop','bite','recoil']],
   ['Spawning', '', ['spawn']],
   ['Hurt and death', '', ['hurt','death']]]
 };

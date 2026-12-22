@@ -1,5 +1,9 @@
 package io.github.rowena151.endoverhaul.entity;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Tell;
+import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import java.util.EnumSet;
@@ -68,7 +72,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt", "anger", "bite", "wake",
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt", "anger", "bite", "rear", "lunge", "reel", "wake",
                 "look_around", "stretch", "preen", "tail_flick", "scratch", "shake"));
     }
 
@@ -234,9 +238,18 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return best;
     }
 
-    /** Fights back: flies at whoever angered it and bites, until it loses them or its anger runs out. */
-    private class AttackGoal extends Goal {
-        private int repath;
+    /**
+     * Fights back: it circles whoever angered it, and in its turn rears back, hissing, then dives in a straight line
+     * through where they stood and climbs away. A dive that finds no one leaves it reeling, open to a blow.
+     */
+    private class AttackGoal extends Goal implements WindUp {
+        private enum Phase { CIRCLE, REAR, DIVE, CLIMB, REEL }
+
+        private Phase phase = Phase.CIRCLE;
+        private int time, side = 1;
+        private net.minecraft.world.entity.LivingEntity aim;
+        /** Where the dive goes, and the way there (unit). */
+        private Vec3 spot = Vec3.ZERO, way = Vec3.ZERO;
 
         AttackGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -254,36 +267,139 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         }
 
         @Override
+        public boolean windingUp() {
+            return phase == Phase.REAR || phase == Phase.DIVE;
+        }
+
+        @Override
+        public void start() {
+            enter(Phase.CIRCLE, FlyerCombatConfig.circleTicks());
+            side = random.nextBoolean() ? 1 : -1;
+        }
+
+        @Override
         public void stop() {
+            done();
+            phase = Phase.CIRCLE;
             getNavigation().stop();
+        }
+
+        private void enter(Phase p, int ticks) {
+            phase = p;
+            time = ticks;
+        }
+
+        private void done() {
+            if (phase == Phase.REAR) stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "rear");
+            if (aim != null) AttackTurns.release(Wyrm.this, aim);
+            aim = null;
         }
 
         @Override
         public void tick() {
             net.minecraft.world.entity.LivingEntity t = getTarget();
             if (t == null) return;
-            getLookControl().setLookAt(t, 30.0F, 30.0F);
-            double reach = getBbWidth() / 2 + t.getBbWidth() / 2 + 1.0;
-            if (distanceToSqr(t) > reach * reach) {
-                // Straight at them through the air, faster than its drift.
-                Vec3 to = t.position().add(0, t.getBbHeight() * 0.5, 0).subtract(position());
-                double d = to.length();
-                setDeltaMovement(getDeltaMovement().lerp(to.scale(Math.min(0.45, d * 0.1) / Math.max(d, 1.0E-3)), 0.25));
-                float yaw = (float) (Math.atan2(to.z, to.x) * 180.0 / Math.PI) - 90.0F;
-                setYRot(Mth.approachDegrees(getYRot(), yaw, 12.0F));
-                yBodyRot = getYRot();
-            } else if (biteCooldown <= 0) {
-                biteCooldown = EndOverhaulConfig.wyrmAttackCooldown();
-                playAction("bite");
-                doHurtTarget(t);
+            if (aim != null && aim != t && phase == Phase.REAR) { // someone else struck it: it starts over
+                done();
+                enter(Phase.CIRCLE, FlyerCombatConfig.circleTicks() / 2);
             }
+            switch (phase) {
+                case CIRCLE -> circle(t);
+                case REAR -> rear(t);
+                case DIVE -> dive();
+                case CLIMB -> {
+                    fly(new Vec3(way.x * 0.5, 0.75, way.z * 0.5).normalize().scale(FlyerCombatConfig.circleSpeed()), 0.2);
+                    if (--time <= 0) enter(Phase.CIRCLE, FlyerCombatConfig.circleTicks());
+                }
+                case REEL -> {
+                    setDeltaMovement(getDeltaMovement().multiply(0.8, 0.6, 0.8));
+                    if (--time <= 0) enter(Phase.CLIMB, FlyerCombatConfig.climbTicks());
+                }
+            }
+        }
+
+        /** Round them, a little above; straight at them first if it is far off or can't see them. */
+        private void circle(net.minecraft.world.entity.LivingEntity t) {
+            getLookControl().setLookAt(t, 30.0F, 30.0F);
+            Vec3 heart = t.position().add(0, t.getBbHeight() * 0.5, 0), off = position().subtract(heart);
+            double r = FlyerCombatConfig.circleRadius(), flat = off.horizontalDistance();
+            boolean seen = hasLineOfSight(t);
+            Vec3 to;
+            if (!seen || flat > r * 2) to = heart.add(0, seen ? FlyerCombatConfig.circleHeight() : 0, 0).subtract(position());
+            else {
+                Vec3 out = flat < 0.1 ? new Vec3(1, 0, 0) : new Vec3(off.x / flat, 0, off.z / flat), round = new Vec3(-out.z * side, 0, out.x * side);
+                to = round.add(out.scale((r - flat) * 0.4)).add(0, (FlyerCombatConfig.circleHeight() - off.y) * 0.3, 0);
+                if (horizontalCollision) side = -side;
+            }
+            fly(to.normalize().scale(FlyerCombatConfig.circleSpeed()), 0.15);
+            if (time > 0) time--;
+            if (time > 0 || biteCooldown > 0 || !seen || flat > r * 1.6 || off.length() < 1.5) return;
+            int lands = FlyerCombatConfig.rearTicks() + (int) (off.length() / FlyerCombatConfig.diveSpeed());
+            if (!AttackTurns.claim(Wyrm.this, t, lands)) return;
+            aim = t;
+            spot = heart;
+            enter(Phase.REAR, FlyerCombatConfig.rearTicks());
+            if (time > 0) playAction("rear");
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_REAR.get(), 1.5F, getVoicePitch());
+        }
+
+        private void rear(net.minecraft.world.entity.LivingEntity t) {
+            if (time > FlyerCombatConfig.rearLock()) spot = t.position().add(0, t.getBbHeight() * 0.5, 0);
+            Vec3 to = spot.subtract(position()), flat = to.multiply(1, 0, 1).normalize();
+            setDeltaMovement(getDeltaMovement().scale(0.7).add(flat.scale(-0.02)).add(0, 0.012, 0)); // it draws back and up
+            face(to, 20.0F);
+            getLookControl().setLookAt(spot.x, spot.y, spot.z, 40.0F, 40.0F);
+            net.minecraft.world.phys.BlockHitResult ground = level().clip(new net.minecraft.world.level.ClipContext(spot, spot.add(0, -5, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, Wyrm.this));
+            if (level() instanceof ServerLevel sl && ground.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && flat != Vec3.ZERO)
+                Tell.strip(sl, ground.getLocation().subtract(flat.scale(2.5)), flat, 5, getBbWidth() + 2 * FlyerCombatConfig.diveReach(), FlyerCombatConfig.rearTicks(), time);
+            if (--time > 0) return;
+            way = to.lengthSqr() < 1.0E-4 ? new Vec3(0, -1, 0) : to.normalize();
+            enter(Phase.DIVE, (int) Math.ceil((to.length() + FlyerCombatConfig.divePast()) / FlyerCombatConfig.diveSpeed()));
+            playAction("lunge");
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_DIVE.get(), 1.5F, getVoicePitch());
+        }
+
+        private void dive() {
+            boolean past = way.dot(spot.subtract(position())) < 0;
+            Vec3 v = past ? new Vec3(way.x, Math.max(way.y, 0.15), way.z) : way; // past the spot it levels out
+            setDeltaMovement(v.scale(FlyerCombatConfig.diveSpeed()));
+            face(way, 40.0F);
+            boolean fair = aim != null && aim.isAlive() && aim.level() == level();
+            if (fair && getBoundingBox().inflate(FlyerCombatConfig.diveReach()).intersects(aim.getBoundingBox())) {
+                boolean shield = aim.isDamageSourceBlocked(damageSources().mobAttack(Wyrm.this));
+                doHurtTarget(aim);
+                playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_BITE.get(), 1.2F, getVoicePitch());
+                over(!shield);
+            } else if (--time <= 0 || horizontalCollision || past && verticalCollision) over(false);
+        }
+
+        private void over(boolean hit) {
+            done();
+            biteCooldown = EndOverhaulConfig.wyrmAttackCooldown();
+            if (hit) enter(Phase.CLIMB, FlyerCombatConfig.climbTicks());
+            else {
+                enter(Phase.REEL, FlyerCombatConfig.reelTicks());
+                playAction("reel");
+            }
+        }
+
+        private void fly(Vec3 v, double turn) {
+            setDeltaMovement(getDeltaMovement().lerp(v, turn));
+            if (v.horizontalDistanceSqr() > 1.0E-4) face(v, 12.0F);
+        }
+
+        private void face(Vec3 to, float most) {
+            if (to.horizontalDistanceSqr() < 1.0E-4) return;
+            setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F, most));
+            yBodyRot = getYRot();
         }
     }
 
     /** Its bite: a config amount, not an attribute (passive Wyrms have none). */
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        boolean hit = target.hurt(damageSources().mobAttack(this), (float) EndOverhaulConfig.wyrmAttackDamage());
+        boolean hit = target.hurt(damageSources().mobAttack(this), (float) (EndOverhaulConfig.wyrmAttackDamage() * FlyerCombatConfig.diveDamage()));
         if (hit) swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         return hit;
     }
@@ -384,7 +500,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (hit && isAlive()) {
             if (isCurled()) wake(); // anything that hurts it in its nook wakes it
             if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity by && by != this) provoke(by);
-            if (state() != STATE_WARNING) playAction("hurt");
+            if (state() != STATE_WARNING && !WindUp.of(this)) playAction("hurt");
         }
         return hit;
     }
