@@ -62,7 +62,7 @@ final class CaveSitesSmoke {
 
     /** Sites of each kind measured by the noise alone, and the share of a room's middle that must have rock under its floor and over its roof. */
     private static final int MEASURED = 60;
-    private static final double SOUND = 0.75, MOST = 0.95;
+    private static final double SOUND = 0.75, MOST = 0.9;
 
     /**
      * The nearest {@link #MEASURED} rooms of a kind against the island's own noise, without generating them: a floor

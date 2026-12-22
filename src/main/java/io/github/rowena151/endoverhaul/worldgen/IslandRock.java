@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 public final class IslandRock {
     /** The noise cell's width and height: terrain is exact at these corners and interpolated between them. */
     public static final int WIDE = 8, HIGH = 4;
-    /** A height inside every island's rock where there is any, and the heights the search stops at. */
+    /** A height inside the rock of any island big enough to hold a room, and the heights the search stops at. */
     private static final int CORE = 36, LOWEST = 0, HIGHEST = 120;
 
     private final ClusterLattice lattice;
@@ -35,7 +35,7 @@ public final class IslandRock {
         return -0.234375 + low * (0.234375 - 23.4375 + high * (23.4375 + island + n));
     }
 
-    /** The island's {underside, top} y in the column at a cell's corner (x, z), or null where its core is open. */
+    /** The island's {underside, top} y in column (x, z) (exact at a cell's corner, close elsewhere), or null where its core is open. */
     public double[] span(int x, int z) {
         double island = (ClusterIslandsDensity.height(lattice, x, z) - 8.0) / 128.0, core = density(island, x, CORE, z);
         if (core <= 0) return null;

@@ -80,7 +80,7 @@ final class CaveWalls {
     /**
      * Rock under a room's floor where it has none, so no tree, stair or pool stands over a drop. Over the void the island's
      * underside hangs above the plan: Void Slate from the floor up to that underside, ragged below. Over a natural cave
-     * (rock again further down) the room itself is cut whole: only a floor across it. Before anything else is placed.
+     * (rock again further down) or a crack right through, the room itself is cut whole: only a floor across it. Before anything else is placed.
      */
     static void footing(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
@@ -94,7 +94,7 @@ final class CaveWalls {
                 while (down >= lowest && level.getBlockState(m.set(x, down, z)).isAir()) down--;
                 if (down < lowest) {
                     while (under <= roof && level.getBlockState(m.set(x, under, z)).isAir()) under++;
-                    if (under > roof) continue; // open right through: no rock here to grow from
+                    if (under > roof) under = s.floor(); // a crack right through to the void: only a floor across it too
                 }
                 int foot = s.floor() - 2 - (int) Math.round(1 + n(s, x, 0, z, 5, 7));
                 for (int y = under - 1; y >= foot; y--) if (level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, slate, Block.UPDATE_CLIENTS);

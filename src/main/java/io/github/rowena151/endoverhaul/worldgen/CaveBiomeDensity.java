@@ -159,6 +159,10 @@ public record CaveBiomeDensity(DensityFunction island) implements DensityFunctio
         double rx = r * LOOK, rz = r * kind.zScale() * LOOK, low = kind.floorMin();
         int w = IslandRock.WIDE, thick = UnderConfig.caveFloorThickness() + UnderConfig.caveFloorSlack(), over = UnderConfig.caveRoofThickness() + UnderConfig.caveRoofSlack();
         java.util.List<double[]> tops = new java.util.ArrayList<>(); // {highest the dome may reach there, the dome's height there as a share}
+        double[] middle = rock.span(x, z); // always: a small room may hold none of the cells' corners
+        if (middle == null) return null;
+        low = Math.max(low, middle[0] + thick);
+        tops.add(new double[] {middle[1] - over, 1});
         for (int cx = Math.floorDiv((int) (x - rx), w) * w; cx <= x + rx + w; cx += w)
             for (int cz = Math.floorDiv((int) (z - rz), w) * w; cz <= z + rz + w; cz += w) {
                 double ax = (cx - x) / rx, az = (cz - z) / rz, q = ax * ax + az * az;
