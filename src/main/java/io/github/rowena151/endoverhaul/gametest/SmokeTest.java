@@ -3919,9 +3919,9 @@ public final class SmokeTest {
         }
         EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
-        finished = true;
         EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(true), end.getChunkSource().chunkMap.size());
         logHistogram(25);
+        finished = true;
         server.halt(false);
     }
 
