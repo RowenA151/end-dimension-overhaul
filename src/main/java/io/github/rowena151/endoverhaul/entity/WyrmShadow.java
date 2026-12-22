@@ -3,11 +3,27 @@ package io.github.rowena151.endoverhaul.entity;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
+import io.github.rowena151.endoverhaul.mixin.PhantomAnchorAccessor;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Phantom;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -28,6 +44,97 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
 
     public WyrmShadow(EntityType<? extends WyrmShadow> type, Level level) {
         super(type, level);
+    }
+
+    // ---- the Wyrm that cast it ----
+
+    private static final EntityDataAccessor<Boolean> GUARD = SynchedEntityData.defineId(WyrmShadow.class, EntityDataSerializers.BOOLEAN);
+    /** How far from its Wyrm it still finds back. */
+    private static final double HOMING = 96;
+    @javax.annotation.Nullable private java.util.UUID caster;
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(GUARD, false);
+    }
+
+    /** {@code wyrm} cast it. A tended Wyrm knows people, and so does its shadow. */
+    public void castBy(Wyrm wyrm) {
+        caster = wyrm.getUUID();
+        entityData.set(GUARD, wyrm.isTended() && MobUsesConfig.shadowGuard() > 0);
+    }
+
+    /** Cast by a tended Wyrm: it goes for monsters that hunt a player, never for the player. */
+    public boolean isGuard() {
+        return entityData.get(GUARD);
+    }
+
+    /** The Wyrm that cast it, if that is alive and near. */
+    @javax.annotation.Nullable
+    public Wyrm caster() {
+        return caster != null && level() instanceof ServerLevel sl && sl.getEntity(caster) instanceof Wyrm w && w.isAlive() && w.distanceToSqr(this) < HOMING * HOMING ? w : null;
+    }
+
+    /** With nobody to hunt it goes back to its Wyrm and circles that: follow one home and it shows you where the Wyrm is. */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (tickCount % 20 != 0 || getTarget() != null) return;
+        if (isGuard()) {
+            net.minecraft.world.entity.Mob prey = threat();
+            if (prey != null) {
+                setTarget(prey);
+                return;
+            }
+        }
+        Wyrm w = caster();
+        if (w != null) ((PhantomAnchorAccessor) this).endoverhaul$anchor(w.blockPosition().above(6));
+    }
+
+    /** The nearest monster in sight that hunts a player, or null. */
+    @javax.annotation.Nullable
+    private net.minecraft.world.entity.Mob threat() {
+        int r = MobUsesConfig.shadowGuard();
+        return level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(r), m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive()
+                && !(m instanceof WyrmShadow s && s.isGuard()) && m.getTarget() instanceof Player && m.distanceToSqr(this) <= r * r && hasLineOfSight(m))
+                .stream().min(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(this))).orElse(null);
+    }
+
+    /** Swept into a Glass Bottle {@code by} holds up: what is in it then hides whoever drinks it. Returns whether it went in. */
+    public boolean bottle(Player by, InteractionHand hand) {
+        ItemStack held = by.getItemInHand(hand);
+        if (!held.is(Items.GLASS_BOTTLE) || !MobUsesConfig.shadowBottling() || isGuard() || getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG) || !isAlive() || !(level() instanceof ServerLevel sl)) return false;
+        by.setItemInHand(hand, ItemUtils.createFilledResult(held, by, PotionContents.createItemStack(Items.POTION, Potions.INVISIBILITY)));
+        by.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(Items.GLASS_BOTTLE));
+        level().playSound(null, by.blockPosition(), net.minecraft.sounds.SoundEvents.BOTTLE_FILL_DRAGONBREATH, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
+        gameEvent(net.minecraft.world.level.gameevent.GameEvent.FLUID_PICKUP, by);
+        sl.sendParticles(ModWeather.ABYSS_BREATH.get(), getX(), getY() + 0.2, getZ(), 16, 0.5, 0.2, 0.5, 0.02);
+        if (turnOn != null) AttackTurns.release(this, turnOn);
+        turnOn = null;
+        discard();
+        return true;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!player.getItemInHand(hand).is(Items.GLASS_BOTTLE) || isGuard() || !isAlive()) return super.mobInteract(player, hand);
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+        return bottle(player, hand) ? InteractionResult.SUCCESS : super.mobInteract(player, hand);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (caster != null) tag.putUUID("Caster", caster);
+        tag.putBoolean("Guard", isGuard());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        caster = tag.hasUUID("Caster") ? tag.getUUID("Caster") : null;
+        entityData.set(GUARD, tag.getBoolean("Guard"));
     }
 
     @Override
@@ -74,6 +181,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
     /** Vanilla drops the target as each swoop ends, whether it bit, was struck or met a wall: its turn is over then. */
     @Override
     public void setTarget(@javax.annotation.Nullable net.minecraft.world.entity.LivingEntity target) {
+        if (isGuard() && target instanceof Player) return; // vanilla offers it one every few seconds: it keeps to the monster it is after
         if (turnOn != null && target != turnOn) {
             AttackTurns.release(this, turnOn);
             turnOn = null;
@@ -173,6 +281,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
             stopTriggeredAnim(Anims.ACTION, "flare");
             return false;
         }
+        if (target instanceof Player p && bottle(p, InteractionHand.MAIN_HAND)) return false;
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide) triggerAnim(Anims.ACTION, "bite");
         return hit;

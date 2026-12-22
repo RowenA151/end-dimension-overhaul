@@ -16,7 +16,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Every Lith lane in the End. The lane, not the entity, is what lasts: its two ends, its home, its clock offset (ticks
+ * Every Lith lane in a dimension. The lane, not the entity, is what lasts: its two ends, its home, its clock offset (ticks
  * it was held), its variant and its Lith's health. The Lith entity is only ever a view of a lane near a player; it is
  * never saved in a chunk (see Lith#shouldBeSaved).
  */
@@ -44,6 +44,10 @@ public final class LithLanes extends SavedData {
         public Boolean calledToB;
         /** Made by a spawn egg or /summon rather than found: kept and re-placed in any dimension, not only the End (T22c). */
         public boolean placed;
+        /** Grown at a Mooring with Dragon's Breath: without its two Moorings it doesn't grow back. */
+        public boolean grown;
+        /** Game time from which there is something to brush off its Lith. */
+        public long brushAt;
         /** The live entity standing for this lane, if any (not saved). */
         @Nullable
         public UUID entity;
@@ -99,7 +103,7 @@ public final class LithLanes extends SavedData {
     }
 
     private final Map<Integer, Lane> lanes = new HashMap<>();
-    /** Every Mooring built in the End, with who built it (null: unknown). */
+    /** Every Mooring built in this dimension, with who built it (null: unknown). */
     private final Map<Long, UUID> moorings = new HashMap<>();
     private static final UUID NOBODY = new UUID(0, 0);
 
@@ -123,6 +127,17 @@ public final class LithLanes extends SavedData {
             if (l.mooringB == k) l.mooringB = 0;
         }
         setDirty();
+    }
+
+    /** The Moorings within {@code range} of {@code m} (not itself) that no lane ends at, nearest first. */
+    public List<net.minecraft.core.BlockPos> freeMoorings(net.minecraft.core.BlockPos m, double range) {
+        List<net.minecraft.core.BlockPos> out = new ArrayList<>();
+        for (long k : moorings.keySet()) {
+            net.minecraft.core.BlockPos o = net.minecraft.core.BlockPos.of(k);
+            if (!o.equals(m) && o.distSqr(m) <= range * range && lanes.values().stream().noneMatch(l -> l.mooringA == k || l.mooringB == k)) out.add(o);
+        }
+        out.sort(java.util.Comparator.comparingDouble(o -> o.distSqr(m)));
+        return out;
     }
 
     public boolean hasMooring(net.minecraft.core.BlockPos m) {
@@ -266,6 +281,8 @@ public final class LithLanes extends SavedData {
             l.mooringB = c.getLong("mooringB");
             if (c.contains("calledToB")) l.calledToB = c.getBoolean("calledToB");
             l.placed = c.getBoolean("placed");
+            l.grown = c.getBoolean("grown");
+            l.brushAt = c.getLong("brushAt");
             if (c.contains("route")) {
                 l.route = route(c.getIntArray("route"), c.getIntArray("stops"));
                 l.cell = c.getLong("cell");
@@ -301,6 +318,8 @@ public final class LithLanes extends SavedData {
             c.putLong("mooringB", l.mooringB);
             if (l.calledToB != null) c.putBoolean("calledToB", l.calledToB);
             if (l.placed) c.putBoolean("placed", true);
+            if (l.grown) c.putBoolean("grown", true);
+            if (l.brushAt != 0) c.putLong("brushAt", l.brushAt);
             if (l.route != null) {
                 c.putIntArray("route", points(l.route));
                 c.putIntArray("stops", stops(l.route));
