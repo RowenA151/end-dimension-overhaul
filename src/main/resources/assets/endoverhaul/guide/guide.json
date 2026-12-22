@@ -754,6 +754,9 @@
           "page": "moth_roost"
         },
         {
+          "page": "moth_cocoon"
+        },
+        {
           "page": "crystal_hollow",
           "icon": "minecraft:amethyst_cluster",
           "title": "guide.endoverhaul.title.crystal_hollow",

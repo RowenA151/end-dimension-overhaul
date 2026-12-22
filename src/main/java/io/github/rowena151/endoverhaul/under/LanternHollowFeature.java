@@ -95,6 +95,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         any |= roosts(level, s, x0, z0, alive, r);
         any |= rootlets(level, s, x0, z0);
         any |= sacs(level, s, x0, z0, alive ? UnderConfig.lanternAliveSacs() : UnderConfig.lanternQuietSacs());
+        any |= cocoons(level, s, x0, z0, alive);
         if (in(s.x(), s.z(), x0, z0)) {
             niche(level, s, r);
             DRESSED.addFirst(new BlockPos(s.x(), s.floor(), s.z()));
@@ -419,6 +420,54 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                     any = true;
                 }
                 break;
+            }
+        }
+        return any;
+    }
+
+    /** A cocoon planned on the wall {@code out} of the middle, {@code side} blocks to the side of it, at height {@code y}. */
+    public record CocoonSpot(Direction out, int side, int y, int stage) {}
+
+    /** The hollow's cocoons as its seed plans them. */
+    public static java.util.List<CocoonSpot> cocoonSpots(CaveSites.Site s) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xC0C0L));
+        java.util.List<CocoonSpot> out = new java.util.ArrayList<>();
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            boolean here = r.nextDouble() < io.github.rowena151.endoverhaul.config.CocoonConfig.hollowChance();
+            CocoonSpot c = new CocoonSpot(d, r.nextInt(-3, 4), s.floor() + 3 + r.nextInt(3), r.nextInt(2));
+            if (here) out.add(c);
+        }
+        return out;
+    }
+
+    /**
+     * Cocoons the hollow's moths have spun: on each of its four sides, with {@code cocoon.hollowChance}, one on the first
+     * wall outward from the middle, a stage or two grown and glowing where there is life. A player who finds one learns
+     * what a well-fed moth turns into.
+     */
+    private static boolean cocoons(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (CocoonSpot c : cocoonSpots(s)) {
+            Direction d = c.out();
+            int y = c.y(), side = c.side(), stage = alive ? c.stage() : 0;
+            boolean open = false;
+            for (int i = 2; i < Math.max(s.rx(), s.rz()) * 1.3 + 2; i++) {
+                int x = s.x() + d.getStepX() * i + d.getStepZ() * side, z = s.z() + d.getStepZ() * i + d.getStepX() * side;
+                if (Math.abs((x >> 4) - (x0 >> 4)) > 1 || Math.abs((z >> 4) - (z0 >> 4)) > 1) continue; // another chunk's to look at
+                if (level.getBlockState(m.set(x, y, z)).isAir()) {
+                    open = true;
+                    continue;
+                }
+                boolean wall = level.getBlockState(m).isFaceSturdy(level, m, d.getOpposite());
+                BlockPos at = m.relative(d.getOpposite());
+                if (open && wall && in(at.getX(), at.getZ(), x0, z0) && level.getBlockState(at.below()).isAir()) {
+                    level.setBlock(at, ModUnder.MOTH_COCOON.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.FACING, d.getOpposite())
+                            .setValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.STAGE, stage)
+                            .setValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.LIT, alive), Block.UPDATE_CLIENTS);
+                    any = true;
+                }
+                if (wall) break; // past a stem or a vine, on to the wall
             }
         }
         return any;

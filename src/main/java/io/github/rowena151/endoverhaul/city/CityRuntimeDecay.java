@@ -151,6 +151,10 @@ public final class CityRuntimeDecay {
             }
             was.put(q, s);
             if (held.contains(q)) protect.add(q);
+            if (s.getBlock() instanceof io.github.rowena151.endoverhaul.moth.MothCocoonBlock) { // a ship's wings, and the wall they hang on
+                protect.add(q);
+                protect.add(q.relative(s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.FACING).getOpposite()));
+            }
             // Furniture the city's functions hang on (vaults, altars, cages, relays: some have no block entity).
             if (end.getBlockEntity(q) != null || s.is(io.github.rowena151.endoverhaul.registry.ModBrewer.BREWER_CAGE.get())
                     || io.github.rowena151.endoverhaul.relay.EnderRelays.isRelay(s)) {

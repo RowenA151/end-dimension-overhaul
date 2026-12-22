@@ -200,6 +200,7 @@ public final class EndInfo {
             "abyss_moss",
             "weeping_stone",
             "moth_roost",
+            "moth_cocoon",
             "chime_nest",
             "bound_cocoon",
             "breathing_slate",

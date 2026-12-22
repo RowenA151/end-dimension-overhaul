@@ -61,7 +61,7 @@ public final class BlockSounds {
         set(ModSounds.BREATHBLOOM, "culture_bloom", "breathbloom");
         set(ModSounds.BLEACHED_CORAL, "bleached_domain_coral*");
         set(ModSounds.DOMAIN_CORAL, "domain_coral*");
-        set(ModSounds.SILK, "crawler_sac", "chime_nest", "moth_roost", "bound_cocoon");
+        set(ModSounds.SILK, "crawler_sac", "chime_nest", "moth_roost", "moth_cocoon", "bound_cocoon");
         set(ModSounds.END_CHAIN, "chain_post", "chain_anchor");
         set(ModSounds.TRIAL_VAULT, "trial_core", "trial_vault", "cracked_vault", "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault");
         set(ModSounds.RIFT_GATE, "rift_gate", "ender_relay", "crafted_ender_relay");

@@ -179,6 +179,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_DEATH = reg("entity.gloamfish.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_AMBIENT = reg("entity.chorus_moth.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_HURT = reg("entity.chorus_moth.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_EAT = reg("entity.chorus_moth.eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_DEATH = reg("entity.chorus_moth.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_AMBIENT = reg("entity.shardmole.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_HURT = reg("entity.shardmole.hurt");
@@ -474,6 +475,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LATTICE_COLD = reg("lattice.cold");
     public static final DeferredHolder<SoundEvent, SoundEvent> NEST_HARVEST = reg("block.nest.harvest");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOTH_ROOST_SCATTER = reg("block.moth_roost.scatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOTH_COCOON_SPIN = reg("block.moth_cocoon.spin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOTH_COCOON_OPEN = reg("block.moth_cocoon.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOTH_COCOON_TAKE = reg("block.moth_cocoon.take");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_ANCHOR_FIRE = reg("block.chain_anchor.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_ANCHOR_READY = reg("block.chain_anchor.ready");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_RATTLE = reg("block.chain.rattle");

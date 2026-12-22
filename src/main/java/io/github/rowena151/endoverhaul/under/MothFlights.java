@@ -139,7 +139,7 @@ public final class MothFlights {
 
         @Override
         public boolean canUse() {
-            if (!(moth.level() instanceof ServerLevel level) || moth.resting()) return false;
+            if (!(moth.level() instanceof ServerLevel level) || moth.resting() || moth.fed()) return false; // a fed one is on its way to a cocoon, not home
             path.clear();
             roost = null;
             flue = null;
