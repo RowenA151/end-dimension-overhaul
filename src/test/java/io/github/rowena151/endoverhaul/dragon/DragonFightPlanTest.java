@@ -10,6 +10,13 @@ import org.junit.jupiter.api.Test;
 
 class DragonFightPlanTest {
     @Test
+    void aGliderCannotOutrunItsChain() {
+        assertEquals(1.4, DragonFightPlan.chainSpeed(1.4, 0.2, 0.5, 4), 1e-9);
+        assertEquals(2.2, DragonFightPlan.chainSpeed(1.4, 1.7, 0.5, 4), 1e-9);
+        assertEquals(4, DragonFightPlan.chainSpeed(1.4, 90, 0.5, 4), 1e-9, "never faster than its top");
+    }
+
+    @Test
     void phasesFollowCrystalsThenHealthWithNoFloor() {
         assertEquals(Phase.TOWER_WATCH, DragonFightPlan.phase(3, 0.9, 0.35));
         assertEquals(Phase.HUNT, DragonFightPlan.phase(0, 0.9, 0.35));

@@ -60,6 +60,12 @@ public final class Anims {
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleMainShare())];
         }
 
+        /** As {@link #pick(net.minecraft.world.entity.Entity)}, but in slots of its own length, the main idle in {@code mainShare} of them. */
+        public RawAnimation pick(net.minecraft.world.entity.Entity e, int slotTicks, double mainShare) {
+            if (forcedIdle >= 0 || e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING || e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT) return pick(e);
+            return clips[IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), clips.length, slotTicks, mainShare)];
+        }
+
         public int size() {
             return clips.length;
         }
@@ -176,6 +182,13 @@ public final class Anims {
         for (String a : new String[] {"wake", "perk", "look_up", "greet", "play"}) c.triggerableAnim(a, once(model, a));
         if (cowers) c.triggerableAnim("cower", loop(model, "cower"));
         return c;
+    }
+
+    /** Whether a {@link #moods} controller is playing "cower". */
+    public static boolean cowering(software.bernie.geckolib.animation.AnimatableManager<?> m) {
+        var c = m.getAnimationControllers().get(MOOD);
+        var now = c == null || !c.isPlayingTriggeredAnimation() ? null : c.getCurrentAnimation();
+        return now != null && now.animation().name().endsWith(".cower");
     }
 
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */

@@ -15,7 +15,7 @@ public final class LifeState {
     private final Map<String, float[]> offsets = new LinkedHashMap<>();
     private final LifeProfile profile;
     private final Spring lookYaw = new Spring(), lookPitch = new Spring(), yawRate = new Spring(), exertion = new Spring(),
-            life = new Spring(), forward = new Spring(), bank = new Spring(), surge = new Spring(), climb = new Spring(), doze = new Spring(), alert = new Spring();
+            life = new Spring(), forward = new Spring(), bank = new Spring(), surge = new Spring(), climb = new Spring(), doze = new Spring(), alert = new Spring(), cower = new Spring();
     private final Spring[][] chainTurn, chainPitch;
     private float lastTime = Float.NaN, lastYaw, breathPhase, lastForward;
     private float[] spinPhase;
@@ -77,11 +77,13 @@ public final class LifeState {
         float dz = Math.max(0, Math.min(1, doze.step(asleep ? 1 : 0, dt, asleep ? 0.35F : 2.5F, 1)));
         float al = Math.max(0, Math.min(1.3F, alert.step(in.mood() == LifeInput.ALERT ? 1 : 0, dt, 2.2F, 0.55F)));
 
+        float free = (1 - dz) * (1 - Math.max(0, Math.min(1, cower.step(in.mood() == LifeInput.COWERING ? 1 : 0, dt, 2.2F, 1))));
+
         // look
         if (!profile.looks.isEmpty()) {
             float nod = al * ALERT_LIFT;
-            float y = lookYaw.step(clamp(in.headYaw(), profile.lookMaxYaw) * (1 - dz), dt, profile.lookFreq, 0.75F);
-            float p = lookPitch.step(clamp(in.headPitch(), profile.lookMaxPitch) * (1 - dz), dt, profile.lookFreq, 0.75F);
+            float y = lookYaw.step(clamp(in.headYaw(), profile.lookMaxYaw) * free, dt, profile.lookFreq, 0.75F);
+            float p = lookPitch.step(clamp(in.headPitch(), profile.lookMaxPitch) * free, dt, profile.lookFreq, 0.75F);
             for (LifeProfile.Look l : profile.looks) {
                 float[] o = of(l.bone());
                 o[0] += (p + nod) * l.pitchShare() * k;

@@ -80,6 +80,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
             s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
         }
+        if (animatable instanceof io.github.rowena151.endoverhaul.dragon.ClusterDragon d) s += (float) strength.getAsDouble() * LookConfig.GLOW_GATHER.f() * d.gathered(partialTick);
         RenderType glow = RenderType.eyes(glowOf(getTextureResource(animatable)));
         // it is added to what is there: strength past 1 is drawn as further passes
         for (; s > 0.01F; s -= 1.0F) {

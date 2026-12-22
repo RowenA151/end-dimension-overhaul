@@ -95,6 +95,16 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_SHOVE = reg("entity.stilled.shove");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_HAUL = reg("entity.stilled.haul");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_SLAM = reg("entity.stilled.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_AMBIENT = reg("entity.wick.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_FREE = reg("entity.wick.free");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_HURT = reg("entity.wick.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_DEATH = reg("entity.wick.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_STEP = reg("entity.wick.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_OPENED = reg("entity.wick.opened");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_BOW = reg("entity.wick.bow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_WARN = reg("entity.wick.warn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_COWER = reg("entity.wick.cower");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WICK_BLINK = reg("entity.wick.blink");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_AMBIENT = reg("entity.custodian.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_CRACK = reg("entity.custodian.crack");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_BLINK = reg("entity.custodian.blink");
@@ -396,6 +406,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_BREAK_CHAINS = reg("entity.threshold_keeper.break_chains");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_EYE_OPENS = reg("entity.threshold_keeper.eye_opens");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_PULL = reg("entity.threshold_keeper.pull");
+    /** Its wind-up before the pull. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_COIL = reg("entity.threshold_keeper.coil");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_SWEEP = reg("entity.threshold_keeper.sweep");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_RAISE = reg("entity.threshold_keeper.raise");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_SLAM = reg("entity.threshold_keeper.slam");
