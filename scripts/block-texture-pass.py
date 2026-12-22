@@ -45,6 +45,73 @@ def crystal_set():
     crystals('upfall_cluster_ripe', PEARL_RIPE, CLUSTER)
 
 
+ICE = ['1d5878', '2f82a4', '4dabc9', '7bcde2', 'aee8f4', 'dcf9ff', 'ffffff']
+
+
+def shelf_crystal():
+    """Shelf Crystal: the crust is a floor of broken plates; stood up, long smooth faces that run on from block to block,
+    dark at the foot and white at the tip. The two ends have a glow of their own (the `_glow` layers, drawn full bright)."""
+    rnd = random.Random('shelf floor')
+    cells = [(rnd.uniform(0, 16), rnd.uniform(0, 16), rnd.choice([2, 2, 3, 3, 4])) for _ in range(7)]
+    owner = np.zeros((16, 16), int)
+    for y in range(16):
+        for x in range(16):
+            d = [((x - cx + 8) % 16 - 8) ** 2 + ((y - cy + 8) % 16 - 8) ** 2 for cx, cy, _ in cells]
+            owner[y, x] = int(np.argmin(d))
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            tone, o = cells[owner[y, x]][2], owner[y, x]
+            if owner[(y - 1) % 16, x] != o or owner[y, (x - 1) % 16] != o:
+                tone += 1  # a plate's lit edge
+            elif owner[(y + 1) % 16, x] != o or owner[y, (x + 1) % 16] != o:
+                tone -= 1
+            put(im, x, y, ICE[max(0, min(5, tone))])
+    save(im, 'block/shelf_crystal')
+
+    # faces of the prism across a block: (width, tone); the first column of each is its lit edge
+    def tones(faces):
+        out = []
+        for w, t in faces:
+            out += [t + 1] + [t] * (w - 2) + [t - 1]
+        return out
+
+    def streaks(seed):
+        r, s = random.Random(seed), {}
+        for _ in range(4):  # slanting glints inside the faces
+            x, y, n = r.randrange(16), r.randrange(16), r.randrange(2, 5)
+            for k in range(n):
+                s[((x + k) % 16, (y - k) % 16)] = 1
+        return s
+    cols, glint = tones([(5, 3), (7, 4), (4, 2)]), streaks('shelf')
+    for part in ('shaft', 'foot', 'tip', 'drop'):
+        im, glow = canvas(), canvas()
+        for y in range(16):
+            for x in range(16):
+                # light runs down from the point (and dark up from the foot) along each face, to a slanted end of its own
+                face, at = (0, x) if x < 5 else (1, x - 5) if x < 12 else (2, x - 12)
+                far = {'shaft': 99, 'foot': 15 - y, 'tip': y, 'drop': 15 - y}[part] + at * 0.7
+                run = (11, 15, 8)[face]
+                step = 2 if far < run * 0.4 else 1 if far < run else 0
+                t = cols[x] + glint.get((x, y), 0) + (-step if part == 'foot' else step)
+                c = ICE[max(0, min(6, t))]
+                put(im, x, y, c)
+                if part in ('tip', 'drop') and step:
+                    glow.putpixel((x, y), rgb(c) + (255,))
+        save(im, 'block/shelf_crystal_' + part)
+        if part in ('tip', 'drop'):
+            save(glow, 'block/shelf_crystal_' + part + '_glow')
+    # the end seen from above: faces meeting off the middle
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            a = (np.degrees(np.arctan2(y - 8.6, x - 6.6)) + 360) % 360
+            t = [4, 3, 3, 4, 5, 5][int(a // 60)]
+            edge = min(a % 60, 60 - a % 60) * np.hypot(y - 8.6, x - 6.6) < 34
+            put(im, x, y, ICE[min(6, t + (1 if edge else 0))])
+    save(im, 'block/shelf_crystal_end')
+
+
 # --- End Stone kinds ------------------------------------------------------------------------------------------------
 
 WET = ['8f9a78', 'a0a884', 'b0b68c', 'bec296', 'ccd0a2', 'd9dcae']
@@ -725,6 +792,7 @@ def scale_pile():
 
 if __name__ == '__main__':
     crystal_set()
+    shelf_crystal()
     weeping_stone()
     suspended_end_stone()
     scorched_end_stone()

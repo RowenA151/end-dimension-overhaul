@@ -9,6 +9,9 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
+import io.github.rowena151.endoverhaul.shelf.CrystalShelfFeature;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -263,6 +266,16 @@ public class DungeonIslandPiece extends BuildPiece {
         return new int[] {(int) Math.round(-gateX / len * 4), (int) Math.round(-gateZ / len * 4)};
     }
 
+    /** World gen tells no neighbours: gives the hive's and the geode's crystal in this chunk its part in the columns it stands in. */
+    private void fitCrystal(WorldGenLevel level, BoundingBox box) {
+        BoundingBox mine = getBoundingBox();
+        List<BlockPos> crystal = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(Math.max(mine.minX(), box.minX()), Math.max(mine.minY(), box.minY()), Math.max(mine.minZ(), box.minZ()),
+                Math.min(mine.maxX(), box.maxX()), Math.min(mine.maxY(), box.maxY()), Math.min(mine.maxZ(), box.maxZ())))
+            if (level.getBlockState(q).is(ModShelf.SHELF_CRYSTAL.get())) crystal.add(q.immutable());
+        CrystalShelfFeature.fit(level, crystal);
+    }
+
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         ArenaDressing look = new ArenaDressing(this, style, alive, gateX, gateZ);
@@ -388,6 +401,7 @@ public class DungeonIslandPiece extends BuildPiece {
             set(ex, look.lie(ex, ez) + 1, ez, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
         }
         look.build();
+        if (style == ArenaStyle.HIVE_SPIRE) fitCrystal(level, box);
         // The dais and the Trial Core, told the ground its runs' themes come from.
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) set(x, 0, z, accent);

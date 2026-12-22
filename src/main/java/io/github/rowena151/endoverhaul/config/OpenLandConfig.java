@@ -12,11 +12,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class OpenLandConfig {
     private OpenLandConfig() {}
 
-    private static ModConfigSpec.DoubleValue ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
+    private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR,
             CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
-    private static ModConfigSpec.IntValue TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
+    private static ModConfigSpec.IntValue RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
             CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
 
     static void define(ModConfigSpec.Builder b) {
@@ -58,6 +58,9 @@ public final class OpenLandConfig {
         GUST_OBSIDIAN = b.comment("The same over the Obsidian Wastes (its dust is dark ash).").defineInRange("obsidian", 0.4, 0.0, 1.0);
         GUST_MARGIN = b.comment("The same over the First Margin.").defineInRange("margin", 0.35, 0.0, 1.0);
         GLINTS = b.comment("Tries a tick for a glint of light on a Shelf Crystal near the player on the Crystal Shelf (0: none).").defineInRange("shelfGlints", 24, 0, 256);
+        RING = b.comment("Tries a tick to find a standing Shelf Crystal near the player for a gust to ring (0: none ring).").defineInRange("ringTries", 40, 0, 512);
+        RING_GAP = b.comment("Fewest ticks from one crystal's note to the next.").defineInRange("ringGap", 7, 1, 200);
+        RING_VOLUME = b.comment("Loudness of a ringing crystal (0: it only flares).").defineInRange("ringVolume", 0.35, 0.0, 1.0);
         b.pop();
         b.comment("Wind lift: where that wind meets a wall of rock it is turned upward, and carries an Elytra gliding along the wall.").push("lift");
         LIFT_PUSH = b.comment("Speed upward it gives a glider each tick at a gust's height, blocks a tick (0: no wind lift).").defineInRange("push", 0.05, 0.0, 1.0);
@@ -164,6 +167,10 @@ public final class OpenLandConfig {
     public static double gustObsidian() { return get(GUST_OBSIDIAN, 0.4); }
     public static double gustMargin() { return get(GUST_MARGIN, 0.35); }
     public static int shelfGlints() { return get(GLINTS, 24); }
+
+    public static int ringTries() { return get(RING, 40); }
+    public static int ringGap() { return get(RING_GAP, 7); }
+    public static double ringVolume() { return get(RING_VOLUME, 0.35); }
 
     public static double curlHeight() { return get(CURL_H, 8.0); }
     public static int curlLength() { return get(CURL_LEN, 55); }
