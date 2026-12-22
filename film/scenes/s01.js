@@ -93,6 +93,6 @@ scene('s01b', {dur:36, biome:'end_wastes',
     [18.6, {on:X => X.d, a:[4,-12,34], b:[-26,-6,30], fov:46, follow:9, ap:.08, under:1}],
     [22.6, {eye:[[2.2,1.75,-9.4],[1.6,1.7,-8.9]], at:[[.45,1.5,-7],[.4,1.55,-7]], fov:38, ap:.8}],
     [26.4, {eye:[[3,3.2,1.5],[7,13,20]], at:[[0,4.4,-24],[0,8,-40]], fov:50, ap:.05, foc:() => V3(0,2,-30), fo:1.6, ease:1}]],
-  cues:[[.42, X => { X.shake(1.1); X.emit('poof', V3(.5,.1,1.5), {n:26, flat:true, v:[0,.4,0], sp:3.4, r:.4, size:.42, life:1, col:'#d8dcb4', add:false, op:.6}); X.bits('end_stone', V3(.5,.2,1.5), 8, {sp:2.6}); X.emit('reverse_portal', V3(.5,1.1,1.5), {n:30, r:.5, sp:1.6, v:[0,.6,0], size:.16, life:1.2, col:'#8ff4ee'}); }],
+  cues:[[.42, X => { X.snd('fx/land', 1); X.shake(1.1); X.emit('poof', V3(.5,.1,1.5), {n:26, flat:true, v:[0,.4,0], sp:3.4, r:.4, size:.42, life:1, col:'#d8dcb4', add:false, op:.6}); X.bits('end_stone', V3(.5,.2,1.5), 8, {sp:2.6}); X.emit('reverse_portal', V3(.5,1.1,1.5), {n:30, r:.5, sp:1.6, v:[0,.6,0], size:.16, life:1.2, col:'#8ff4ee'}); }],
     [18.9, X => X.snd('cluster_dragon/flap', .7, .82)], [20.4, X => X.snd('cluster_dragon/roar', 1, .82)], [20.9, X => X.shake(.35)], [21.3, X => X.snd('cluster_dragon/flap', .8, .8)], [9.5, X => X.snd('skyray/ambient', .4)], [14, X => X.snd('skyray/ambient', .3, 1.1)]]});
 }

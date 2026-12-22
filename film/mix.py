@@ -33,7 +33,7 @@ def main(cfg, out):
         add(bus, cut(a, 0, t1-t0, fi, fo), t0, db(g))
     for f, t0, t1, g, fi, fo, *s in M.get('beds', []): bed(fx, f, t0, t1, g, fi, fo, *s)
     for f, t0, t1, g, fi, fo, *s in M.get('music', []): bed(mus, f, t0, t1, g, fi, fo, *s)
-    S = M.get('sfx', {})
+    S = dict(json.load(open(f'{HERE}/sfx.json')), **M.get('sfx', {}))
     for c in M['clips']:
         for t, name, vol, rate in json.load(open(f"{OUT}/{c['id']}.json")):
             at = t + c['at'] - c.get('from', 0)
