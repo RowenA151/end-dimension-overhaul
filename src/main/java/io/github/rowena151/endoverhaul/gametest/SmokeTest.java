@@ -46,7 +46,8 @@ public final class SmokeTest {
     private static void run(MinecraftServer server) {
         // a flight on a ticking server, not a check inside this one tick: -PsmokeOnly=leakwalk
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("leakwalk")) {
-            ChunkLeakWalk.start(server, () -> failed = true);
+            failed = true; // until it says otherwise, so that a crash or a full heap on the way fails too
+            ChunkLeakWalk.start(server, () -> failed = false);
             return;
         }
         List<Check> checks = new ArrayList<>();

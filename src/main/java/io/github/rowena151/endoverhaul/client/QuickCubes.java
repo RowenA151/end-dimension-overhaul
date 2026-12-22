@@ -26,7 +26,7 @@ import software.bernie.geckolib.util.RenderUtil;
  * Draws a model's cubes as GeckoLib does, corner for corner, in about half the time (the Eyrie Sovereign has 733 cubes,
  * drawn again for every strength of its glow): a cube's own turn never changes, so it is worked out once per model and
  * not again every frame, and a bone's sides lie in one array. A {@link GlowLayer} pass also leaves out the sides its
- * texture is black on, since they add nothing.
+ * texture is black on, since they add nothing. (It reads our texture: a variant that ETF puts in its place must be black on the same sides.)
  *
  * <p>Leaving out the sides that face away from the camera was tried too: it saved no time, as finding them costs as much.
  *
@@ -142,7 +142,8 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
 
         private static Texels read(ResourceLocation texture) {
             var resource = Minecraft.getInstance().getResourceManager().getResource(texture);
-            if (resource.isEmpty()) return new Texels(0, 0, null);
+            // an animated one shows a part of its file at a time: its texels are not where a side's corners say
+            if (resource.isEmpty() || Minecraft.getInstance().getResourceManager().getResource(texture.withSuffix(".mcmeta")).isPresent()) return new Texels(0, 0, null);
             try (var in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
                 return new Texels(image.getWidth(), image.getHeight(), image.getPixelsRGBA());
             } catch (IOException e) {
@@ -162,9 +163,11 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
             }
             if (u0 < 0 || v0 < 0 || u1 > 1 || v1 > 1) return true; // it repeats: rare enough to just draw
             // a hair inside its edges, so that rounding does not bring in the next side's texels
-            int x1 = Math.min(width, Mth.ceil(u1 * width - 0.01F)), y1 = Math.min(height, Mth.ceil(v1 * height - 0.01F));
-            for (int y = Mth.floor(v0 * height + 0.01F); y < y1; y++)
-                for (int x = Mth.floor(u0 * width + 0.01F); x < x1; x++) if ((rgb[y * width + x] & 0xFFFFFF) != 0) return true;
+            int x0 = Mth.floor(u0 * width + 0.01F), y0 = Mth.floor(v0 * height + 0.01F),
+                    x1 = Math.min(width, Mth.ceil(u1 * width - 0.01F)), y1 = Math.min(height, Mth.ceil(v1 * height - 0.01F));
+            if (x1 <= x0 || y1 <= y0) return true; // a side stretched from the edge of one texel
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++) if ((rgb[y * width + x] & 0xFFFFFF) != 0) return true;
             return false;
         }
     }

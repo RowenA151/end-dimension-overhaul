@@ -68,6 +68,7 @@ class QuickCubesTest {
         assertTrue(t.lit(side(2, 2, 5, 4), 0));
         assertFalse(t.lit(side(2, 2, 4, 4), 0));
         assertFalse(t.lit(side(2, 4, 5, 6), 0));
+        assertTrue(t.lit(side(2, 2, 2, 4), 0), "no width: it can't be judged, so it is drawn");
         assertTrue(new QuickCubes.Texels(0, 0, null).lit(side(0, 0, 1, 1), 0));
     }
 

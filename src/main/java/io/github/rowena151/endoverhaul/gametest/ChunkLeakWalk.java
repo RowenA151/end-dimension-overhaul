@@ -16,25 +16,29 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * Do the chunks a player leaves behind leave the heap? {@code ./gradlew runSmokeTest -PsmokeOnly=leakwalk} (about 4
  * minutes): a player flies {@link #LEGS} legs of {@link #LEG} chunks over fresh End on a server that ticks as usual, and
- * after each leg a full collection counts the chunk sections in memory against those the chunk maps still hold. The smoke
+ * after each leg a full collection counts the chunk sections in memory against those the chunk maps still hold, and the chunks held against those held before the first leg. The smoke
  * test itself can't tell: it runs inside one server tick. Fails if more than a leg's worth stays behind.
  */
 final class ChunkLeakWalk {
     private static final int LEG = 50, LEGS = 5, SETTLE = 300, FROM = 1500;
+    /** A leg's strip is at least the 9 chunks across the view distance the smoke server runs with. */
+    private static final int STRIP = LEG * 9;
     private static final String SECTION = "net.minecraft.world.level.chunk.LevelChunkSection";
 
     private final MinecraftServer server;
     private final ServerLevel end;
     private final EmbeddedChannel wire;
     private final ServerPlayer walker;
-    private final Runnable failed;
+    private final Runnable passed;
     private int leg, step, stalled, wait = SETTLE;
+    /** Chunks held before the first leg, or -1 until then. */
+    private long atFirst = -1;
     private long worst;
     private boolean over;
 
-    private ChunkLeakWalk(MinecraftServer server, Runnable failed) {
+    private ChunkLeakWalk(MinecraftServer server, Runnable passed) {
         this.server = server;
-        this.failed = failed;
+        this.passed = passed;
         end = server.getLevel(Level.END);
         // a client that sees as far as the server lets it (the default one asks for 2 chunks)
         var sees = new net.minecraft.server.level.ClientInformation("en_us", 12, net.minecraft.world.entity.player.ChatVisiblity.FULL, true, 0,
@@ -50,8 +54,8 @@ final class ChunkLeakWalk {
         walker.hasChangedDimension();
     }
 
-    static void start(MinecraftServer server, Runnable failed) {
-        ChunkLeakWalk w = new ChunkLeakWalk(server, failed);
+    static void start(MinecraftServer server, Runnable passed) {
+        ChunkLeakWalk w = new ChunkLeakWalk(server, passed);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> w.tick());
     }
 
@@ -97,15 +101,23 @@ final class ChunkLeakWalk {
         }
         System.gc();
         Map<String, Long> n = SmokeTest.histogram();
-        long stray = n.getOrDefault(SECTION, 0L) - held;
+        if (!n.containsKey(SECTION)) {
+            finish("could not count what is in memory");
+            return;
+        }
+        long stray = n.get(SECTION) - held;
         String p = "net.minecraft.";
         EndOverhaul.LOGGER.info("LEAKWALK leg {}: {} chunks held ({} sections); in memory {} sections, so {} stray ({} chunks' worth); LevelChunk {} ProtoChunk {} ChunkHolder {} ItemEntity {}",
                 leg, chunks, held, n.get(SECTION), stray, stray / 32, n.get(p + "world.level.chunk.LevelChunk"), n.get(p + "world.level.chunk.ProtoChunk"),
                 n.get(p + "server.level.ChunkHolder"), n.get(p + "world.entity.item.ItemEntity"));
         worst = Math.max(worst, stray);
+        if (atFirst < 0) atFirst = chunks;
+        if (chunks > atFirst + STRIP) {
+            finish("chunks left behind are never let go: " + chunks + " held, " + atFirst + " before the first leg");
+            return;
+        }
         if (leg == LEGS + 1) {
-            // a leg's strip is at least the 9 chunks across the view distance the smoke server runs with
-            finish(worst > LEG * 9L * 32 ? "chunks left behind stay in memory" : null);
+            finish(worst > STRIP * 32L ? "chunks left behind stay in memory" : null);
             return;
         }
         if (leg == LEGS) { // then with nobody there
@@ -117,9 +129,10 @@ final class ChunkLeakWalk {
 
     private void finish(String wrong) {
         over = true;
-        if (wrong == null) EndOverhaul.LOGGER.info("SMOKE PASS: leakwalk: at most {} chunks' worth of sections left behind over {} blocks", worst / 32, LEGS * LEG * 16);
-        else {
-            failed.run();
+        if (wrong == null) {
+            passed.run();
+            EndOverhaul.LOGGER.info("SMOKE PASS: leakwalk: at most {} chunks' worth of sections left behind over {} blocks", worst / 32, LEGS * LEG * 16);
+        } else {
             EndOverhaul.LOGGER.error("SMOKE FAIL: leakwalk: {}", wrong);
         }
         server.halt(false);
