@@ -122,19 +122,14 @@ public final class LookConfig {
     public static final Num DRAGON_GLOW = d("glow", "dragon", 1.0, 0.0, 1.0, "Strength of the dragons' glow (eyes, heart plates, ridge, wing fingers).");
     public static final Num WYRM_GLOW = d("glow", "wyrm", 1.0, 0.0, 1.0, "Strength of the Wyrms' and Wyrm-shadows' glow (eyes, frills, whiskers, skirt lines).");
     public static final Num DRIFTER_GLOW = d("glow", "voidDrifter", 1.0, 0.0, 1.0, "Strength of the Void Drifter's glowing markings.");
+    public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
+    public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
     // ---- the dragon's ground marks (server) ----
     public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A telegraph mark's particle size, times the attack's own.");
-    public static final Num MARK_DENSITY = d("marks", "density", 2.0, 0.25, 8.0, "Telegraph rings and lines get this many times their points.");
-
-    // ---- Spiral Breath's lanes (client) ----
-    public static final Num BAND_WARN = d("spiral", "warnOpacity", 0.55, 0.0, 1.0, "Spiral Breath: how solid a lane is while it warns.");
-    public static final Num BAND_BURN = d("spiral", "burnOpacity", 0.9, 0.0, 1.0, "Spiral Breath: how solid a lane is while it burns.");
-    public static final Num BAND_EDGE = d("spiral", "edgeHeight", 1.1, 0.0, 6.0, "Spiral Breath: how high the breath stands on a lane's edges, blocks (0: flat).");
-    public static final Num BAND_ARROW = d("spiral", "arrowSize", 3.2, 0.0, 12.0, "Spiral Breath: the size of the arrows that show which way the lanes will turn, blocks (0: none).");
 
     // ---- attack warnings drawn whole (telegraph/Telegraph) ----
     public static final Num TELE_RANGE = d("telegraph", "range", 160.0, 16.0, 512.0, "Attack warnings are sent to players within this many blocks.");
@@ -144,6 +139,20 @@ public final class LookConfig {
     public static final Num TELE_EDGE_FAR = d("telegraph", "farEdge", 0.025, 0.0, 0.2, "Client: the light on the edge grows by this many blocks for each block it is away, so it still shows from eye level across an arena.");
     public static final Num TELE_LINE = d("telegraph", "lineWidth", 0.2, 0.02, 2.0, "Client: a warning's edge line close up, blocks.");
     public static final Num TELE_FAR = d("telegraph", "farLine", 0.01, 0.0, 0.1, "Client: the edge line grows by this many blocks for each block it is away, so it never thins out of sight (0: no growth).");
+
+    // ---- what a creature's power does to the ground and air (fx/Stir) ----
+    public static final Num STIR_RANGE = d("stir", "range", 128.0, 16.0, 512.0, "Stirred ground and drawn-in breath are sent to players within this many blocks.");
+    public static final Num STIR_DENSITY = d("stir", "density", 0.28, 0.0, 2.0, "Client: bits of ground each burst lifts from a square block at full power.");
+    public static final Num STIR_MOST = t("stir", "most", 140, 1, 1000, "Client: the most bits one burst may lift.");
+    public static final Num STIR_SIZE = d("stir", "size", 0.34, 0.05, 1.0, "Client: the largest bit of shaken ground, blocks across.");
+    public static final Num STIR_LIGHT = t("stir", "minLight", 9, 0, 15, "Client: bits of ground in the air are lit at least this much.");
+    public static final Num STIR_DRAG = d("stir", "dragReach", 12.0, 1.0, 64.0, "Client: how far bits dragged off the ground fly before they are gone, blocks.");
+    public static final Num STIR_MOTE = d("stir", "moteSize", 0.24, 0.02, 1.0, "Client: the size of a mote of breath being drawn in, blocks.");
+    public static final Num STIR_MOTE_TICKS = d("stir", "moteTicksPerBlock", 0.7, 0.05, 10.0, "Client: how long such a mote takes for each block it flies, ticks.");
+
+    public static final Num DUST_SIZE = d("stir", "dustSize", 0.55, 0.05, 4.0, "Client: a puff of dust off the ground, blocks.");
+    public static final Num DUST_TICKS = t("stir", "dustTicks", 22, 2, 200, "Client: how long a puff of dust hangs, ticks, give or take a third.");
+    public static final Num DUST_ALPHA = d("stir", "dustOpacity", 0.55, 0.0, 1.0, "Client: how solid a puff of dust is.");
 
     // ---- the void at work: gates, wells, altars (client) ----
     public static final Num SPARK_SIZE = d("spark", "size", 0.11, 0.02, 1.0, "A void spark's size, blocks (vanilla's portal mote is about 0.09).");
@@ -175,6 +184,10 @@ public final class LookConfig {
     // ---- dragon's breath (client) ----
     public static final Num BREATH_FROM = t("breath", "colourFrom", 0x3FE6D2, 0, 0xFFFFFF, "Dragon's breath, the dragon's own and every lingering cloud: one end of its colour range.");
     public static final Num BREATH_TO = t("breath", "colourTo", 0xC8FFF6, 0, 0xFFFFFF, "Dragon's breath: the other end of its colour range.");
+
+    public static final Num BREATH_SIZE = d("breath", "puffSize", 0.6, 0.05, 4.0, "A billow of the dragon's burning breath: its size, blocks.");
+    public static final Num BREATH_TICKS = t("breath", "puffTicks", 18, 2, 200, "How long such a billow lasts, ticks, give or take a third.");
+    public static final Num BREATH_ALPHA = d("breath", "puffOpacity", 0.7, 0.0, 1.0, "How solid such a billow is.");
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("How the End looks: its abyss-cyan sky and fog, glows that let dark creatures read, and attack warnings.").push("look");
