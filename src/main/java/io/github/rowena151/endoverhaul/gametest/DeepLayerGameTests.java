@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.HeldWater;
+import io.github.rowena151.endoverhaul.under.HushCharge;
 import io.github.rowena151.endoverhaul.under.SpoutBottles;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource;
@@ -80,6 +81,26 @@ public final class DeepLayerGameTests {
             }
         h.assertTrue(hushed > 0 && plain > hushed, "hushed " + hushed + ", plain " + plain);
         h.succeed();
+    }
+
+    // seven up: a charge may drop 4, and the plot has a floor
+    /** A noise's charge runs over uneven ground to the ring's catalyst and stirs it; with the catalyst gone none sets out, and a gap stops one. */
+    @GameTest(template = "empty27", batch = "hush_charge", timeoutTicks = 200)
+    public static void sculkCarriesNoiseToTheRing(GameTestHelper h) {
+        BlockPos from = new BlockPos(2, 7, 5), heart = new BlockPos(20, 7, 7), cut = new BlockPos(2, 7, 20), other = new BlockPos(20, 7, 20);
+        for (int x = 1; x < 23; x++)
+            for (int z = 3; z < 23; z++) if (z < 10 || z > 17 && (x < 8 || x > 14)) h.setBlock(new BlockPos(x, 7 + (x > 9 && x < 13 ? 2 : 0), z), Blocks.SCULK);
+        var level = h.getLevel();
+        h.assertFalse(HushCharge.send(level, h.absolutePos(from), h.absolutePos(heart)), "a charge set out with no catalyst to go to");
+        h.setBlock(heart, Blocks.SCULK_CATALYST);
+        h.setBlock(other, Blocks.SCULK_CATALYST);
+        int before = HushCharge.stirred();
+        h.assertTrue(HushCharge.send(level, h.absolutePos(from), h.absolutePos(heart)), "no charge set out");
+        h.assertTrue(HushCharge.send(level, h.absolutePos(cut), h.absolutePos(other)), "no second charge set out");
+        h.succeedWhen(() -> {
+            h.assertTrue(HushCharge.out() == 0, "still on its way");
+            h.assertTrue(HushCharge.stirred() == before + 1, "stirred " + (HushCharge.stirred() - before) + " rings, not the one it could reach");
+        });
     }
 
     /** Water that hangs in the waters' shape flows inside it and never out of it; water elsewhere is vanilla's. */
