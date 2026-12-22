@@ -225,6 +225,10 @@ public final class EndOverhaulClient {
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post tick) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance(); // footsteps and wingbeats of the big creatures not on screen
+            if (mc.level != null && !mc.isPaused()) mc.level.entitiesForRendering().forEach(io.github.rowena151.endoverhaul.sound.MotionSounds::tick);
+        });
         TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity
         WaymastLampsClient.register(); // Dec 21: the Waymast lamps

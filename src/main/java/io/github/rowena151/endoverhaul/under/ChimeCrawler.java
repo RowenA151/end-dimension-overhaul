@@ -152,7 +152,7 @@ public class ChimeCrawler extends SeamCrawler {
             for (ChimeCrawler c : crawler.pack(UnderConfig.chimeRange())) c.burstCooldown = Math.max(c.burstCooldown, CrawlerCombatConfig.burstStagger());
             crawler.getNavigation().stop();
             crawler.playAction("hum");
-            crawler.playSound(ModSounds.CHIME_CRAWLER_HUM.get(), 1.2F, 1.0F);
+            crawler.playSound(ModSounds.CHIME_CRAWLER_HUM.get(), 1.2F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.CHIME_CRAWLER_HUM.get(), windup));
         }
 
         @Override

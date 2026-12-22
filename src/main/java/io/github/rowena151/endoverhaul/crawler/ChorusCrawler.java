@@ -885,7 +885,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private void swell() {
         swelling = CrawlerCombatConfig.puffSwell();
         playAction("swell");
-        playSound(ModSounds.CHORUS_CRAWLER_SWELL.get(), 1.0F, 1.0F);
+        playSound(ModSounds.CHORUS_CRAWLER_SWELL.get(), 1.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.CHORUS_CRAWLER_SWELL.get(), swelling));
     }
 
     public boolean isSwelling() {

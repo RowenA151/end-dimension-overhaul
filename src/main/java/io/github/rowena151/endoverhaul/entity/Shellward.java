@@ -319,7 +319,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             glareWindup = EndOverhaulConfig.shellwardGlareWindup();
             entityData.set(DATA_CHARGING, true);
             getNavigation().stop();
-            playSound(ModSounds.SHELLWARD_GLARE.get(), 1.0F, 1.0F);
+            playSound(ModSounds.SHELLWARD_GLARE.get(), 1.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.SHELLWARD_GLARE.get(), glareWindup));
         }
 
         @Override
@@ -427,9 +427,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     }
 
     @Override
-    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(ModSounds.SHELLWARD_STEP.get(), 0.4F, 1.0F);
-    }
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {} // its steps sound as its feet come down: sound/MotionSounds
 
     // ---- model (GeckoLib) ----
 

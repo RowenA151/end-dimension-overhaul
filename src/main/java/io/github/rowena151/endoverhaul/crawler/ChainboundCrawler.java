@@ -191,7 +191,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
             crawler.exposed = windup + CrawlerCombatConfig.exposedTicks();
             if (windup > 0) {
                 crawler.playAction("lash_windup");
-                crawler.playSound(ModSounds.CHAINBOUND_WINDUP.get(), 1.0F, 1.0F);
+                crawler.playSound(ModSounds.CHAINBOUND_WINDUP.get(), 1.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.CHAINBOUND_WINDUP.get(), windup));
             }
         }
 

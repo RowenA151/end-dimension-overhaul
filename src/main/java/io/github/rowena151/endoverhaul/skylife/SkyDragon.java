@@ -631,7 +631,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return isPerched() || random.nextInt(3) > 0 ? isPerched() ? null : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get() : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get();
+        return isPerched() || random.nextInt(3) > 0 ? null : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get();
     }
 
     @Override

@@ -123,3 +123,15 @@ def sum_(parts):
     for s, t, g in parts:
         out[int(t * SR) : int(t * SR) + len(s)] += s * g
     return out
+
+
+def prompt(x, by=0.06):
+    """A hurt sound answers the blow at once: if it only swells to its full level later, its start is lifted to meet it."""
+    level = np.sqrt(np.convolve(x ** 2, np.ones(n_of(0.01)) / n_of(0.01), "same"))
+    full, early = 0.75 * level.max(), level[: n_of(by)].max()
+    if early >= full:
+        return x
+    loud = max(int(np.argmax(level >= full)), n_of(by) + 1)
+    lift = min(3.5, full / max(early, 1e-6))
+    gain = np.interp(np.arange(len(x)), [0, n_of(by), loud], [lift, lift, 1])
+    return x * gain

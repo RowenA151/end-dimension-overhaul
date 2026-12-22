@@ -297,9 +297,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
     }
 
     @Override
-    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(ModSounds.PEELED_STEP.get(), 0.5F, 1.0F);
-    }
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {} // its steps sound as its feet come down: sound/MotionSounds
 
     /** Its own stare, heard only by who it stares at (vanilla's plays the Enderman's). */
     @Override
