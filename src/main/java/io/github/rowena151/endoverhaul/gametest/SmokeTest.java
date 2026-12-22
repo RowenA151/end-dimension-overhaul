@@ -2894,6 +2894,9 @@ public final class SmokeTest {
                                 budding |= end.getBlockState(at.relative(d)).is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
                             }
                             if (!sealed) continue;
+                            // An Elder Pith has a geode too, but its limbs are whole Pith logs: its own check covers it.
+                            int[] elder = io.github.rowena151.endoverhaul.chorus.ElderPith.site(l, ccx, ccz);
+                            if (elder != null && elder[0] == at.getX() && elder[1] == at.getZ()) continue;
                             require(budding, "the chorus tree at " + at + " has no Budding Amethyst beside its geode's cluster");
                             found = at;
                             break search;

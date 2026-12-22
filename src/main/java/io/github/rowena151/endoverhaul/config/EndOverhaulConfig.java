@@ -216,7 +216,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CRAWLER_CAPACITY, CRAWLER_HOP, CRAWLER_FEEDS_STABILISE, CRAWLER_UNTENDED_DAYS, CRAWLER_FILL_LEVELS,
             CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_REST, CRAWLER_SHEAR_MIN,
             CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
-            CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_SCAN_SAMPLES,
+            CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_NEST_THICKET, CRAWLER_SCAN_SAMPLES,
             CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, CRAWLER_STUCK_LAST, POND_MITE_XP, TEAR_POOL_DEPTH;
     private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_STUCK_RISE, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
@@ -1943,10 +1943,11 @@ public final class EndOverhaulConfig {
         CRAWLER_NEST_MAX = b.comment("Most Crawlers in a nest when it generates.").defineInRange("nestCrawlersMax", 3, 0, 16);
         CRAWLER_NEST_HANG_MIN = b.comment("Lowest a generated nest hangs off its chorus stem, blocks above the plant's root.").defineInRange("nestHangMin", 2, 1, 16);
         CRAWLER_NEST_HANG_MAX = b.comment("Highest a generated nest hangs off its chorus stem, blocks above the plant's root.").defineInRange("nestHangMax", 5, 1, 16);
+        CRAWLER_NEST_THICKET = b.comment("Chorus plants a Chorus Grove nest chunk grows for its colony where no chorus stood to hang the nest on (0: no nest there).").defineInRange("nestThicket", 3, 0, 8);
         CRAWLER_DRAW_RANGE = b.comment("Blocks within which a crafted hive with room draws in nest-dwelling or homeless Crawlers.").defineInRange("hiveDrawRange", 16, 0, 64);
         CRAWLER_NYMPH_TICKS = b.comment("Ticks a nymph stays near the hive before it works.").defineInRange("nymphTicks", 24000, 20, 720000);
         CRAWLER_SCAN_SAMPLES = b.comment("Random spots a Crawler checks each time it looks for chorus to feed on (it doesn't scan the whole cube in reach).").defineInRange("scanSamples", 256, 1, 4096);
-        CRAWLER_NEST_GROVE = b.comment("Chance of a Chorus Nest in a Chorus Grove chunk with chorus (world gen).").defineInRange("nestChanceGrove", 0.2, 0.0, 1.0);
+        CRAWLER_NEST_GROVE = b.comment("Chance of a Chorus Nest in a Chorus Grove chunk (world gen); with no chorus to hang on it brings a thicket (nestThicket).").defineInRange("nestChanceGrove", 0.12, 0.0, 1.0);
         CRAWLER_NEST_WASTES = b.comment("The same chance in the rest of the End (world gen).").defineInRange("nestChanceWastes", 0.02, 0.0, 1.0);
         b.pop();
         b.comment("The Dead Lattice (docs/07)").push("deadLattice");
@@ -3690,6 +3691,7 @@ public final class EndOverhaulConfig {
     public static int crawlerNestMax() { return Math.max(crawlerNestMin(), safe(CRAWLER_NEST_MAX, 3)); }
     public static int crawlerNestHangMin() { return safe(CRAWLER_NEST_HANG_MIN, 2); }
     public static int crawlerNestHangMax() { return Math.max(crawlerNestHangMin(), safe(CRAWLER_NEST_HANG_MAX, 5)); }
+    public static int crawlerNestThicket() { return safe(CRAWLER_NEST_THICKET, 3); }
     public static int crawlerDrawRange() { return safe(CRAWLER_DRAW_RANGE, 16); }
     public static int crawlerNymphTicks() { return safe(CRAWLER_NYMPH_TICKS, 24000); }
     public static int crawlerScanSamples() { return safe(CRAWLER_SCAN_SAMPLES, 256); }
@@ -3704,7 +3706,7 @@ public final class EndOverhaulConfig {
     public static double tearPoolChanceGrove() { return safeD(TEAR_POOL_GROVE, 0.04); }
     public static double tearPoolChanceWastes() { return safeD(TEAR_POOL_WASTES, 0.03); }
     public static int tearPoolDepth() { return safe(TEAR_POOL_DEPTH, 2); }
-    public static double crawlerNestChanceGrove() { return safeD(CRAWLER_NEST_GROVE, 0.2); }
+    public static double crawlerNestChanceGrove() { return safeD(CRAWLER_NEST_GROVE, 0.12); }
     public static double crawlerNestChanceWastes() { return safeD(CRAWLER_NEST_WASTES, 0.02); }
 
     private static final ModConfigSpec.IntValue LIFT_REACH, LIFT_PER_ROD, LIFT_MAX_REACH, LIFT_MAX_XP, LIFT_DRAIN, LIFT_COOLDOWN, ROD_COLUMN_MIN;

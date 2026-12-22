@@ -1,10 +1,16 @@
 package io.github.rowena151.endoverhaul.crawler;
 
+import io.github.rowena151.endoverhaul.chorus.ChorusType;
+import io.github.rowena151.endoverhaul.chorus.GroveSproutBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
+import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.TagKey;
@@ -22,8 +28,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * A Chorus Nest hanging off a chorus plant's stem as an offshoot (on a short stalk of its own, off the ground), with its Crawlers stored in the block entity (no entity is made in world
  * gen). One roll per chunk from the seed: likelier in a Chorus Grove, rare elsewhere. It looks only at chorus rooted in
- * its own chunk (on End Stone or a large tree's wood), placed by its own chunk's features, and writes only inside
- * the chunk, so it is safe on any world-gen thread and never touches the ServerLevel.
+ * its own chunk (on End Stone or a large tree's wood), placed by its own chunk's features. In a Grove chunk with none to
+ * hang on it grows a small thicket first. It writes only inside the region being decorated, so it is safe on any
+ * world-gen thread and never touches the ServerLevel.
  */
 public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
     private static final TagKey<net.minecraft.world.level.block.Block> CHORUS_LOGS =
@@ -38,7 +45,7 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Whether the seed's roll gives chunk (cx, cz) a nest (if it has chorus to hang one on). */
     public static boolean rollsNest(long seed, ClusterLattice l, int cx, int cz) {
-        boolean grove = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, cx * 16 + 8.5, cz * 16 + 8.5) == EndZones.Zone.GROVE;
+        boolean grove = EndBiomes.zone(l, cx * 16 + 8.5, cz * 16 + 8.5) == EndZones.Zone.GROVE;
         double chance = grove ? EndOverhaulConfig.crawlerNestChanceGrove() : EndOverhaulConfig.crawlerNestChanceWastes();
         return io.github.rowena151.endoverhaul.city.CityState.roll(seed, cx, 0, cz, 23) < chance;
     }
@@ -53,34 +60,75 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
         for (int t = 0; t < 48; t++) {
             int x = x0 + 2 + r.nextInt(12), z = z0 + 2 + r.nextInt(12);
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (top <= level.getMinBuildHeight() + 2 || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
+            if (top <= level.getMinBuildHeight() + 2 || !EyrieGen.clear(level.getSeed(), x, z)) continue;
             // Down the column to a chorus root: a stem standing on End Stone or a tree's wood.
             for (int y = top; y > top - 32 && y > level.getMinBuildHeight(); y--) {
                 p.set(x, y, z);
                 if (!(level.getBlockState(p).getBlock() instanceof ChorusPlantBlock)) continue;
                 BlockState under = level.getBlockState(p.below());
-                if (!under.is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND) && !under.is(CHORUS_LOGS)) continue;
-                BlockPos root = p.immutable();
-                // An offshoot of the stem, a few blocks above the root: the nest hangs on its side, joined by its own stalk.
-                int lo = EndOverhaulConfig.crawlerNestHangMin(), hi = EndOverhaulConfig.crawlerNestHangMax();
-                Direction first = Direction.Plane.HORIZONTAL.getRandomDirection(r);
-                for (int up = 1; up <= hi; up++) {
-                    BlockPos stem = root.above(up);
-                    if (!(level.getBlockState(stem).getBlock() instanceof ChorusPlantBlock)) break;
-                    if (up < lo) continue;
-                    for (int turn = 0; turn < 4; turn++) {
-                        Direction d = Direction.from2DDataValue(first.get2DDataValue() + turn);
-                        BlockPos at = stem.relative(d);
-                        if (((at.getX() - x0) & ~15) != 0 || ((at.getZ() - z0) & ~15) != 0) continue;
-                        if (!hangs(level, at)) continue;
-                        place(level, stem, d, r);
-                        return true;
-                    }
-                }
+                if (!under.is(ModGround.END_GROUND) && !under.is(CHORUS_LOGS)) continue;
+                if (hang(level, p.immutable(), x0, z0, r)) return true;
                 break;
             }
         }
+        // Pith trees leave little plain chorus in a Grove, so a colony there keeps a thicket of its own to live on.
+        return EndBiomes.zone(EndLattice.forSeed(level.getSeed()), x0 + 8.5, z0 + 8.5) == EndZones.Zone.GROVE && thicket(level, x0, z0, r);
+    }
+
+    /** Hangs a nest off the stem over {@code root}, a few blocks up on a side that stays in the chunk at (x0, z0); false if it has no room. */
+    private static boolean hang(WorldGenLevel level, BlockPos root, int x0, int z0, RandomSource r) {
+        int lo = EndOverhaulConfig.crawlerNestHangMin(), hi = EndOverhaulConfig.crawlerNestHangMax();
+        Direction first = Direction.Plane.HORIZONTAL.getRandomDirection(r);
+        for (int up = 1; up <= hi; up++) {
+            BlockPos stem = root.above(up);
+            if (!(level.getBlockState(stem).getBlock() instanceof ChorusPlantBlock)) return false;
+            if (up < lo) continue;
+            for (int turn = 0; turn < 4; turn++) {
+                Direction d = Direction.from2DDataValue(first.get2DDataValue() + turn);
+                BlockPos at = stem.relative(d);
+                if (((at.getX() - x0) & ~15) != 0 || ((at.getZ() - z0) & ~15) != 0 || !hangs(level, at)) continue;
+                place(level, stem, d, r);
+                return true;
+            }
+        }
         return false;
+    }
+
+    /**
+     * Grows up to {@code crawler.nestThicket} chorus plants close together in the open and hangs the nest off one of them.
+     * Their branches reach at most {@link #SPREAD} blocks sideways, inside the region being decorated.
+     */
+    private static boolean thicket(WorldGenLevel level, int x0, int z0, RandomSource r) {
+        BlockPos middle = null;
+        int grown = 0;
+        boolean hung = false;
+        for (int t = 0; t < 96 && grown < EndOverhaulConfig.crawlerNestThicket(); t++) {
+            int x = middle == null ? x0 + 2 + r.nextInt(12) : middle.getX() + r.nextInt(9) - 4, z = middle == null ? z0 + 2 + r.nextInt(12) : middle.getZ() + r.nextInt(9) - 4;
+            if (x < x0 + 1 || x > x0 + 14 || z < z0 + 1 || z > z0 + 14 || !EyrieGen.clearForChorus(level.getSeed(), x, z, SPREAD)) continue;
+            BlockPos root = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z);
+            if (root.getY() <= level.getMinBuildHeight() + 2 || !roomy(level, root)) continue;
+            level.setBlock(root, Blocks.AIR.defaultBlockState(), 2);
+            // Chorus can't root in moss: bare stone under the stem.
+            if (!Blocks.CHORUS_PLANT.defaultBlockState().canSurvive(level, root)) level.setBlock(root.below(), Blocks.END_STONE.defaultBlockState(), 2);
+            ChorusFlowerBlock.generatePlant(level, root, r, SPREAD);
+            grown++;
+            if (middle == null) middle = root;
+            if (!hung) hung = hang(level, root, x0, z0, r);
+        }
+        return hung;
+    }
+
+    /** Most blocks a thicket's plant branches sideways (vanilla chorus takes 8). */
+    private static final int SPREAD = 5;
+
+    /** Ground under {@code root} (moss counts), nothing but small cover on it, and open air above and beside for a plant to grow in. */
+    private static boolean roomy(WorldGenLevel level, BlockPos root) {
+        BlockState on = level.getBlockState(root), under = level.getBlockState(root.below());
+        if (!under.is(ModGround.END_GROUND) && !under.is(ModBloom.BREATH_MOSS.get())
+                || !on.isAir() && !ChorusType.isLitter(on) && !on.is(ModGround.BREATH_MOSS_CARPET.get()) && !(on.getBlock() instanceof GroveSproutBlock)) return false;
+        for (int up = 1; up <= 6; up++) if (!level.isEmptyBlock(root.above(up))) return false;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (!level.isEmptyBlock(root.relative(d).above())) return false;
+        return true;
     }
 
     /** Air with no chorus flower beside it (a nest beside a side-growing flower would knock it off). */
