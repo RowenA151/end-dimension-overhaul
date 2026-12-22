@@ -58,17 +58,17 @@ public final class TrialPose {
         /** Moves toward {@code look} at {@code time} seconds; the first call lands on it at once. */
         public void core(CoreLook look, boolean keyed, float time) {
             switch (look) {
-                case READY -> step(time, 1F, 0.9F, 1F, 0.8F, CYAN);
-                case FIGHTING -> step(time, 1F, 5F, 1.15F, 1F, keyed ? LILAC : PALE_CYAN);
-                case DONE -> step(time, 0F, 0F, 1F, 0.9F, GOLD);
-                case RESTING -> step(time, 0F, 0F, 1F, 0F, ASH);
+                case READY -> step(time, 1F, 0.9F, 0.9F, 0.9F, CYAN);
+                case FIGHTING -> step(time, 1F, 5F, 0.97F, 1F, keyed ? LILAC : PALE_CYAN);
+                case DONE -> step(time, 0F, 0F, 0.9F, 0.9F, GOLD);
+                case RESTING -> step(time, 0F, 0F, 0.9F, 0F, ASH);
             }
         }
 
         public void vault(VaultLook look, float time) {
             switch (look) {
-                case LOCKED -> step(time, 0F, 0.5F, 1F, 0.7F, CYAN);
-                case OWED -> step(time, 1F, 1.6F, 1.15F, 1F, GOLD);
+                case LOCKED -> step(time, 0F, 0.5F, 0.85F, 0.75F, CYAN);
+                case OWED -> step(time, 1F, 1.6F, 0.95F, 1F, GOLD);
                 case EMPTIED -> step(time, 1F, 0F, 0F, 0F, ASH);
             }
         }

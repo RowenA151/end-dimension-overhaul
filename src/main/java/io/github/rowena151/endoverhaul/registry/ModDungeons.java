@@ -38,15 +38,15 @@ public final class ModDungeons {
             () -> new TrialCoreBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noLootTable()
                     .sound(SoundType.VAULT).pushReaction(PushReaction.BLOCK).noOcclusion()
                     .lightLevel(s -> switch (s.getValue(TrialCoreBlock.STATE)) {
-                        case ACTIVE -> 12;
-                        case IDLE -> 6;
-                        case CLEARED -> 6;
+                        case ACTIVE -> 14;
+                        case IDLE -> 8;
+                        case CLEARED -> 7;
                         case COOLING -> 3;
                     })));
     public static final DeferredBlock<TrialVaultBlock> TRIAL_VAULT = BLOCKS.register("trial_vault",
             () -> new TrialVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noLootTable()
                     .sound(SoundType.VAULT).pushReaction(PushReaction.BLOCK).noOcclusion()
-                    .lightLevel(s -> s.getValue(TrialVaultBlock.READY) ? 10 : 5)));
+                    .lightLevel(s -> s.getValue(TrialVaultBlock.READY) ? 12 : 5)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrialCoreBlockEntity>> TRIAL_CORE_ENTITY =
             BLOCK_ENTITIES.register("trial_core", () -> BlockEntityType.Builder.of(TrialCoreBlockEntity::new, TRIAL_CORE.get()).build(null));
