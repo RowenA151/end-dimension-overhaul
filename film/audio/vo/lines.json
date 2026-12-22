@@ -688,22 +688,22 @@
  "l03_7": [
   [
    0.08,
-   3.33,
-   "It eats what it finds."
+   3.82,
+   "Something counts our steps."
   ]
  ],
  "l03_8": [
   [
    0.08,
-   4.5,
-   "We stand closer to the dragon now."
+   3.33,
+   "It eats what it finds."
   ]
  ],
  "l03_9": [
   [
    0.08,
-   3.72,
-   "Some of it stays up there."
+   4.5,
+   "We stand closer to the dragon now."
   ]
  ],
  "l04_0": [
@@ -921,6 +921,13 @@
    0.08,
    4.7,
    "We call through it. We hear nothing."
+  ]
+ ],
+ "l03_10": [
+  [
+   0.08,
+   3.72,
+   "Some of it stays up there."
   ]
  ]
 }
