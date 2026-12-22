@@ -192,6 +192,9 @@ def main():
         "perch_preen": clip(PL, f("perch_preen", perch_preen), fps=20),
         "roar": clip(2.0, f("roar", dressed(C.roar, 2.0, sweep=10, roar=(0.2, 0.5, 1.4, 1.9))), loop=False, fps=24),
         "spit": clip(0.9, f("spit", dressed(C.spit, 0.9, n=1, roar=(0.15, 0.3, 0.5, 0.8))), loop=False, fps=30),
+        "land": clip(2.6, f("land", dressed(C.land, 2.6, sweep=30, lift=4, roar=(0.2, 0.7, 1.4, 2.2))), loop=False, fps=30),
+        "takeoff": clip(2.2, f("takeoff", dressed(C.takeoff, 2.2, sweep=34, roar=(0.7, 1.2, 1.7, 2.2))), loop=False, fps=30),
+        "rest_curled": clip(10.0, f("rest_curled", dressed(C.rest_curled, 10.0, sweep=62, lift=-14, n=1, back=0.8)), fps=10),
         "hurt": clip(0.55, f("hurt", dressed(C.hurt, 0.55, sweep=30, n=1)), loop=False, fps=30),
         "death": clip(10.0, f("death", dressed(C.death, 10.0, sweep=20, spread=8)), loop="hold", fps=12),
     }
