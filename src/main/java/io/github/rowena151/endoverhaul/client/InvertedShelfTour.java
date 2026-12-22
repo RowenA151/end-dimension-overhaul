@@ -39,7 +39,10 @@ final class InvertedShelfTour {
         int[] quiet = InvertedShelfSmoke.spot(l);
         int[] alive = InvertedShelfSmoke.aliveSpot(l, 120000, 0.3);
         EndOverhaul.LOGGER.info("TOUR Inverted Shelf: hanging spot {}, alive spot {}", java.util.Arrays.toString(quiet), java.util.Arrays.toString(alive));
-        if (quiet != null) views(sink, end, l, quiet, "inv-far-");
+        if (quiet != null) {
+            views(sink, end, l, quiet, "inv-far-");
+            walk(sink, end, l, quiet);
+        }
         if (alive != null) {
             var d = EndBiomes.domainNear(l, alive[0], alive[1]);
             views(sink, end, l, alive, "inv-alive-");
@@ -84,6 +87,65 @@ final class InvertedShelfTour {
             double ox = shelf[0] + 0.5 + dx / len * 9, oz = shelf[2] + 0.5 + dz / len * 9;
             sink.add(p + "ledge", List.of(tp(ox - dz / len * 4, shelf[1] + 3.5, oz + dx / len * 4, shelf[0] - dx / len * 3, shelf[1] - 1, shelf[2] - dz / len * 3)), 120, null);
         }
+    }
+
+    private static volatile boolean watching;
+
+    /** Logs where the player is and how it does while a walking stop runs (a real client's physics). */
+    private static void watch() {
+        if (watching) return;
+        watching = true;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
+            var p = e.getEntity();
+            if (p.level().isClientSide || p.isSpectator() || p.tickCount % 10 != 0) return;
+            EndOverhaul.LOGGER.info("TOUR walk: {} {} {} gravity {} health {} slow {} ground {}", String.format("%.1f", p.getX()), String.format("%.1f", p.getY()),
+                    String.format("%.1f", p.getZ()), String.format("%.3f", p.getGravity()), p.getHealth(),
+                    p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), p.onGround());
+        });
+    }
+
+    private static Runnable keys(boolean forward, boolean back, net.minecraft.client.CameraType view) {
+        return () -> {
+            watch();
+            Minecraft.getInstance().execute(() -> {
+                var o = Minecraft.getInstance().options;
+                o.keyUp.setDown(forward);
+                o.keyDown.setDown(back);
+                o.setCameraType(view);
+            });
+        };
+    }
+
+    /** Played by a survival player: flipped under the island, then off its edge, left to bob there, and back in. */
+    private static void walk(VisualPassTour.Sink sink, ServerLevel end, ClusterLattice l, int[] at) {
+        var first = net.minecraft.client.CameraType.FIRST_PERSON;
+        var third = net.minecraft.client.CameraType.THIRD_PERSON_BACK;
+        InvertedShelf.Column col = new InvertedShelf.Column();
+        // a plain bit of ceiling near the spot, and the edge past it along +x
+        int x = at[0], z = at[1];
+        for (int dx = 0; dx < 24; dx++) {
+            TallTerrainDensity.hangingColumn(l, at[0] + dx, z, col);
+            if (col.any() && col.shelves == 0 && col.bottom >= col.base - 1) {
+                x = at[0] + dx;
+                break;
+            }
+        }
+        TallTerrainDensity.hangingColumn(l, x, z, col);
+        double under = Math.floor(col.bottom) - 8;
+        sink.add("inv-walk-arrive", List.of(END + "tp @s " + (x + 0.5) + " " + under + " " + (z + 0.5), "gamemode survival @s"), 60, keys(false, false, first));
+        sink.add("inv-walk-ceiling", List.of(END + "execute as @s at @s run tp @s ~ ~ ~ -90 -5"), 60, keys(false, false, first));
+        sink.add("inv-walk-third", List.of(), 40, keys(false, false, third));
+        sink.add("inv-walk-on", List.of(), 40, keys(true, false, first));
+        int rim = x;
+        while (rim < x + 160 && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, rim, z) > end.getMinBuildHeight() + 2) rim++;
+        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, rim - 4, z);
+        sink.add("inv-rim-top", List.of("effect clear @s", END + "tp @s " + (rim - 3.5) + " " + (top + 1) + " " + (z + 0.5) + " -90 35"), 60, keys(false, false, first));
+        sink.add("inv-rim-off", List.of(), 30, keys(true, false, first));
+        sink.add("inv-rim-loop", List.of(), 200, keys(false, false, third));
+        sink.add("inv-rim-in", List.of(), 80, keys(false, true, first));
+        // a long drop into the field from high over the edge
+        sink.add("inv-rim-drop", List.of("effect clear @s", END + "tp @s " + (rim + 4.5) + " " + (top + 60) + " " + (z + 0.5) + " 90 20"), 300, keys(false, false, first));
+        sink.add("inv-rim-done", List.of("gamemode spectator @s"), 10, keys(false, false, first));
     }
 
     private static String tp(double x, double y, double z, double fx, double fy, double fz) {

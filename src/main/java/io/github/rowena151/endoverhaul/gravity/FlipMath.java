@@ -10,18 +10,34 @@ public final class FlipMath {
     /** The gravity modifier (ADD_MULTIPLIED_TOTAL) at full flip: gravity times (1 + this) = gravity reversed. */
     public static final double FULL = -2.0;
 
+    /** The modifier while an entity rises as fast as a field lets it: next to no gravity, still turned over. */
+    public static final double COAST = -1.1;
+
     /**
-     * Whether a point (dx, dy, dz from the cluster's block centre) lies in a field hanging under the cluster: within
-     * {@code radius} sideways and from the cluster down to {@code depth} below it.
+     * How far along a field a point lies: (dx, dy, dz) from the crystal's block centre, (fx, fy, fz) the unit way the
+     * crystal points. 0 at the crystal, positive in front of it, negative behind it.
      */
-    public static boolean inField(double dx, double dy, double dz, double radius, double depth) {
-        if (radius <= 0 || depth <= 0) return false;
-        return dy <= 0.5 && dy >= -depth && dx * dx + dz * dz <= radius * radius;
+    public static double along(double dx, double dy, double dz, int fx, int fy, int fz) {
+        return dx * fx + dy * fy + dz * fz;
     }
 
-    /** One tick of easing the modifier toward its target (0 or {@link #FULL}) over {@code easeTicks}. */
-    public static double ease(double now, boolean flipped, int easeTicks) {
-        double target = flipped ? FULL : 0.0;
+    /**
+     * Whether a point lies in the field of a crystal pointing (fx, fy, fz): a round column {@code radius} wide that starts
+     * at the crystal and runs {@code length} blocks the way it points, reaching {@code behind} blocks back past it.
+     */
+    public static boolean inField(double dx, double dy, double dz, int fx, int fy, int fz, double radius, double length, double behind) {
+        if (radius <= 0 || length <= 0) return false;
+        double a = along(dx, dy, dz, fx, fy, fz);
+        return a >= -0.5 - Math.max(0, behind) && a <= length && dx * dx + dy * dy + dz * dz - a * a <= radius * radius;
+    }
+
+    /** What the modifier aims for: 0 out of a field, {@link #FULL} in one, {@link #COAST} once rising at {@code cap} blocks a tick (0: no cap). */
+    public static double aim(boolean flipped, double rise, double cap) {
+        return !flipped ? 0.0 : cap > 0 && rise > cap ? COAST : FULL;
+    }
+
+    /** One tick of easing the modifier toward {@code target} (see {@link #aim}); a full turn takes {@code easeTicks}. */
+    public static double ease(double now, double target, int easeTicks) {
         double step = Math.abs(FULL) / Math.max(1, easeTicks);
         double d = target - now;
         if (Math.abs(d) <= step) return target;

@@ -7,26 +7,58 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class FlipMathTest {
+    private static boolean down(double dx, double dy, double dz, double r, double len, double behind) {
+        return FlipMath.inField(dx, dy, dz, 0, -1, 0, r, len, behind);
+    }
+
     @Test
-    void aFieldHangsUnderItsCluster() {
-        assertTrue(FlipMath.inField(0, -1, 0, 5, 10));
-        assertTrue(FlipMath.inField(3, -10, 4, 5, 10));
-        assertFalse(FlipMath.inField(0, 2, 0, 5, 10), "above the cluster");
-        assertFalse(FlipMath.inField(0, -11, 0, 5, 10), "below the field");
-        assertFalse(FlipMath.inField(4, -3, 4, 5, 10), "past the radius");
-        assertFalse(FlipMath.inField(0, -1, 0, 0, 10));
+    void aFieldHangsUnderACrystalPointingDown() {
+        assertTrue(down(0, -1, 0, 5, 10, 0));
+        assertTrue(down(3, -10, 4, 5, 10, 0));
+        assertFalse(down(0, 2, 0, 5, 10, 0), "above the cluster");
+        assertTrue(down(0, 2, 0, 5, 10, 3), "just behind it, reaching back");
+        assertFalse(down(0, 4, 0, 5, 10, 3), "too far behind");
+        assertFalse(down(0, -11, 0, 5, 10, 0), "below the field");
+        assertFalse(down(4, -3, 4, 5, 10, 0), "past the radius");
+        assertFalse(down(0, -1, 0, 0, 10, 0));
+    }
+
+    @Test
+    void aFieldRunsTheWayTheCrystalPoints() {
+        assertTrue(FlipMath.inField(0, 9, 0, 0, 1, 0, 3, 10, 0), "up from a floor");
+        assertFalse(FlipMath.inField(0, -2, 0, 0, 1, 0, 3, 10, 0), "under the floor");
+        assertTrue(FlipMath.inField(9, 2, 0, 1, 0, 0, 3, 10, 0), "out from a wall");
+        assertFalse(FlipMath.inField(-2, 0, 0, 1, 0, 0, 3, 10, 0), "behind the wall");
+        assertFalse(FlipMath.inField(5, 4, 0, 1, 0, 0, 3, 10, 0), "beside the field");
     }
 
     @Test
     void gravityEasesOverWithoutASnap() {
         double g = 0;
         for (int i = 0; i < 7; i++) {
-            g = FlipMath.ease(g, true, 8);
+            g = FlipMath.ease(g, FlipMath.FULL, 8);
             assertTrue(g > FlipMath.FULL && g < 0, "eased in a step");
         }
-        g = FlipMath.ease(g, true, 8);
+        g = FlipMath.ease(g, FlipMath.FULL, 8);
         assertEquals(FlipMath.FULL, g, 1e-9);
-        assertEquals(FlipMath.FULL + 0.25, FlipMath.ease(g, false, 8), 1e-9);
+        assertEquals(FlipMath.FULL + 0.25, FlipMath.ease(g, 0, 8), 1e-9);
+    }
+
+    /** Vanilla's motion (gravity 0.08, drag 0.98) through a long field with open sky over it: it bobs near the top, never flies off. */
+    @Test
+    void aFieldUnderOpenSkyBobsInsteadOfFlinging() {
+        double y = 10, v = 0, mod = 0, top = 48, highest = 0, rise = 0;
+        for (int t = 0; t < 2000; t++) {
+            boolean in = y >= 0 && y <= top;
+            mod = FlipMath.ease(mod, FlipMath.aim(in, rise, 0.9), 8);
+            y += v;
+            rise = v;
+            v = (v - 0.08 * (1 + mod)) * 0.98;
+            highest = Math.max(highest, y);
+            if (t > 200) assertTrue(y > top - 16, "it fell out of the loop: " + y);
+        }
+        assertTrue(highest < top + 10, "flung " + (highest - top) + " blocks over the field");
+        assertTrue(FlipMath.COAST < -1, "coasting would turn the player back over");
     }
 
     @Test
