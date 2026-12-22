@@ -8,15 +8,16 @@ not be used: it glows in the base texture's colour and cuts those texels out of 
 the hide see-through.
 
 What glows is chosen from the model (geo JSON), face by face, so it lines up with the UV layout exactly:
-  dragons: pale cyan eyes; the heart plates (abyss cyan, pale rims); the dorsal ridge; the wing fingers and the
-           membranes' outlines (a faint rim that shows the wing's shape against the sky); star-gold teeth and horn
+  dragons: their eyes, in the iris's own colour round a dark slit; the heart plates (abyss cyan, pale rims); the dorsal ridge; the wing fingers and the
+           membranes' trailing edges (a faint rim that shows the wing's shape against the sky); star-gold teeth and horn
            edges; a very faint rim round the body's big blocks, so the silhouette reads at fight distance.
   Void Drifter: its spots and side lines (pale cyan markings), the lure tips on its filaments, the fins' leading
            edges, and a rim round each shell segment.
 Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFAE. The strength in game is config
 (look.glow.*); these files hold the shape and the relative brightness.
 
-  textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, sky_dragon, void_drifter
+  textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, sky_dragon, young_dragon,
+  wyrm, elder_wyrm, wyrm_shadow, void_drifter
 
 Run from the repo root: python3 scripts/glow-textures.py
 """
@@ -29,6 +30,7 @@ OUT = TEX + 'glow/'
 CYAN = (0x3F, 0xE6, 0xD2)
 PALE = (0xC8, 0xFF, 0xF6)
 GOLD = (0xE8, 0xDF, 0xAE)
+OWN = None  # an eye: glows in its own colour, its dark slit pupil left dark
 
 
 def faces(cube):
@@ -82,6 +84,14 @@ class Mask:
             self.put(x0, y, col, a)
             self.put(x1 - 1, y, col, a)
 
+    def edge(self, f, col, a, depth=7):
+        """A membrane's trailing edge (its back: the first rows of an up face, the last of a down face), fading inward."""
+        name, x0, y0, x1, y1 = f
+        for k in range(min(depth, y1 - y0)):
+            y = y0 + k if name == 'up' else y1 - 1 - k
+            for x in range(x0, x1):
+                self.put(x, y, col, a * (1 - k / depth) ** 1.5)
+
     def veil(self, f, col, a, b):
         """A membrane's inner light: a in its middle to b at its edge, with ribs as scripts/look-textures.py draws them."""
         _, x0, y0, x1, y1 = f
@@ -97,11 +107,17 @@ class Mask:
         im = Image.new('RGBA', (self.w, self.h), (0, 0, 0, 0))
         bp = base.load()
         out = im.load()
+        own = [sum(bp[x, y][:3]) for y in range(self.h) for x in range(self.w) if self.px[y][x][1] is OWN and bp[x, y][3]]
+        pupil = 0.55 * max(own, default=0)  # against the eye's brightest texel: a paled hide lifts its pupils too
         for y in range(self.h):
             for x in range(self.w):
                 a, c = self.px[y][x]
                 if a <= 0 or bp[x, y][3] == 0:
                     continue
+                if c is OWN:
+                    c = bp[x, y][:3]
+                    if sum(c) < pupil:
+                        continue
                 out[x, y] = (round(c[0] * a), round(c[1] * a), round(c[2] * a), 255)
         im.save(path)
 
@@ -131,10 +147,11 @@ def dragon(geo):
                 for f in fs:
                     m.fill(f, CYAN, 0.42)
                     m.rim(f, PALE, 0.85)
-            elif n == 'head' and lo <= 1.0 and mid <= 2.7 and hi <= 4.6 and abs(c['origin'][0]) > 4 and c['origin'][1] >= 79:
-                # the eyes: the small plates on the head's sides at brow height (wild: the 0.6-wide ones)
+            elif n.startswith('eye_'):
                 for f in fs:
-                    m.fill(f, PALE, 1.0)
+                    m.fill(f, OWN, 0.55)
+            elif n in ('tongue', 'tongue_tip'):
+                pass
             elif n in ('head', 'jaw') and hi <= 2.0 and c['origin'][1] < 75:
                 for f in fs:  # teeth
                     m.fill(f, GOLD, 0.45)
@@ -148,9 +165,9 @@ def dragon(geo):
                 for f in fs:  # the fingers through the membrane
                     m.fill(f, CYAN, 0.62)
             elif n.startswith('wing_') and lo <= 1.0 and hi >= 14:
-                for f in fs:  # a membrane panel: its outline
+                for f in fs:  # a membrane panel: lit from its trailing edge inward, so the panels read as one wing
                     if f[0] in ('up', 'down'):
-                        m.rim(f, CYAN, 0.32)
+                        m.edge(f, CYAN, 0.36)
             elif n.startswith('wing_') and mid <= 1.6 and hi >= 10:
                 for f in fs:  # the trailing edge
                     m.fill(f, CYAN, 0.4)
@@ -169,6 +186,40 @@ def dragon(geo):
             elif n.startswith(('forefoot', 'hindfoot')) and not main:
                 for f in fs:  # claws
                     m.fill(f, GOLD, 0.3)
+    return m
+
+
+def wyrm(geo):
+    """The Wyrms and the Wyrm's shadow: their eyes, and a breath of light in the thin parts (frills, fins, whiskers, the
+    lines on the shadow's skirt)."""
+    w, h, bs = bones(geo)
+    m = Mask(w, h)
+    shadow = 'shadow' in geo
+    for b in bs:
+        n = b['name']
+        for c in b.get('cubes', []):
+            lo, mid, hi = size(c)
+            for f in faces(c):
+                if n.startswith('eye_'):
+                    m.fill(f, OWN, 0.6)
+                elif shadow and (n.startswith('skirt') and lo <= 0.16 or n == 'tail_2' and hi <= 2.0):
+                    m.fill(f, CYAN, 0.45)
+                elif n.startswith('whisker'):
+                    m.fill(f, CYAN, 0.18)
+                elif n.startswith(('cheek_frill', 'fin_', 'tail_tip')) and lo <= 0.5:
+                    m.rim(f, CYAN, 0.16)
+    return m
+
+
+def eyes_only(geo):
+    """A young dragon's glow: only its eyes (its pale hide needs no help)."""
+    w, h, bs = bones(geo)
+    m = Mask(w, h)
+    for b in bs:
+        if b['name'].startswith('eye_'):
+            for c in b['cubes']:
+                for f in faces(c):
+                    m.fill(f, OWN, 0.6)
     return m
 
 
@@ -255,6 +306,9 @@ def main():
             base = Image.open(TEX + name + '.png').convert('RGBA')
             mask.save(OUT + name.split('/')[-1] + '.png', base)
     starred(wild, 'wild_dragon.geo.json').save(OUT + 'sky_dragon.png', Image.open(TEX + 'sky_dragon.png').convert('RGBA'))
+    eyes_only('wild_dragon.geo.json').save(OUT + 'young_dragon.png', Image.open(TEX + 'young_dragon.png').convert('RGBA'))
+    for name in ('wyrm', 'elder_wyrm', 'wyrm_shadow'):
+        wyrm(name + '.geo.json').save(OUT + name + '.png', Image.open(TEX + name + '.png').convert('RGBA'))
     drifter().save(OUT + 'void_drifter.png', Image.open(TEX + 'void_drifter.png').convert('RGBA'))
 
 

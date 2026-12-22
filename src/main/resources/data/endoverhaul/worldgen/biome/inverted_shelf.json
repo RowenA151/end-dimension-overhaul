@@ -4,24 +4,25 @@
   "effects": {
     "fog_color": 3814486,
     "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
       "sound": "endoverhaul:ambient.wastes.mood",
-      "tick_delay": 6000
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
     },
     "sky_color": 920854,
     "water_color": 5130874,
     "water_fog_color": 1512997,
     "additions_sound": {
-      "sound": "endoverhaul:ambient.wastes.additions",
-      "tick_chance": 0.0008
+      "sound": "endoverhaul:ambient.inverted.additions",
+      "tick_chance": 0.0012
     },
     "particle": {
       "options": {
         "type": "minecraft:reverse_portal"
       },
       "probability": 0.0008
-    }
+    },
+    "ambient_sound": "endoverhaul:ambient.inverted.loop"
   },
   "features": [
     [

@@ -687,7 +687,7 @@ public final class FirstSightTrip {
             tp.getPersistentData().putLong(COOLDOWN, time);
             if (i == 0) leaderGone = true;
             from.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.5F);
-            from.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1, pos.z, 30, 0.4, 0.8, 0.4, 0.05);
+            from.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.x, pos.y + 1, pos.z, 30, 0.4, 0.8, 0.4, 0.05);
             clearState(tp);
         }
         if (!leaderGone) return; // the lock stays for another way there

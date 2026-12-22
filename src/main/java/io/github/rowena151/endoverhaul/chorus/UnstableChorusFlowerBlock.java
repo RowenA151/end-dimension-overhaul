@@ -97,7 +97,7 @@ public class UnstableChorusFlowerBlock extends ChorusFlowerBlock {
                 level.setBlock(to, flower, Block.UPDATE_ALL);
                 level.blockUpdated(pos, air.getBlock());
                 level.sendParticles(ParticleTypes.PORTAL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.25, 0.25, 0.25, 0.4);
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, to.getX() + 0.5, to.getY() + 0.5, to.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.05);
+                level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), to.getX() + 0.5, to.getY() + 0.5, to.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.05);
                 level.playSound(null, to, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.35F, 1.6F);
                 return true;
             }

@@ -15,6 +15,7 @@ public final class ClusterDragonLife {
                 .sway(Y, 1.6F, 6, 0.45F).feel(1.1F, 0.55F, 1.08F, 8).done()
                 .lean("body", 0.006F, 0.8F, 2.5F, 25)
                 .twitch("jaw", X, 4, 7) // a snort: the jaw parts a little now and then, whatever it is doing
+                .blink(6.5F, 0.3F, "eye_left", "eye_right")
                 .runSpeed(16)
                 .build();
     }

@@ -12,7 +12,7 @@ public final class ChainConfig {
     private ChainConfig() {}
 
     private static ModConfigSpec.IntValue FOLD, WARD_RANGE, WARD_TELEGRAPH, WARD_COOLDOWN, ANCHOR_RANGE, BIND, RECHARGE, GLOBAL;
-    private static ModConfigSpec.DoubleValue POST_SPEED, HOMING, MAX_RANGE, WARD_DAMAGE, WARD_SPEED, WARD_ABOVE, ANCHOR_SPEED, BOUND_HEIGHT;
+    private static ModConfigSpec.DoubleValue POST_SPEED, HOMING, MAX_RANGE, WARD_DAMAGE, WARD_SPEED, WARD_ABOVE, WARD_AIM, ANCHOR_SPEED, BOUND_HEIGHT;
     private static ModConfigSpec.BooleanValue WARD;
 
     static void define(ModConfigSpec.Builder b) {
@@ -34,6 +34,7 @@ public final class ChainConfig {
                 .defineInRange("crystalWardTriggerAbove", 4.0, 0.0, 64.0);
         WARD_TELEGRAPH = b.comment("Ticks a crystal winds up (gold flicker, chain-link ring, rattle) before its chain flies.")
                 .defineInRange("crystalWardTelegraphTicks", 20, 0, 200);
+        WARD_AIM = b.comment("Width of the line of gold light a winding-up crystal points at its target, blocks.").defineInRange("crystalWardAimWidth", 0.25, 0.0, 4.0);
         WARD_COOLDOWN = b.comment("Ticks between one crystal's chains.").defineInRange("crystalWardCooldown", 160, 1, 6000);
         ANCHOR_RANGE = b.comment("Chain Anchor: the dragon must be within this many blocks for an anchor to chain it down.")
                 .defineInRange("anchorRange", 24, 1, 128);
@@ -79,6 +80,7 @@ public final class ChainConfig {
     public static int crystalWardRange() { return safe(WARD_RANGE, 32); }
     public static double crystalWardTriggerAbove() { return safeD(WARD_ABOVE, 4.0); }
     public static int crystalWardTelegraphTicks() { return safe(WARD_TELEGRAPH, 20); }
+    public static double crystalWardAimWidth() { return safeD(WARD_AIM, 0.25); }
     public static int crystalWardCooldown() { return safe(WARD_COOLDOWN, 160); }
     public static int anchorRange() { return safe(ANCHOR_RANGE, 24); }
     public static double anchorShotSpeed() { return safeD(ANCHOR_SPEED, 1.8); }
