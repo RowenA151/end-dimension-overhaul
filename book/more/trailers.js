@@ -29,17 +29,18 @@ function play(S, n, vol=1, rate=1){
 
 // ---------- the stage ----------
 function stage(id, o){
-  const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], t:0};
+  const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], t:0, dt:0};
   const fc = new TH.Color(o.haze || bi.fog_color || '#24606e').multiplyScalar(o.hazeK ?? .55), f = o.fog || [14, 46];
   atmos(s, {biome:o.biome, R:o.motes || 16, n:o.moteN ?? 70, y0:-1, h:12, size:o.moteSize || 2, particle:o.mote, col:o.moteCol});
   s.background = skyBg(o.top || bi.sky_color || '#09181c', '#' + fc.getHexString()); s.fog = new TH.Fog(fc, f[0], f[1]);
   s.add(new TH.AmbientLight(o.ambCol || '#cfd6ff', o.amb ?? .5));
   const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', o.key ?? .85), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
-  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:50}); key.shadow.mapSize.set(1024,1024); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key);
+  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(1024,1024); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key);
   const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', o.rim ?? .5); rim.position.set(-7,5,-9); s.add(rim); X.key = key;
   // blocks: put(x,y,z,id) by cell; y 0 is the layer whose top is the floor. Buried ones are never drawn.
   const cells = new Map(), K = (x,y,z) => x + ',' + y + ',' + z;
   X.put = (x, y, z, b) => { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (b) cells.set(K(x,y,z), [x,y,z,b]); else cells.delete(K(x,y,z)); };
+  X.cell = (x, y, z) => (cells.get(K(x,y,z)) || [])[3];
   X.has = (x, y, z) => cells.has(K(x,y,z));
   X.floor = (x, z) => { for (let y=14; y>-12; y--) if (cells.has(K(Math.round(x),y,Math.round(z)))) return y; return -99; };
   // land(R, top): an island; top(x, z, d) gives {h, b} (its height over the floor and top block) or null for no ground
@@ -50,7 +51,7 @@ function stage(id, o){
     for (const [x,y,z,b] of cells.values()){ if (full(x+1,y,z) && full(x-1,y,z) && full(x,y+1,z) && full(x,y-1,z) && full(x,y,z+1) && full(x,y,z-1)) continue; vb.add(x, y-.5+.0, z, b); }
     vb.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; }); };
   // a creature, and a player; both cast shadows
-  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A);
+  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
     A.hurt = k => { if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; return A; };
   X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
     const mat = P.parts.body.material; P.hurt = k => mat.color.setRGB(1, 1-.62*k, 1-.62*k);
@@ -79,6 +80,12 @@ function stage(id, o){
   X.flash = (p, col, i=2.4, d=.5) => { const l = flashes[fi++ % 2]; l.position.copy(p); l.color.set(col); l.userData = {i, d, a:0}; };
   // a ring of light on the ground
   X.ring = (col, op=.8) => { const m = new TH.Mesh(new TH.RingGeometry(.94, 1, 64), new TH.MeshBasicMaterial({color:col, transparent:true, opacity:op, side:TH.DoubleSide, blending:TH.AdditiveBlending, depthWrite:false})); m.rotation.x = -Math.PI/2; m.visible = false; s.add(m); return m; };
+  X.beam = (col, w=.08) => { const m = W.beamMesh(s, col, w); m.visible = false; m.set = (a, b, op=.85) => { m.visible = op > .01; m.material.opacity = op; W.beamBetween(m, a, b); }; return m; };
+  X.orb = (col, r=.25) => { const m = new TH.Mesh(new TH.SphereGeometry(r, 14, 10), new TH.MeshBasicMaterial({color:col})); m.visible = false; s.add(m); return m; };
+  // steady streams, by the second rather than the frame: pour(key, rate, n => X.emit(...)) from upd
+  const acc = {}; X.pour = (k, rate, f) => { acc[k] = (acc[k] || 0) + rate*X.dt; const n = acc[k]|0; if (n > 0){ acc[k] -= n; f(Math.min(n, 12)); } };
+  // breath: a cone of the game's dragon breath from a mouth along dir
+  X.breath = (k, at, dir, q={}) => X.pour(k, q.rate || 70, n => X.emit('dragon_breath', at, {n, r:.15, v:dir.clone().multiplyScalar(q.speed || 12).toArray(), sp:q.wide || 2, drag:q.drag ?? .6, g:q.g ?? 0, life:q.life || 1.1, size:q.size || .8, grow:1.4, col:q.col || '#4fc6d6', op:.42}));
   let shk = 0; X.shake = a => { shk = Math.max(shk, a); };
   X.snd = (n, v, r) => play(S, n, v, r);
   o.set(X);
@@ -94,6 +101,7 @@ function stage(id, o){
     const b = q.b || q.a, az = rad(lerp(q.a[0], b[0], u)), el = rad(lerp(q.a[1], b[1], u)), d = lerp(q.a[2], b[2], u)*(o.zoom || 1), c = Math.cos(el), n = k => Math.sin(t*1.1*k + k*7)*.6 + Math.sin(t*2.3*k + k)*.4;
     const p = V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = d*.004 + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
+    if (o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .35) p.y = fy + .35; } // never under the ground
     return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(q.roll || 0)};
   };
   const caps = o.caps || [], cues = o.cues || [];
@@ -107,8 +115,8 @@ function stage(id, o){
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
       if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
-      const t0 = back ? -1 : X.t; X.t = t; o.upd(t, X, step);
-      for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
+      const t0 = back ? -1 : X.t; X.t = t; X.dt = step; o.upd(t, X, step);
+      (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;
         p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1); p.m.scale.setScalar(p.s*(1 + p.grow*u)); }
@@ -125,6 +133,28 @@ const seqOf = A => (sched, t, bl=.22) => { let i = 0; while (i+1 < sched.length 
 
 // ---------- pieces of set, shared ----------
 const SET = {
+  // open ground: a flat-topped island in the biome's own blocks. o.top(n) picks the ground, o.hill the height of its swells
+  isle(X, R, o={}){ X.land(R, (x, z, d, n) => { const v = SET.vein(x+(o.sx||0), z, o.seed || 5, 5); return {h: d < (o.flat ?? 6) ? 0 : Math.max(0, (v-.45)*(o.hill ?? 3)) * cl((d-(o.flat ?? 6))/4) - (d > R*.86 ? 1 : 0), b: (o.top || (() => 'end_stone'))(SET.vein(x, z, 21, 2), n)}; }, o); },
+  // islands far off in the haze
+  far(X, list){ list.forEach(([x,y,z,R], i) => X.land(R, (a, b, d, n) => ({h: (1-d/R)*R*.35 + n, b: 'end_stone'}), {x, y, z, seed:30+i, deep:R*.9})); },
+  // scatter small plants on open ground: [[id, n], ...] within R, clear of o.clear
+  strew(X, list, R, o={}){ let i = o.seed || 1; for (const [b, n] of list) for (let k=0, tries=0; k<n && tries<n*8; tries++){ i++; const a = hn(i,3,1)*6.283, d = Math.sqrt(hn(i,5,2))*R, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (o.clear && o.clear(x, z)) continue; const y = X.floor(x, z); if (y < -3 || y > 4 || OPEN.test(cellAt(X, x, y, z))) continue; X.put(x, y+1, z, b); k++; } },
+  // a Parasol tree as ParasolTree.java grows it: a Pith trunk, thin limbs stepping up and out, flat tiers of Chorus Fronds, Driftvine at the rims
+  parasol(X, x, z, h, o={}){ const r = rng(o.seed || (x*31+z*17+h)), y0 = X.floor(x, z), great = h > 14, crown = (cx, cy, cz, R) => { for (let a=-R-1;a<=R+1;a++) for (let b=-R-1;b<=R+1;b++){ const d = Math.hypot(a,b), g = Math.atan2(b,a), e = R + .45*Math.sin(g*3+cx) + .35*Math.sin(g*5+cz); if (d > e) continue; if (!X.has(cx+a,cy,cz+b)) X.put(cx+a, cy, cz+b, 'chorus_fronds'); if (d <= e-1.9) X.put(cx+a, cy+1, cz+b, 'chorus_fronds'); if (d > e-1.15 && r() < .55){ X.put(cx+a, cy-1, cz+b, 'chorus_fronds'); if (r() < .3){ const n = 1+(r()*3|0); for (let k=0;k<n;k++) X.put(cx+a, cy-2-k, cz+b, k === n-1 ? 'driftvine' : 'driftvine_plant'); } } } };
+    const a0 = r()*6.283; let cx = x, cz = z; for (let i=1;i<=h;i++){ if (!great){ const t = Math.sin(Math.min(i*2.6/h, 1.57))*(o.lean ?? 3); const nx = x+Math.round(Math.cos(a0)*t), nz = z+Math.round(Math.sin(a0)*t); if (nx !== cx || nz !== cz) X.put(nx, y0+i-1, nz, 'chorus_pith'); cx = nx; cz = nz; } X.put(cx, y0+i, cz, 'chorus_pith'); if (great && i <= 4) for (const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]) X.put(x+p, y0+i, z+q, i === 2 && p === 1 ? 'budding_amethyst' : 'chorus_pith'); }
+    for (const [p,q] of [[1,0],[0,-1],[-1,0]]) X.put(x+p*(great?2:1), y0+1, z+q*(great?2:1), 'chorus_pith');
+    const n = o.limbs || 3; for (let i=0;i<n;i++){ const a = a0+3.6+i*6.283/n, L = (o.reach || 4)+(r()*2|0), y = y0+h-(i%2 ? 3 : 1); let q = [cx,y,cz]; for (let k=1;k<=L;k++){ const w = [cx+Math.round(Math.cos(a)*k), y+Math.round(.8*k), cz+Math.round(Math.sin(a)*k)]; while (q.join() !== w.join()){ const j = q[0] !== w[0] ? 0 : q[2] !== w[2] ? 2 : 1; q = q.slice(); q[j] += Math.sign(w[j]-q[j]); X.put(q[0], q[1], q[2], 'pith_limb'); } } crown(q[0], q[1]+1, q[2], (o.crown || 3)+(r()*2|0)); }
+    if (great) crown(cx, y0+h, cz, (o.crown || 3)+1); return V3(cx, y0+h, cz); },
+  // chorus as it grows wild
+  chorus(X, x, z, s=1, o={}){ return W.chorusPlant(X.s, x, (o.y ?? X.floor(x, z)), z, s, o.type); },
+  // a pool of void tears set in the ground; returns its middle
+  pool(X, x, z, R, col='#5a3f8a'){ const y = X.floor(x, z); for (let a=-R-1;a<=R+1;a++) for (let b=-R-1;b<=R+1;b++) if (Math.hypot(a,b) <= R + hn(a+x,b+z,3)*.6 - .2){ X.put(x+a, y, z+b, null); X.put(x+a, y-1, z+b, 'void_slate'); X.put(x+a, y-2, z+b, 'end_stone');
+      const t = btex('v:water_still', true), m = new TH.Mesh(new TH.PlaneGeometry(1,1), new TH.MeshLambertMaterial({map:t, color:col, emissive:new TH.Color(col), emissiveMap:t, emissiveIntensity:.7, transparent:true, opacity:.9})); m.rotation.x = -Math.PI/2; m.position.set(x+a, y-.12, z+b); m.receiveShadow = true; X.s.add(m); } return V3(x, y-.12, z); },
+  // an obsidian tower of the dragon's ring, with its End Crystal (the vanilla model); returns the crystal
+  tower(X, x, z, h, w=2){ const y = X.floor(x, z); for (let k=0;k<=h;k++) for (let a=-w;a<=w;a++) for (let b=-w;b<=w;b++){ if (Math.hypot(a,b) > w+.3 + (k < 3 ? .6 : 0)) continue; const v = SET.vein(a*3+x+b*2, k, 9); X.put(x+a, y+k, z+b, k < 3 && Math.hypot(a,b) > w-.5 ? 'blackstone' : v > .93 ? 'crying_obsidian' : 'obsidian'); } X.put(x, y+h, z, 'bedrock'); return SET.crystal(X, V3(x, y+h, z)); },
+  crystal(X, at, sc=1){ const tx = new TH.TextureLoader().load('creatures/end-crystal.png'); tx.magFilter = tx.minFilter = TH.NearestFilter; const box = (sz, u, v, op) => { const g = new TH.BoxGeometry(...sz.map(q => q/16)), a = g.attributes.uv, [w,h,d] = sz, F = [[0,d,d,h],[d+w,d,d,h],[d,0,w,d],[d+w,0,w,d],[d,d,w,h],[d+w+d,d,w,h]]; F.forEach(([x,y,p,q], n) => { const L = (u+x)/64, T = 1-(v+y)/32, Rr = (u+x+p)/64, B = 1-(v+y+q)/32; a.setXY(n*4,L,T); a.setXY(n*4+1,Rr,T); a.setXY(n*4+2,L,B); a.setXY(n*4+3,Rr,B); }); return new TH.Mesh(g, op ? new TH.MeshBasicMaterial({map:tx, transparent:true, alphaTest:.05, side:TH.DoubleSide}) : new TH.MeshBasicMaterial({map:tx})); };
+    const g = new TH.Group(), base = box([12,4,12],0,16), a = box([8,8,8],0,0,1), b = box([8,8,8],0,0,1), c = box([8,8,8],32,0); g.scale.setScalar(2*sc); g.position.copy(at); base.position.y = .125; c.scale.setScalar(.77); b.scale.setScalar(.875); a.add(b); b.add(c); g.add(base, a); X.s.add(g); X.crystals = (X.crystals || []).concat(g);
+    g.heart = at.clone().add(V3(0, 1.7*sc, 0)); g.tick = t => { const y = Math.sin(t*4)/2+.5; a.position.y = .62+(y*y+y)*.1; const q = new TH.Quaternion().setFromAxisAngle(V3(.7071,0,.7071), 1.0472), e = new TH.Quaternion().setFromAxisAngle(V3(0,1,0), t*3); a.quaternion.copy(e).multiply(q); b.quaternion.copy(q).multiply(e); c.quaternion.copy(q).multiply(e); }; g.tick(0); return g; },
   // patches, not speckle: a smooth random 0..1 over the wall, so blocks sit in veins as they do in the world
   vein(x, y, sd=8, k=2.6){ const a = x/k, b = y/k, i = Math.floor(a), j = Math.floor(b), u = ss(a-i), v = ss(b-j), h = (p, q) => hn(i+p, j+q, sd); return cl((lerp(lerp(h(0,0),h(1,0),u), lerp(h(0,1),h(1,1),u), v) - .5)*1.75 + .5 + (hn(x*3+y, y*5-x, sd)-.5)*.14); },
   // a cave cut open toward the camera: floor, curved back wall, a lip of roof. o: wall(n, x, y), floor(n) pick blocks
@@ -142,6 +172,17 @@ const SET = {
   // hanging or standing spikes of stone
   spike(X, x, y, z, n, b='end_stone', up=false){ for (let i=0;i<n;i++) X.put(x, y + (up ? i : -i), z, b); },
 };
+// ---------- flight: a smooth line through [t, x, y, z] keys at a steady pace ----------
+const line = (K, t) => { const n = K.length; if (t <= K[0][0]) return V3(K[0][1],K[0][2],K[0][3]); if (t >= K[n-1][0]) return V3(K[n-1][1],K[n-1][2],K[n-1][3]);
+  let i = 0; while (K[i+1][0] < t) i++; const a = K[i], b = K[i+1], h = b[0]-a[0], u = (t-a[0])/h, p = K[i-1] || a, q = K[i+2] || b, out = [0,0,0];
+  for (let j=1;j<4;j++){ const m0 = b[0] === p[0] ? 0 : (b[j]-p[j])/(b[0]-p[0])*h, m1 = q[0] === a[0] ? 0 : (q[j]-a[j])/(q[0]-a[0])*h, u2 = u*u, u3 = u2*u; out[j-1] = (2*u3-3*u2+1)*a[j] + (u3-2*u2+u)*m0 + (3*u2-2*u3)*b[j] + (u3-u2)*m1; }
+  return V3(...out); };
+// fly(keys, t, {bank, pitch, mid, yaw}): faces along the line, leans into its turns, noses up and down; mid = the height it turns about
+const flyOf = A => (K, t, q={}) => { const p = line(K, t), v = line(K, t+.12).sub(line(K, t-.12)), v2 = line(K, t+.5).sub(line(K, t+.3)), hz = Math.hypot(v.x, v.z), sp = v.length()/.24, k = cl(sp/(q.min || 2));
+  if (hz > .02) A.fy = Math.atan2(v.x, v.z); const y2 = Math.hypot(v2.x, v2.z) > .02 ? Math.atan2(v2.x, v2.z) : A.fy || 0, dy = Math.atan2(Math.sin(y2 - A.fy), Math.cos(y2 - A.fy));
+  const mid = q.mid || 0; A.inner.position.y = -mid; A.g.position.copy(p).y += mid; A.g.rotation.set(-Math.atan2(v.y, Math.max(hz, .001))*(q.pitch ?? .8)*k, q.yaw ?? (A.fy || 0), -cl(dy*(q.bank ?? 1.2), -.75, .75)*k, 'YXZ'); A.v = v.divideScalar(.24); return p; };
+
 const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, o); };
-window.TR = Object.assign({trailer, SET, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
+const cellAt = (X, x, y, z) => X.cell(x, y, z) || '';
+window.TR = Object.assign({trailer, SET, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
 }
