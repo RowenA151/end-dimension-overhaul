@@ -171,6 +171,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 
 - Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`).
 - What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur: at most `mendPerDay` (16) blocks a day each, and machines' breaks don't count. It needs the mobGriefing rule.
+- What falls off it (`stilled/CastOff`, from its trailer; model `scripts/models/stilled_irons.py`): struck, it lets the block in its hands fall; freed, its collar, hod and shackles drop off one after another. They lie on the floor for a minute (`castOffTicks`) and crumble. Only to look at. Film: `scripts/film.sh stilled-irons`.
 - Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
 - Freed: its domain's dragon dies, its irons fall, it stands up straight and looks at the sky. A free one can be led. Where you let it go it stays, and makes crumbled purpur round it whole.
 - It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
@@ -179,6 +180,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
 
 - Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`).
+- Near a monster on the hunt it folds up over its lamp; the lamp dims and the light round it sinks to `cowerLight` (3). Film: `scripts/film.sh wick-cower`.
 - The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
 - It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
 - Walk toward a drop of `warnDrop` (8) blocks or more and it stands at the edge with its arm across your way. Crouch and it stands aside.

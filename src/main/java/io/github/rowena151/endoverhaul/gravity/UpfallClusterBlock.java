@@ -149,14 +149,19 @@ public class UpfallClusterBlock extends TooltipBlock {
         // Motes rise all through the field, so its column shows: how wide it is, and which way it runs.
         double[] sz = Upfall.size(level, pos, state);
         Direction way = state.getValue(FACING);
+        boolean pushes = Push.pushes(state);
         for (int i = 0; i < GravityConfig.fieldMotes(); i++) {
-            double along = random.nextDouble() * Math.min(sz[1], 24), a = random.nextDouble() * 2 * Math.PI, r = sz[0] * Math.sqrt(random.nextDouble());
+            double along = random.nextDouble() * Math.min(sz[1], pushes ? 40 : 24), a = random.nextDouble() * 2 * Math.PI, r = sz[0] * Math.sqrt(random.nextDouble());
             double u = Math.cos(a) * r, v = Math.sin(a) * r;
             Direction.Axis ax = way.getAxis();
             double x = pos.getX() + 0.5 + way.getStepX() * along + (ax == Direction.Axis.X ? 0 : u);
             double y = pos.getY() + 0.5 + way.getStepY() * along + (ax == Direction.Axis.X ? u : ax == Direction.Axis.Z ? v : 0);
             double z = pos.getZ() + 0.5 + way.getStepZ() * along + (ax == Direction.Axis.Z ? 0 : v);
-            if (level.getBlockState(BlockPos.containing(x, y, z)).isAir()) level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, 0.05 + random.nextDouble() * 0.05, 0.0);
+            if (level.getBlockState(BlockPos.containing(x, y, z)).isAir()) {
+                double drift = 0.05 + random.nextDouble() * 0.05;
+                if (pushes) level.addParticle(ParticleTypes.END_ROD, x, y, z, way.getStepX() * drift * 4, 0.0, way.getStepZ() * drift * 4);
+                else level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, drift, 0.0);
+            }
         }
     }
 }

@@ -33,6 +33,17 @@ class FlipMathTest {
     }
 
     @Test
+    void aBeamOnItsSideSlowsToADriftWhereItEnds() {
+        assertEquals(0.8, FlipMath.push(30, 0.8), 1e-9);
+        assertTrue(FlipMath.push(2, 0.8) < 0.4, "it flings them over the end");
+        assertTrue(FlipMath.push(0, 0.8) > 0 && FlipMath.push(0, 0.8) < 0.1, "it holds them there, or throws them");
+        double left = 40;
+        int ticks = 0;
+        for (; left > 0 && ticks < 400; ticks++) left -= FlipMath.push(left, 0.8);
+        assertTrue(ticks < 120 && left > -0.2, "40 blocks took " + ticks + " ticks, and it ended " + -left + " past the end");
+    }
+
+    @Test
     void gravityEasesOverWithoutASnap() {
         double g = 0;
         for (int i = 0; i < 7; i++) {
