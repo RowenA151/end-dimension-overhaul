@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.rowena151.endoverhaul.config.DomainSkyConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.BreathDeck;
 import io.github.rowena151.endoverhaul.domain.BreathTide;
@@ -21,6 +22,7 @@ import io.github.rowena151.endoverhaul.domain.DomainSync;
 import io.github.rowena151.endoverhaul.domain.HeartClouds;
 import io.github.rowena151.endoverhaul.domain.HeartSync;
 import io.github.rowena151.endoverhaul.domain.SkyBanks;
+import io.github.rowena151.endoverhaul.domain.StormBreak;
 import io.github.rowena151.endoverhaul.domain.StormWall;
 import java.util.Arrays;
 import net.minecraft.client.CloudStatus;
@@ -88,6 +90,7 @@ public final class BreathSky {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(BreathSky::render);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> tickSky());
         PackPass.replay(BreathSky::render); // under a shader pack: after it (client/PackPass)
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             builtX = Double.NaN;
@@ -101,6 +104,40 @@ public final class BreathSky {
         double tide = BreathDeck.strength(DomainSync.clientTideAmplitude <= 0 ? 1.0 : BreathTide.level(level.getDayTime()), EndOverhaulConfig.deckParams());
         // A Dragon Storm (T14) heaps the deck to its full height whatever the tide.
         return Math.max(tide, WeatherClient.stormSky());
+    }
+
+    /** How whole the storm stands now: a hole opens in it when its dragon dies and closes when one rises again. */
+    static StormBreak.Sky sky() {
+        return shownSky;
+    }
+
+    private static StormBreak.Sky shownSky = StormBreak.Sky.WHOLE;
+    /** How the storm stood when the phase it is in began, and that phase; null: no domain in view. */
+    private static StormBreak.Sky phaseFrom = StormBreak.Sky.WHOLE;
+    private static DomainSync.Storm phaseOf;
+    private static long skyOf;
+
+    /**
+     * Follows the storm's hole once a tick: where it stands by the clock for a domain that just came into view, and on from
+     * where it was seen to stand when its dragon dies or rises while it is still gathering or breaking.
+     */
+    private static void tickSky() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || DomainSync.clientLayerRadius <= 0) {
+            shownSky = StormBreak.Sky.WHOLE;
+            phaseOf = null;
+            return;
+        }
+        DomainSync.Storm s = DomainSync.clientStorm;
+        long of = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
+        double elapsed = mc.level.getGameTime() - s.since();
+        if (phaseOf == null || of != skyOf) {
+            // A storm that has only begun to gather had no scraps in view to start from.
+            phaseFrom = s.phase() == StormBreak.Phase.GATHERING ? new StormBreak.Sky(1, 0) : StormBreak.Sky.WHOLE;
+        } else if (!s.equals(phaseOf)) phaseFrom = shownSky;
+        phaseOf = s;
+        skyOf = of;
+        shownSky = StormBreak.sky(s.phase(), elapsed, DomainSkyConfig.params(), phaseFrom);
     }
 
     /**
@@ -138,7 +175,8 @@ public final class BreathSky {
         double edge = Mth.clamp((radius - r) / Math.max(1, p.rimFade()), 0, 1) * Mth.clamp((r - p.eye()) / Math.max(1, p.eyeFade()), 0, 1);
         // A Hush (T14) lifts the haze.
         double lift = 1.0 - WeatherClient.factor(io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH) * EndOverhaulConfig.hushFogLift();
-        return (float) (in * edge * s * lift);
+        double whole = StormBreak.at(sky(), r, radius, DomainSkyConfig.params());
+        return (float) (in * edge * s * lift * whole * whole);
     }
 
     private static void render(RenderLevelStageEvent e) {
@@ -478,17 +516,21 @@ public final class BreathSky {
         float[] fog = RenderSystem.getShaderFogColor();
         double flashChance = EndOverhaulConfig.deckWallFlashChance();
         double start = limit * 0.55;
+        StormBreak.Sky sky = sky();
+        StormBreak.Params bp = DomainSkyConfig.params();
         for (StormWall.Mass m : StormWall.masses(seed, camX, camZ, radius, start, strength, p.rimFade(), wp)) {
             if (n >= INDEX - 32) break;
             double vx = m.x() - camX, vy = base + m.y() - cam.y, vz = m.z() - camZ;
             double d = Math.sqrt(vx * vx + vy * vy + vz * vz);
             // Grows in where the near cells thin out, so the two never leave a gap or a seam.
-            float a = show * (float) m.weight() * Mth.clamp((float) ((d - start) / (limit * 0.3)), 0.0F, 1.0F);
+            double dist = Math.hypot(m.x(), m.z()), whole = sky.whole() ? 1 : StormBreak.at(sky, dist, radius, bp);
+            float a = show * (float) (m.weight() * StormBreak.weight(whole) * whole) * Mth.clamp((float) ((d - start) / (limit * 0.3)), 0.0F, 1.0F);
             if (a < 0.012F) continue;
             float k = d > shell ? (float) (shell / d) : 1.0F, scale = (float) Math.pow(k, 1.0F - loom);
             float far = (float) Mth.clamp(d / wp.reach(), 0.0, 1.0);
             float h = (float) m.rise(), mist = haze * far * far * (3 - 2 * far);
-            float glow = (float) StormWall.flash(m.group(), time, strength, flashChance) * (1.0F - 0.4F * h);
+            double torn = StormBreak.rim(sky, dist, radius, bp);
+            float glow = (float) StormWall.flash(m.group(), time, Math.max(strength * whole, torn), flashChance + DomainSkyConfig.edgeFlashChance() * torn) * (1.0F - 0.4F * h);
             float[] pr = proto;
             pr[0] = (float) vx * k;
             // Pulled in from far off, a mass also stands taller than its true height by deckWallRise (its height over the
@@ -702,6 +744,9 @@ public final class BreathSky {
      */
     private record Job(double wx, double wz, double near, double order, double base, double weight, long shape, double grow, double strength, float flash,
             long seed, int index, double cellX, double cellZ) {}
+
+    /** About how many boxes a storm cell near by is made of. */
+    private static final double BOXES_A_CELL = 130;
 
     /**
      * The deck's cells, nearest across ({@link Job#near}) first, popped one at a time: a binary heap built in linear time,
@@ -965,23 +1010,33 @@ public final class BreathSky {
         jobs.addAll(heartJobs.size() > heartCap ? heartJobs.subList(0, heartCap) : heartJobs);
         int deckCap = EndOverhaulConfig.deckJobCap();
         java.util.List<Job> deckJobs = new java.util.ArrayList<>();
+        double cellsInView = 0;
+        StormBreak.Sky sky = deck ? sky() : StormBreak.Sky.WHOLE;
+        StormBreak.Params bp = DomainSkyConfig.params();
         if (deck) {
             double camR = Math.hypot(cam.x - cx, cam.z - cz), reach = limit + 120;
             int[] lanes = BreathDeck.lanes(camR, Math.atan2(cam.z - cz, cam.x - cx), reach, radius, p);
             int all = BreathDeck.cells(radius, p);
+            double most = DomainSkyConfig.deckCrowd();
             double[] window = BreathDeck.lifeWindow(camR, reach, radius, p);
             for (int k = lanes[0]; k <= lanes[1] && deckJobs.size() < deckCap * 2; k++) {
                 int i = all > 0 ? k % all : k;
                 double life = BreathDeck.life(seed, i, time, p);
                 if (life < window[0] - 1.0E-9 || life > window[1] + 1.0E-9) continue;
                 if (fast && BreathDeck.unit(BreathDeck.mix(seed, i), 9) >= fastShare) continue; // Clouds: Fast draws fewer
-                BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength, p);
-                if (c.weight() <= 0.01) continue;
+                // Where the storm has come apart its cells are as few and thin as in calmer air, and gone at the last.
+                double from = BreathDeck.radiusAt(life, radius, p), crowd = BreathDeck.uncrowd(seed, i, from, radius, most);
+                if (crowd <= 0.01) continue;
+                double whole = sky.whole() ? 1 : StormBreak.at(sky, from, radius, bp);
+                BreathDeck.Cell c = BreathDeck.cell(seed, i, time, radius, strength * whole, p);
+                double weight = c.weight() * crowd * StormBreak.weight(whole);
+                if (weight <= 0.01) continue;
                 double wx = cx + c.x() - cam.x, wz = cz + c.z() - cam.z;
                 double near = wx * wx + wz * wz;
                 if (near > keep2) continue;
                 // Its growth (c.life() kept in grow), strength and glow are worked out once it is drawn.
-                deckJobs.add(new Job(wx, wz, near, near + deckUp, base, c.weight(), c.shape(), c.life(), 0, 0.0F, BreathDeck.mix(seed, i), i, c.x(), c.z()));
+                cellsInView += weight;
+                deckJobs.add(new Job(wx, wz, near, near + deckUp, base, weight, c.shape(), c.life(), 0, 0.0F, BreathDeck.mix(seed, i), i, c.x(), c.z()));
             }
         }
         // Nearest first, so the chip cap below drops far cells, never the near deck (draw order is by each quad's key).
@@ -991,6 +1046,9 @@ public final class BreathSky {
         // the loop needs them, at most deckJobCap: it stops at the box budget after a few hundred out of thousands, and
         // sorting them all cost more than the rest of the cell list (weak spots 2026-12-18, w3-perf).
         jobs.sort(BY_ORDER);
+        // The more cells in view, the nearer in they turn to fewer, bigger boxes, so the box budget reaches the whole sky
+        // (in steps, so a cell more or less does not change them all).
+        float lod = limit * (float) Mth.clamp(Math.round(Math.sqrt(EndOverhaulConfig.deckMaxPuffs() / (Math.max(1, cellsInView) * BOXES_A_CELL)) * 16) / 16.0, 0.25, 1.0);
         NearHeap deckHeap = new NearHeap(deckJobs, deckCap);
         // Only the nearest deckMaxBoxes chips are drawn, and the jobs run nearest first, so once a little more than that
         // many are made the rest would only be sorted and thrown away. At a domain's centre (the dragon's perch) every
@@ -1012,10 +1070,14 @@ public final class BreathSky {
                 double fed = 0;
                 for (net.minecraft.core.BlockPos h : hearts)
                     fed = Math.max(fed, HeartClouds.feed(Math.hypot(cx + job.cellX() - h.getX() - 0.5, cz + job.cellZ() - h.getZ() - 0.5), hp, feed));
-                cs = Math.min(1.0, strength + fed);
-                flash = (float) BreathDeck.flash(seed, job.index(), time, cs, flashChance);
+                double dist = Math.hypot(job.cellX(), job.cellZ()), torn = StormBreak.rim(sky, dist, radius, bp);
+                cs = Math.min(1.0, strength * StormBreak.at(sky, dist, radius, bp) + fed);
+                // The hole's torn edge flickers, whatever the tide.
+                flash = (float) BreathDeck.flash(seed, job.index(), time, Math.max(cs, torn), flashChance + DomainSkyConfig.edgeFlashChance() * torn);
+                // The cloud over a coming strike lights up before the bolt leaves it.
+                flash = Math.max(flash, StormGround.cloudGlow(wx + cam.x, wz + cam.z));
             }
-            n = cellBoxes(n, wx, wz, cb - cam.y, job.weight(), job.shape(), grow, cs, flash, job.seed(), look, limit, limit, fast);
+            n = cellBoxes(n, wx, wz, cb - cam.y, job.weight(), job.shape(), grow, cs, flash, job.seed(), look, lod, limit, fast);
         }
         if (deck) n = wall(mc, cam, time, cx, cz, radius, limit, base, look.top(), look.bottom(), look.opacity(), strength, seed, fogEnd, p, n);
         Arrays.sort(order, 0, n);

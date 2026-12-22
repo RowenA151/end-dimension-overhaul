@@ -164,12 +164,12 @@ public final class EndOverhaulClient {
             return 0xFF000000 | (state.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
                     ? io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT : io.github.rowena151.endoverhaul.enchant.AltarColours.WORN);
         }, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get());
-        // A cauldron of an Ingestor's culture: the culture's colour.
+        // A cauldron or a Breathbloom of an Ingestor's culture: the culture's colour.
         e.register((state, level, pos, tint) -> {
             var world = net.minecraft.client.Minecraft.getInstance().level;
             return tint == 0 && world != null && level != null && pos != null && level.getBlockEntity(pos) instanceof io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity be
                     ? 0xFF000000 | io.github.rowena151.endoverhaul.brewer.Cultures.color(world, be.culture()) : -1;
-        }, io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_CAULDRON.get());
+        }, io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_CAULDRON.get(), io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_BLOOM.get());
         // Seeped Sculk: vanilla sculk with the First's violet through it.
         e.register((state, level, pos, tint) -> tint == 0 ? 0xFFC9A6F2 : -1, io.github.rowena151.endoverhaul.registry.ModRift.SEEPED_SCULK.get());
     }
@@ -186,6 +186,8 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_DUST.get(), sprites -> new StormParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_SPARK.get(), sprites -> new StormParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.DRIFT_MOTE.get(), DriftMoteParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
@@ -246,6 +248,8 @@ public final class EndOverhaulClient {
         OpenAir.register(); // the open biomes: gusts, dust, glints
         KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
+        CaveAir.register(); // docs/21: the cave biomes' air
+        HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
@@ -270,6 +274,7 @@ public final class EndOverhaulClient {
         Starveil.registerOver(); // from over the veil the storm lies under it: the sheet goes on top
         SkyStorms.register(); // docs/22: the storm banks that drift through the sky layer, over the veil
         ThermalView.register(); // docs/22: the Breath Thermals
+        MigrationView.register(); // docs/22: the migration routes' currents
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
