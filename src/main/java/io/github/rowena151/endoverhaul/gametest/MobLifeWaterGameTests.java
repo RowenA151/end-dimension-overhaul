@@ -105,10 +105,28 @@ public class MobLifeWaterGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "moblife_podshore", timeoutTicks = 300)
+    public static void aDrifterFacingTheShoreTurnsToLeapAfterItsPod(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 18, 180), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 26, 0);
+        a.setLarge(false);
+        b.setLarge(false);
+        h.runAfterDelay(25, () -> {
+            b.swimTo(0, 10);
+            for (int i = 0; i < 8; i++) a.pod().follow();
+            h.assertTrue(b.pod().rising(), "it does not mean to follow");
+        });
+        double rest = h.absoluteVec(new Vec3(0, 1.8, 0)).y;
+        h.succeedWhen(() -> {
+            h.assertTrue(b.getY() > rest + 1.5, "it never leapt: at " + h.relativeVec(b.position()) + " yaw " + b.getYRot());
+            clear(h);
+        });
+    }
+
     @GameTest(template = "empty5", batch = "moblife_podlead", timeoutTicks = 200)
     public static void aPodSwimsTheWayItsLeaderGoesAndMakesOffTogether(GameTestHelper h) {
         pool(h);
-        VoidDrifter lead = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 0), calf = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 4, 180);
+        VoidDrifter lead = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 0), calf = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 6, 180);
         lead.setLarge(false);
         calf.setLarge(false);
         calf.setBaby(true);
@@ -117,6 +135,8 @@ public class MobLifeWaterGameTests {
             h.assertTrue(calf.pod().leader() == lead && lead.pod().leader() == null, "the grown one does not lead: ages " + lead.tickCount + " " + calf.tickCount
                     + ", near " + calf.pod().near() + " and " + lead.pod().near() + ", at " + h.relativeVec(lead.position()) + " and " + h.relativeVec(calf.position()));
             h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(calf.driftYaw())) < 40, "the young one heads " + calf.driftYaw() + ", not after it");
+            Vec3 off = lead.position().subtract(calf.position()); // what each saw may be a second old; making off goes by where they are
+            h.assertTrue(off.horizontalDistance() < 16 && Math.abs(off.y) < 5, "too far apart to be one pod now: " + off);
         }).thenExecute(() -> {
             lead.hurt(h.getLevel().damageSources().explosion(null, null), 1);
             lead.pod().bolt(lead.position().add(0, 0, 8));

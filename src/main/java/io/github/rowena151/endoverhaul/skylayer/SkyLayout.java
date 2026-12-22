@@ -266,7 +266,39 @@ public final class SkyLayout {
         return dx * dx + dz * dz <= r * r ? h : null;
     }
 
-    /** Where a Fixed Star lock lands: on the Halo's inner ring, at its spoke. */
+    /**
+     * The Halos nearest the straight way from End (ax, az) to (bx, bz), nearest to it first: at most {@code max}, none
+     * farther from it than {@code range}. Pure.
+     */
+    public static List<Halo> halosAlong(ClusterLattice lattice, Params p, double ax, double az, double bx, double bz, double range, int max) {
+        List<Halo> out = new ArrayList<>();
+        if (max <= 0 || range <= 0) return out;
+        int cell = p.haloCell(), reach = (int) Math.ceil(range / cell) + 1;
+        double dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        int steps = (int) Math.min(64, Math.ceil(len / cell));
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (int k = 0; k <= steps; k++) {
+            double f = steps == 0 ? 0 : k / (double) steps;
+            int ci = Math.floorDiv((int) Math.floor(ax + dx * f), cell), cj = Math.floorDiv((int) Math.floor(az + dz * f), cell);
+            for (int i = ci - reach; i <= ci + reach; i++)
+                for (int j = cj - reach; j <= cj + reach; j++) {
+                    if (!seen.add((long) i << 32 | j & 0xFFFFFFFFL)) continue;
+                    Halo h = halo(lattice, p, i, j);
+                    if (h != null && offWay(h.x(), h.z(), ax, az, bx, bz) <= range) out.add(h);
+                }
+        }
+        out.sort(java.util.Comparator.comparingDouble(h -> offWay(h.x(), h.z(), ax, az, bx, bz)));
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
+
+    /** Distance from (x, z) to the segment from (ax, az) to (bx, bz). */
+    static double offWay(double x, double z, double ax, double az, double bx, double bz) {
+        double dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+        double t = l2 <= 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        return Math.hypot(x - ax - dx * t, z - az - dz * t);
+    }
+
+    /** Where a trip to a Fixed Star comes out: on the Halo's inner ring, at its spoke. */
     public static int[] haloLanding(Halo h) {
         return SkyShapes.haloLanding(h);
     }

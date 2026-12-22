@@ -55,8 +55,8 @@ public enum Moment implements StringRepresentable {
     WELL_ASK_ANSWERED("well_ask_answered"),
     /** Broke a wild Wyrm Egg on a brood rock in the sky, and drew its Wyrms. */
     BROOD_ROBBED("brood_robbed"),
-    /** Locked a Fixed Star as their star. */
-    FIXED_STAR_LOCKED("fixed_star_locked"),
+    /** Touched a Fixed Star, so the Lattice shows it to them from anywhere. */
+    FIXED_STAR_TOUCHED("fixed_star_touched"),
     /** Fought in a dungeon's trial that was cleared, and was owed its vault. */
     TRIAL_CLEARED("trial_cleared"),
     /** Took the chains off a satellite's gate to the Eyrie with a Threshold Key. */

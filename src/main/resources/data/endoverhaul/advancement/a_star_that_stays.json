@@ -16,10 +16,10 @@
     "hidden": false
   },
   "criteria": {
-    "fixed_star_locked": {
+    "fixed_star_touched": {
       "trigger": "endoverhaul:end_moment",
       "conditions": {
-        "moment": "fixed_star_locked"
+        "moment": "fixed_star_touched"
       }
     }
   }

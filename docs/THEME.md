@@ -64,6 +64,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
 - It is a shortcut only through infrastructure (Rift Gates, the First's wells and the Lattice, First-sight)
   or the Potion of Spatial Anchoring's one-time trip. Never make plain traversal fast.
+- **Travel is chosen, never taken over** (Rowen 2026-12-22). Using a landmark adds a place you can pick; it never redirects your
+  next trip by itself. Only an aim the player takes on purpose (a First-sight scan) sets a target.
 - **Choice over gates.** Nothing is locked behind a mandatory kill. Killing a dragon and leaving it alive
   both pay, in different things. The arrival room's dragon portal stays locked until the player
   brings a key from an offshoot dungeon, and it must be clear which portal is which; a real stronghold portal
