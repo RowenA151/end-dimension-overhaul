@@ -8,12 +8,10 @@ import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
-/** The smoke test's deep-layer check (plan Dec 21): a slab stands where the maths puts it, in deep_shelf, with Void Slate and a spout through it. */
+/** The smoke test's deep-layer check (plan Dec 21): a slab stands where the maths puts it, in a biome of the deep, with Void Slate and a spout through it. */
 public final class DeepLayerSmoke {
     private DeepLayerSmoke() {}
 
@@ -51,7 +49,7 @@ public final class DeepLayerSmoke {
         require(top.is(ModGround.VOID_SLATE.get()) || top.is(ModUnder.ABYSS_MOSS.get()) || top.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get()),
                 "the slab top at " + x + " " + topY + " " + z + " is " + top + ", not Void Slate or Abyss Moss");
         var biome = end.getBiome(new BlockPos(x, mid, z));
-        require(biome.is(ResourceKey.create(Registries.BIOME, EndOverhaul.id("deep_shelf"))), "the slab's biome is " + biome.unwrapKey().orElse(null));
+        require(io.github.rowena151.endoverhaul.under.UnderBiomes.deep(biome), "the slab's biome is " + biome.unwrapKey().orElse(null));
         String spoutMsg = "none within 40 cells";
         if (spout != null) {
             end.getChunk(spout.sx() >> 4, spout.sz() >> 4, ChunkStatus.FULL, true);

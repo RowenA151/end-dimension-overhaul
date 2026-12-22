@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.under.HeldWater;
 import io.github.rowena151.endoverhaul.under.SpoutBottles;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource;
@@ -78,6 +79,25 @@ public final class DeepLayerGameTests {
                 h.assertTrue(got.is(want), "at " + x + " " + z + " the deep is " + got + ", not " + want);
             }
         h.assertTrue(hushed > 0 && plain > hushed, "hushed " + hushed + ", plain " + plain);
+        h.succeed();
+    }
+
+    /** Water that hangs in the waters' shape flows inside it and never out of it; water elsewhere is vanilla's. */
+    @GameTest(template = "empty5")
+    public static void hangingWaterNeverFlowsOutOfItsShape(GameTestHelper h) {
+        var l = EndLattice.activeOrNull();
+        h.assertTrue(l != null, "no active lattice");
+        var end = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END);
+        var at = HangingWatersSmoke.nearest(l, 4, c -> c.depth >= 8);
+        h.assertTrue(at != null, "no lake within 3000 blocks");
+        var c = io.github.rowena151.endoverhaul.worldgen.HangingWatersSource.column(l, at.getX(), at.getZ());
+        BlockPos bottom = at.atY(c.bottom), top = at.atY(c.top - 1);
+        var water = net.minecraft.world.level.material.Fluids.FLOWING_WATER;
+        h.assertTrue(HeldWater.stops(end, bottom, bottom.below(), water), "it may fall out of the bottom");
+        h.assertFalse(HeldWater.stops(end, top, top.below(), water), "it may not flow down inside");
+        h.assertFalse(HeldWater.stops(end, top.above(12), top.above(11), water), "water poured over the lake is held too");
+        h.assertFalse(HeldWater.stops(end, bottom, bottom.below(), io.github.rowena151.endoverhaul.registry.ModFluids.FLOWING_VOID_TEARS.get()), "void tears are held too");
+        h.assertFalse(HeldWater.stops(h.getLevel().getServer().overworld(), bottom, bottom.below(), water), "the Overworld's water is held too");
         h.succeed();
     }
 

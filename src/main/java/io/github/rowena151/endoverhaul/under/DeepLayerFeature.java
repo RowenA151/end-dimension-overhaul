@@ -78,6 +78,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         }
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         any |= dress(level, l, layer, x0, z0, r);
+        any |= HangingWatersDressing.dress(level, l, x0, z0, r);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         BlockState hoard = ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
         for (int t = 0; t < UnderConfig.hoardVeinTries(); t++) {

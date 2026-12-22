@@ -1041,6 +1041,14 @@ def _(R, v):
     return mix((gel(R, 0.5, 78, 12), 0, 1), (unit(bubble(R, 130, 0.25, 1.2)), 0.22, 0.9))
 
 
+@sound("tear_cube.drink", -20, 3, "Tear Cube drinks")
+def _(R, v):  # it draws the pool up through its skin (a pour, run backwards), then one deep swallow
+    p = R.uniform(0.95, 1.08)
+    pull = rec("gurgle_pour", [0.2, 0.8, 1.4][v], 0.5, 0.85 * p, back=True, fade=(0.12, 0.05))
+    gulp = rec("swallow", [1.55, 2.95, 4.05][v], 0.5, 0.6 * p)
+    return mix((pull, 0, 0.8), (gulp, 0.42, 1), (rec("squelch", 0.1, 0.35, 0.7 * p), 0.4, 0.4))
+
+
 @sound("tear_cube.attack", -21, 3, "Tear Cube slaps")
 def _(R, v):
     return mix((unit(ad(band(noise(R, 0.12), 300, 3000), 0.001, 0.1)), 0, 1), (gel(R, 0.24, 135, 5), 0.01, 0.7))

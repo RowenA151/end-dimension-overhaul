@@ -2,9 +2,11 @@ package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.pond.TearCube;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -15,8 +17,16 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * dripping. Scaled by its size and stretched as it hops, the way the slime renderer squishes a slime.
  */
 public class TearCubeRenderer extends GeoEntityRenderer<TearCube> {
+    /** Half water or more: its shell turns abyss cyan (scripts/models/tear_cube_water.py). */
+    private static final ResourceLocation WATERY = EndOverhaul.id("textures/entity/tear_cube_water.png");
+
     public TearCubeRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new NamedGeoModel<>("tear_cube", "tear_cube", true));
+        super(ctx, new NamedGeoModel<TearCube>("tear_cube", "tear_cube", true) {
+            @Override
+            public ResourceLocation getTextureResource(TearCube cube) {
+                return cube.looksWatery() ? WATERY : super.getTextureResource(cube);
+            }
+        });
         addRenderLayer(new AutoGlowingGeoLayer<>(this)); // the core's faint seams
         shadowRadius = 0.25F;
     }
@@ -26,7 +36,7 @@ public class TearCubeRenderer extends GeoEntityRenderer<TearCube> {
             float partialTick, int light, int overlay, int colour) {
         super.preRender(pose, cube, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
         if (isReRender) return;
-        float size = cube.getSize();
+        float size = cube.shownSize(partialTick);
         float squish = Mth.lerp(partialTick, cube.oSquish, cube.squish) / (size * 0.5F + 1.0F);
         float k = 1.0F / (squish + 1.0F);
         pose.scale(k * size, 1.0F / k * size, k * size);
@@ -34,7 +44,7 @@ public class TearCubeRenderer extends GeoEntityRenderer<TearCube> {
 
     @Override
     protected float getShadowRadius(TearCube cube) {
-        return 0.25F * cube.getSize();
+        return 0.25F * cube.shownSize(1.0F);
     }
 
     @Override
