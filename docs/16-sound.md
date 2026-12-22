@@ -64,10 +64,14 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 
 Rowen: "Everything needs custom effects." Until now every creature event was a re-pitched vanilla sound. All of them are now the mod's own, with no vanilla audio in them.
 
-Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the voices, the wet sounds and the glass sounded electronic. Those are now built the way vanilla's are, from real recordings that are layered, re-pitched, bent and reversed. The recordings are public domain (CC0) and listed in `scripts/sound-sources/CREDITS.md`.
+Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the voices, the wet sounds and the glass sounded electronic. Those, and then (same day) all the others, are now built the way vanilla's are, from real recordings that are layered, re-pitched, bent and reversed. The recordings are public domain (CC0) and listed in `scripts/sound-sources/CREDITS.md`.
 
-- `scripts/mob-sounds.py` holds one short recipe per event (length, takes, loudness, subtitle); `scripts/sound_samples.py` cuts and re-pitches the recordings and `scripts/sound_synth.py` makes ticks, rumbles and wind from maths. `python3 scripts/mob-sounds.py [creature ...]` renders `assets/endoverhaul/sounds/entity/<creature>/<event><take>.ogg` and writes sounds.json and the subtitles. To change a sound, edit its recipe and rerun; never edit the ogg.
+- `scripts/mob-sounds.py` holds one short recipe per event (length, takes, loudness, subtitle); `scripts/sound_samples.py` cuts and re-pitches the recordings and `scripts/sound_synth.py` mixes and filters them. `python3 scripts/mob-sounds.py [creature ...]` renders `assets/endoverhaul/sounds/entity/<creature>/<event><take>.ogg` and writes sounds.json and the subtitles. To change a sound, edit its recipe and rerun; never edit the ogg.
 - Two to six takes per event, mono so they place in the world.
+- **In time with the picture** ("making sure sounds and effects make sense", Rowen, 2026-12-22):
+  - A blow's sound hits in its first hundredths of a second and is played on the tick the damage lands. Hurt sounds answer at once.
+  - A charge-up (Keeper sweep, raise and Glare, Shellward Glare, Seam Crawler and Chainbound wind-ups, Chime hum, Chorus swell) lands at a set time, and `sound/ChargeSounds.pitch` plays it faster or slower so that it lands with the blow whatever the wind-up is set to.
+  - Footsteps of the Keeper, Custodian, Peeled, First, Shellward and Ingestor, and the wingbeats of dragons and Wyrm-shadows, follow the model: `sound/MotionSounds` reads the legs and wings as drawn and sounds each as it comes down, in any clip at any speed; a glide is silent. For one behind you they go by ground covered and by the clock.
 - What each family is made of:
 
 | Family | Heard as |
@@ -84,6 +88,15 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.
 - Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
 - `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
+
+## Built (2026-12-22): the deep layer's own sounds
+
+`scripts/deep-sounds.py` makes them all (same tools as the creatures'), into `sounds/ambient/deep/`. Beds are 24 s and close on themselves.
+
+- `ambient.deep.*`: a slow hollow breath and one low beating note; far off, a shoal settles, a drop falls, a pebble ticks down a keel.
+- `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
+- `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
+- `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
 
 ## Built (2026-12-22): every biome has its own sound
 

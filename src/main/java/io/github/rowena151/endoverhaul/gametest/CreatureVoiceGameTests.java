@@ -126,6 +126,24 @@ public final class CreatureVoiceGameTests {
         mob.discard();
     }
 
+    /** Entities are equal by their number alone: a creature that takes another's number must not take its footsteps too. */
+    @GameTest(template = "empty5")
+    public static void aCreatureWithAnotherOnesNumberHasItsOwnSteps(GameTestHelper h) {
+        Mob dragon = h.spawnWithNoFreeWill(io.github.rowena151.endoverhaul.registry.ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(2, 2, 2));
+        io.github.rowena151.endoverhaul.sound.MotionSounds.pose(dragon, (bone, axis) -> 0);
+        h.assertTrue(io.github.rowena151.endoverhaul.sound.MotionSounds.drawn(dragon), "a drawn dragon does not count as drawn");
+        int id = dragon.getId();
+        dragon.discard();
+        Mob walker = io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get().create(h.getLevel());
+        walker.setId(id);
+        walker.moveTo(h.absolutePos(new BlockPos(2, 2, 2)).getCenter());
+        h.assertTrue(!io.github.rowena151.endoverhaul.sound.MotionSounds.drawn(walker), "it took the dragon's steps with its number");
+        h.getLevel().addFreshEntity(walker);
+        io.github.rowena151.endoverhaul.sound.MotionSounds.pose(walker, (bone, axis) -> 0); // two legs, where the dragon had one wing
+        walker.discard();
+        h.succeed();
+    }
+
     /** The Peeled and the Aberrant teleport in their own sounds; an Enderman still sounds like an Enderman. */
     @GameTest(template = "empty5")
     public static void theEndermansKinTeleportInTheirOwnSoundsAndTheEndermanInVanillas(GameTestHelper h) {

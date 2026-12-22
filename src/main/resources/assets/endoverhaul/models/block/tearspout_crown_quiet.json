@@ -1,0 +1,160 @@
+{
+ "parent": "minecraft:block/block",
+ "loader": "neoforge:composite",
+ "textures": {
+  "particle": "endoverhaul:block/tearspout"
+ },
+ "children": {
+  "tears": {
+   "parent": "minecraft:block/block",
+   "ambientocclusion": false,
+   "render_type": "minecraft:translucent",
+   "textures": {
+    "all": "endoverhaul:block/tearspout",
+    "foam": "endoverhaul:block/tearspout_foam",
+    "particle": "endoverhaul:block/tearspout"
+   },
+   "elements": [
+    {
+     "from": [
+      0,
+      0,
+      0
+     ],
+     "to": [
+      16,
+      16,
+      16
+     ],
+     "shade": false,
+     "faces": {
+      "down": {
+       "texture": "#all",
+       "cullface": "down"
+      },
+      "up": {
+       "texture": "#foam"
+      },
+      "north": {
+       "texture": "#all",
+       "cullface": "north"
+      },
+      "south": {
+       "texture": "#all",
+       "cullface": "south"
+      },
+      "west": {
+       "texture": "#all",
+       "cullface": "west"
+      },
+      "east": {
+       "texture": "#all",
+       "cullface": "east"
+      }
+     }
+    }
+   ]
+  },
+  "spray": {
+   "parent": "minecraft:block/block",
+   "ambientocclusion": false,
+   "render_type": "minecraft:cutout",
+   "textures": {
+    "spray": "endoverhaul:block/tearspout_spray",
+    "particle": "endoverhaul:block/tearspout"
+   },
+   "elements": [
+    {
+     "from": [
+      0,
+      15,
+      8
+     ],
+     "to": [
+      16,
+      30,
+      8
+     ],
+     "shade": false,
+     "rotation": {
+      "origin": [
+       8,
+       16,
+       8
+      ],
+      "axis": "y",
+      "angle": 45,
+      "rescale": true
+     },
+     "faces": {
+      "north": {
+       "texture": "#spray",
+       "uv": [
+        0,
+        0,
+        16,
+        16
+       ]
+      },
+      "south": {
+       "texture": "#spray",
+       "uv": [
+        0,
+        0,
+        16,
+        16
+       ]
+      }
+     }
+    },
+    {
+     "from": [
+      0,
+      15,
+      8
+     ],
+     "to": [
+      16,
+      30,
+      8
+     ],
+     "shade": false,
+     "rotation": {
+      "origin": [
+       8,
+       16,
+       8
+      ],
+      "axis": "y",
+      "angle": -45,
+      "rescale": true
+     },
+     "faces": {
+      "north": {
+       "texture": "#spray",
+       "uv": [
+        0,
+        0,
+        16,
+        16
+       ]
+      },
+      "south": {
+       "texture": "#spray",
+       "uv": [
+        0,
+        0,
+        16,
+        16
+       ]
+      }
+     }
+    }
+   ]
+  }
+ },
+ "item_render_order": [
+  "tears",
+  "spray"
+ ]
+}

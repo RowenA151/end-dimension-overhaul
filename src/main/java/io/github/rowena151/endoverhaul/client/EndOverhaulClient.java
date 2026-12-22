@@ -144,6 +144,11 @@ public final class EndOverhaulClient {
         // A potion clump takes its potion's colour on its overlay layer.
         e.register((stack, layer) -> layer != 1 ? -1 : 0xFF000000 | stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
                 net.minecraft.world.item.alchemy.PotionContents.EMPTY).getColor(), io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get());
+        // A bottled culture's liquid takes its ingredient's colour.
+        e.register((stack, layer) -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            return layer != 0 || level == null ? -1 : 0xFF000000 | io.github.rowena151.endoverhaul.brewer.Cultures.color(level, io.github.rowena151.endoverhaul.brewer.Cultures.real(stack));
+        }, io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get());
         // A Void Altar in hand has no rune yet: its crystal is a worn one's.
         e.register((stack, layer) -> layer == 0 ? 0xFF000000 | io.github.rowena151.endoverhaul.enchant.AltarColours.WORN : -1,
                 io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR_ITEM.get());
@@ -159,6 +164,12 @@ public final class EndOverhaulClient {
             return 0xFF000000 | (state.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
                     ? io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT : io.github.rowena151.endoverhaul.enchant.AltarColours.WORN);
         }, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get());
+        // A cauldron of an Ingestor's culture: the culture's colour.
+        e.register((state, level, pos, tint) -> {
+            var world = net.minecraft.client.Minecraft.getInstance().level;
+            return tint == 0 && world != null && level != null && pos != null && level.getBlockEntity(pos) instanceof io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity be
+                    ? 0xFF000000 | io.github.rowena151.endoverhaul.brewer.Cultures.color(world, be.culture()) : -1;
+        }, io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_CAULDRON.get());
         // Seeped Sculk: vanilla sculk with the First's violet through it.
         e.register((state, level, pos, tint) -> tint == 0 ? 0xFFC9A6F2 : -1, io.github.rowena151.endoverhaul.registry.ModRift.SEEPED_SCULK.get());
     }
@@ -226,6 +237,7 @@ public final class EndOverhaulClient {
         StormFog.register();
         WeatherClient.register();
         WeatherSounds.register();
+        DeepSounds.register();
         GroveAmbience.register();
         AmbientBeds.register(); // the biomes' beds make room for the music
         PatchBiomeAmbience.register();
@@ -234,12 +246,18 @@ public final class EndOverhaulClient {
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post tick) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance(); // footsteps and wingbeats of the big creatures not on screen
+            if (mc.level != null && !mc.isPaused()) mc.level.entitiesForRendering().forEach(io.github.rowena151.endoverhaul.sound.MotionSounds::tick);
+        });
         TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity
         WaymastLampsClient.register(); // Dec 21: the Waymast lamps
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
         // and the dome wall must draw over them.
+        FarLand.register(); // docs/14: Distant Horizons' far land hides and is hidden by what follows
         PackPass.register();
+        CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
         VoidSurface.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer

@@ -370,6 +370,9 @@
           "page": "ingestor_spawn_egg"
         },
         {
+          "page": "bottled_culture"
+        },
+        {
           "page": "tear_frog_spawn_egg",
           "zoom": 0.6
         },

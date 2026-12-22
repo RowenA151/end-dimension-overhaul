@@ -142,6 +142,22 @@ public final class DeepLayerGameTests {
         });
     }
 
+    /** Only the top block of a Tearspout is its crown, and it follows the column up and down. */
+    @GameTest(template = "empty5")
+    public static void aTearspoutIsCrownedOnTopOnly(GameTestHelper h) {
+        var crown = io.github.rowena151.endoverhaul.under.TearspoutBlock.CROWN;
+        BlockPos low = new BlockPos(2, 1, 2), mid = low.above(), high = mid.above();
+        h.setBlock(low, ModUnder.TEARSPOUT.get().defaultBlockState().setValue(crown, true));
+        h.setBlock(mid, ModUnder.TEARSPOUT.get().defaultBlockState().setValue(crown, true));
+        h.assertBlockProperty(low, crown, false);
+        h.assertBlockProperty(mid, crown, true);
+        h.setBlock(high, ModUnder.TEARSPOUT.get().defaultBlockState().setValue(crown, true));
+        h.assertBlockProperty(mid, crown, false);
+        h.setBlock(high, Blocks.AIR);
+        h.assertBlockProperty(mid, crown, true);
+        h.succeed();
+    }
+
     /** Abyss Moss takes 80% of a fall's damage away. */
     @GameTest(template = "empty5")
     public static void abyssMossCutsFallDamage(GameTestHelper h) {
