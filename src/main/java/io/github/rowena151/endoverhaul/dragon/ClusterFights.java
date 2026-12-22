@@ -33,7 +33,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.BossEvent;
@@ -93,6 +92,7 @@ public final class ClusterFights {
     private static final class WildFight {
         final io.github.rowena151.endoverhaul.lattice.Domain domain;
         final ChunkPos nestChunk;
+        final Roost.Timers scales = new Roost.Timers();
         boolean ticket;
         int missingTicks;
 
@@ -241,6 +241,12 @@ public final class ClusterFights {
             if (d != null) {
                 f.missingTicks = 0;
                 data.setLastSeen(key, d.chunkPosition().toLong());
+                int[] nest = {f.domain.centerX() * e, f.domain.centerZ() * e};
+                int r = EndOverhaulConfig.roostRadius();
+                // as at the Eyrie: only for someone who has come in to its nest, and only while it is there itself
+                if (d.isAlive() && DragonArena.inRoost(d.getX(), d.getZ(), nest[0], nest[1], r)
+                        && end.players().stream().anyMatch(p -> !p.isSpectator() && DragonArena.inRoost(p.getX(), p.getZ(), nest[0], nest[1], r)))
+                    Roost.shedOverTime(end, nest, d, f.scales, 20);
             } else if ((f.missingTicks += 20) >= EndOverhaulConfig.dragonSeekSeconds() * 20 && data.lastSeen(key) != null) {
                 ChunkPos seen = new ChunkPos(data.lastSeen(key));
                 end.getChunkSource().addRegionTicket(SEEK, seen, 2, seen);
@@ -435,7 +441,7 @@ public final class ClusterFights {
         DomainRegistry.get(server).setState(key, DomainState.SLAIN, end.getGameTime());
         var w = EndLattice.get(server).cluster(dragon.cell()).domain(dragon.wild());
         if (w != null) DomainRegistry.get(server).noteWild(w); // so a dragon can find its way back (wildDragons.returns)
-        io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key); // docs/20: its young scatter, their domains fade
+        io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key, dragon.position()); // docs/20: its young scatter, their domains fade
         BlockPos o = dragon.getFightOrigin();
         EyrieRewards.dropWild(end, io.github.rowena151.endoverhaul.skylayer.SkyGround.heightmapPos(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o), dragon.rewardFighters());
         EndOverhaul.LOGGER.info("Wild dragon {}/wild{} slain", dragon.cell(), dragon.wild());
@@ -629,7 +635,7 @@ public final class ClusterFights {
         }
         ServerLevel[] out = new ServerLevel[1];
         RiftGates.halfPos(server, pair, s.side(), out).filter(pos -> out[0].isLoaded(pos)).ifPresent(pos -> {
-            if (RiftGates.syncChains(out[0], pos, s.pair())) out[0].playSound(null, pos, s.chain() ? SoundEvents.CHAIN_PLACE : SoundEvents.CHAIN_BREAK,
+            if (RiftGates.syncChains(out[0], pos, s.pair())) out[0].playSound(null, pos, s.chain() ? io.github.rowena151.endoverhaul.registry.ModSounds.CHAIN_RATTLE.get() : io.github.rowena151.endoverhaul.registry.ModSounds.CHAIN_SNAP.get(),
                     SoundSource.BLOCKS, 2.0F, 0.7F);
         });
     }

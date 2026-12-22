@@ -31,7 +31,7 @@ public final class RidingLessons {
         }
     }
 
-    public static final String FORWARD = "key.forward", JUMP = "key.jump", SPRINT = "key.sprint", SNEAK = "key.sneak";
+    public static final String FORWARD = "key.forward", BACK = "key.back", JUMP = "key.jump", SPRINT = "key.sprint", SNEAK = "key.sneak";
     private static final String LEARNT = "endoverhaul_riding";
     /** Ticks the bar rests after a lesson is learnt, and between two sends that keep a line up (it fades after 60). */
     private static final int REST = 25, RESEND = 40;

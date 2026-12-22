@@ -69,6 +69,7 @@ public final class SmallTable {
         row("peeled", 12, "jaw", 2.6, false, 4, 9, 8);
         row("aberrant", 12, "head", 2.8, false, 5, 9, 8);
         row("stilled", 12, "jaw", 3.6, false, 5, 10, 11);
+        row("yoked", 14, "jaw", 4, false, 5, 9, 11);
         row("wick", 10, "head", 3, false, 5, 10, 9);
         row("vaulter", 11, "head", 3.6, true, 4, 9, 7);
         row("shardmole", 9, "snout", 3, true, 3, 8, 6);
@@ -98,6 +99,10 @@ public final class SmallTable {
         row("moonfish", 13, "mouth", 0, false, 4, 6, 8);
         row("skylance", 11, "jaw", 0, false, 4, 5, 8);
         row("gloamfish", 11, "jaw", 0, false, 4, 6, 7);
+        row("tideray", 14, "body", 0, false, 4, 6, 8);
+        row("bellfish", 13, "mouth", 0, false, 4, 6, 8);
+        row("deepwisp", 12, "bell", 1.6, false, 5, 0, 9);
+        row("reedlance", 11, "jaw", 0, false, 4, 6, 8);
         row("void_mote", 8, null, 0, false, 4, 0, 7);
         row("onlooker", 13, null, 0, false, 4, 8, 9);
         // stone, iron and jelly

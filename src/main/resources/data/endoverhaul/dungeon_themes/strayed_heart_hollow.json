@@ -1,0 +1,61 @@
+{
+  "biomes": [
+    "endoverhaul:strayed/heart_hollow"
+  ],
+  "life": "any",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/strayed_hall",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2,
+        "from": "flanks"
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 2,
+        "from": "back",
+        "after": 80
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 1,
+        "from": "back"
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2,
+        "from": "gate",
+        "after": 120
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 1,
+        "from": "back",
+        "lead": true
+      },
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 1,
+        "from": "flanks",
+        "after": 80
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2,
+        "from": "ring",
+        "after": 200
+      }
+    ]
+  ],
+  "hazards": {
+    "blinkTraps": 4,
+    "lifts": 1,
+    "beams": 1
+  }
+}

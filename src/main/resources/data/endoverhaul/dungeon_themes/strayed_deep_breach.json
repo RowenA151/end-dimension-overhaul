@@ -1,0 +1,60 @@
+{
+  "biomes": [
+    "endoverhaul:strayed/deep_breach"
+  ],
+  "life": "any",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/strayed_hall",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 2,
+        "from": "back"
+      },
+      {
+        "entity": "endoverhaul:tear_cube",
+        "count": 1,
+        "from": "gate",
+        "after": 80
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2,
+        "from": "flanks"
+      },
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3,
+        "from": "ring",
+        "after": 120
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:aberrant_enderman",
+        "count": 1,
+        "from": "back",
+        "lead": true
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2,
+        "from": "flanks",
+        "after": 80
+      },
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 2,
+        "from": "gate",
+        "after": 200
+      }
+    ]
+  ],
+  "hazards": {
+    "blinkTraps": 3,
+    "beams": 2
+  }
+}

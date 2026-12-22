@@ -2,8 +2,11 @@ package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.KeeperCombatConfig;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.EnumSet;
-import io.github.rowena151.endoverhaul.telegraph.Telegraph;
+import io.github.rowena151.endoverhaul.chain.ChainShot;
+import io.github.rowena151.endoverhaul.telegraph.Gathering;
+import io.github.rowena151.endoverhaul.telegraph.Stirred;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.resources.ResourceLocation;
@@ -88,6 +91,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /** Players its co-op health counts (for Jade). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_FIGHTERS =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** What it is winding up (telegraph/Gathering): its chain or its Eye burns brighter with it, and the ground answers. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_GATHER =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final int PULLS = 1, SWEEPS = 2, SLAMS = 3, GLARES = 4, THROWN = 5;
+    /** Client: the tick it began to gather. */
+    private int gatherSince;
     /** Ticks the death animation plays before the body is removed (4 s, the animation's length). */
     public static final int DEATH_TICKS = 80;
     private static final String ACTION = "action";
@@ -197,9 +206,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         rest = KeeperRules.rest(phase, KeeperCombatConfig.restGuard(), KeeperCombatConfig.restUnbound(), KeeperCombatConfig.restBared());
     }
 
-    /** What it was winding up will not land: its warnings go. */
-    private void brokenOff() {
-        if (level() instanceof ServerLevel sl) Telegraph.cancel(sl, this);
+    /** It begins to gather itself for {@code what}, which lands in {@code ticks}. */
+    private void gather(int what, int ticks, double radius) {
+        entityData.set(DATA_GATHER, Gathering.of(what, ticks, radius), true); // forced: a second sweep begins afresh
+    }
+
+    /** It has struck, or will not after all: chain and Eye go dark, the ground lies still. */
+    private void spent() {
+        entityData.set(DATA_GATHER, Gathering.NONE);
     }
 
     /** Test and admin hook: set the attack cooldowns (ticks). */
@@ -214,6 +228,52 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         super.defineSynchedData(b);
         b.define(DATA_PHASE, DORMANT);
         b.define(DATA_FIGHTERS, 0);
+        b.define(DATA_GATHER, Gathering.NONE);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_GATHER.equals(key)) gatherSince = tickCount;
+    }
+
+    /** Client: how brightly its chain burns, 0 to 1: a chain move is coming. */
+    public float chainGlow(float partialTick) {
+        int g = entityData.get(DATA_GATHER);
+        return Gathering.kind(g) == THROWN ? 1.0F : Gathering.kind(g) == GLARES ? 0.0F : Gathering.far(g, tickCount - gatherSince + partialTick);
+    }
+
+    /** Client: its chain is out of its hand. */
+    public boolean chainThrown() {
+        return Gathering.kind(entityData.get(DATA_GATHER)) == THROWN;
+    }
+
+    /** Client: how brightly its Eye burns, 0 to 1: the Glare is coming. */
+    public float eyeGlow(float partialTick) {
+        int g = entityData.get(DATA_GATHER);
+        return Gathering.kind(g) == GLARES ? Gathering.far(g, tickCount - gatherSince + partialTick) : 0.0F;
+    }
+
+    /** Client: loose ground jumps all through the reach of a sweep or a slam, more and more; air streams into the Eye. */
+    private void stir() {
+        int g = entityData.get(DATA_GATHER);
+        float far = Gathering.far(g, tickCount - gatherSince);
+        switch (Gathering.kind(g)) {
+            case SWEEPS -> Stirred.ground(level(), position(), Gathering.radius(g), 3 + (int) (9 * far));
+            case SLAMS -> Stirred.ground(level(), position(), Gathering.radius(g), 5 + (int) (16 * far));
+            case GLARES -> Stirred.air(level(), eye(), getViewVector(1.0F), 5.0, 1.2, Vec3.ZERO, 2 + (int) (4 * far));
+            default -> {}
+        }
+    }
+
+    /** The Eye in its visor. */
+    private Vec3 eye() {
+        return position().add(0, 2.4, 0).add(getViewVector(1.0F).scale(0.85));
+    }
+
+    /** Where its throwing hand lets go of the chain. */
+    private Vec3 hand(Vec3 dir) {
+        return position().add(dir.scale(1.0)).add(-dir.z * 0.6, 1.6, dir.x * 0.6);
     }
 
     /** The phase as the client sees it. */
@@ -263,7 +323,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /** A one-shot under way must not cover the fall: a kill in the Eye's opening is the likeliest kill. */
     @Override
     public void die(DamageSource source) {
-        if (isWindingUp()) brokenOff();
+        if (!level().isClientSide) spent();
         super.die(source);
         if (!level().isClientSide) stopTriggeredAnim(ACTION, null);
         if (!level().isClientSide && !isRemoved()) KeeperCompanions.onDeath(this);
@@ -453,7 +513,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (next == UNBOUND) setHealth(Math.max(getHealth(), KeeperRules.floor(GUARD, getMaxHealth(), EndOverhaulConfig.keeperPhase3(), 0)));
         shifting = EndOverhaulConfig.keeperShiftTicks();
         play("phase_shift");
-        if (isWindingUp()) brokenOff();
+        if (isWindingUp()) spent();
         pullWindup = punchWindup = sweepWindup = slamWindup = glareWindup = -1;
         vulnerable = 0;
         sweepsLeft = 0;
@@ -487,7 +547,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (shifting > 0) {
             getNavigation().stop();
             if (tickCount % 4 == 0 && level() instanceof ServerLevel sl)
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.4, getZ(), 8, 0.5, 0.8, 0.5, 0.05);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), getX(), getY() + 1.4, getZ(), 8, 0.5, 0.8, 0.5, 0.05);
         }
         if (punchWindup > 0 && canAct() && --punchWindup == 0) land();
         if (rest > 0 && !isWindingUp() && vulnerable <= 0) rest--; // its rest comes after its opening
@@ -513,7 +573,10 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            stir();
+            return;
+        }
         if (entityData.get(DATA_PHASE) != phase) entityData.set(DATA_PHASE, phase);
         if (actionLock > 0) actionLock--;
         if (shifting > 0 && --shifting == 0) awakening = false; // counted here so pauses end even with no AI
@@ -662,14 +725,18 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     }
 
     /**
-     * Chain pull: at pullMinRange to pullMaxRange blocks (config) it draws back and a gold line runs to its target; the
-     * chain flies and its lane stays put for the last {@code pullLock} ticks, then whoever is still in it is hauled in.
+     * Chain pull: at pullMinRange to pullMaxRange blocks (config) it draws back, its chain burning gold; it throws the chain
+     * {@code pullLock} ticks before the haul, straight at where its target stands, and hauls them in if they are still by it then.
      * Step aside or put a pillar between you. Unbound, every second chain that catches is followed close by its sweep.
      */
     private class PullGoal extends Goal {
         private LivingEntity aim;
         private Vec3 dir = Vec3.ZERO;
         private double length;
+        @javax.annotation.Nullable
+        private ChainShot chain;
+        /** Where the chain runs from and to. */
+        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
 
         PullGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -699,12 +766,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             int follow = pullWindup - KeeperCombatConfig.pullLock();
             var coil = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_COIL.get();
             if (follow > 0) playSound(coil, 1.2F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(coil, follow));
-            if (level() instanceof ServerLevel sl && follow > 0) Telegraph.beam(sl, ThresholdKeeper.this, position().add(0, 1.8, 0), aim, 0.2, Telegraph.GOLD, follow);
+            gather(PULLS, follow, 0);
         }
 
         @Override
         public void stop() {
-            if (pullWindup >= 0) brokenOff();
+            spent();
+            if (chain != null) chain.haul(null);
+            chain = null;
             pullWindup = -1;
             aim = null;
         }
@@ -724,16 +793,17 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 Vec3 to = aim.position().subtract(position()).multiply(1, 0, 1);
                 length = Math.min(EndOverhaulConfig.keeperPullMax(), to.length()) + 1.0;
                 dir = to.normalize();
+                if (level() instanceof ServerLevel sl) cast(sl, lock);
                 level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), SoundSource.HOSTILE, 1.5F,
                         io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_PULL.get(), lock)); // it bites as it hauls
-                if (level() instanceof ServerLevel sl && lock > 0)
-                    Telegraph.strip(sl, ThresholdKeeper.this, position(), position().add(dir.scale(length)), KeeperCombatConfig.pullWidth(), Telegraph.GOLD, lock);
             }
             if (--pullWindup >= 0) return;
             int cd = EndOverhaulConfig.keeperPullCooldown();
             pullCooldown = phase >= UNBOUND ? cd * 7 / 10 : cd;
             boolean caught = KeeperRules.inLane(aim.getX(), aim.getZ(), getX(), getZ(), dir.x, dir.z, length, KeeperCombatConfig.pullWidth() / 2 + aim.getBbWidth() / 2)
-                    && hasLineOfSight(aim);
+                    && (chain == null || onChain(aim)) && hasLineOfSight(aim);
+            if (chain != null) chain.haul(caught ? aim : null);
+            chain = null;
             rest();
             if (!caught) return; // the chain comes back empty
             Vec3 in = position().subtract(aim.position()).normalize();
@@ -746,11 +816,34 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 sweepCooldown = 0;
             }
         }
-    }
 
-    /** A circle round it fills up: everyone in it is hit in {@code ticks}. */
-    private void warn(double radius, int ticks) {
-        if (level() instanceof ServerLevel sl) Telegraph.disc(sl, this, position(), radius, Telegraph.CYAN, ticks);
+        /** The chain itself, out in half the time that is left; a wall or a pillar in its way stops it, and there it ends. */
+        private void cast(ServerLevel sl, int lock) {
+            Vec3 body = position().add(0, 1.6, 0);
+            from = clip(sl, body, hand(dir)) == null ? hand(dir) : body; // its hand may be in the pillar beside it
+            to = position().add(dir.scale(length)).with(net.minecraft.core.Direction.Axis.Y, aim.getY() + aim.getBbHeight() * 0.6);
+            Vec3 stopped = clip(sl, from, to);
+            if (stopped != null) {
+                to = stopped;
+                length = to.subtract(position()).horizontalDistance();
+            }
+            gather(THROWN, lock, 0);
+            chain = ChainShot.cast(sl, ThresholdKeeper.this, from, to, lock / 2);
+        }
+
+        @javax.annotation.Nullable
+        private Vec3 clip(ServerLevel sl, Vec3 a, Vec3 b) {
+            var hit = sl.clip(new net.minecraft.world.level.ClipContext(a, b, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, ThresholdKeeper.this));
+            return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? null : hit.getLocation();
+        }
+
+        /** The chain runs at {@code e}'s height where they stand, not over or under them. */
+        private boolean onChain(LivingEntity e) {
+            double whole = to.subtract(from).horizontalDistance();
+            double along = whole < 0.01 ? 0 : Math.min(1, e.position().subtract(from).horizontalDistance() / whole), y = from.y + (to.y - from.y) * along;
+            return y >= e.getY() - 0.5 && y <= e.getY() + e.getBbHeight() + 0.5;
+        }
     }
 
     /** Chain sweep: wind up (stand still, rattle), then hit everyone close; unbound, it sweeps twice; then the Eye opens. */
@@ -777,7 +870,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             sweepWindup = EndOverhaulConfig.keeperSweepWindup();
             getNavigation().stop();
             play("sweep");
-            warn(EndOverhaulConfig.keeperSweepRadius(), sweepWindup);
+            gather(SWEEPS, sweepWindup, EndOverhaulConfig.keeperSweepRadius());
             swingSound();
         }
 
@@ -789,7 +882,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void stop() {
-            if (sweepWindup >= 0) brokenOff();
+            spent();
             sweepWindup = -1;
         }
 
@@ -812,11 +905,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 e.push(away.x * KeeperCombatConfig.sweepKnockback(), KeeperCombatConfig.sweepLift(), away.z * KeeperCombatConfig.sweepKnockback());
                 e.hurtMarked = true;
             }
+            if (level() instanceof ServerLevel sl) Stirred.burst(sl, position(), r, 70, 2);
             if (sweepsLeft > 0) {
                 sweepsLeft--;
                 sweepWindup = Math.max(4, EndOverhaulConfig.keeperSweepWindup() / 2); // the second sweep comes quicker
                 play("sweep");
-                warn(r, sweepWindup);
+                gather(SWEEPS, sweepWindup, EndOverhaulConfig.keeperSweepRadius());
                 swingSound();
                 return;
             }
@@ -828,7 +922,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
     }
 
-    /** Unbound and after: the Chain Slam. A ring marks the ground, then everyone standing in it is hurt and thrown up. */
+    /** Unbound and after: the Chain Slam. The ground within its reach shakes loose, then everyone standing in it is hurt and thrown up. */
     private class SlamGoal extends Goal {
         SlamGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -851,14 +945,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             slamWindup = EndOverhaulConfig.keeperSlamWindup();
             getNavigation().stop();
             play("slam");
-            warn(EndOverhaulConfig.keeperSlamRadius(), slamWindup);
+            gather(SLAMS, slamWindup, EndOverhaulConfig.keeperSlamRadius());
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), SoundSource.HOSTILE, 1.0F,
                     io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), slamWindup));
         }
 
         @Override
         public void stop() {
-            if (slamWindup >= 0) brokenOff();
+            spent();
             slamWindup = -1;
         }
 
@@ -882,15 +976,17 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 e.hurtMarked = true;
             }
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SLAM.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
-            if (level() instanceof ServerLevel sl)
+            if (level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 3, r / 3, 0.1, r / 3, 0);
+                Stirred.burst(sl, position(), r, 110, 2);
+            }
             slamCooldown = EndOverhaulConfig.keeperSlamCooldown();
             slamsLanded++;
             rest();
         }
     }
 
-    /** Bared Eye: the Glare. It stares, a line of light charging toward the target; if the target is still seen, it burns. */
+    /** Bared Eye: the Glare. It stares, the Eye burning brighter as air streams into it; if the target is still seen, it burns. */
     private class GlareGoal extends Goal {
         private LivingEntity aim;
 
@@ -916,14 +1012,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             glareWindup = EndOverhaulConfig.keeperGlareWindup();
             getNavigation().stop();
             play("glare");
-            if (level() instanceof ServerLevel sl) Telegraph.beam(sl, ThresholdKeeper.this, position().add(0, 2.2, 0), aim, 0.35, Telegraph.CYAN, glareWindup);
+            gather(GLARES, glareWindup, 0);
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), SoundSource.HOSTILE, 1.5F,
                     io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), glareWindup));
         }
 
         @Override
         public void stop() {
-            if (glareWindup >= 0) brokenOff();
+            spent();
             glareWindup = -1;
             aim = null;
         }
@@ -940,6 +1036,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             getLookControl().setLookAt(aim, 30.0F, 30.0F);
             if (--glareWindup >= 0) return;
             if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.keeperGlareRange() + 2) {
+                if (level() instanceof ServerLevel sl) { // what it drew in goes out again, all the way to whoever it stares at
+                    Vec3 from = eye(), to = aim.position().add(0, aim.getBbHeight() * 0.6, 0);
+                    for (int i = 0; i < 26; i++) {
+                        double far = random.nextDouble();
+                        Vec3 at = from.lerp(to, far).offsetRandom(random, (float) (0.9 - 0.6 * far)), left = to.subtract(at);
+                        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(), at.x, at.y, at.z, 0, left.x, left.y, left.z, 1.0);
+                    }
+                }
                 aim.hurt(damageSources().indirectMagic(ThresholdKeeper.this, ThresholdKeeper.this), (float) EndOverhaulConfig.keeperGlareDamage());
                 level().playSound(null, aim.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE_HIT.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
             } else {

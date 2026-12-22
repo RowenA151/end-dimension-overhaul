@@ -81,11 +81,13 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 | Dragons and Wyrms | Deep chest growls. The Eyrie Sovereign is the largest, the Ragwing the same throat torn (higher, quicker, a rasp over all of it; `sound/DragonVoice` picks it), the Veilwing higher with storm wind in it, the Eyas a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
 | The Stilled | A slow, worn-out throat under iron and stone: breath let out, never drawn in until it is roused. Freed, the same throat starts on a tune |
 | The Wick | A dove's throat over a small flame, with glass that sings when it is glad. It warns of an edge by striking its lamp twice like a bell |
+| The Yoked | A cow's chest a storey deep, breathing through iron; bone creaks and baskets knock with every step. Freed, it lows with its mouth open for the first time |
 | Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
 | End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
 | Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
 | Skylance, Gloamfish | Wind singing over a taut sail; a slow gulp and a glassy hum that goes out |
+| Tideray, Bellfish, Deepwisp, Reedlance | Ripples in a basin and sliding silt; slow burbles, one long gulp and a rush of bubbles; a stretching bell over a glass rim; creaking wood, a rush and a gulp |
 | Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |
 
 - Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.

@@ -1611,6 +1611,20 @@ def _(R, v):
     return space(R, mix((rec("pigeon_wings", 0.95, 0.7, [(0, 1.5), (1, 0.8)], fade=(0.01, 0.4)), 0, 1), (rec("rat_b", 0.05, 0.35, [(0, 1.4 * p), (1, 0.8 * p)]), 0, 0.6)), 0.5, 0.18, 4500)
 
 
+@sound("skyray.carry", -20, 3, "Skyrays carry you")
+def _(R, v):
+    # the whole pack's wings at once, and the air they drag rushing up behind
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("low_woosh", 0, 0.58, 0.42 * p, fade=(0.1, 0.25)), 0, 1), (rec("swish_a", 0.05, 0.5, 0.65 * p), 0.12, 0.5), (rec("moth_wings", 0.6, 1.2, 0.95 * p, fade=(0.1, 0.5)), 0.05, 0.6)), 0.9, 0.24, 5000)
+
+
+@sound("moonfish.carry", -20, 3, "Moonfish lift you")
+def _(R, v):
+    p = [1, 0.94, 1.07][v]
+    up = rec("bubble_a", 0.1, 0.95, [(0, 0.8 * p), (1, 1.5 * p)], fade=(0.05, 0.4))
+    return space(R, mix((up, 0, 1), (rec("straw", 0.4, 0.9, [(0, 1.0 * p), (1, 1.6 * p)], fade=(0.05, 0.4)), 0.15, 0.6), (rec("chime_one", 0.05, 1.4, 1.5 * p, fade=(0.1, 0.7)), 0.1, 0.3)), 1.0, 0.28, 5000)
+
+
 @sound("moonfish.ambient", -34, 5, "Moonfish bubbles")
 def _(R, v):
     p = R.uniform(0.93, 1.08)
@@ -1673,6 +1687,123 @@ def _(R, v):  # the lamp pops, and what it held bubbles away
     p = [1, 0.88][v]
     lamp = rec("bowl_high", 0.02, 1.4, [(0, 0.8 * p), (1, 0.55 * p)], fade=(0.002, 1.0))
     return space(R, mix((hit("wine_knock", 0, 0.3, 0.8 * p), 0, 0.8), (lamp, 0, 0.5), (rec("squelch", 0.1, 0.5, 0.7 * p), 0.03, 0.9), (rec("fizz", 1.0 + 2 * v, 1.0, 0.7 * p, fade=(0.1, 0.8)), 0.15, 0.6)), 1.2, 0.35, 2600)
+
+
+@sound("tideray.ambient", -36, 4, "Tideray ripples")
+def _(R, v):
+    p = R.uniform(0.55, 0.68)
+    return space(R, mix((rec("water_basin", [9.6, 10.6, 12.4, 14.0][v], 0.9, [(0, p), (0.5, 1.15 * p), (1, 0.85 * p)], fade=(0.25, 0.4)), 0, 1), (rec("low_woosh", 0, 0.55, 0.7, fade=(0.1, 0.3)), 0.15, 0.5)), 0.9, 0.3, 1900)
+
+
+@sound("tideray.hurt", -23, 4, "Tideray hurts")
+def _(R, v):
+    p = R.uniform(0.85, 1.0)
+    return space(R, mix((rec(["wet_shake_a", "wet_shake_b", "wave_slap", "squelch"][v], 0.02, 0.32, p), 0, 1), (rec("bubble_b", 0.2, 0.4, 1.1 * p), 0.04, 0.6)), 0.5, 0.22, 2800)
+
+
+@sound("tideray.death", -22, 2, "Tideray dies")
+def _(R, v):
+    p = [0.8, 0.72][v]
+    return space(R, mix((rec("wave_slap", 0.0, 0.7, p, fade=(0.005, 0.3)), 0, 1), (rec("big_gurgle", 1.4, 1.1, [(0, 0.9), (1, 0.55)], fade=(0.05, 0.5)), 0.15, 0.6)), 1.0, 0.35, 2000)
+
+
+@sound("tideray.stir", -24, 3, "Tideray shakes off silt")
+def _(R, v):
+    # sand sliding off a wide back, then the water it pushes
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((rec("wet_shake_a", 0.0, 0.5, 0.7 * p, fade=(0.01, 0.2)), 0, 0.9), (rec("water_basin", 9.9 + v, 0.8, [(0, 0.5 * p), (0.4, 0.9 * p), (1, 0.6 * p)], fade=(0.05, 0.4)), 0.08, 0.9), (rec("bubble_a", 0.2, 0.6, 1.2 * p), 0.2, 0.4)), 0.7, 0.25, 2600)
+
+
+@sound("bellfish.ambient", -35, 4, "Bellfish burbles")
+def _(R, v):
+    p = R.uniform(0.62, 0.75)
+    return space(R, mix((rec(["bubble_a", "bubble_b", "straw", "bubble_a"][v], [0.2, 0.1, 0.4, 0.3][v], 0.55, p, fade=(0.02, 0.2)), 0, 1), (rec("lips_a", 0.05, 0.25, 0.7 * p, fade=(0.02, 0.15)), 0.3, 0.3)), 0.9, 0.3, 2200)
+
+
+@sound("bellfish.hurt", -23, 4, "Bellfish hurts")
+def _(R, v):
+    p = R.uniform(0.8, 0.95)
+    return space(R, mix((rec(["lips_b", "wet_shake_b", "lips_c", "wet_shake_a"][v], [0.12, 0.1, 0.0, 0.08][v], 0.25, p), 0, 1), (rec("bubble_b", 0.12, 0.35, 1.1 * p), 0.02, 0.8)), 0.5, 0.22, 2800)
+
+
+@sound("bellfish.death", -21, 2, "Bellfish bursts")
+def _(R, v):
+    p = [0.85, 0.77][v]
+    return space(R, mix((rec("cork", 0.6, 0.25, 0.75 * p, fade=(0.002, 0.1)), 0, 1), (rec("big_gurgle", 1.4, 1.1, [(0, 1.2 * p), (1, 0.7 * p)], fade=(0.02, 0.5)), 0.03, 0.9)), 1.0, 0.32, 2400)
+
+
+@sound("bellfish.gulp", -21, 3, "Bellfish gulps air")
+def _(R, v):
+    # the pout breaks the surface, then one long swallow as the brow swells (0.95 s in the clip)
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("lips_a", 0.02, 0.25, 0.8 * p), 0.3, 0.6), (rec("gurgle_pour", 0.4 + 0.5 * v, 0.6, [(0, 0.8 * p), (1, 1.3 * p)], fade=(0.05, 0.1)), 0.45, 0.8), (rec("cork", 0.6, 0.2, 0.7 * p, fade=(0.002, 0.08)), 0.95, 0.9))
+
+
+@sound("bellfish.give", -20, 3, "Bellfish gives its air")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("big_gurgle", 1.35, 0.9, [(0, 0.9 * p), (1, 1.6 * p)], fade=(0.01, 0.4)), 0, 1), (rec("bubble_a", 0.2, 0.7, 1.4 * p), 0.25, 0.6), (rec("balloon", 0.6, 0.45, 0.8 * p, fade=(0.02, 0.2)), 0, 0.35)), 0.7, 0.25, 3400)
+
+
+@sound("deepwisp.ambient", -36, 4, "Deepwisp swells")
+def _(R, v):
+    p = R.uniform(0.6, 0.72)
+    return space(R, mix((rec("balloon", 0.2, 0.8, [(0, p), (0.5, 0.8 * p), (1, 1.05 * p)], fade=(0.2, 0.4)), 0, 0.8), (rec("sing_glass", 1.4 + 2 * v, 1.4, 0.5, fade=(0.6, 0.7)), 0, 0.22)), 1.3, 0.4, 2000)
+
+
+@sound("deepwisp.hurt", -23, 4, "Deepwisp hurts")
+def _(R, v):
+    p = R.uniform(0.85, 1.0)
+    return space(R, mix((rec(["squelch", "slime_b", "lips_b", "lips_c"][v], [0.05, 1.9, 0.05, 0.0][v], 0.28, p), 0, 1), (rec("balloon", 0.5, 0.3, 1.2 * p), 0.02, 0.5)), 0.6, 0.25, 2800)
+
+
+@sound("deepwisp.death", -22, 2, "Deepwisp folds up")
+def _(R, v):
+    p = [0.8, 0.72][v]
+    return space(R, mix((rec("slime_b", 1.8, 1.0, [(0, p), (1, 0.6 * p)], fade=(0.02, 0.5)), 0, 1), (rec("sing_glass", 3 + 2 * v, 1.5, [(0, 0.55), (1, 0.4)], fade=(0.05, 1.0)), 0.05, 0.3), (rec("bubble_a", 0.2, 0.7, 0.8), 0.4, 0.5)), 1.3, 0.4, 2000)
+
+
+@sound("deepwisp.clench", -20, 3, "Deepwisp clenches")
+def _(R, v):
+    # the bell shuts at once, and the water goes up in a rush
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("wave_slap", 0.0, 0.5, 0.75 * p, fade=(0.002, 0.25)), 0, 1), (rec("balloon", 0.6, 0.45, 0.6 * p, fade=(0.005, 0.2)), 0, 0.8), (rec("big_gurgle", 1.4, 0.9, [(0, 0.8 * p), (1, 1.5 * p)], fade=(0.05, 0.4)), 0.08, 0.7)), 0.8, 0.28, 2600)
+
+
+@sound("deepwisp.sting", -24, 3, "Deepwisp stings")
+def _(R, v):
+    p = [1, 1.1, 0.93][v]
+    return space(R, mix((rec("celery", 0.02, 0.18, 1.7 * p, fade=(0.002, 0.08)), 0, 0.7), (rec("squelch", 0.05, 0.2, 1.5 * p, fade=(0.002, 0.1)), 0, 0.8), (rec("wine_glass", 0.0, 0.6, 1.6 * p, fade=(0.002, 0.45)), 0.01, 0.35)), 0.6, 0.25, 4200)
+
+
+@sound("reedlance.ambient", -37, 4, "Reedlance creaks")
+def _(R, v):
+    p = R.uniform(0.62, 0.75)
+    return space(R, mix((rec("creak_a", 0.6 + 0.9 * v, 0.7, p, fade=(0.15, 0.3)), 0, 0.8), (rec("bubble_b", 0.2, 0.4, 1.3), 0.35, 0.4)), 0.9, 0.3, 1900)
+
+
+@sound("reedlance.hurt", -23, 4, "Reedlance hurts")
+def _(R, v):
+    p = R.uniform(0.9, 1.05)
+    return space(R, mix((rec(["wet_shake_b", "squelch", "wave_slap", "wet_shake_a"][v], 0.02, 0.25, 1.15 * p), 0, 1), (rec("celery", 0.02, 0.2, 0.8 * p), 0, 0.6)), 0.5, 0.22, 3000)
+
+
+@sound("reedlance.death", -22, 2, "Reedlance dies")
+def _(R, v):
+    p = [0.85, 0.76][v]
+    return space(R, mix((rec("celery", 0.02, 0.3, 0.6 * p), 0, 0.7), (rec("wave_slap", 0.0, 0.7, 0.9 * p, fade=(0.005, 0.3)), 0.02, 0.8), (rec("gurgle", 1.0 + v, 1.1, [(0, 0.8), (1, 0.5)], fade=(0.05, 0.5)), 0.15, 0.6)), 1.0, 0.35, 2000)
+
+
+@sound("reedlance.strike", -21, 3, "Reedlance strikes")
+def _(R, v):
+    p = [1, 0.93, 1.08][v]
+    return space(R, mix((rec(["swish_b", "swish_c", "swish_b"][v], 0.0, 0.35, 0.6 * p, fade=(0.002, 0.15)), 0, 1), (rec("wave_slap", 0.0, 0.4, 1.2 * p, fade=(0.002, 0.2)), 0, 0.6)), 0.5, 0.22, 2800)
+
+
+@sound("reedlance.snap", -20, 3, "Reedlance swallows")
+def _(R, v):
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((rec("cork", 0.6, 0.2, 0.8 * p, fade=(0.002, 0.08)), 0, 1), (rec("lips_a", 0.02, 0.25, 0.8 * p), 0, 0.8), (rec("bubble_a", 0.2, 0.5, 1.3 * p), 0.06, 0.5)), 0.5, 0.22, 3200)
 
 
 @sound("the_first.recoil", -19, 3, "The First recoil")
@@ -1818,6 +1949,11 @@ def _(R, v):
 def _(R, v):
     p = R.uniform(0.92, 1.08)
     return rec("moth_wings", [0.02, 0.6, 1.15, 3.1, 3.85][v], 0.55, 0.85 * p, fade=(0.06, 0.25))
+
+
+@sound("chorus_moth.eat", -28, 3, "Chorus Moth eats")
+def _(R, v):
+    return mix((hits(R, "celery_chew", 4, 0.09, 0.08, 1.7), 0, 0.7), (rec("moth_wings", (0.6, 1.15, 3.1)[v], 0.4, 1.1, fade=(0.05, 0.2)), 0.05, 0.4))
 
 
 @sound("chorus_moth.hurt", -24, 4, "Chorus Moth hurts")
@@ -2152,6 +2288,94 @@ def _(R, v):  # lands 0.2 s in
     p = [1, 0.94, 1.06][v]
     hit = mix((unit(thump(R, 50 * p, 0.4)), 0, 1), (rec("stones_a", 0.02, 0.8, 0.7 * p), 0, 0.8), (rec("chain_down", 0, 0.7, 0.7 * p), 0, 0.8), (rec("steel_drop", 0, 0.6, 0.6 * p), 0.01, 0.35))
     return space(R, mix((rec("low_woosh", 0.05, 0.4, 0.9 * p, fade=(0.08, 0.05)), 0, 0.7), (rec("angry_growl", 0.1 + 0.25 * v, 0.35, 0.7 * p), 0, 0.5), (hit, 0.2, 1)), 0.8, 0.25, 2200)
+
+
+# ---------------------------------------------------------------- The Yoked: a cow's chest a storey deep, bone, chain and baskets
+
+@sound("yoked.ambient", -25, 4, "Yoked breathes")
+def _(R, v):  # a breath through the muzzle, a low that gets no further than its chest, a basket creaking on its chain
+    p = [1, 0.94, 1.05, 0.9][v]
+    nose = rec("horse_blow", 0.03 + 0.04 * v, 0.5, 0.6 * p, fade=(0.1, 0.4))
+    low = rec(["cow_a", "cow_b"][v % 2], 0.1, 0.65, [(0, 0.42 * p), (0.5, 0.46 * p), (1, 0.38 * p)], fade=(0.25, 0.5))
+    return space(R, mix((nose, 0, 0.8), (low, 0.35, 1), (rec("creak_a", 0.3 + 0.5 * v, 0.6, 0.6 * p, fade=(0.1, 0.25)), 1.2, 0.2), (rec("chain_drop", 0.02, 0.4, 0.65 * p), 1.5, 0.12)), 0.9, 0.28, 1700)
+
+
+@sound("yoked.free", -24, 4, "Freed Yoked lows")
+def _(R, v):  # the same chest with nothing on its mouth
+    p = [1, 1.08, 0.94, 1.03][v]
+    low = rec(["cow_a", "cow_b"][v % 2], 0.05, 0.95, [(0, 0.5 * p), (0.35, 0.64 * p), (0.7, 0.6 * p), (1, 0.5 * p)], fade=(0.12, 0.5))
+    under = rec("blown_bottle", 0.2 + 0.4 * v, 1.5, 0.42 * p, fade=(0.4, 0.6))
+    return space(R, mix((low, 0, 1), (under, 0.1, 0.3), (rec("horse_blow", 0.03 + 0.04 * v, 0.45, 0.75 * p, fade=(0.03, 0.25)), 1.35, 0.3)), 1.5, 0.35, 2300)
+
+
+@sound("yoked.hurt", -16, 4, "Yoked hurts")
+def _(R, v):
+    p = [1, 0.93, 1.07, 0.97][v]
+    cry = rec(["cow_b", "cow_a"][v % 2], 0.1, 0.55, [(0, 0.6 * p), (0.2, 0.78 * p), (1, 0.5 * p)], fade=(0.005, 0.2))
+    return space(R, mix((cry, 0, 1), (rec("angry_growl", 0.1 + 0.2 * v, 0.4, 0.55 * p), 0, 0.5), (rec("creak_b", 0.1 + 0.2 * v, 0.35, 0.7 * p), 0.03, 0.35)), 0.6, 0.22, 2000)
+
+
+@sound("yoked.death", -14, 2, "Yoked goes down")
+def _(R, v):  # 2.6 s: a long low let go, fore knees at 0.6, the rest at 1.1 with both baskets, its head at 2.1
+    p = [1, 0.93][v]
+    low = rec(["cow_a", "cow_b"][v], 0.05, 1.0, [(0, 0.55 * p), (0.3, 0.5 * p), (1, 0.27 * p)], fade=(0.03, 0.8))
+    knees = mix((unit(thump(R, 52, 0.3)), 0, 1), (rec("stones_a", 0.02, 0.5, 0.7), 0.02, 0.3))
+    body = mix((unit(thump(R, 40, 0.45)), 0, 1), (rec("debris", 0.05, 0.9, 0.7), 0.02, 0.5), (rec("chain_down", 0, 0.7, 0.7), 0.03, 0.5), (rec("bamboo_chimes", 2.0, 0.6, 0.5), 0.02, 0.25))
+    out = rec("dying_breath", 0.4 + 0.8 * v, 1.0, 0.6 * p, fade=(0.1, 0.6))
+    return space(R, mix((low, 0, 0.9), (knees, 0.55, 0.7), (body, 1.05, 0.9), (out, 1.55, 0.6), (unit(thump(R, 60, 0.2)), 2.15, 0.45)), 1.3, 0.32, 1800)
+
+
+@sound("yoked.step", -25, 5, STEP)
+def _(R, v):  # the heel of a hand as big as a shield, and the baskets a moment later
+    return mix((unit(thump(R, 50 + 3 * v, 0.2)), 0, 1), (rec("step_bare", 0.1 + 0.85 * v, 0.35, 0.55), 0, 0.8), (rec("ground", 0.1 + 0.2 * v, 0.25, 0.8), 0.01, 0.3), (rec("creak_a", 0.2 + 0.4 * v, 0.25, 0.75), 0.14, 0.12))
+
+
+@sound("yoked.irons", -15, 3, "Irons ring")
+def _(R, v):  # lands at 0 s: a pickaxe on a shackle
+    p = [1, 0.94, 1.07][v]
+    return space(R, mix((rec(["anvil_a", "anvil_b", "anvil_a"][v], 0.0, 0.5, 0.9 * p, fade=(0.001, 0.3)), 0, 0.8), (rec("steel_drop", 0, 0.5, 0.85 * p), 0, 0.7), (rec("chain_up", 0.02, 0.5, 0.8 * p), 0.06, 0.6)), 0.6, 0.22, 3200)
+
+
+@sound("yoked.freed", -12, 2, "Yoked's irons break")
+def _(R, v):  # 6 s: shackles at 0.1 to 0.5, the muzzle down at 1.7, the purpur off its back at 2.45, and at 3.8 its voice
+    p = [1, 0.95][v]
+    irons = mix((rec("anvil_b", 0, 0.55, 0.75 * p, fade=(0.001, 0.4)), 0, 0.7), (rec("steel_drop", 0, 0.7, 0.75 * p), 0.02, 1), (rec("chain_down", 0, 0.7, 0.7 * p), 0.12, 0.9), (rec("steel_drop", 0, 0.7, 0.65 * p), 0.36, 0.8))
+    shake = mix(*[(rec(["chain_up", "chain_drop"][i % 2], 0, 0.3, (0.9 + 0.05 * i) * p, fade=(0.005, 0.1)), 0.19 * i, 0.5) for i in range(5)])
+    muzzle = mix((rec("trash_lid", 0, 0.6, 0.9 * p), 0, 0.6), (rec("chain_drop", 0, 0.6, 0.8 * p), 0.02, 0.8))
+    load = mix((rec("rock_scrape", 0.2, 0.28, 0.55 * p, fade=(0.1, 0.1)), -0.0, 0.7), (unit(thump(R, 38, 0.5)), 0.45, 1), (rec("debris", 0.05, 1.2, 0.8 * p), 0.45, 0.8), (rec("rocks", 0.05, 0.9, 0.8 * p), 0.5, 0.6))
+    call = rec("cow_a", 0.05, 1.2, [(0, 0.5 * p), (0.3, 0.72 * p), (0.7, 0.78 * p), (1, 0.6 * p)], fade=(0.12, 0.5))
+    return space(R, mix((irons, 0.05, 0.9), (shake, 0.65, 0.5), (muzzle, 1.68, 0.7), (load, 2.0, 1), (rec("long_breath", 0.4 + 0.8 * v, 0.9, 0.6 * p, back=True, fade=(0.3, 0.2)), 3.0, 0.5), (call, 3.8, 0.9)), 1.7, 0.34, 2600)
+
+
+@sound("yoked.stow", -22, 4, "Yoked takes a load")
+def _(R, v):  # lands at 0 s: a bundle set down on its back, the yoke taking it up
+    p = [1, 0.92, 1.08, 0.97][v]
+    return space(R, mix((rec("straw", 0.05 + 0.2 * v, 0.35, 0.75 * p, fade=(0.002, 0.15)), 0, 0.9), (unit(thump(R, 85 * p, 0.13)), 0, 0.7), (rec("creak_a", 0.3 + 0.4 * v, 0.45, 0.72 * p, fade=(0.05, 0.2)), 0.12, 0.4)), 0.4, 0.16, 2600)
+
+
+@sound("yoked.tip", -22, 4, "Yoked sets something down")
+def _(R, v):
+    p = [1, 0.92, 1.08, 1.03][v]
+    return space(R, mix((rec("creak_a", 0.2 + 0.4 * v, 0.35, 0.8 * p, fade=(0.03, 0.12)), 0, 0.45), (rec("straw", 0.1 + 0.2 * v, 0.35, 0.95 * p, fade=(0.03, 0.15)), 0.12, 0.8), (unit(thump(R, 110 * p, 0.1)), 0.3, 0.6)), 0.4, 0.16, 3000)
+
+
+@sound("yoked.kneel", -20, 3, "Yoked shifts its weight")
+def _(R, v):  # joints, a grunt, and both baskets touching the ground at 0.5 s
+    p = [1, 0.94, 1.06][v]
+    return space(R, mix((rec("knuckles", 0.1, 0.35, 0.5 * p), 0, 0.5), (rec("groan", 0.3 + 1.1 * v, 0.7, [(0, 0.6 * p), (1, 0.45 * p)], fade=(0.08, 0.3)), 0.05, 0.7), (unit(thump(R, 58, 0.2)), 0.48, 0.8), (rec("bamboo_chimes", 2.0 + 0.7 * v, 0.4, 0.5, fade=(0.003, 0.2)), 0.5, 0.2)), 0.6, 0.22, 2100)
+
+
+@sound("yoked.hunker", -19, 3, "Yoked draws itself in")
+def _(R, v):
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("slow_growl", 0.1 + 0.3 * v, 0.5, [(0, 0.62 * p), (1, 0.45 * p)], fade=(0.05, 0.4)), 0, 1), (rec("creak_b", 0.1 + 0.2 * v, 0.5, 0.6 * p), 0.06, 0.4), (rec("rock_scrape", 0.1 + 0.2 * v, 0.5, 0.5, fade=(0.06, 0.2)), 0.1, 0.4)), 0.6, 0.22, 1800)
+
+
+@sound("yoked.blink", -19, 3, "Yoked blinks")
+def _(R, v):  # the Wick's breath of glass with a house behind it
+    p = [1, 0.94, 1.07][v]
+    away = rec("sing_glass", 0.4 + 0.3 * v, 0.55, [(0, 0.5 * p), (1, 0.9 * p)], fade=(0.12, 0.05))
+    return space(R, mix((away, 0, 0.7), (rec("low_woosh", 0.03, 0.4, 0.7 * p, fade=(0.1, 0.1)), 0.15, 0.8), (unit(thump(R, 46, 0.3)), 0.5, 1), (rec("tiny_chimes_a", 0.05 + 0.1 * v, 0.6, 0.6 * p, fade=(0.002, 0.3)), 0.5, 0.4)), 1.0, 0.3, 3200)
 
 
 # ---------------------------------------------------------------- The Wick: a dove's throat, a small flame, singing glass

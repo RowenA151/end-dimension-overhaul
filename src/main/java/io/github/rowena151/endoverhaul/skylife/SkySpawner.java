@@ -60,6 +60,9 @@ public final class SkySpawner {
         boolean farFirst, clearOfPerch;
         Placer placer;
         java.util.function.Predicate<Mob> counts = m -> true;
+        /** Null: {@code skySpawns.capRange}, and only those in chunks that tick. */
+        @Nullable
+        IntSupplier countRange;
 
         private Kind(String id, Supplier<? extends EntityType<? extends Mob>> type) {
             this.id = id;
@@ -112,6 +115,12 @@ public final class SkySpawner {
         /** Which of its type count toward the cap (all by default); one in a chunk that does not tick never does. */
         public Kind counting(java.util.function.Predicate<Mob> which) {
             this.counts = which;
+            return this;
+        }
+
+        /** All of its type out to {@code range} count toward the cap, those in chunks that no longer tick too: for the few big ones seen from afar. */
+        public Kind countingOutTo(IntSupplier range) {
+            this.countRange = range;
             return this;
         }
 
@@ -181,9 +190,9 @@ public final class SkySpawner {
 
     /** One group of {@code k} near {@code p} if a spot fits and the biome there has room under the cap. No chance roll. */
     public static List<? extends Mob> trySpawnNear(ServerLevel level, Kind k, ServerPlayer p) {
-        int range = SkySpawnConfig.capRange();
+        int range = k.countRange != null ? k.countRange.getAsInt() : SkySpawnConfig.capRange();
         AABB box = new AABB(p.getX() - range, SkyConfig.biomeBottom() - 16, p.getZ() - range, p.getX() + range, level.getMaxBuildHeight() + 16, p.getZ() + range);
-        int near = level.getEntities(k.type.get(), box, m -> m.isAlive() && k.counts.test(m) && level.isPositionEntityTicking(m.blockPosition())).size();
+        int near = level.getEntities(k.type.get(), box, m -> m.isAlive() && k.counts.test(m) && (k.countRange != null || level.isPositionEntityTicking(m.blockPosition()))).size();
         int most = 0;
         for (SkyLayout.Biome b : k.caps.keySet()) most = Math.max(most, k.cap(b));
         if (near >= most) return List.of();

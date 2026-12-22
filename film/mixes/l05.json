@@ -1,0 +1,26 @@
+{
+"title": "5. The Last Work",
+"dur": 106.75,
+"clips": [{"id": "l05a", "at": 0, "len": 14}, {"id": "l05a", "at": 14, "from": 16.625, "len": 11}, {"id": "l05a", "at": 25, "from": 28.5, "len": 9}, {"id": "l05a", "at": 34, "from": 38.4167, "len": 8.5833}, {"id": "l05a", "at": 42.5833, "from": 48.625, "len": 6.375}, {"id": "l05a", "at": 48.9583, "from": 63.4167, "len": 5.0833}, {"id": "l05c", "at": 54.0416, "len": 11.9583}, {"id": "l05d", "at": 65.9999, "len": 11.9583}, {"id": "l05b", "at": 77.9582, "len": 13.7917}, {"id": "l05b", "at": 91.7499, "from": 15, "len": 15}],
+"beds": [["sfx/wind.mp3", 0, 66.3416, 2, 2, 1], ["sfx/cave.mp3", 65.8416, 106.7533, 2, 1, 3]],
+"music": [["alone_the_long_dark.flac", 0, 78.5582, 1, 3, 4], ["hushed_two_notes.flac", 77.0033, 106.7533, 1, 3, 4]],
+"titles": [[99.2, 106.2, "WHAT HAPPENED HERE", "5. The Last Work", "Enderman movement: Fresh Animations by FreshLX"]],
+"vo_verb": -11,
+"gain_db": -0.7,
+"fade": [0.05, 1.5],
+"vo": [["l05_0", 2], ["l05_1", 9.6], ["l05_2", 14.8], ["l05_3", 28.4], ["l05_4", 34.5], ["l05_5", 38.4], ["l05_6", 43.2], ["l05_7", 49.0], ["l05_8", 56.6833], ["l05_9", 69.0833], ["l05_10", 80.0033], ["l05_11", 87.8033], ["l05_12", 94.4033]],
+"say": [
+[2, "The stones do not move now."],
+[9.6, "Our hands do not open."],
+[14.8, "It is looser higher up. So we build up."],
+[28.4, "The ones that stop carry for the dragons."],
+[34.5, "This one is a gatherer."],
+[38.4, "It has no basket now."],
+[43.2, "Do not look at it."],
+[49.0, "These do not leave the towers."],
+[56.6833, "This one has four feet now."],
+[69.0833, "They keep a light in this one."],
+[80.0033, "Three of us go down through your floor."],
+[87.8033, "They stand a door there."],
+[94.4033, "We call through it. We hear nothing."]]
+}

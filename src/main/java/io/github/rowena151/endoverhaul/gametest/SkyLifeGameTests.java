@@ -19,6 +19,7 @@ import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.DragonFireball;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -93,6 +94,40 @@ public final class SkyLifeGameTests {
             h.getLevel().getEntitiesOfClass(DragonFireball.class, cow.getBoundingBox().inflate(96)).forEach(DragonFireball::discard);
             cow.discard();
             d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Someone who stands still while a sky dragon circles them has it come down beside them; if they run, it is gone. */
+    @GameTest(template = "empty27", batch = "sky_dragon_visit")
+    public static void aSkyDragonComesDownToSniffAtOneWhoStandsStill(GameTestHelper h) {
+        BlockPos c = h.absolutePos(new BlockPos(13, 1, 13));
+        for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) h.getLevel().setBlock(c.offset(x, 30, z), Blocks.END_STONE.defaultBlockState(), 2); // over the test's own box
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(c.getX() + 0.5, c.getY() + 31, c.getZ() + 0.5);
+        p.setOnGround(true);
+        SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(h.getLevel());
+        d.moveTo(c.getX() + 0.5, c.getY() + 45, c.getZ() + 20.5, 0, 0);
+        d.keepTo(c.above(31), 0);
+        h.getLevel().addFreshEntity(d);
+        try {
+            d.lookOver(p);
+            int still = SkyLifeConfig.visitStill();
+            h.assertFalse(fly(d, still - 20, d::isPerched), "it came down before they had stood still");
+            h.assertTrue(fly(d, 500, d::isPerched), "it never came down (mode " + d.mode() + ", " + (int) d.distanceTo(p) + " off)");
+            double off = d.position().subtract(p.position()).horizontalDistance();
+            h.assertTrue(off < d.getBbWidth() / 2 + SkyLifeConfig.visitDistance() + 2 && off > d.getBbWidth() / 2, "it came down " + off + " off");
+            h.assertFalse(fly(d, 100, () -> !d.isPerched()), "it did not stay by one who stands still");
+            var to = p.position().subtract(d.position());
+            float yaw = (float) (net.minecraft.util.Mth.atan2(to.z, to.x) * net.minecraft.util.Mth.RAD_TO_DEG) - 90.0F;
+            h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(d.getYRot() - yaw)) < 10, "it does not look at them");
+            p.moveTo(p.getX() + 5, p.getY(), p.getZ());
+            h.assertTrue(fly(d, 15, () -> !d.isPerched()), "it stays by one who runs");
+        } finally {
+            d.discard();
+            p.discard();
+            for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) h.getLevel().setBlock(c.offset(x, 30, z), Blocks.AIR.defaultBlockState(), 2);
         }
         h.succeed();
     }

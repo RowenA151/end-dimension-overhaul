@@ -6,12 +6,10 @@ import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.moth.MothCocoonBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -259,22 +257,23 @@ public final class EndCities {
             return true;
         }
         if (!name.startsWith("Elytra")) return false;
-        if (!box.isInside(pos) || !net.minecraft.world.level.Level.isInSpawnableBounds(pos)) return true;
-        if (CityState.roll(seed, pos.getX(), pos.getY(), pos.getZ(), 2) >= EndOverhaulConfig.cityElytraChance()) return true;
-        ItemStack elytra = new ItemStack(Items.ELYTRA);
-        int max = elytra.getMaxDamage();
-        double spread = EndOverhaulConfig.cityElytraSpread();
-        double left = EndOverhaulConfig.cityElytraDurability() * (1 - spread + 2 * spread * random.nextDouble());
-        elytra.setDamageValue(Math.max(0, Math.min(max - 1, max - (int) Math.round(max * left))));
+        if (CityState.roll(seed, pos.getX(), pos.getY(), pos.getZ(), 2) < EndOverhaulConfig.cityElytraChance()) wings(pos, level, box, settings, true);
+        return true;
+    }
+
+    /**
+     * A ship's wings: an open Moth Cocoon on the wall where vanilla hangs its item frame (Rowen 2026-12-22: "remove elytra
+     * from a frame and have it just be placed"). The First of the cities grew them so. {@code worn}: a wreck's, damaged.
+     */
+    public static void wings(BlockPos pos, ServerLevelAccessor level, net.minecraft.world.level.levelgen.structure.BoundingBox box, StructurePlaceSettings settings, boolean worn) {
+        if (!box.isInside(pos) || !net.minecraft.world.level.Level.isInSpawnableBounds(pos)) return;
         Direction facing = settings.getRotation().rotate(Direction.SOUTH);
-        // The wall it hangs on may have fallen away: patch it, or the frame would drop its elytra as a loose item.
+        // The wall it hangs on may have fallen away: patch it, or the cocoon would drop its elytra as a loose item.
         BlockPos wall = pos.relative(facing.getOpposite());
         if (!level.getBlockState(wall).isFaceSturdy(level, wall, facing))
             level.setBlock(wall, io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get().defaultBlockState(), 2);
-        ItemFrame frame = new ItemFrame(level.getLevel(), pos, facing);
-        frame.setItem(elytra, false);
-        level.addFreshEntity(frame);
-        return true;
+        level.setBlock(pos, io.github.rowena151.endoverhaul.registry.ModUnder.MOTH_COCOON.get().defaultBlockState().setValue(MothCocoonBlock.FACING, facing)
+                .setValue(MothCocoonBlock.STAGE, MothCocoonBlock.OPEN).setValue(MothCocoonBlock.WORN, worn), 2);
     }
 
     /**

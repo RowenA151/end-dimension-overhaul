@@ -1,7 +1,9 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.compat.AileronCompat;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.GravityConfig;
 import io.github.rowena151.endoverhaul.config.RidingConfig;
 import io.github.rowena151.endoverhaul.elder.ElderWyrm;
 import io.github.rowena151.endoverhaul.entity.Vaulter;
@@ -24,6 +26,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * What a rider sees and hears on the End's mounts (Rowen 2026-12-22): the third-person camera eases back to fit the
@@ -57,6 +60,38 @@ public final class RidingClient {
         // It eases out as you settle on its back; off it, it snaps home, so it never swings through what you land by.
         cameraBack = want <= from ? 0.0F : cameraBack + ((float) want - from - cameraBack) * (1.0F - (float) Math.exp(-3.0F * dt));
         if (cameraBack > 0.0F) e.setDistance(from + cameraBack);
+    }
+
+    /**
+     * Looking up from a Void Drifter's back in third person (a swoop, a climb to the water's top) would swing the camera
+     * under its long body, which then hides rider and sky: the camera follows a rising look only part of the way.
+     */
+    @SubscribeEvent
+    static void angles(ViewportEvent.ComputeCameraAngles e) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || e.getPitch() >= 0 || !e.getCamera().isDetached() || e.getCamera().getEntity() != p || !(p.getVehicle() instanceof VoidDrifter)) return;
+        if (!Minecraft.getInstance().options.getCameraType().isMirrored()) e.setPitch((float) (e.getPitch() * RidingConfig.drifterCameraRise()));
+    }
+
+    /** Aileron's tilt of the view: the yaw the view turns away from, following it a little late, now and a tick ago, and the speed it tilts by. */
+    private static float yawLate, yawLateO, tiltSpeed;
+    private static boolean tilting;
+
+    /** A tick of Aileron's camera tilt for a rider in a Drifter's glide, by its own numbers. */
+    private static void tilt(LocalPlayer p) {
+        boolean on = AileronCompat.on() && GravityConfig.drifterAileronLean() > 0 && p.getVehicle() instanceof VoidDrifter d && d.look().gliding();
+        yawLateO = on && tilting ? yawLate : p.getYRot();
+        yawLate = Mth.lerp((float) AileronCompat.rollSpeed(), yawLateO, p.getYRot());
+        tiltSpeed = on ? Mth.lerp(0.3F, tiltSpeed, (float) speed(p.getVehicle())) : 0.0F;
+        tilting = on;
+    }
+
+    @SubscribeEvent
+    static void tilted(ViewportEvent.ComputeCameraAngles e) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (!tilting || p == null || e.getCamera().getEntity() != p) return;
+        float late = Mth.lerp((float) e.getPartialTick(), yawLateO, yawLate);
+        e.setRoll(e.getRoll() + (p.getViewYRot((float) e.getPartialTick()) - late) * 0.225F * tiltSpeed * (float) AileronCompat.roll());
     }
 
     /** Blocks {@code mount} moved in its last tick, rise and fall included. */
@@ -106,6 +141,7 @@ public final class RidingClient {
         if (p == null || mc.isPaused()) return;
         // After the player's own tick, which fills the bar at a horse's pace.
         if (p.getControlledVehicle() instanceof Vaulter v) ((LocalPlayerJumpBarAccessor) p).endoverhaul$setJumpRidingScale((float) v.riderCharge());
+        tilt(p);
         Entity mount = p.getVehicle();
         if (windRetry > 0) windRetry--;
         // Sounds can be cut off under it (a resource reload, the volume at zero): it is not "stopped" then, only gone.

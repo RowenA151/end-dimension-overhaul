@@ -105,6 +105,11 @@ small("stilled",
       fidget=(-33, 5, lambda R, v: part(R, v, "chain_small", 0.3, 0.75 * p(R), 5, (0.01, 0.15))),
       shift=(-31, 5, lambda R, v: mix((part(R, v, "chain_ground", 0.6, 0.7 * p(R), 5, (0.1, 0.3)), 0.1, 0.8), (part(R, v, "bedsheet", 0.7, 0.65, 5, (0.15, 0.4)), 0, 0.7))),
       murmur=(-32, 6, lambda R, v: space(R, lowpass(part(R, v, ["slow_voice", "groan"][v % 2], 0.6, bend(p(R), 0.62, 0.66, 0.5), fade=(0.15, 0.4)), 800, 1), 0.7, 0.2, 1300)))
+small("yoked",  # a muzzled ox under a load: its chest, its irons, its baskets
+      breath=(-30, 6, lambda R, v: air(R, v, ["horse_blow", "pony"][v % 2], 0.8, 0.55 * p(R), 1300)),
+      fidget=(-31, 5, lambda R, v: mix((part(R, v, "chain_small", 0.35, 0.6 * p(R), 5, (0.01, 0.15)), 0, 1), (part(R, v, "horse_nose", 0.35, 0.65, 5, (0.05, 0.2)), 0.12, 0.5))),
+      shift=(-29, 5, lambda R, v: mix((part(R, v, "creak_a", 0.7, 0.6 * p(R), 5, (0.15, 0.3)), 0, 1), (part(R, v, "straw", 0.5, 0.7, 5, (0.1, 0.25)), 0.2, 0.5), (part(R, v, "chain_ground", 0.5, 0.55, 5, (0.1, 0.3)), 0.35, 0.35))),
+      murmur=(-30, 6, lambda R, v: space(R, lowpass(part(R, v, ["cow_a", "cow_b"][v % 2], 0.5, bend(0.42 * p(R), 1, 1.08, 0.88), fade=(0.15, 0.4)), 900, 1), 0.7, 0.2, 1200)))
 small("wick",
       breath=(-35, 6, lambda R, v: air(R, v, "embers", 0.8, 0.9 * p(R), 2600)),
       fidget=(-33, 5, lambda R, v: mix((hit("embers", 3 * v, 0.12, 1.2 * p(R)), 0, 1), (part(R, v, "bell_charm", 0.25, 0.9, 5, (0.02, 0.2)), 0.05, 0.3))),
@@ -261,6 +266,23 @@ small("gloamfish",
       fidget=(-35, 5, lambda R, v: part(R, v, ["lips_b", "bubble_b", "lips_c", "bubble_a", "lips_a"][v], 0.2, 0.8 * p(R))),
       shift=(-34, 5, lambda R, v: part(R, v, "water_basin", 0.5, 0.9 * p(R), 5, (0.15, 0.25))),
       murmur=(-33, 6, lambda R, v: space(R, part(R, v, ["straw", "blown_bottle"][v % 2], 0.4, [0.7, 1.1][v % 2] * p(R), fade=(0.1, 0.25)), 0.8, 0.35, 1900)))
+# the water sisters: heard through water, so dark and round
+small("tideray",
+      fidget=(-34, 5, lambda R, v: part(R, v, "wet_cloth", 0.3, 0.75 * p(R), 5, (0.08, 0.2))),
+      shift=(-32, 5, lambda R, v: lowpass(part(R, v, ["water_basin", "water_shore"][v % 2], 0.7, 0.62 * p(R), 5, (0.3, 0.5)), 1600, 1)),
+      murmur=(-33, 6, lambda R, v: space(R, lowpass(part(R, v, ["howler", "dove"][v % 2], 0.45, bend(p(R), 0.62, 0.72, 0.52), fade=(0.15, 0.35)), 1200, 1), 1.0, 0.35, 1500)))
+small("bellfish",
+      fidget=(-35, 5, lambda R, v: part(R, v, ["bubble_a", "lips_b"][v % 2], 0.2, 0.9 * p(R))),
+      shift=(-33, 5, lambda R, v: lowpass(part(R, v, "water_glass", 0.5, 0.55 * p(R), 5, (0.15, 0.3)), 1800, 1)),
+      murmur=(-33, 6, lambda R, v: space(R, mix((part(R, v, "gargle", 0.4, 0.6 * p(R), fade=(0.08, 0.2)), 0, 1), (part(R, v, "sing_glass", 0.5, 0.5, fade=(0.15, 0.3)), 0.1, 0.2)), 0.8, 0.3, 1900)))
+small("deepwisp",
+      breath=(-35, 6, lambda R, v: lowpass(part(R, v, ["water_basin", "water_shore"][v % 2], 0.9, 0.5 * p(R), fade=(0.35, 0.6)), 1100, 1)),
+      fidget=(-35, 5, lambda R, v: part(R, v, ["balloon", "bubble_b"][v % 2], 0.25, 0.7 * p(R), 5, (0.04, 0.12))),
+      murmur=(-34, 6, lambda R, v: space(R, mix((part(R, v, "blown_bottle", 0.7, bend(p(R), 0.9, 1.05, 0.8), fade=(0.2, 0.35)), 0, 1), (part(R, v, "bubble_a", 0.2, 0.7), 0.3, 0.25)), 1.0, 0.35, 1700)))
+small("reedlance",
+      fidget=(-34, 5, lambda R, v: mix((part(R, v, "leaves_crumple", 0.25, 0.7 * p(R), 5, (0.05, 0.15)), 0, 0.7), (part(R, v, "bubble_b", 0.15, 1.1), 0.1, 0.6))),
+      shift=(-33, 5, lambda R, v: mix((part(R, v, "water_basin", 0.5, 0.75 * p(R), 5, (0.15, 0.3)), 0, 1), (part(R, v, "creak_a", 0.3, 0.7, 5, (0.08, 0.15)), 0.1, 0.35))),
+      murmur=(-34, 6, lambda R, v: space(R, part(R, v, ["creak_b", "tree_creak"][v % 2], 0.35, bend(p(R), 0.8, 0.95, 0.7), fade=(0.08, 0.2)), 0.8, 0.3, 1700)))
 small("void_mote",
       fidget=(-42, 5, lambda R, v: part(R, v, "bell_charm", 0.25, 1.35 * p(R), 5, (0.03, 0.18))),
       murmur=(-42, 6, lambda R, v: space(R, part(R, v, ["chime_run", "glass_strings"][v % 2], 0.4, 1.25 * p(R), fade=(0.12, 0.25)), 0.8, 0.4, 5200)))

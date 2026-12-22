@@ -175,6 +175,19 @@ def perch_nod(t):
     return p
 
 
+def call(t):
+    """Calling to a parent that no longer answers (2 s, over any flight): the neck stretches out and up, the mouth opens
+    wide and shakes with it, the ears flat; then the head sinks and the ears come up to listen."""
+    p = {}
+    e = window(t, 0.0, 0.35, 1.05, 1.4)
+    listen = window(t, 1.2, 1.5, 1.7, 2.0)
+    C.neck_s(p, base=4, s=1 - 0.6 * e, lift=22 * e - 6 * listen)
+    rot(p, "head", -8 - 16 * e + 10 * listen, 0, 14 * listen)
+    rot(p, "jaw", (36 + 5 * math.sin(TAU * t / 0.16)) * window(t, 0.2, 0.4, 0.95, 1.25), 0, 0)
+    ears(p, t, back=0.8 + 0.2 * e - 1.6 * listen)
+    return p
+
+
 def main():
     f = C.faced
 
@@ -197,6 +210,7 @@ def main():
         "perch_practice": clip(PL, f("perch_practice", perch_practice), fps=30),
         "perch_beg": clip(PL, f("perch_beg", perch_beg), fps=30),
         "perch_nod": clip(PL, f("perch_nod", perch_nod), fps=16),
+        "call": clip(2.0, f("call", call), loop=False, fps=24),
         "hurt": clip(0.55, f("hurt", W.wrap(C.hurt, lambda p, t: ears(p, t, back=window(t, 0.0, 0.06, 0.3, 0.55)))), loop=False, fps=30),
         "death": clip(10.0, f("death", plain(C.death, 0.8)), loop="hold", fps=12),
     }

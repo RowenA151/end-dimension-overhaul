@@ -34,7 +34,7 @@ public final class ModFirst {
             () -> EntityType.Builder.of(TheFirst::new, MobCategory.CREATURE).sized(0.7F, 3.4F).eyeHeight(3.1F).clientTrackingRange(10).build("the_first"));
 
     public static final DeferredBlock<VoidWellBlock> VOID_WELL = BLOCKS.register("void_well",
-            () -> new VoidWellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable()
+            () -> new VoidWellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable()
                     .sound(SoundType.SCULK).lightLevel(s -> 3).pushReaction(PushReaction.BLOCK).noOcclusion()));
 
     public static final DeferredItem<BlockItem> VOID_WELL_ITEM = ITEMS.registerSimpleBlockItem(VOID_WELL);
@@ -45,9 +45,9 @@ public final class ModFirst {
                     .lightLevel(s -> net.minecraft.world.level.block.RespawnAnchorBlock.getScaledChargeLevel(s, 15))));
     public static final DeferredItem<BlockItem> END_RESPAWN_ANCHOR_ITEM = ITEMS.register("end_respawn_anchor",
             () -> new BlockItem(END_RESPAWN_ANCHOR.get(), new Item.Properties().rarity(Rarity.RARE)));
-    /** Unmineable and explosion-proof (docs/07). */
+    /** Slow to mine, dropping nothing, and explosion-proof (docs/07). */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.WellHeartBlock> WELL_HEART = BLOCKS.register("well_heart",
-            () -> new io.github.rowena151.endoverhaul.block.WellHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F)
+            () -> new io.github.rowena151.endoverhaul.block.WellHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(Sturdy.HARDNESS, Sturdy.BLAST)
                     .noLootTable().sound(SoundType.SCULK_CATALYST).lightLevel(s -> 6).pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> WELL_HEART_ITEM = ITEMS.register("well_heart",
             () -> new BlockItem(WELL_HEART.get(), new Item.Properties().rarity(Rarity.RARE)) {
