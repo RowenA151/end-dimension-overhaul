@@ -11,8 +11,11 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
+import io.github.rowena151.endoverhaul.terrain.HangingWaters;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -40,13 +44,15 @@ public final class WaterSheen {
     private static final ResourceLocation RIPPLE = EndOverhaul.id("textures/environment/deep_ripple.png");
     /** Numbers per rectangle: x0, z0, x1, z1 (blocks), the y of the water block and 1 for its top, 0 for its underside. */
     private static final int STRIDE = 6;
-    private static final int LOW = VoidTearsBlock.SEA_LEVEL, HIGH = -9, NEW_PER_TICK = 16, AGAIN_PER_TICK = 6;
+    private static final int LOW = VoidTearsBlock.SEA_LEVEL, HIGH = HangingWaters.TOP_MAX - 1, NEW_PER_TICK = 16;
     /** Where the two faces are drawn, in their block: over a source's own surface, and just under its underside. */
     private static final double TOP = 0.95, UNDER = -0.01;
     private static final int[] EMPTY = {};
     private static final Long2ObjectOpenHashMap<int[]> CHUNKS = new Long2ObjectOpenHashMap<>();
     private static final boolean[] MASK = new boolean[256];
-    private static int cursor;
+    /** This frame's chunks: near enough for the fog and in view. */
+    private static final List<int[]> SEEN = new ArrayList<>();
+    private static int cursor, near;
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> CHUNKS.clear());
@@ -70,7 +76,11 @@ public final class WaterSheen {
         var cam = mc.gameRenderer.getMainCamera().getPosition();
         int cx = Mth.floor(cam.x) >> 4, cz = Mth.floor(cam.z) >> 4, range = Mth.clamp(Mth.ceil(UnderConfig.deepFogEnd() / 16.0) + 1, 2, mc.options.getEffectiveRenderDistance() + 1);
         CHUNKS.keySet().removeIf((long k) -> Math.abs(ChunkPos.getX(k) - cx) > range || Math.abs(ChunkPos.getZ(k) - cz) > range);
-        int side = 2 * range + 1, fresh = NEW_PER_TICK, again = AGAIN_PER_TICK;
+        int side = 2 * range + 1, fresh = NEW_PER_TICK, again = 1;
+        // a chunk round the camera again (what a player digs or pours there shows within half a second), and one of all the others
+        near = (near + 1) % 9;
+        LevelChunk close = mc.level.getChunkSource().getChunk(cx - 1 + near % 3, cz - 1 + near / 3, false);
+        if (close != null) CHUNKS.put(close.getPos().toLong(), scan(close));
         for (int n = 0; n < side * side && fresh > 0 && again > 0; n++) {
             cursor = (cursor + 1) % (side * side);
             int x = cx - range + cursor % side, z = cz - range + cursor / side;
@@ -144,6 +154,15 @@ public final class WaterSheen {
         float deep = DeepVeil.depth(e.getCamera());
         var cam = e.getCamera().getPosition();
         float fogEnd = FogReach.now().end();
+        SEEN.clear();
+        for (var c : CHUNKS.long2ObjectEntrySet()) {
+            if (c.getValue().length == 0) continue;
+            double x0 = ChunkPos.getX(c.getLongKey()) << 4, z0 = ChunkPos.getZ(c.getLongKey()) << 4;
+            // past the fog's end every corner fades to nothing
+            double dx = Math.max(0, Math.max(x0 - cam.x, cam.x - x0 - 16)), dz = Math.max(0, Math.max(z0 - cam.z, cam.z - z0 - 16));
+            if (dx * dx + dz * dz < fogEnd * fogEnd && e.getFrustum().isVisible(new AABB(x0, LOW - 1, z0, x0 + 16, HIGH + 1, z0 + 16))) SEEN.add(c.getValue());
+        }
+        if (SEEN.isEmpty()) return;
         Matrix4f pose = new Matrix4f();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
@@ -160,7 +179,7 @@ public final class WaterSheen {
             float r = (c >> 16 & 255) / 255F, g = (c >> 8 & 255) / 255F, bl = (c & 255) / 255F;
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            for (int[] q : CHUNKS.values())
+            for (int[] q : SEEN)
                 for (int i = 0; i < q.length; i += STRIDE) {
                     float y = (float) (q[i + 4] + (q[i + 5] == 1 ? TOP : UNDER) - cam.y);
                     if (Math.abs(y) < 0.05F || y > 0 == (q[i + 5] == 1)) continue;
@@ -185,7 +204,7 @@ public final class WaterSheen {
                 double size = HangingWatersConfig.sheenSize() * (layer == 0 ? 1 : 1.7), su = layer == 0 ? time : -time * 0.7, sv = layer == 0 ? time * 0.6 : time;
                 // the camera's own offset wrapped to one tile, so the texture stays sharp far from the origin
                 double ou = Mth.positiveModulo((cam.x + su) / size, 1.0), ov = Mth.positiveModulo((cam.z + sv) / size, 1.0);
-                for (int[] q : CHUNKS.values())
+                for (int[] q : SEEN)
                     for (int i = 0; i < q.length; i += STRIDE) {
                         float y = (float) (q[i + 4] + (q[i + 5] == 1 ? TOP + 0.01 : UNDER - 0.01) - cam.y);
                         if (Math.abs(y) < 0.05F) continue;

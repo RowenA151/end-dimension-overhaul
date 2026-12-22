@@ -56,6 +56,8 @@ public final class HangingWatersLife {
         int range = HangingWatersConfig.lifeRange(), cap = squid ? HangingWatersConfig.glowSquidCap() : HangingWatersConfig.fishCap();
         int have = level.getEntities(type, new AABB(near).inflate(range + 16, 64, range + 16), x -> true).size();
         RandomSource r = level.random;
+        // well inside the distance they despawn past, up and down too
+        double most = type.getCategory().getDespawnDistance() - 8;
         for (int t = 0; t < HangingWatersConfig.lifeTries() && have < cap; t++) {
             double a = r.nextDouble() * Math.PI * 2, d = range * (0.35 + 0.65 * r.nextDouble());
             int x = Mth.floor(near.getX() + Math.cos(a) * d), z = Mth.floor(near.getZ() + Math.sin(a) * d);
@@ -65,7 +67,7 @@ public final class HangingWatersLife {
             int lo = high ? c.upperBottom : c.bottom, hi = high ? c.upperTop : c.top;
             if (hi - lo < 4) continue;
             BlockPos at = new BlockPos(x, lo + 1 + r.nextInt(hi - lo - 2), z);
-            if (!open(level, at)) continue;
+            if (at.distSqr(near) > most * most || !open(level, at)) continue;
             int n = Math.min(cap - have, 1 + r.nextInt(squid ? HangingWatersConfig.glowSquidGroupMax() : HangingWatersConfig.fishGroupMax()));
             int look = TropicalFish.Pattern.values()[r.nextInt(TropicalFish.Pattern.values().length)].getPackedId();
             DyeColor body = BODY[r.nextInt(BODY.length)], marks = MARKS[r.nextInt(MARKS.length)];

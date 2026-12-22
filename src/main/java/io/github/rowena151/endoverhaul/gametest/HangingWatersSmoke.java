@@ -90,6 +90,25 @@ public final class HangingWatersSmoke {
         }
         require(stirred > 50, "only " + stirred + " open faces round the cairn lake");
 
+        // the End's own plants only (Rowen, 2026-12-22: no Overworld kelp), and enough of them
+        int tendrils = 0;
+        for (BlockPos p : BlockPos.betweenClosed(cairn.x() - 20, w.settings().bottomMin(), cairn.z() - 20, cairn.x() + 20, w.ceiling(), cairn.z() + 20)) {
+            var s = end.getBlockState(p);
+            require(!s.is(Blocks.KELP) && !s.is(Blocks.KELP_PLANT) && !s.is(Blocks.SEAGRASS) && !s.is(Blocks.SEA_PICKLE), "an Overworld plant at " + p + ": " + s);
+            if (!s.is(io.github.rowena151.endoverhaul.registry.ModWorldgen.VOID_TENDRIL.get())) continue;
+            require(s.canSurvive(end, p), "a tendril holds on to nothing at " + p + ": " + s);
+            tendrils++;
+        }
+        require(tendrils > 20, "only " + tendrils + " Void Tendrils round the cairn lake");
+
+        // scooped out of its underside, a block fills up again for good
+        end.setBlockAndUpdate(under, Blocks.AIR.defaultBlockState());
+        for (int i = 0; i < 3; i++) {
+            for (Direction d : Direction.values()) if (d != Direction.DOWN) end.getFluidState(under.relative(d)).tick(end, under.relative(d));
+            end.getFluidState(under).tick(end, under);
+        }
+        require(end.getFluidState(under).isSource() && end.getBlockState(under.below()).isAir(), "a scoop from the underside at " + under + " left " + end.getBlockState(under));
+
         BlockPos fall = nearest(l, 2, k -> k.falls() && k.fallTop - k.fallBottom >= 4);
         String fallMsg = "none near";
         if (fall != null && DeepLayerDensity.layer(l).settings().enabled()) {

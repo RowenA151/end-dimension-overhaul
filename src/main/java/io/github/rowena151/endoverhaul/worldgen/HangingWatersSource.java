@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.terrain.CellCache;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import io.github.rowena151.endoverhaul.terrain.HangingWaters;
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.levelgen.Aquifer;
 /**
  * The world's {@link HangingWaters}: one per lattice, fed what they keep off (Tearspouts, Deep Breaches, the Inverted
  * Shelf's hanging range), and the End's fluid picker that puts them in the world. Thread safe: concurrent caches, and each
- * worker thread keeps its own last chunk of columns. Never touches a level.
+ * worker thread keeps its own last few chunks of columns. Never touches a level.
  */
 public final class HangingWatersSource {
     private HangingWatersSource() {}
@@ -38,12 +39,12 @@ public final class HangingWatersSource {
     }
 
     private static Entry make(ClusterLattice l) {
+        CellCache<Boolean> shelf = new CellCache<>(1 << 16, (i, j) -> EndBiomes.invertedDepth(l, i * GRID, j * GRID) > 0);
+        CellCache<Around> around = new CellCache<>(4096, (cx, cz) -> new Around(l, shelf, cx, cz));
         return new Entry(l, new HangingWaters(l.seed(), HangingWatersConfig.waters(), new HangingWaters.Probe() {
             @Override
             public double clear(int x, int z) {
-                Around a = AROUND.get();
-                a.move(l, x >> 4, z >> 4);
-                return a.clear(x, z);
+                return around.get(x >> 4, z >> 4).clear(x, z);
             }
 
             @Override
@@ -55,18 +56,18 @@ public final class HangingWatersSource {
         }));
     }
 
-    /** What the waters keep off round one chunk: circles (spouts, breaches) and, on the chunk's own 8-block grid, how far the Inverted Shelf is. */
+    /** The Inverted Shelf is asked for on a grid this wide, blocks. */
+    private static final int GRID = 8;
+
+    /** What the waters keep off round one chunk: circles (spouts, breaches) and, at the chunk's own grid points, how far the Inverted Shelf is. Immutable once made. */
     private static final class Around {
         private static final int REACH = (int) HangingWaters.CLEAR;
-        ClusterLattice lattice;
-        int cx, cz;
-        final List<double[]> circles = new ArrayList<>();
-        final double[] shelf = new double[9];
+        /** Grid steps looked for the shelf: as far as CLEAR and the step a sample may be off by. */
+        private static final int STEPS = REACH / GRID + 1, SIDE = 3 + 2 * STEPS;
+        private final List<double[]> circles = new ArrayList<>();
+        private final double[] shelf = new double[9];
 
-        void move(ClusterLattice l, int cx, int cz) {
-            if (lattice == l && this.cx == cx && this.cz == cz) return;
-            lattice = null; // half made, should anything below throw
-            circles.clear();
+        Around(ClusterLattice l, CellCache<Boolean> inverted, int cx, int cz) {
             int x0 = cx << 4, z0 = cz << 4;
             DeepLayer layer = DeepLayerDensity.layer(l);
             DeepLayer.Settings s = layer.settings();
@@ -94,10 +95,10 @@ public final class HangingWatersSource {
                         if (site != null && site.kind().breach() != null) add(x0, z0, site.x() + 0.5, site.z() + 0.5, keep);
                     }
             }
-            for (int i = 0; i < 9; i++) shelf[i] = fromShelf(l, x0 + i % 3 * 8, z0 + i / 3 * 8);
-            this.cx = cx;
-            this.cz = cz;
-            lattice = l;
+            boolean[] in = new boolean[SIDE * SIDE];
+            boolean any = false;
+            for (int i = 0; i < in.length; i++) any |= in[i] = inverted.get(cx * 2 - STEPS + i % SIDE, cz * 2 - STEPS + i / SIDE);
+            for (int i = 0; i < 9; i++) shelf[i] = any ? fromShelf(in, STEPS + i % 3, STEPS + i / 3) : HangingWaters.CLEAR + GRID;
         }
 
         private void add(int x0, int z0, double x, double z, double r) {
@@ -105,13 +106,13 @@ public final class HangingWatersSource {
             if (dx * dx + dz * dz < (r + REACH) * (r + REACH)) circles.add(new double[] {x, z, r});
         }
 
-        /** Blocks to the Inverted Shelf from a grid point, in steps of 8 (more than CLEAR: none near). */
-        private static double fromShelf(ClusterLattice l, int x, int z) {
-            if (EndBiomes.invertedDepth(l, x, z) > 0) return -8;
-            for (int d = 8; d <= 24; d += 8)
-                for (int k = 0; k < 8; k++)
-                    if (EndBiomes.invertedDepth(l, x + Math.cos(k * Math.PI / 4) * d, z + Math.sin(k * Math.PI / 4) * d) > 0) return d - 8;
-            return HangingWaters.CLEAR + 8;
+        /** Blocks to the Inverted Shelf from grid point (gx, gz) of {@code in}, less one step (more than CLEAR: none near). */
+        private static double fromShelf(boolean[] in, int gx, int gz) {
+            double best = HangingWaters.CLEAR + GRID;
+            for (int j = -STEPS; j <= STEPS; j++)
+                for (int i = -STEPS; i <= STEPS; i++)
+                    if (in[(gz + j) * SIDE + gx + i]) best = Math.min(best, Math.sqrt(i * i + j * j) * GRID - GRID);
+            return best;
         }
 
         double clear(int x, int z) {
@@ -130,8 +131,6 @@ public final class HangingWatersSource {
         }
     }
 
-    private static final ThreadLocal<Around> AROUND = ThreadLocal.withInitial(Around::new);
-
     private static final class ChunkCache {
         HangingWaters waters;
         int cx = Integer.MIN_VALUE, cz = Integer.MIN_VALUE;
@@ -143,13 +142,14 @@ public final class HangingWatersSource {
         }
     }
 
-    private static final ThreadLocal<ChunkCache> CACHE = ThreadLocal.withInitial(ChunkCache::new);
+    /** Four chunks a thread, by the parity of their position: a chunk and the neighbours it looks into never push each other out. */
+    private static final ThreadLocal<ChunkCache[]> CACHE = ThreadLocal.withInitial(() -> new ChunkCache[] {new ChunkCache(), new ChunkCache(), new ChunkCache(), new ChunkCache()});
 
-    /** Column (x, z) of the waters. The object is this thread's own and reused: read it before asking for a column of another chunk. */
+    /** Column (x, z) of the waters. The object is this thread's own and reused: good until a column two or more chunks away is asked for. */
     public static HangingWaters.Column column(ClusterLattice l, int x, int z) {
         HangingWaters w = waters(l);
-        ChunkCache c = CACHE.get();
         int cx = x >> 4, cz = z >> 4;
+        ChunkCache c = CACHE.get()[(cx & 1) << 1 | cz & 1];
         if (c.waters != w || c.cx != cx || c.cz != cz) {
             c.waters = w;
             c.cx = cx;
@@ -175,6 +175,12 @@ public final class HangingWatersSource {
         return w.settings().enabled() && y < w.ceiling() && y >= w.settings().seaLevel() && column(l, x, z).held(y);
     }
 
+    /** Whether (x, y, z) lies in a standing body, reefs and all (no fall). */
+    public static boolean body(ClusterLattice l, int x, int y, int z) {
+        HangingWaters w = waters(l);
+        return w.settings().enabled() && y < w.ceiling() && y >= w.settings().bottomMin() && column(l, x, z).body(y);
+    }
+
     /** Whether (x, y, z) is a reef's rock. */
     public static boolean rock(ClusterLattice l, int x, int y, int z) {
         HangingWaters w = waters(l);
@@ -188,7 +194,7 @@ public final class HangingWatersSource {
         Aquifer.FluidStatus water = new Aquifer.FluidStatus(0, Blocks.WATER.defaultBlockState());
         return (x, y, z) -> {
             ClusterLattice l = EndLattice.activeOrNull();
-            if (l == null || y < VoidTearsBlock.SEA_LEVEL || y >= 0) return sea;
+            if (l == null || y < VoidTearsBlock.SEA_LEVEL || y >= HangingWaters.TOP_MAX) return sea;
             HangingWaters w = waters(l);
             return w.settings().enabled() && y < w.ceiling() && column(l, x, z).body(y) ? water : sea;
         };

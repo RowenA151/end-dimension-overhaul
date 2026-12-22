@@ -63,6 +63,8 @@ public final class HangingWaters {
 
     /** From this far off, an obstacle no longer thins the water. */
     public static final double CLEAR = 16;
+    /** No water stands at or over this y, whatever the config asks for. */
+    public static final int TOP_MAX = -8;
 
     /** One block column: the main body and the upper level ({@code top} exclusive, {@code bottom} inclusive y; none where {@code depth} is 0), and a fall's span. */
     public static final class Column {
@@ -103,7 +105,7 @@ public final class HangingWaters {
 
     /** The cairn reef's radius, blocks, and how far under the surface its floor lies. */
     public static final double CAIRN_R = 7.5;
-    private static final int CAIRN_UNDER = 10;
+    public static final int CAIRN_UNDER = 10;
     private static final double MIN_DEPTH = 2, FALL_R = 1.6;
 
     private final long seed;
@@ -149,7 +151,7 @@ public final class HangingWaters {
 
     /** The first y over everything the waters reach. */
     public int ceiling() {
-        return (int) Math.ceil(s.level() + s.levelSwing() + Math.max(0, s.upperRise())) + 1;
+        return Math.min(TOP_MAX, (int) Math.ceil(s.level() + s.levelSwing() + Math.max(0, s.upperRise())) + 1);
     }
 
     private static long mix(long z) {
@@ -213,7 +215,7 @@ public final class HangingWaters {
         double lk = edge(lake, wx, wz, s.lakeScale(), lakeCut);
         double depth = lk <= 0 ? 0 : s.lakeDepth() * Math.sqrt(Math.min(1, lk / (16 * rag))) * (1 - 0.3 * m);
         depth = Math.max(depth, s.laneDepth() * lens(Math.abs(edge(lane, wx, wz, s.laneScale(), 0)) / (s.laneWidth() * rag))) * thin;
-        int top = (int) Math.round(drift - s.lowerDrop() * m);
+        int top = Math.min(TOP_MAX, (int) Math.round(drift - s.lowerDrop() * m));
         depth = Math.min(depth, top - s.bottomMin());
         if (depth >= MIN_DEPTH) {
             c.depth = depth;
@@ -222,7 +224,7 @@ public final class HangingWaters {
         }
         if (m <= 0) return;
         double up = s.upperDepth() * lens(Math.abs(edge(upper, wx, wz, s.laneScale() * 1.15, 0)) / (s.upperWidth() * rag * broad)) * Math.sqrt(m) * thin;
-        int upTop = (int) Math.round(drift + s.upperRise() * m);
+        int upTop = Math.min(TOP_MAX, (int) Math.round(drift + s.upperRise() * m));
         // always clear air between the two, or no upper level at all
         up = Math.min(up, upTop - (c.depth > 0 ? c.top : top) - 4);
         if (up < MIN_DEPTH) return;

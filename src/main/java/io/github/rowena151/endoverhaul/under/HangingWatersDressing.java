@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.VoidTendrilBlock;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.life.LifeRules;
@@ -8,6 +10,7 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.registry.ModWorldgen;
 import io.github.rowena151.endoverhaul.terrain.HangingWaters;
 import io.github.rowena151.endoverhaul.terrain.MossPatches;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
@@ -24,17 +27,15 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.GrowingPlantHeadBlock;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * Dresses the Hanging Waters, one chunk at a time: their falls, moss and froglights on the rock they cover (the only light in
- * there), kelp, seagrass and Sea Pickles on every top, Hoard Crystal under the reefs, and the drowned cairns of the First.
- * Writes only its own chunk, and reads a neighbour only for water, which nothing here takes away. Thread safe.
+ * there), Void Tendrils on every side, Hoard Crystal under the reefs, and the drowned cairns of the First.
+ * Writes only its own chunk, and asks a neighbour only for the standing water of its shape. Thread safe.
  */
 public final class HangingWatersDressing {
     private HangingWatersDressing() {}
@@ -43,7 +44,7 @@ public final class HangingWatersDressing {
     /** Cairns built so far, by their chest (smoke diagnostics; never read by world gen). */
     public static final ConcurrentLinkedDeque<BlockPos> CAIRNS = new ConcurrentLinkedDeque<>();
 
-    private record Noise(MossPatches moss, MossPatches reefMoss, MossPatches kelp) {}
+    private record Noise(MossPatches moss, MossPatches reefMoss, MossPatches tendrils) {}
 
     private static final ConcurrentHashMap<Long, Noise> NOISE = new ConcurrentHashMap<>();
 
@@ -68,8 +69,8 @@ public final class HangingWatersDressing {
             any = true;
             if (c.falls() && water(level, m.set(x, c.fallTop, z)))
                 for (int y = c.fallTop - 1; y >= c.fallBottom && level.getBlockState(m.set(x, y, z)).isAir(); y--) level.setBlock(m, falling, Block.UPDATE_CLIENTS);
-            if (c.upperDepth > 0) rock(level, waters, noise, moss, c, x, z, c.upperBottom, c.upperTop, r);
-            if (c.depth > 0) rock(level, waters, noise, moss, c, x, z, c.bottom, c.top, r);
+            if (c.upperDepth > 0) rock(level, l, waters, noise, moss, c, x, z, c.upperBottom, c.upperTop, r);
+            if (c.depth > 0) rock(level, l, waters, noise, moss, c, x, z, c.bottom, c.top, r);
         }
         return any | cairns(level, waters, x0, z0);
     }
@@ -78,42 +79,51 @@ public final class HangingWatersDressing {
         return level.getFluidState(at).is(FluidTags.WATER);
     }
 
+    /** Whether a standing body has water at {@code at}, the same whatever the next chunk has added so far (its falls, a cairn's bricks). */
+    private static boolean beside(WorldGenLevel level, ClusterLattice l, HangingWaters waters, BlockPos at) {
+        if (at.getY() < waters.settings().bottomMin()) return false;
+        HangingWaters.Column c = HangingWatersSource.column(l, at.getX(), at.getZ());
+        return c.body(at.getY()) && (c.cairn != null ? !waters.rock(c, at.getX(), at.getY(), at.getZ()) : water(level, at));
+    }
+
     /** The rock of one column between a body's bottom and top: moss, light and crystal on its wet faces, plants on its tops. */
-    private static void rock(WorldGenLevel level, HangingWaters waters, Noise noise, BlockState moss, HangingWaters.Column c, int x, int z, int bottom, int top, RandomSource r) {
+    private static void rock(WorldGenLevel level, ClusterLattice l, HangingWaters waters, Noise noise, BlockState moss, HangingWaters.Column c, int x, int z, int bottom, int top, RandomSource r) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(), n = new BlockPos.MutableBlockPos();
         for (int y = bottom - 1; y <= top; y++) {
             BlockState st = level.getBlockState(m.set(x, y, z));
             if (!DeepLayerFeature.slate(st)) continue;
             boolean above = water(level, n.set(x, y + 1, z)), below = water(level, n.set(x, y - 1, z)), wet = above || below;
-            for (Direction d : Direction.Plane.HORIZONTAL) if (!wet) wet = water(level, n.setWithOffset(m, d));
+            for (Direction d : Direction.Plane.HORIZONTAL) if (!wet) wet = beside(level, l, waters, n.setWithOffset(m, d));
             if (!wet) continue;
-            boolean reef = waters.rock(c, x, y, z), mossy = false;
+            boolean reef = waters.rock(c, x, y, z);
             if (st.is(ModGround.VOID_SLATE.get())) {
                 double roll = r.nextDouble();
                 // cut through one noise that turns with height, so walls get patches too
-                mossy = (reef ? noise.reefMoss() : noise.moss()).mossed(x + y, z - y, 0);
+                boolean mossy = (reef ? noise.reefMoss() : noise.moss()).mossed(x + y, z - y, 0);
                 if (roll < HangingWatersConfig.froglightChance()) level.setBlock(m, ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                 else if (reef && below && !above && r.nextDouble() < HangingWatersConfig.reefHoardChance()) level.setBlock(m, ModHoard.HOARD_CRYSTAL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                 else if (mossy) level.setBlock(m, moss, Block.UPDATE_CLIENTS);
             }
-            if (above && level.getBlockState(n.set(x, y + 1, z)).is(Blocks.WATER)) plant(level, noise, x, y, z, top, mossy, r);
+            if (above && level.getBlockState(n.set(x, y + 1, z)).is(Blocks.WATER)) plant(level, noise, x, y, z, top, r);
+            if (below && noise.tendrils().mossed(x, z, 0) && r.nextDouble() < HangingWatersConfig.hangingChance())
+                strand(level, x, y - 1, z, -1, bottom + 1, 2 + r.nextInt(Math.max(1, HangingWatersConfig.tendrilMax() - 1)), r);
         }
     }
 
-    private static void plant(WorldGenLevel level, Noise noise, int x, int floor, int z, int top, boolean mossy, RandomSource r) {
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        int room = 0;
-        while (floor + 1 + room < top && level.getBlockState(m.set(x, floor + 1 + room, z)).is(Blocks.WATER)) room++;
-        if (room == 0) return;
+    /** Void Tendrils on a rock top: tall ones in stands, short tufts between. */
+    private static void plant(WorldGenLevel level, Noise noise, int x, int floor, int z, int top, RandomSource r) {
+        boolean stand = noise.tendrils().mossed(x, z, 0);
         double roll = r.nextDouble();
-        if (room >= 4 && noise.kelp().mossed(x, z, 0) && roll < HangingWatersConfig.kelpChance()) {
-            int h = Math.min(room - 1, 2 + r.nextInt(Math.max(1, HangingWatersConfig.kelpHeightMax() - 1)));
-            for (int k = 1; k < h; k++) level.setBlock(m.set(x, floor + k, z), Blocks.KELP_PLANT.defaultBlockState(), Block.UPDATE_CLIENTS);
-            level.setBlock(m.set(x, floor + h, z), Blocks.KELP.defaultBlockState().setValue(GrowingPlantHeadBlock.AGE, GrowingPlantHeadBlock.MAX_AGE), Block.UPDATE_CLIENTS);
-        } else if (mossy && r.nextDouble() < HangingWatersConfig.seaPickleChance())
-            level.setBlock(m.set(x, floor + 1, z), Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, 1 + r.nextInt(4)).setValue(SeaPickleBlock.WATERLOGGED, true),
-                    Block.UPDATE_CLIENTS);
-        else if (r.nextDouble() < HangingWatersConfig.seagrassChance()) level.setBlock(m.set(x, floor + 1, z), Blocks.SEAGRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (roll < (stand ? HangingWatersConfig.tendrilChance() : 0)) strand(level, x, floor + 1, z, 1, top - 2, 2 + r.nextInt(Math.max(1, HangingWatersConfig.tendrilMax() - 1)), r);
+        else if (r.nextDouble() < HangingWatersConfig.tuftChance()) strand(level, x, floor + 1, z, 1, top - 2, 1 + r.nextInt(2), r);
+    }
+
+    /** A strand of up to {@code length} Void Tendrils in still water from (x, y, z) up or down ({@code step}), not past y {@code last}. */
+    private static void strand(WorldGenLevel level, int x, int y, int z, int step, int last, int length, RandomSource r) {
+        BlockState t = ModWorldgen.VOID_TENDRIL.get().defaultBlockState().setValue(VoidTendrilBlock.WATERLOGGED, true).setValue(VoidTendrilBlock.RISING, step > 0);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int k = 0; k < length && (last - y) * step >= 0 && level.getBlockState(m.set(x, y, z)).is(Blocks.WATER); k++, y += step)
+            level.setBlock(m, t.setValue(VoidTendrilBlock.PODS, r.nextDouble() < EndOverhaulConfig.kelpPodChance()), Block.UPDATE_CLIENTS);
     }
 
     // ---- the drowned cairns ----
@@ -154,8 +164,8 @@ public final class HangingWatersDressing {
                 if (d > 4.4 && pillar < 0) continue;
                 boolean worn = d > 2 && (h & 7) < 2;
                 level.setBlock(m.set(x, floor, z), d < 1.5 ? polished : worn ? cobble : d < 3.2 ? tile : brick, Block.UPDATE_CLIENTS);
-                // clear of the plants that came first
-                for (int y = floor + 1; y <= floor + 7; y++) if (!level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, water, Block.UPDATE_CLIENTS);
+                // clear of the tendrils that came first, up to the surface
+                for (int y = floor + 1; y < floor + HangingWaters.CAIRN_UNDER; y++) if (!level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, water, Block.UPDATE_CLIENTS);
                 if (pillar >= 0) {
                     int high = pillar == tall ? 6 : 1 + (int) (h >>> 5 & 3);
                     for (int y = 1; y <= high; y++) level.setBlock(m.set(x, floor + y, z), y == high && pillar != tall ? cobble : brick, Block.UPDATE_CLIENTS);

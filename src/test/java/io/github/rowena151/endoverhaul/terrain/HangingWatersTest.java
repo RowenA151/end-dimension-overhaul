@@ -51,6 +51,24 @@ class HangingWatersTest {
         }
     }
 
+    /** Whatever the config asks for, no water stands over the height the fluid picker and the client look up to. */
+    @Test
+    void neverOverItsRoof() {
+        HangingWaters.Settings s = new HangingWaters.Settings(true, 1, S.scale(), -20, 10, S.lakeShare(), S.lakeScale(), S.lakeDepth(), S.laneScale(), S.laneWidth(), S.laneDepth(), 1, 12, 0,
+                S.upperWidth(), S.upperDepth(), S.fallCell(), 1, 1, S.reefs(), S.cairnCell(), S.bottomMin(), S.seaLevel());
+        HangingWaters w = new HangingWaters(7, s, free(1e9));
+        HangingWaters.Column c = new HangingWaters.Column();
+        int most = -99;
+        for (int x = -2000; x < 2000; x += 9)
+            for (int z = -2000; z < 2000; z += 9) {
+                w.column(x, z, c);
+                if (c.depth > 0) most = Math.max(most, c.top);
+                if (c.upperDepth > 0) most = Math.max(most, c.upperTop);
+            }
+        assertEquals(HangingWaters.TOP_MAX, most);
+        assertEquals(HangingWaters.TOP_MAX, w.ceiling());
+    }
+
     /** The waters are lakes and lanes that join up, not puddles: the greatest body reaches far, and few columns lie in small ones. */
     @Test
     void theyJoinUp() {

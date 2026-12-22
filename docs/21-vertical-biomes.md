@@ -92,8 +92,8 @@ is fed to it by `worldgen/HangingWatersSource`.
 - **It stays up**: real vanilla water, put there by the aquifer hook (`mixin/TearSeaNoLavaMixin`). `mixin/HeldWaterMixin` lets
   water inside the shape flow anywhere inside it and never out of it, so a hole dug in a lake fills up and the lake never
   pours out. Water a player pours anywhere else is vanilla's. `holdWater` false turns that off.
-- **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, kelp, seagrass, Sea Pickles and Hoard
-  Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
+- **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
+  the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn of the First and a chest (`chests/drowned_cairn`).
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.

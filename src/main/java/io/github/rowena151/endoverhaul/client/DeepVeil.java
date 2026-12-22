@@ -78,15 +78,14 @@ public final class DeepVeil {
         });
         // In the Hanging Waters: vanilla lights any water's fog up to full brightness as the eyes get used to it, and shows too little
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
-            if (!underwater(e.getCamera())) return;
+            if (!underwater(e.getCamera()) || blind(e.getCamera())) return;
             int c = HangingWatersConfig.waterFogColor();
             e.setRed((c >> 16 & 255) / 255F);
             e.setGreen((c >> 8 & 255) / 255F);
             e.setBlue((c & 255) / 255F);
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, ViewportEvent.RenderFog.class, e -> {
-            if (e.isCanceled() || !underwater(e.getCamera()) || !(e.getCamera().getEntity() instanceof net.minecraft.client.player.LocalPlayer p) || p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
-                    || p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)) return;
+            if (e.isCanceled() || !underwater(e.getCamera()) || blind(e.getCamera())) return;
             e.setNearPlaneDistance(-6);
             e.setFarPlaneDistance(HangingWatersConfig.waterFogEnd());
             e.setCanceled(true);
@@ -102,6 +101,12 @@ public final class DeepVeil {
             e.setGreen(Mth.lerp(deep, e.getGreen(), Mth.lerp(t, (a >> 8 & 255) / 255F, (b >> 8 & 255) / 255F)));
             e.setBlue(Mth.lerp(deep, e.getBlue(), Mth.lerp(t, (a & 255) / 255F, (b & 255) / 255F)));
         });
+    }
+
+    /** Blindness and Darkness bring their own fog. */
+    private static boolean blind(net.minecraft.client.Camera camera) {
+        return camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity p
+                && (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
     }
 
     /** The camera in water under the veil. */
