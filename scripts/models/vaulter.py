@@ -6,7 +6,7 @@ sits; an end-rod nub on every segment but the plate and the head, dark at rest.
 The nubs are the charge meter: vaulter_nubs_<k>.png (k = 0..7) are emissive layers with the first k nubs lit, tail to
 head; the renderer picks one from the synced charge. The seam glows faintly on every layer.
 
-Usage: python3 scripts/models/vaulter.py   (writes geo, animation, textures/entity/vaulter*.png, textures/item/husk_segment.png)
+Usage: python3 scripts/models/vaulter.py   (writes geo, animation, textures/entity/vaulter*.png)
 Bones: root > seg_mid (the plate) > seg_f1 > seg_f2 > seg_f3 > head (front, toward -z) and seg_mid > seg_b1 > seg_b2 >
 seg_b3 > tail (back). +X rotation pitches a front bone nose-down; a back bone droops its far end on -X.
 """
@@ -244,34 +244,5 @@ def anims(m):
         a.rot(b, (0, (0, 0, 0)), (1.0, (-28, 0, 0)))
 
 
-def husk_segment_item():
-    """A curved husk plate with one dark end-rod nub on it, in the two chorus violets."""
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    r = random.Random('husk_segment')
-    for y in range(16):
-        for x in range(16):
-            # an arched band: a ring segment centred below the image
-            dx, dy = x - 7.5, y - 15.0
-            d = math.hypot(dx * 0.9, dy)
-            if 6.0 <= d <= 12.0 and y <= 13:
-                t = (d - 6.0) / 6.0
-                base = mix(HUSK_B, HUSK_A, 1 - abs(t - 0.45) * 1.6)
-                if d > 11.2 or d < 6.8:
-                    base = mix(base, BAND, 0.7)
-                if abs(dx) > 6.5 and d > 10:
-                    continue
-                n = r.uniform(-8, 8)
-                if (x + y) % 4 == 0 and 7.5 < d < 10.5:
-                    n -= 10  # growth rings
-                px[x, y] = tuple(max(0, min(255, int(c + n))) for c in base[:3]) + (255,)
-    for (x, y) in ((7, 2), (8, 2), (7, 3), (8, 3)):
-        px[x, y] = NUB_DARK
-    px[7, 2] = hexc('5a5064')
-    img.save(f'{ASSETS}/textures/item/husk_segment.png')
-    print('husk_segment item texture')
-
-
 if __name__ == '__main__':
     build()
-    husk_segment_item()

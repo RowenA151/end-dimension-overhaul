@@ -54,7 +54,7 @@ def scars(im, seed, count):
         length = rnd.randint(4, 9)
         dx, dy = rnd.choice([(1, 1), (1, -1), (1, 0), (0, 1)])
         for k in range(rnd.randint(1, 3)):
-            ox, oy = (k * 2 * (1 if dy == 0 else 0), k * 2 * (1 if dy != 0 else 0))
+            ox, oy = (k * 2 * (1 if dy == 0 else 0), k * (3 if dx else 2) * (1 if dy != 0 else 0))
             for i in range(length):
                 x, y = x0 + ox + i * dx, y0 + oy + i * dy
                 if not (0 <= x < w and 0 <= y + 1 < h) or px[x, y][3] == 0:

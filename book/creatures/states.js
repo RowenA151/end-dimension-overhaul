@@ -80,7 +80,9 @@ window.MOBSTATES = {
   ['Idle', 'Main idle and its variations', ['idle','idle_pick','idle','idle_twitch','idle','idle_look','idle_scratch','idle_stumble','idle_remember']],
   ['Moving', 'Walks, runs, or is led', ['walk','run','led']],
   ['Glimpse', 'Stretches into view, steps in', ['stretch_glimpse','step_in']],
-  ['Provoked', 'Turns on you and attacks', ['provoked','attack']],
+  ['Provoked', 'Turns on you', ['provoked']],
+  ['Swiping', 'Right arm, then the left if it lands; staggers on a miss', ['swipe_windup','swipe','backhand_windup','backhand','swipe_miss']],
+  ['Whipping', 'Out of reach, its arm stretches and lashes out', ['whip_windup','whip','whip_miss']],
   ['Hurt and death', '', ['hurt','death']]],
 'puffwisp': [
   ['Idle', 'Main idle and its variations', ['idle','idle_pulse','idle','idle_curl','idle','idle_twirl','idle_stretch','idle_sink']],
@@ -98,7 +100,7 @@ window.MOBSTATES = {
 'seam-crawler': [
   ['Idle', 'Main idle and its variations', ['idle','idle_groom','idle','idle_taste','idle','idle_twitch']],
   ['Moving', 'Walks, turns, climbs seams', ['walk','turn_left','walk','turn_right','climb']],
-  ['Hunting', 'Freezes when seen, stalks, leaps, bites and spins', ['freeze','stalk','leap','attack','spin']],
+  ['Hunting', 'Freezes when seen, stalks, leaps, bites and spins', ['freeze','stalk','leap','attack','bite_windup','bite','bite_miss','spin']],
   ['Hurt and death', '', ['hurt','death']]],
 'shardmole': [
   ['Idle', 'Main idle and its variations', ['idle','idle_sniff','idle','idle_scratch','idle','idle_shake','idle_eat']],
@@ -109,7 +111,8 @@ window.MOBSTATES = {
   ['Idle', 'Main idle and its variations', ['idle','idle_look','idle','idle_curl','idle','idle_shiver']],
   ['Emerging', '', ['emerge','idle']],
   ['Moving', 'Walks, runs, clings to walls', ['walk','run','cling']],
-  ['Attacking', '', ['leap','bite']],
+  ['Biting', 'Gapes, snaps', ['bite_windup','bite']],
+  ['Leaping', 'Squashes flat, springs, splats on a miss', ['leap_windup','leap','splat']],
   ['Hurt and death', '', ['hurt','death']]],
 'shellward': [
   ['Dormant', 'Shut at its post on its feet; settles back into it after a fight', ['settle','dormant']],
@@ -118,7 +121,7 @@ window.MOBSTATES = {
   ['Moving', 'Heavy four-beat walk home, a trot to close in', ['walk','run']],
   ['Glare', 'Braces, opens, charges the Glare, fires, holds open, shuts', ['brace','charge','charge_hold','fire','open_idle','close']],
   ['Held open', '', ['open','open_idle','close']],
-  ['Shoving', '', ['bash']],
+  ['Shoving', 'Rocks back, shoves; tips over on a miss', ['bash_windup','bash','bash_miss']],
   ['Hurt and death', 'Shut or open', ['hurt_shut','hurt_open','death']]],
 'tear-cube': [
   ['Idle', 'Main idle and its variations', ['idle','idle_wobble','idle','idle_swirl','idle','idle_settle']],
