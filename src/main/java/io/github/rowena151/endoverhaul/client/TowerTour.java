@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Dev-only stops round the spawn Eyrie's crystal towers, one of each kind: the whole tower by night and by day, its
+ * Dev-only stops round the spawn Eyrie's crystal towers, one of each kind: the whole tower, its foot and lift, its
  * climb from the ground, and its top; then a survival ride up its lift, logged (did the rider end on the top?). Run with {@code scripts/tour.sh ctower}.
  */
 final class TowerTour {
@@ -53,7 +53,7 @@ final class TowerTour {
             int mid = (ground + top) / 2, out = Math.max(22, (top - ground) * 9 / 10);
             String whole = tp(x + f[0] * out + sx * out * 0.45, mid + 6, z + f[1] * out + sz * out * 0.45, x + 0.5, mid, z + 0.5);
             sink.add(n + "-night", List.of("time set midnight", whole), 260, null);
-            sink.add(n + "-day", List.of("time set noon", whole), 60, null);
+            sink.add(n + "-foot", List.of(tp(x + f[0] * (r + 13) + sx * 11, ground + 5, z + f[1] * (r + 13) + sz * 11, x + f[0] * 3, ground + 7, z + f[1] * 3)), 60, null);
             sink.add(n + "-climb", List.of(tp(gx + 0.5, ground + 1.62, gz + 0.5, x + f[0] * r + 0.5, ground + 7, z + f[1] * r + 0.5)), 80, null);
             sink.add(n + "-top", List.of("time set midnight", tp(x + f[0] * (r + 8) + sx * 5, top + 5, z + f[1] * (r + 8) + sz * 5, x + 0.5, top - 0.5, z + 0.5)), 80, null);
             // the ride: into the beam at its foot, steering for the tower only once over the landing, as a player would
