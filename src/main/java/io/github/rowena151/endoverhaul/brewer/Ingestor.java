@@ -122,7 +122,7 @@ public class Ingestor extends EndBrewer {
     /** Blocks a second its lumber's feet are planted at (scripts/models/ingestor_anims.py: step / (duty * cycle)). */
     @Override
     protected double gaitSpeed(String pose) {
-        return "walk".equals(pose) ? 0.17 : 0;
+        return "walk".equals(pose) ? 0.28 : 0;
     }
 
     @Override

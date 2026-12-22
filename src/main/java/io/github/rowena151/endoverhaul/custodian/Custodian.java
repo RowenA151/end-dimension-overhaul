@@ -789,6 +789,12 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return isAlive() && getTarget() == null && phase() == Phase.STILL && swingLeft < 0 && !isWatched();
     }
 
+    /** Swims chest deep; the usual 0.4 blocks would stand one this tall on the water. Against a bank it rises to climb out. */
+    @Override
+    public double getFluidJumpThreshold() {
+        return horizontalCollision ? super.getFluidJumpThreshold() : Math.max(super.getFluidJumpThreshold(), 0.5 * getBbHeight());
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 4, state -> {
