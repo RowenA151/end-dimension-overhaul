@@ -17,18 +17,18 @@ public final class AberrantConfig {
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         b.comment("Aberrant Endermen (audit 2 ticket E): First caught in a resummoned domain hunt players. They need no stare: seeing you is enough.",
-                "Their blink-strike is telegraphed: a column of reverse-portal motes and a scream mark the spot behind you, then they land there",
-                "and swing. Step out of the mark and they hit nothing and stand dazed, taking more damage. Now and then they shriek Darkness on",
+                "Their blink-strike is telegraphed: sparks stream off them and pile up into their shape behind you with a scream, then they land there",
+                "and swing. Step away from it and they hit nothing and stand dazed, taking more damage. Now and then they shriek Darkness on",
                 "players close by, after a rising wail; holding an Echo Shard (the First's mourning token) keeps it off you.").push("aberrant");
         HUNT = b.comment("Whether Aberrants hunt any player they see within sightRange (false: they wait to be stared at, as Endermen do).").define("huntBySight", true);
         SIGHT = b.comment("Blocks within which an Aberrant that sees a player hunts it.").defineInRange("sightRange", 16.0, 1.0, 64.0);
         BLINK = b.comment("Whether Aberrants blink-strike.").define("blinkStrike", true);
         BLINK_MIN = b.comment("Nearest a hunted player may be for a blink-strike (closer, it just swings).").defineInRange("blinkMinRange", 3.5, 0.0, 64.0);
         BLINK_MAX = b.comment("Farthest a hunted player may be for a blink-strike.").defineInRange("blinkMaxRange", 14.0, 1.0, 64.0);
-        BLINK_WINDUP = b.comment("Ticks the landing spot is marked (motes, scream, the Aberrant crouched) before it blinks there and swings.")
+        BLINK_WINDUP = b.comment("Ticks it pours itself across (sparks, scream, the Aberrant crouched) before it blinks there and swings.")
                 .defineInRange("blinkWindup", 14, 1, 200);
-        BEHIND = b.comment("Blocks behind the player the landing spot is marked.").defineInRange("blinkBehind", 1.4, 0.5, 8.0);
-        REACH = b.comment("A player farther than this from the marked spot when the Aberrant lands has dodged it.").defineInRange("blinkReach", 2.8, 0.5, 8.0);
+        BEHIND = b.comment("Blocks behind the player it lands.").defineInRange("blinkBehind", 1.4, 0.5, 8.0);
+        REACH = b.comment("A player farther than this from the spot when the Aberrant lands has dodged it.").defineInRange("blinkReach", 2.8, 0.5, 8.0);
         BLINK_DAMAGE = b.comment("A blink-strike's damage as a share of the Aberrant's normal hit.").defineInRange("blinkDamageScale", 1.0, 0.0, 10.0);
         BLINK_COOLDOWN = b.comment("Fewest ticks between two blink-strikes of one Aberrant.").defineInRange("blinkCooldown", 100, 0, 24000);
         FIRST_BLINK = b.comment("Ticks after it starts hunting before an Aberrant's first blink-strike (it shows itself first).")
