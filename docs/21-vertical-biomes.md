@@ -60,7 +60,9 @@ What counts is how often someone who is exploring sees one. After the first rais
 notice (30 blocks) about every 5,300 blocks; now it passes one within sight of its landmark (100 blocks) about every 770.
 - **Landmarks** (`under/CaveLandmarks`, `landmarkHeightMin`-`Max`, `landmarkThickness`): over every way in stands something 12 to 17
   blocks tall, dark on the pale ground: a hooked slate horn that ends in Weeping Stone (grotto), giant amethyst (Crystal Hollow),
-  a root arch (Lantern Hollow), a ring of slate fangs (Deep Breach), a tall cage of Heartvein (Heart Hollow). In a Grove or
+  a root arch (Lantern Hollow), a ring of slate fangs (Deep Breach), a tall cage of Heartvein (Heart Hollow).
+  Planned from the seed, hills included, and rooted `ROOT` 9 down since shears and terraces move the real ground; the smoke check
+  "Cave biomes" follows each from its top to the ground. A Rookery Stack, a wind-worn stack or an islet never stands in a way in. In a Grove or
   a Duskcap Forest the trees stand `mouthTreeClearance` 8 back, so the way in lies in a glade.
 - **Which islands hold one**: over a third of a domain's land is thick enough for a room. The real rock decides
   (`CaveBiomeDensity.room`), so the island need only reach `caves.minIslandHeight` (`hostHeightExtra` 0, `hostRimHeightExtra` -8);

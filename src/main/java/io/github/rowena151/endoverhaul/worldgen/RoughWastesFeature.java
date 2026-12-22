@@ -248,6 +248,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         double radius = 3 + r.nextDouble() * 1.5; // the bowl and its one-block ring stay inside the chunk
         int ri = (int) Math.ceil(radius);
         int ccx = x0 + ri + 1 + r.nextInt(16 - 2 * (ri + 1)), ccz = z0 + ri + 1 + r.nextInt(16 - 2 * (ri + 1));
+        if (CaveBiomeDensity.sites(EndLattice.activeOrNull()).nearMouth(ccx, ccz, radius + 1)) return false; // nor a pool that drains into one
         int depth = EndOverhaulConfig.roughCraterDepth();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int n = 2 * ri + 3;
@@ -296,7 +297,10 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         int height = (int) Math.round((min + r.nextInt(max - min + 1)) * scale);
         long roll = r.nextLong();
         boolean stands = zone != EndZones.Zone.SHELF && zone != EndZones.Zone.OBSIDIAN && zone != EndZones.Zone.INVERTED;
-        boolean placed = stands && stack(level, new WindStack(roll, height, Math.toRadians(OpenLandConfig.windDegrees())), seed, sx, top, sz, x0, z0, minY, maxY);
+        WindStack stack = new WindStack(roll, height, Math.toRadians(OpenLandConfig.windDegrees()));
+        // never in or beside a cave biome's way in: the column's top there is the shaft's foot, and the stack would plug it (Dec 22)
+        stands &= !CaveBiomeDensity.sites(EndLattice.activeOrNull()).nearMouth(sx, sz, stack.reach());
+        boolean placed = stands && stack(level, stack, seed, sx, top, sz, x0, z0, minY, maxY);
         if (r.nextDouble() < EndOverhaulConfig.roughHangingChance()) {
             int hang = (int) Math.round((min + r.nextInt(max - min + 1)) * scale * 0.8);
             placed |= hanging(level, r, sx, low, sz, hang, minY);

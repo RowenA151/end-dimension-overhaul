@@ -604,7 +604,7 @@ public final class UnderConfig {
     public static final CaveSites.Breach BREACH_SHAPE = new CaveSites.Breach(3.0, 150, 2.0, 50, 5.0, 0.45, 6, -25, -15, 12, 20, 8.0);
     public static final CaveSites.Kind BREACH = new CaveSites.Kind("endoverhaul:deep_breach", 0x2D7BE5A1C9F04E63L, 576, 10, 14, 1.0, 20, 28, 0, 6,
             4.5, 0.25, 6.5, 8, BREACH_SHAPE);
-    /** One breach in every third 720-block cell with an island that fits: rarer than the hollows (Rowen, Dec 22: commoner than it was, still a find). */
+    /** A breach in about every third 576-block cell with an island that fits: rarer than the hollows (Rowen, Dec 22: commoner than it was, still a find). */
     static final Map<EndZones.Zone, Double> BREACH_CHANCE = Map.of(EndZones.Zone.WASTES, 0.35, EndZones.Zone.OBSIDIAN, 0.35, EndZones.Zone.MUSHROOM, 0.35, EndZones.Zone.FEN, 0.35, EndZones.Zone.SHELF, 0.35);
     private static ModConfigSpec.IntValue B_MOUTH_FROM, B_KEEL_UP, B_SLAB_TOP_MIN, B_SLAB_TOP_MAX, B_SLAB_R_MIN, B_SLAB_R_MAX, B_CLEAR, B_RIM, B_SHARDS,
             B_FANGS_MIN, B_FANGS_MAX, B_FANG_MIN, B_FANG_MAX, B_HOARD_TRIES, B_VINES, B_VINE_MIN, B_VINE_MAX, B_MOSS_BELOW, B_POOL_R, B_POOL_DEPTH,
