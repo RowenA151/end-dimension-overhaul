@@ -177,6 +177,27 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
                 && s.getValue(io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock.TYPE) == io.github.rowena151.endoverhaul.chorus.ChorusType.PLAIN;
     }
 
+    /** Crops, stems and berry bushes a moth looks after by night, as bees do by day. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> TENDS =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("moth_tends"));
+
+    /** What {@code s} grows into next under a moth, or null if it is no crop of the {@link #TENDS} tag or is full grown. */
+    @Nullable
+    private static BlockState grown(BlockState s) {
+        if (!s.is(TENDS)) return null;
+        if (s.getBlock() instanceof net.minecraft.world.level.block.CropBlock c) return c.isMaxAge(s) ? null : c.getStateForAge(c.getAge(s) + 1);
+        for (var p : s.getProperties()) if (p.getName().equals("age") && p instanceof net.minecraft.world.level.block.state.properties.IntegerProperty age) {
+            int most = java.util.Collections.max(age.getPossibleValues()), now = s.getValue(age);
+            return now < most ? s.setValue(age, now + 1) : null;
+        }
+        return null;
+    }
+
+    /** Whether a moth would settle on {@code s} to tend it now: a crop still growing, by night (or where there is no day). */
+    private static boolean tends(Level level, BlockState s) {
+        return io.github.rowena151.endoverhaul.config.MobUsesConfig.mothCropChance() > 0 && s.is(TENDS) && !level.isDay() && grown(s) != null;
+    }
+
     /** Where a moth rests: a chorus flower or blooming fronds near {@code from}, else an End Rod near it, else null. Public for tests. */
     @Nullable
     public static BlockPos perchNear(Level level, BlockPos from) {
@@ -191,12 +212,18 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         var flower = BlockPos.findClosestMatch(from, r, Math.max(2, r / 2), p -> flower(level.getBlockState(p))
                 && level.getBlockState(p.above()).isAir() && open.test(p));
         if (flower.isPresent()) return flower.get().immutable();
+        if (!level.isDay()) {
+            var crop = BlockPos.findClosestMatch(from, r, Math.max(2, r / 2), p -> tends(level, level.getBlockState(p)) && level.getBlockState(p.above()).isAir() && open.test(p));
+            if (crop.isPresent()) return crop.get().immutable();
+        }
         return io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level, from, r, r / 2 + 1, r / 2 + 1, open);
     }
 
     /** Where it stands on a perch. */
-    private static Vec3 spotOn(BlockPos perch) {
-        return Vec3.atBottomCenterOf(perch.above()).add(0, 0.02, 0);
+    private Vec3 spotOn(BlockPos perch) {
+        BlockState s = level().getBlockState(perch);
+        double top = s.is(TENDS) ? s.getShape(level(), perch).max(Direction.Axis.Y) : 1; // on the leaves of a young crop, not over them
+        return Vec3.atBottomCenterOf(perch).add(0, (top > 0 ? top : 1) + 0.02, 0);
     }
 
     /** Whether it can fly straight to {@code to}: it steers in a line, and would press against whatever is between. */
@@ -221,7 +248,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
     /** Whether another moth sits on {@code perch}. */
     private boolean taken(BlockPos perch) {
-        return !level().getEntitiesOfClass(ChorusMoth.class, new net.minecraft.world.phys.AABB(perch.above()), m -> m != this && m.resting()).isEmpty();
+        return !level().getEntitiesOfClass(ChorusMoth.class, new net.minecraft.world.phys.AABB(perch).expandTowards(0, 1, 0).deflate(0.3, 0, 0.3), m -> m != this && m.resting()).isEmpty();
     }
 
     /** The perch it would settle on from here: the nearest it can fly to, or null. Public for tests. */
@@ -237,6 +264,13 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     public boolean pollinate(BlockPos flower) {
         if (!(level() instanceof ServerLevel sl)) return false;
         BlockState s = sl.getBlockState(flower);
+        if (tends(sl, s)) {
+            if (random.nextDouble() >= io.github.rowena151.endoverhaul.config.MobUsesConfig.mothCropChance()) return false;
+            sl.setBlockAndUpdate(flower, grown(s));
+            sl.levelEvent(2011, flower, 15); // the sparkle of a bee's work
+            puffIn = EndOverhaulConfig.mothPuffDelay();
+            return true;
+        }
         if (!s.is(Blocks.CHORUS_FLOWER) || random.nextDouble() >= EndOverhaulConfig.mothPollinateChance()) return false;
         growFlower(sl, flower, random);
         io.github.rowena151.endoverhaul.under.MothFlights.giveDust(this);
@@ -272,7 +306,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         public boolean canContinueToUse() {
             if (getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() < 100) return false;
             BlockState s = level().getBlockState(perch);
-            if (!flower(s) && !s.is(Blocks.END_ROD)) return false;
+            if (!flower(s) && !s.is(Blocks.END_ROD) && !s.is(TENDS)) return false;
             return resting() ? rest > 0 : ticks > 0;
         }
 

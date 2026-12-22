@@ -1,0 +1,268 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.alive.Encounters;
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import io.github.rowena151.endoverhaul.pond.TearFrog;
+import io.github.rowena151.endoverhaul.prey.ChorusMoth;
+import io.github.rowena151.endoverhaul.prey.Scutter;
+import io.github.rowena151.endoverhaul.prey.Shardmole;
+import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModPrey;
+import io.github.rowena151.endoverhaul.registry.ModShellless;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModWaterKin;
+import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
+import io.github.rowena151.endoverhaul.waterkin.Bellfish;
+import io.github.rowena151.endoverhaul.waterkin.Reedlance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What the creatures are good for, at home and away from it (Rowen 2026-12-22, config {@code mobUses}). */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class MobUsesGameTests {
+    private static void floor(GameTestHelper h, Block b) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), b);
+    }
+
+    /** One nobody keeps: the helper's own spawn marks every mob as kept. */
+    private static <T extends Entity> T wild(GameTestHelper h, EntityType<T> type, Vec3 at) {
+        T e = type.create(h.getLevel());
+        Vec3 to = h.absoluteVec(at);
+        e.moveTo(to.x, to.y, to.z, 0, 0);
+        h.getLevel().addFreshEntity(e);
+        return e;
+    }
+
+    private static Player holding(GameTestHelper h, ItemStack s) {
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, s);
+        return p;
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_ore", timeoutTicks = 500)
+    public static void aFedShardmoleDigsInOverBuriedOre(GameTestHelper h) {
+        for (int y = 0; y < 4; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        BlockPos ore = new BlockPos(3, 1, 3);
+        h.setBlock(ore, Blocks.IRON_ORE);
+        h.setBlock(new BlockPos(1, 3, 1), Blocks.GOLD_ORE); // in plain sight: nobody needs telling
+        Shardmole m = h.spawn(ModPrey.SHARDMOLE.get(), new Vec3(1.5, 4, 1.5));
+        Player p = holding(h, new ItemStack(Items.AMETHYST_SHARD, 2));
+        h.assertTrue(p.interactOn(m, InteractionHand.MAIN_HAND).consumesAction(), "it took no shard");
+        h.assertTrue(h.absolutePos(ore).equals(m.ore()), "it is after " + m.ore() + ", not the iron");
+        h.assertTrue(p.getMainHandItem().getCount() == 1 && m.isPersistenceRequired(), "shards left " + p.getMainHandItem() + ", kept " + m.isPersistenceRequired());
+        boolean[] dug = {false};
+        h.succeedWhen(() -> {
+            if (!dug[0]) {
+                h.assertTrue(m.pointing() && m.burrowed(), "not dug in over it yet");
+                Vec3 at = Vec3.atBottomCenterOf(h.absolutePos(ore));
+                h.assertTrue(Math.hypot(m.getX() - at.x, m.getZ() - at.z) < 1, "dug in at " + m.position() + ", the ore is at " + at);
+                h.assertTrue(m.smell() == null, "it would show the same ore again");
+                h.setBlock(ore, Blocks.STONE);
+                dug[0] = true;
+            }
+            h.assertTrue(m.ore() == null, "it still points at ore that is gone");
+            m.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void aShardmoleWithNoOreNearKeepsNoShard(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        Shardmole m = h.spawn(ModPrey.SHARDMOLE.get(), new Vec3(2.5, 1, 2.5));
+        m.setNoAi(true);
+        Player p = holding(h, new ItemStack(Items.AMETHYST_SHARD));
+        if (m.smell() == null) {
+            p.interactOn(m, InteractionHand.MAIN_HAND);
+            h.assertTrue(p.getMainHandItem().getCount() == 1 && m.ore() == null, "it ate the shard and found nothing");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void aScutterFindsThingsInOtherGround(GameTestHelper h) {
+        for (Block b : new Block[] {Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.GRAVEL, Blocks.SOUL_SAND, Blocks.CRIMSON_NYLIUM, Blocks.END_STONE}) {
+            floor(h, b);
+            Scutter s = h.spawn(ModPrey.SCUTTER.get(), new Vec3(2.5, 1, 2.5));
+            s.setNoAi(true);
+            h.assertTrue(!s.dig(h.getLevel(), true).isEmpty(), "it found nothing in " + b);
+            s.discard();
+        }
+        floor(h, Blocks.STONE_BRICKS);
+        Scutter s = h.spawn(ModPrey.SCUTTER.get(), new Vec3(2.5, 1, 2.5));
+        h.assertTrue(s.dig(h.getLevel(), true).isEmpty(), "it dug something up out of bricks");
+        s.discard();
+        h.killAllEntitiesOfClass(ItemEntity.class);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_night")
+    public static void aMothTendsCropsByNightOnly(GameTestHelper h) {
+        BlockPos crop = new BlockPos(2, 1, 2);
+        h.setBlock(crop.below(), Blocks.FARMLAND);
+        h.setBlock(crop, Blocks.WHEAT);
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(0.5, 3, 0.5));
+        m.setNoAi(true);
+        long was = h.getLevel().getDayTime();
+        h.getLevel().setDayTime(6000);
+        h.getLevel().updateSkyBrightness();
+        BlockPos day = ChorusMoth.perchNear(h.getLevel(), m.blockPosition());
+        h.getLevel().setDayTime(18000);
+        h.getLevel().updateSkyBrightness();
+        BlockPos night = ChorusMoth.perchNear(h.getLevel(), m.blockPosition());
+        for (int i = 0; i < 200; i++) m.pollinate(h.absolutePos(crop));
+        int age = h.getBlockState(crop).getValue(CropBlock.AGE);
+        BlockPos grown = ChorusMoth.perchNear(h.getLevel(), m.blockPosition());
+        h.getLevel().setDayTime(was);
+        h.getLevel().updateSkyBrightness();
+        m.discard();
+        h.assertTrue(!h.absolutePos(crop).equals(day), "it tends crops by day");
+        h.assertTrue(h.absolutePos(crop).equals(night), "by night it settles on " + night);
+        h.assertTrue(age == 7, "the wheat got to age " + age);
+        h.assertTrue(!h.absolutePos(crop).equals(grown), "it goes on tending ripe wheat");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void aLedCreatureStaysOnceItIsLetGo(GameTestHelper h) {
+        floor(h, Blocks.GRASS_BLOCK);
+        Shardmole m = wild(h, ModPrey.SHARDMOLE.get(), new Vec3(1.5, 1, 1.5));
+        h.assertFalse(m.isPersistenceRequired(), "a wild one is kept");
+        Player p = holding(h, new ItemStack(Items.LEAD));
+        p.interactOn(m, InteractionHand.MAIN_HAND);
+        m.dropLeash(true, false);
+        h.assertTrue(m.isPersistenceRequired(), "led and let go, it would despawn");
+        var boat = h.spawn(EntityType.BOAT, new Vec3(3.5, 1, 3.5));
+        TearFrog f = wild(h, ModTearPond.TEAR_FROG.get(), new Vec3(3.5, 1, 3.5));
+        ShelllessShulker s = wild(h, ModShellless.SHELLLESS.get(), new Vec3(3.5, 1, 1.5));
+        f.startRiding(boat, true);
+        s.startRiding(boat, true);
+        h.assertTrue(f.isPersistenceRequired(), "a frog carried in a boat would despawn");
+        h.assertFalse(s.isPersistenceRequired(), "a monster that sat in a boat is kept");
+        for (Entity e : new Entity[] {m, f, s, boat}) e.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void aBellfishGoesInABucketSpentOrNot(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.WATER);
+        Bellfish b = h.spawn(ModWaterKin.BELLFISH.get(), new Vec3(2.5, 1, 2.5));
+        b.setNoAi(true);
+        b.setFull(false);
+        Player p = holding(h, new ItemStack(Items.WATER_BUCKET));
+        // the pick up itself wants a real player for its criterion; what it stores is ours
+        ItemStack bucket = b.getBucketItemStack();
+        b.saveToBucketTag(bucket);
+        b.discard();
+        h.assertTrue(bucket.is(ModWaterKin.BELLFISH_BUCKET.get()), "it went into " + bucket);
+        ModWaterKin.BELLFISH_BUCKET.get().checkExtraContent(p, h.getLevel(), bucket, h.absolutePos(new BlockPos(2, 1, 2)));
+        var out = h.getLevel().getEntitiesOfClass(Bellfish.class, h.getBounds());
+        h.assertTrue(out.size() == 1 && !out.get(0).full() && out.get(0).kept() && out.get(0).shouldBeSaved(), "out of the bucket came " + out);
+        out.get(0).discard();
+        h.assertTrue(ModWaterKin.bucketOf(ModWaterKin.DEEPWISP.get()) == null, "a Deepwisp fits in a bucket");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_fish", timeoutTicks = 500)
+    public static void aKeptReedlanceLeavesItsCatch(GameTestHelper h) {
+        for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++)
+            h.setBlock(new BlockPos(x, y, z), y == 0 || x == 0 || z == 0 || x == 4 || z == 4 ? Blocks.GLASS : Blocks.WATER);
+        Reedlance r = h.spawn(ModWaterKin.REEDLANCE.get(), new Vec3(1.7, 2, 1.7));
+        r.setPersistenceRequired();
+        Entity[] cod = {wild(h, EntityType.COD, new Vec3(3.2, 2, 3.2))};
+        h.onEachTick(() -> {
+            if (r.state() == Reedlance.SWIMS && cod[0].isAlive() && r.tickCount % 20 == 0) r.hunt(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertFalse(cod[0].isAlive(), "the cod is alive");
+            h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds().inflate(2), i -> i.getItem().is(Items.COD) || i.getItem().is(Items.BONE_MEAL)).isEmpty(), "it left nothing");
+            r.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void aTearFrogEatsSilverfishAndSmallMagmaCubes(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        TearFrog f = h.spawn(ModTearPond.TEAR_FROG.get(), new Vec3(1.5, 1, 1.5));
+        f.setNoAi(true);
+        var fish = h.spawn(EntityType.SILVERFISH, new Vec3(3.5, 1, 3.5));
+        var cube = h.spawn(EntityType.MAGMA_CUBE, new Vec3(3.5, 1, 1.5));
+        cube.setSize(1, true);
+        h.assertTrue(TearFrog.eatsExtra(f, fish), "it won't eat Silverfish");
+        f.doHurtTarget(fish);
+        h.assertFalse(fish.isAlive(), "the Silverfish got away");
+        f.doHurtTarget(cube);
+        h.assertFalse(cube.isAlive(), "the Magma Cube got away");
+        h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds().inflate(2), i -> i.getItem().is(f.colour().froglight().asItem())).isEmpty(), "no Void Froglight");
+        f.discard();
+        h.killAllEntitiesOfClass(ItemEntity.class);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_shell", timeoutTicks = 200)
+    public static void aShelllessGivenAShellIsAShulkerAgain(GameTestHelper h) {
+        floor(h, Blocks.PURPUR_BLOCK);
+        ShelllessShulker s = h.spawn(ModShellless.SHELLLESS.get(), new Vec3(2.5, 1, 2.5));
+        Player p = holding(h, new ItemStack(Items.SHULKER_SHELL, 2));
+        h.assertTrue(p.interactOn(s, InteractionHand.MAIN_HAND).consumesAction(), "it took no shell");
+        p.interactOn(s, InteractionHand.MAIN_HAND);
+        h.assertTrue(p.getMainHandItem().getCount() == 1, "it took a second shell");
+        h.succeedWhen(() -> {
+            var shulkers = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, h.getBounds());
+            h.assertTrue(shulkers.size() == 1 && shulkers.get(0).isPersistenceRequired() && s.isRemoved(), "shulkers " + shulkers);
+            shulkers.get(0).discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void aKnuckleboneHoardsWhatThePlaceHas(GameTestHelper h) {
+        var tables = h.getLevel().getServer().reloadableRegistries();
+        for (String place : new String[] {"sea", "nether", "overworld"})
+            h.assertTrue(tables.getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    EndOverhaul.id("gameplay/knucklebone_hoard_" + place))) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "no hoard for " + place);
+        floor(h, Blocks.BONE_BLOCK);
+        Knucklebone k = h.spawn(ModBoneShoals.KNUCKLEBONE.get(), new Vec3(2.5, 1, 2.5));
+        var sea = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.withDefaultNamespace("beach"));
+        var biomes = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        h.assertTrue(Knucklebone.hoardOf(biomes.getHolderOrThrow(sea)).location().getPath().endsWith("_sea"), "on a beach: " + Knucklebone.hoardOf(biomes.getHolderOrThrow(sea)));
+        h.assertTrue(Knucklebone.hoardOf(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.NETHER_WASTES)).location().getPath().endsWith("_nether"), "in the Nether");
+        h.assertTrue(Knucklebone.hoardOf(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.END_BARRENS)).equals(Knucklebone.HOARD), "at home");
+        k.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_fox", timeoutTicks = 500)
+    public static void aFoxNosesAScutterThatRollsUp(GameTestHelper h) {
+        floor(h, Blocks.GRASS_BLOCK);
+        var fox = h.spawn(EntityType.FOX, new Vec3(1.5, 1, 1.5));
+        Scutter s = h.spawn(ModPrey.SCUTTER.get(), new Vec3(3.5, 1, 3.5));
+        s.setPersistenceRequired();
+        boolean[] seen = {false};
+        h.onEachTick(() -> {
+            if (!Encounters.at(fox, "nose") && fox.tickCount % 20 == 5) Encounters.ask(fox, "nose", s);
+            if (Encounters.at(fox, "nose") && s.curled() && fox.isInterested()) seen[0] = true;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(seen[0], "at it " + Encounters.at(fox, "nose") + ", curled " + s.curled());
+            h.assertTrue(s.getHealth() == s.getMaxHealth(), "it bit the Scutter");
+            fox.discard();
+            s.discard();
+        });
+    }
+}

@@ -13,12 +13,15 @@ import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
@@ -43,6 +46,25 @@ public final class ModWaterKin {
     public static final DeferredItem<DeferredSpawnEggItem> BELLFISH_SPAWN_EGG = egg("bellfish", BELLFISH, 0x4A3B78, 0xCFF7F2);
     public static final DeferredItem<DeferredSpawnEggItem> DEEPWISP_SPAWN_EGG = egg("deepwisp", DEEPWISP, 0x5B4E8C, 0x3FE6D2);
     public static final DeferredItem<DeferredSpawnEggItem> REEDLANCE_SPAWN_EGG = egg("reedlance", REEDLANCE, 0x2C4A3E, 0x8FD9A8);
+
+    /** Those that fit in a Water Bucket, to take to other water. A Deepwisp's bell is too wide. */
+    public static final DeferredItem<MobBucketItem> TIDERAY_BUCKET = bucket("tideray", TIDERAY), BELLFISH_BUCKET = bucket("bellfish", BELLFISH),
+            REEDLANCE_BUCKET = bucket("reedlance", REEDLANCE);
+
+    private static DeferredItem<MobBucketItem> bucket(String name, Supplier<? extends EntityType<?>> type) {
+        return ITEMS.register(name + "_bucket", () -> new MobBucketItem(type.get(), Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)) {
+            @Override
+            public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+                lines.add(Component.translatable("tooltip.endoverhaul." + name + "_bucket").withStyle(ChatFormatting.GRAY));
+            }
+        });
+    }
+
+    /** The bucket item a creature of this kind goes into, or null. */
+    @javax.annotation.Nullable
+    public static Item bucketOf(EntityType<?> type) {
+        return type == TIDERAY.get() ? TIDERAY_BUCKET.get() : type == BELLFISH.get() ? BELLFISH_BUCKET.get() : type == REEDLANCE.get() ? REEDLANCE_BUCKET.get() : null;
+    }
 
     // MISC: kept out of the natural mob caps; their own spawner places them.
     private static <T extends WaterKin> DeferredHolder<EntityType<?>, EntityType<T>> type(String name, EntityType.EntityFactory<T> make, float width, float height) {

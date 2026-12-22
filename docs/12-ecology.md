@@ -33,6 +33,8 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 | Meeting | What happens | How rare |
 |---|---|---|
 | Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
+| Fox, Scutter | the fox steals up, the Scutter rolls up; the fox noses the ball and trots off | Overworld, once somebody brings one |
+| Cat, Chorus Moth | the cat stalks a moth at rest, which is always gone in time | Overworld, once somebody brings one |
 | Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
 | Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
 | Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
@@ -143,6 +145,22 @@ Every number below is in the STARTUP config section `smallLife` (`config/SmallLi
 - Fen Ash: four Fen Ash and a Breath Gel craft two Breath Moss (`breath_moss_from_fen_ash`), Ashen Moss and a Breath Gel craft one (`breath_moss_from_ashen_moss`), and one Fen Ash crafts Light Gray Dye: a dead fen is the stuff of a live one.
 - Doc claims settled the same day: the Grazer is not bottled for breath and drops no breath (gel only, the 2026-12-18 decision); the Echo Shard and Warden hesitation is cut; the Threshold Keeper has no Eye of Ender stagger or Eye drop (the Eye in its head is the Threshold Key); a shulker's shed shell is never a small container. All corrected in the bestiary.
 - Tests: `SmallLifeGameTests` (fed Scutter's meal and refill, the moss haul, frogs and small Drifters, the mite pearl, bottling a tiny cube, the froglight lure and gathering, the Ingestor seeds and Fen Ash recipes); `FrogCrawlerGameTests` now allows a pearl from an eaten mite.
+
+## Worth taking along (2026-12-22, Rowen: "maybe worth taking out of that biome and introducing into a different environment")
+Config `mobUses`; tests `MobUsesGameTests`; film `scripts/film.sh uses meet-nose`.
+
+| Creature | At home | Taken somewhere else |
+|---|---|---|
+| Shardmole | a Small Shelf Crystal Bud now and then; fed an Amethyst Shard (`shardmole_food`) it finds Hoard Crystals | finds any buried ore (block tag `shardmole_finds`, `#c:ores`) within `shardmoleOreRange` (10) and `shardmoleOreDepth` (12): walks over it, digs in, throws up bits of it. Ore open to the air doesn't count; the last 12 it showed are skipped; no ore, no shard eaten |
+| Scutter | digs in End Stone and moss | also soil, sand and gravel, Nether ground (block tags and loot tables `scutter_soil`, `_sand`, `_nether`). Fragments only from the End's own ground |
+| Chorus Moth | pollinates chorus | by night settles on growing crops, berry bushes and Nether Wart (`moth_tends`) and grows most a step (`mothCropChance` 0.6) |
+| Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sea`, `_nether`, `_overworld`) |
+| Tear Frog | Endermites, tiny Tear Cubes, small Drifters | Silverfish (experience), the smallest Magma Cubes (a Void Froglight) |
+| Shellless Shulker | hunts, sheds nothing | a Shulker Shell used on it makes it a Shulker again, to stay |
+| Bellfish, Tideray, Reedlance | the Hanging Waters | a Water Bucket catches them. Air by a monument, a tow anywhere, and a kept Reedlance leaves the small fish it strikes |
+
+A creature that was led on a lead, or rode in a boat or minecart, is kept from then on (`mobUses.keepLed`, `alive/Keeping`); before, most were gone once
+you let go and walked off. Monsters are not.
 
 ## Aberrants hunt (combat audit 2, 2026-12-20, ticket E)
 

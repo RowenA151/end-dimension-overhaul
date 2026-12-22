@@ -51,6 +51,8 @@ final class FilmHerds {
         meet(end, onlys, "shell", "endoverhaul:shellless_shulker", "", "minecraft:shulker", "", 5, 300, sink);
         meet(end, onlys, "orbs", "endoverhaul:chorus_moth", "", "endoverhaul:breath_grazer", "", 7, 260, sink);
         meet(end, onlys, "prod", "endoverhaul:seam_crawler", "", "endoverhaul:knucklebone", "", 5, 260, sink);
+        meet(end, onlys, "nose", "minecraft:fox", "", "endoverhaul:scutter", "", 5, 330, sink);
+        if (wanted(onlys, "film-uses-")) uses(end, sink);
         if (wanted(onlys, "film-crabs-")) crabs(end, sink);
         if (wanted(onlys, "film-rasps-")) rasps(end, sink);
         if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
@@ -371,6 +373,55 @@ final class FilmHerds {
     }
 
     private static net.minecraft.world.entity.Mob other;
+
+    /** The top block of the floor at x, z. */
+    private static BlockPos ground(ServerLevel end, int x, int z) {
+        BlockPos p = new BlockPos(x, FilmTour.Y + 2, z);
+        while (end.getBlockState(p).isAir() || end.getBlockState(p).is(Blocks.LIGHT)) p = p.below();
+        return p;
+    }
+
+    /** A Shardmole finds ore; moths in a wheat field; a Shellless pulls a shell on. */
+    private static void uses(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-uses-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        var mole = new io.github.rowena151.endoverhaul.prey.Shardmole[1];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z - 3) + " 0 15"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.6, z + 1);
+            mole[0] = (io.github.rowena151.endoverhaul.prey.Shardmole) FilmTour.bring(end, "endoverhaul:shardmole", "", x - 2.5, z + 1, -90);
+        });
+        sink.add(n + "ore", List.of(), 330, () -> {
+            FilmTour.roll("uses");
+            BlockPos ore = ground(end, x + 2, z + 1).below(2);
+            end.setBlockAndUpdate(ore, Blocks.DIAMOND_ORE.defaultBlockState());
+            mole[0].seek(ore);
+        });
+        sink.add(n + "light", List.of(), 20, () -> {
+            for (int i = -3; i <= 3; i += 2) end.setBlockAndUpdate(ground(end, x + i, z + 1).above(4), Blocks.LIGHT.defaultBlockState()); // wheat won't stand in the dark
+        });
+        sink.add(n + "field", List.of(FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 2.2) + " " + (z - 5) + " 0 25"), 5, () -> {
+            mole[0].discard();
+            for (int i = -3; i <= 3; i++) for (int j = 0; j < 4; j++) {
+                BlockPos p = ground(end, x + i, z + j);
+                end.setBlock(p, Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7), 2);
+                end.setBlock(p.above(), Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 2 + (i + j + 9) % 4), 2);
+            }
+            for (int i = 0; i < 4; i++) FilmTour.bring(end, "endoverhaul:chorus_moth", "", x - 2.5 + i * 1.6, z + 1.5, 0);
+        });
+        sink.add(n + "moths", List.of(), 500, () -> {});
+        sink.add(n + "clear", List.of(), 5, () -> {
+            for (Entity m : end.getEntitiesOfClass(io.github.rowena151.endoverhaul.prey.ChorusMoth.class, new net.minecraft.world.phys.AABB(x - 20, y - 5, z - 20, x + 20, y + 20, z + 20))) m.discard();
+            for (int i = -3; i <= 3; i++) for (int j = 0; j < 4; j++) {
+                BlockPos p = ground(end, x + i, z + j);
+                if (end.getBlockState(p).is(Blocks.WHEAT)) end.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                end.setBlock(ground(end, x + i, z + j), Blocks.PURPUR_BLOCK.defaultBlockState(), 2);
+            }
+            ((io.github.rowena151.endoverhaul.shellless.ShelllessShulker) FilmTour.bring(end, "endoverhaul:shellless_shulker", "", x + 0.5, z + 1, 180)).don();
+        });
+        sink.add(n + "shell", List.of(), 130, () -> {});
+        end(n, sink);
+    }
 
     /** Two Knucklebones greet and trade houses; they knock as the breath goes by; and a dragon goes over. */
     private static void crabs(ServerLevel end, VisualPassTour.Sink sink) {
