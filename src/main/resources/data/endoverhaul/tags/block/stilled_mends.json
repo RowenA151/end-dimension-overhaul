@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:purpur_block",
+    "minecraft:purpur_pillar",
+    "minecraft:purpur_stairs",
+    "minecraft:purpur_slab",
+    "minecraft:end_stone_bricks",
+    "minecraft:magenta_stained_glass",
+    "minecraft:magenta_stained_glass_pane",
+    "minecraft:purple_stained_glass",
+    "minecraft:purple_stained_glass_pane",
+    "endoverhaul:crumbled_purpur",
+    "endoverhaul:crumbled_purpur_pillar",
+    "endoverhaul:crumbled_purpur_stairs",
+    "endoverhaul:crumbled_purpur_slab"
+  ]
+}

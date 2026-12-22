@@ -225,6 +225,8 @@ final class SkyLayerTour {
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, openAir, 14), 6, 16);
         group(sink, "skyx-fly-moons", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(),
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.MOONFISH, openAir, 12), 5, 13);
+        group(sink, "skyx-fly-lances", () -> Skyfish.place(end, Skyfish.type(Skyfish.Species.SKYLANCE), Skyfish.Species.SKYLANCE, openAir, 10), 5, 13);
+        group(sink, "skyx-fly-gloams", () -> Skyfish.place(end, Skyfish.type(Skyfish.Species.GLOAMFISH), Skyfish.Species.GLOAMFISH, openAir, 10), 4, 11);
         group(sink, "skyx-fly-eyes", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.flock(end, openAir, 6), 7, 15);
         group(sink, "skyx-fly-wisps", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 6, true), 16, 32);
         for (String at : List.of("call", "drift", "ride")) {
@@ -248,17 +250,24 @@ final class SkyLayerTour {
         MigrationMap map = Migrations.map(end);
         road = null;
         for (int i = 0; road == null && i < 40; i++)
-            road = map.plan(k == MigrationMap.Kind.FLYWAY ? new MigrationMap.Key(k, 0, 1, i) : new MigrationMap.Key(k, 0, 4 + i, 3));
+            road = map.plan(k == MigrationMap.Kind.FLYWAY ? new MigrationMap.Key(k, 0, 1, i) : k == MigrationMap.Kind.CLIMB ? new MigrationMap.Key(k, 0, 1, i) : new MigrationMap.Key(k, 0, 4 + i, 3));
         int best = -1;
         for (int n = 10; n < 90; n++) {
             double[] at = road.point(n / 100.0);
-            int here = SkyLayout.landmarks(lat, p, at[0], at[2], 90).size();
+            // over a shoal, for an undertow: where it runs highest
+            int here = k.deep() ? (int) at[1] + 100 : SkyLayout.landmarks(lat, p, at[0], at[2], 90).size();
             if (here <= best) continue;
             best = here;
             roadAt = n / 100.0;
         }
         Vec3 at = Migrations.vec(road.point(roadAt));
         load(at.x, at.z, 110);
+        int blocked = 0;
+        for (double d = 0; d < road.length(); d += 2) {
+            Vec3 q = Migrations.vec(road.point(d / road.length()));
+            if (q.distanceTo(at) < 110 && !end.getBlockState(BlockPos.containing(q)).getCollisionShape(end, BlockPos.containing(q)).isEmpty()) blocked++;
+        }
+        EndOverhaul.LOGGER.info("TOUR skyx {} runs through {} solid blocks near its place", k, blocked);
         EndOverhaul.LOGGER.info("TOUR skyx {} {} blocks long, at {} with {} islands by", k, (int) road.length(), at, best);
     }
 
@@ -272,7 +281,7 @@ final class SkyLayerTour {
 
     private static void herd(MigrationMap.Kind k) {
         clearShown();
-        Skyfish.Species s = k == MigrationMap.Kind.FLYWAY ? Skyfish.Species.SKYRAY : Skyfish.Species.MOONFISH;
+        Skyfish.Species s = Migrations.species(k);
         MigrationRoute r = road;
         double pace = io.github.rowena151.endoverhaul.config.MigrationConfig.lane(k).pace();
         shown = Skyfish.migrate(end, s, leg -> r, roadAt - 8 / r.length(), pace, k == MigrationMap.Kind.FLYWAY ? 24 : 12);
@@ -342,7 +351,38 @@ final class SkyLayerTour {
                 });
             });
         }
-        sink.add("skyx-migrate-end", List.of("gamemode spectator @s"), 5, SkyLayerTour::clearShown);
+        // Down: let go from high over an undertow with no Elytra, caught, carried, and let down.
+        sink.add("skyx-migrate-fall-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:air", "effect clear @s", "advancement grant @s only minecraft:end/kill_dragon",
+                "difficulty peaceful"), 200, () -> {
+            clearShown();
+            findRoad(MigrationMap.Kind.UNDERTOW);
+            roadAt = 0.85; // a little before its shoal
+            byRoad(0, 0, 40, 20);
+            player().setNoGravity(true);
+        });
+        sink.add("skyx-migrate-fall", List.of(), 40, () -> {
+            byRoad(0, 0, 40, 20);
+            player().setNoGravity(false);
+            MigrationView.sightForTour = false;
+            herd(MigrationMap.Kind.UNDERTOW);
+        });
+        for (int i = 1; i <= 7; i++) {
+            boolean last = i == 7, jump = i == 5 || i == 6; // on the shoal: jumping must not sweep them off
+            sink.add("skyx-migrate-fall-" + i, List.of(), 60, () -> {
+                MigrationRoute.Near at = road.near(player().getX(), player().getY(), player().getZ());
+                double[] h = road.heading(at.along());
+                EndOverhaul.LOGGER.info("TOUR skyx fall: at {}, {} along, {} off the middle, moving {}, health {}, ground {}, fish within 12: {}", player().position(), Math.round(at.along() * 100) / 100.0,
+                        Math.round(at.distance() * 10) / 10.0, player().getKnownMovement(), player().getHealth(), player().onGround(), end.getEntitiesOfClass(Skyfish.class, player().getBoundingBox().inflate(12)).size());
+                Minecraft.getInstance().execute(() -> {
+                    var me = Minecraft.getInstance().player;
+                    me.setYRot((float) Math.toDegrees(Math.atan2(-h[0], h[2])));
+                    me.setXRot(5);
+                    Minecraft.getInstance().options.keyJump.setDown(jump);
+                    Minecraft.getInstance().options.keyShift.setDown(!last && !jump && (at.along() > 0.96 || at.along() < 0.2));
+                });
+            });
+        }
+        sink.add("skyx-migrate-end", List.of("gamemode spectator @s", "difficulty normal"), 5, SkyLayerTour::clearShown);
     }
 
     private static io.github.rowena151.endoverhaul.lith.LithLanes.Lane wanderer;

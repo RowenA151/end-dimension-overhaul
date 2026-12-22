@@ -191,6 +191,7 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
             }
             return state.setAndContinue("leap".equals(a) || "death".equals(a) ? io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, a) : io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, a));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, true));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "eat", "look", "sac_puff", "land"));
     }
 
@@ -300,6 +301,7 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        chorus.tick();
         // Down from a long jump: it lands with a thump (the leap clip holds its flight pose until then).
         boolean jumping = getPose() == net.minecraft.world.entity.Pose.LONG_JUMPING;
         if (wasLongJumping && !jumping && onGround() && !isInWater() && !inTears()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
@@ -309,6 +311,26 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
             triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, random.nextBoolean() ? "look" : "sac_puff");
         // The frog brain's own love-making only looks for vanilla frogs, so a Tear Frog in love finds its mate here.
         if (isInLove() && (tickCount + getId()) % 5 == 0) seekMate((ServerLevel) level());
+    }
+
+    private final io.github.rowena151.endoverhaul.alive.FrogChorus chorus = new io.github.rowena151.endoverhaul.alive.FrogChorus(this);
+
+    /** Its part in the pool's croaking. */
+    public io.github.rowena151.endoverhaul.alive.FrogChorus chorus() {
+        return chorus;
+    }
+
+    /** Croaks when it feels like it: the others answer. Not a sound while somebody is about. */
+    @Override
+    public void playAmbientSound() {
+        if (level().isClientSide || chorus.hushed()) return;
+        croak();
+        chorus.lead();
+    }
+
+    /** One croak, asking for no answer. */
+    public void croak() {
+        super.playAmbientSound();
     }
 
     private boolean wasLongJumping;

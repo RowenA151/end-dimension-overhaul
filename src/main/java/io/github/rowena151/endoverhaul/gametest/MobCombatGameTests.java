@@ -155,6 +155,28 @@ public final class MobCombatGameTests {
         });
     }
 
+    /** Once it strikes along marked ground, one step to the side is enough. */
+    @GameTest(template = "empty27", batch = "mobfights", timeoutTicks = 300)
+    public static void aMarkedBlowLandsOnlyOnItsMark(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[2];
+        int[] n = {0, 0};
+        CaveGameTests.stepped(h, () -> true, () -> {
+            Pig pig = tank(h, 7.5, 7.5);
+            Mob c = spawn(h, ModPeeled.PEELED.get(), 4.4, 7.5);
+            c.setTarget(pig);
+            s[0] = pig;
+            s[1] = c;
+        }, t -> {
+            Pig pig = (Pig) s[0];
+            Mob c = (Mob) s[1];
+            if (swing(c).recovering()) n[1]++;
+            if (swing(c).committed() && n[0]++ == 0) pig.moveTo(h.absoluteVec(new Vec3(7.5, 1, 8.8)));
+            h.assertTrue(pig.getHealth() == 1000, "the whip hit a pig 1.3 blocks to the side of its line");
+            h.assertTrue(n[1] >= 5, "it never whipped; committed " + n[0]);
+        });
+    }
+
     @GameTest(template = "empty27", batch = "mobfights", timeoutTicks = 300)
     public static void aPeeledWhipsWhatKeepsItsDistance(GameTestHelper h) {
         room(h);
@@ -243,7 +265,7 @@ public final class MobCombatGameTests {
     public static void everyBlowHasItsClips(GameTestHelper h) {
         room(h);
         List<EntityType<? extends Mob>> types = List.of(ModCaves.SEAM_CRAWLER.get(), ModUnder.CHIME_CRAWLER.get(), ModKeeperCompanions.CHAINBOUND_CRAWLER.get(),
-                ModShellless.SHELLLESS.get(), ModPeeled.PEELED.get(), ModKeeperCompanions.SHELLWARD.get());
+                ModShellless.SHELLLESS.get(), ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), ModKeeperCompanions.SHELLWARD.get());
         for (EntityType<? extends Mob> type : types) {
             Mob m = spawn(h, type, 7.5, 7.5);
             var manager = ((software.bernie.geckolib.animatable.GeoEntity) m).getAnimatableInstanceCache().getManagerForId(m.getId());
