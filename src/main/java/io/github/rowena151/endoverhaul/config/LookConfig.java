@@ -90,6 +90,7 @@ public final class LookConfig {
 
     // ---- glow layers (client) ----
     public static final Num DRAGON_GLOW = d("glow", "dragon", 1.0, 0.0, 1.0, "Strength of the dragons' glow (eyes, heart plates, ridge, wing fingers).");
+    public static final Num WYRM_GLOW = d("glow", "wyrm", 1.0, 0.0, 1.0, "Strength of the Wyrms' and Wyrm-shadows' glow (eyes, frills, whiskers, skirt lines).");
     public static final Num DRIFTER_GLOW = d("glow", "voidDrifter", 1.0, 0.0, 1.0, "Strength of the Void Drifter's glowing markings.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
