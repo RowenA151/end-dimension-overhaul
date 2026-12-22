@@ -45,6 +45,21 @@ public final class HeartHollowGameTests {
         h.succeed();
     }
 
+    /** A Dragon Heart is the brightest thing in its cave and stays a block anyone can set down, take up and light with. */
+    @GameTest(template = "empty5", batch = "heart_hollow") // its own batch: a Heart shelters the world round it
+    public static void aHeartShinesAndIsStillABlock(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 2, 2);
+        h.setBlock(at, io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get());
+        var s = h.getBlockState(at);
+        h.assertTrue(s.getLightEmission(h.getLevel(), h.absolutePos(at)) == io.github.rowena151.endoverhaul.config.UnderConfig.heartLight()
+                && io.github.rowena151.endoverhaul.config.UnderConfig.heartLight() == 15, "the Heart does not shine");
+        h.assertTrue(h.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.DragonHeartBlockEntity, "nothing draws the Heart's glow");
+        h.assertFalse(io.github.rowena151.endoverhaul.under.HeartHollows.cradled(h.getLevel(), h.absolutePos(at)), "a Heart on bare ground is cradled");
+        h.destroyBlock(at);
+        h.assertBlockNotPresent(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get(), at);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "heart_hollow") // its own batch: a Heart shelters the world round it
     public static void oneSpentVeinBreaksTheCradle(GameTestHelper h) {
         plate(h, new BlockPos(2, 1, 2), true);

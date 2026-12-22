@@ -90,7 +90,7 @@ public final class FenSmoke {
                     boolean found = false;
                     for (int x = 7; x <= 9 && !found; x++)
                         for (int z = 7; z <= 9 && !found; z++) {
-                            int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                            int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
                             int stone = 0;
                             for (int y = top - 3; y > top - 40; y--) {
                                 var st = ch.getBlockState(new net.minecraft.core.BlockPos((cx << 4) + x, y, (cz << 4) + z));

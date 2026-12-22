@@ -82,6 +82,16 @@ class Mask:
             self.put(x0, y, col, a)
             self.put(x1 - 1, y, col, a)
 
+    def veil(self, f, col, a, b):
+        """A membrane's inner light: a in its middle to b at its edge, with ribs as scripts/look-textures.py draws them."""
+        _, x0, y0, x1, y1 = f
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                edge = min(x - x0, x1 - 1 - x, y - y0, y1 - 1 - y)
+                t = min(1.0, edge / max(1.0, min(x1 - x0, y1 - y0) / 2.0))
+                rib = 0.1 if (x - x0 + (y - y0) // 3) % 3 == 1 else 0
+                self.put(x, y, col, b + (a - b) * t + rib)
+
     def save(self, path, base):
         """Premultiplied (the layer adds it): colour times strength, black elsewhere; only where the base is drawn."""
         im = Image.new('RGBA', (self.w, self.h), (0, 0, 0, 0))
@@ -162,6 +172,14 @@ def dragon(geo):
     return m
 
 
+def membrane(bone, i, cube):
+    """Whether a Void Drifter cube is a membrane: its shell segments, fins and tail fan (scripts/look-textures.py fills them)."""
+    lo, mid, hi = size(cube)
+    if i == 0 and (bone.startswith('body') or bone == 'head'):
+        return True
+    return bone.startswith('fin') and hi >= 6 and lo < 0.75 or bone == 'tail_fan' and hi >= 5
+
+
 def drifter():
     w, h, bs = bones('void_drifter.geo.json')
     m = Mask(w, h)
@@ -186,8 +204,9 @@ def drifter():
                 for f in fs:  # a fin's leading edge
                     m.fill(f, CYAN, 0.6)
             elif n.startswith('fin') and hi >= 6:
-                for f in fs:
-                    m.rim(f, CYAN, 0.4)
+                for f in fs:  # the membrane lights from within, brighter at its rim
+                    m.veil(f, CYAN, 0.17, 0.28)
+                    m.rim(f, CYAN, 0.34)
             elif n.startswith('fin'):
                 for f in fs:
                     m.fill(f, CYAN, 0.5)
@@ -195,11 +214,13 @@ def drifter():
                 for f in fs:  # dorsal knobs
                     m.fill(f, CYAN, 0.55)
             elif i == 0 and (n.startswith('body') or n == 'head'):
-                for f in fs:  # each shell segment's rim
-                    m.rim(f, CYAN, 0.38)
+                for f in fs:  # each shell segment: a lit membrane and its rim
+                    m.veil(f, CYAN, 0.13, 0.22)
+                    m.rim(f, CYAN, 0.32)
             elif n == 'tail_fan':
                 for f in fs:
-                    m.rim(f, CYAN, 0.45)
+                    m.veil(f, CYAN, 0.17, 0.28)
+                    m.rim(f, CYAN, 0.38)
             elif n == 'head' and hi <= 1.0:
                 for f in fs:  # its little eyes and teeth
                     m.fill(f, PALE, 0.8)

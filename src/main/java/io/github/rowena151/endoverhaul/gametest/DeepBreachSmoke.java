@@ -53,7 +53,7 @@ public final class DeepBreachSmoke {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         // the Throat and the shaft are open on their axis from the lip to the island top
         double[] a0 = CaveSites.axis(s, s.top() + 20);
-        int surface = end.getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(a0[0]), (int) Math.floor(a0[1]));
+        int surface = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, (int) Math.floor(a0[0]), (int) Math.floor(a0[1]));
         int shut = 0;
         String first = null;
         for (int y = s.floor(); y < 80; y++) {

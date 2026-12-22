@@ -158,7 +158,7 @@ public final class SmokeTest {
                     for (int bx = 0; bx < 16; bx++)
                         for (int bz = 0; bz < 16; bz++) {
                             int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
-                            int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                            int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                             if (top < 8) continue;
                             // Just past a big domain's edge can lie inside its neighbour's (seed 1): outside means outside every domain.
                             if (ring == 2 && io.github.rowena151.endoverhaul.lattice.EndZones.pastAnyEdge(l, wx / (double) e, wz / (double) e) <= 0) continue;
@@ -1176,7 +1176,7 @@ public final class SmokeTest {
                     if (dx * dx + dz * dz <= (nest + 2) * (nest + 2) || io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(seed, x + 0.5, z + 0.5) < 1
                             || io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(seed, x + 0.5, z + 0.5, 10)) continue;
                     var ch = end.getChunk(x >> 4, z >> 4);
-                    int y = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                    int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
                     if (y < 8) continue;
                     land++;
                     var topState = ch.getBlockState(new BlockPos(x, y, z));
@@ -2454,6 +2454,29 @@ public final class SmokeTest {
             int bricks = 0, glass = 0, bones = 0;
             for (BlockPos q : BlockPos.betweenClosed(nest[0] - 6, nest[1] - 1, nest[2] - 6, nest[0] + 6, nest[1] + 2, nest[2] + 6))
                 if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS)) bricks++;
+            int scales = 0;
+            for (BlockPos q : BlockPos.betweenClosed(nest[0] - 6, nest[1], nest[2] - 6, nest[0] + 6, nest[1] + 2, nest[2] + 6)) {
+                end.getChunk(q.getX() >> 4, q.getZ() >> 4, ChunkStatus.FULL, true);
+                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDragon.SCALE_PILE.get())) scales++;
+            }
+            require(scales == p.nestScalePiles(), "the Elder Perch's nest holds " + scales + " Scale Piles");
+            // the client is told of every Breath Thermal
+            var living = io.github.rowena151.endoverhaul.skylayer.ThermalSync.view(end, main.x(), main.z());
+            require(living.columns().length == roost.thermals().size() * 4, "the client is told of " + living.columns().length / 4 + " of " + roost.thermals().size() + " thermals");
+            // a brood rock's eggs have their clocks running
+            io.github.rowena151.endoverhaul.skylayer.SkyLayout.Rock brood = null;
+            int bi = Math.floorDiv(roost.x() + roost.radius() + 200, p.cradleCell()), bj = Math.floorDiv(roost.z(), p.cradleCell());
+            for (int i = 0; i < 12 && brood == null; i++)
+                for (int j = -6; j <= 6 && brood == null; j++) brood = io.github.rowena151.endoverhaul.skylayer.SkyLayout.cradleRock(l, p, bi + i, bj + j);
+            require(brood != null, "no Wyrm Cradle rock near the Roost");
+            int eggs = 0;
+            for (BlockPos q : BlockPos.betweenClosed(brood.x() - 2, brood.top() - 3, brood.z() - 2, brood.x() + 2, brood.top(), brood.z() + 2)) {
+                end.getChunk(q.getX() >> 4, q.getZ() >> 4, ChunkStatus.FULL, true);
+                if (!end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get())) continue;
+                eggs++;
+                require(end.getBlockTicks().hasScheduledTick(q, io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get()), "an egg of the brood rock will never hatch, at " + q);
+            }
+            require(eggs == brood.extra(), "the brood rock at " + brood.x() + "," + brood.z() + " has " + eggs + " eggs");
             require(bricks > 40, "no Elder Perch nest at " + nest[0] + "," + nest[1] + "," + nest[2] + " (" + bricks + " bricks)");
             for (int cx = (main.x() - 32) >> 4; cx <= (main.x() + 32) >> 4; cx++)
                 for (int cz = (main.z() - 32) >> 4; cz <= (main.z() + 32) >> 4; cz++) {
@@ -2547,7 +2570,8 @@ public final class SmokeTest {
                 for (int j = -4; j <= 4; j++) {
                     var ch = end.getChunk((spire.x() >> 4) + i, (spire.z() >> 4) + j, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
                     if (Math.hypot(i * 16, j * 16) > 64) continue; // inside every clearance, whatever the spire's place in its chunk
-                    require(ch.getAllStarts().values().stream().noneMatch(st -> st.isValid()), "a structure starts " + i + ", " + j + " chunks from the spire at " + spire.x() + ", " + spire.z());
+                    require(ch.getAllStarts().values().stream().noneMatch(st -> st.isValid()), "a structure starts " + i + ", " + j + " chunks from the spire at " + spire.x() + ", " + spire.z() + ": "
+                            + ch.getAllStarts().keySet().stream().map(k -> end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(k)).toList());
                 }
             EndOverhaul.LOGGER.info("SMOKE big spire at {} {} (radius {}, height {}), top of the column at its middle {}", spire.x(), spire.z(), (int) spire.radius(), (int) spire.height(), top);
         }));
@@ -2794,7 +2818,7 @@ public final class SmokeTest {
                 var ch = end.getChunk((x0 >> 4) + cx, (z0 >> 4) + cz);
                 int before = coral;
                 for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
-                    int y = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                    int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
                     var at = new BlockPos(ch.getPos().getMinBlockX() + x, y, ch.getPos().getMinBlockZ() + z);
                     if (ch.getBlockState(at).is(block)) {
                         coral++;
@@ -2818,7 +2842,7 @@ public final class SmokeTest {
             for (int cx = -6; cx <= 6; cx++) for (int cz = -8; cz <= 4; cz++) {
                 var ch = end.getChunk((x0 >> 4) + cx, (z0 >> 4) + cz);
                 for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
-                    int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                    int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
                     var at = new BlockPos(ch.getPos().getMinBlockX() + x, top, ch.getPos().getMinBlockZ() + z);
                     // A ripe arm tip: count the plant by its north arm, and check that arm's crown has all four.
                     if (!end.getBlockState(at).is(flower)) continue;
@@ -2850,7 +2874,7 @@ public final class SmokeTest {
                     // it is not counted. Most trees are slim, with no geode (slimShare), so look at enough dry chunks.
                     int dry = 0;
                     for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
-                        int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
                         var ground = new BlockPos(ch.getPos().getMinBlockX() + x, top, ch.getPos().getMinBlockZ() + z);
                         if (top > end.getMinBuildHeight() + 1 && ch.getFluidState(ground).isEmpty() && ch.getFluidState(ground.below()).isEmpty()) dry++;
                     }
@@ -2858,7 +2882,7 @@ public final class SmokeTest {
                     if (looked++ >= 32) break search;
                     // A trunk stands anywhere in its chunk; its geode's cluster sits two above the base.
                     for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
-                        int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
                         for (int y = top; y > top - 48 && y > end.getMinBuildHeight(); y--) {
                             var at = new BlockPos(ch.getPos().getMinBlockX() + x, y, ch.getPos().getMinBlockZ() + z);
                             if (!ch.getBlockState(at).is(net.minecraft.world.level.block.Blocks.AMETHYST_CLUSTER)) continue;
@@ -2902,7 +2926,7 @@ public final class SmokeTest {
                     if (site == null) continue;
                     if (sites++ >= 8) break search;
                     var ch = end.getChunk(site[0] >> 4, site[1] >> 4);
-                    int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site[0] & 15, site[1] & 15);
+                    int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site[0] & 15, site[1] & 15);
                     // why a site grew none (in the failure message): ElderPith.place's own conditions, read back
                     if (elderWhy.length() < 1500) {
                         int g = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, site[0] & 15, site[1] & 15);
@@ -3344,7 +3368,7 @@ public final class SmokeTest {
                         var ch = end.getChunk((at[0] >> 4) + cdx, (at[1] >> 4) + cdz);
                         for (int bx = 0; bx < 16; bx++)
                             for (int bz = 0; bz < 16; bz++) {
-                                int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                                 if (top < 8) continue;
                                 int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
                                 for (int y = top; y > top - 30 && y > 8; y--) {
@@ -3391,7 +3415,7 @@ public final class SmokeTest {
                     boolean found = false;
                     for (int bx = 0; bx < 16; bx++)
                         for (int bz = 0; bz < 16; bz++) {
-                            int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                            int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                             if (top < 8) continue;
                             int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
                             for (int y = top; y > top - 40 && y > 8; y--) {
@@ -3407,7 +3431,7 @@ public final class SmokeTest {
                     if (found) elders++;
                     else if (holds) EndOverhaul.LOGGER.info("SMOKE Elder chunk {} {} has no Elder: biome {}, top {}", cx, cz,
                             end.getBiome(new BlockPos(cx * 16 + 8, 64, cz * 16 + 8)).unwrapKey().map(k -> k.location().getPath()).orElse("?"),
-                            ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 8, 8));
+                            io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 8, 8));
                 }
             EndOverhaul.LOGGER.info("SMOKE Duskcap Forest at {}: {} Elders built of {} Elder chunks, {} Spore Puffs within 2 chunks, deepest chunk middle {}", java.util.Arrays.toString(mush), elders, holders,
                     puffs, deepest);
@@ -3479,7 +3503,7 @@ public final class SmokeTest {
                         for (int bx = 0; bx < 16; bx++)
                             for (int bz = 0; bz < 16; bz++) {
                                 int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
-                                int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                                 if (top < 8) continue; // open sea
                                 var topState = ch.getBlockState(new BlockPos(wx, top, wz));
                                 if (!topState.is(net.minecraft.world.level.block.Blocks.END_STONE) && !topState.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) continue;
@@ -3732,6 +3756,7 @@ public final class SmokeTest {
         add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
         add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
+        add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
@@ -4024,7 +4049,7 @@ public final class SmokeTest {
                 for (int bx = 0; bx < 16; bx++)
                     for (int bz = 0; bz < 16; bz++) {
                         int wx = chunk.getPos().getMinBlockX() + bx, wz = chunk.getPos().getMinBlockZ() + bz;
-                        int y = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+                        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(chunk, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
                         for (int dy = 1; dy >= -3; dy--) {
                             BlockPos p = new BlockPos(wx, y + dy, wz);
                             if (chunk.getBlockState(p).is(postBlock)) out.add(p);
@@ -4116,7 +4141,7 @@ public final class SmokeTest {
     private static int groveGround(ServerLevel end, int x, int z, net.minecraft.world.level.block.Block moss, net.minecraft.world.level.block.Block crust,
             net.minecraft.world.level.block.Block pebble, net.minecraft.world.level.block.Block loam) {
         var ch = end.getChunk(x >> 4, z >> 4);
-        int y = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
         if (y < 8) return -1;
         var st = ch.getBlockState(new BlockPos(x, y, z));
         while (y > 8 && (st.isAir() || st.is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) || st.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER)
@@ -4137,7 +4162,7 @@ public final class SmokeTest {
      * Every End structure the furniture rule covers: no Overworld furniture or wood in any of them (Rowen, round 3).
      */
     private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_village", "endoverhaul:arrival_room",
-            "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost"};
+            "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost", "endoverhaul:wild_dungeon"};
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));
 

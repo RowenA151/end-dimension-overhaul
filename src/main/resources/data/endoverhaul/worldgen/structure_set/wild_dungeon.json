@@ -1,0 +1,12 @@
+{
+  "placement": {
+    "type": "endoverhaul:wild_dungeon",
+    "salt": 71930465
+  },
+  "structures": [
+    {
+      "structure": "endoverhaul:wild_dungeon",
+      "weight": 1
+    }
+  ]
+}

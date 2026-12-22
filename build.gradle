@@ -242,6 +242,14 @@ dependencies {
         localRuntime "maven.modrinth:asphodel-api:1.4.4+1.21.1-neoforge"
         localRuntime "maven.modrinth:yacl:3.8.2+1.21.1-neoforge"
     }
+    // Map Atlases (optional): portal icons on the atlas's maps, through its Moonlight markers (compat/maps).
+    // -PwithMapAtlases puts both in the dev runs. Pinned by Modrinth version id (Moonlight's Fabric file shares its number).
+    compileOnly "maven.modrinth:map-atlases-forge:ecuMnNO4" // 1.21-7.0.1
+    compileOnly "maven.modrinth:moonlight:RPo9xKin"         // 1.21.1-3.9.6
+    if (project.hasProperty('withMapAtlases')) {
+        localRuntime "maven.modrinth:map-atlases-forge:ecuMnNO4"
+        localRuntime "maven.modrinth:moonlight:RPo9xKin"
+    }
     // -PwithC2me: C2ME (Concurrent Chunk Management Engine, NeoForge port, mod id c2me) in the dev runs, to check our
     // world gen under its parallel chunk system (runSmokeTest -PwithC2me). No API use. Pinned by Modrinth version id
     // (0.4.0-alpha.0.124+1.21.1); its config lands in run*/config/c2me.toml on the first run.

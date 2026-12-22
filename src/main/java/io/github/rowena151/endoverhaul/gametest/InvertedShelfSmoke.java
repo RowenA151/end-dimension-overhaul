@@ -90,7 +90,7 @@ public final class InvertedShelfSmoke {
         int under = Math.max(band - 4, io.github.rowena151.endoverhaul.config.InvertedShelfConfig.biomeFloor() + 2);
         String biome = end.getBiome(new BlockPos(at[0], under, at[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
         if (!biome.equals("inverted_shelf")) throw new AssertionError("under the hanging island at " + at[0] + "," + at[1] + " (y " + under + ") the biome is " + biome);
-        int surface = end.getChunk(at[0] >> 4, at[1] >> 4).getHeight(Heightmap.Types.WORLD_SURFACE, at[0] & 15, at[1] & 15);
+        int surface = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(end.getChunk(at[0] >> 4, at[1] >> 4), Heightmap.Types.WORLD_SURFACE, at[0] & 15, at[1] & 15);
         String onTop = end.getBiome(new BlockPos(at[0], surface, at[1])).unwrapKey().map(k -> k.location().getPath()).orElse("?");
         if (onTop.equals("inverted_shelf")) throw new AssertionError("the Inverted Shelf took the island's top at " + at[0] + "," + at[1]);
         // the columns round the spot: rock reaches as low as the maths says (caves may carve a few), and nothing under the floor
@@ -130,7 +130,7 @@ public final class InvertedShelfSmoke {
                 for (int bx = 0; bx < 16; bx++)
                     for (int bz = 0; bz < 16; bz++) {
                         int wx = ch.getPos().getMinBlockX() + bx, wz = ch.getPos().getMinBlockZ() + bz;
-                        int top = ch.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
+                        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, Heightmap.Types.WORLD_SURFACE, bx, bz);
                         if (top < 8) continue;
                         tops++;
                         if (ch.getBlockState(new BlockPos(wx, top, wz)).is(Blocks.END_STONE)) endTops++;
@@ -219,7 +219,7 @@ public final class InvertedShelfSmoke {
             for (int bx = 0; bx < 16; bx++)
                 for (int bz = 0; bz < 16; bz++) {
                     boolean prism = false;
-                    int top = ch.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
+                    int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, Heightmap.Types.WORLD_SURFACE, bx, bz);
                     for (int y = floor; y < top; y++) {
                         var st = ch.getBlockState(new BlockPos(p[0] + bx, y, p[1] + bz));
                         if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CRYSTAL.get())) {

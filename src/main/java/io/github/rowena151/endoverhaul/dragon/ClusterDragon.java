@@ -112,6 +112,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return attacks;
     }
 
+    /** Whether a scripted attack is under way (both sides: its synced pose). */
+    public boolean attacking() {
+        return entityData.get(ATTACK_POSE) != DragonAttacks.POSE_NONE;
+    }
+
     void setAttackPose(int pose) {
         if (entityData.get(ATTACK_POSE) != pose) entityData.set(ATTACK_POSE, pose);
     }

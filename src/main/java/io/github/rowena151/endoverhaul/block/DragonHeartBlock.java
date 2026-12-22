@@ -12,7 +12,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A placed Dragon Heart: a hearth that projects a small domain around it (see {@code domain.Destabilisation}). */
-public class DragonHeartBlock extends Block {
+public class DragonHeartBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public static final MapCodec<DragonHeartBlock> CODEC = simpleCodec(DragonHeartBlock::new);
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 10, 13);
 
@@ -23,6 +23,11 @@ public class DragonHeartBlock extends Block {
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new DragonHeartBlockEntity(pos, state);
     }
 
     @Override
@@ -75,7 +80,7 @@ public class DragonHeartBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         if (r.nextInt(3) == 0) {
-            level.addParticle(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.6, pos.getY() + 0.7,
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.6, pos.getY() + 0.7,
                     pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.6, 0.0, 0.02, 0.0);
         }
         // A cradled Heart (on 3x3 living Heartvein) sheds pale sparks that drift up out of its basket, so it reads from

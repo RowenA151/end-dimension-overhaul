@@ -96,12 +96,21 @@ public final class LookConfig {
     // ---- the dragon's ground marks (server) ----
     public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A telegraph mark's particle size, times the attack's own.");
     public static final Num MARK_DENSITY = d("marks", "density", 2.0, 0.25, 8.0, "Telegraph rings and lines get this many times their points.");
-    public static final Num SPIRAL_STEP = d("marks", "spiralStep", 1.0, 0.25, 4.0, "Spiral Breath: blocks between marks along an arm's edges.");
-    public static final Num SPIRAL_ARROW = d("marks", "spiralArrowDeg", 24.0, 0.0, 90.0, "Spiral Breath: the gold arrow at each arm's tip spans this many degrees of the turn.");
 
-    // ---- the dragon's attack breath (client) ----
-    public static final Num BREATH_FROM = t("breath", "colourFrom", 0x3FE6D2, 0, 0xFFFFFF, "The dragon's attack breath: one end of its colour range.");
-    public static final Num BREATH_TO = t("breath", "colourTo", 0xC8FFF6, 0, 0xFFFFFF, "The dragon's attack breath: the other end of its colour range.");
+    // ---- Spiral Breath's lanes (client) ----
+    public static final Num BAND_WARN = d("spiral", "warnOpacity", 0.55, 0.0, 1.0, "Spiral Breath: how solid a lane is while it warns.");
+    public static final Num BAND_BURN = d("spiral", "burnOpacity", 0.9, 0.0, 1.0, "Spiral Breath: how solid a lane is while it burns.");
+    public static final Num BAND_EDGE = d("spiral", "edgeHeight", 1.1, 0.0, 6.0, "Spiral Breath: how high the breath stands on a lane's edges, blocks (0: flat).");
+    public static final Num BAND_ARROW = d("spiral", "arrowSize", 3.2, 0.0, 12.0, "Spiral Breath: the size of the arrows that show which way the lanes will turn, blocks (0: none).");
+
+    // ---- the crystals' chain to the dragon (client) ----
+    public static final Num TETHER_WIDTH = d("tether", "width", 0.6, 0.1, 4.0, "Width of the void crystal chain that heals the dragon, blocks.");
+    public static final Num TETHER_SPEED = d("tether", "speed", 1.6, 0.0, 16.0, "How fast its links run toward the dragon, blocks a second.");
+    public static final Num TETHER_GLOW = d("tether", "glow", 0.55, 0.0, 1.0, "Strength of the light round the chain (0: none).");
+
+    // ---- dragon's breath (client) ----
+    public static final Num BREATH_FROM = t("breath", "colourFrom", 0x3FE6D2, 0, 0xFFFFFF, "Dragon's breath, the dragon's own and every lingering cloud: one end of its colour range.");
+    public static final Num BREATH_TO = t("breath", "colourTo", 0xC8FFF6, 0, 0xFFFFFF, "Dragon's breath: the other end of its colour range.");
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("How the End looks: its abyss-cyan sky and fog, glows that let dark creatures read, and the dragon's ground marks.").push("look");
