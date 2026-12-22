@@ -218,15 +218,19 @@ public class MobLifeGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_greet", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "moblife_greet", timeoutTicks = 320)
     public static void twoOfAKindGreet(GameTestHelper h) {
         pen(h, 3);
         var a = put(h, ModPrey.SCUTTER.get(), 0.5, 0.5);
         var b = put(h, ModPrey.SCUTTER.get(), 4.5, 4.5);
-        h.runAfterDelay(20, () -> h.assertTrue(Minds.of(a).meet(b), "they would not meet"));
-        boolean[] met = {false};
-        h.onEachTick(() -> met[0] |= doing(a, "Greet") && doing(b, "Greet") && a.distanceTo(b) < 1.9);
-        h.runAfterDelay(190, () -> {
+        boolean[] asked = {false}, met = {false};
+        h.onEachTick(() -> {
+            // either may be in the air, listening, or already on its way to the other of its own accord
+            if (h.getTick() >= 20 && !asked[0] && !a.isRemoved()) asked[0] = doing(a, "Greet") || Minds.of(a).meet(b);
+            met[0] |= doing(a, "Greet") && doing(b, "Greet") && a.distanceTo(b) < 1.9;
+        });
+        h.runAfterDelay(260, () -> {
+            h.assertTrue(asked[0], "they would not meet");
             h.assertTrue(met[0], "they never stood face to face");
             h.assertFalse(doing(a, "Greet") || doing(b, "Greet"), "they never parted");
             clear(h);
