@@ -145,7 +145,8 @@ public class WaterKinGameTests {
     @GameTest(template = "empty27", timeoutTicks = 1500)
     public static void aReedlanceLurksAndStrikes(GameTestHelper h) {
         tank(h);
-        for (int y = 2; y < 8; y++) h.setBlock(new BlockPos(7, y, 7), ModWorldgen.VOID_TENDRIL.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+        // a stand of them, as they grow
+        for (int i = 0; i < 9; i++) for (int y = 2; y < 8; y++) h.setBlock(new BlockPos(5 + i % 3 * 2, y, 5 + i / 3 * 2), ModWorldgen.VOID_TENDRIL.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
         Reedlance l = put(h, ModWaterKin.REEDLANCE.get(), 10, 4, 10);
         var pet = put(h, EntityType.COD, 3, 4, 3);
         var wild = h.spawn(EntityType.COD, new BlockPos(5, 5, 5));
