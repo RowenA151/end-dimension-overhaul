@@ -18,7 +18,7 @@ import net.neoforged.neoforge.common.brewing.IBrewingRecipe;
 
 /**
  * What an Ingestor can grow, and the liquid it pours (Rowen 2026-12-22). Its seeds ({@link Ingestor#SEEDS}) grow as the
- * item itself. Every other brewing ingredient (vanilla's or a mod's) and every potion grows as a liquid only: it leaves
+ * item itself, for the hand, and are only ever poured into an End Brewer. Every other brewing ingredient (vanilla's or a mod's) and every potion grows as a liquid only: it leaves
  * the sac by being poured into a cauldron and bottled. A bottled ingredient ({@link BottledCultureItem}) does
  * what the ingredient does in a brewing stand or a Brewer and nothing else, so brewing supplies can be multiplied but
  * Blaze Powder for Eyes of Ender can't.
@@ -42,7 +42,7 @@ public final class Cultures {
      * what makes them that brew, and an ingredient with anything of its own (an enchanted Turtle Shell) is refused.
      */
     public static ItemStack of(Level level, ItemStack held) {
-        if (held.is(Ingestor.SEEDS)) return held.copyWithCount(1);
+        if (held.is(Ingestor.SEEDS)) return new ItemStack(held.getItem());
         if (isPotion(held)) {
             PotionContents c = held.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
             if (c.is(Potions.WATER) || c.potion().isEmpty() && c.customEffects().isEmpty()) return ItemStack.EMPTY;
@@ -53,7 +53,7 @@ public final class Cultures {
         }
         if (held.is(ModBrewer.BOTTLED_CULTURE.get())) {
             ItemStack real = real(held);
-            return brewable(level, real) ? real : ItemStack.EMPTY;
+            return !solid(real) && brewable(level, real) ? real : ItemStack.EMPTY; // a liquid never comes back out as the item
         }
         return held.getComponentsPatch().isEmpty() && brewable(level, held) ? held.copyWithCount(1) : ItemStack.EMPTY;
     }
@@ -96,7 +96,7 @@ public final class Cultures {
     public static List<ItemStack> examples() {
         return java.util.stream.Stream.of(Items.NETHER_WART, Items.REDSTONE, Items.GLOWSTONE_DUST, Items.GUNPOWDER, Items.FERMENTED_SPIDER_EYE,
                 Items.SUGAR, Items.RABBIT_FOOT, Items.BLAZE_POWDER, Items.GLISTERING_MELON_SLICE, Items.SPIDER_EYE, Items.GHAST_TEAR, Items.MAGMA_CREAM,
-                Items.PUFFERFISH, Items.GOLDEN_CARROT, Items.TURTLE_HELMET, Items.PHANTOM_MEMBRANE, Items.BREEZE_ROD, Items.SLIME_BLOCK, Items.STONE, Items.COBWEB)
+                Items.PUFFERFISH, Items.GOLDEN_CARROT, Items.TURTLE_HELMET, Items.BREEZE_ROD, Items.SLIME_BLOCK, Items.STONE, Items.COBWEB)
                 .map(i -> bottled(new ItemStack(i))).toList();
     }
 

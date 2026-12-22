@@ -59,11 +59,17 @@ public final class ModBrewer {
     /** A cauldron an Ingestor poured its culture into (Rowen 2026-12-22); no item: it breaks as a cauldron. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.brewer.CultureCauldronBlock> CULTURE_CAULDRON = BLOCKS.register("culture_cauldron",
             () -> new io.github.rowena151.endoverhaul.brewer.CultureCauldronBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.CAULDRON)));
+    /** A Breathbloom an Ingestor poured its culture into; no item: it breaks as a Breathbloom. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.brewer.CultureBloomBlock> CULTURE_BLOOM = BLOCKS.register("culture_bloom",
+            () -> new io.github.rowena151.endoverhaul.brewer.CultureBloomBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).noCollission().instabreak().noOcclusion()
+                    .sound(net.minecraft.world.level.block.SoundType.SPORE_BLOSSOM).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+                    .lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomLight())));
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity>> CULTURE_CAULDRON_BE =
             BLOCK_ENTITIES.register("culture_cauldron", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
-                    io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity::new, CULTURE_CAULDRON.get()).build(null));
+                    io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity::new, CULTURE_CAULDRON.get(), CULTURE_BLOOM.get()).build(null));
 
     public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(EndOverhaul.MODID);
     /** The ingredient a bottled culture is the liquid form of. */

@@ -67,8 +67,8 @@ class Solid:
 
     def oct(self, bone, cy, w, h, a, b):
         """An octagon w across and h high about the model's middle; its corners step in by b, then a."""
-        for sx, sz in ((w, w - 2 * a), (w - 2 * b, w - 2 * b), (w - 2 * a, w)):
-            self.cubes.append(bone.box((0, cy, 0), (sx, h, sz), None))
+        for i, (sx, sz) in enumerate(((w, w - 2 * a), (w - 2 * b, w - 2 * b), (w - 2 * a, w))):  # a hair lower each: where a texel straddles two, they never flicker
+            self.cubes.append(bone.box((0, cy, 0), (sx, h - 0.06 * i, sz), None))
 
     def hidden(self, c, face, x, y, w, h):
         p = point(c, face, x, y, w, h, 0.25)
@@ -258,7 +258,13 @@ def throat_glow(face, x, y, w, h):
     return (150, 84, 214, a) if s < 0.45 else (196, 140, 246, a)
 
 
-throat = Material(hexc('1a0826'), var=0, edge=0, glow_fn=throat_glow)
+def throat_skin(face, x, y, w, h, rng):
+    """The ring painted on the skin too: a glow is lit in the skin's own colour, so a dark skin would not show it."""
+    g = throat_glow(face, x, y, w, h)
+    return (26, 8, 38, 255) if g is None else (*g[:3], 255)
+
+
+throat = Material(hexc('1a0826'), var=0, edge=0, fn=throat_skin, glow_fn=throat_glow)
 
 # the eye, 5x4: an iris with a slit of a pupil and a light in the corner
 EYE = ['.iii.',
@@ -295,7 +301,7 @@ for i, (nm, x, z) in enumerate((('leg_front_right', -13, -13), ('leg_front_left'
     parts = [((x, 11, z), (12, 4, 12), stone_mat('plain', 3 + pair)),
              ((x, 6.5, z), (10, 5, 10), stone_mat('crack', 11 + pair)),
              ((x, 7.5, z - 5.4), (6, 5, 1.4), stone_mat('plain', 23)),
-             ((x, 3.2, z), (11, 1.8, 11), stone_mat('plain', 31)),
+             ((x, 3.2, z), (10.86, 1.8, 10.86), stone_mat('plain', 31)),
              ((x, 1.2, z + 0.5), (13, 2.4, 12), stone_mat('sole', 41 + pair)),
              ((x, 0.9, z + 7), (6, 1.8, 1.4), stone_mat('plain', 51))]
     for k, tx in enumerate((-4.4, 0, 4.4)):
@@ -313,7 +319,7 @@ glass.oct(body, 15.5, 33, 3, 8, 3)
 glass.oct(body, 26.5, 38, 19, 9, 4)       # the belly, 17 to 36
 glass.oct(body, 37.5, 35, 3, 9, 4)
 glass.oct(body, 41, 30, 4, 8, 3)
-glass.oct(body, 45, 24, 4, 6, 3)
+glass.oct(body, 44.97, 24, 3.94, 6, 3)   # a hair under the mouth, so that the two never flicker
 band.oct(body, 28, 41, 4, 9.5, 4)         # the purpur band
 # vestigial bottle-holder arms, as on the Brewer: a stub, a cup and a hooked end
 for nm, x in (('arm_right', -21), ('arm_left', 21)):
@@ -325,7 +331,7 @@ for nm, x in (('arm_right', -21), ('arm_left', 21)):
 
 liq = m.bone('liquid', body, pivot=(0, 16, 0))
 liquid.oct(liq, 15.2, 25, 3, 7, 3)
-liquid.oct(liq, 25.5, 35, 17.6, 8.5, 4)
+liquid.oct(liq, 25.5, 34.84, 17.6, 8.5, 4)   # its corners a hair inside the glass step at 13.5
 liquid.oct(liq, 36.0, 29, 3.4, 8, 3)
 for i in range(3):
     s = m.bone(f'swirl_{i + 1}', liq, pivot=(0, 22 + i * 5, 0))
@@ -335,7 +341,7 @@ for i in range(3):
 m.bone('culture', liq, pivot=(0, 25, 0))
 
 mouth = m.bone('mouth', body, pivot=(0, 47, 0))
-mouth.box((0, 47.5, 0), (18, 1, 18), throat)
+mouth.box((0, 47.54, 0), (17.86, 0.92, 17.86), throat)   # just inside the glass and the lips
 for nm, piv, c, sz in (('lip_front', (0, 47, -9), (0, 49, -10), (18, 4, 3)), ('lip_back', (0, 47, 9), (0, 49, 10), (18, 4, 3)),
                         ('lip_right', (-9, 47, 0), (-10, 49, 0), (3, 4, 14)), ('lip_left', (9, 47, 0), (10, 49, 0), (3, 4, 14))):
     lb = m.bone(nm, mouth, pivot=piv)
@@ -350,15 +356,15 @@ for nm, x, z in (('bud_right', -11, 8), ('bud_left', 12, -7)):
 # its face, set into the front of the glass over the band: an eye each side (the bone squashes to blink) under a heavy hood
 for nm, x in (('right', -7.5), ('left', 7.5)):
     body.box((x, 33.4, -19.3), (7, 4, 1.6), socket)
-    body.box((x, 33.4, -19.2), (5, 6, 1.4), socket)
+    body.box((x, 33.4, -19.2), (4.8, 6, 1.32), socket)
     e = m.bone('eye_' + nm, body, pivot=(x, 33.0, -20))
-    e.box((x, 33.4, -20.2), (5, 4, 0.8), eye)
+    e.box((x, 33.4, -20.2), (4.9, 3.9, 0.8), eye)
     l = m.bone('lid_' + nm, body, pivot=(x, 36, -19))
-    l.box((x, 35.5, -20.1), (7, 2.0, 2.6), hood)
+    l.box((x, 35.5, -20.1), (7.14, 2.0, 2.6), hood)
 # and between them, on the band, the gauge that shows how full it is; its needle swings about the middle of the dial
 body.box((0, 28, -21.0), (8, 5, 1.8), socket)
 body.box((0, 28, -20.9), (6, 7, 1.6), hood)
-body.box((0, 28, -21.8), (5, 5, 0.6), dial)
+body.box((0, 28, -21.8), (4.9, 4.9, 0.6), dial)
 g = m.bone('gauge_needle', body, pivot=(0, 27, -22.2))
 g.box((0, 28.1, -22.25), (0.7, 2.8, 0.3), needle_mat)
 g.box((0, 27, -22.3), (1.2, 1.2, 0.6), socket)

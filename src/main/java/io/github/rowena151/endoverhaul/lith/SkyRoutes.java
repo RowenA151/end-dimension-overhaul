@@ -3,12 +3,10 @@ package io.github.rowena151.endoverhaul.lith;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
-import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.SkySolid;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.SplittableRandom;
 import javax.annotation.Nullable;
 
@@ -32,7 +30,7 @@ public final class SkyRoutes {
     public static LithRoute plan(ClusterLattice lattice, SkyLayout.Params sky, Params p, int i, int j) {
         SplittableRandom r = new SplittableRandom(lattice.seed() * 0x9E3779B97F4A7C15L ^ (i * 0xC2B2AE3D27D4EB4FL + j) * 0x165667B19E3779F9L);
         if (r.nextDouble() >= p.chance()) return null;
-        Solid solid = new Solid(lattice, sky);
+        SkySolid solid = new SkySolid(lattice, sky);
         for (int t = 0; t < TRIES; t++) {
             double x = (i + 0.3 + r.nextDouble() * 0.4) * p.cell(), z = (j + 0.3 + r.nextDouble() * 0.4) * p.cell();
             LithRoute route = loop(lattice, sky, p, solid, r, x, z);
@@ -51,7 +49,7 @@ public final class SkyRoutes {
     private record Berth(double x, double y, double z, double ox, double oz, double lx, double ly, double lz) {}
 
     @Nullable
-    private static LithRoute loop(ClusterLattice lattice, SkyLayout.Params sky, Params p, Solid solid, SplittableRandom r, double cx, double cz) {
+    private static LithRoute loop(ClusterLattice lattice, SkyLayout.Params sky, Params p, SkySolid solid, SplittableRandom r, double cx, double cz) {
         // Which islands it calls at: one in a sector at most, none in the sectors beside it.
         List<Land> lands = lands(lattice, sky, cx, cz, p.radiusMax());
         Berth[] berths = new Berth[SECTORS];
@@ -118,7 +116,7 @@ public final class SkyRoutes {
 
     /** A berth off {@code l}'s rim, on the side toward or away from the loop's middle; null if its rim has none that fits. */
     @Nullable
-    private static Berth berth(Solid solid, Land l, double cx, double cz, SplittableRandom r) {
+    private static Berth berth(SkySolid solid, Land l, double cx, double cz, SplittableRandom r) {
         double to = Math.atan2(l.z - cz, l.x - cx) + (r.nextBoolean() ? 0 : Math.PI);
         for (int k = 0; k < 12; k++) {
             double a = to + (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * Math.PI / 9, dx = Math.cos(a), dz = Math.sin(a);
@@ -146,7 +144,7 @@ public final class SkyRoutes {
     }
 
     /** The loop through {@code berths}; or the sector of one that can't be reached cleanly, or -1 if no loop fits here at all. */
-    private static Object draw(ClusterLattice lattice, SkyLayout.Params sky, Params p, Solid solid, double cx, double cz, Berth[] berths, double[] wander, double[] heights) {
+    private static Object draw(ClusterLattice lattice, SkyLayout.Params sky, Params p, SkySolid solid, double cx, double cz, Berth[] berths, double[] wander, double[] heights) {
         // Its corners: a berth with a run in and a run out along its island's rim, or a free turn at a distance of its own.
         List<double[]> corners = new ArrayList<>();
         double level = 0;
@@ -309,79 +307,5 @@ public final class SkyRoutes {
     private static double knot(double[] a, double[] b) {
         double x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
         return Math.max(1e-4, Math.sqrt(Math.sqrt(x * x + y * y + z * z)));
-    }
-
-    /** What the sky's islands fill, column by column, read from their shapes a chunk at a time. */
-    private static final class Solid {
-        private final ClusterLattice lattice;
-        private final SkyLayout.Params sky;
-        /** Per chunk, each column's filled heights as a bit set; null for a chunk with nothing in it. */
-        private final Map<Long, java.util.BitSet[]> chunks = new HashMap<>();
-        /** Per chunk, each column's highest block a rider can stand on: not what grows, lies or is poured there. */
-        private final Map<Long, int[]> grounds = new HashMap<>();
-        private static final java.util.Set<SkyShapes.Mat> NO_GROUND = java.util.EnumSet.of(SkyShapes.Mat.VINE, SkyShapes.Mat.VINE_RIPE, SkyShapes.Mat.VINE_TIP,
-                SkyShapes.Mat.CRYSTAL_CLUSTER_DOWN, SkyShapes.Mat.BREATHBLOOM, SkyShapes.Mat.CHORUS, SkyShapes.Mat.CHORUS_FLOWER, SkyShapes.Mat.TEARS,
-                SkyShapes.Mat.SPORE_PUFF, SkyShapes.Mat.DRIFT_CRYSTAL, SkyShapes.Mat.WYRM_EGG, SkyShapes.Mat.END_ROD);
-
-        Solid(ClusterLattice lattice, SkyLayout.Params sky) {
-            this.lattice = lattice;
-            this.sky = sky;
-        }
-
-        @Nullable
-        private java.util.BitSet column(int x, int z) {
-            int x0 = x >> 4 << 4, z0 = z >> 4 << 4;
-            long key = (long) x0 << 32 ^ z0 & 0xFFFFFFFFL;
-            java.util.BitSet[] c = chunks.get(key);
-            if (c == null && !chunks.containsKey(key)) {
-                List<SkyShapes.Shape> shapes = SkyLayout.shapesNear(lattice, sky, x0, z0);
-                if (!shapes.isEmpty()) {
-                    java.util.BitSet[] made = new java.util.BitSet[256];
-                    int[] ground = new int[256];
-                    Arrays.fill(ground, Integer.MIN_VALUE);
-                    for (SkyShapes.Shape s : shapes)
-                        s.fill(x0, z0, (bx, by, bz, mat) -> {
-                            int i = (bx & 15) << 4 | bz & 15;
-                            if (by < 0) return;
-                            if (made[i] == null) made[i] = new java.util.BitSet(512);
-                            made[i].set(by);
-                            if (!NO_GROUND.contains(mat)) ground[i] = Math.max(ground[i], by);
-                        });
-                    grounds.put(key, ground);
-                    c = made;
-                }
-                chunks.put(key, c);
-            }
-            return c == null ? null : c[(x & 15) << 4 | z & 15];
-        }
-
-        /** The highest ground at (x, z); {@link Integer#MIN_VALUE} for a column with none. */
-        int top(double x, double z) {
-            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-            column(bx, bz);
-            int[] g = grounds.get((long) (bx >> 4 << 4) << 32 ^ (bz >> 4 << 4) & 0xFFFFFFFFL);
-            return g == null ? Integer.MIN_VALUE : g[(bx & 15) << 4 | bz & 15];
-        }
-
-        boolean open(double x, double z, double half, double lo, double hi) {
-            return over(x, z, half, lo, hi) == Double.NEGATIVE_INFINITY;
-        }
-
-        /**
-         * With anything filled between {@code lo} and {@code hi} within {@code half} of (x, z): the top of what stands
-         * there, straight up from it; minus infinity if it is all open.
-         */
-        double over(double x, double z, double half, double lo, double hi) {
-            double out = Double.NEGATIVE_INFINITY;
-            for (int bx = (int) Math.floor(x - half); bx <= Math.floor(x + half); bx++)
-                for (int bz = (int) Math.floor(z - half); bz <= Math.floor(z + half); bz++) {
-                    java.util.BitSet b = column(bx, bz);
-                    if (b == null) continue;
-                    int hit = b.nextSetBit(Math.max(0, (int) Math.floor(lo)));
-                    if (hit < 0 || hit > hi) continue;
-                    out = Math.max(out, b.nextClearBit(hit));
-                }
-            return out;
-        }
     }
 }

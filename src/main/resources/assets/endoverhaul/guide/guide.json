@@ -780,6 +780,11 @@
           "picture": "sky_layer"
         },
         {
+          "page": "migration",
+          "icon": "minecraft:phantom_membrane",
+          "title": "guide.endoverhaul.title.migration"
+        },
+        {
           "page": "elder_perch",
           "icon": "minecraft:bone_block",
           "title": "guide.endoverhaul.title.elder_perch",

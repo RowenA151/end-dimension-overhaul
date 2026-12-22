@@ -140,7 +140,7 @@ class Shot:
             if self.glow is not None:
                 g = self.glow[tv, tu][keep]
                 ga = g[:, 3:4] / 255.0
-                rgb = rgb * (1 - ga) + g[:, :3] * ga
+                rgb = rgb * (1 - ga) + col[keep, :3] * ga  # GeckoLib lights the skin's own colour; the mask only says how much
             img[iy, ix] = img[iy, ix] * (1 - al) + rgb * al
             solid = al[:, 0] > 0.9
             depth[iy[solid], ix[solid]] = z[ok][keep][solid]

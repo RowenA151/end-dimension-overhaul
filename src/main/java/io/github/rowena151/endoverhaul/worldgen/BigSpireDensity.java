@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * land (nor where a First quarry could stand in the Obsidian Wastes), and never in a domain or the First Margin. Thread safe: immutable lattice, startup
  * config, a concurrent cache and a per-thread memo.
  */
-public final class BigSpireDensity implements DensityFunction.SimpleFunction {
+public final class BigSpireDensity implements DensityFunction.SimpleFunction, CellFold {
     public static final BigSpireDensity INSTANCE = new BigSpireDensity();
     public static final MapCodec<BigSpireDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
     public static final KeyDispatchDataCodec<BigSpireDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
@@ -68,6 +68,34 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction {
         if (l == null) return -1;
         SpireShape s = spireFor(l, ctx.blockX(), ctx.blockZ());
         return s == null ? -1 : s.density(ctx.blockX(), y, ctx.blockZ());
+    }
+
+    @Override
+    public boolean foldsMax() {
+        return true;
+    }
+
+    @Override
+    public void fold(double[] a, Cell cell) {
+        int low = EndOverhaulConfig.bigSpireBaseY() - SpireShape.ROOT;
+        if (cell.yTop() < low || !EndOverhaulConfig.bigSpires()) return;
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null) return;
+        int size = EndOverhaulConfig.bigSpireCell(), x1 = cell.x0 + cell.w - 1, z1 = cell.z0 + cell.w - 1;
+        // nearly every noise cell lies in one spire cell: one look-up
+        boolean one = Math.floorDiv(cell.x0, size) == Math.floorDiv(x1, size) && Math.floorDiv(cell.z0, size) == Math.floorDiv(z1, size);
+        SpireShape s = one ? spireFor(l, cell.x0, cell.z0) : null;
+        if (one && (s == null || s.clearOf(cell.x0, cell.z0, x1, z1))) return;
+        for (int dx = 0; dx < cell.w; dx++)
+            for (int dz = 0; dz < cell.w; dz++) {
+                int x = cell.x0 + dx, z = cell.z0 + dz;
+                SpireShape at = one ? s : spireFor(l, x, z);
+                if (at == null) continue;
+                for (int dy = Math.max(0, low - cell.y0); dy < cell.h; dy++) {
+                    int k = cell.index(dx, dy, dz);
+                    a[k] = Math.max(a[k], at.density(x, cell.y0 + dy, z));
+                }
+            }
     }
 
     /** The spire of the cell End block (x, z) lies in, or null. */
