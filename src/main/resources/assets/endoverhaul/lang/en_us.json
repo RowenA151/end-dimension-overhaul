@@ -1364,7 +1364,7 @@
   "entity.endoverhaul.custodian": "Custodian",
   "item.endoverhaul.custodian_spawn_egg": "Custodian Spawn Egg",
   "tooltip.endoverhaul.custodian_spawn_egg": "Spawns a Custodian, a First its city set rigid",
-  "info.endoverhaul.custodian_spawn_egg": "A First set rigid to guard a Domain City's top vault. While the player it hunts watches it, it is slow and armoured; look away and it blinks to you with its plates open. Let a friend strike while you stare. Creative only.",
+  "info.endoverhaul.custodian_spawn_egg": "A First set rigid to guard a Domain City's top vault. While the player it hunts watches it, it is slow and armoured; look away and it blinks to you with its plates open. Hit it then. Creative only.",
   "message.endoverhaul.top_vault.custodian": "Chained shut: its Custodian still keeps it",
   "fieldguide.entity.endoverhaul.custodian.description": "A First its End City set rigid, keeping the top vault of each Domain City's tallest tower. Its quarry's gaze slows it behind shut plates; look away and it blinks to you and stands open, for a friend to strike. When its domain dies it comes loose, a Peeled.",
   "entity.endoverhaul.sky_dragon": "Sky Dragon",
