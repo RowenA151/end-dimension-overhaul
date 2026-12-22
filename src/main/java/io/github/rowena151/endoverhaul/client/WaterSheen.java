@@ -247,6 +247,7 @@ public final class WaterSheen {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
+        PackPass.lay(true);
 
         // the shade, on the face turned to the eye. The alpha counts too: Fabulous lays this layer over the world by it
         float shade = (float) HangingWatersConfig.sheenShade() * deep;
@@ -299,6 +300,7 @@ public final class WaterSheen {
         }
         streaks(mc, e, pose, cam, deep, fogEnd);
         RenderSystem.defaultBlendFunc();
+        PackPass.lay(false);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
