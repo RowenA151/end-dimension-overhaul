@@ -76,24 +76,27 @@ public final class WaterSheen {
         var cam = mc.gameRenderer.getMainCamera().getPosition();
         int cx = Mth.floor(cam.x) >> 4, cz = Mth.floor(cam.z) >> 4, range = Mth.clamp(Mth.ceil(UnderConfig.deepFogEnd() / 16.0) + 1, 2, mc.options.getEffectiveRenderDistance() + 1);
         CHUNKS.keySet().removeIf((long k) -> Math.abs(ChunkPos.getX(k) - cx) > range || Math.abs(ChunkPos.getZ(k) - cz) > range);
-        int side = 2 * range + 1, fresh = NEW_PER_TICK, again = 1;
+        int side = 2 * range + 1, fresh = NEW_PER_TICK, again = -1;
         // a chunk round the camera again (what a player digs or pours there shows within half a second), and one of all the others
         near = (near + 1) % 9;
         LevelChunk close = mc.level.getChunkSource().getChunk(cx - 1 + near % 3, cz - 1 + near / 3, false);
         if (close != null) CHUNKS.put(close.getPos().toLong(), scan(close));
-        for (int n = 0; n < side * side && fresh > 0 && again > 0; n++) {
+        for (int n = 0; n < side * side && fresh > 0; n++) {
             cursor = (cursor + 1) % (side * side);
             int x = cx - range + cursor % side, z = cz - range + cursor / side;
             long key = ChunkPos.asLong(x, z);
+            boolean known = CHUNKS.containsKey(key);
+            if (known && again >= 0) continue; // on to the chunks not seen yet
             LevelChunk chunk = mc.level.getChunkSource().getChunk(x, z, false);
             if (chunk == null) {
                 CHUNKS.remove(key);
                 continue;
             }
-            if (CHUNKS.containsKey(key)) again--;
+            if (known) again = cursor;
             else fresh--;
             CHUNKS.put(key, scan(chunk));
         }
+        if (again >= 0) cursor = again; // the next tick's rescan is the chunk after this one's
     }
 
     private static boolean water(BlockState s) {

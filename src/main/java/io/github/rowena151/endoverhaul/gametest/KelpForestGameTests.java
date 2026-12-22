@@ -92,6 +92,10 @@ public class KelpForestGameTests {
             h.assertBlockState(new BlockPos(2, y, 2), s -> s.is(ModWorldgen.VOID_TENDRIL.get()) && s.getValue(VoidTendrilBlock.RISING) && s.getFluidState().isSource(), () -> "no rising tendril in the water");
         }
         h.assertFalse(ModWorldgen.VOID_TENDRIL.get().defaultBlockState().setValue(VoidTendrilBlock.RISING, true).canSurvive(h.getLevel(), h.absolutePos(new BlockPos(1, 5, 1))), "a dry tendril stands up");
+        BlockPos tip = h.absolutePos(new BlockPos(2, 3, 2));
+        ModWorldgen.VOID_TENDRIL.get().pickupBlock(p, h.getLevel(), tip, h.getLevel().getBlockState(tip));
+        h.assertBlockNotPresent(ModWorldgen.VOID_TENDRIL.get(), new BlockPos(2, 3, 2));
+        h.setBlock(new BlockPos(2, 3, 2), ModWorldgen.VOID_TENDRIL.get().defaultBlockState().setValue(VoidTendrilBlock.RISING, true).setValue(VoidTendrilBlock.WATERLOGGED, true));
         h.getLevel().destroyBlock(h.absolutePos(new BlockPos(2, 2, 2)), false);
         h.assertBlockPresent(Blocks.WATER, new BlockPos(2, 2, 2));
         h.assertBlockPresent(Blocks.WATER, new BlockPos(2, 3, 2));

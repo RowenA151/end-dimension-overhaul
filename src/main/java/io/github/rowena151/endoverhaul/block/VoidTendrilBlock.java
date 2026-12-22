@@ -82,6 +82,15 @@ public class VoidTendrilBlock extends TooltipBlock implements SimpleWaterloggedB
         return dir == (state.getValue(RISING) ? Direction.DOWN : Direction.UP) && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
     }
 
+    /** A bucket takes a rising tendril's water, and its hold with it (vanilla asks the wet state). */
+    @Override
+    public ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+        ItemStack out = SimpleWaterloggedBlock.super.pickupBlock(player, level, pos, state);
+        BlockState now = level.getBlockState(pos);
+        if (now.is(this) && !now.canSurvive(level, pos)) level.destroyBlock(pos, true);
+        return out;
+    }
+
     /** Picking pods by hand, like glow berries from cave vines: one Tendril Pods, and the tendril stays. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
