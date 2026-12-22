@@ -288,7 +288,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
     private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK, SHELF_FUEL_MAX, SHELF_FUEL_DRAIN, SHELF_FUEL_FEED;
-    private static final ModConfigSpec.DoubleValue SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
+    private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
@@ -1469,6 +1469,8 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("Shellless Shulkers (bestiary sphere 3): what a shulker becomes when it sheds its shell").push("shellless");
         SHELLLESS_FROM_SHED = b.comment("A shulker that sheds leaves a Shellless Shulker behind (off: only the Cracked Shulker Shell).").define("fromShed", true);
+        SHELLLESS_SPEED = b.comment("Shellless Shulker: movement speed. Blocks a second grow with its square: 0.21 wanders at about 1.5 and chases at about 3 (a player walks at 4.3).")
+                .defineInRange("movementSpeed", 0.21, 0.0, 2.0);
         SHELLLESS_WASTES_CHANCE = b.comment("Chance per Destabilisation check that an unnamed shulker out in the Wastes, outside every domain and every Heart's zone, sheds (0 turns it off; farms in the Wastes shed too).")
                 .defineInRange("wastesShedChance", 0.0005, 0.0, 1.0);
         SHULKER_MISS = b.comment("Chance a bullet from an unnamed shulker in the End, outside every living domain and every Heart's zone, loses its lock and falls away (0 turns it off).")
@@ -2995,6 +2997,7 @@ public final class EndOverhaulConfig {
     public static int colonyDomainCap() { return safe(COLONY_DOMAIN_CAP, 16); }
     public static int colonyMinDistance() { return safe(COLONY_MIN_DISTANCE, 24); }
     public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
+    public static double shelllessSpeed() { return safeD(SHELLLESS_SPEED, 0.21); }
     public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }
     public static double decayingCityShellless() { return safeD(DECAYING_SHELLLESS, 0.5); }
     public static double shelllessLithRange() { return safeD(SHELLLESS_LITH_RANGE, 16.0); }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shellless Shulker, animation pass: a shulker's soft body with no shell, on four stubby feet; quick, wet, wobbly.
+"""Shellless Shulker, animation pass: a shulker's soft body with no shell, on four stubby feet; slow, wet, wobbly.
 
 Run: python3 scripts/models/shellless_shulker_anims.py
 Every clip below replaces the one of the same name.
@@ -7,7 +7,7 @@ Every clip below replaces the one of the same name.
 The body is jelly: a damped spring (gaitlib.jiggle) chases every move the body makes, and its lag squashes and
 stretches the body and flops the dome (its lid, hinged at the back) so the dome always arrives a little late. The feet
 are separate little cubes on the root, so they can be planted exactly: in stance a foot slides back at the body's speed
-(it stays put in the world), in swing it lifts and reaches forward. It walks in a quick trot (diagonal pairs) and runs
+(it stays put in the world), in swing it lifts and reaches forward. It walks in a trot (diagonal pairs) and runs
 in a bound (front pair, then back pair) with the body stretching on the reach and bunching on the gather.
 Directions in the JSON: +X pitches a bone nose-down (the dome lid opens on -X), the front is -z, left feet are geo +x
 (a position keyframe's +x moves a bone toward geo +x: GeckoLib negates both).
@@ -130,8 +130,8 @@ def gait(length, duty, stride, lift, phases, bob, pitch, stretch=None, steps=24)
     return mods
 
 
-# Walk: a quick trot, diagonal pairs together, the body bobbing twice a cycle and the dome nodding late.
-WALK_L, WALK_DUTY, WALK_STRIDE = 0.2, 0.5, 5.0
+# Walk: a waddling trot, diagonal pairs together, the body bobbing twice a cycle and the dome nodding late.
+WALK_L, WALK_DUTY, WALK_STRIDE = 0.34, 0.6, 5.0
 L = WALK_L
 trot = {"foot_front_left": 0.0, "foot_back_right": 0.0, "foot_front_right": 0.5, "foot_back_left": 0.5}
 mods = gait(L, WALK_DUTY, WALK_STRIDE, 1.4, trot, lambda t: -0.25 + 0.3 * sn(L / 2, t, math.pi / 2), lambda t: 1.5 * sn(L / 2, t))
@@ -141,7 +141,7 @@ clips["walk"] = fresh(L, mods, steps=24)
 
 # Run: a bound. The front feet reach and land together, the back feet gather up behind them and push; the body
 # stretches long on the reach, bunches on the gather, and the dome flops behind every push.
-RUN_L, RUN_DUTY, RUN_STRIDE = 0.22, 0.3, 7.0
+RUN_L, RUN_DUTY, RUN_STRIDE = 0.42, 0.35, 7.0
 L = RUN_L
 bound = {"foot_front_left": 0.0, "foot_front_right": 0.06, "foot_back_left": 0.5, "foot_back_right": 0.56}
 mods = gait(L, RUN_DUTY, RUN_STRIDE, 2.2, bound, lambda t: 0.6 * sn(L, t, -0.6), lambda t: -6 * sn(L, t, 0.4),
