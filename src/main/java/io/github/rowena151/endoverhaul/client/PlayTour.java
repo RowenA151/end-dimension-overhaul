@@ -100,6 +100,10 @@ final class PlayTour {
         for (String only : onlys) {
             if (!only.startsWith("play-") || only.equals("play-go") || only.equals("play-done")) continue;
             String scene = only.substring(5);
+            if (!scene.matches("[a-z0-9_]+")) { // it names a folder too
+                EndOverhaul.LOGGER.warn("PLAY no such scene: {}", scene);
+                continue;
+            }
             switch (scene) {
                 case "arrive" -> scene(sink, scene, () -> stand(ax - 5.5, az - 7.5), 2400, Bot.WANDER);
                 // the dragon's three phases: its towers standing, its towers down, and down to its last quarter
@@ -122,7 +126,10 @@ final class PlayTour {
                 default -> scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
             }
         }
-        sink.add("play-done", List.of(), 40, PlayTour::cut);
+        sink.add("play-done", List.of(), 40, () -> {
+            cut();
+            onClient(() -> Minecraft.getInstance().options.showSubtitles().set(false));
+        });
     }
 
     /** One scene: put down kitted out as a player who has got this far would be, then left to the bot. */
