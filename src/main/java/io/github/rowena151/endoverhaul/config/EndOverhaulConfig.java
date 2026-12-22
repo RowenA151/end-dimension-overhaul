@@ -288,7 +288,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
     private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK, SHELF_FUEL_MAX, SHELF_FUEL_DRAIN, SHELF_FUEL_FEED;
-    private static final ModConfigSpec.DoubleValue SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
+    private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
@@ -1472,6 +1472,8 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("Shellless Shulkers (bestiary sphere 3): what a shulker becomes when it sheds its shell").push("shellless");
         SHELLLESS_FROM_SHED = b.comment("A shulker that sheds leaves a Shellless Shulker behind (off: only the Cracked Shulker Shell).").define("fromShed", true);
+        SHELLLESS_SPEED = b.comment("Shellless Shulker: movement speed. Blocks a second grow with its square: 0.21 wanders at about 1.5 and chases at about 3 (a player walks at 4.3).")
+                .defineInRange("movementSpeed", 0.21, 0.0, 2.0);
         SHELLLESS_WASTES_CHANCE = b.comment("Chance per Destabilisation check that an unnamed shulker out in the Wastes, outside every domain and every Heart's zone, sheds (0 turns it off; farms in the Wastes shed too).")
                 .defineInRange("wastesShedChance", 0.0005, 0.0, 1.0);
         SHULKER_MISS = b.comment("Chance a bullet from an unnamed shulker in the End, outside every living domain and every Heart's zone, loses its lock and falls away (0 turns it off).")
@@ -1793,9 +1795,9 @@ public final class EndOverhaulConfig {
         HOARD_RADIUS = b.comment("Hoard Crystal: largest radius of a vein in blocks (each is 1 to this; world gen).").defineInRange("hoardCrystalVeinRadius", 1.5, 1.0, 4.0);
         HOARD_FILL = b.comment("Hoard Crystal: share of a vein's blocks that are crystal (its centre always is; world gen).").defineInRange("hoardCrystalVeinFill", 0.6, 0.0, 1.0);
         HOARD_LIGHT = b.comment("Hoard Crystal: its light level.").defineInRange("hoardCrystalLight", 3, 0, 15);
-        HOARD_XP_MIN = b.comment("Hoard Crystal: least XP one block drops when mined without Silk Touch.").defineInRange("hoardCrystalXpMin", 8, 0, 1000);
-        HOARD_XP_MAX = b.comment("Hoard Crystal: most XP one block drops when mined without Silk Touch (before Fortune).").defineInRange("hoardCrystalXpMax", 16, 0, 1000);
-        HOARD_FORTUNE_XP = b.comment("Hoard Crystal: extra XP for each level of Fortune on the pickaxe.").defineInRange("hoardCrystalFortuneXp", 3, 0, 1000);
+        HOARD_XP_MIN = b.comment("Hoard Crystal: least XP one block drops when mined without Silk Touch.").defineInRange("hoardCrystalXpMin", 20, 0, 1000);
+        HOARD_XP_MAX = b.comment("Hoard Crystal: most XP one block drops when mined without Silk Touch (before Fortune).").defineInRange("hoardCrystalXpMax", 40, 0, 1000);
+        HOARD_FORTUNE_XP = b.comment("Hoard Crystal: extra XP for each level of Fortune on the pickaxe. The total never passes hoardCrystalSteepXp, so making and mining one can't gain XP.").defineInRange("hoardCrystalFortuneXp", 8, 0, 1000);
         HOARD_STEEP_XP = b.comment("Hoard Crystal: XP points poured into End Stone (crouch-use with an empty hand, a level at a time) to set it into a Hoard Crystal. 160 is about ten levels from zero.").defineInRange("hoardCrystalSteepXp", 160, 1, 100000);
         SOIL_RAMP = b.comment("End blocks into a Chorus Grove pocket (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 48.0, 1.0, 100000.0);
         SOIL_COVER = b.comment("Share of a Chorus Grove's open ground in soil patches (Crusted rim, Pebbled ring, Chorus Loam core) once past the ramp; the rest stays End Stone (world gen).").defineInRange("groveSoilCover", 0.15, 0.0, 1.0);
@@ -2236,6 +2238,7 @@ public final class EndOverhaulConfig {
         OnlookerConfig.define(b); // docs/19: onlooker
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
+        SkyLifeConfig.define(b); // docs/22: skyLife
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
@@ -2262,6 +2265,7 @@ public final class EndOverhaulConfig {
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
+        SkySpawnConfig.define(b); // docs/22: skySpawns
         LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
@@ -2999,6 +3003,7 @@ public final class EndOverhaulConfig {
     public static int colonyDomainCap() { return safe(COLONY_DOMAIN_CAP, 16); }
     public static int colonyMinDistance() { return safe(COLONY_MIN_DISTANCE, 24); }
     public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
+    public static double shelllessSpeed() { return safeD(SHELLLESS_SPEED, 0.21); }
     public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }
     public static double decayingCityShellless() { return safeD(DECAYING_SHELLLESS, 0.5); }
     public static double shelllessLithRange() { return safeD(SHELLLESS_LITH_RANGE, 16.0); }
@@ -3562,9 +3567,9 @@ public final class EndOverhaulConfig {
     public static double hoardCrystalVeinRadius() { return safeD(HOARD_RADIUS, 1.5); }
     public static double hoardCrystalVeinFill() { return safeD(HOARD_FILL, 0.6); }
     public static int hoardCrystalLight() { return safe(HOARD_LIGHT, 3); }
-    public static int hoardCrystalXpMin() { return safe(HOARD_XP_MIN, 8); }
-    public static int hoardCrystalXpMax() { return safe(HOARD_XP_MAX, 16); }
-    public static int hoardCrystalFortuneXp() { return safe(HOARD_FORTUNE_XP, 3); }
+    public static int hoardCrystalXpMin() { return safe(HOARD_XP_MIN, 20); }
+    public static int hoardCrystalXpMax() { return safe(HOARD_XP_MAX, 40); }
+    public static int hoardCrystalFortuneXp() { return safe(HOARD_FORTUNE_XP, 8); }
     public static int hoardCrystalSteepXp() { return safe(HOARD_STEEP_XP, 160); }
     public static double groveSoilRamp() { return safeD(SOIL_RAMP, 48.0); }
     public static double groveSoilCover() { return safeD(SOIL_COVER, 0.15); }

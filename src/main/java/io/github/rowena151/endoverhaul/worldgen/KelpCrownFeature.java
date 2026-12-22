@@ -123,32 +123,85 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         return n;
     }
 
+    /** How far into a clump of the fringe a column is: 0 outside, rising to 1 at its thickest. The clumps go by a slow noise along the rim, a little ragged. */
+    private static double clump(long seed, int x, int z) {
+        double share = KelpBellConfig.fringeShare();
+        if (share <= 0) return 0;
+        double run = (GroundMath.noise(seed ^ FRINGE, x, z, 7) * 0.5 + 0.5) * 0.93 + unit(seed ^ FRINGE, x, 0, z) * 0.07;
+        return Math.max(0, Math.min(1, (share - run) / Math.min(share, 0.14))); // the noise keeps near its middle
+    }
+
     /**
-     * Kelp over the rim: this column is open beside a rim {@code fringeDrop} or more above whatever is under it. A block of mat
-     * grows out level with that rim and a strand hangs from it. The columns of a run go by a slow noise along the rim.
+     * Kelp spilling over the rim, in clumps (2026-12-22: single strands a block or two apart read as a fence). Beside a rim
+     * {@code fringeDrop} or more above whatever is under it, mat grows out level with the rim and hangs down in a
+     * skirt, strands under it, both longest in the middle of a clump. On the rim itself the mat creeps a block or two inland.
      */
     private static boolean fringe(WorldGenLevel level, long seed, int x, int z) {
-        double run = GroundMath.noise(seed ^ FRINGE, x, z, 7) * 0.5 + 0.5, share = KelpBellConfig.fringeShare();
-        if (run * 0.8 + unit(seed ^ FRINGE, x, 0, z) * 0.2 >= share) return false;
-        int here = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, rim = Integer.MIN_VALUE;
+        double in = clump(seed, x, z);
+        if (in <= 0 || underSky(level, x, z)) return false;
+        int here = top(level, x, z), rim = Integer.MIN_VALUE, low = Integer.MAX_VALUE;
         BlockPos from = null;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            int y = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x + d.getStepX(), z + d.getStepZ()) - 1;
+            int y = top(level, x + d.getStepX(), z + d.getStepZ());
+            low = Math.min(low, y);
             if (y > rim) {
                 rim = y;
                 from = new BlockPos(x + d.getStepX(), y, z + d.getStepZ());
             }
         }
-        if (from == null || rim <= level.getMinBuildHeight() + 2 || rim - here < KelpBellConfig.fringeDrop() || !level.getBiome(from).is(FOREST)) return false;
-        return over(level, seed, new BlockPos(x, rim, z)) > 0;
+        int floor = level.getMinBuildHeight() + 2, drop = KelpBellConfig.fringeDrop();
+        // In the thick of a clump the corners between two faces fill too, so it hangs as one mass and not a row of strands.
+        if (rim - here < drop && in > 0.3) for (int c = 0; c < 4; c++) {
+            int cx = x + (c & 1) * 2 - 1, cz = z + (c & 2) - 1, y = top(level, cx, cz);
+            // only beside a face that is in the clump too, or it would touch the rim by an edge and nothing else
+            if (y - here >= drop && y > rim && (clump(seed, cx, z) > 0 || clump(seed, x, cz) > 0)) {
+                rim = y;
+                from = new BlockPos(cx, y, cz);
+            }
+        }
+        if (from != null && rim > floor && rim - here >= drop) return level.getBiome(from).is(FOREST) && over(level, seed, new BlockPos(x, rim, z), in) > 0;
+        if (here <= floor) return false;
+        // On top: the rim's own block, and in the thick of a clump the one behind it.
+        boolean edge = here - low >= drop;
+        if (!edge) {
+            if (in < 0.45) return false;
+            for (Direction d : Direction.Plane.HORIZONTAL) edge |= here - top(level, x + 2 * d.getStepX(), z + 2 * d.getStepZ()) >= drop;
+            if (!edge || unit(seed ^ FRINGE, x, 2, z) >= in) return false;
+        }
+        BlockPos at = new BlockPos(x, here, z);
+        if (!level.getBlockState(at).is(Blocks.END_STONE) || !level.getBiome(at).is(FOREST)) return false;
+        level.setBlock(at, mat(), 2);
+        return true;
     }
 
-    /** The mat grown out at {@code at} and the strand under it. Returns the blocks placed. Public for game tests. */
-    public static int over(LevelAccessor level, long seed, BlockPos at) {
+    /**
+     * Whether a sky island stands over any column the fringe reads from (x, z). Its ground could only be found by scanning live
+     * blocks: the kelp just grown would read as a new rim and creep out over the void, and a neighbour chunk would read
+     * differently once decorated. So the fringe leaves those columns alone.
+     */
+    private static boolean underSky(WorldGenLevel level, int x, int z) {
+        int ceiling = io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling() + 1;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++)
+                if ((dx == 0 || dz == 0 || Math.abs(dx) + Math.abs(dz) == 2) && level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + dx, z + dz) > ceiling) return true;
+        return false;
+    }
+
+    /** The frozen world-gen height of a column's top block (no sky island over it: {@link #underSky}). */
+    private static int top(WorldGenLevel level, int x, int z) {
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+    }
+
+    /** The mat grown out at {@code at}, its skirt and the strand under it, {@code in} (0 to 1) of the way into a clump. Returns the blocks placed. Public for game tests. */
+    public static int over(LevelAccessor level, long seed, BlockPos at, double in) {
         if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) return 0;
-        int lo = KelpBellConfig.fringeMin(), len = lo + (int) (Math.pow(unit(seed ^ FRINGE, at.getX(), 1, at.getZ()), 1.3) * (KelpBellConfig.fringeMax() - lo + 1));
+        long s = seed ^ FRINGE;
+        int lo = KelpBellConfig.fringeMin(), x = at.getX(), z = at.getZ(), n = 1;
+        double r = unit(s, x, 1, z);
+        int len = lo + (int) Math.round(Math.pow(in, 0.8) * (0.55 + 0.45 * r) * (KelpBellConfig.fringeMax() - lo)), skirt = (int) (in * KelpBellConfig.fringeSkirt() * (0.4 + r) + 0.5);
         level.setBlock(at, mat(), 2);
-        return 1 + strand(level, seed ^ FRINGE, at.below(), len, KelpBellConfig.podChance());
+        while (n <= skirt && at.getY() - n > level.getMinBuildHeight() + 1 && level.getBlockState(at.below(n)).isAir()) level.setBlock(at.below(n++), mat(), 2);
+        return n + strand(level, s, at.below(n), len, KelpBellConfig.podChance());
     }
 
     /** Hangs up to {@code len} of tendril down from {@code top} (which must have something to hang from). */
