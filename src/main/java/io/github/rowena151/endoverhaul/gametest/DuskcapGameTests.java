@@ -41,10 +41,10 @@ public final class DuskcapGameTests {
             h.assertTrue(pot != null, "no urn on the Elder");
             h.assertTrue(level.getBlockEntity(pot) instanceof DecoratedPotBlockEntity p && p.getLootTable() != null, "the urn holds no loot table");
             int height = 0;
-            while (level.getBlockState(foot.above(height)).is(Blocks.MUSHROOM_STEM)) height++;
+            while (level.getBlockState(foot.above(height)).is(ModPatchBiomes.DUSKCAP_STEM.get())) height++;
             h.assertTrue(height >= 26 && height <= 30, "the stem is " + height + " high, not 26-30");
             for (Direction d : Direction.Plane.HORIZONTAL)
-                h.assertTrue(level.getBlockState(foot.above(10).relative(d)).is(Blocks.MUSHROOM_STEM), "the stem is not 3x3");
+                h.assertTrue(level.getBlockState(foot.above(10).relative(d)).is(ModPatchBiomes.DUSKCAP_STEM.get()), "the stem is not 3x3");
             int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, low = 0;
             boolean rod = false;
             for (BlockPos q : BlockPos.betweenClosed(foot.offset(-13, 0, -13), foot.offset(13, height + 8, 13))) {

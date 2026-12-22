@@ -70,18 +70,43 @@ public final class GrowthGameTests {
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void aGiantDuskcapStandsAmongLittleOnes(GameTestHelper h) {
         var level = h.getLevel();
-        int little = 0, floating = 0;
+        int sprouts = 0, floating = 0;
         for (int seed = 0; seed < 6; seed++) {
             BlockPos foot = ground(h);
             DuskcapFeature.giant(level, RandomSource.create(seed), foot, 18);
-            for (BlockPos p : BlockPos.betweenClosed(foot.offset(-7, 1, -7), foot.offset(7, 2, 7))) {
-                if (!level.getBlockState(p).is(ModPatchBiomes.DUSKCAP.get())) continue;
-                little++;
-                if (!level.getBlockState(p.below()).is(Blocks.MUSHROOM_STEM)) floating++;
+            for (BlockPos p : BlockPos.betweenClosed(foot.offset(-7, 0, -7), foot.offset(7, 2, 7))) {
+                if (!level.getBlockState(p).is(ModPatchBiomes.DUSKCAP_SPROUTS.get())) continue;
+                sprouts++;
+                if (!level.getBlockState(p).canSurvive(level, p)) floating++;
             }
         }
-        h.assertTrue(little >= 6, "only " + little + " little Duskcaps round six giants");
-        h.assertTrue(floating == 0, floating + " little caps have no stem");
+        h.assertTrue(sprouts >= 60, "only " + sprouts + " sprouts round six giants");
+        h.assertTrue(floating == 0, floating + " sprouts stand on nothing");
+        ground(h);
+        h.succeed();
+    }
+
+    /** Bone Meal thickens a clump of Duskcap Sprouts, then grows a full one into a Duskcap; under a low roof it stays a clump. */
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void duskcapSproutsGrowIntoADuskcap(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = ground(h);
+        var one = ModPatchBiomes.DUSKCAP_SPROUTS.get().defaultBlockState();
+        level.setBlockAndUpdate(at, one);
+        RandomSource r = RandomSource.create(3);
+        var block = ModPatchBiomes.DUSKCAP_SPROUTS.get();
+        block.performBonemeal(level, r, at, level.getBlockState(at));
+        block.performBonemeal(level, r, at, level.getBlockState(at));
+        h.assertTrue(level.getBlockState(at).is(block) && level.getBlockState(at).getValue(io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock.SPROUTS) == 3, "two Bone Meals did not fill the clump");
+        level.setBlockAndUpdate(at.above(4), Blocks.END_STONE.defaultBlockState());
+        block.performBonemeal(level, r, at, level.getBlockState(at));
+        h.assertTrue(level.getBlockState(at).is(block), "a Duskcap grew under a low roof");
+        level.setBlockAndUpdate(at.above(4), Blocks.AIR.defaultBlockState());
+        block.performBonemeal(level, r, at, level.getBlockState(at));
+        h.assertTrue(level.getBlockState(at).is(ModPatchBiomes.DUSKCAP_STEM.get()), "no Duskcap grew");
+        int caps = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, 3, -8), at.offset(8, 18, 8))) if (level.getBlockState(p).is(ModPatchBiomes.DUSKCAP.get())) caps++;
+        h.assertTrue(caps > 20, "the grown Duskcap has only " + caps + " cap blocks");
         ground(h);
         h.succeed();
     }

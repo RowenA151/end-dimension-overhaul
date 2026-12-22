@@ -743,7 +743,7 @@ public class XpAltarPiece extends BuildPiece {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(p.getX(), y, p.getZ());
         for (int i = 0; i < 32 && y > level().getMinBuildHeight(); i++, y--) {
             BlockState s = level().getBlockState(m.setY(y));
-            if (!(s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.canBeReplaced() || s.is(Blocks.MUSHROOM_STEM)
+            if (!(s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.canBeReplaced() || s.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_STEM.get())
                     || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK) || s.is(Blocks.BEE_NEST))) break;
         }
         return y - origin.getY();

@@ -583,6 +583,40 @@ def duskcap():
     save(im, 'block/duskcap_spots_large')
 
 
+def duskcap_stem():
+    """A stalk's fibres, running on from block to block: broad pale strands with a few dark seams, and the pith on the cut end."""
+    c = ['a398a8', 'bdb1bd', 'cdc3c9', 'd8cfd2', 'e6dfde']
+    im = canvas()
+    strand = [2, 3, 3, 3, 2, 2, 3, 3, 3, 1, 2, 3, 3, 2, 2, 3]
+    for x in range(16):
+        for y in range(16):
+            put(im, x, y, c[strand[(x + (1 if 5 <= y < 11 and x in (3, 4, 9, 10) else 0)) % 16]])
+    for x, y, n, i in ((1, 2, 5, 4), (12, 8, 5, 4), (4, 11, 4, 1), (14, 1, 4, 1), (7, 4, 4, 4)):
+        for k in range(n):
+            put(im, x, (y + k) % 16, c[i])
+    save(im, 'block/duskcap_stem')
+    im = canvas()
+    f = clumps('duskcap pith', 24, (1.0, 1.8), 1.5, 0.0)
+    for y in range(16):
+        for x in range(16):
+            d = max(abs(x - 7.5), abs(y - 7.5)) + (0.6 if abs(abs(x - 7.5) - abs(y - 7.5)) < 2 else 0)
+            put(im, x, y, c[1 if d > 7 else 2 if d > 5.6 else 4 if f[y, x] > 0.6 else 3])
+    save(im, 'block/duskcap_stem_top')
+
+
+def duskcap_sprouts():
+    """The little caps' skin: the giants' purple with small pale spots, lit or dim."""
+    for suffix, c, spot in (('', ['4e3a64', '584270', '654d7e'], 'a596b2'), ('_lit', ['603890', '7543ab', '8f58c6'], 'f4e2ff')):
+        im = canvas()
+        f = clumps('duskcap sprouts', 26, (1.0, 2.0), 1.5, 0.0)
+        for y in range(16):
+            for x in range(16):
+                put(im, x, y, c[0 if f[y, x] < 0.3 else 2 if f[y, x] > 0.75 else 1])
+        for x, y in ((2, 3), (6, 1), (10, 4), (14, 2), (4, 7), (8, 8), (12, 7), (1, 11), (6, 12), (10, 11), (14, 13), (3, 15)):
+            put(im, x, y, spot)
+        save(im, 'block/duskcap_sprout_cap' + suffix)
+
+
 def moth_roost():
     """Papery layers wound round and round, each lipped over the one below; lit, the moths shine through them."""
     sets = {'': ['675f84', '7a7198', '9189ae', 'a69dc0', 'c0b8d4'], '_lit': ['cbb074', 'e2ce94', 'f0dfa8', 'faf0c8', 'fffbe6']}
@@ -815,6 +849,8 @@ if __name__ == '__main__':
     chorus_trapdoor()
     grove_sprout_icons()
     duskcap()
+    duskcap_stem()
+    duskcap_sprouts()
     moth_roost()
     dimensional_tear()
     void_slate()

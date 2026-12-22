@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "endoverhaul:block/duskcap_stem_top",
+    "side": "endoverhaul:block/duskcap_stem"
+  }
+}

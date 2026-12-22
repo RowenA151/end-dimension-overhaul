@@ -15,8 +15,8 @@ public final class DuskcapConfig {
             GROVE_MIN_H, GROVE_MAX_H, PUFFS_MIN, PUFFS_MAX, PUFF_LIFT_AMP, PUFF_LIFT_TICKS, PUFF_FALL_TICKS, PUFF_REGROW, PUFF_GEL;
     private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, DIM_FACTOR, DIM_DAMAGE, GLIDE_LIFT, GLIDE_MIN, GLIDE_BACK, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
 
-    private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER;
-    private static ModConfigSpec.DoubleValue VEIL;
+    private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER, SPROUT_PATCHES, SPROUT_PATCH, SPROUT_MIN_H, SPROUT_MAX_H;
+    private static ModConfigSpec.DoubleValue VEIL, RING, SPROUT_GROW;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -56,7 +56,13 @@ public final class DuskcapConfig {
         GROVE_MAX_H = b.comment("Tallest grove giant, blocks.").defineInRange("groveHeightMax", 22, 6, 30);
         GIANT_BRACKETS = b.comment("Most small bracket caps up a tall giant's stem (2026-12-22; steps to climb, lit like the cap).").defineInRange("giantBrackets", 2, 0, 4);
         VEIL = b.comment("Chance a tall giant wears a veil: a pale ring round its stem under the cap.").defineInRange("giantVeilChance", 0.6, 0.0, 1.0);
-        CLUSTER = b.comment("Most little Duskcaps clustered round a giant's foot.").defineInRange("giantCluster", 5, 0, 16);
+        CLUSTER = b.comment("Most young Duskcaps, waist high, round a giant's foot.").defineInRange("giantCluster", 2, 0, 16);
+        RING = b.comment("How closed the ring of Duskcap Sprouts round a giant's foot is (0: none, 1: no gap).").defineInRange("sproutRing", 0.7, 0.0, 1.0);
+        SPROUT_PATCHES = b.comment("Clumps of Duskcap Sprouts tried on a Duskcap chunk's floor.").defineInRange("sproutPatches", 4, 0, 16);
+        SPROUT_PATCH = b.comment("Most sprouts in one clump.").defineInRange("sproutPatchSize", 7, 1, 32);
+        SPROUT_GROW = b.comment("Chance a Bone Meal grows a full clump of sprouts into a Duskcap.").defineInRange("sproutGrowChance", 0.4, 0.0, 1.0);
+        SPROUT_MIN_H = b.comment("Shortest stalk of a Duskcap grown from sprouts, blocks: with less room it does not grow.").defineInRange("sproutHeightMin", 5, 3, 30);
+        SPROUT_MAX_H = b.comment("Tallest stalk of a Duskcap grown from sprouts, blocks.").defineInRange("sproutHeightMax", 13, 3, 30);
         PUFFS_MIN = b.comment("Fewest Spore Puffs tried on a Duskcap chunk's mycelium.").defineInRange("puffsMin", 2, 0, 16);
         PUFFS_MAX = b.comment("Most Spore Puffs tried on a Duskcap chunk's mycelium.").defineInRange("puffsMax", 4, 0, 16);
         PUFF_LIFT_AMP = b.comment("Levitation amplifier a bursting Spore Puff gives (7 with 17 ticks lifts about 9 blocks).").defineInRange("puffLiftAmplifier", 7, 0, 30);
@@ -77,6 +83,12 @@ public final class DuskcapConfig {
         }
     }
 
+    public static double sproutRing() { return get(RING, 0.7); }
+    public static int sproutPatches() { return get(SPROUT_PATCHES, 4); }
+    public static int sproutPatchSize() { return get(SPROUT_PATCH, 7); }
+    public static double sproutGrowChance() { return get(SPROUT_GROW, 0.4); }
+    public static int sproutHeightMin() { return get(SPROUT_MIN_H, 5); }
+    public static int sproutHeightMax() { return get(SPROUT_MAX_H, 13); }
     public static boolean capBounce() { return get(BOUNCE, true); }
     public static double capBounceFactor() { return get(BOUNCE_FACTOR, 0.85); }
     public static double dimCapBounceFactor() { return get(DIM_FACTOR, 0.55); }
@@ -103,7 +115,7 @@ public final class DuskcapConfig {
     public static int groveHeightMax() { return Math.max(get(GROVE_MIN_H, 10), get(GROVE_MAX_H, 22)); }
     public static int giantBrackets() { return get(GIANT_BRACKETS, 2); }
     public static double giantVeil() { return get(VEIL, 0.6); }
-    public static int giantCluster() { return get(CLUSTER, 5); }
+    public static int giantCluster() { return get(CLUSTER, 2); }
     public static int puffsMin() { return Math.min(get(PUFFS_MIN, 2), get(PUFFS_MAX, 4)); }
     public static int puffsMax() { return Math.max(get(PUFFS_MIN, 2), get(PUFFS_MAX, 4)); }
     public static int puffLiftAmplifier() { return get(PUFF_LIFT_AMP, 7); }

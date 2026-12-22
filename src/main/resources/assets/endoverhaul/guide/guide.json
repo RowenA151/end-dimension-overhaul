@@ -675,6 +675,12 @@
           "page": "duskcap"
         },
         {
+          "page": "duskcap_stem"
+        },
+        {
+          "page": "duskcap_sprouts"
+        },
+        {
           "page": "spore_puff"
         },
         {

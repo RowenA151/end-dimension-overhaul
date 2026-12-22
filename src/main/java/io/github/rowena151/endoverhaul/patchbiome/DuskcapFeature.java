@@ -95,6 +95,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 changed |= stalk(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)));
         }
         changed |= puffs(level, r, land);
+        changed |= sprouts(level, r, land, depth, ramp);
         return changed;
     }
 
@@ -225,7 +226,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     static BlockState stem() {
-        return Blocks.MUSHROOM_STEM.defaultBlockState();
+        return ModPatchBiomes.DUSKCAP_STEM.get().defaultBlockState();
     }
 
     /** Sets {@code at} if it is air (or replaceable plant growth). */
@@ -304,20 +305,68 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
             }
     }
 
-    /** Little Duskcaps (a stem one or two high and a cap) on the ground 2 to 5 blocks round a giant's foot. */
+    /** Young Duskcaps close round a giant's foot, and a ring of sprouts outside them, broken here and there. */
     private static void cluster(WorldGenLevel level, RandomSource r, BlockPos foot) {
-        int most = DuskcapConfig.giantCluster(), n = most == 0 ? 0 : (most + 1) / 2 + r.nextInt(most / 2 + 1);
+        int most = DuskcapConfig.giantCluster(), n = most == 0 ? 0 : r.nextInt(most + 1);
         for (int i = 0; i < n; i++) {
-            double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * 2.5;
-            BlockPos at = foot.offset((int) Math.round(Math.cos(a) * d), 2, (int) Math.round(Math.sin(a) * d));
-            int tall = 1 + r.nextInt(2);
-            for (int k = 0; k < 5 && level.getBlockState(at.below()).isAir(); k++) at = at.below();
-            var ground = level.getBlockState(at.below());
-            if (!level.getBlockState(at).isAir() || !ground.is(Blocks.END_STONE) && !ground.is(Blocks.MYCELIUM)) continue;
-            for (int k = 0; k < tall; k++) put(level, at.above(k), stem());
+            double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * 1.5;
+            BlockPos at = floor(level, foot.offset((int) Math.round(Math.cos(a) * d), 2, (int) Math.round(Math.sin(a) * d)));
+            if (at == null) continue;
+            put(level, at, stem());
             root(level, at);
-            put(level, at.above(tall), cap());
+            crown(level, at.above());
         }
+        double closed = DuskcapConfig.sproutRing(), rad = 4 + r.nextDouble() * 2;
+        if (closed <= 0) return;
+        BlockPos last = null;
+        for (int i = 0; i < 48; i++) {
+            double a = i / 48.0 * Math.PI * 2;
+            BlockPos over = foot.offset((int) Math.round(Math.cos(a) * rad), 2, (int) Math.round(Math.sin(a) * rad));
+            if (over.equals(last)) continue;
+            last = over;
+            if (r.nextDouble() >= closed) continue;
+            BlockPos at = floor(level, over);
+            if (at != null) level.setBlock(at, sprout(1 + r.nextInt(3)), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The open block on the forest's floor at most a few blocks under {@code at}, or null. */
+    private static BlockPos floor(WorldGenLevel level, BlockPos at) {
+        for (int k = 0; k < 5 && level.getBlockState(at.below()).isAir(); k++) at = at.below();
+        var ground = level.getBlockState(at.below());
+        return level.getBlockState(at).isAir() && (ground.is(Blocks.END_STONE) || ground.is(Blocks.MYCELIUM)) ? at : null;
+    }
+
+    private static BlockState sprout(int n) {
+        return ModPatchBiomes.DUSKCAP_SPROUTS.get().defaultBlockState().setValue(DuskcapSproutBlock.SPROUTS, n).setValue(DuskcapSproutBlock.LIT, LIT_NOW.get());
+    }
+
+    /** Clumps of sprouts on the floor ({@code duskcapForest.sproutPatches}), full in the middle and thin at the rim, fading out with the patch. */
+    private static boolean sprouts(WorldGenLevel level, RandomSource r, PatchLand land, double[] depth, double ramp) {
+        boolean changed = false;
+        for (int k = 0; k < DuskcapConfig.sproutPatches(); k++) {
+            int cx = r.nextInt(16), cz = r.nextInt(16), n = 1 + r.nextInt(DuskcapConfig.sproutPatchSize());
+            for (int j = 0; j < n; j++) {
+                int dx = r.nextInt(3) - r.nextInt(3), dz = r.nextInt(3) - r.nextInt(3), x = cx + dx, z = cz + dz;
+                double keep = r.nextDouble();
+                int size = Math.max(1, 3 - Math.max(Math.abs(dx), Math.abs(dz)) + r.nextInt(2) - r.nextInt(2));
+                if (x < 0 || x > 15 || z < 0 || z > 15) continue;
+                int i = z << 4 | x;
+                if (land.tops[i] == Integer.MIN_VALUE || keep >= EndZones.patchFade(depth[i], ramp)) continue;
+                BlockPos at = floor(level, new BlockPos(land.x0 + x, land.tops[i] + 1, land.z0 + z));
+                if (at == null) continue;
+                level.setBlock(at, sprout(Math.min(3, size)), Block.UPDATE_CLIENTS);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** A small cap: one block, and four a step lower round it. */
+    private static boolean crown(WorldGenLevel level, BlockPos top) {
+        boolean placed = put(level, top, cap());
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) placed |= put(level, top.relative(d).below(), cap());
+        return placed;
     }
 
     /**
@@ -348,17 +397,14 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         return placed ? top + (int) Math.round(rise) : Integer.MIN_VALUE;
     }
 
-    /** A small Duskcap: a pale stalk 3..7 high under a little cap (one block, or a cross of five over a crown). */
+    /** A small Duskcap: a pale stalk 3..7 high under a little cap ({@link #crown}). */
     public static boolean stalk(WorldGenLevel level, RandomSource r, BlockPos foot) {
         int h = 3 + r.nextInt(5);
         boolean placed = false;
         for (int k = 0; k < h; k++) placed |= put(level, foot.above(k), stem());
         root(level, foot);
         BlockPos top = foot.above(h);
-        placed |= put(level, top, cap());
-        if (h >= 5) {
-            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) placed |= put(level, top.relative(d).below(), cap());
-        }
+        placed |= crown(level, top);
         return placed;
     }
 }
