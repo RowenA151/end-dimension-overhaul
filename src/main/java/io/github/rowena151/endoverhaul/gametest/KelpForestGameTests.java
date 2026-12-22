@@ -73,10 +73,10 @@ public class KelpForestGameTests {
                 }
         h.assertTrue(mat > 40 && kelp > 20, "four Crowns have " + mat + " mat and " + kelp + " tendrils");
         BlockPos rim = h.absolutePos(new BlockPos(13, 22, 13));
-        int n = io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.over(level, 7, rim);
+        int n = io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.over(level, 7, rim, 0);
         h.assertTrue(n >= 1 + io.github.rowena151.endoverhaul.config.KelpBellConfig.fringeMin() && level.getBlockState(rim).is(ModWorldgen.TENDRIL_MAT.get())
                 && level.getBlockState(rim.below()).is(ModWorldgen.VOID_TENDRIL.get()), "kelp over the rim laid " + n + " blocks");
-        h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.over(level, 7, rim) == 0, "kelp grew into a full spot");
+        h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.over(level, 7, rim, 1) == 0, "kelp grew into a full spot");
         h.succeed();
     }
 
