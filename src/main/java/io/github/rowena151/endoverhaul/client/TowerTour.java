@@ -71,14 +71,14 @@ final class TowerTour {
         sink.add("ctower-done", List.of("time set noon", "gamerule doDaylightCycle true"), 10, null);
     }
 
-    private static int clusterIn(ServerLevel end, int x, int z, int top) {
+    static int clusterIn(ServerLevel end, int x, int z, int top) {
         for (int y = top; y > end.getMinBuildHeight(); y--)
             if (end.getBlockState(new BlockPos(x, y, z)).is(ModGravity.UPFALL_CLUSTER.get())) return y;
         return Integer.MIN_VALUE;
     }
 
     /** The feet height on the balcony: over the first solid block up the walkway's column on face {@code f}. */
-    private static int balcony(ServerLevel end, int x, int z, int[] f, int r, int foot, int top) {
+    static int balcony(ServerLevel end, int x, int z, int[] f, int r, int foot, int top) {
         for (int y = foot + 4; y < top; y++)
             if (!end.getBlockState(new BlockPos(x + f[0] * (r + 2), y, z + f[1] * (r + 2))).isAir()) return y + 1;
         return top;

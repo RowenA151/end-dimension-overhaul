@@ -87,7 +87,7 @@ public final class CrystalTowers {
      * A ruined pillar's spiral stair: steps round the ring from the column on {@code face}, rising one block a step from
      * {@code fromY} until a step stands at {@code topY} (the shaft's top block, so the last step leads onto the ledge).
      * Two steps (picked by {@code seed}, never the first three or last three) are missing: the stair does not rise
-     * across a gap, so each is a one-block hop. Each step is {x, y, z, dirX, dirZ}: dir is the way the stair climbs.
+     * across a gap, so each is a one-block hop, and never at a corner of the shaft, which would be in the hop's way. Each step is {x, y, z, dirX, dirZ}: dir is the way the stair climbs.
      */
     public static List<int[]> spiral(int r, int[] face, int fromY, int topY, long seed) {
         List<int[]> ring = ring(r, face);
@@ -98,11 +98,12 @@ public final class CrystalTowers {
         int total = rise + 2;
         java.util.Set<Integer> gaps = new java.util.HashSet<>();
         Random rnd = new Random(seed);
-        if (total > 8)
-            while (gaps.size() < 2) {
-                int g = 3 + rnd.nextInt(total - 6);
-                if (!gaps.contains(g - 1) && !gaps.contains(g + 1)) gaps.add(g);
-            }
+        if (total > 8) {
+            List<Integer> open = new ArrayList<>();
+            for (int g = 3; g < total - 3; g++) if (hops(ring.get((g - 1) % n), ring.get((g + 1) % n), r)) open.add(g);
+            java.util.Collections.shuffle(open, rnd);
+            for (int g : open) if (gaps.size() < 2 && !gaps.contains(g - 1) && !gaps.contains(g + 1)) gaps.add(g);
+        }
         int y = fromY;
         for (int k = 0; k < total && y <= topY; k++) {
             int[] c = ring.get(k % n), next = ring.get((k + 1) % n);
@@ -117,6 +118,14 @@ public final class CrystalTowers {
             y++;
         }
         return out;
+    }
+
+    /** Whether a player hops straight from the middle of column {@code a} to that of {@code b} without touching the shaft. */
+    static boolean hops(int[] a, int[] b, int r) {
+        for (double t = 0; t <= 1; t += 0.05)
+            for (int k = 0; k < 4; k++)
+                if (inShaft((int) Math.floor(a[0] + 0.5 + (b[0] - a[0]) * t + (k < 2 ? 0.3 : -0.3)), (int) Math.floor(a[1] + 0.5 + (b[1] - a[1]) * t + (k % 2 == 0 ? 0.3 : -0.3)), r)) return false;
+        return true;
     }
 
     /** The two balcony guard spots (columns on the walkway at the watchtower's sides, square to its ladder face). */

@@ -63,6 +63,28 @@ class CrystalTowersTest {
     }
 
     @Test
+    void everyMissingStepIsAHopClearOfTheShaft() {
+        for (int r = 2; r <= 8; r++)
+            for (int[] face : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                for (long seed = 0; seed < 50; seed++) {
+                    List<int[]> ring = CrystalTowers.ring(r, face);
+                    var steps = CrystalTowers.spiral(r, face, 0, 45, seed);
+                    int at = 0, hops = 0;
+                    for (int i = 1; i < steps.size(); i++) {
+                        int[] a = steps.get(i - 1), b = steps.get(i);
+                        int on = 1;
+                        while (ring.get((at + on) % ring.size())[0] != b[0] || ring.get((at + on) % ring.size())[1] != b[2]) on++;
+                        at += on;
+                        if (on == 1) continue;
+                        hops++;
+                        assertEquals(2, on, "two steps missing in a row");
+                        assertTrue(CrystalTowers.hops(new int[] {a[0], a[2]}, new int[] {b[0], b[2]}, r), "a hop into the shaft, radius " + r);
+                    }
+                    assertEquals(2, hops, "missing steps, radius " + r);
+                }
+    }
+
+    @Test
     void guardsStandEitherSideOfTheLadder() {
         int[][] g = CrystalTowers.guardSpots(2, new int[] {1, 0});
         assertArrayEquals(new int[] {0, 3}, g[0]);
