@@ -120,6 +120,7 @@ public final class SkyConfig {
         NEST_SCALES = b.comment("The Elder Perch: Dragon Scales one offering takes.").defineInRange("nestScales", 3, 1, 64);
         NEST_RIDE = b.comment("The Elder Perch: ticks the called Elder Wyrm stays the offerer's (one in-game day).").defineInRange("nestRideTicks", 24000, 20, 240000);
         NEST_REACH = b.comment("The Elder Perch: blocks from the nest's middle an offering counts.").defineInRange("nestReach", 6, 1, 32);
+        SkyStormConfig.define(b);
         b.pop();
     }
 

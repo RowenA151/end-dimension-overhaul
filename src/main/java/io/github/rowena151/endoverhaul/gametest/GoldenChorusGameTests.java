@@ -165,7 +165,7 @@ public class GoldenChorusGameTests {
         a.charge(h.getLevel(), p, sword);
         Charge c = Overcharge.charge(sword);
         h.assertTrue(c != null && c.uses() == EndOverhaulConfig.overchargeUses(), "a point-of-interest altar gave " + (c == null ? 0 : c.uses()) + " uses, not a full charge");
-        // A plain spent altar (a First village's) charges at the Decaying share.
+        // A plain spent altar (a First well's) charges at the Decaying share.
         BlockPos plainAt = h.absolutePos(new BlockPos(0, 1, 0));
         VoidAltarBlockEntity.placeSpent(h.getLevel(), plainAt, false);
         ServerPlayer q = player(h);

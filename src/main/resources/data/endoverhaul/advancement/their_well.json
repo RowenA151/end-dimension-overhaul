@@ -1,0 +1,36 @@
+{
+  "parent": "endoverhaul:stones_that_waited",
+  "display": {
+    "icon": {
+      "id": "minecraft:sculk_catalyst"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.their_well.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.their_well.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "their_well": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "endoverhaul:first_well"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

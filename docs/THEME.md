@@ -12,6 +12,10 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   ideas rather than dress them up. A "mystical" biome is epic and vanilla-feeling, never cartoonish.
 - **Vanilla plus.** Everything should look like something Mojang could have shipped, built from vanilla ideas
   (crystals, vaults, leads, buckets, scutes). Keep it simple.
+- **No villages, houses or streets in the End** (Rowen 2026-12-22). The First live round a bare Void Well among
+  cairns, ruins and worn stone: "they live there but it cannot sustain them". Never build them houses, house shells,
+  streets, street or door lamps, or crop plots at world gen. Ruined fragments and cairns are fine. End Cities are
+  vanilla's and stay. Player-facing text says "well", never "village".
 - **Readable consequences.** When something changes, the world shows it (coral bleaches, moss greys, chains
   crumble). No hidden state the player can't see.
 
@@ -87,11 +91,13 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
   earned and be hinted at from above. The deep layer does NOT unlock the sky.
 - **The sky is the finale.** The dragon's chain holds players down, so they can't elytra up to the sky
   early. The dragon's death breaks the chain and opens the sky.
+- **The sky is the dragons' own** (Rowen, 2026-12-22). Dragons and Wyrms dominate every sky biome: anyone up there should
+  soon see one. Other sky life is their prey, or keeps out of their way.
 - Every system should feed this path where it naturally can. Polish rounds aim at it.
 - Biomes can sit anywhere. Life (domains, Hearts, clutches) decides whether they look alive or quiet, in
   new and already-generated chunks.
 
 ## For reviewers
-Check each PR for: a new item or mob with no clear use; a biome that applies an effect; whole-biome ground
+Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; whole-biome ground
 cover; red/orange in new art; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.

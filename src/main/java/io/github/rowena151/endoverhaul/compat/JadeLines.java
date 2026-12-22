@@ -701,4 +701,20 @@ final class JadeLines {
             return EndOverhaul.id("young_dragon");
         }
     }
+
+    /** A Sky Dragon: whether it is calm, perched or on the hunt. */
+    enum SkyDragonInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d)
+                grey(t, d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("sky_dragon");
+        }
+    }
 }

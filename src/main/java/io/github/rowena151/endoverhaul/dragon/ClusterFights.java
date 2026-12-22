@@ -39,7 +39,6 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
-import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -104,15 +103,15 @@ public final class ClusterFights {
     }
 
     private static final Map<Long, WildFight> WILD = new HashMap<>();
-    /** The ticket that keeps a wild nest's chunks loaded while a player is near it. */
-    private static final int WILD_TICKET = 3;
+    /** The ticket that keeps a wild nest's chunks loaded while a player is near it: enough that its dragon's circle (60 out) ticks. */
+    private static final int WILD_TICKET = 6;
     private static final Deque<Snap> SNAPS = new ArrayDeque<>();
     private static int snapCooldown;
 
     public static void register() {
         // On patrol (and its flight home) it flies over its domain's land, not through it: it breaks no blocks.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) -> {
-            if (e.getEntity() instanceof ClusterDragon d && d.isPatrolling()) e.setCanGrief(false);
+            if (e.getEntity() instanceof ClusterDragon d && (d.isPatrolling() || d.isArriving())) e.setCanGrief(false);
         });
         // The dragon is the Eyrie's own: its breath and fireballs hurt the End's mobs, but none of them turns on it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent e) -> {
@@ -270,7 +269,7 @@ public final class ClusterFights {
             return near.get(0);
         }
         if (!spawn && data.dragon(w.key()) != null) return null;
-        end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        if (!landReady(end, x, z, spawn)) return null; // its sky is planned over land not loaded yet: next second
         BlockPos nest = WildNest.lay(end, x, z);
         if (nest == null) {
             EndOverhaul.LOGGER.warn("Wild nest {} has no ground at {} {} (void); no dragon", w, x, z);
@@ -281,11 +280,10 @@ public final class ClusterFights {
         d.setCell(w.cell());
         d.setWild(w.wild());
         d.setFightOrigin(nest);
-        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
-        d.moveTo(x + 0.5, nest.getY() + EndOverhaulConfig.dragonSpawnHeight(), z + 0.5, end.random.nextFloat() * 360.0F, 0.0F);
+        d.arrive(end.getNearestPlayer(x, nest.getY(), z, -1, false));
         end.addFreshEntity(d);
         data.setDragon(w.key(), d.getUUID());
-        EndOverhaul.LOGGER.info("Wild dragon {} rises over its nest at {} {} {}", w, x, nest.getY(), z);
+        EndOverhaul.LOGGER.info("Wild dragon {} flies in over its nest at {} {} {}", w, x, nest.getY(), z);
         return d;
     }
 
@@ -336,7 +334,7 @@ public final class ClusterFights {
 
     /**
      * The cluster's dragon: the recorded one, any dragon of this cell near its perch (adopted), or, when {@code spawn}
-     * is set or no dragon was ever recorded, a new one above the perch. Null if the domain is not active, or if there is
+     * is set or no dragon was ever recorded, a new one high in the sky over the perch, once the land round it has loaded. Null if the domain is not active, or if there is
      * none and not spawning.
      */
     public static ClusterDragon ensureDragon(ServerLevel end, Cluster c, boolean spawn) {
@@ -354,11 +352,24 @@ public final class ClusterFights {
             return near.get(0);
         }
         if (!spawn && data.dragon(c.cell()) != null) return null;
+        if (!landReady(end, perch[0], perch[1], spawn)) return null; // its sky is planned over land not loaded yet: next second
         return spawn(end, c, perch);
     }
 
+    /**
+     * Whether the land a new dragon circles over is loaded, all of it: its height over towers and hills is read from it.
+     * With {@code load} it is loaded now.
+     */
+    private static boolean landReady(ServerLevel end, int x, int z, boolean load) {
+        int r = ClusterDragon.arrivalReach();
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++)
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++)
+                if (load) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                else if (!end.hasChunk(cx, cz)) return false;
+        return true;
+    }
+
     private static ClusterDragon spawn(ServerLevel end, Cluster c, int[] perch) {
-        end.getChunk(perch[0] >> 4, perch[1] >> 4, ChunkStatus.FULL, true);
         int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, perch[0], perch[1]);
         // The dragon lies on the socket in its nest's hollow, never on a Heart standing on it.
         BlockPos floor = EyrieRewards.floor(end, perch[0], perch[1]);
@@ -371,11 +382,10 @@ public final class ClusterFights {
         if (d == null) return null;
         d.setCell(c.cell());
         d.setFightOrigin(new BlockPos(perch[0], y, perch[1]));
-        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
-        d.moveTo(perch[0] + 0.5, y + EndOverhaulConfig.dragonSpawnHeight(), perch[1] + 0.5, end.random.nextFloat() * 360.0F, 0.0F);
+        d.arrive(end.getNearestPlayer(perch[0], y, perch[1], -1, false));
         end.addFreshEntity(d);
         DragonData.get(end.getServer()).setDragon(c.cell(), d.getUUID());
-        EndOverhaul.LOGGER.info("Dragon of cluster {} rises over its perch at {} {} {}", c.cell(), perch[0], y, perch[1]);
+        EndOverhaul.LOGGER.info("Dragon of cluster {} flies in over its perch at {} {} {}", c.cell(), perch[0], y, perch[1]);
         return d;
     }
 

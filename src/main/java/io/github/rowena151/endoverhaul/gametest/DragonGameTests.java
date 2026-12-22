@@ -189,6 +189,35 @@ public final class DragonGameTests {
         h.succeed();
     }
 
+    /** Rowen, 2026-12-22: "stuck on 1 HP infinitely". Killed in the air it flies home to die: no anchor, stagger or
+     *  other phase brings it back into the fight at 1 health, and with no way home it dies where it is. */
+    @GameTest(template = "empty5")
+    public static void aLastBlowIsNeverUndone(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 30, 2));
+        var dying = net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING;
+        var p = h.makeMockServerPlayerInLevel();
+        try {
+            d.getPhaseManager().setPhase(HOLDING);
+            d.hurt(d.head, h.getLevel().damageSources().playerAttack(p), 100000.0F);
+            h.assertTrue(d.getHealth() == 1.0F && d.getPhaseManager().getCurrentPhase().getPhase() == dying, "the blow did not kill it");
+            d.bindTo(h.absolutePos(new BlockPos(2, 1, 2)), 200);
+            d.tick();
+            h.assertTrue(!d.isBound() && d.getPhaseManager().getCurrentPhase().getPhase() == dying, "its chain put it back in the fight at 1 health");
+            d.anchorCooldownOverForTests();
+            h.assertFalse(d.canBeAnchored(), "an anchor may chain a dying dragon");
+            d.stagger(new net.minecraft.world.phys.Vec3(1, 0, 0));
+            d.getPhaseManager().setPhase(HOLDING);
+            d.tick();
+            h.assertTrue(!d.isStaggered() && d.getPhaseManager().getCurrentPhase().getPhase() == dying, "it forgot it was dying");
+            for (int i = 0; i <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonDeathFlight() + 2 && !d.isDeadOrDying(); i++) d.tick();
+            h.assertTrue(d.isDeadOrDying(), "with no way home it hangs on at " + d.getHealth() + " health");
+            h.succeed();
+        } finally {
+            d.discard();
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+    }
+
     private static final net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase<?> HOLDING =
             net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN;
 

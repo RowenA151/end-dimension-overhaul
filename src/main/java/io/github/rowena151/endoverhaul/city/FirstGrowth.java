@@ -5,7 +5,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * First architecture growing over a Decaying City's purpur (docs/10, ecosystem v2 "First villages"): a people with no
+ * First architecture growing over a Decaying City's purpur (docs/10, ecosystem v2 "First wells"): a people with no
  * potions who live on XP build low, in carved End Stone and obsidian with crying obsidian accents, and leave sculk veins
  * where they walk. It takes over whole 4-block patches, not scattered blocks. Every roll comes from the world seed and
  * the position ({@link CityState#roll}), so overlapping chunks and the runtime decay agree. No level access: thread safe.

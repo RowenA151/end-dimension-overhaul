@@ -14,8 +14,8 @@ public final class GravityConfig {
     private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS;
-    private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS;
-    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED;
+    private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS, DRY_OUT, EDGE_SEARCH;
+    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, CREEP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -64,14 +64,20 @@ public final class GravityConfig {
                 .defineInRange("drifterMaxFed", 3, 0, 16);
         GRAZE_TICKS = b.comment("Least ticks between two Driftvine berries a Void Drifter grazes.").defineInRange("drifterGrazeTicks", 200, 1, 72000);
         GRAZE_REACH = b.comment("Blocks round a Void Drifter's body within which it grazes ripe Driftvine.").defineInRange("drifterGrazeReach", 2.0, 0.0, 16.0);
-        FED_LEAP = b.comment("A full-charge breach that spends a Fed pip launches this much harder (1.1 is about 20 blocks higher), and glides at its top.")
+        FED_LEAP = b.comment("A full-charge breach that spends a Fed pip launches this much harder (1.1 is about 25 blocks higher), and glides at its top.")
                 .defineInRange("drifterFedLeapScale", 1.1, 1.0, 3.0);
         LAND_LEAP = b.comment("Upward speed of a fed Drifter's leap off dry ground (spends a pip; 1.3 clears about 21 blocks at leapGravity 0.04).")
                 .defineInRange("drifterLandLeapPower", 1.3, 0.0, 6.0);
         LAND_FORWARD = b.comment("Forward speed of a fed Drifter's leap off dry ground.").defineInRange("drifterLandLeapForward", 0.6, 0.0, 3.0);
-        GLIDE_BLOCKS = b.comment("Most blocks a Drifter glides after the top of a pip leap (fins out, steered by its rider).").defineInRange("drifterGlideBlocks", 40.0, 0.0, 400.0);
-        GLIDE_RATIO = b.comment("Blocks forward per block down in a Drifter's glide.").defineInRange("drifterGlideRatio", 4.0, 1.0, 20.0);
-        GLIDE_SPEED = b.comment("Least forward speed of a glide, blocks a tick.").defineInRange("drifterGlideSpeed", 0.6, 0.05, 3.0);
+        GLIDE_BLOCKS = b.comment("Blocks of flatter glide after the top of a pip leap, before it sinks at drifterPlainGlideRatio like any other fall.").defineInRange("drifterGlideBlocks", 40.0, 0.0, 400.0);
+        GLIDE_RATIO = b.comment("Blocks forward per block down in the flatter glide of a pip leap.").defineInRange("drifterGlideRatio", 4.0, 1.0, 20.0);
+        GLIDE_SPEED = b.comment("Forward speed a level glide settles to, blocks a tick (one that was going faster keeps its speed, up to its own top speed).").defineInRange("drifterGlideSpeed", 0.5, 0.05, 3.0);
+        PLAIN_RATIO = b.comment("Every fall of a Void Drifter is a small glide, steered like an elytra (look down to dive, up to hold it): blocks forward per block down when level.")
+                .defineInRange("drifterPlainGlideRatio", 2.0, 1.0, 20.0);
+        DIVE_SPEED = b.comment("How many times its level speed a gliding Drifter reaches in a full dive.").defineInRange("drifterGlideDiveSpeed", 1.8, 1.0, 4.0);
+        CREEP = b.comment("Speed a Drifter creeps over blocks at, blocks a tick (0.04 is 0.8 blocks a second; 0: it lies where it is).").defineInRange("drifterCreepSpeed", 0.04, 0.0, 1.0);
+        EDGE_SEARCH = b.comment("Blocks round a Drifter left on blocks that it looks for an edge to creep off.").defineInRange("drifterEdgeSearch", 32, 0, 64);
+        DRY_OUT = b.comment("Ticks a Drifter left on blocks with no rider lasts before it starts to dry out.").defineInRange("drifterDryOutTicks", 1200, 0, 72000);
         b.pop();
     }
 
@@ -116,12 +122,17 @@ public final class GravityConfig {
     public static double drifterLandLeapForward() { return d(LAND_FORWARD, 0.6); }
     public static double drifterGlideBlocks() { return d(GLIDE_BLOCKS, 40.0); }
     public static double drifterGlideRatio() { return d(GLIDE_RATIO, 4.0); }
-    public static double drifterGlideSpeed() { return d(GLIDE_SPEED, 0.6); }
+    public static double drifterGlideSpeed() { return d(GLIDE_SPEED, 0.5); }
+    public static double drifterPlainGlideRatio() { return d(PLAIN_RATIO, 2.0); }
+    public static double drifterGlideDiveSpeed() { return d(DIVE_SPEED, 1.8); }
+    public static double drifterCreepSpeed() { return d(CREEP, 0.04); }
+    public static int drifterEdgeSearch() { return i(EDGE_SEARCH, 32); }
+    public static int drifterDryOutTicks() { return i(DRY_OUT, 1200); }
 
     /** The widest any field reaches from its cluster (the POI search radius). */
     public static int maxReach() {
         double r = Math.max(Math.max(prismFieldWidth(), beamFieldWidth()), Math.max(clusterFieldWidth(), placedFieldWidth()));
-        double dd = Math.max(Math.max(prismFieldLength(), 60), Math.max(clusterFieldLength(), placedFieldLength()));
+        double dd = Math.max(Math.max(prismFieldLength(), io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_MAX * io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_STEP), Math.max(clusterFieldLength(), placedFieldLength()));
         return (int) Math.ceil(Math.sqrt(r * r + dd * dd)) + 1;
     }
 

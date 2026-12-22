@@ -72,9 +72,9 @@ public final class ModFirst {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> PIECES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, EndOverhaul.MODID);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.StructureType<?>, net.minecraft.world.level.levelgen.structure.StructureType<io.github.rowena151.endoverhaul.structure.FirstWellStructure>> VILLAGE_STRUCTURE =
-            TYPES.register("first_village", () -> () -> io.github.rowena151.endoverhaul.structure.FirstWellStructure.CODEC);
+            TYPES.register("first_well", () -> () -> io.github.rowena151.endoverhaul.structure.FirstWellStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> VILLAGE_PIECE =
-            PIECES.register("first_village", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstWellPiece::new);
+            PIECES.register("first_well", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstWellPiece::new);
     public static final DeferredItem<io.github.rowena151.endoverhaul.first.FirstLiquidItem> FIRST_LIQUID = ITEMS.register("first_liquid",
             () -> new io.github.rowena151.endoverhaul.first.FirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     /** Unseals into First Liquid, or charges an End Respawn Anchor fully (audit 2026-12-17). */

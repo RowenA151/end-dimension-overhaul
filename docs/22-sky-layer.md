@@ -51,11 +51,43 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   End Rods.
 - **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
   Bricks and obsidian, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
-  `onPlace`). In a living domain the eggs hatch, so Wyrms come down out of the sky.
+  `onPlace`). They hatch up there whatever the domain below does ("The dragons' sky").
 - **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
   Drift Crystal, the others at `shoalCrystalChance` 0.35: its field makes the hops easy. `DriftFields.nearShelf` counts the whole sky.
+
+## The dragons' sky (`skylife/`, config `skyLife`)
+Rowen, 2026-12-22: the sky biomes should be dominated by dragons, with Wyrms flying up there; "all the sky biomes are the
+dragon's domain". Every sky biome has both, seen as soon as a player is up there. It is their home, not a dragon domain in
+the rules' sense: no breath, grounding or life value comes of it, and it does not depend on the domain below (the first
+kill opens the sky, so a sky that emptied with its domain would be empty when players first see it).
+
+| Most near a player | High Roost | Halo | Wyrm Cradle | Shoals |
+|---|---|---|---|---|
+| Sky Dragons | 3 | 2 | 2 | 2 |
+| Wyrms | 5 | 4 | 8 | 4 |
+| Elder Wyrms (rare) | 1 | 0 | 1 | 0 |
+
+- **Sky Dragon** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
+  on the wild dragon's rig, with a storm-blue hide and stars in its wings (`scripts/dragon-age-textures.py`,
+  `glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
+  - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
+    into its turns, then moves to the next one near the player.
+  - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
+    one dragon to a perch. When it rises it sometimes
+    (`dragonShedChance` 0.25) leaves a **Dragon Scale**: the peaceful way to earn from it, and what the nest's offering takes.
+  - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
+    (`dragonWaryDistance`).
+  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, spits a dragon's
+    fireball, and stoops for `dragonDamage` 8. It gives up on whoever drops out of the sky.
+  - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
+    mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
+    past `dragonDespawnDistance`, never saved unless named.
+- **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
+  domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
+- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
+- `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
 ## New blocks (both have a use)
 - **Stormglass** (`stormglass`): a lit, slanted crystal; under more glass or a Lift Pad a straight shaft (`tip` false); light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
@@ -90,7 +122,7 @@ ceiling; elsewhere it is the heightmap. World-gen scans that started at the buil
 Rift outposts) start at the ceiling. Structure placement reads the noise (`getBaseHeight`), which never sees the sky. Features and structure pieces that read
 a live heightmap (`WORLD_SURFACE`, `OCEAN_FLOOR`) go through `SkyGround` too, since a neighbour chunk may already hold its
 sky islands. Natural spawning (`mixin/NaturalSpawnerSkyCapMixin`) picks its y under the ground ceiling in the End, so
-islands overhead neither thin the ground's spawns nor get any; chunk-gen creatures read the ground's biome
+islands overhead neither thin the ground's spawns nor get any (the sky has its own spawner, `skylife/SkySpawner`); chunk-gen creatures read the ground's biome
 (`mixin/ChunkGenSpawnBiomeMixin`), not the sky biome at the build top.
 
 ## Hiding it: the Starveil (`client/Starveil`, `mixin/LevelRendererSkyCullMixin`)
@@ -107,6 +139,18 @@ islands overhead neither thin the ground's spawns nor get any; chunk-gen creatur
   `veilCloudClear` 40 of the sheet, and far wall masses near the horizon, thin away, the rest show as one violet glow at
   `veilStormShow` 0.55. From below the deck looks as it always did.
 
+## The drifting storm (`domain/SkyBanks`, `client/SkyStorms`)
+Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, moving through all of the layers.
+- Banks of the domain deck's own storm cloud, 4-14 storm cells heaped into a thunderhead `bankTallness` 1.7 times as tall as the deck's.
+  `winds` 3 cross the sky at about `windSpeed` 0.07 b/t, each with at most one bank per `bankCell` 350 square at `bankChance` 0.75.
+- Each bank also climbs and sinks through the whole layer (foot at y 308-412, `bankClimbTicks` 24000 up and back), so banks
+  hang at every height; it gathers and thins away over `bankLifeTicks` 36000 and is rolled again elsewhere.
+- A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
+- They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 40. Seen only from
+  over the Starveil. Clouds: Off hides them, Fast thins them.
+- Cost: a bank's boxes go to the graphics card once and are only moved; two banks a frame at most are made, or made again as the
+  eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`.
+
 ## Shadows (Rowen's question)
 The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is
 block light only. A fake shadow was weighed: darkening the ground under islands at world gen bakes a shadow that stays
@@ -121,4 +165,5 @@ Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star throug
 ## Tests
 Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
 the sky band, Halos only in the wild Wastes, an empty chunk costs nothing). Game tests: `SkyLayerGameTests`. Smoke: the
-sky layer check in `SmokeTest`. Tour: `scripts/tour.sh skyx`.
+sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome).

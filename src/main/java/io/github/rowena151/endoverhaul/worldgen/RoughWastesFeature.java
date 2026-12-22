@@ -28,7 +28,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
  *
  * <p>Thread safe and chunk-local: it reads and writes only the chunk being decorated, and every shape that crosses a
  * chunk (shears, terraces) is a pure function of position and the world seed ({@link RoughShapes}), so neighbours agree.
- * A chunk with any structure reference in or around it is left alone, so cities, Lattice Gates, First villages and
+ * A chunk with any structure reference in or around it is left alone, so cities, Lattice Gates, First wells and
  * the like keep the ground they were placed on.
  */
 public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {

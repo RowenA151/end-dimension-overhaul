@@ -63,7 +63,7 @@ ${film('wastes_drain','Four drainings in a row, sped up: the pool goes dark and 
 <p>A First hurt by a player phases up to 16 blocks away. Kill one and the well is simply one fewer. They never touch a player’s build: a cairn goes only on the well’s own seeded plots of natural ground, and mobGriefing and claims are obeyed.</p>
 ${hear(['The First speaks','The First arrives'])}`},
 {title:'A day, sped up', html:`
-${film('wastes_day','Forty seconds for one Overworld day, with the mod’s own role models: the Gatherer’s orbs, a rite at the totem, the Mender at the chorus patch and one more block on the totem. Watch the sculk trail grow behind the walkers and the sun and moon turn over the well.')}`},
+${film('wastes_day','Forty seconds for one Overworld day, with the mod’s own role models: the Gatherer’s orbs, a rite at the totem, the Mender at the chorus they planted and one more block on the totem. Watch the sculk trail grow behind the walkers and the sun and moon turn over the well.')}`},
 {title:'Six roles at work', html:`
 <h3>One body, six jobs ${st('Built')}</h3>
 ${tb(['Role','What it does','Numbers'],[
@@ -93,12 +93,11 @@ ${bars([['Even (0)',25,'25%'],['Night (+0.3)',29.5,'29.5%'],['Night, full moon (
 <p class="small">Bars: the chance a Bottle o’ Enchanting brings First Liquid. A well drained four times sits at −0.6, which puts the same bottle at 16%.</p>`},
 {title:'A well site, as built', html:`
 <h3>No houses, only a well ${st('Built')}</h3>
-<p>The First have no villages. A First well site is the well itself and what the First have done round it. It reads as lived in, but it could never sustain anyone, and that is the point. The structure id stayed <code>endoverhaul:first_village</code>.</p>
+<p>The First have no villages. A First well site is the well itself and what the First have done round it. It reads as lived in, but it could never sustain anyone, and that is the point. No houses, no streets. The structure is <code>endoverhaul:first_well</code>.</p>
 ${tb(['Part','What to look for'],[
 ['The well','A 3 by 3 Void Well round its Heart, on an obsidian floor, in a rim of end stone bricks with stones missing and a few stubs still standing'],
 ['The apron','Worn End Stone, cracked paving and a little void slate, fraying out to 5 blocks'],
 ['Starter cairns','One to three stacks 5 to 9 blocks out; the first is the totem, which the rites need'],
-['Chorus patch','Three rows of cut stubs in furrowed End Stone, about 7 to 9 blocks out; on open ground every well has one'],
 ['Fragments','Up to 4 pieces of something older: a broken wall, a fallen purpur pillar, an obsidian slab leaning on crying obsidian, a patch of old paving'],
 ['Markers','Up to 3: a brick pile under a purpur slab, a bone-capped stone, an End Rod waymark'],
 ['Footpaths','Trodden stone and old paving from the rim out to everything (never over a cairn), and sculk where they have stood']])}
@@ -230,9 +229,9 @@ ${tb(['Thing','Where','Why it matters'],[
 <h3>Two kinds of rock, one crystal ${st('Built')}</h3>
 <p>The islands are End Stone on top and Void Slate in their cores and undersides, some ten blocks under any open surface. Cave floors stay End Stone. Both follow the Overworld’s stone path: mined without Silk Touch, End Stone drops End Cobblestone and Void Slate drops Cobbled Void Slate, and each smelts back. End Cobblestone makes stone tools, its own stairs, slabs and walls, and with Breath Moss a mossy cobble.</p>
 <p>Eight End Cobblestone in a ring make an <b>End Furnace</b>. It smelts what a furnace smelts on the same fuel, with two End perks: chorus fuels (Chorus Litter, Chorus Bales, chorus wood and planks, Popped Chorus Fruit) burn twice as long, and End foods and End stone (Grazer Flank, Drifter Fillet, chorus fruit, End Cobblestone, Cobbled Void Slate, End Stone Bricks) cook twice as fast.</p>
-<p><b>Hoard Crystal</b> is XP the dragons trailed over the islands for ages that sank into the rock and set. A vein sits in about one 16-block cube in five, up to 1.5 blocks across with 60% of it crystal, and only where the rock would be Void Slate. It glows faintly (light 3). Mine it with an iron pickaxe or better: 8 to 16 XP a block and 3 more for each level of Fortune, and nothing else. Silk Touch keeps the block, and a whole one thrown into a Void Well usually brings three First Liquid. You can also make one: crouch-use End Stone with an empty hand to pour in a level at a time, and at 160 points it sets.</p>
+<p><b>Hoard Crystal</b> is XP the dragons trailed over the islands for ages that sank into the rock and set. A vein sits in about one 16-block cube in five, up to 1.5 blocks across with 60% of it crystal, and only where the rock would be Void Slate. It glows faintly (light 3). Mine it with an iron pickaxe or better: 20 to 40 XP a block and 8 more for each level of Fortune, and nothing else. Silk Touch keeps the block, and a whole one thrown into a Void Well usually brings three First Liquid. You can also make one: crouch-use End Stone with an empty hand to pour in a level at a time, and at 160 points it sets.</p>
 <p><b>Pinstone</b> is end stone that took in a dragon’s stillness. Each chunk gets four tries in its cave band. A try sets a vein half the time under a domain’s central island, falling to 8% at the domain’s edge, 1% in the Wastes and never in the deep Wastes. Mine it with an iron pickaxe or better and it drops itself. The maybes chapter shows what its field stops.</p>
-${tb(['Number','Value','Config'],[['Hoard veins','1 cube in 5 (16 blocks); radius 1 to 1.5; 60% filled','ground.hoardCrystalChance, Cell, VeinRadius, VeinFill'],['Hoard XP','8 to 16, +3 per Fortune level','hoardCrystalXpMin, XpMax, FortuneXp'],['Poured to make one','160 points','hoardCrystalSteepXp'],['Pinstone veins','3 to 9 blocks; 4 tries a chunk; 50% / 8% / 1%','pinstone.*']])}
+${tb(['Number','Value','Config'],[['Hoard veins','1 cube in 5 (16 blocks); radius 1 to 1.5; 60% filled','ground.hoardCrystalChance, Cell, VeinRadius, VeinFill'],['Hoard XP','20 to 40, +8 per Fortune level','hoardCrystalXpMin, XpMax, FortuneXp'],['Poured to make one','160 points','hoardCrystalSteepXp'],['Pinstone veins','3 to 9 blocks; 4 tries a chunk; 50% / 8% / 1%','pinstone.*']])}
 <div class="strip">${I('hoard-crystal','Hoard Crystal')}${I('pinstone','Pinstone')}</div>`},
 {title:'Light, sacs and the Seam Crawler', html:`
 <h3>Light is the whole defence ${st('Built')}</h3>

@@ -57,7 +57,7 @@ public final class Starveil {
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (ViewportEvent.ComputeFogColor e) -> {
             if (inEnd() && e.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE) {
-                float o = over(e.getCamera().getPosition().y) * (float) SkyConfig.veilAirHaze();
+                float o = over(e.getCamera().getPosition().y) * (float) SkyConfig.veilAirHaze() * (1 - StormFog.drawn()); // in a storm bank the air is violet
                 if (o > 0) {
                     e.setRed(Mth.lerp(o, e.getRed(), HAZE[0]));
                     e.setGreen(Mth.lerp(o, e.getGreen(), HAZE[1]));

@@ -33,7 +33,7 @@ public class EyriePillarStructure extends Structure {
         if (here.isEmpty()) return Optional.empty();
         int e = EndLattice.forSeed(ctx.seed()).settings().endScale();
         long seed = ctx.seed();
-        record Planned(BlockPos at, int index, DragonArena.Pillar pillar, int base, io.github.rowena151.endoverhaul.dragon.CrystalTowers.Kind kind) {}
+        record Planned(BlockPos at, int index, DragonArena.Pillar pillar, int base, int liftGround, io.github.rowena151.endoverhaul.dragon.CrystalTowers.Kind kind) {}
         List<Planned> planned = new java.util.ArrayList<>();
         for (EyriePillarPlacement.Hit hit : here) {
             int[] perch = DragonArena.perch(hit.cluster(), e, EndOverhaulConfig.perchOffset());
@@ -50,11 +50,15 @@ public class EyriePillarStructure extends Structure {
             // The shaft is sunk four blocks into the ground at its foot (over void it would hang: sites are on land), and
             // keeps at least a dozen blocks of shaft under its top however high the ground stands.
             int base = g < 10 ? EyriePillarPiece.UNGROUNDED : Math.max(EyriePillarPiece.UNGROUNDED + 1, Math.min(p.height() - 12, g - floor - 4));
-            planned.add(new Planned(new BlockPos(x, floor, z), hit.index(), p, base, kind));
+            // the ground under the tower's gravity crystal, out in front of its climbing face (none over the void)
+            int[] f = io.github.rowena151.endoverhaul.dragon.CrystalTowers.faceTowardPerch(p.dx(), p.dz());
+            int out = p.radius() + io.github.rowena151.endoverhaul.dragon.CrystalTowers.LIFT_OUT;
+            int lg = EyrieArenaStructure.height(ctx, x + f[0] * out, z + f[1] * out);
+            planned.add(new Planned(new BlockPos(x, floor, z), hit.index(), p, base, lg < 10 ? EyriePillarPiece.NO_LIFT : lg - floor, kind));
         }
         if (planned.isEmpty()) return Optional.empty();
         return Optional.of(new GenerationStub(planned.get(0).at(), b -> {
-            for (Planned q : planned) b.addPiece(new EyriePillarPiece(q.at(), seed, q.index(), q.pillar(), q.base(), q.kind()));
+            for (Planned q : planned) b.addPiece(new EyriePillarPiece(q.at(), seed, q.index(), q.pillar(), q.base(), q.liftGround(), q.kind()));
         }));
     }
 
