@@ -12,7 +12,8 @@ perch, breathing) and its idle variations rest_fan (opens the wings flat and fan
 antenna with a foreleg), rest_sniff (feels the air with its antennae, looks about), rest_shiver (warms its wing muscles
 before flight) and rest_sip (unrolls its proboscis into the flower). One-shots: startle (flashes its eye spots),
 dust_puff (claps its wings, a puff of dust: a flower grew), hurt (keys no wing, so it plays over flight or rest) and
-death (one wing crumples, it spins down in a spiral).
+death (one wing crumples, it spins down in a spiral). Moods, all on the perch and from and to rest's first pose: doze,
+doze_in, wake, perk, look_up, cower, greet, play (which leaves the perch and lands on it again).
 
 The legs of every resting clip are solved by IK (gaitlib.stand_legs over animcheck.Rig: GeckoLib's own maths), so the
 feet stay gripped on the perch whatever the body does; the script prints how far any planted foot drifts.
@@ -25,8 +26,9 @@ import numpy as np
 
 from animlib import fresh, write
 from animcheck import Rig
-from gaitlib import ik, stand_legs
-from posekit import TAU, arrive, merge, pose, pos, rot, scl, settle, ss, sst, window
+from clipends import pin, report
+from gaitlib import Table, ik, limb_foot, rest_feet, solve_path, stand_legs
+from posekit import TAU, arrive, clamp, merge, pose, pos, rot, scl, settle, ss, sst, window
 
 M = "chorus_moth"
 rig = Rig(M)
@@ -580,6 +582,356 @@ def death(t):
 
 clips["death"] = build(DEATH_L, death, loop="hold", steps=72)
 
+
+# ------------------------------------------------------------------ moods
+FEET = rest_feet(rig, LEGS, GROUND)
+LEG_ID = [(i, s, k) for s, k in SIDES for i in range(3)]
+
+
+def first_keys(clip):
+    return {b: {ch: next(iter(fr.values()))["post"]["vector"] for ch, fr in chans.items()} for b, chans in clip["bones"].items()}
+
+
+REST0 = first_keys(clips["rest"])
+
+
+def mood(L, P, loop=False, fps=40, off=None, air=None, start=None, end=None):
+    """A clip of pose P(t) with the feet on the perch, each at its place plus off(k, t) (px: out, up, forward); air(t) ->
+    (weight, legs pose) lets them go. start/end: the clips it must leave and arrive in."""
+    steps = int(round(L * fps))
+    ts = [L * i / steps for i in range(steps + 1)]
+    ps = [P(t) for t in ts]
+    parts = lambda p, b: tuple(tuple(p.get(b, {}).get(ch, (d,) * 3)) for ch, d in (("rotation", 0.0), ("position", 0.0), ("scale", 1.0)))
+    cyc = loop is True
+    n = steps if cyc else steps + 1
+    mats = [rig.matrices({}, 0, {b: parts(p, b) for b in ("root", "body")})["body"] for p in ps[:n]]
+    legs = {}
+    for q, leg in enumerate(LEGS):
+        _, side, k = LEG_ID[q]
+        goals = []
+        for t in ts[:n]:
+            o = off(q, t) if off else (0, 0, 0)
+            goals.append(np.array(FEET[q][:3]) + np.array([-k * o[0], o[1], -o[2]]))
+        w = [air(t)[0] if air else 0.0 for t in ts[:n]]
+        if air:  # off the perch the foot is only asked to stay under its hip, so the joints run on smoothly
+            home = np.linalg.inv(rig.matrices({}, 0)["body"]) @ np.array([*FEET[q][:3], 1.0])
+            goals = [g + ((m @ home)[:3] - g) * min(1.0, 1.6 * x) for g, m, x in zip(goals, mats, w)]
+        a, b = leg[0][0], leg[1][0]
+        r0, r1 = REST0[a]["rotation"], REST0[b]["rotation"]
+        sols, miss = solve_path(limb_foot(rig, leg, mats), goals, [*r0, r1[0], r1[2]], 0.004, cyclic=cyc)
+        if max(m for m, x in zip(miss, w) if x < 0.02) > 0.25:
+            print("  a foot misses its place by %.2f px (%s)" % (max(m for m, x in zip(miss, w) if x < 0.02), a))
+        legs[a] = [list(v[:3]) for v in sols]
+        legs[b] = [[v[3], 0.0, v[4]] for v in sols]
+        if cyc:
+            legs[a].append(legs[a][0])
+            legs[b].append(legs[b][0])
+    mods = {}
+    for b, ch in {(b, ch) for p in ps for b, chans in p.items() for ch in chans}:
+        d = [1.0] * 3 if ch == "scale" else [0.0] * 3
+        mods.setdefault(b, {})[ch] = (lambda tab: lambda t, base: tab(t))(Table(L, [p.get(b, {}).get(ch, d) for p in ps]))
+    for b, v in legs.items():
+        if air:
+            v = [_ov(x, air(t), b) for x, t in zip(v, ts)]
+        mods[b] = {"rotation": (lambda tab: lambda t, base: tab(t))(Table(L, v))}
+    c = fresh(L, mods, loop=loop, steps=steps)
+    return c if cyc else pin(c, clips[start or "rest"], clips[end or "rest"], 0.12)
+
+
+def wings_to(p, w, fn):
+    """Moves the wings `w` of the way from the tent to the wing pose fn(q) sets."""
+    o, c = pose(), pose()
+    fn(o)
+    tent(c)
+    for b, chans in merge(o, c, weights=[1, -1]).items():
+        rot(p, b, *[x * w for x in chans["rotation"]])
+
+
+def spread(up, sweep=10, up_h=None, tip=0.0):
+    def fn(o):
+        for s, k in SIDES:
+            wing(o, s, k, up=up, sweep=sweep, tip=tip)
+            wing(o, s, k, up=up if up_h is None else up_h, sweep=sweep - 4, tip=tip, hind=True)
+    return fn
+
+
+DOZE_L = 5.0
+
+
+def asleep(t):
+    """Asleep on the perch: down on its belly, chin on it, legs slid out, the wings shut over it like a roof down to the
+    perch, both antennae laid back along its sides; the abdomen fills slowly and the wings ride up and down on it."""
+    b = math.sin(TAU * t / DOZE_L)
+    late = lambda d: math.sin(TAU * t / DOZE_L - d)
+    p = pose()
+    tent(p)
+    for s, k in SIDES:
+        wing(p, s, k, up=-4 + 5.0 * late(0.5 + 0.15 * k), sweep=8 - 2.5 * late(0.5), pitch=-3, tip=-7 + 3 * late(1.0))
+        wing(p, s, k, up=-1 + 4.0 * late(0.8), sweep=6, tip=-4, hind=True)
+    pos(p, "body", 0, -1.3 + 0.28 * b, 0)
+    rot(p, "body", 2 + 1.6 * late(0.4), 0, 4 + 0.8 * late(1.2))
+    scl(p, "body", 1 + 0.03 * b, 1 + 0.05 * b, 1)
+    rot(p, "head", 17 + 2.5 * late(0.7), -9, -7)
+    abdomen(p, curl=1 + 3.0 * late(0.5), sway=-7)
+    for i in range(3):
+        scl(p, f"abdomen_{i + 1}", 1 + 0.05 * late(0.3 + 0.5 * i), 1 + 0.09 * late(0.3 + 0.5 * i), 1)
+    dream = window(t, 2.7, 2.78, 2.84, 3.0) - 0.7 * window(t, 2.95, 3.03, 3.08, 3.3)
+    antennae(p, lift=-26 + 2.0 * late(1.0), spread=66 + 3 * late(1.2), curl=8 + 3 * late(1.6), side="l")
+    antennae(p, lift=-20 + 2.0 * late(1.4) + 9 * dream, spread=78 + 3 * late(1.7), curl=12 + 4 * late(2.0) + 13 * dream, side="r")
+    return p
+
+
+def slid(q, w):
+    """The feet slid out from under it as it lies down."""
+    i = LEG_ID[q][0]
+    return ((0.5, 0.7, 0.55)[i] * w, 0.0, (0.75, 0.0, -0.75)[i] * w)
+
+
+clips["doze"] = mood(DOZE_L, asleep, loop=True, fps=14, off=lambda q, t: slid(q, 1))
+
+
+def blended(a, b, w):
+    """Pose a to pose b, each bone by its own weight w(bone)."""
+    out = pose()
+    for bone in set(a) | set(b):
+        k = w(bone)
+        out.update(merge({bone: a.get(bone, {})}, {bone: b.get(bone, {})}, weights=[1 - k, k]))
+    return out
+
+
+def step(t, a, b):
+    return math.sin(math.pi * (t - a) / (b - a)) if a < t < b else 0.0
+
+
+def doze_in(t):
+    """It treads round on the spot, opens its wings right out in a yawn, proboscis unrolling with it, folds them in with a
+    little shake, and lets itself down, the antennae laid back last."""
+    lag = {"antenna_l": 0.22, "antenna_l_tip": 0.27, "antenna_r": 0.32, "antenna_r_tip": 0.38, "head": 0.12}
+    fold = lambda b: lag.get(b, 0.1 + 0.05 * int(b[-1]) if b.startswith("abdomen") else 0.05 if b.startswith("wing") else 0.0)
+    p = blended(rest(0), asleep(0), lambda b: sst(0.98 + fold(b), 1.42 + fold(b), t))
+    turn = math.sin(TAU * t / 0.8) * window(t, 0.0, 0.15, 0.6, 0.85)
+    rot(p, "body", 0, 15 * turn, -4 * turn)
+    pos(p, "body", 0.5 * turn, 0, 0)
+    rot(p, "head", 0, 7 * math.sin(TAU * (t - 0.08) / 0.8) * window(t, 0.05, 0.2, 0.6, 0.9), 0)
+    abdomen(p, sway=-13 * math.sin(TAU * (t - 0.1) / 0.8) * window(t, 0.08, 0.25, 0.65, 0.95))
+    y = window(t, 0.42, 0.78, 0.92, 1.2)
+    wings_to(p, y, spread(14 + 5 * math.sin(TAU * 7 * t) * window(t, 0.7, 0.78, 0.86, 0.94), 6, 8, 5))
+    rot(p, "body", -10 * y, 0, 0)
+    rot(p, "head", -13 * y, 0, 0)
+    proboscis(p, 0.75 * window(t, 0.52, 0.8, 0.9, 1.12))
+    antennae(p, lift=11 * y, spread=12 * y, curl=-9 * window(t, 0.5, 0.82, 0.95, 1.25))
+    abdomen(p, fn=lambda i: -9 * window(t, 0.46 + 0.04 * i, 0.82, 0.92, 1.2 + 0.03 * i))
+    pos(p, "body", 0, 0.5 * y - 0.35 * window(t, 1.36, 1.46, 1.48, 1.62), 0)
+    wag = math.sin(TAU * 9 * t) * window(t, 1.12, 1.2, 1.28, 1.42)
+    for s, k in SIDES:
+        wing(p, s, k, up=5 * wag)
+    return p
+
+
+def tread(q, t):
+    """Two steps a foot while it turns, one tripod and then the other; then the slide out."""
+    i, s, k = LEG_ID[q]
+    j = (i + (s == "r")) % 2
+    h = step(t, 0.04 + 0.18 * j, 0.22 + 0.18 * j) + step(t, 0.42 + 0.18 * j, 0.6 + 0.18 * j)
+    o = slid(q, ss(1.02, 1.45, t))
+    return (o[0], 0.9 * h, o[2])
+
+
+clips["doze_in"] = mood(1.9, doze_in, loop="hold", fps=36, off=tread, end="doze")
+
+
+def gone(t, a, b, c, d, reach=8.0):
+    """Legs off the perch between a..b and c..d, hanging."""
+    p = pose()
+    legs_dangle(p, 1, reach=reach)
+    return window(t, a, b, c, d), p
+
+
+def wake(t):
+    """Woken: it goes straight up off the perch, wings flashed open, drops back, stretches with its tail end high and
+    wings shivering, then combs itself straight with a shake."""
+    out = 1 - sst(1.2, 1.4, t)
+    p = blended(asleep(0), rest(0), lambda b: ss(0.0, 0.09 if b.startswith(("ant", "wing")) else 0.18, t))
+    hop = max(0.0, math.sin(math.pi * clamp((t - 0.06) / 0.34)))
+    pos(p, "root", 0, 4.6 * hop, 0)
+    flash = window(t, 0.02, 0.12, 0.24, 0.46)
+    wings_to(p, flash, spread(38 - 58 * ss(0.12, 0.26, t), 4, None, 8))
+    rot(p, "body", -13 * window(t, 0.03, 0.14, 0.2, 0.4) + 5 * settle(t, 0.4, 1.0, 2.6, 6.0) * out, 0, 0)
+    antennae(p, lift=17 * window(t, 0.02, 0.1, 0.26, 0.5), spread=10 * flash, curl=-14 * window(t, 0.06, 0.16, 0.24, 0.48))
+    st = window(t, 0.5, 0.72, 0.84, 1.02)
+    pos(p, "body", 0, -0.5 * st, 0.8 * st)
+    rot(p, "body", 13 * st, 0, 0)
+    rot(p, "head", -19 * st, 0, 0)
+    abdomen(p, fn=lambda i: -13 * window(t, 0.5 + 0.03 * i, 0.74, 0.84, 1.04 + 0.03 * i) + 6 * settle(t, 0.4 + 0.03 * i, 1.0, 2.8, 6.0) * out)
+    wings_to(p, 0.55 * st, spread(30 + 9 * math.sin(TAU * 11 * t), 16))
+    antennae(p, lift=-13 * st, spread=13 * st)
+    sh = lambda dt: window(t - dt, 0.96, 1.03, 1.1, 1.26) * math.sin(TAU * (t - dt) / 0.14) * out
+    rot(p, "body", 0, 0, 8 * sh(0.0))
+    rot(p, "head", 0, 6 * sh(-0.02), -9 * sh(-0.02))
+    abdomen(p, sway=10 * sh(0.05))
+    for s, k in SIDES:
+        wing(p, s, k, up=9 * sh(0.03) * k + 5 * abs(sh(0.03)))
+        antennae(p, spread=9 * sh(0.05) * k, curl=9 * sh(0.08), side=s)
+    return p
+
+
+clips["wake"] = mood(1.4, wake, fps=50, off=lambda q, t: slid(q, 1 - ss(0.0, 0.1, t)), air=lambda t: gone(t, 0.05, 0.14, 0.26, 0.38), start="doze")
+
+
+def perk(t):
+    """Both antennae whip up and spread, the wings start open a crack, it rises on its legs; still, but for the antennae's
+    tips; then it sinks back."""
+    let = 1 - sst(0.36, 0.6, t)
+    k = (ss(0.0, 0.07, t) + 0.3 * settle(t, 0.07, 1.0, 5.0, 13.0)) * let
+    late = lambda d: (ss(d, d + 0.08, t) + 0.35 * settle(t, d + 0.08, 1.0, 5.0, 11.0)) * (1 - sst(0.4, 0.6, t))
+    hum = math.sin(TAU * 14 * t) * window(t, 0.14, 0.2, 0.32, 0.42)
+    p = rest(0)
+    pos(p, "body", 0, 0.38 * k, 0)
+    rot(p, "body", -7 * k, 0, 0)
+    rot(p, "head", -10 * k, -13 * k, 5 * k)
+    antennae(p, lift=22 * k, spread=9 * k, curl=-16 * late(0.02) + 3 * hum, side="l")
+    antennae(p, lift=16 * late(0.01), spread=17 * late(0.01), curl=-12 * late(0.035) - 3 * hum, side="r")
+    for s, q in SIDES:
+        wing(p, s, q, up=15 * late(0.01), sweep=-11 * late(0.01), tip=5 * late(0.03))
+        wing(p, s, q, up=10 * late(0.025), sweep=-7 * late(0.025), hind=True)
+    abdomen(p, fn=lambda i: -8 * late(0.02 + 0.015 * i))
+    return p
+
+
+clips["perk"] = mood(0.6, perk, fps=50)
+
+
+def look_up(t):
+    """It sits back on its hind legs, tips its face to the sky and follows something across it, antennae reaching after
+    it, wings half open and ready, and comes down again."""
+    e = arrive(t, 0.0, 0.5, 0.08, 1.6, 5.0) * (1 - sst(1.9, 2.42, t))
+    tr = lambda q: (-1 + 2 * sst(0.45, 1.75, q)) * sst(0.1, 0.5, q) * (1 - sst(1.9, 2.4, q))
+    fade = 1 - sst(2.3, 2.5, t)
+    p = rest(0)
+    pos(p, "body", 0, -0.2 * e, 0.6 * e)
+    rot(p, "body", -14 * e, 9 * tr(t - 0.06) * fade, 5 * tr(t - 0.06) * fade)
+    rot(p, "head", -25 * e, 24 * tr(t), 7 * tr(t))
+    for s, k in SIDES:
+        antennae(p, lift=9 * e + 5 * e * math.sin(TAU * t / 0.55 + k), spread=6 * e - 13 * k * tr(t - 0.1) * fade, curl=-9 * e + 6 * e * math.sin(TAU * t / 0.55 + k - 0.9), side=s)
+        wing(p, s, k, up=17 * e + 2.5 * math.sin(TAU * t / 0.4) * e - 4 * k * tr(t - 0.12) * fade, sweep=-13 * e)
+        wing(p, s, k, up=15 * e, sweep=-8 * e, hind=True)
+    abdomen(p, curl=-13 * e, sway=-9 * tr(t - 0.18) * fade)
+    return p
+
+
+clips["look_up"] = mood(2.5, look_up, fps=24)
+
+
+def cower(t):
+    """Pressed flat to the perch, wings clamped down round it, face tucked under, antennae flat back, abdomen curled in;
+    every part of it trembling."""
+    sh = lambda ph=0.0: math.sin(TAU * 10 * t + ph)
+    h = lambda ph=0.0: math.sin(TAU * 2 * t + ph)
+    p = pose()
+    tent(p)
+    for s, k in SIDES:
+        wing(p, s, k, up=-5 + 2.2 * sh(0.5 * k), sweep=10 + 1.0 * h(), pitch=-5, tip=-10 + 2 * sh(1.0 + k))
+        wing(p, s, k, up=-3 + 1.8 * sh(0.9 * k + 1), sweep=8, tip=-7, hind=True)
+    pos(p, "body", 0.35 * sh(), -1.25 + 0.22 * h() + 0.08 * sh(1.3), 0.5)
+    rot(p, "body", 3 + 1.2 * h(0.6), 0, 1.8 * sh(0.7))
+    scl(p, "body", 1.03 + 0.02 * h(), 0.94 + 0.03 * h(), 0.96)
+    rot(p, "head", 29 + 2 * h(-0.5), 1.8 * sh(1.9), 0)
+    pos(p, "head", 0, -0.1, 0.7)
+    abdomen(p, curl=5 + 2 * h(-0.6), sway=1.6 * sh(2.2))
+    antennae(p, lift=-24 + 1.5 * sh(0.4), spread=88 + 2.5 * sh(1.4), curl=9 + 3 * sh(2.2), side="l")
+    antennae(p, lift=-21 + 1.5 * sh(2.0), spread=94 + 2.5 * sh(3.0), curl=11 + 3 * sh(3.7), side="r")
+    return p
+
+
+clips["cower"] = mood(1.0, cower, loop=True, fps=50, off=lambda q, t: slid(q, 0.4))
+
+
+def greet(t):
+    """To another moth: a bow with its wings thrown open flat to show the eye spots, up over its back, open again, and shut;
+    the antennae reach out and stroke the air between them."""
+    out = 1 - sst(1.0, 1.2, t)
+    p = rest(0)
+    w = window(t, 0.04, 0.2, 0.86, 1.12)
+    up = lambda q: 78 * (window(q, 0.3, 0.45, 0.47, 0.62) + 0.8 * window(q, 0.66, 0.78, 0.8, 0.94))
+    for s, k in SIDES:
+        o = pose()
+        wing(o, s, k, up=2 + up(t), sweep=2, tip=0.30 * (up(t - 0.04) - up(t)))
+        wing(o, s, k, up=0 + 0.9 * up(t - 0.025), sweep=2, tip=0.3 * (up(t - 0.07) - up(t - 0.03)), hind=True)
+        c = pose()
+        wing(c, s, k, **TENT_F)
+        wing(c, s, k, hind=True, **TENT_H)
+        for b, chans in merge(o, c, weights=[1, -1]).items():
+            rot(p, b, *[x * w for x in chans["rotation"]])
+    bow = window(t, 0.06, 0.24, 0.3, 0.52) + 0.7 * window(t, 0.52, 0.66, 0.7, 0.9)
+    pos(p, "body", 0, -0.7 * bow + 0.5 * window(t, 0.32, 0.46, 0.48, 0.62), -0.9 * bow)
+    rot(p, "body", 13 * bow, 0, 0)
+    rot(p, "head", 6 * bow - 9 * window(t, 0.34, 0.46, 0.5, 0.64), 0, 0)
+    for s, k in SIDES:
+        d = 0.05 if s == "r" else 0.0
+        q = window(t - d, 0.06, 0.24, 0.9, 1.1) * out
+        antennae(p, lift=-24 * q + 17 * q * math.sin(TAU * (t - d) / 0.36), spread=-5 * q, curl=-9 * q + 15 * q * math.sin(TAU * (t - d - 0.06) / 0.36), side=s)
+    abdomen(p, fn=lambda i: -11 * window(t, 0.1 + 0.04 * i, 0.28, 0.34, 0.58 + 0.03 * i) - 7 * window(t, 0.56 + 0.04 * i, 0.72, 0.76, 0.98))
+    return p
+
+
+clips["greet"] = mood(1.2, greet, fps=50)
+
+HOP0, HOP1, LOOP0, LOOP1 = 0.3, 1.42, 0.46, 1.16  # play: off the perch, back on it; the loop between
+
+
+def play(t):
+    """It crouches, springs, flies a loop the loop over its own perch with its wings held up through the top, comes down
+    beating, lands with a bounce and wags itself all over."""
+    out = 1 - sst(1.78, 2.0, t)
+    p = rest(0)
+    crouch = window(t, 0.0, 0.2, 0.24, 0.34)
+    fly_w = window(t, 0.22, 0.32, 1.42, 1.62)
+    u = clamp((t - LOOP0) / (LOOP1 - LOOP0))
+    a = TAU * (0.25 * u + 0.75 * u * u * (3 - 2 * u))
+    f = pose()
+    flap(f, 0.0 + (t - 0.3) / 0.2, amp=1.1 - 0.45 * math.sin(math.pi * u), mid=6 + 12 * math.sin(math.pi * u))
+    c = pose()
+    tent(c)
+    for b, chans in merge(f, c, weights=[1, -1]).items():
+        rot(p, b, *[x * fly_w for x in chans["rotation"]])
+    lift = 3.4 * window(t, HOP0, 0.5, 1.1, HOP1)
+    rot(p, "root", -math.degrees(a), 0, 0)
+    mid = np.array([0.0, 3.8, 0.0, 1.0])  # it turns about its own middle, round a circle over the perch
+    q = rig.local("root", (-math.degrees(a), 0, 0), (0, 0, 0), (1, 1, 1)) @ mid - mid
+    pos(p, "root", 0, lift + 5.0 * (1 - math.cos(a)) - float(q[1]), -5.0 * math.sin(a) - float(q[2]))
+    pos(p, "body", 0, -0.9 * crouch, 0)
+    rot(p, "body", 9 * crouch - 12 * window(t, 0.27, 0.38, 0.44, 0.6) - 12 * window(t, 1.08, 1.24, 1.32, 1.46), 0, 0)
+    land_ = settle(t, HOP1 - 0.02, 1.0, 2.4, 6.0) * out
+    pos(p, "body", 0, -0.6 * land_, 0)
+    rot(p, "head", -13 * crouch - 11 * math.sin(math.pi * u), 0, 0)
+    wag = lambda dt: window(t - dt, 1.5, 1.58, 1.68, 1.86) * math.sin(TAU * (t - dt) / 0.17) * out
+    rot(p, "body", 0, 7 * wag(0.0), 6 * wag(0.03))
+    abdomen(p, fn=lambda i: 9 * crouch - 11 * math.sin(math.pi * clamp((t - LOOP0 - 0.05 * i) / 0.75)) + 8 * settle(t, HOP1 + 0.03 * i, 1.0, 2.7, 5.5) * out)
+    abdomen(p, sway=14 * wag(0.06))
+    antennae(p, lift=-7 * crouch - 13 * math.sin(math.pi * u) - 8 * land_, spread=7 * fly_w, curl=9 * math.sin(math.pi * clamp((t - 0.5) / 0.75)) - 10 * settle(t, HOP1 + 0.05, 1.0, 2.4, 5.5) * out)
+    for s, k in SIDES:
+        antennae(p, spread=8 * wag(0.05) * k, side=s)
+        wing(p, s, k, up=5 * abs(wag(0.03)))
+    return p
+
+
+def play_legs(t):
+    p = pose()
+    tk = window(t, 0.42, 0.6, 1.0, 1.2)
+    legs_tucked(p, tk)
+    legs_dangle(p, 1 - tk, reach=6)
+    return window(t, 0.28, 0.36, 1.26, 1.4), p
+
+
+clips["play"] = mood(2.0, play, fps=60, air=play_legs)
+# the whole turn is over at LOOP1: from there the root stands at 0 (the same pose), so nothing has a turn to unwind
+turn = clips["play"]["bones"]["root"]["rotation"]
+flat_key = lambda x: {"post": {"vector": [x, 0, 0]}, "lerp_mode": "linear"}
+turn = {k: v for k, v in turn.items() if float(k) < LOOP1}
+turn.update({"%.4f" % LOOP1: flat_key(-360), "%.4f" % (LOOP1 + 0.0002): flat_key(0), "2.0000": flat_key(0)})
+clips["play"]["bones"]["root"]["rotation"] = turn
+report(clips, idle="rest")
+
 write(M, clips)
 
 
@@ -599,7 +951,7 @@ def feet_drift(name):
     print("%-12s planted feet drift at most %.2f px" % (name, worst))
 
 
-for n in ("rest", "rest_fan", "rest_groom", "rest_sniff", "rest_shiver", "rest_sip", "startle", "dust_puff"):
+for n in ("rest", "rest_fan", "rest_groom", "rest_sniff", "rest_shiver", "rest_sip", "startle", "dust_puff", "doze", "perk", "look_up", "cower", "greet"):
     feet_drift(n)
 ln, tr = rig.clip("land")
 m = rig.matrices(tr, ln)

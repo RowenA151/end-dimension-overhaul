@@ -4,7 +4,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * The Duskcap Forest's rework numbers (change plan Dec 20, "Biome decisions: Duskcap Forest"), in {@link EndOverhaulConfig}'s
- * STARTUP spec under {@code duskcapForest}: bouncy lit caps, one Elder Duskcap per patch, dense staggered groves and the
+ * STARTUP spec under {@code duskcapForest}: bouncy caps, one Elder Duskcap per patch, dense staggered groves and the
  * Spore Puff. Kept in their own class so the big config file only gains a line.
  */
 public final class DuskcapConfig {
@@ -13,20 +13,22 @@ public final class DuskcapConfig {
     private static ModConfigSpec.BooleanValue BOUNCE, ELDER;
     private static ModConfigSpec.IntValue ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H, ELDER_CAP, ELDER_BRACKETS, BRACKET_MIN, BRACKET_MAX, GROVE_GIANTS, GROVE_SPACING,
             GROVE_MIN_H, GROVE_MAX_H, PUFFS_MIN, PUFFS_MAX, PUFF_LIFT_AMP, PUFF_LIFT_TICKS, PUFF_FALL_TICKS, PUFF_REGROW, PUFF_GEL;
-    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
+    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, DIM_FACTOR, DIM_DAMAGE, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
 
     private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER;
     private static ModConfigSpec.DoubleValue VEIL;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
-        b.comment("Duskcap Forest rework (change plan, Dec 20): lit caps bounce, one Elder Duskcap per patch, dense staggered groves you",
+        b.comment("Duskcap Forest rework (change plan, Dec 20): caps bounce, one Elder Duskcap per patch, dense staggered groves you",
                 "bounce through cap to cap, and Spore Puffs that lift you. World gen reads the Elder, grove and puff numbers (new chunks only).")
                 .push("duskcapForest");
-        BOUNCE = b.comment("Whether a lit Duskcap cap bounces what falls on it and takes its fall damage (a dim cap is a plain block; crouch to land).")
+        BOUNCE = b.comment("Whether a Duskcap cap bounces what falls on it: a lit cap high, with no fall damage; a dim one lower (crouch to land).")
                 .define("capBounce", true);
         BOUNCE_FACTOR = b.comment("Share of the falling speed a lit cap gives back upward (slime blocks give 1.0).").defineInRange("capBounceFactor", 0.85, 0.0, 1.0);
-        BOUNCE_MIN = b.comment("Least falling speed (blocks a tick) a lit cap bounces back; slower landings just land.").defineInRange("capBounceMinSpeed", 0.2, 0.0, 4.0);
+        DIM_FACTOR = b.comment("The same for a dim cap, in a forest with no living dragon (0: a dim cap is a plain block).").defineInRange("dimCapBounceFactor", 0.55, 0.0, 1.0);
+        DIM_DAMAGE = b.comment("Share of the fall damage a dim cap that bounces still lets through (a lit cap lets none).").defineInRange("dimCapFallDamage", 0.5, 0.0, 1.0);
+        BOUNCE_MIN = b.comment("Least falling speed (blocks a tick) a cap bounces back; slower landings just land.").defineInRange("capBounceMinSpeed", 0.2, 0.0, 4.0);
         ELDER = b.comment("Whether each Duskcap patch grows an Elder Duskcap: a giant with a radius-10 cap, bracket caps up its stem and an urn on top.")
                 .define("elder", true);
         ELDER_SPACING = b.comment("An Elder stands in a chunk whose patch depth is the deepest of every chunk this many chunks round it (one per patch).")
@@ -73,6 +75,8 @@ public final class DuskcapConfig {
 
     public static boolean capBounce() { return get(BOUNCE, true); }
     public static double capBounceFactor() { return get(BOUNCE_FACTOR, 0.85); }
+    public static double dimCapBounceFactor() { return get(DIM_FACTOR, 0.55); }
+    public static double dimCapFallDamage() { return get(DIM_DAMAGE, 0.5); }
     public static double capBounceMinSpeed() { return get(BOUNCE_MIN, 0.2); }
     public static boolean elder() { return get(ELDER, true); }
     public static int elderSpacing() { return get(ELDER_SPACING, 4); }

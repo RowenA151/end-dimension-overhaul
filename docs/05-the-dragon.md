@@ -6,6 +6,18 @@ Every cluster has its own dragon and its own fight. Vanilla's dragon fight is a 
 
 The design goal is that a server argues about whether to kill it. The living dragon gives services; the kill gives objects. Neither is the wrong answer.
 
+## The four dragons (Rowen, 2026-12-22)
+
+Each kind has a name, a silhouette and a manner of its own, on one shared set of bones (`scripts/models/dragon_rig.py`).
+Ids and config keys keep the old words.
+
+| Name | In the code | Told apart by | Manner |
+|---|---|---|---|
+| Eyrie Sovereign | `cluster_dragon` | Crown of tines, spiked shoulders, a mace on its tail; black and purpur | Vast and unhurried |
+| Ragwing | `cluster_dragon`, `isWild()`; model `wild_dragon` | Ram's horns, frills, a mane of quills, torn wings; sand grey and violet | Quick, wary, always looking |
+| Veilwing | `sky_dragon` | Very long narrow wings, a second small pair at the hips, one tall crest, two tail streamers; storm blue | Calm, seldom beats its wings, aloof on a perch |
+| Eyas (a Ragwing's young) | `young_dragon` | Big head and eyes, white down, stub wings, tail tuft; cream | Clumsy: practises its wings, begs, nods off |
+
 ## What a living dragon gives
 
 | Service | How | Status |
@@ -24,7 +36,7 @@ Crystal tempering (an item in a pillar-top cradle, raised one enchantment level 
 | --- | --- | --- |
 | Dragon Heart | One per kill. Required to resummon and not consumed by it. A spare heart placed anywhere projects a \~48-block mini-domain: breath, Grazer survival, coral, stabilised chorus, and it restores Destabilised creatures that reach it | Accepted |
 | Dragon Head | Guaranteed drop; the Enderman pacification item becomes a boss reward rather than a lucky ship find | Accepted |
-| Dragon Wings | Two wing membranes. Combined with an elytra: the Dragonwing Elytra, which Chain Posts ignore. Base durability 864 (twice an elytra), burned 4× faster inside an active domain, repaired only by wing membrane (50%) or Dragon Scales (25% each). A vanilla Elytra also mends in an anvil with Wing Membrane or Wyrm Scale, besides Phantom Membrane (item tag `endoverhaul:elytra_repair`, mixin `ElytraRepairMixin` on `ElytraItem#isValidRepairItem`, 2026-12-18) | Built (37q) |
+| Dragon Wings | Two wing membranes. Combined with an elytra: the Dragonwing Elytra, which Chain Posts and the sky chain (docs/22) ignore. Base durability 864 (twice an elytra), burned 4× faster inside an active domain, repaired only by wing membrane (50%) or Dragon Scales (25% each). A vanilla Elytra also mends in an anvil with Wing Membrane or Wyrm Scale, besides Phantom Membrane (item tag `endoverhaul:elytra_repair`, mixin `ElytraRepairMixin` on `ElytraItem#isValidRepairItem`, 2026-12-18) | Built (37q) |
 | The Eyrie Vault | In the vault pod at the top of the Eyrie Spire (moved from under the perch on 2026-12-16), keyed to a Dragon Scale. Vanilla vault rules: opens once per player, ejects items, no screen. Opens only after that cluster's dragon dies; resummon does not reset it. Loot: always one loose Rift Gate pair, one Drifting Ender Eye and one Sealed First Liquid (w5 audit ticket A, 2026-12-20: the dragon's reward leads out of the domain; the eye finds a well past `firstWells.wayfinderRange` and the drink carries its drinker 7-8 km out to the nearest one, docs/07), plus two rolls from Void Enchantments, the End trim template and Dragon Scales, and a 12% chance of the music disc "Lattice" | Accepted |
 | Dragon Scales | 4–8 per kill | Accepted |
 | The breath storm | The Roost's storm and atmosphere collapse inward. For minutes the Eyrie is thick with bottleable clouds; older domains collapse harder | Accepted |

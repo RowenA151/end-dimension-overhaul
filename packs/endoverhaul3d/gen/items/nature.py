@@ -5,12 +5,16 @@ Most shapes are thin square bars (stems, branches, bones) and prisms (crystals) 
 small gradient textures drawn here in each sprite's own palette. Thin flat parts (coral fan blades, the scales'
 faces, membrane panels) are the sprite's own pixels extruded with voxel.extrude and bent with element rotations.
 """
+import json
 import math
+import os
 
 from PIL import Image
 
 import mc
 import voxel
+
+MOD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../src/main/resources/assets/endoverhaul')
 
 
 # ---------------------------------------------------------------------------------------------------- colours
@@ -284,18 +288,17 @@ def shelf_crystal(ctx, kind):
     return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=s)))
 
 
-DRIFT = [(8, 8, 4, 9, None, 3.5), (5.6, 8, 3, 6, ('z', 45), 0), (10.4, 8, 3, 6, ('z', -45), 0),
-         (8, 10.4, 3, 5.5, ('x', 45), 0), (8, 5.6, 3, 5.5, ('x', -45), 0),
-         (6.2, 6.2, 2.2, 6, ('x', -22.5), 0), (9.8, 9.8, 2.2, 6.5, ('z', -22.5), 0)]
-
-
 def drift_crystal(ctx):
-    tex = ctx.save_texture('drift_crystal', crystal_texture('65adad', '87bebe', 'e9f9f9', 'ffffff'))
+    """The block as it stands while its field works, with its loose shards (scripts/drift-crystal.py makes both)."""
     els = []
-    for x, z, w, h, tilt, pt in DRIFT:
-        els += prism('c', (x, 1.5, z), w, h, tilt, point=pt)
-    els.append(mc.solid((5.5, 0.5, 5.5), (10.5, 1.5, 10.5), 'c', {d: (13, 13, 16, 16) for d in mc.FACES}))
-    return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=1.0, ty=-0.5)))
+    for part in ('drift_crystal', 'drift_crystal_ring'):
+        with open(os.path.join(MOD, 'models/block', part + '.json')) as f:
+            els += json.load(f)['elements']
+    for e in els:
+        e.pop('neoforge_data', None)
+        e.pop('shade', None)
+    return mc.model({'gem': 'endoverhaul:block/drift_crystal', 'ice': 'endoverhaul:block/drift_crystal_shard'}, els,
+                    display=disp(PLANT, gui(s=0.86)))
 
 
 

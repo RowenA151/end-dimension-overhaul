@@ -290,6 +290,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         Swing s = swings.get(now);
         Blow b = s.blow().get();
         LivingEntity t = aim;
+        cameDown(s);
         boolean hit = maySwing() && fair(t) && gap(mob, t) <= b.reach() && rise(mob, t) <= MobCombatConfig.rise() && (s.line() ? inStrip(t) : inArc(t)) && mob.getSensing().hasLineOfSight(t);
         if (hit) {
             boolean shield = t.isDamageSourceBlocked(mob.damageSources().mobAttack(mob));
@@ -313,6 +314,11 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         readyAt[first] = at + time + swings.get(first).blow().get().cooldown() + mob.getRandom().nextInt(6);
         if (!hit && s.missClip() != null) clip(s.missClip());
         missedOrHit(hit);
+    }
+
+    /** Called on the tick {@code s} comes down, whether or not it hits anyone: for what it does to the ground. */
+    protected void cameDown(Swing s) {
+        if (s.line() && mob.level() instanceof ServerLevel sl) Effort.lash(sl, mob.position(), ahead(), s.blow().get().reach() + mob.getBbWidth() / 2);
     }
 
     /** Called once each attack is over: did it land? */
@@ -359,7 +365,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         return to.lengthSqr() < 0.04 || to.normalize().dot(ahead()) >= Math.cos(Math.toRadians(MobCombatConfig.arc() / 2));
     }
 
-    /** On the marked ground, or partly on it: a marked blow lands there and nowhere else. */
+    /** In the line of a blow that is brought down along one, or partly in it: it lands there and nowhere else. */
     private boolean inStrip(LivingEntity t) {
         Vec3 to = new Vec3(t.getX() - mob.getX(), 0, t.getZ() - mob.getZ()), dir = ahead();
         return to.dot(dir) > -0.2 && Math.abs(to.x * dir.z - to.z * dir.x) <= (stripWidth() + t.getBbWidth()) / 2;
@@ -369,10 +375,13 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         return Math.max(0.9, mob.getBbWidth());
     }
 
-    private void mark(Swing s, int left) {
+    /** Each tick of an attack until its blow lands, {@code left} ticks from now: what shows that it comes. */
+    protected void mark(Swing s, int left) {
         if (!s.line() || !(mob.level() instanceof ServerLevel sl)) return;
-        Blow b = s.blow().get();
-        Tell.strip(sl, mob.position(), ahead(), b.reach() + mob.getBbWidth() / 2 + 0.6, stripWidth(), b.windup() + s.lead(), left);
+        // sparks run into the arm it holds back, and its feet dig in as it is about to let go
+        Vec3 arm = mob.position().add(0, mob.getBbHeight() * 0.62, 0).subtract(ahead().scale(0.6));
+        if (left > s.lead()) Effort.gather(sl, mob.getRandom(), arm, 1.8, 4);
+        else Effort.scuff(sl, mob, ahead(), 3);
     }
 
     private void sound(@Nullable Supplier<SoundEvent> s) {
