@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.registry.ModDomain;
 import io.github.rowena151.endoverhaul.under.HeartVessels;
@@ -8,28 +9,30 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import org.joml.Vector3f;
+import org.joml.Matrix4f;
 
 /**
  * A cradled Dragon Heart's beat, seen running out through the wood: on each thump a ring of light leaves the cradle and
  * travels along the living Heartvein ({@link HeartVessels}), up the trunk, out along limbs and roots. The server tells
- * the client of the beat (a block event on the Heart), so the light and the sound start together.
+ * the client of the beat (a block event on the Heart), so the light and the sound start together. The ring is the wood's
+ * own faces lit full bright, a hard front with a tail fading behind it, and a few sparks thrown off the front.
  */
 public final class HeartPulse {
     private HeartPulse() {}
 
-    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.55F, 1.0F, 0.93F), 1.5F);
-
     /** One Heart's vessels as last read, and the age of the beat running through them (-1: at rest). */
     private static final class Pulse {
         List<long[]> steps = List.of();
+        /** For each vein of {@code steps}, a bit for each side (by 3D data value) that is open. */
+        List<byte[]> faces = List.of();
         long readAt = Long.MIN_VALUE;
         double front = -1;
     }
@@ -39,12 +42,15 @@ public final class HeartPulse {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) draw(e);
+        });
     }
 
     /** A Heart has just beaten at {@code heart}. */
     public static void beat(BlockPos heart) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || UnderConfig.beatWaveMotes() <= 0) return;
+        if (level == null || UnderConfig.beatWaveGlow() <= 0 && UnderConfig.beatWaveMotes() <= 0) return;
         if (of != level) PULSES.clear();
         of = level;
         Pulse p = PULSES.computeIfAbsent(heart.immutable(), h -> new Pulse());
@@ -52,6 +58,7 @@ public final class HeartPulse {
         // the wood changes seldom (a vein cut or woken): read it again every ten seconds or so, not on every beat
         if (p.readAt == Long.MIN_VALUE || now - p.readAt >= 200 || now < p.readAt) {
             p.steps = HeartVessels.steps(level, heart, UnderConfig.beatWaveReach(), 6000);
+            p.faces = p.steps.stream().map(veins -> open(level, veins)).toList();
             p.readAt = now;
         }
         p.front = 0;
@@ -72,12 +79,64 @@ public final class HeartPulse {
             if (p.front < 0) return level.getGameTime() - p.readAt > 1200;
             double next = p.front + UnderConfig.beatWaveSpeed();
             for (int i = (int) Math.ceil(p.front); i < next && i < p.steps.size(); i++) ring(level, p.steps.get(i), eye);
-            p.front = next >= p.steps.size() ? -1 : next;
+            p.front = next >= p.steps.size() + UnderConfig.beatWaveLength() ? -1 : next;
             return false;
         });
     }
 
-    /** One ring of the beat: a mote on the open sides of up to {@code beatWaveMotes} of its veins. */
+    private static byte[] open(ClientLevel level, long[] veins) {
+        byte[] out = new byte[veins.length];
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < veins.length; i++)
+            for (Direction d : Direction.values())
+                if (!level.getBlockState(m.set(veins[i]).move(d)).isSolidRender(level, m)) out[i] |= (byte) (1 << d.get3DDataValue());
+        return out;
+    }
+
+    /** The lit faces of every beat now running. */
+    private static void draw(RenderLevelStageEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        double glow = UnderConfig.beatWaveGlow(), tail = UnderConfig.beatWaveLength();
+        if (PULSES.isEmpty() || mc.level != of || glow <= 0) return;
+        var eye = e.getCamera().getPosition();
+        Matrix4f pose = e.getPoseStack().last().pose();
+        var buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer c = null;
+        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        for (Pulse p : PULSES.values()) {
+            if (p.front < 0) continue;
+            double front = p.front + partial * UnderConfig.beatWaveSpeed();
+            for (int i = Math.max(0, (int) Math.ceil(front - tail)); i <= front && i < p.steps.size(); i++) {
+                double back = (front - i) / tail; // 0 at the front, 1 at the tail's end
+                double fade = Math.min(1, back * tail) * (1 - back) * (1 - back) * (1 - 0.6 * i / p.steps.size()); // weaker the further it has come
+                int alpha = (int) (255 * Math.min(1, glow * fade));
+                if (alpha < 4) continue;
+                if (c == null) c = buffers.getBuffer(RenderType.lightning());
+                long[] veins = p.steps.get(i);
+                byte[] faces = p.faces.get(i);
+                for (int v = 0; v < veins.length; v++) {
+                    float x = (float) (BlockPos.getX(veins[v]) + 0.5 - eye.x), y = (float) (BlockPos.getY(veins[v]) + 0.5 - eye.y), z = (float) (BlockPos.getZ(veins[v]) + 0.5 - eye.z);
+                    if (x * x + y * y + z * z > 64 * 64) continue;
+                    for (Direction d : Direction.values()) if ((faces[v] & 1 << d.get3DDataValue()) != 0) face(c, pose, x, y, z, d, alpha);
+                }
+            }
+        }
+        if (c != null) buffers.endBatch(RenderType.lightning());
+    }
+
+    /** One side of the block centred on (x, y, z), a hair off its face, wound to be seen from outside. */
+    private static void face(VertexConsumer c, Matrix4f pose, float x, float y, float z, Direction d, int alpha) {
+        float nx = d.getStepX(), ny = d.getStepY(), nz = d.getStepZ();
+        float ux = ny, uy = nz, uz = nx; // any side across the normal, and the other across both
+        float vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+        float o = 0.505F, h = 0.5F;
+        for (int k = 0; k < 4; k++) {
+            float a = k == 1 || k == 2 ? h : -h, b = k >= 2 ? h : -h;
+            c.addVertex(pose, x + nx * o + ux * a + vx * b, y + ny * o + uy * a + vy * b, z + nz * o + uz * a + vz * b).setColor(63, 230, 210, alpha);
+        }
+    }
+
+    /** One ring of the beat: a spark on the open sides of up to {@code beatWaveMotes} of its veins. */
     private static void ring(ClientLevel level, long[] veins, net.minecraft.world.phys.Vec3 eye) {
         RandomSource r = level.random;
         int n = Math.min(veins.length, UnderConfig.beatWaveMotes());
@@ -89,7 +148,7 @@ public final class HeartPulse {
             for (int k = 0; k < 6 && !level.getBlockState(m.setWithOffset(at, d)).isAir(); k++) d = Direction.from3DDataValue(d.get3DDataValue() + 1);
             if (!level.getBlockState(m).isAir()) continue;
             double x = at.getX() + 0.5 + side(d.getStepX(), r), y = at.getY() + 0.5 + side(d.getStepY(), r), z = at.getZ() + 0.5 + side(d.getStepZ(), r);
-            level.addParticle(r.nextInt(3) == 0 ? ParticleTypes.GLOW : BLOOD, true, x, y, z, d.getStepX() * 0.02, d.getStepY() * 0.02, d.getStepZ() * 0.02);
+            level.addParticle(ParticleTypes.GLOW, true, x, y, z, d.getStepX() * 0.02, d.getStepY() * 0.02, d.getStepZ() * 0.02);
         }
     }
 

@@ -752,7 +752,7 @@ public final class UnderConfig {
         b.pop();
     }
 
-    private static ModConfigSpec.DoubleValue H_ROOT_THICK, H_LIMB_THICK, H_WAVE_SPEED;
+    private static ModConfigSpec.DoubleValue H_ROOT_THICK, H_LIMB_THICK, H_WAVE_SPEED, H_WAVE_GLOW, H_WAVE_LENGTH;
 
     private static void heart(ModConfigSpec.Builder b) {
         b.comment("Heart Hollow (plan Dec 21): a chamber in a big island holding the Heart Tree of Heartvein and a natural Dragon Heart in its",
@@ -802,9 +802,11 @@ public final class UnderConfig {
         H_GLOW_SIZE = b.comment("How big a cradled Dragon Heart shows: its crystal's half-width, blocks (a Heart set down anywhere else keeps its block's size).").defineInRange("heartSize", 1.2, 0.3, 2.0);
         H_GLOW = b.comment("How bright a Dragon Heart's halo is drawn (0: none).").defineInRange("heartGlow", 1.0, 0.0, 2.0);
         H_LIGHT = b.comment("Light a Dragon Heart gives.").defineInRange("heartLight", 15, 0, 15);
-        H_WAVE_MOTES = b.comment("Most motes at once on the ring of light each beat sends out through the living Heartvein (0: none).").defineInRange("beatWaveMotes", 12, 0, 128);
+        H_WAVE_MOTES = b.comment("Most sparks a tick off the ring of light each beat sends out through the living Heartvein (0: none).").defineInRange("beatWaveMotes", 3, 0, 128);
         H_WAVE_REACH = b.comment("How far from the Heart that ring runs, blocks.").defineInRange("beatWaveReach", 28, 1, 64);
         H_WAVE_SPEED = b.comment("Blocks of wood that ring runs along each tick.").defineInRange("beatWaveSpeed", 1.0, 0.1, 8.0);
+        H_WAVE_GLOW = b.comment("How bright that ring lights the wood (0: not at all).").defineInRange("beatWaveGlow", 0.8, 0.0, 1.0);
+        H_WAVE_LENGTH = b.comment("How long the ring is from its front to the end of its tail, blocks of wood.").defineInRange("beatWaveLength", 7.0, 1.0, 32.0);
         H_BEAT_MOTES = b.comment("Motes a cradled Heart gives off on each beat (seen from the chamber floor; 0: none).").defineInRange("beatMotes", 14, 0, 64);
         H_PODS_MIN = b.comment("Fewest Pulse Pods a natural Heart Tree holds when it is made.").defineInRange("pulsePodsMin", 10, 0, 64);
         H_PODS_MAX = b.comment("Most Pulse Pods a natural Heart Tree holds when it is made.").defineInRange("pulsePodsMax", 14, 0, 64);
@@ -839,8 +841,10 @@ public final class UnderConfig {
     public static int beatLength() { return get(H_BEAT_LEN, 6); }
     public static double beatVolume() { return get(H_BEAT_VOLUME, 1.5); }
     public static int cradleRefreshTicks() { return get(H_CRADLE_REFRESH, 100); }
-    public static int beatWaveMotes() { return get(H_WAVE_MOTES, 12); }
+    public static int beatWaveMotes() { return get(H_WAVE_MOTES, 3); }
     public static int beatWaveReach() { return get(H_WAVE_REACH, 28); }
+    public static double beatWaveGlow() { return get(H_WAVE_GLOW, 0.8); }
+    public static double beatWaveLength() { return get(H_WAVE_LENGTH, 7.0); }
     public static double beatWaveSpeed() { return get(H_WAVE_SPEED, 1.0); }
     public static double airMotes() { return get(AIR_MOTES, 1.2); }
     public static double airGlints() { return get(AIR_GLINTS, 3.0); }
