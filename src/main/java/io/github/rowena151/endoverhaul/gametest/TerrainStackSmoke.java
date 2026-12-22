@@ -25,6 +25,11 @@ final class TerrainStackSmoke {
         // as a chunk's noise has it: the holders the data comes in unwrapped
         DensityFunction terrain = end.getChunkSource().randomState().router().finalDensity()
                 .mapAll(f -> f instanceof DensityFunctions.HolderHolder h ? h.function().value() : f);
+        if (!(terrain instanceof TerrainStackDensity) && net.neoforged.fml.ModList.get().isLoaded("c2me")) {
+            // C2ME swaps the whole function for its own compiled one; the benchmark's terrain hashes cover it there
+            EndOverhaul.LOGGER.info("SMOKE terrain stack: compiled by C2ME, nothing to compare");
+            return;
+        }
         if (!(terrain instanceof TerrainStackDensity stack)) throw new IllegalStateException("the End's final density is not a terrain stack");
         Cluster c0 = l.cluster(0, 0);
         int e = l.settings().endScale(), ox = c0.centerX() * e, oz = c0.centerZ() * e;

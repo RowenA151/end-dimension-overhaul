@@ -341,6 +341,11 @@ public final class EndCaveDensity {
         }
 
         @Override
+        public boolean byPlace() {
+            return false; // the room and the noises are the chunk's own, interpolated
+        }
+
+        @Override
         public void fold(double[] a, Cell cell) {
             Knobs k = knobs();
             // no room at a corner this far out of the band (Room), so none between two such corners either

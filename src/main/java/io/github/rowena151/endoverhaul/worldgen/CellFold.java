@@ -17,6 +17,11 @@ interface CellFold extends DensityFunction {
     /** Takes the max (or min) of every value in {@code a} and this function at that block, leaving out blocks it can't change. */
     void fold(double[] a, Cell cell);
 
+    /** Whether a block's place alone gives its value: {@link #fold} then never asks the cell's provider for anything. */
+    default boolean byPlace() {
+        return true;
+    }
+
     /** A noise cell: {@code w} x {@code h} x {@code w} blocks up from its lowest corner, all in one chunk. */
     final class Cell {
         int x0, y0, z0, w, h;
@@ -32,6 +37,16 @@ interface CellFold extends DensityFunction {
         /** The place of a block in the cell's array: from the top layer down, then by x, then by z (as {@code NoiseChunk} fills it). */
         int index(int dx, int dy, int dz) {
             return ((h - 1 - dy) * w + dx) * w + dz;
+        }
+
+        /** Lays out the {@code w} x {@code h} x {@code w} cell block (x, y, z) lies in (both powers of two), with no provider. */
+        void around(int x, int y, int z, int w, int h) {
+            this.w = w;
+            this.h = h;
+            x0 = x & -w;
+            y0 = y & -h;
+            z0 = z & -w;
+            provider = null;
         }
 
         /** Lays out this cell from the array's first and last blocks; false when they aren't such a cell or it crosses a chunk's edge. */

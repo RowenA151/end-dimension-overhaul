@@ -24,6 +24,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 ## Rules
 - Keep pure logic (lattice, scale maths) free of Minecraft types so it unit tests and ports to 26.x cheaply.
 - World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
+- A new terrain shape is a step of the `endoverhaul:terrain_stack` in `noise_settings/cluster_end.json` and implements `CellFold` (leave a far cell with one test); `-PsmokeOnly="terrain stack"` checks it, `-PsmokeOnly=benchmark` times it (also with `-PwithC2me`).
 - Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
 - An attack's warning is drawn with `telegraph/Telegraph` (disc, ring, strip, beam: solid, full-bright, called once as the wind-up starts), never with smoke or portal particles, which vanish in the End's dark. Cyan is breath or where a hit lands, pale hurts no one, gold is only a chain (a dungeon arena's own marks, `client/DungeonHazardRenderer`, also use violet and star-gold for its creatures). Check it with `scripts/tour.sh fx` (no night vision, eye height).
 - New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
