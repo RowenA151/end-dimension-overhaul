@@ -24,8 +24,22 @@ public class PotionClumpItem extends Item {
         super(p);
     }
 
+    /** {@code n} clumps of {@code potion}. */
+    public static ItemStack of(net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> potion, int n) {
+        ItemStack s = new ItemStack(io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get(), n);
+        s.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
+        return s;
+    }
+
+    /** Only a potion's base (an empty Brewer's Awkward clump): good for a bottle, not for eating. */
+    public static boolean plain(ItemStack stack) {
+        PotionContents c = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        return c.potion().isPresent() && !c.hasEffects();
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        if (plain(player.getItemInHand(hand))) return InteractionResultHolder.pass(player.getItemInHand(hand));
         return ItemUtils.startUsingInstantly(level, player, hand);
     }
 
@@ -61,6 +75,8 @@ public class PotionClumpItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         // Named for its first effect ("Swiftness Clump"); a clump of nothing is a plain Potion Clump.
+        if (stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(net.minecraft.world.item.alchemy.Potions.AWKWARD))
+            return Component.translatable("item.endoverhaul.potion_clump.awkward");
         PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         var first = contents.getAllEffects().iterator();
         return first.hasNext() ? Component.translatable("item.endoverhaul.potion_clump.of", first.next().getEffect().value().getDisplayName())
@@ -69,6 +85,10 @@ public class PotionClumpItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        if (plain(stack)) {
+            lines.add(Component.translatable("tooltip.endoverhaul.potion_clump.plain").withStyle(ChatFormatting.GRAY));
+            return;
+        }
         lines.add(Component.translatable("tooltip.endoverhaul.potion_clump").withStyle(ChatFormatting.GRAY));
         stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).addPotionTooltip(lines::add, 1.0F, ctx.tickRate());
     }

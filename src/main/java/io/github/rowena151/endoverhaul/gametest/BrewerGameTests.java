@@ -144,16 +144,16 @@ public class BrewerGameTests {
         });
     }
 
-    /** Rowen: fed its own Residue, a Brewer brews itself and a baby buds off; once a day. */
+    /** Rowen: fed a small mushroom, a Brewer brews itself and a baby buds off; once a day. */
     @GameTest(template = "empty5", batch = "brewer_bud", timeoutTicks = 100)
-    public static void itsOwnResidueBudsABabyOnceADay(GameTestHelper h) {
+    public static void aMushroomBudsABabyOnceADay(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
         EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
         b.setNoAi(true);
         ServerPlayer p = player(h);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBrewer.BREWER_RESIDUE.get(), 2));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BROWN_MUSHROOM, 2));
         p.interactOn(b, InteractionHand.MAIN_HAND);
-        h.assertTrue(b.state() == EndBrewer.BREWING && b.budding() && p.getMainHandItem().getCount() == 1, "Residue did not start a bud");
+        h.assertTrue(b.state() == EndBrewer.BREWING && b.budding() && p.getMainHandItem().getCount() == 1, "a mushroom did not start a bud");
         java.util.Set<java.util.UUID> before = new java.util.HashSet<>();
         h.getLevel().getEntitiesOfClass(EndBrewer.class, b.getBoundingBox().inflate(4)).forEach(e -> before.add(e.getUUID()));
         b.hurry(2);
@@ -166,8 +166,8 @@ public class BrewerGameTests {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
             p.interactOn(babies.get(0), InteractionHand.MAIN_HAND);
             h.assertTrue(babies.get(0).state() == EndBrewer.IDLE, "a baby brewed");
-            // Again the same day: refused, and the Residue kept.
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBrewer.BREWER_RESIDUE.get()));
+            // Again the same day: refused, and the food kept.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_SPROUTS.get()));
             p.interactOn(b, InteractionHand.MAIN_HAND);
             h.assertTrue(b.state() == EndBrewer.IDLE && p.getMainHandItem().getCount() == 1, "it budded twice in a day");
             babies.get(0).setBaby(false);
@@ -176,6 +176,70 @@ public class BrewerGameTests {
             h.getLevel().getServer().getPlayerList().remove(p);
             h.succeed();
         });
+    }
+
+    /** Rowen 2026-12-22: killed, a Brewer leaves the potion it was brewing; all it holds when ready; an Awkward clump when empty; a baby nothing. */
+    @GameTest(template = "empty5", batch = "brewer_drop", timeoutTicks = 100)
+    public static void aKilledBrewerLeavesWhatItWasBrewing(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        ServerPlayer p = player(h);
+        h.assertTrue(left(h, p, null, 0, false).equals(java.util.Map.of("awkward", 1)), "an empty one left " + left(h, p, null, 0, false));
+        h.assertTrue(left(h, p, Items.SUGAR, 0, false).equals(java.util.Map.of("swiftness", 1)), "one at its brew left " + left(h, p, Items.SUGAR, 0, false));
+        h.assertTrue(left(h, p, Items.BROWN_MUSHROOM, 0, false).equals(java.util.Map.of("awkward", 1)), "one brewing itself left " + left(h, p, Items.BROWN_MUSHROOM, 0, false));
+        h.assertTrue(left(h, p, null, 0, true).isEmpty(), "a baby left something");
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        b.setNoAi(true);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        b.hurry(2);
+        h.runAfterDelay(10, () -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.interactOn(b, InteractionHand.MAIN_HAND);
+            h.assertTrue(kill(h, b).equals(java.util.Map.of("swiftness", EndOverhaulConfig.brewerClumps() - 1)), "a ready one with one clump taken did not leave the rest");
+            h.getLevel().getServer().getPlayerList().remove(p);
+            h.succeed();
+        });
+    }
+
+    private static java.util.Map<String, Integer> left(GameTestHelper h, ServerPlayer p, @javax.annotation.Nullable net.minecraft.world.item.Item food, int hurry, boolean baby) {
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        b.setNoAi(true);
+        b.setBaby(baby);
+        if (food != null) {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(food));
+            p.interactOn(b, InteractionHand.MAIN_HAND);
+            h.assertTrue(b.state() == EndBrewer.BREWING, food + " started nothing");
+        }
+        return kill(h, b);
+    }
+
+    /** Kills {@code b} and takes up what fell: potion to how many clumps. */
+    private static java.util.Map<String, Integer> kill(GameTestHelper h, EndBrewer b) {
+        b.hurt(h.getLevel().damageSources().genericKill(), 1000);
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        for (var i : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, b.getBoundingBox().inflate(3))) {
+            var potion = i.getItem().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
+            out.merge(i.getItem().is(ModBrewer.POTION_CLUMP.get()) && potion.isPresent() ? potion.get().unwrapKey().orElseThrow().location().getPath() : i.getItem().toString(),
+                    i.getItem().getCount(), Integer::sum);
+            i.discard();
+        }
+        b.discard();
+        return out;
+    }
+
+    /** An Awkward clump is no food; bottled it is a real Awkward Potion, which a stand brews on from. */
+    @GameTest(template = "empty5", batch = "brewer_awkward")
+    public static void anAwkwardClumpBottlesIntoAnAwkwardPotion(GameTestHelper h) {
+        ItemStack clump = io.github.rowena151.endoverhaul.brewer.PotionClumpItem.of(Potions.AWKWARD, 1);
+        ServerPlayer p = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, clump);
+        h.assertFalse(clump.use(h.getLevel(), p, InteractionHand.MAIN_HAND).getResult().consumesAction(), "it could be eaten");
+        ItemStack out = new ClumpBottlingRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC)
+                .assemble(CraftingInput.of(2, 1, List.of(clump, new ItemStack(Items.GLASS_BOTTLE))), h.getLevel().registryAccess());
+        h.assertTrue(ItemStack.isSameItemSameComponents(out, PotionContents.createItemStack(Items.POTION, Potions.AWKWARD)), "it bottled into " + out.getComponents());
+        h.assertTrue(h.getLevel().potionBrewing().hasMix(out, new ItemStack(Items.SUGAR)), "a stand would not brew on from it");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
     }
 
     /** A Decaying City's Brewer is feral: it won't brew until a Chorus Fruit (or a lead) calms it. */

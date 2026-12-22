@@ -57,7 +57,6 @@ public final class EndInfo {
             "bleached_domain_coral_fan",
             "stabilised_chorus_fruit",
             "potion_clump",
-            "brewer_residue",
             "bottled_culture",
             "shelf_crystal",
             "drift_crystal",

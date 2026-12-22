@@ -46,6 +46,7 @@ public class ClumpBottlingRecipe extends CustomRecipe {
 
     /** The bottled potion of {@code contents}: every lasting effect stretched by the configured factor. */
     public static ItemStack bottle(PotionContents contents) {
+        if (contents.potion().isPresent() && !contents.hasEffects()) return PotionContents.createItemStack(Items.POTION, contents.potion().get()); // only a base: nothing to stretch, and a stand brews on from it
         double f = EndOverhaulConfig.brewerBottleFactor();
         List<MobEffectInstance> effects = new ArrayList<>();
         contents.forEachEffect(e -> effects.add(e.getEffect().value().isInstantenous() || e.isInfiniteDuration() ? e

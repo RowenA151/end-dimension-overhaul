@@ -45,10 +45,6 @@ ICONS = {
         '....GgCccbgd....', '....ggccbbgd....', '.....ggbbgd.....', '......gggd......', '.......dd.......'],
         {'k': '3c4660', 'K': '5d6b8a', 'G': 'fbf6d8', 'g': 'd8c68a', 'd': '8a7440', 'P': 'dffffa', 'C': '9ff5ea', 'c': '3fe6d2', 'b': '1c7a80'}),
     # a wet clot scraped from a Brewer
-    'brewer_residue': (6, [
-        '......OOO.......', '....OOllmOO.....', '...OlwlmmlmO....', '..OlwlmmdmlmO...', '..OllmdmmmmmO.O.',
-        '.OmmmmmmlwmmdOmO', '.OmdmlmmllmddmdO', '.OdmmmmdmmddddO.', '..OOddddddOOOO..'],
-        {'w': 'eaf6fb', 'l': 'b9d3e2', 'm': '96b4c8', 'd': '7090a6', 'O': '3f5365'}),
     'chorus_saddle': (1, [
         '...........OOO..', '..........OhhpO.', '..OO.....OhppqO.', '.OhpOOOOOhpppqO.', '.OhphhhhhppppqO.',
         '.OWWpppppppqqO..', '..OpWWWWWWWqqO..', '.OppppppppqqqO..', '.OphppppppqqqO..', 'OphpppppOqqqO...',

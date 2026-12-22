@@ -266,11 +266,11 @@ _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-1
 | Single ingredient fed | Begins brewing, skipping the awkward-potion base entirely |
 | Empty-hand right-click when ready | A sticky potion clump, usable directly |
 | Sneak + empty-hand right-click | Empties it: a brew in progress is lost, ready clumps drop |
-| Its own Brewer Residue | Brews itself: a baby Brewer buds off (once a day); the baby grows up in a day |
+| Duskcap Sprouts or a Brown Mushroom (item tag `brewer_bud_food`) | It ferments and brews itself: a baby Brewer buds off (once a day); the baby grows up in a day |
 | Glass bottle on a clump (crafting) | Bottled potion with extended duration |
 | JADE hover | Current potion and progress; feral, young or budding |
 
-**Drops.** Brewer Residue, a minor crafting component and the Brewer's own budding food.
+**Drops.** The Potion Clump it was brewing; every clump it holds, if it was ready; an Awkward Clump (an Awkward Potion with a glass bottle), if it was empty. A young one leaves nothing.
 
 **Design notes**
 - Final model on its model branch; the stand-in is a glass bulb on legs.
