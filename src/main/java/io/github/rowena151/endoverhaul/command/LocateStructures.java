@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -57,7 +56,7 @@ public final class LocateStructures {
         }
 
         @Nullable
-        static Dim of(ResourceKey<Level> key) {
+        public static Dim of(ResourceKey<Level> key) {
             for (Dim d : values()) if (d.key.equals(key)) return d;
             return null;
         }
@@ -294,22 +293,29 @@ public final class LocateStructures {
         return Optional.empty();
     }
 
+    /** How far to each side of a find {@link #findRoomNear} looks. */
+    private static final int BESIDE = 8;
+
     /**
-     * Room to stand nearest to (x, y, z) underground or in a cave: the column first, up and down to {@code reach}, then
-     * the columns round it. Empty when the spot is above the ground there (then the surface is the place) or no room is found.
+     * Room to stand nearest to (x, y, z), at whatever height that is (a cave, a roof, a sky island): within 8 blocks to
+     * the side and {@code reach} up or down, a step up or down counting twice one to the side.
      */
     public static Optional<BlockPos> findRoomNear(ServerLevel level, int x, int y, int z, int reach) {
-        level.getChunk(x >> 4, z >> 4);
-        if (y >= io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)) return Optional.empty();
-        int[][] columns = {{0, 0}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}, {4, 4}, {-4, 4}, {4, -4}, {-4, -4}, {6, 0}, {-6, 0}, {0, 6}, {0, -6}};
-        for (int dy = 0; dy <= reach; dy++)
-            for (int[] c : columns)
-                for (int s : dy == 0 ? new int[] {0} : new int[] {dy, -dy}) {
-                    BlockPos feet = new BlockPos(x + c[0], y + s, z + c[1]);
-                    if (feet.getY() <= level.getMinBuildHeight() || feet.getY() >= level.getMaxBuildHeight() - 2) continue;
-                    if (canStand(level, feet)) return Optional.of(feet);
-                }
-        return Optional.empty();
+        Landing.load(level, new BlockPos(x, y, z), BESIDE);
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dy = 0; dy <= reach && 4.0 * dy * dy < bestD; dy++)
+            for (int s = -1; s <= (dy == 0 ? -1 : 1); s += 2)
+                for (int dx = -BESIDE; dx <= BESIDE; dx++)
+                    for (int dz = -BESIDE; dz <= BESIDE; dz++) {
+                        double d = dx * dx + dz * dz + 4.0 * dy * dy;
+                        if (d >= bestD) continue;
+                        BlockPos feet = new BlockPos(x + dx, y + s * dy, z + dz);
+                        if (!Landing.canStand(level, feet)) continue;
+                        best = feet;
+                        bestD = d;
+                    }
+        return Optional.ofNullable(best);
     }
 
     @Nullable
@@ -318,13 +324,6 @@ public final class LocateStructures {
         int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (y <= level.getMinBuildHeight() || y >= level.getMaxBuildHeight() - 2) return null;
         BlockPos feet = new BlockPos(x, y, z);
-        return canStand(level, feet) ? feet : null;
-    }
-
-    private static boolean canStand(ServerLevel level, BlockPos feet) {
-        var below = level.getBlockState(feet.below());
-        if (!below.getFluidState().isEmpty() || !below.isFaceSturdy(level, feet.below(), Direction.UP)) return false;
-        return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getBlockState(feet).getFluidState().isEmpty()
-                && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+        return Landing.canStand(level, feet) ? feet : null;
     }
 }
