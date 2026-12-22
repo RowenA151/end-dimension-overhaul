@@ -60,4 +60,36 @@ scene('l05b', {dur:30, cave:true, flat:.06, get look(){ return Object.assign({},
     [15, {eye:[[14.4,12.4,.4],[15.2,12.9,.4]], at:[[-8,1.5,0],[-8,2,0]], fov:54, ap:.06, foc:X => X.fp}],
     [21, {eye:[[-11,2.2,-1.6],[-16,3.2,-1.2]], at:[[13,9,0],[13,9.6,0]], fov:62, ap:.04, fo:2}]],
   cues:[...[0,1,2,3,4,5,6].map(i => [1+i*1.8, X => X.snd('the_first/step',.6,.85)]),[11.5,X => X.snd('fx/eye_set',.8,.5)],[11.8,X => X.snd('fx/portal',.5,.6)],[20.4,X => X.snd('fx/answer',.7,.4)]]});
+
+// what else the dragons made of them: a thing to carry, and a thing to see by
+scene('l05c', {dur:12, air:true, get look(){ return Object.assign({}, S.SETS.city.look); },
+  set(X){ X.m = S.SETS.city.build(X); X.Y = X.mob(S.YOKED); X.T = X.mob('the-first@mourner'); X.G = X.mob('the-first@gatherer'); X.St = [0,1].map(() => X.mob(S.STILLED)); X.D = X.mob('cluster-dragon', {s:1.15}); X.fc = X.lamp(V3(), '#cdbcff', 0, 8); X.gem = X.lamp(V3(), '#e6b8ff', 0, 12); },
+  upd(t, X){ const k = Math.sin, sp = .98, Y = X.Y, T = X.T, up = ss(seg(t,8.4,9.6)); X.ct.build = .9; S.SETS.city.tick(t, X);
+    const z = t < 7.6 ? 4 + t*sp : 4 + 7.6*sp; Y.at(V3(17.4,0,z), 0); Y.seq2([[0,'walk'],[7.6,'idle'],[8.3,'idle_hitch']], t, .45);
+    // the teller waits by the lane. the big head goes past, comes round to it, and the chain says no
+    T.at(V3(20.6,0,13.6), -Math.PI/2 - .35 + .2*ss(seg(t,5,7))); T.seq2([[0,'listen'],[6.6,'offering',.5]], t, .8); T.g.visible = t >= 5.58; L.bend(T, {neck:[.18,0,0], head:[.2,0,0]}, ss(seg(t,4,6)));
+    if (Y.ready) L.bend(Y, {neck:[-.05*up,.42*ss(seg(t,6.4,8)),0], head:[-.1*up,.34*ss(seg(t,6.6,8.2)),.06*k(t*1.3)]}, 1);
+    X.G.at(V3(13.4,0,20), 2.2); X.G.seq2([[0,'idle_hands']], t); X.St.forEach((A, i) => { A.at(V3(12.2,0,-4+t*.882+i*3.6), 0); A.seq2([[0,'walk_load']], t+i*.4); });
+    X.D.g.position.set(4.6, X.m.ledge[1]-.5, 4.6); X.D.g.rotation.set(0,1.0,0); X.D.seq2([[0,'perch_idle']], t);
+    for (const T0 of [0,1,2,3,4,5,6,7,8].map(i => .42+i*.85)) if (T0 < 7.5 && Math.abs(t-T0) < .022) X.emit('poof', V3(17.4+(Math.round(T0/.85)%2 ? .7 : -.7), .1, z+1.2), {n:7, flat:true, v:[0,.2,0], sp:1, r:.4, size:.26, life:.8, col:'#d8d0c0', add:false, op:.35});
+    X.hd = Y.ready ? Y.wpos('head') : V3(17,2,z+2); X.fc.position.copy(X.hd).add(V3(1.6,.6,1.8)); X.fc.intensity = 9*.12; X.gem.position.set(21,3.4,9); X.gem.intensity = 9*.1; },
+  shots:[
+    [0, {eye:[[18.9,.7,13.4],[19.3,.8,14]], at:[[17.2,1.8,7],[17.4,1.9,10]], fov:48, ap:.18, foc:X => X.hd}],
+    [5.6, {eye:[[18.3,1.9,18.2],[18.5,1.8,17.6]], at:[[18.7,1.85,12.6],[18.8,1.85,12.8]], fov:46, ap:.25, foc:X => X.hd}]],
+  cues:[...[0,1,2,3,4,5,6,7,8].map(i => [.42+i*.85, X => X.snd('yoked/step',.8)]).filter(c => c[0] < 7.5), [3.2,X => X.snd('yoked/ambient',.8)], [7.7,X => X.snd('stilled/chain',.8)], [9.4,X => X.snd('yoked/ambient',.7,.9)]]});
+
+scene('l05d', {dur:12, cave:true, flat:.05, look:{top:'#07040c', hor:'#120a1e', low:'#040208', glow:'#2a1a44', hemi:.035, hemiSky:'#8a7ac0', hemiGnd:'#241a36', key:.03, keyCol:'#b8a8ff', keyAt:[10,14,6], rim:.12, rimCol:'#b48aff', rimAt:[-8,6,-8], shadow:14, far:60, fog:[10,46], stars:0, neb:0, shaft:'#000000', ex:1.1, bloom:.3, motes:60, moteR:5, moteH:4, moteCol:'#e8dcff', moteSize:.03, ap:.3},
+  set(X){ // a room high in a tower: purpur, a barred window, nothing in it to light
+    for (let x=-5;x<=5;x++) for (let z=-5;z<=5;z++){ X.put(x,0,z,(x+z)%5 === 0 ? 'end_stone_bricks' : 'purpur_block'); X.put(x,6,z,'purpur_block'); }
+    for (let a=-5;a<=5;a++) for (let y=1;y<=5;y++) for (const [x, z] of [[a,-5],[-5,a],[5,a]]) X.put(x,y,z, Math.abs(a) === 5 || Math.abs(a) === 2 ? 'purpur_pillar' : y === 1 ? 'end_stone_bricks' : 'purpur_block');
+    for (const [x, y] of [[0,3],[0,4]]) X.put(x,y,-5,'magenta_stained_glass'); for (const [x, y, z, b] of [[-4,1,-4,'purpur_block'],[-4,2,-4,'purpur_block'],[-3,1,-4,'purpur_slab'],[4,1,-3,'purpur_block']]) X.put(x,y,z,b);
+    X.K = X.mob(S.WICK); X.T = X.mob('the-first@mourner'); X.f = X.lamp(V3(0,1.2,0), '#fff0e2', .3, 6); X.p = X.lamp(V3(), '#fff0e2', .14, 4.5); X.w = X.lamp(V3(0,3.6,-3.6), '#c890ff', .05, 6); },
+  upd(t, X){ const k = Math.sin, K = X.K, T = X.T, fl = 1 + .07*k(t*11) + .05*k(t*17.3) + .04*k(t*29);
+    // it taps the latch from the inside. something comes in, and it holds up its light for it
+    K.at(V3(0,0,-1.4), .25*ss(seg(t,6.4,7.2))); K.seq2([[0,'idle_tend'],[5.6,'idle'],[6.6,'idle_flame']], t, .5); T.g.visible = t > 5; const s = ss(seg(t,5.4,8.6)); T.at(V3(2.6,0,3.6-1.9*s), Math.PI+.62); T.seq2([[0,'stretch_walk',.8],[8.6,'offering',.6]], t, .7); L.bend(T, {neck:[.24,0,0], head:[.24,0,0]}, ss(seg(t,7,8.8)));
+    X.hd = K.ready ? K.wpos('head') : V3(0,1.6,-1.4); X.fw = K.ready ? K.wpos('flame') : V3(0,1.1,-1.4); X.f.position.copy(X.fw).add(V3(.1,.05,.5)); X.f.intensity = 9*.13*fl; if (K.ready) X.p.position.copy(K.wpos('lamp_2')).add(V3(0,-.1,.35)); X.p.intensity = 9*.08*fl; },
+  shots:[
+    [0, {eye:[[1.5,1.25,2.2],[1.1,1.2,1.5]], at:[[0,1.12,-1.4],[0,1.15,-1.4]], fov:46, ap:.3, foc:X => X.fw}],
+    [5.6, {eye:[[-2.7,1.4,2.7],[-2.4,1.5,2.4]], at:[[.9,1.5,-.4],[1,1.6,-.2]], fov:54, ap:.12, foc:X => X.hd}]],
+  cues:[[2.2,X => X.snd('fx/snap',.3,1.3)],[2.8,X => X.snd('fx/snap',.3,1.2)],[3.4,X => X.snd('fx/snap',.35,1.1)],[6,X => X.snd('the_first/step',.6,.9)],[7.4,X => X.snd('the_first/step',.6,.9)],[.6,X => X.snd('wick/ambient',.6)],[7,X => X.snd('stilled/chain',.4,1.2)],[8.8,X => X.snd('wick/ambient',.6,.95)]]});
 }

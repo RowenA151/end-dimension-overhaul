@@ -144,8 +144,7 @@ function cityScene(s, o={}){
   const vA = vaultObj(s, SPOT.vaultA.x, SPOT.vaultA.y, SPOT.vaultA.z);
   const vT = vaultObj(s, SPOT.topVault.x, SPOT.topVault.y, SPOT.topVault.z, 0, 'top_vault');
   const cage = cagedBrewer(); cage.scale.setScalar(.62); cage.position.copy(SPOT.cage); s.add(cage);
-  const fr = new TH.Group(); W.blk(fr,'item_frame',0,0,-.6,{s:1.3}); const ely = new TH.Group(); fr.add(ely);
-  const em = itemModel('ct-elytra',.06); em.position.z = .06; ely.add(em);
+  const fr = new TH.Group(), ely = new TH.Group(); fr.add(ely); W.blk(ely,'moth_cocoon',0,0,.65,{s:1.3, ry:Math.PI});
   fr.position.copy(SPOT.elytra); fr.rotation.y = Math.PI; s.add(fr);
   const sh = SHULK.map((p,i) => { const m = shulkerModel(); m.position.copy(p); m.rotation.y = i*1.3; s.add(m); const c = shulkerModel({cracked:true, col:'#8a6e8a', col2:'#6a556a'}); c.position.copy(p); c.rotation.y = i*1.3; c.visible = false; s.add(c); const b = shelllessModel(); b.scale.setScalar(.8); b.position.copy(p); b.visible = false; s.add(b); return {m, c, b, p}; });
   return {show, alt, vA, vT, cage, fr, ely, sh, cache};
@@ -164,7 +163,7 @@ SC.cities_tour = () => {
     [10,'Every chest is a vault now. This tower room’s Guarded Vault stays chained while any shulker lives within 12 blocks of it.'],
     [18,'The fat tower is the tallest. Its top room keeps the top vault: the city’s best table and a sure Void Enchantment.'],
     [26,'Over the bridge, the ship. Its brewing stand is gone: a caged End Brewer stands in its place and brews through the bars.'],
-    [32,'The elytra still hangs in its frame. In a living domain shulkers aim true, so the walk out is the hard part.'],
+    [32,'The Elytra hangs in the open cocoon it grew in. In a living domain shulkers aim true, so the walk out is the hard part.'],
     [38,'No chests, no brewing stand, no ender chest: nothing a city generates opens a screen.']],
     t => ({p:kf([[0,34,30,48],[3,30,28,44],[5.5,5,4.5,8],[8.5,6,5,9],[10,15,4,10],[11.5,16,12,8],[16,16,12,8],[18,-3,26,12],[25,-4,25,10],[27.5,18,14,16],[31,16,11,15],[34,14,12,21],[37,13,11,22],[40,34,30,48],[44,36,32,50]],t),
             t:kf([[0,-1,8,6],[3,-1,8,6],[5.5,0,1.2,0],[8.5,0,1.2,0],[10,10,6,0],[11.5,10,8,-1],[16,10,8,-1],[18,-11,20,-2],[25,-11,20,-2],[27.5,10,8,21],[31,10,8,21],[34,10,9,27],[37,10,9,27],[40,-1,8,6],[44,-1,8,6]],t)}),
@@ -182,7 +181,7 @@ SC.cities_tour = () => {
       if (t > 9 && t < 18) { lab(L,1,'Guarded Vault · 3 guards within 12 blocks',10,9.4,-1); lab(L,2,'Shulker',10,9,1.5); }
       if (t > 17 && t < 26) lab(L,3,'Top vault · the fat tower’s top room',-11,21.6,-2);
       if (t > 26 && t < 32) lab(L,4,'Caged End Brewer',10,9.6,21);
-      if (t > 31 && t < 38) lab(L,5,'Elytra in its frame',10,10.4,27.2);
+      if (t > 31 && t < 38) lab(L,5,'Elytra in its cocoon',10,10.4,27.2);
       if (t < 4 || t > 38) { lab(L,0,'Fat tower',-11,26,0); lab(L,1,'Tower',10,20,0); lab(L,2,'Ship',10,17,22); lab(L,3,'Base floor',0,1.5,-4); }
       H.t = 'Domain End City · dragon alive';
     });

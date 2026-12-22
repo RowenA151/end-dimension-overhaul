@@ -80,6 +80,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(JadeLines.TearInfo.INSTANCE, io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VAULT, io.github.rowena151.endoverhaul.block.GuardedVaultBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VAULT_OPENS, io.github.rowena151.endoverhaul.block.CrackedVaultBlock.class);
+        r.registerBlockComponent(JadeLines.Blocks.COCOON, io.github.rowena151.endoverhaul.moth.MothCocoonBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VAULT_OPENS, io.github.rowena151.endoverhaul.block.KeyedVaultBlock.class);
         r.registerEntityComponent(JadeLines.FrogInfo.INSTANCE, io.github.rowena151.endoverhaul.pond.TearFrog.class);
         r.registerEntityComponent(JadeLines.CubeInfo.INSTANCE, io.github.rowena151.endoverhaul.pond.TearCube.class);
@@ -90,6 +91,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(JadeLines.PuffwispInfo.INSTANCE, io.github.rowena151.endoverhaul.puffwisp.Puffwisp.class);
         r.registerEntityComponent(JadeLines.OnlookerInfo.INSTANCE, io.github.rowena151.endoverhaul.onlooker.Onlooker.class);
         r.registerEntityComponent(JadeLines.SkyfishInfo.INSTANCE, io.github.rowena151.endoverhaul.skylife.Skyfish.class);
+        r.registerEntityComponent(JadeLines.WaterKinInfo.INSTANCE, io.github.rowena151.endoverhaul.waterkin.WaterKin.class);
         r.registerEntityComponent(JadeLines.PreyInfo.INSTANCE, io.github.rowena151.endoverhaul.prey.Scutter.class);
         r.registerEntityComponent(JadeLines.KeeperCompanionInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Shellward.class);
         r.registerEntityComponent(JadeLines.KeeperCompanionInfo.INSTANCE, io.github.rowena151.endoverhaul.crawler.ChainboundCrawler.class);

@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:elytra"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.what_the_moth_became.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.what_the_moth_became.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "what_the_moth_became": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "wings_taken"
+      }
+    }
+  }
+}

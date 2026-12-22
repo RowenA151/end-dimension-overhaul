@@ -50,6 +50,10 @@
       "values": ["endoverhaul:deep_shelf", "endoverhaul:hushed_shoals", "endoverhaul:bone_shoals", "endoverhaul:hanging_waters"]
     },
     {
+      "entries": ["endoverhaul:tideray", "endoverhaul:bellfish", "endoverhaul:deepwisp", "endoverhaul:reedlance"],
+      "values": ["endoverhaul:hanging_waters"]
+    },
+    {
       "entries": ["endoverhaul:void_drifter", "endoverhaul:lith"],
       "values": ["endoverhaul:void_kelp_forest", "endoverhaul:end_wastes", "endoverhaul:crystal_shelf", "endoverhaul:first_margin", "endoverhaul:chorus_grove", "endoverhaul:obsidian_wastes", "endoverhaul:duskcap_forest", "endoverhaul:inverted_shelf"]
     },

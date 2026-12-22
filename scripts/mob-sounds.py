@@ -1746,6 +1746,123 @@ def _(R, v):
     return space(R, mix((unit(lamp), 0, 0.6), (gel(R, 0.4, 120, 5, 0.6), 0.03, 0.9), (unit(bubbles(R, 0.8, 7, 160, 420, (0.05, 0.12), dens=(1, 2))), 0.15, 0.5)), 1.2, 0.4, 2600)
 
 
+@sound("tideray.ambient", -36, 4, "Tideray ripples")
+def _(R, v):
+    p = R.uniform(0.55, 0.68)
+    return space(R, mix((rec("water_basin", [9.6, 10.6, 12.4, 14.0][v], 0.9, [(0, p), (0.5, 1.15 * p), (1, 0.85 * p)], fade=(0.25, 0.4)), 0, 1), (rec("low_woosh", 0, 0.55, 0.7, fade=(0.1, 0.3)), 0.15, 0.5)), 0.9, 0.3, 1900)
+
+
+@sound("tideray.hurt", -23, 4, "Tideray hurts")
+def _(R, v):
+    p = R.uniform(0.85, 1.0)
+    return space(R, mix((rec(["wet_shake_a", "wet_shake_b", "wave_slap", "squelch"][v], 0.02, 0.32, p), 0, 1), (rec("bubble_b", 0.2, 0.4, 1.1 * p), 0.04, 0.6)), 0.5, 0.22, 2800)
+
+
+@sound("tideray.death", -22, 2, "Tideray dies")
+def _(R, v):
+    p = [0.8, 0.72][v]
+    return space(R, mix((rec("wave_slap", 0.0, 0.7, p, fade=(0.005, 0.3)), 0, 1), (rec("big_gurgle", 1.4, 1.1, [(0, 0.9), (1, 0.55)], fade=(0.05, 0.5)), 0.15, 0.6)), 1.0, 0.35, 2000)
+
+
+@sound("tideray.stir", -24, 3, "Tideray shakes off silt")
+def _(R, v):
+    # sand sliding off a wide back, then the water it pushes
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((rec("wet_shake_a", 0.0, 0.5, 0.7 * p, fade=(0.01, 0.2)), 0, 0.9), (rec("water_basin", 9.9 + v, 0.8, [(0, 0.5 * p), (0.4, 0.9 * p), (1, 0.6 * p)], fade=(0.05, 0.4)), 0.08, 0.9), (rec("bubble_a", 0.2, 0.6, 1.2 * p), 0.2, 0.4)), 0.7, 0.25, 2600)
+
+
+@sound("bellfish.ambient", -35, 4, "Bellfish burbles")
+def _(R, v):
+    p = R.uniform(0.62, 0.75)
+    return space(R, mix((rec(["bubble_a", "bubble_b", "straw", "bubble_a"][v], [0.2, 0.1, 0.4, 0.3][v], 0.55, p, fade=(0.02, 0.2)), 0, 1), (rec("lips_a", 0.05, 0.25, 0.7 * p, fade=(0.02, 0.15)), 0.3, 0.3)), 0.9, 0.3, 2200)
+
+
+@sound("bellfish.hurt", -23, 4, "Bellfish hurts")
+def _(R, v):
+    p = R.uniform(0.8, 0.95)
+    return space(R, mix((rec(["lips_b", "wet_shake_b", "lips_c", "wet_shake_a"][v], [0.12, 0.1, 0.0, 0.08][v], 0.25, p), 0, 1), (rec("bubble_b", 0.12, 0.35, 1.1 * p), 0.02, 0.8)), 0.5, 0.22, 2800)
+
+
+@sound("bellfish.death", -21, 2, "Bellfish bursts")
+def _(R, v):
+    p = [0.85, 0.77][v]
+    return space(R, mix((rec("cork", 0.6, 0.25, 0.75 * p, fade=(0.002, 0.1)), 0, 1), (rec("big_gurgle", 1.4, 1.1, [(0, 1.2 * p), (1, 0.7 * p)], fade=(0.02, 0.5)), 0.03, 0.9)), 1.0, 0.32, 2400)
+
+
+@sound("bellfish.gulp", -21, 3, "Bellfish gulps air")
+def _(R, v):
+    # the pout breaks the surface, then one long swallow as the brow swells (0.95 s in the clip)
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("lips_a", 0.02, 0.25, 0.8 * p), 0.3, 0.6), (rec("gurgle_pour", 0.4 + 0.5 * v, 0.6, [(0, 0.8 * p), (1, 1.3 * p)], fade=(0.05, 0.1)), 0.45, 0.8), (rec("cork", 0.6, 0.2, 0.7 * p, fade=(0.002, 0.08)), 0.95, 0.9))
+
+
+@sound("bellfish.give", -20, 3, "Bellfish gives its air")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("big_gurgle", 1.35, 0.9, [(0, 0.9 * p), (1, 1.6 * p)], fade=(0.01, 0.4)), 0, 1), (rec("bubble_a", 0.2, 0.7, 1.4 * p), 0.25, 0.6), (rec("balloon", 0.6, 0.45, 0.8 * p, fade=(0.02, 0.2)), 0, 0.35)), 0.7, 0.25, 3400)
+
+
+@sound("deepwisp.ambient", -36, 4, "Deepwisp swells")
+def _(R, v):
+    p = R.uniform(0.6, 0.72)
+    return space(R, mix((rec("balloon", 0.2, 0.8, [(0, p), (0.5, 0.8 * p), (1, 1.05 * p)], fade=(0.2, 0.4)), 0, 0.8), (rec("sing_glass", 1.4 + 2 * v, 1.4, 0.5, fade=(0.6, 0.7)), 0, 0.22)), 1.3, 0.4, 2000)
+
+
+@sound("deepwisp.hurt", -23, 4, "Deepwisp hurts")
+def _(R, v):
+    p = R.uniform(0.85, 1.0)
+    return space(R, mix((rec(["squelch", "slime_b", "lips_b", "lips_c"][v], [0.05, 1.9, 0.05, 0.0][v], 0.28, p), 0, 1), (rec("balloon", 0.5, 0.3, 1.2 * p), 0.02, 0.5)), 0.6, 0.25, 2800)
+
+
+@sound("deepwisp.death", -22, 2, "Deepwisp folds up")
+def _(R, v):
+    p = [0.8, 0.72][v]
+    return space(R, mix((rec("slime_b", 1.8, 1.0, [(0, p), (1, 0.6 * p)], fade=(0.02, 0.5)), 0, 1), (rec("sing_glass", 3 + 2 * v, 1.5, [(0, 0.55), (1, 0.4)], fade=(0.05, 1.0)), 0.05, 0.3), (rec("bubble_a", 0.2, 0.7, 0.8), 0.4, 0.5)), 1.3, 0.4, 2000)
+
+
+@sound("deepwisp.clench", -20, 3, "Deepwisp clenches")
+def _(R, v):
+    # the bell shuts at once, and the water goes up in a rush
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("wave_slap", 0.0, 0.5, 0.75 * p, fade=(0.002, 0.25)), 0, 1), (rec("balloon", 0.6, 0.45, 0.6 * p, fade=(0.005, 0.2)), 0, 0.8), (rec("big_gurgle", 1.4, 0.9, [(0, 0.8 * p), (1, 1.5 * p)], fade=(0.05, 0.4)), 0.08, 0.7)), 0.8, 0.28, 2600)
+
+
+@sound("deepwisp.sting", -24, 3, "Deepwisp stings")
+def _(R, v):
+    p = [1, 1.1, 0.93][v]
+    return space(R, mix((rec("celery", 0.02, 0.18, 1.7 * p, fade=(0.002, 0.08)), 0, 0.7), (rec("squelch", 0.05, 0.2, 1.5 * p, fade=(0.002, 0.1)), 0, 0.8), (rec("wine_glass", 0.0, 0.6, 1.6 * p, fade=(0.002, 0.45)), 0.01, 0.35)), 0.6, 0.25, 4200)
+
+
+@sound("reedlance.ambient", -37, 4, "Reedlance creaks")
+def _(R, v):
+    p = R.uniform(0.62, 0.75)
+    return space(R, mix((rec("creak_a", 0.6 + 0.9 * v, 0.7, p, fade=(0.15, 0.3)), 0, 0.8), (rec("bubble_b", 0.2, 0.4, 1.3), 0.35, 0.4)), 0.9, 0.3, 1900)
+
+
+@sound("reedlance.hurt", -23, 4, "Reedlance hurts")
+def _(R, v):
+    p = R.uniform(0.9, 1.05)
+    return space(R, mix((rec(["wet_shake_b", "squelch", "wave_slap", "wet_shake_a"][v], 0.02, 0.25, 1.15 * p), 0, 1), (rec("celery", 0.02, 0.2, 0.8 * p), 0, 0.6)), 0.5, 0.22, 3000)
+
+
+@sound("reedlance.death", -22, 2, "Reedlance dies")
+def _(R, v):
+    p = [0.85, 0.76][v]
+    return space(R, mix((rec("celery", 0.02, 0.3, 0.6 * p), 0, 0.7), (rec("wave_slap", 0.0, 0.7, 0.9 * p, fade=(0.005, 0.3)), 0.02, 0.8), (rec("gurgle", 1.0 + v, 1.1, [(0, 0.8), (1, 0.5)], fade=(0.05, 0.5)), 0.15, 0.6)), 1.0, 0.35, 2000)
+
+
+@sound("reedlance.strike", -21, 3, "Reedlance strikes")
+def _(R, v):
+    p = [1, 0.93, 1.08][v]
+    return space(R, mix((rec(["swish_b", "swish_c", "swish_b"][v], 0.0, 0.35, 0.6 * p, fade=(0.002, 0.15)), 0, 1), (rec("wave_slap", 0.0, 0.4, 1.2 * p, fade=(0.002, 0.2)), 0, 0.6)), 0.5, 0.22, 2800)
+
+
+@sound("reedlance.snap", -20, 3, "Reedlance swallows")
+def _(R, v):
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((rec("cork", 0.6, 0.2, 0.8 * p, fade=(0.002, 0.08)), 0, 1), (rec("lips_a", 0.02, 0.25, 0.8 * p), 0, 0.8), (rec("bubble_a", 0.2, 0.5, 1.3 * p), 0.06, 0.5)), 0.5, 0.22, 3200)
+
+
 @sound("the_first.recoil", -19, 3, "The First recoil")
 def _(R, v):
     p = [1, 0.93, 1.06][v]
@@ -1889,6 +2006,11 @@ def _(R, v):
 def _(R, v):
     p = R.uniform(0.92, 1.08)
     return rec("moth_wings", [0.02, 0.6, 1.15, 3.1, 3.85][v], 0.55, 0.85 * p, fade=(0.06, 0.25))
+
+
+@sound("chorus_moth.eat", -28, 3, "Chorus Moth eats")
+def _(R, v):
+    return mix((hits(R, "celery_chew", 4, 0.09, 0.08, 1.7), 0, 0.7), (rec("moth_wings", (0.6, 1.15, 3.1)[v], 0.4, 1.1, fade=(0.05, 0.2)), 0.05, 0.4))
 
 
 @sound("chorus_moth.hurt", -24, 4, "Chorus Moth hurts")

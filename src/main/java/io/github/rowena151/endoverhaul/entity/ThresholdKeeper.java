@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.KeeperCombatConfig;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.EnumSet;
 import io.github.rowena151.endoverhaul.chain.ChainShot;
 import io.github.rowena151.endoverhaul.telegraph.Gathering;
@@ -546,7 +547,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (shifting > 0) {
             getNavigation().stop();
             if (tickCount % 4 == 0 && level() instanceof ServerLevel sl)
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.4, getZ(), 8, 0.5, 0.8, 0.5, 0.05);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), getX(), getY() + 1.4, getZ(), 8, 0.5, 0.8, 0.5, 0.05);
         }
         if (punchWindup > 0 && canAct() && --punchWindup == 0) land();
         if (rest > 0 && !isWindingUp() && vulnerable <= 0) rest--; // its rest comes after its opening
