@@ -132,6 +132,31 @@ public class SkyFlyersGameTests {
         keepsTogether(h, Skyfish.Species.SKYRAY);
     }
 
+    /** As in the design book's film: one wedge, every ray in its place, and back in it after a loss. */
+    @GameTest(template = "empty5", batch = "skypack", timeoutTicks = 500)
+    public static void skyraysPackUpInOneWedge(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            List<Skyfish> pack = keep(new java.util.ArrayList<>(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 15)));
+            h.assertTrue(pack.size() == 15, "only " + pack.size() + " of 15 were placed");
+            h.runAfterDelay(160, () -> {
+                inPlace(h, pack, "formed up");
+                for (int i : new int[] {6, 3}) pack.remove(i).discard();
+            });
+            h.runAfterDelay(300, () -> {
+                inPlace(h, pack, "closed up");
+                pack.forEach(Entity::discard);
+                done(h);
+            });
+        });
+    }
+
+    private static void inPlace(GameTestHelper h, List<Skyfish> pack, String what) {
+        double mean = pack.stream().mapToDouble(Skyfish::astray).average().orElse(99), wide = 0;
+        for (Skyfish a : pack) for (Skyfish b : pack) wide = Math.max(wide, a.distanceTo(b));
+        h.assertTrue(mean < 1.5, "the rays have not " + what + ": " + mean + " blocks from their places");
+        h.assertTrue(wide > (pack.size() - 1) * SkyFlyersConfig.skyraySpacing() * 0.6, "the wedge is only " + wide + " wide");
+    }
+
     @GameTest(template = "empty5", batch = "moonfish", timeoutTicks = 400)
     public static void moonfishSchoolInTheirPatch(GameTestHelper h) {
         keepsTogether(h, Skyfish.Species.MOONFISH);
@@ -202,7 +227,7 @@ public class SkyFlyersGameTests {
     @GameTest(template = "empty5", batch = "skygiant", timeoutTicks = 200)
     public static void aGiantPuffwispThrowsWhatLandsOnIt(GameTestHelper h) {
         Vec3 at = h.absoluteVec(new Vec3(2.5, 30, 2.5));
-        Puffwisp w = keep(SkyFlyers.drift(h.getLevel(), at, 1, true)).get(0);
+        Puffwisp w = keep(SkyFlyers.drift(h.getLevel(), at, 1, 1)).get(0);
         w.setNoAi(true);
         h.assertTrue(w.giant() && w.getBbWidth() > 3, "the giant is only " + w.getBbWidth() + " wide");
         h.assertTrue(!w.canBeLeashed(), "a giant took a lead");
@@ -225,6 +250,89 @@ public class SkyFlyersGameTests {
             h.assertTrue(gel >= SkyFlyersConfig.giantGel(), "a giant popped into only " + gel + " gel");
             h.succeed();
         });
+    }
+
+    /** Three rays or Moonfish by a glider give them the effect that carries them on past the school; two give none, nor do they on foot. */
+    @GameTest(template = "empty5", batch = "skycarry", timeoutTicks = 60)
+    public static void aSchoolGivesAGliderItsEffect(GameTestHelper h) {
+        var effects = java.util.Map.of(Skyfish.Species.SKYRAY, io.github.rowena151.endoverhaul.registry.ModPotions.SLIPSTREAM, Skyfish.Species.MOONFISH, io.github.rowena151.endoverhaul.registry.ModPotions.BUOYANCY);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
+        effects.forEach((kind, effect) -> {
+            var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setPos(at);
+            List<Skyfish> school = keep(new java.util.ArrayList<>(Skyfish.place(h.getLevel(), Skyfish.type(kind), kind, at, SkyFlyersConfig.draftFish())));
+            Slipstream.give(p, kind, effect);
+            h.assertTrue(p.hasEffect(effect) && p.getEffect(effect).showIcon() && p.getEffect(effect).getDuration() == SkyFlyersConfig.carryTicks(), kind + " gave no effect that shows");
+            p.removeEffect(effect);
+            school.remove(0).discard();
+            Slipstream.give(p, kind, effect);
+            h.assertTrue(!p.hasEffect(effect), "too few " + kind + " gave their effect");
+            school.forEach(Entity::discard);
+        });
+        h.succeed();
+    }
+
+    /** A pack in its own air goes its own way: a glider who hangs about beside its patch does not draw it to them (Rowen 2026-12-22). */
+    @GameTest(template = "empty5", batch = "skyown", timeoutTicks = 500)
+    public static void aPackDoesNotFollowAGlider(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
+            List<Skyfish> pack = keep(new java.util.ArrayList<>(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, at, 12)));
+            var p = h.makeMockServerPlayerInLevel();
+            p.setPos(at);
+            int[] near = {0};
+            double[] gone = {0};
+            Vec3[] was = {middle(pack)};
+            for (int t = 100; t <= 400; t += 10)
+                h.runAfterDelay(t, () -> {
+                    p.setPos(at);
+                    p.startFallFlying();
+                    Vec3 now = middle(pack);
+                    gone[0] += now.distanceTo(was[0]);
+                    was[0] = now;
+                    if (now.distanceTo(at) < 8) near[0]++;
+                });
+            h.runAfterDelay(402, () -> {
+                h.assertTrue(near[0] < 20, "the pack hung round the glider in " + near[0] + " of 31 looks");
+                h.assertTrue(gone[0] > 30, "it went only " + gone[0] + " blocks on its way");
+                pack.forEach(Entity::discard);
+                p.discard();
+                done(h);
+            });
+        });
+    }
+
+    /** Glide into a giant from the side or from over it, and it throws you up with your wings still open; sneak and you pass. */
+    @GameTest(template = "empty5", batch = "skygiant2", timeoutTicks = 100)
+    public static void aGiantPuffwispThrowsAGliderBackUp(GameTestHelper h) {
+        Puffwisp w = keep(SkyFlyers.drift(h.getLevel(), h.absoluteVec(new Vec3(2.5, 30, 2.5)), 1, 1)).get(0);
+        w.setNoAi(true);
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        AABB b = w.getBoundingBox();
+        for (double[] at : new double[][] {{b.minX - 0.1, b.minY + b.getYsize() * 0.7}, {w.getX(), b.maxY - 0.2}}) {
+            p.setPos(at[0], at[1], w.getZ());
+            p.setYRot(-90);
+            p.setDeltaMovement(0.7, -0.1, 0);
+            p.startFallFlying();
+            p.setShiftKeyDown(false);
+            h.assertTrue(w.bounces(p), "a glider at " + p.position().subtract(w.position()) + " passes through");
+            Vec3 v = Puffwisp.thrown(p);
+            h.assertTrue(v.y >= 1.2 && v.x >= SkyFlyersConfig.glideBounceSpeed() - 1e-6 && Math.abs(v.z) < 1e-3, "it is thrown " + v);
+            p.setDeltaMovement(v);
+            h.assertTrue(!w.bounces(p) && p.isFallFlying(), "it is caught again on its way out, or its wings closed");
+            // Hands off, the throw takes them well over the sac.
+            double up = 0, most = 0;
+            for (int t = 0; t < 100; t++) {
+                v = glide(v, new Vec3(1, 0, 0));
+                most = Math.max(most, up += v.y);
+            }
+            h.assertTrue(most > 15, "it lifts a glider only " + most + " blocks");
+            p.setDeltaMovement(0.7, -0.1, 0);
+            p.setShiftKeyDown(true);
+            h.assertTrue(!w.bounces(p), "sneaking does not let a glider through");
+        }
+        w.discard();
+        h.succeed();
     }
 
     // ---- migration ----

@@ -50,12 +50,13 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
         return !CatchLayer.draws(fish) && super.shouldRender(fish, frustum, x, y, z);
     }
 
-    /** It pitches about its middle, up or down the way it swims. */
+    /** It pitches about its middle, up or down the way it swims, and a Skyray leans into its turns. */
     @Override
     protected void applyRotations(Skyfish fish, PoseStack pose, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
         super.applyRotations(fish, pose, ageInTicks, rotationYaw, partialTick, nativeScale);
         float mid = fish.getBbHeight() / 2;
         pose.rotateAround(Axis.XP.rotationDegrees(-Mth.lerp(partialTick, fish.xRotO, fish.getXRot())), 0, mid, 0);
+        if (fish.species() == Skyfish.Species.SKYRAY) pose.rotateAround(Axis.ZP.rotationDegrees(-fish.lean(partialTick)), 0, mid, 0);
     }
 
     @Override

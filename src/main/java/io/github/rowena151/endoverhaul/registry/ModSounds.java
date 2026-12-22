@@ -158,6 +158,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_AMBIENT = reg("entity.skyray.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_HURT = reg("entity.skyray.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_DEATH = reg("entity.skyray.death");
+    /** They take a glider into their slipstream; the Moonfish take one up. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_CARRY = reg("entity.skyray.carry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_CARRY = reg("entity.moonfish.carry");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_AMBIENT = reg("entity.moonfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_HURT = reg("entity.moonfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_DEATH = reg("entity.moonfish.death");

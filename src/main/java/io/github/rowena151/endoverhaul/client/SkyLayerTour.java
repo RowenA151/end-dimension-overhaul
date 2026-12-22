@@ -72,7 +72,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -86,6 +86,7 @@ final class SkyLayerTour {
                 case "thermal" -> thermal(sink);
                 case "life" -> life(sink);
                 case "fly" -> fly(sink);
+                case "carry" -> carry(sink);
                 case "migrate" -> migrate(sink);
                 case "storms" -> storms(sink);
                 case "dress" -> dress(sink);
@@ -227,18 +228,19 @@ final class SkyLayerTour {
         });
         sink.add(name, List.of(), 8, () -> frame(far, 4, 0.3));
         sink.add(name + "-near", List.of(), 8, () -> frame(near, 1, -0.8));
+        sink.add(name + "-over", List.of(), 8, () -> frame(far * 0.3, far, 0.3));
         sink.add(name + "-under", List.of(), 8, () -> frame(near, -near * 0.8, 1.2));
     }
 
     private static void fly(VisualPassTour.Sink sink) {
         group(sink, "skyx-fly-rays", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(),
-                io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, openAir, 14), 6, 16);
+                io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, openAir, 15), 9, 22);
         group(sink, "skyx-fly-moons", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(),
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.MOONFISH, openAir, 12), 5, 13);
         group(sink, "skyx-fly-lances", () -> Skyfish.place(end, Skyfish.type(Skyfish.Species.SKYLANCE), Skyfish.Species.SKYLANCE, openAir, 10), 5, 13);
         group(sink, "skyx-fly-gloams", () -> Skyfish.place(end, Skyfish.type(Skyfish.Species.GLOAMFISH), Skyfish.Species.GLOAMFISH, openAir, 10), 4, 11);
         group(sink, "skyx-fly-eyes", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.flock(end, openAir, 6), 7, 15);
-        group(sink, "skyx-fly-wisps", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 6, true), 16, 32);
+        group(sink, "skyx-fly-wisps", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 10, 2), 16, 32);
         for (String at : List.of("call", "drift", "ride")) {
             sink.add("skyx-fly-lith-" + at + "-go", at.equals("ride") ? List.of("gamemode survival @s", "effect give @s minecraft:resistance infinite 4 true") : List.of(), 160, () -> {
                 clearShown();
@@ -248,6 +250,54 @@ final class SkyLayerTour {
             if (!at.equals("ride")) sink.add("skyx-fly-lith-" + at, List.of(), 8, () -> aimAtLith(14));
         }
         sink.add("skyx-fly-end", List.of("gamemode spectator @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
+    }
+
+    /** A glider among Skyrays, among Moonfish, and off a giant Puffwisp, seen from behind with the HUD on. */
+    private static void carry(VisualPassTour.Sink sink) {
+        sink.add("skyx-carry-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:elytra", "effect give @s minecraft:resistance infinite 4 true",
+                "advancement grant @s only minecraft:end/kill_dragon"), 200, () -> {
+            findAir();
+            clearShown();
+            player().setNoGravity(true);
+            eye(openAir.x, openAir.y, openAir.z, openAir.x + 20, openAir.y, openAir.z);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                Minecraft.getInstance().options.hideGui = false;
+            });
+        });
+        for (String what : List.of("rays", "moons", "bounce")) {
+            sink.add("skyx-carry-" + what + "-wait", List.of("effect clear @s"), 100, () -> {
+                clearShown();
+                player().setNoGravity(true);
+                boolean bounce = what.equals("bounce");
+                eye(openAir.x - (bounce ? 24 : 0), openAir.y + (bounce ? 6 : 0), openAir.z, openAir.x + 40, openAir.y, openAir.z);
+                shown = switch (what) {
+                    case "rays" -> Skyfish.place(end, Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, openAir, 15);
+                    case "moons" -> Skyfish.place(end, Skyfish.type(Skyfish.Species.MOONFISH), Skyfish.Species.MOONFISH, openAir, 12);
+                    default -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 9, 1);
+                };
+            });
+            sink.add("skyx-carry-" + what, List.of(), 14, () -> {
+                Vec3 at = shown.get(0).position(), way = shown.get(0).getDeltaMovement();
+                if (what.equals("bounce")) eye(at.x - 14, shown.get(0).getY(0.8), at.z, at.x + 10, shown.get(0).getY(0.7), at.z);
+                else {
+                    at = at.subtract(way.normalize().scale(what.equals("rays") ? 7 : 2)).add(0, 0.8, 0);
+                    eye(at.x, at.y, at.z, at.x + way.x * 40, at.y + 1, at.z + way.z * 40);
+                }
+                player().setNoGravity(false);
+                player().startFallFlying();
+                double push = what.equals("bounce") ? 1 : 0.4;
+                Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.setDeltaMovement(Minecraft.getInstance().player.getLookAngle().scale(push)));
+            });
+            // again once the move there has reached the client, which stops it
+            if (what.equals("bounce")) sink.add("skyx-carry-bounce-off", List.of(), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.setDeltaMovement(Minecraft.getInstance().player.getLookAngle())));
+            for (int i = 1; i <= (what.equals("bounce") ? 7 : 3); i++) sink.add("skyx-carry-" + what + "-" + i, List.of(), 8, () -> EndOverhaul.LOGGER.info("TOUR skyx carry {}: y {} gliding {} speed {} effects {}", what, (int) player().getY(),
+                    player().isFallFlying(), player().getKnownMovement(), player().getActiveEffects()));
+        }
+        sink.add("skyx-carry-end", List.of("gamemode spectator @s", "effect clear @s"), 5, () -> {
+            player().setNoGravity(false);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+        });
     }
 
     // ---- migration ----

@@ -4959,5 +4959,21 @@
       "endoverhaul:entity/gloamfish/death1",
       "endoverhaul:entity/gloamfish/death2"
     ]
+  },
+  "entity.skyray.carry": {
+    "subtitle": "subtitles.endoverhaul.entity.skyray.carry",
+    "sounds": [
+      "endoverhaul:entity/skyray/carry1",
+      "endoverhaul:entity/skyray/carry2",
+      "endoverhaul:entity/skyray/carry3"
+    ]
+  },
+  "entity.moonfish.carry": {
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.carry",
+    "sounds": [
+      "endoverhaul:entity/moonfish/carry1",
+      "endoverhaul:entity/moonfish/carry2",
+      "endoverhaul:entity/moonfish/carry3"
+    ]
   }
 }
