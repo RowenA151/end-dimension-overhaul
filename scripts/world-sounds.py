@@ -885,6 +885,11 @@ def _(R, v):
     return mix((hit("slime", v, 0.3, 0.8), 0, 0.8), (hit("foam_cup", 3 * v, 0.2, 0.6), 0, 0.4))
 
 
+@sound("item.potion_clump.throw", -24, 2, "Splash Clump thrown")
+def _(R, v):
+    return mix((rec(pick(v, "swish_a", "swish_b"), 0, 0.3, 0.9), 0, 0.8), (hit("slime", v, 0.2, 1.1), 0, 0.5))
+
+
 @sound("block.nest.harvest", -20, 3, "Nest is cut open")
 def _(R, v):
     return mix((hits(R, "straw", 6, 0.05, 0.12, 0.75), 0, 0.7), (hit("cloth_rip", 4 * v, 0.25, 0.8), 0.08, 0.5))

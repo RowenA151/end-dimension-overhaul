@@ -190,7 +190,12 @@ the deep, in stretches about `scale` 190 across.
   Moss, End Rods and Driftvine, so there is no moss light.
 - Life: Seam Crawlers spawn on the whole deep layer's rock and sculk where there is no block light at all (moss keeps them off); up to `deepLayer.life.drifterCap` 12 Void Drifters near a
   player down there.
-- Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, smoke `Deep: Hushed Shoals`, tour `hush`.
+- **Sunk rings** (`under/SunkRing`, `ringChance` 0.7 of its shoals at least `ringShoalMin` 11 in radius, level and without a Tearspout): where the First who sank
+  with the oldest islands last stood together. A stepped hollow, tall fangs of Void Slate Brick leaning in over it, some broken off, and a chest (`chests/sunk_ring`: Echo Shards six
+  times in ten) on a Sculk Catalyst. The fangs show against the haze from the next shoal.
+- **The sculk carries noise to it** (`under/HushCharge`): within `chargeReach` 72 blocks of a ring, a sound a player makes on sculk (what a Sculk Sensor would hear, so no sneaking step)
+  sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the ring's catalyst, not from the biome: break that and it stops.
+- Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, `sculkCarriesNoiseToTheRing`, smoke `Deep: Hushed Shoals`, tour `hush`.
 
 ## The Bone Shoals (2026-12-22, Rowen: "maybe 1 more deep biome ... good distinct and feature filled")
 A fourth deep biome, `bone_shoals`: where a great dragon fell through the deep layer and struck. It is a whale fall: something vast came

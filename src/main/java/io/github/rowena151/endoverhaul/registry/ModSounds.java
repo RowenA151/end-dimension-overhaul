@@ -501,6 +501,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_REFUSE = reg("entity.end_brewer.refuse");
     public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_SWELL = reg("entity.end_brewer.swell");
     public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_BUD = reg("entity.end_brewer.bud");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPLASH_CLUMP_THROW = reg("item.potion_clump.throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_FILL = reg("entity.end_brewer.fill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_OVERFILL = reg("entity.end_brewer.overfill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_FUSE = reg("entity.end_brewer.fuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_BURST = reg("entity.end_brewer.burst");
     public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_GULP = reg("entity.ingestor.gulp");
     public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_POUR = reg("entity.ingestor.pour");
     public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_GROW = reg("entity.ingestor.grow");
