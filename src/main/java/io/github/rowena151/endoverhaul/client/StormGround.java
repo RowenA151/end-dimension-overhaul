@@ -37,7 +37,7 @@ public final class StormGround {
     /** Ticks a told strike is waited for past its time. */
     private static final int LATE = 20;
 
-    private record Strike(BlockPos at, long start, long due) {}
+    record Strike(BlockPos at, long start, long due) {}
 
     private static final List<Strike> strikes = new CopyOnWriteArrayList<>();
     private static float flash, lastFlash;
@@ -69,16 +69,18 @@ public final class StormGround {
         if (d < SPARKS_SEEN) burst(mc.level, at, mc.level.random);
     }
 
-    /** 0..1: how brightly a coming strike lights the cloud at (x, z). */
-    static float cloudGlow(double x, double z) {
-        if (strikes.isEmpty()) return 0;
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return 0;
+    /** The strikes coming now. */
+    static List<Strike> strikes() {
+        return List.copyOf(strikes);
+    }
+
+    /** 0..1: how brightly one of {@code strikes} lights the cloud at (x, z) at game time {@code now}. */
+    static float cloudGlow(double x, double z, List<Strike> strikes, long now) {
         float best = 0;
         for (Strike s : strikes) {
             double d = Math.hypot(x - s.at().getX(), z - s.at().getZ());
             if (d >= GLOW_RANGE) continue;
-            float t = Mth.clamp((level.getGameTime() - s.start()) / (float) Math.max(1, s.due() - s.start()), 0, 1);
+            float t = Mth.clamp((now - s.start()) / (float) Math.max(1, s.due() - s.start()), 0, 1);
             best = Math.max(best, t * t * (float) (1 - d / GLOW_RANGE));
         }
         return best;

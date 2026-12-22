@@ -19,24 +19,7 @@ def mix(a, b, t):
     return tuple(clamp(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def cap(lit):
-    """The cap's flesh, no spots: most of a cap is this, so the spots never fall in a grid."""
-    r = random.Random(41)
-    # dim: a dusky, muted violet; lit: richer
-    base = (88, 66, 112) if not lit else (104, 62, 150)
-    dark = (68, 50, 88) if not lit else (80, 46, 120)
-    halo = (100, 80, 124) if not lit else (196, 158, 238)
-    img = Image.new('RGBA', (16, 16))
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            n = r.random()
-            c = mix(base, dark, 0.55 * n * n)
-            if r.random() < 0.06:
-                c = mix(c, halo, 0.25)
-            px[x, y] = c + (255,)
-    return img
-
+# the cap's flesh and its unlit wide spot are drawn by block-texture-pass.py
 
 # Spots laid over the flesh (x, y, size): a wide one, and a scatter of small ones. Block variants pick and turn them.
 SPOTS = {'large': [(5, 6, 5)], 'small': [(3, 3, 2), (11, 9, 2), (6, 13, 1), (13, 2, 1)]}
@@ -87,10 +70,9 @@ def gills(lit):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    cap(False).save(os.path.join(OUT, 'duskcap.png'))
-    cap(True).save(os.path.join(OUT, 'duskcap_lit.png'))
     for kind in SPOTS:
-        spots(kind, False).save(os.path.join(OUT, 'duskcap_spots_%s.png' % kind))
+        if kind != 'large':
+            spots(kind, False).save(os.path.join(OUT, 'duskcap_spots_%s.png' % kind))
         name = os.path.join(OUT, 'duskcap_spots_%s_lit.png' % kind)
         pulse([spots(kind, True, t) for t in (0.0, 1.0)]).save(name)
         with open(name + '.mcmeta', 'w') as f:

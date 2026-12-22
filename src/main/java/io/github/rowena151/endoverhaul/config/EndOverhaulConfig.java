@@ -27,7 +27,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, VOID_SURFACE_REACH, DECK_MAX_PUFFS;
     private static final ModConfigSpec.DoubleValue DECK_BUILD_HEADROOM;
     private static final ModConfigSpec.DoubleValue GROVE_EASE, GROVE_SPREAD, STORM_FOG_EASE;
-    private static final ModConfigSpec.BooleanValue DECK, DECK_CACHED_MESH, DECK_TIMING_LOG, PACK_POST_EFFECTS;
+    private static final ModConfigSpec.BooleanValue DECK, DECK_CACHED_MESH, DECK_OFF_THREAD, DECK_TIMING_LOG, PACK_POST_EFFECTS;
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
     private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
     private static final ModConfigSpec.IntValue DECK_WALL_INNER, DECK_WALL_REACH, DECK_WALL_SPACING, DECK_WALL_HEIGHT, DECK_WALL_HEAP_IN;
@@ -802,6 +802,7 @@ public final class EndOverhaulConfig {
         DECK_CALM = b.comment("The storm's strength at the lowest tide (new moon); at the highest (full moon) it is 1. 0: clear sky at new moon.").defineInRange("deckCalm", 0.25, 0.0, 1.0);
         DECK_VIEW = b.comment("The storm is drawn out to this far at most, blocks (also limited by the far plane, about four times the render distance, and never under 256).").defineInRange("deckDrawDistance", 1536, 64, 2048);
         DECK_FOG_NEAR = b.comment("Where the fog ends nearer than this (a grove's haze, a storm's), the storm is drawn only a little past it, blocks.").defineInRange("deckFogNear", 120, 0, 1024);
+        DECK_OFF_THREAD = b.comment("Work out the storm's boxes on a thread of their own, so a rebuild never holds up a frame (client).").define("deckOffThread", true);
         DECK_REBUILD = b.comment("Ticks between rebuilds of the storm's mesh (it glides in between).").defineInRange("deckRebuildTicks", 3, 1, 40);
         DECK_FAST = b.comment("Share of the storm's cells drawn with Clouds: Fast.").defineInRange("deckFastShare", 0.5, 0.05, 1.0);
         DECK_FLASH = b.comment("Chance every two seconds that a storm cell glows from inside, in the strongest storm (0: never).").defineInRange("deckFlashChance", 0.05, 0.0, 1.0);
@@ -2262,6 +2263,7 @@ public final class EndOverhaulConfig {
         CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         MobCombatConfig.define(b); // 2026-12-22: mobCombat
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
+        GrazerPackConfig.define(b); // 2026-12-22: grazerPack
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
         RidingConfig.define(b); // 2026-12-22: riding
@@ -2271,6 +2273,7 @@ public final class EndOverhaulConfig {
         GuideConfig.define(b); // the guide book: guide
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
+        StilledConfig.define(b); // 2026-12-22: stilled
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
@@ -2818,6 +2821,7 @@ public final class EndOverhaulConfig {
     }
     public static int deckView() { return safe(DECK_VIEW, 1536); }
     public static int deckFogNear() { return safe(DECK_FOG_NEAR, 120); }
+    public static boolean deckOffThread() { return safeB(DECK_OFF_THREAD, true); }
     public static int deckRebuildTicks() { return safe(DECK_REBUILD, 3); }
     public static double deckFastShare() { return safeD(DECK_FAST, 0.5); }
     public static double deckFlashChance() { return safeD(DECK_FLASH, 0.05); }
