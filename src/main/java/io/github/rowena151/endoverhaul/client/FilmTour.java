@@ -114,6 +114,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-keeperfar-".startsWith(o))) far(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
@@ -330,6 +331,25 @@ final class FilmTour {
         });
         sink.add("film-skydragon-hunt", List.of(), 420, () -> roll("skydragon"));
         sink.add("film-skydragon-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** The Threshold Keeper at range (scripts/film.sh keeperfar), over the shoulder of a villager who never moves: its Glare, then its chain pull. */
+    private static void far(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-keeperfar-set", List.of("tick rate 20", END + "tp @s " + (X + 3.5) + " " + (Y + 0.9) + " " + (Z - 3.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-keeperfar-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 1.8, Z + 6.5);
+            Mob prey = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 0.5, 0);
+            hunt(bring(end, "endoverhaul:threshold_keeper", ",Phase:3", X + 0.5, Z + 12.5, 180), prey);
+        });
+        sink.add("film-keeperfar-fight", List.of(), 200, () -> roll("keeperfar"));
+        sink.add("film-keeperfar-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             cut();
         });

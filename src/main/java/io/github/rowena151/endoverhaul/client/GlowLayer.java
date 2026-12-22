@@ -29,6 +29,14 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
     private static final Map<ResourceLocation, ResourceLocation> GLOWS = new ConcurrentHashMap<>();
     private final DoubleSupplier strength;
     private final boolean far;
+    /** Its own texture under textures/entity/glow (null: the base texture's), and how much an animatable flares now (added). */
+    @javax.annotation.Nullable private ResourceLocation own;
+    private Flare<T> flare = (animatable, partialTick) -> 0.0F;
+
+    /** How much brighter one creature glows at the moment: it is gathering itself. */
+    public interface Flare<T> {
+        float of(T animatable, float partialTick);
+    }
 
     public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength) {
         this(renderer, strength, false);
@@ -39,6 +47,17 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
         super(renderer);
         this.strength = strength;
         this.far = far;
+    }
+
+    public GlowLayer<T> flaring(Flare<T> flare) {
+        this.flare = flare;
+        return this;
+    }
+
+    /** Draws {@code glow/<name>.png} instead of the one named as the base texture. */
+    public GlowLayer<T> of(String name) {
+        own = EndOverhaul.id("textures/entity/glow/" + name + ".png");
+        return this;
     }
 
     /** The glow texture for a base texture: the same file name under textures/entity/glow/. */
@@ -54,7 +73,8 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             float partialTick, int light, int overlay) {
         if (!LookConfig.glowLayers() || animatable instanceof Entity e && e.isInvisible()) return;
         float s = (float) strength.getAsDouble();
-        if (s <= 0.001F) return;
+        float flares = flare.of(animatable, partialTick);
+        if (s <= 0.001F && flares <= 0.001F) return;
         var mc = Minecraft.getInstance();
         if (mc.level != null && animatable instanceof Entity e) {
             float pulse = LookConfig.GLOW_PULSE.f();
@@ -65,7 +85,8 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
             s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
         }
-        RenderType glow = RenderType.eyes(glowOf(getTextureResource(animatable)));
+        s += flares;
+        RenderType glow = RenderType.eyes(own != null ? own : glowOf(getTextureResource(animatable)));
         // it is added to what is there: strength past 1 is drawn as further passes
         for (; s > 0.01F; s -= 1.0F) {
             int c = Math.round(255 * Math.min(1.0F, s));

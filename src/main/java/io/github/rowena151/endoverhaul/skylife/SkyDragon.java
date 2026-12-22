@@ -6,7 +6,8 @@ import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
-import io.github.rowena151.endoverhaul.telegraph.Telegraph;
+import io.github.rowena151.endoverhaul.telegraph.Gathering;
+import io.github.rowena151.endoverhaul.telegraph.Stirred;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -66,11 +67,17 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     /** What it is doing (synced). */
     public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5, FEEDING = 6, WINGING = 7, ASLEEP = 8, REARING = 9, LABOURING = 10;
-    /** Ticks into its spit clip that the breath leaves its jaws, and that it takes to gather speed in a stoop. */
-    private static final int SPIT_LEAD = 7, GATHER = 9;
+    /** Ticks into its spit clip that the breath leaves its jaws. */
+    private static final int SPIT_LEAD = 7;
 
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.FLOAT);
+
+    /** What it gathers itself for (telegraph/Gathering): its glow flares with it, and air streams into its jaws. */
+    private static final EntityDataAccessor<Integer> GATHERING = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.INT);
+    private static final int BREATHES = 1, STOOPS = 2;
+    /** Client: the tick it began to gather. */
+    private int gatherSince;
 
     /** What it feeds on. */
     public static final net.minecraft.tags.TagKey<EntityType<?>> PREY = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
@@ -116,12 +123,19 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         super.defineSynchedData(b);
         b.define(MODE, SOARING);
         b.define(SCALE, (float) SkyLifeConfig.scale());
+        b.define(GATHERING, Gathering.NONE);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (SCALE.equals(key)) refreshDimensions();
+        if (GATHERING.equals(key)) gatherSince = tickCount;
+    }
+
+    /** Client: how far it is into gathering a breath or a stoop, 0 to 1. */
+    public float gathered(float partialTick) {
+        return Gathering.far(entityData.get(GATHERING), tickCount - gatherSince + partialTick);
     }
 
     /** Its size as a share of the Eyrie dragon (its model and its box). */
@@ -757,6 +771,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             if (inhale == SPIT_LEAD) playAction("spit"); // its jaws are widest as the breath leaves them
             if (--inhale == 0) {
                 spit(server, mid);
+                entityData.set(GATHERING, Gathering.NONE);
                 spat++;
                 sinceAttack = 0;
             }
@@ -768,13 +783,12 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             setMode(REARING, 0);
             playAction("roar");
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 1.3F);
-            int follow = SkyLifeConfig.rearTicks() - SkyLifeConfig.stoopLock();
-            if (follow > 0) Telegraph.beam(server, this, throat(), t, 0.5, Telegraph.CYAN, follow);
+            entityData.set(GATHERING, Gathering.of(STOOPS, SkyLifeConfig.rearTicks()));
         } else {
             inhale = SkyLifeConfig.inhaleTicks();
             if (inhale < SPIT_LEAD) playAction("spit");
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.6F);
-            Telegraph.beam(server, this, throat(), t, 0.25, Telegraph.CYAN, inhale);
+            entityData.set(GATHERING, Gathering.of(BREATHES, inhale));
         }
     }
 
@@ -790,17 +804,17 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
                 return;
             }
             mark = mid;
-            double fall = Math.max(0, to.length() - getBbWidth() / 2) / Math.max(0.05, SkyLifeConfig.stoopSpeed());
-            Telegraph.disc(server, this, t.position(), SkyLifeConfig.stoopReach(), Telegraph.CYAN, Math.max(0, left) + (int) fall + GATHER);
         }
+        if (mark != null) pressed(server);
         if (left > 0) return;
         setMode(STOOPING, 0);
         if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 6.0F, 0.7F);
     }
 
-    /** Falls on its mark, claws first: whoever is still in the circle as it comes is struck, whoever left it is not. */
+    /** Falls on its mark, claws first: whoever is still under it as it comes is struck, whoever got clear is not. */
     private void stoop(LivingEntity t) {
         if (mark == null) mark = t.position();
+        if (level() instanceof ServerLevel server) pressed(server);
         // its belly just over the mark, so level ground under it never stops the stoop short
         Vec3 to = mark.subtract(position());
         var claws = getBoundingBox().inflate(1.0);
@@ -843,9 +857,16 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         setMode(HUNTING, 0);
     }
 
-    /** What it was about to do, it does not: its warnings go. */
+    /** The wind of its fall: it beats loose ground up all about its mark, harder the nearer it is, and tears at its own wings. */
+    private void pressed(ServerLevel server) {
+        double off = Math.sqrt(position().distanceToSqr(mark));
+        Stirred.burst(server, mark, SkyLifeConfig.stoopReach(), 5 + (int) (90 / Math.max(5.0, off)), 5);
+        if (mode() == STOOPING) server.sendParticles(ParticleTypes.CLOUD, getX(), getY() + getBbHeight() * 0.6, getZ(), 4, getBbWidth() * 0.35, 0.3, getBbWidth() * 0.35, 0.0);
+    }
+
+    /** What it was about to do is done, or will not be after all: its glow sinks and the air is still. */
     private void offTheMark() {
-        if ((mark != null || inhale > 0 || mode() == REARING) && level() instanceof ServerLevel server) Telegraph.cancel(server, this);
+        entityData.set(GATHERING, Gathering.NONE);
         mark = null;
         inhale = 0;
     }
@@ -1015,6 +1036,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public void tick() {
         super.tick();
         if (!level().isClientSide) return;
+        if (Gathering.kind(entityData.get(GATHERING)) == BREATHES)
+            Stirred.air(level(), throat(), heading(), 9.0 * renderScale() + 3.0, 0.9, 3 + (int) (7 * gathered(0)));
         dropO = drop;
         rollO = roll;
         climbO = climb;
