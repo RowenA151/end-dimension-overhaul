@@ -267,12 +267,16 @@ public final class SkyLifeGameTests {
     @GameTest(template = "empty5", batch = "sky_dragon8")
     public static void twoSkyDragonsFlyTogether(GameTestHelper h) {
         TestChunks.force(h, 160); // it turns back from the edge of what ticks
-        SkyDragon a = dragon(h, 40), b = dragon(h, 60);
+        SkyDragon a = dragon(h, 80), b = dragon(h, 100);
         try {
+            // high over the tests' ground and builds: near land one climbs over it and leaves the other for a while
+            BlockPos up = h.absolutePos(new BlockPos(2, 60, 2));
+            a.keepTo(up, SkyLayout.NEST);
+            b.keepTo(up, SkyLayout.NEST);
             a.soar(); // the first to circle, the other yet to choose
             h.assertTrue(b.pairUp(h.getLevel()) && b.mode() == SkyDragon.WINGING, "it finds no partner");
             h.assertFalse(a.pairUp(h.getLevel()), "it falls in beside the one that follows it");
-            SkyDragon third = dragon(h, 50);
+            SkyDragon third = dragon(h, 90);
             boolean joins = third.pairUp(h.getLevel());
             third.discard();
             h.assertFalse(joins, "a third falls in with a pair");
