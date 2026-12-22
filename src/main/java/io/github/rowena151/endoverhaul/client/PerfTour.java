@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Dev: {@code ENDOVERHAUL_TOUR_ONLY=perf} hovers for a while in a domain, by its dragon in a Dragon Storm, in the sky
+ * Dev: {@code ENDOVERHAUL_TOUR_ONLY=perf} hovers for a while in a domain, looks round there ({@code perf-look}), stands by its dragon in a Dragon Storm, in the sky
  * layer, before all the dragons and Wyrms at once ({@code perf-beasts}), beside a crowd of every smaller creature ({@code perf-crowd}) and at a Hanging Waters lake ({@code perf-storm}: only there), then flies out over fresh land, logging the server's mean and worst tick, the
  * client's frames and what is loaded for each ({@code TOUR PERF} lines). Run it with
  * {@code -PtourJvmArgs=-XX:StartFlightRecording=...} for where the time goes, and a small {@code -PtourSize} so that
