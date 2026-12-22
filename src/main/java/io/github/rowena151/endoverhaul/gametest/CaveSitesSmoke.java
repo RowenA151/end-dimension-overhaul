@@ -81,6 +81,14 @@ final class CaveSitesSmoke {
                 return f;
             }
         });
+        // /locate biome and everything else that asks for the nearest biome finds the nearest room, whatever height it asks from
+        CaveSites.Site next = sites.nearest(k, (int) ox, (int) oz, 6400);
+        if (next != null) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(kind.id()));
+            var found = end.findClosestBiome3d(b -> b.is(key), new BlockPos((int) ox, 70, (int) oz), 6400, 32, 64);
+            if (found == null || found.getFirst().getX() != next.x() || found.getFirst().getZ() != next.z()) bad.add("locating " + kind.id() + " gives " + found + ", not the room at " + next.x() + " " + next.z());
+            else if (!end.getBiome(found.getFirst()).is(key)) bad.add("the " + kind.id() + " located at " + found.getFirst() + " has another biome");
+        }
         IslandRock plan = new IslandRock(l);
         for (int i = 0; i < 64; i++) { // the plans read the same rock the world is made of
             int x = (int) ox + i * 88, y = 8 + i % 12 * 4, z = (int) oz - i * 56;

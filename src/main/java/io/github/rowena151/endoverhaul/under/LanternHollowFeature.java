@@ -86,7 +86,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean dress(WorldGenLevel level, ClusterLattice l, CaveSites.Site s, int x0, int z0, RandomSource r) {
         boolean alive = EndBiomes.potential(l, s.x(), s.z()) >= UnderConfig.lanternAlivePotential();
         EndZones.Zone host = EndBiomes.zone(l, s.x(), s.z());
-        boolean any = mouth(level, s, x0, z0, host);
+        boolean any = mouth(level, s, x0, z0, host) | CaveLandmarks.place(level, s, x0, z0);
         double reach = Math.max(s.rx(), s.rz()) * 1.2 + 2;
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
         CaveWalls.paint(level, s, x0, z0);

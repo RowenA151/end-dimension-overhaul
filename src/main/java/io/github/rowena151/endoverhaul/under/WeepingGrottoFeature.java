@@ -257,6 +257,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
         any |= CaveWalls.crags(level, s, x0, z0, weeping, null);
+        any |= CaveLandmarks.place(level, s, x0, z0);
         int r = (int) Math.ceil(s.kind().mouthR() * 1.3 + 4);
         for (int x = Math.max(x0, s.sx() - r); x < Math.min(x0 + 16, s.sx() + r + 1); x++)
             for (int z = Math.max(z0, s.sz() - r); z < Math.min(z0 + 16, s.sz() + r + 1); z++) {
