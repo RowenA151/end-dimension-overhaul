@@ -161,7 +161,7 @@ Config `mobUses`; tests `MobUsesGameTests`; films `scripts/film.sh uses meet-nos
 | Deepwisp | throws swimmers out of the Hanging Waters | a small one (`deepwispBucketSize`, 1.1) fits in a Water Bucket: a way up out of a pool, or a moat that stings |
 | Seam Crawler | String | sprawled after a missed pounce, Shears take a Cobweb off it, once per `crawlerWebTicks` (6000) |
 | Chime Crawler | grows buds on Amethyst Blocks | the same on any Amethyst Block it walks: name one and it is a slow amethyst farm |
-| Bellfish, Tideray, Reedlance | the Hanging Waters | a Water Bucket catches them. Air by a monument, a tow anywhere, and a kept Reedlance leaves the small fish it strikes |
+| Bellfish, Tideray, Reedlance | the Hanging Waters | a Water Bucket catches them. Air by a monument, a tow anywhere, and a kept Reedlance leaves the small wild fish it strikes (never one out of a bucket, or a named one) |
 
 A creature that was led on a lead, or rode in a boat or minecart, is kept from then on (`mobUses.keepLed`, `alive/Keeping`); before, most were gone once
 you let go and walked off. Monsters are not.
