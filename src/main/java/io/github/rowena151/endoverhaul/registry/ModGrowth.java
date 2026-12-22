@@ -54,11 +54,17 @@ public final class ModGrowth {
         return ColorParticleOption.create(DRIFT_MOTE.get(), 0xFF000000 | rgb);
     }
 
+    /** When each creature last stirred a plant (game time). Server thread only. */
+    private static final java.util.Map<Entity, Long> STIRRED = new java.util.WeakHashMap<>();
+
     /** Something is in the plant at {@code pos}: if it is moving, now and then the plant stirs, shaking light loose with a rustle. */
     public static void stir(Level level, BlockPos pos, Entity by, int rgb) {
         if (!(level instanceof ServerLevel sl) || by.isSpectator() || sl.random.nextDouble() >= GrowthConfig.stirChance()) return;
         double least = GrowthConfig.stirSpeed();
         if (by.getKnownMovement().lengthSqr() < least * least) return;
+        Long last = STIRRED.get(by);
+        if (last != null && sl.getGameTime() - last < GrowthConfig.stirCooldown()) return;
+        STIRRED.put(by, sl.getGameTime());
         if (GrowthConfig.stirMotes() > 0)
             sl.sendParticles(mote(rgb), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, GrowthConfig.stirMotes(), 0.3, 0.3, 0.3, 0.02);
         if (sl.random.nextDouble() < GrowthConfig.stirSound())

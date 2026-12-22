@@ -204,10 +204,11 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         return changed;
     }
 
-    /** Whether the top at (x, y, z) has a lower neighbour: mycelium there shows its brown side as a band along the step. */
+    /** Whether the top at (x, y, z) has a lower neighbour in its own chunk (the next chunk's heights depend on which was grown first): mycelium there shows its brown side as a band along the step. */
     private static boolean stepped(WorldGenLevel level, int x, int y, int z) {
         for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
-            if (io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x + d.getStepX(), z + d.getStepZ()) - 1 < y)
+            if ((x + d.getStepX()) >> 4 == x >> 4 && (z + d.getStepZ()) >> 4 == z >> 4
+                    && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x + d.getStepX(), z + d.getStepZ()) - 1 < y)
                 return true;
         return false;
     }

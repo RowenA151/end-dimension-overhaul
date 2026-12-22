@@ -11,7 +11,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GrowthConfig {
     private GrowthConfig() {}
 
-    private static ModConfigSpec.IntValue KELP_RANGE, STIR_MOTES, BOUNCE;
+    private static ModConfigSpec.IntValue KELP_RANGE, STIR_MOTES, STIR_COOLDOWN, BOUNCE;
     private static ModConfigSpec.DoubleValue PETAL_BLOOM, PETAL_PLAIN, PETAL_DEAD, KELP_MOTES, POD_MOTE, CAP_SPORE, STIR, STIR_SPEED, STIR_SOUND;
 
     static void define(ModConfigSpec.Builder b) {
@@ -25,6 +25,7 @@ public final class GrowthConfig {
         CAP_SPORE = b.comment("Chance each time the game animates a lit Duskcap cap with air under it that a spore falls.").defineInRange("capSporeChance", 0.08, 0.0, 1.0);
         STIR = b.comment("Chance a tick that a tendril or Driftvine stirs (light and a rustle) while something moves through it.").defineInRange("stirChance", 0.25, 0.0, 1.0);
         STIR_SPEED = b.comment("Least speed (blocks a tick) that stirs a plant.").defineInRange("stirSpeed", 0.04, 0.0, 4.0);
+        STIR_COOLDOWN = b.comment("Ticks after one creature stirs a plant before it can stir any again.").defineInRange("stirCooldown", 30, 0, 1200);
         STIR_MOTES = b.comment("Motes shaken loose when a plant stirs.").defineInRange("stirMotes", 3, 0, 32);
         STIR_SOUND = b.comment("Share of the stirs you hear.").defineInRange("stirSoundShare", 0.4, 0.0, 1.0);
         BOUNCE = b.comment("Spores thrown up from a lit Duskcap cap for each block something fell onto it (at most ten blocks' worth).").defineInRange("bounceSpores", 4, 0, 32);
@@ -48,6 +49,7 @@ public final class GrowthConfig {
     public static double capSpore() { return get(CAP_SPORE, 0.08); }
     public static double stirChance() { return get(STIR, 0.25); }
     public static double stirSpeed() { return get(STIR_SPEED, 0.04); }
+    public static int stirCooldown() { return get(STIR_COOLDOWN, 30); }
     public static int stirMotes() { return get(STIR_MOTES, 3); }
     public static double stirSound() { return get(STIR_SOUND, 0.4); }
     public static int bounceSpores() { return get(BOUNCE, 4); }
