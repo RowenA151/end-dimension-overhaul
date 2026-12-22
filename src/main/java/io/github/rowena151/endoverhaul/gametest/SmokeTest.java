@@ -1496,8 +1496,6 @@ public final class SmokeTest {
             long due = entry.stateSince() + io.github.rowena151.endoverhaul.domain.Destabilisation.fates().get("minecraft:shulker").grace() + 1;
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, due);
             require(doomed.isRemoved(), "the shulker outlived its grace");
-            require(!end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, doomed.getBoundingBox().inflate(3),
-                    i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModShellless.CRACKED_SHELL.get())).isEmpty(), "no cracked shell shed");
             var bodies = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class, doomed.getBoundingBox().inflate(2));
             require(!bodies.isEmpty(), "the shed shulker left no Shellless Shulker");
             bodies.forEach(net.minecraft.world.entity.Entity::discard);

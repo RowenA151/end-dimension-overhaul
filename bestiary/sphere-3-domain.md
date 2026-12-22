@@ -108,7 +108,7 @@ _Derived variant (Shulker) · Hostile · **Core**_ — What a shulker becomes wh
 
 **Habitat.** Decaying End Cities outside domains. Emerges when an erratic shulker sheds its shell.
 
-**Field notes.** A shell only makes sense when space consistently has an inside and an outside. Outside a domain shulkers lose accuracy, behave erratically and occasionally shed. Cracked shells on the ground say "long dead" without a word of UI.
+**Field notes.** A shell only makes sense when space consistently has an inside and an outside. Outside a domain shulkers lose accuracy, behave erratically and occasionally shed. A shed shell mostly breaks up; now and then one is left whole.
 
 **Behaviours**
 - More aggressive and mobile than a shelled shulker.
@@ -116,9 +116,9 @@ _Derived variant (Shulker) · Hostile · **Core**_ — What a shulker becomes wh
 
 | Input | Response |
 | --- | --- |
-| Two Cracked Shulker Shells | Craft into one whole Shulker Shell (the small container was never built) |
+| A shulker sheds, or a Decaying City's cracked shulker dies | The shell comes off whole one time in four (`shellless.shellChance`) |
 
-**Drops.** Cracked Shulker Shell.
+**Drops.** Rarely a Shulker Shell (12%, 3% more per Looting level).
 
 **Design notes**
 - Committed with the Decaying City work; needs a model without the shell.
