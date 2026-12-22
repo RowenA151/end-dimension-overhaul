@@ -113,9 +113,9 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
             colour = FastColor.ARGB32.multiply(colour, rgb);
             if (!isReRender) light = brewLight(brewer, partialTick, lit, light);
         }
-        // The bud on an Ingestor's front shines with what its sac holds: faint when empty, full at the default stock (no config here).
+        // The bud on an Ingestor's front shines with what its sac holds: faint when empty.
         if (isReRender && "breath_bud".equals(bone.getName()) && brewer instanceof Ingestor i) {
-            float full = Math.max(brewer.changeLit(partialTick), Mth.clamp(i.stock() / 8.0F, 0, 1));
+            float full = Math.max(brewer.changeLit(partialTick), Mth.clamp((float) i.stock() / Math.max(1, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ingestorStock()), 0, 1));
             colour = FastColor.ARGB32.multiply(colour, FastColor.ARGB32.lerp(full, 0xFF404040, 0xFFFFFFFF));
         }
         super.renderRecursively(pose, brewer, bone, renderType, buffers, buffer, isReRender, partialTick, light, overlay, colour);
