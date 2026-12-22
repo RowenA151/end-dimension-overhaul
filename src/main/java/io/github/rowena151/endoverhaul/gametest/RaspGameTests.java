@@ -1,0 +1,188 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.rasp.Rasp;
+import io.github.rowena151.endoverhaul.registry.ModMoult;
+import io.github.rowena151.endoverhaul.registry.ModSkyLife;
+import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Rasp (docs/22): it holds on to walls and goes round corners, glides, and mends the wings of whoever feeds it. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class RaspGameTests {
+    private RaspGameTests() {}
+
+    private static Rasp on(GameTestHelper h, Vec3 from, Vec3 way) {
+        Rasp r = ModMoult.RASP.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(from), to = h.absoluteVec(from.add(way)).subtract(at);
+        r.setPos(at.x, at.y, at.z);
+        h.assertTrue(r.cling(at, to), "nothing to hold on to");
+        r.setPersistenceRequired(); // or, with no player near, it is gone at once
+        h.getLevel().addFreshEntity(r);
+        return r;
+    }
+
+    private static void box(GameTestHelper h, int x0, int y0, int z0, int x1, int y1, int z1) {
+        for (BlockPos p : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) h.setBlock(p, Blocks.END_STONE);
+    }
+
+    /** Up a post's side it comes out on top; into a wall it goes up the wall. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aRaspRunsRoundCorners(GameTestHelper h) {
+        box(h, 0, 0, 0, 4, 0, 4);
+        box(h, 2, 1, 2, 2, 2, 2);
+        Rasp r = on(h, new Vec3(4.5, 1.6, 2.5), new Vec3(-3, 0, 0));
+        Direction side = r.face();
+        h.assertTrue(side.getAxis().isHorizontal(), "it does not lie on the post's side but " + side);
+        r.run(new Vec3(0, 1, 0), 2);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(r.face() == Direction.UP && r.getY() > h.absolutePos(new BlockPos(2, 2, 2)).getY() + 0.9, "it did not come out on top: " + r.face() + " " + h.relativeVec(r.position()));
+            r.discard();
+            Rasp low = on(h, new Vec3(4.4, 1.5, 2.5), new Vec3(0, -1, 0));
+            Vec3 way = h.absoluteVec(new Vec3(1, 1, 2.5)).subtract(h.absoluteVec(new Vec3(4, 1, 2.5)));
+            low.run(way.normalize(), 2);
+            h.runAfterDelay(20, () -> {
+                h.assertTrue(low.face().getAxis().isHorizontal(), "it did not go up the post: " + low.face() + " " + h.relativeVec(low.position()));
+                low.discard();
+                h.succeed();
+            });
+        });
+    }
+
+    /** With the rock gone from under it, a Rasp is in the air, and comes down on something. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aRaspWithoutAHoldGlidesDown(GameTestHelper h) {
+        box(h, 0, 0, 0, 4, 0, 4);
+        h.setBlock(new BlockPos(2, 4, 2), Blocks.END_STONE);
+        Rasp r = on(h, new Vec3(2.5, 6, 2.5), new Vec3(0, -2, 0));
+        h.setBlock(new BlockPos(2, 4, 2), Blocks.AIR);
+        h.runAfterDelay(5, () -> h.assertTrue(r.mode() == Rasp.GLIDING, "it hangs in the air: " + r.mode()));
+        h.runAfterDelay(6, () -> h.succeedWhen(() -> {
+            h.assertTrue(r.mode() == Rasp.LYING, "it never landed: " + r.mode() + " " + h.relativeVec(r.position()));
+            r.discard();
+        }));
+    }
+
+    /** Fed, it is on your back, mends your Elytra for as long as the meal lasts, goes away with you and comes back, and lets go. */
+    @GameTest(template = "empty5", timeoutTicks = 300)
+    public static void aFedRaspMendsWings(GameTestHelper h) {
+        box(h, 0, 0, 0, 4, 0, 4);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+        p.moveTo(at.x, at.y, at.z);
+        ItemStack wings = new ItemStack(Items.ELYTRA), food = new ItemStack(ModMoult.DRAGON_SLOUGH_ITEM.get(), 2);
+        wings.setDamageValue(100);
+        p.setItemSlot(EquipmentSlot.CHEST, wings);
+        Rasp r = on(h, new Vec3(3.5, 2, 3.5), new Vec3(0, -2, 0));
+        r.feed(p, food);
+        h.assertTrue(food.getCount() == 1 && r.meal() > 0 && r.mode() == Rasp.CARRIED && r.host() == p, "fed, it is not on their back: " + r.mode());
+        int meal = r.meal();
+        h.runAfterDelay(100, () -> {
+            int mended = 100 - wings.getDamageValue();
+            h.assertTrue(mended >= 2 && mended <= 4 && r.meal() == meal - mended, "it mended " + mended + " and has " + r.meal() + " of " + meal + " left");
+            Rasp.stow(p);
+            h.assertTrue(r.isRemoved() && Rasp.carriedBy(p) == null, "it stayed behind");
+            Rasp.unstow(p);
+            Rasp.unstow(p);
+            Rasp back = Rasp.carriedBy(p);
+            h.assertTrue(back != null && back.meal() == meal - mended && p.getUUID().equals(back.friend()), "it did not come back as it was");
+            back.letGo(h.getLevel());
+            h.assertTrue(back.mode() != Rasp.CARRIED && Rasp.carriedBy(p) == null, "it holds on");
+            back.discard();
+            h.succeed();
+        });
+    }
+
+    /** A portal that comes out in the same dimension is only a teleport; one Rasp to a back, however many are fed. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aRaspStaysThroughATeleport(GameTestHelper h) {
+        box(h, 0, 0, 0, 4, 0, 4);
+        var p = h.makeMockServerPlayerInLevel();
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
+        p.moveTo(at.x, at.y, at.z);
+        Rasp r = on(h, new Vec3(3.5, 2, 3.5), new Vec3(0, -2, 0)), two = on(h, new Vec3(2.5, 2, 3.5), new Vec3(0, -2, 0));
+        r.feed(p, new ItemStack(ModMoult.DRAGON_SLOUGH_ITEM.get()));
+        two.feed(p, new ItemStack(ModMoult.DRAGON_SLOUGH_ITEM.get()));
+        h.assertTrue(two.mode() == Rasp.LYING && Rasp.carriedBy(p) == r, "two on one back");
+        p.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(h.getLevel(), at.add(2, 0, 0), Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(!r.isRemoved() && Rasp.carriedBy(p) == r, "it was lost on the way");
+            r.discard();
+            two.discard();
+            h.succeed();
+        });
+    }
+
+    /** Let off under water, or shut into rock, it gets out and finds a place to lie. */
+    @GameTest(template = "empty5", timeoutTicks = 400)
+    public static void aRaspGetsOutOfWaterAndRock(GameTestHelper h) {
+        box(h, 0, 0, 0, 4, 3, 4);
+        for (BlockPos b : BlockPos.betweenClosed(1, 1, 1, 3, 3, 3)) h.setBlock(b, Blocks.WATER);
+        Rasp wet = on(h, new Vec3(2.5, 4.5, 0.5), new Vec3(0, -1, 0));
+        Vec3 deep = h.absoluteVec(new Vec3(2.5, 1.2, 2.5));
+        wet.setPos(deep.x, deep.y, deep.z);
+        Rasp shut = on(h, new Vec3(2.5, 4.5, 4.5), new Vec3(0, -1, 0));
+        Vec3 rock = h.absoluteVec(new Vec3(4.5, 2.2, 4.5));
+        shut.setPos(rock.x, rock.y, rock.z);
+        h.succeedWhen(() -> {
+            for (Rasp r : new Rasp[] {wet, shut}) {
+                BlockPos in = BlockPos.containing(r.position().add(0, 0.2, 0));
+                h.assertTrue(r.isAlive() && r.mode() == Rasp.LYING && h.getLevel().getFluidState(in).isEmpty() && !h.getLevel().getBlockState(in).isSolidRender(h.getLevel(), in),
+                        (r == wet ? "in the water: " : "in the rock: ") + r.mode() + " " + h.relativeVec(r.position()));
+            }
+            wet.discard();
+            shut.discard();
+        });
+    }
+
+    /** Two glide to a perched Veilwing and scrape at it, a third finds no room; when it rises they are off it. */
+    @GameTest(template = "empty27", batch = "rasp_dragon")
+    public static void raspsGroomADragonAtRest(GameTestHelper h) {
+        BlockPos c = h.absolutePos(new BlockPos(13, 31, 13));
+        for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) h.getLevel().setBlock(c.offset(x, 0, z), Blocks.END_STONE.defaultBlockState(), 2); // over the test's own box
+        SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(h.getLevel());
+        d.moveTo(c.getX() + 0.5, c.getY() + 12, c.getZ() + 6.5, 0, 0);
+        d.keepTo(c, 2);
+        d.setPersistenceRequired();
+        h.getLevel().addFreshEntity(d);
+        Rasp[] all = new Rasp[3];
+        try {
+            h.assertTrue(d.comeDown(h.getLevel()), "it finds no perch");
+            for (int i = 0; i < 700 && !d.isPerched(); i++) tick(d);
+            h.assertTrue(d.isPerched(), "it never came down");
+            for (int i = 0; i < 3; i++) {
+                all[i] = on(h, new Vec3(5.5 + 6 * i, 33, 3.5), new Vec3(0, -3, 0));
+                h.assertTrue(all[i].toDragon(h.getLevel()) == i < 2, "Rasp " + i + (i < 2 ? " does not go to the dragon" : " goes where there is no room"));
+            }
+            for (int i = 0; i < 100; i++) for (int k = 0; k < 2; k++) tick(all[k]);
+            for (int k = 0; k < 2; k++) h.assertTrue(all[k].mode() == Rasp.GROOMING && all[k].host() == d, "Rasp " + k + " is not at work: " + all[k].mode());
+            d.rise(h.getLevel());
+            tick(all[0]);
+            h.assertTrue(all[0].mode() == Rasp.GLIDING && all[0].host() == null, "it rides off on the dragon");
+        } finally {
+            d.discard();
+            for (Rasp r : all) if (r != null) r.discard();
+            for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) h.getLevel().setBlock(c.offset(x, 0, z), Blocks.AIR.defaultBlockState(), 2);
+        }
+        h.succeed();
+    }
+
+    private static void tick(net.minecraft.world.entity.Entity e) {
+        e.setOldPosAndRot();
+        e.tickCount++;
+        e.tick();
+    }
+}

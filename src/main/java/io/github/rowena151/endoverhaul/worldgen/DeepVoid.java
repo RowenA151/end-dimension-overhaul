@@ -22,7 +22,7 @@ public final class DeepVoid {
 
             @Override
             public boolean at(int x, int y, int z) {
-                return HangingWatersSource.held(l, x, y, z);
+                return HangingWatersSource.held(l, x, y, z) || DragonfallSource.filled(l, x, y, z);
             }
         }, bottom, io.github.rowena151.endoverhaul.config.MigrationConfig.undertowUnderShoals());
     }

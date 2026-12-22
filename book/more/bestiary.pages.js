@@ -13,7 +13,7 @@ const WALL = [['Of the Origin',[['The First',0],['The Hollow',1],['Void Mote',2]
  ['Of the Wastes and the Shelf',[['Scutter',6],['The Lith',7],['End Brewer',8],['The Ingestor',9],['Shardmole',10],['Puffwisp',11]]],
  ['Of the groves and pools',[['Chorus Crawler',12],['Breath Grazer',13],['Chorus Moth',14],['The Vaulter',15],['Tear Frog',16],['Tear Cube',17],['Void Drifter',18]]],
  ['Of the dragons',[['Eyrie Sovereign',19],['Ragwing',20],['Eyas',21],['Veilwing',22],['Wyrm',23],['Elder Wyrm',24],['Wyrm Shadow',25]]],
- ['Of the sky and the deep void',[['Skyray',26],['Moonfish',27],['Skylance',35],['Gloamfish',36]]],
+ ['Of the sky and the deep void',[['Skyray',26],['Moonfish',27],['The Rasp',44],['Skylance',35],['Gloamfish',36]]],
  ['Of the Hanging Waters',[['Tideray',40],['Bellfish',41],['Deepwisp',42],['Reedlance',43]]],
  ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34],['The Stilled',37],['The Wick',38],['The Yoked',39]]]];
 const N = WALL.reduce((n, g) => n + g[1].length, 0), COLS = 8, ROWS = Math.ceil(N/COLS);
@@ -71,6 +71,7 @@ beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that nose
  ['Drops','Up to 1 Chorus Fruit']]),
 beast('lith', 'The Lith', 'The Wastes, on a lane between two islands; wandering in the sky biomes', ['A living slab of End Stone, five blocks across. It ferries you between islands and waits at each end.', 'Step on, or use it to sit. There are two seats. Up in the sky it follows a long loop and calls at a few islands.'], [
  ['Health','50 hearts, and only a pickaxe really hurts it'],
+ ['Its manners','It waits a little for a player on the way to it, gives under your step, and bows to another Lith in passing. With nobody aboard it plays dead when a dragon flies over.'],
  ['Moorings','A Lith Mooring calls it, holds it with redstone, and can be set as its new shore.'],
  ['Its crown','Chorus, crystal, a crying pool, tendrils, First carvings, a purpur ruin or craters: each lane has its own.'],
  ['Drops','24 to 40 End Stone, once it has crumbled']]),
@@ -117,6 +118,7 @@ beast('tear-frog', 'Tear Frog', 'The rims of tear pools, in twos and threes', ['
  ['Colours','Violet in the Chorus Grove, teal in the Kelp Forest, pale everywhere else'],
  ['Breed','On Chorus Fruit or Tendril Pods. Bred, named and leashed frogs stay.']]),
 beast('tear-cube', 'Tear Cube', 'Tear pools of the Wastes and the Kelp Forest', ['Void tears that hold together and hop. They look for each other and join, whatever their sizes. A big one drinks the pool it stands in, and gives it back when it bursts.', 'Cut one and it splits. Its shove can push you sideways through open air.'], [
+ ['Left alone','It hops over to look at a noise, and runs out into a puddle to sleep, so you can sneak past. A small one rides on a big one’s back. When a dragon flies over it lies flat.'],
  ['A tiny one','Fits in a glass bottle: a Bottle of Void Tears.'],
  ['An empty bucket','Draws out what it drank.'],
  ['Eaten by','Tear Frogs, who leave a froglight']]),
@@ -130,6 +132,7 @@ beast('void-drifter', 'Void Drifter', 'The tear seas', ['A great glass-bodied fi
 // ---- Of the dragons ----
 beast('cluster-dragon', 'Eyrie Sovereign', 'The Eyrie at the middle of every living domain', ['One to an Eyrie, crowned with horns, with spiked shoulders and a tail like a mace. It rounds its towers, mends from any End Crystal still standing, and drops to its perch to breathe.', 'Its heart brightens before a charge, so get off its line. Break the crystals, chain it down, and fight it on the ground.'], [
  ['Health','See the dragon chapter: it grows with its cluster'],
+ ['A visitor','While it is calm it wakes, watches you, and lies down again if you do no harm. Come right up and it stands over you and growls. Sneak and it notices you later.'],
  ['Ages','Young adults wear a paler hide. An old one is darker, scarred, a little larger and slower, with longer, heavier breath.'],
  ['Its death','Opens the way to the sky, and ends the domain until it is woken again.']]),
 beast('wild-dragon', 'Ragwing', 'A nest of its own, out past a cluster’s domain', ['Hatched outside the Eyries and bound to none. Lean and weathered, with a ram’s horns, a mane of quills and wings torn to rags.', 'It scans the ground as it flies and is never still on its nest. It has no heart plates, so it spits instead of mending.'], [
@@ -139,18 +142,23 @@ beast('wild-dragon', 'Ragwing', 'A nest of its own, out past a cluster’s domai
  ['Drops','Dragon Scales, but no Dragon Heart']]),
 beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', ['A quarter of an Eyrie Sovereign’s size and all in down, with big eyes and stubs for wings. It keeps a small domain of its own, flees from players and never fights.', 'Hurt it, and its parent comes for you.'], [
  ['Health','12 hearts'],
+ ['Left alone','It pounces at small creatures in play and hurts none. Come near and it freezes and stares before it bolts. Once fed, it comes down beside you.'],
  ['If its parent dies','It turns to where the old one fell and calls, then leaves for good.'],
  ['Feed it','Crouch with a Grazer Flank and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
  ['Drops','A Dragon Scale, and sometimes a Wing Membrane']]),
 beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open sky, storm-blue and slender, with long wings, a second small pair behind them and a tail that ends in streamers. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
  ['Health','40 hearts'],
  ['Dive','4 hearts'],
+ ['Prey','Skyrays, Moonfish and Skylances. It stoops on a school for one pass, and what it catches it carries off in its jaws and eats on the wing.'],
+ ['On its perch','It raises its head at whoever comes near and growls. Sneak and you get closer before it sees you.'],
  ['Stand still','While it circles you, on level ground, and it lands beside you, lowers its head and sniffs. Run and it is off.'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
  ['Drops','1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']]),
 beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights.'], [
  ['Health','12 hearts'],
+ ['Left alone','It sleeps curled up, best beside another. A far noise makes it lift its head; walk up and it flies. Two that meet in the air spiral up round each other, and some play at chasing skyfish, which always get away.'],
  ['Shedding','Well fed, it sheds Wyrm Scales: one makes a Phantom Membrane, four make leather. One you raised from an egg sheds twice as often, and at once for Breath Gel.'],
+ ['One you tend','It comes down and circles you when you have been gone a while.'],
  ['Drops','1 or 2 Wyrm Scales and up to 2 Bones']]),
 beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with antler horns, a beard and a saddle plate behind its neck. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
  ['Health','30 hearts'],
@@ -162,6 +170,12 @@ beast('wyrm-shadow', 'Wyrm Shadow', 'Near Wyrms, in the dark', ['The End’s wea
  ['Drops','Up to 1 Phantom Membrane']]),
 
 // ---- Of the sky ----
+beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard that clings to any face of rock or skin, runs round the corners and leaps from needle to needle on a fan of ribs. Where a Veilwing rests, one or two come down on its back and scrape the loose skin off.', 'Walk up to one and it leaps away. Sneak, or hold out Dragon Slough, and it lets you come. Feed it one and it is yours: it rides on your back and mends the Elytra you wear, even in the air.'], [
+ ['Health','4 hearts'],
+ ['Its work','A Veilwing they have finished with always leaves a Dragon Scale beside its skin.'],
+ ['Mending','120 points of an Elytra for each Dragon Slough, up to four ahead. With it on your back, use Slough in the open air to feed it.'],
+ ['On your back','It comes along wherever you go. Crouch and look straight up to let it off, and use it with an empty hand to take it back.'],
+ ['Drops','A Dragon Slough half the time']], null, 1),
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
  ['Slipstream','Lasts about eight seconds after you leave them'],
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
@@ -222,13 +236,13 @@ beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City',
 beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [
  ['Health','15 hearts'],
  ['Its work','About half a minute after you break city blocks near one, it starts putting them back, one at a time.'],
- ['Set free','Its dragon’s death drops its irons. Then you can lead it, and where you let it go it makes crumbled purpur whole.'],
+ ['Set free','Its dragon’s death drops its irons, one piece after another. Then you can lead it, and where you let it go it makes crumbled purpur whole.'],
  ['Drops','Up to 3 Purpur Blocks, and a Chain half the time if it was still chained']]),
 beast('wick', 'The Wick', 'The rooms of the End Cities', ['A small, gentle kin of the Endermen, hollowed out to hold a light and caged as a lamp.', 'Use it to open the cage. It walks about three blocks ahead of you and lights the way, and at a long drop it stops and holds an arm across your path. Crouch and it lets you by.'], [
  ['Health','10 hearts'],
  ['As a lamp','Use it again and it sits down where it is.'],
  ['Left behind','It blinks to your side.'],
- ['In danger','It cowers near a hunting monster, and never fights.'],
+ ['In danger','It folds up over its lamp near a hunting monster, and the light dims. It never fights.'],
  ['Light','Dim in its cage (7), as bright as a torch once it is free (14)'],
  ['Drops','An End Rod']]),
 beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of the Endermen, as big as a wagon, that hauled purpur up from below until it went down on all fours and stayed there. A yoke of its own bone has grown over its neck, with a basket on either end.', 'Use a pickaxe on it three times and its irons break. The purpur slides off its back, it lows, and from then on it follows you at a trot and carries your things.'], [

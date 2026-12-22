@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.skylife;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
+import io.github.rowena151.endoverhaul.config.RaspConfig;
 import io.github.rowena151.endoverhaul.config.SkyMoultConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModItems;
@@ -120,7 +121,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     @Nullable private Vec3 stoodAt;
     private int stillFor;
     /** Ticks it has sat on this perch before what it is doing there now. */
-    private int rubbed;
+    private int rubbed, scraped;
     /** The skyfish it is after or has in its jaws, and the dragon it flies beside. */
     @Nullable private LivingEntity prey;
     @Nullable private SkyDragon partner;
@@ -677,10 +678,10 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (isPerched() && visiting == null) { // a visit is no way to farm them
             SkyMoult.Moult moult = moultHere(server);
             boolean moulted = moult != null && modeTicks + rubbed >= SkyMoultConfig.rubTicks(); // called off early, it keeps its skin
-            if (random.nextDouble() < (moulted ? SkyMoultConfig.shedChance() : SkyLifeConfig.shedChance())) shed(server);
+            if (random.nextDouble() < (moulted ? scraped >= SkyMoultConfig.rubTicks() ? RaspConfig.groomedShed() : SkyMoultConfig.shedChance() : SkyLifeConfig.shedChance())) shed(server);
             if (moulted) moult(server, moult);
         }
-        rubbed = 0;
+        rubbed = scraped = 0;
         perch = null;
         visiting = null;
         noticed = null;
@@ -697,6 +698,13 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     @Nullable
     private SkyMoult.Moult moultHere(ServerLevel server) {
         return !SkyHold.inSky(server, position()) ? null : SkyMoult.at(EndLattice.get(server.getServer()), SkyConfig.layout(), getX(), getZ(), 0);
+    }
+
+    /** A Rasp's work at its loose skin: worth {@code ticks} of its own rubbing. Once it is worth a whole moult, a scale is sure to come away with the skin. */
+    public void groomed(int ticks) {
+        if (!isPerched()) return;
+        rubbed += ticks;
+        scraped += ticks;
     }
 
     /** On a perch in a Moult it rubs its old skin off: dry flakes come away and drift down the wind. */

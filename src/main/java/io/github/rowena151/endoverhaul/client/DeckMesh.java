@@ -93,9 +93,9 @@ public final class DeckMesh {
         return null;
     }
 
-    /** Whether the cached mesh can be used (its shader loaded). */
+    /** Whether the cached mesh can be used: its shader loaded, and no shader pack is drawing the world now (after it, {@link PackPass}, it can). */
     static boolean available() {
-        return shader != null && format != null && !shaderPackInUse();
+        return shader != null && format != null && (PackPass.replaying() || !shaderPackInUse());
     }
 
     /** Iris's API object and its isShaderPackInUse, looked up once; null when Iris (or Oculus) is not loaded. */
@@ -274,6 +274,7 @@ public final class DeckMesh {
         shader.safeGetUniform("DeckOffset").set(dx, dy, dz);
         shader.safeGetUniform("WallOffset").set(wx, wy, wz);
         shader.safeGetUniform("Churn").set(churn, heavePhase, swellPhase);
+        shader.safeGetUniform("Foot").set(BreathSky.foot());
         buffer.bind();
         buffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         VertexBuffer.unbind();

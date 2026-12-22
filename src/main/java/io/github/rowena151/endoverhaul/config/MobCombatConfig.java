@@ -84,6 +84,7 @@ public final class MobCombatConfig {
     public static final BlowSpec SHELLWARD_BASH = blow("shellwardBash", "Shellward: it rocks back on its hind feet, then shoves with its whole box.", 0, 0.8, 11, 8, 22, 18, 1.2, 1.1);
     public static final BlowSpec STILLED_SHOVE = blow("stilledShove", "The Stilled: both hands drawn back to its ribs, then a shove.", 0, 1.1, 10, 8, 20, 16, 0.6, 0.9);
     public static final BlowSpec STILLED_SLAM = blow("stilledSlam", "The Stilled: both fists and its chains hauled up overhead, then down on the floor before it.", 0, 1.5, 22, 14, 34, 80, 1.5, 0.4);
+    public static final BlowSpec KNUCKLEBONE_PINCH = blow("knucklebonePinch", "Knucklebone: it rears, its great claw drawn back and wide open, then snaps it shut in front of it.", 0, 0.9, 10, 8, 20, 24, 1.0, 0.7);
     public static final BlowSpec FIRST_STRIKE = blow("firstStrike", "The First, against an Aberrant or prey: the long arm raised, then brought down (its wind-up is part of the blow's clip).", 0, 1.2, 0, 12, 12, 8, 1.0, 0.6);
 
     private static ModConfigSpec.IntValue EASY, NORMAL, HARD, GAP;

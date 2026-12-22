@@ -55,6 +55,7 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
     @Override
     public void setCustomAnimations(T animatable, long instanceId, software.bernie.geckolib.animation.AnimationState<T> state) {
         super.setCustomAnimations(animatable, instanceId, state);
+        ClipEase.apply(this, animatable, instanceId, state);
         beforeLife(animatable, state);
         LifeLayer.apply(this, animatable, instanceId, state, name);
         if (grip != null) grip.accept(animatable, instanceId);

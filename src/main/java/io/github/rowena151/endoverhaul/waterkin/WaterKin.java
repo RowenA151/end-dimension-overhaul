@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.waterkin;
 
+import io.github.rowena151.endoverhaul.alive.FishCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
 import java.util.List;
@@ -32,11 +33,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * steer themselves a tick at a time, look ahead and never swim out of the water into the void, bolt when one of them is
  * hurt, and flop like any fish on dry land. What each does with its day is {@link #drive}.
  */
-public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler {
     /** Ways tried in turn when what lies ahead is no water: straight on, then turned and tilted, last of all back. */
     private static final double[][] TURNS = {{0, 0}, {0.7, 0}, {-0.7, 0}, {0, 0.8}, {0, -0.8}, {1.5, 0.2}, {-1.5, 0.2}, {1.5, -0.6}, {-1.5, -0.6}, {Math.PI, 0}, {0, 1.5}, {0, -1.5}};
 
+    /** Ticks from one coast of a kin's to the next: long enough that its longest idle fits in the part it coasts. */
+    static final int COAST = 220;
+
     final String model;
+    private final FishCompany company = new FishCompany(this);
     /** Where it is swimming to, and the tick it gives that up. */
     @Nullable
     protected Vec3 goal;
@@ -93,6 +98,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
             return;
         }
         Vec3 want = drive(sl);
+        company.tick(sl);
         if (!touching()) want = keepIn(want);
         Vec3 now = getDeltaMovement();
         if (now.distanceToSqr(course) > 0.0004) course = now; // knocked, thrown or stopped by a wall
@@ -210,6 +216,19 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         setXRot(Mth.approach(getXRot(), Mth.clamp(pitch, -45, 45), 5));
     }
 
+    // ---- company ----
+
+    @Override
+    public FishCompany company() {
+        return company;
+    }
+
+    /** Nothing on its mind that a greeting or a game would get in the way of. Server only. */
+    @Override
+    public boolean calm() {
+        return !scared() && isInWater();
+    }
+
     // ---- fright ----
 
     protected boolean scared() {
@@ -226,6 +245,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         threat = from;
         scaredUntil = tickCount + WaterKinConfig.scareTicks();
         goal = null;
+        stopTriggeredAnim(Anims.MOOD, null); // its own client does not know it is frightened
     }
 
     /** Away from what frightened it, at {@code speed}, each a little its own way. */

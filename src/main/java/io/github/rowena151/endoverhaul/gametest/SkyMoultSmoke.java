@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.SkyMoultConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.rasp.Rasp;
 import io.github.rowena151.endoverhaul.registry.ModMoult;
 import io.github.rowena151.endoverhaul.registry.ModSkyLife;
 import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
@@ -15,6 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 
 /** The Moult (docs/22) in a real world: the one nearest the spawn Eyrie, as generated, and a Veilwing's visit to it. */
 final class SkyMoultSmoke {
@@ -62,8 +64,31 @@ final class SkyMoultSmoke {
         int want = Math.min(cut, SkyMoultConfig.renewBlocks());
         require(cut > 0 && hung >= want, "of " + cut + " skins cut away the dragon hung " + hung);
         require(hung <= cut + (planned - there), "the dragon hung " + hung + " skins, more than were gone");
+        rasps(end, m);
         EndOverhaul.LOGGER.info("SMOKE Moult at {} {}: {} needles, {} of {} skin blocks, {} ms a chunk, tail {}, jaws {}, {} of {} cut skins grown back", m.x(), m.z(), m.needles().size(),
                 there, planned, String.format("%.1f", ms), java.util.Arrays.toString(m.tail()), java.util.Arrays.toString(m.jaws()), hung, cut);
+    }
+
+    /** Three Rasps left to themselves for four minutes: they lie, run and glide, and are never found in the rock or off in the void. */
+    private static void rasps(ServerLevel end, SkyMoult.Moult m) {
+        int[] modes = new int[5];
+        for (int i = 0; i < 3; i++) {
+            int[] s = m.seats().get(i % m.seats().size());
+            Rasp r = ModMoult.RASP.get().create(end);
+            r.setPos(s[0] + 0.5, s[1] + 2, s[2] + 0.5);
+            require(r.cling(r.position(), new Vec3(0, -4, 0)), "a Rasp finds no hold on the seat at " + java.util.Arrays.toString(s));
+            r.setPersistenceRequired();
+            r.setSilent(true);
+            for (int t = 0; t < 4800; t++) {
+                r.tick();
+                modes[r.mode()]++;
+                BlockPos in = BlockPos.containing(r.position().add(0, r.getBbHeight() / 2, 0));
+                require(!r.isRemoved() && (!end.getBlockState(in).isSolidRender(end, in)), "after " + t + " ticks a Rasp is in the rock at " + in + ", mode " + r.mode());
+                require(r.getY() > SkyConfig.biomeBottom() - 40, "a Rasp fell off the Moult: " + r.position());
+            }
+        }
+        EndOverhaul.LOGGER.info("SMOKE Rasps: ticks lying {}, running {}, gliding {}", modes[Rasp.LYING], modes[Rasp.RUNNING], modes[Rasp.GLIDING]);
+        require(modes[Rasp.RUNNING] > 100 && modes[Rasp.GLIDING] > 60 && modes[Rasp.LYING] > modes[Rasp.GLIDING], "Rasps do not run and glide as they should: " + java.util.Arrays.toString(modes));
     }
 
     private static void require(boolean ok, String why) {

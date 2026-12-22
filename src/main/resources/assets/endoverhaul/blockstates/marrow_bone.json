@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "axis=y,marrow=0": {
+      "model": "endoverhaul:block/marrow_bone"
+    },
+    "axis=z,marrow=0": {
+      "model": "endoverhaul:block/marrow_bone",
+      "x": 90
+    },
+    "axis=x,marrow=0": {
+      "model": "endoverhaul:block/marrow_bone",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,marrow=1": {
+      "model": "endoverhaul:block/marrow_bone_lit"
+    },
+    "axis=z,marrow=1": {
+      "model": "endoverhaul:block/marrow_bone_lit",
+      "x": 90
+    },
+    "axis=x,marrow=1": {
+      "model": "endoverhaul:block/marrow_bone_lit",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,marrow=2": {
+      "model": "endoverhaul:block/marrow_bone_full"
+    },
+    "axis=z,marrow=2": {
+      "model": "endoverhaul:block/marrow_bone_full",
+      "x": 90
+    },
+    "axis=x,marrow=2": {
+      "model": "endoverhaul:block/marrow_bone_full",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
