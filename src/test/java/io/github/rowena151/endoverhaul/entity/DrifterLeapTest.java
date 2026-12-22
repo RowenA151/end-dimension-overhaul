@@ -119,6 +119,34 @@ class DrifterLeapTest {
         assertTrue(braked[0] < level[0] * 0.65 && braked[1] >= level[1] - 0.5, "braking does not slow it: " + braked[0]);
     }
 
+    /** With Aileron: the lean lengthens a level glide and holds on to a dive's speed, but still never wins back a dive's height. */
+    @Test
+    void aGlideLeansTowardsAnElytras() {
+        double lean = 0.35;
+        double[] own = trimmed(new double[] {0, -0.25, 0.5}, 0.0, trim(1, 0), 100), leant = leant(new double[] {0, -0.25, 0.5}, 0.0, trim(1, 0), 100, lean);
+        assertTrue(leant[1] > own[1] * 0.9 && leant[1] < -5, "a leant level glide sinks " + leant[1] + ", its own " + own[1]);
+        double[] fast = {0, -0.6, 1.4}, kept = leant(fast, 0.0, trim(1, 0), 40, lean);
+        assertTrue(kept[0] > trimmed(fast, 0.0, trim(1, 0), 40)[0] + 0.03, "it keeps no more of a dive's speed: " + kept[0]);
+        for (int d = 5; d <= 60; d += 5)
+            for (double tuck : new double[] {1.0, 1.7})
+                for (double pitch : new double[] {0, 30, 45, 80})
+                    for (double up : new double[] {-20, -40, -60}) {
+                        double[] down = leant(new double[] {0, -0.25, 0.5}, pitch, trim(tuck, 0), d, lean), top = leant(new double[] {0, down[3], down[0]}, up, trim(1, 0), 120, lean);
+                        assertTrue(down[1] + top[2] < 0, "after " + d + " ticks down at " + pitch + " it swoops at " + up + " above where it began: " + (down[1] + top[2]));
+                    }
+    }
+
+    /** As {@link #trimmed}, for a look at {@code pitch} degrees, leant towards an elytra's flight. */
+    private static double[] leant(double[] v, double pitch, DrifterLeap.Trim trim, int ticks, double lean) {
+        double y = 0, top = 0;
+        for (int t = 0; t < ticks; t++) {
+            v = DrifterLeap.lean(DrifterLeap.glide(v[0], v[1], v[2], 0.0, DrifterLeap.dive(pitch), 0.5, 2.0, 1.8, trim), DrifterLeap.elytra(v[0], v[1], v[2], 0.0, Math.toRadians(pitch)), lean);
+            y += v[1];
+            top = Math.max(top, y);
+        }
+        return new double[] {v[2], y, top, v[1]};
+    }
+
     @Test
     void aSwimmerGoesWhereItsRiderLooks() {
         assertEquals(0.0, DrifterLeap.slant(8), 1.0E-9);

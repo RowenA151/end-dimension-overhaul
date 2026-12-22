@@ -611,4 +611,17 @@ public class DrifterGameTests {
         h.assertTrue(turned[1] > turned[0] * 1.3, "a saddle turns a glide no faster: " + turned[0] + " to " + turned[1]);
         h.succeed();
     }
+
+    /** With Aileron (-PwithAileron) a lit campfire lifts a gliding Drifter as it does an elytra; without it nothing does. */
+    @GameTest(template = "empty5")
+    public static void aCampfireLiftsADrifterOnlyWithAileron(GameTestHelper h) {
+        BlockPos fire = new BlockPos(2, 1, 2), over = h.absolutePos(fire.above(3));
+        double none = io.github.rowena151.endoverhaul.compat.AileronCompat.updraft(h.getLevel(), over);
+        h.setBlock(fire, net.minecraft.world.level.block.Blocks.CAMPFIRE);
+        double lit = io.github.rowena151.endoverhaul.compat.AileronCompat.updraft(h.getLevel(), over);
+        h.setBlock(fire, net.minecraft.world.level.block.Blocks.AIR);
+        boolean aileron = net.neoforged.fml.ModList.get().isLoaded("aileron");
+        h.assertTrue(none == 0 && (aileron ? lit > 0.3 && lit <= 1 : lit == 0), "a campfire lifts it by " + lit + ", no campfire by " + none + ", Aileron " + aileron);
+        h.succeed();
+    }
 }

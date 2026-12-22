@@ -126,6 +126,7 @@ public final class LookConfig {
     public static final Num DRIFTER_TRAIL_OPACITY = d("drifter", "trailOpacity", 0.7, 0.0, 1.0, "Client: how solid those trails are at full speed.");
     public static final Num DRIFTER_SPARKS = d("drifter", "glideSparks", 0.35, 0.0, 4.0, "Client: sparks a gliding Void Drifter sheds from its tail each tick.");
     public static final Num DRIFTER_FLARE = d("drifter", "flareDegrees", 22.0, 0.0, 60.0, "Client: how far its fins flare as a glide opens, as it pulls up, and now and then on the way down.");
+    public static final Num DRIFTER_WING = d("drifter", "wingSize", 1.0, 0.0, 2.0, "Client: size of the small wings a Void Drifter unfolds from under its fins as it glides (0: none).");
     public static final Num DRIFTER_FED = t("drifter", "fedTicks", 34, 0, 200, "Client: ticks the light of a berry takes to run through a Void Drifter that was fed (0: none).");
     public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,

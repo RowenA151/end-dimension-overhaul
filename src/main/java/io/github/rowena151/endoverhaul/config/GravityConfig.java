@@ -15,7 +15,7 @@ public final class GravityConfig {
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS, BREATH;
     private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS, DRY_OUT, EDGE_SEARCH;
-    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, TUCK, SWOOP, BRAKE_GLIDE, SURGE, CREEP;
+    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, TUCK, SWOOP, AILERON, BRAKE_GLIDE, SURGE, CREEP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -78,6 +78,8 @@ public final class GravityConfig {
         TUCK = b.comment("How many times faster still a Drifter plunges while its rider holds sprint in a glide, its fins folded (1: no plunge).").defineInRange("drifterTuckSpeed", 1.7, 1.0, 4.0);
         SWOOP = b.comment("Share of the speed gathered in a dive that looking up turns into climb (0: it only flattens out). It never wins back all the height the dive lost.")
                 .defineInRange("drifterSwoop", 0.8, 0.0, 1.0);
+        AILERON = b.comment("With Aileron installed: how far a ridden Drifter's glide leans towards an elytra's (keeping its speed, trading it for height, lifted by campfires, the view tilting in turns). 0: not at all, 1: it flies as one.")
+                .defineInRange("drifterAileronLean", 0.35, 0.0, 1.0);
         BRAKE_GLIDE = b.comment("How hard holding back brakes a glide, for setting down on a small spot (1 is nearly to a stop, 0 not at all).").defineInRange("drifterGlideBrake", 0.7, 0.0, 1.0);
         SURGE = b.comment("Speed of a full-charge surge under water, along its rider's look, blocks a tick (at the surface the same jump is the great leap).").defineInRange("drifterWaterSurge", 1.6, 0.0, 6.0);
         BREATH = b.comment("Whether a Void Drifter's riders keep their breath under water.").define("drifterKeepsBreath", true);
@@ -133,6 +135,7 @@ public final class GravityConfig {
     public static double drifterGlideDiveSpeed() { return d(DIVE_SPEED, 1.8); }
     public static double drifterTuckSpeed() { return d(TUCK, 1.7); }
     public static double drifterSwoop() { return d(SWOOP, 0.8); }
+    public static double drifterAileronLean() { return d(AILERON, 0.35); }
     public static double drifterGlideBrake() { return d(BRAKE_GLIDE, 0.7); }
     public static double drifterWaterSurge() { return d(SURGE, 1.6); }
     public static boolean drifterKeepsBreath() { return bool(BREATH, true); }
