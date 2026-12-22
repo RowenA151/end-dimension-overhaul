@@ -55,7 +55,8 @@ public final class CreatureVoiceGameTests {
         List<String> bad = new ArrayList<>();
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
-            if (!id.getNamespace().equals(EndOverhaul.MODID) || !(type.create(h.getLevel()) instanceof Mob)) continue;
+            if (!id.getNamespace().equals(EndOverhaul.MODID) || !(type.create(h.getLevel()) instanceof Mob m)
+                    || m instanceof io.github.rowena151.endoverhaul.skylayer.EmptySkin) continue; // there is nobody in it
             if (SmallTable.of(SmallTable.creature(id.getPath(), false)) == null) bad.add(id.toString());
         }
         h.assertTrue(bad.isEmpty(), "No small sounds for " + bad);
