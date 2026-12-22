@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import net.minecraft.core.BlockPos;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -121,6 +122,11 @@ public final class DragonAttacks {
     @Nullable
     public Attack playing() {
         return current != null ? current : vanilla;
+    }
+
+    /** Has the attack under way got to its telegraph (it may first fly to its place)? */
+    public boolean begun() {
+        return current != null && begun;
     }
 
     /** Whether it is diving (a Starfall Dive): it rams, so a tower in the way staggers it. */
@@ -601,6 +607,7 @@ public final class DragonAttacks {
         drive = null;
         victim = null;
         orbs.clear();
+        if (!whole && d.level() instanceof ServerLevel server) Telegraph.cancel(server, d);
         pose(POSE_NONE);
         if (!d.isStaggered() && !d.isBound() && d.isAlive() && !d.isDeadOrDying()
                 && d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOVERING)
@@ -667,10 +674,8 @@ public final class DragonAttacks {
             Vec3 s = orbs.get(i);
             int land = tele + i * spacing; // one after another, the first on its target
             if (t < land) {
-                if (t % 3 == 0) {
-                    ring(level, s.add(0, 0.2, 0), r, mark(CYAN, 1.3F), 16);
-                    send(level, ParticleTypes.END_ROD, s.x, s.y + 0.5, s.z, 2, r * 0.4, 0.2, r * 0.4, 0.04);
-                }
+                if (t == 0) Telegraph.disc(level, d, s, r, Telegraph.CYAN, land);
+                if (t % 3 == 0) send(level, ParticleTypes.END_ROD, s.x, s.y + 0.5, s.z, 2, r * 0.4, 0.2, r * 0.4, 0.04);
                 if (t == land - tele / 2) send(level, mark(PALE, 2.0F), s.x, s.y + 24, s.z, 12, 1.5, 0.2, 1.5, 0.0);
             } else if (t == land) {
                 LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
@@ -690,8 +695,7 @@ public final class DragonAttacks {
     private void towerSweep(ServerLevel level) {
         double band = SWEEP_T_BAND.get(), reach = SWEEP_T_REACH.get();
         if (t < tele) {
-            if (t % 3 == 0) for (int k = 0; k < 3; k++)
-                ring(level, spot.add(0, -band / 2.0 + band * k / 2.0, 0), reach, mark(CYAN, 1.2F), 24);
+            if (t == 0) for (int k = 0; k < 2; k++) Telegraph.ring(level, d, spot.add(0, -band / 2.0 + band * k, 0), reach, Telegraph.CYAN, tele);
             if (t == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
         } else if (t == tele) {
             pose(POSE_ROAR);
@@ -712,11 +716,10 @@ public final class DragonAttacks {
         int sweep = BS_TICKS.i();
         Vec3 c = new Vec3(drive.x, groundY, drive.z);
         if (t < tele) {
-            if (t % 3 == 0) stream(level, c, angle0, blind, len, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 1);
+            // the lane, the arrows that show which way it will turn, and the sweep itself: one particle the client draws whole
+            if (t == 0) send(level, new BreathBandParticle(d.getId(), 1, (float) angle0, (float) (turn * BS_ARC.get() / Math.max(1, sweep)), (float) blind, (float) len,
+                    (float) width, tele, sweep), c.x, c.y, c.z, 1, 0, 0, 0, 0);
             send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), mouth().x, mouth().y, mouth().z, 3, 1.5, 1.0, 1.5, 0.0);
-            // which way it will turn: a mark runs along the arc, over and over
-            Vec3 at = c.add(dir(DragonFightPlan.sweepAngle(angle0, turn * BS_ARC.get(), t % 15, 15)).scale(len * 0.6));
-            send(level, mark(CYAN, 2.0F), at.x, at.y + 0.4, at.z, 2, 0.1, 0.1, 0.1, 0.0);
             return;
         }
         int s = t - tele;
@@ -734,16 +737,21 @@ public final class DragonAttacks {
         for (ServerPlayer p : near(level, c, len + 2))
             if (Math.abs(p.getY() - groundY) < 4 && DragonFightPlan.inStream(p.getX(), p.getZ(), c.x, c.z, ang, width, len, blind) && every(p, 10))
                 strike(p, dmg(BS_DPS.get() / 2.0), d.damageSources().dragonBreath());
-        if (s % 20 == 10) pools.add(new Pool(c.add(dir(ang).scale(len * 0.6)), rad(BS_POOL_R.get()), level.getGameTime() + BS_POOL_TICKS.i(), dmg(BS_POOL_DPS.get())));
+        if (s % 20 == 10) pool(level, c.add(dir(ang).scale(len * 0.6)), rad(BS_POOL_R.get()), BS_POOL_TICKS.i(), dmg(BS_POOL_DPS.get()));
     }
 
     private void talonRake(ServerLevel level) {
         double gap = rad(RAKE_GAP.get()), strip = rad(RAKE_STRIP.get());
         if (stage == 0) {
-            if (stageT % 3 == 0) rakeStrips(level, gap, strip);
+            int pass = (int) (RAKE_LENGTH.get() / Math.max(0.2, RAKE_SPEED.get())); // the strips stay until it has flown their length
+            if (stageT == 0) rakeStrips(level, gap, strip, tele + pass);
             // one growl as the strips appear, a higher one just before it comes
             if (stageT == 0 || stageT == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, stageT == 0 ? 1.0F : 1.4F);
             if (stageT >= tele && (d.position().distanceTo(a) < 4 || stageT >= tele + 40)) {
+                if (stageT > tele) { // it came late to its place: the strips start over with its pass
+                    Telegraph.cancel(level, d);
+                    rakeStrips(level, gap, strip, pass);
+                }
                 next();
                 hold(b, RAKE_SPEED.get());
                 pose(POSE_DIVE);
@@ -778,11 +786,11 @@ public final class DragonAttacks {
         return true;
     }
 
-    private void rakeStrips(ServerLevel level, double gap, double strip) {
+    private void rakeStrips(ServerLevel level, double gap, double strip, int warn) {
         Vec3 f = flat(b.subtract(a)), r = new Vec3(-f.z, 0, f.x);
         for (int side = -1; side <= 1; side += 2) {
             Vec3 off = r.scale(side * (gap / 2.0 + strip / 2.0));
-            line(level, new Vec3(a.x, groundY + 0.2, a.z).add(off), new Vec3(b.x, groundY + 0.2, b.z).add(off), mark(CYAN, 1.2F), 1.5);
+            Telegraph.strip(level, d, new Vec3(a.x, groundY, a.z).add(off), new Vec3(b.x, groundY, b.z).add(off), strip, Telegraph.CYAN, warn);
         }
     }
 
@@ -790,8 +798,8 @@ public final class DragonAttacks {
         double r = rad(DD_RADIUS.get());
         int beats = DD_BEATS.i(), every = DD_EVERY.i();
         if (stage == 0) {
+            if (t == 0) Telegraph.disc(level, d, spot, r, Telegraph.CYAN, tele + 1);
             if (t % 2 == 0) {
-                ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 1.3F), 24);
                 for (int i = 0; i < 6; i++) {
                     double ang = d.getRandom().nextDouble() * Math.PI * 2;
                     Vec3 at = spot.add(Math.cos(ang) * r, 0.3, Math.sin(ang) * r);
@@ -802,9 +810,8 @@ public final class DragonAttacks {
             return;
         }
         if (stage == 1) {
-            // a ring closes in on each beat to come
-            if (stageT % 3 == 1 && stageT < every * (beats - 1))
-                ring(level, spot.add(0, 0.2, 0), DragonFightPlan.ring(r, 1.5, stageT % every / (double) every), mark(CYAN, 1.2F), 20);
+            // the mark fills again for each beat to come
+            if (stageT % every == 0 && stageT < every * (beats - 1)) Telegraph.disc(level, d, spot, r, Telegraph.CYAN, every);
             if (stageT % every == 0) {
                 sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.8F);
                 ring(level, spot.add(0, 0.4, 0), r * 0.6, ParticleTypes.CLOUD, 24);
@@ -860,9 +867,12 @@ public final class DragonAttacks {
             } else if (t == lock) { // it has its mark: from here the ring stays put
                 send(level, mark(PALE, 2.0F), spot.x, spot.y + 0.4, spot.z, 24, 0.4, 0.2, 0.4, 0.0);
                 sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
+                int lands = tele - lock + (int) ((DIVE_CLIMB.get() - 3) / DIVE_SPEED.get());
+                Telegraph.disc(level, d, spot, rad(DIVE_RING_TO.get()), Telegraph.CYAN, lands);
+                Telegraph.ring(level, d, spot, rad(DIVE_OUTER_R.get()), Telegraph.CYAN, lands); // how far the shock will run
             }
             double r = DragonFightPlan.ring(rad(DIVE_RING_FROM.get()), rad(DIVE_RING_TO.get()), t / (double) Math.max(1, tele));
-            if (t % 2 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 1.5F), 28);
+            if (t < lock && t % 2 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 1.5F), 28); // it moves with its target
             send(level, mark(PALE, 2.2F), mouth().x, mouth().y + 0.1, mouth().z, 3, 0.3, 0.3, 0.3, 0.0);
             if (t % 8 == 0) send(level, ParticleTypes.END_ROD, mouth().x, mouth().y + 0.1, mouth().z, 4, 0.2, 0.2, 0.2, 0.05);
             if (t >= tele && (d.position().distanceTo(drive) < 6 || t >= tele + 60)) {
@@ -875,8 +885,6 @@ public final class DragonAttacks {
             return;
         }
         if (stage == 1) {
-            ring(level, spot.add(0, 0.2, 0), rad(DIVE_RING_TO.get()), mark(CYAN, 1.5F), 28);
-            if (stageT % 4 == 0) ring(level, spot.add(0, 0.2, 0), rad(DIVE_OUTER_R.get()), mark(CYAN, 0.8F), 32); // how far the shock will run
             if (d.getY() <= groundY + 3 || d.position().distanceTo(spot) < 3 || stageT > 80) {
                 diving = false;
                 impact(level);
@@ -896,7 +904,8 @@ public final class DragonAttacks {
         spot = c;
         sound(level, SoundEvents.DRAGON_FIREBALL_EXPLODE, 10.0F, 0.6F);
         sound(level, SoundEvents.ANVIL_LAND, 6.0F, 0.5F);
-        ring(level, c.add(0, 0.3, 0), in, mark(CYAN, 2.0F), 32);
+        Telegraph.cancel(level, d); // it may be down a little before or after its mark was full
+        Telegraph.disc(level, d, c, in, Telegraph.CYAN, 1);
         send(level, ParticleTypes.CRIT, c.x, c.y + 1, c.z, 60, in * 0.5, 0.5, in * 0.5, 0.4);
         for (ServerPlayer p : near(level, c, in + 2)) {
             if (Math.abs(p.getY() - groundY) > 6 || flatDist(p.position(), c) > in) continue;
@@ -912,7 +921,7 @@ public final class DragonAttacks {
         if (run < 0 || run > DIVE_WAVE.i()) return;
         double in = rad(DIVE_INNER_R.get()), out = rad(DIVE_OUTER_R.get());
         double before = DragonFightPlan.ring(in, out, Math.max(0, run - 1) / (double) DIVE_WAVE.i()), wave = DragonFightPlan.ring(in, out, run / (double) DIVE_WAVE.i());
-        ring(level, spot.add(0, 0.3, 0), wave, mark(CYAN, 1.8F), 36);
+        if (run == 0) Telegraph.wave(level, d, spot, in, out, Telegraph.CYAN, DIVE_WAVE.i());
         for (ServerPlayer p : near(level, spot, wave + 2)) {
             double floor = ground(level, p.position());
             BlockPos under = BlockPos.containing(p.getX(), floor - 0.5, p.getZ());
@@ -940,8 +949,8 @@ public final class DragonAttacks {
             Vec3 s = orbs.get(i);
             int show = i * spacing, land = show + tele;
             if (t >= show && t < land) {
+                if (t == show) Telegraph.disc(level, d, s, r, Telegraph.CYAN, tele);
                 if ((t - show) % 3 == 0) {
-                    ring(level, s.add(0, 0.2, 0), r, mark(CYAN, 1.3F), 16);
                     // its number: as many pale pips in the ring as its place in the order
                     for (int k = 0; k <= Math.min(i, 8); k++)
                         send(level, mark(PALE, 1.0F), s.x - 0.8 + k * 0.2, s.y + 0.3, s.z, 1, 0, 0, 0, 0);
@@ -952,7 +961,7 @@ public final class DragonAttacks {
                 level.playSound(null, BlockPos.containing(s), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.HOSTILE, 3.0F, 0.9F);
                 for (ServerPlayer p : near(level, s, r + 1))
                     if (flatDist(p.position(), s) <= r && Math.abs(p.getY() - s.y) <= 3) strike(p, dmg(BAR_DAMAGE.get()), d.damageSources().dragonBreath());
-                pools.add(new Pool(s, r, level.getGameTime() + BAR_POOL_TICKS.i(), dmg(BAR_POOL_DPS.get())));
+                pool(level, s, r, BAR_POOL_TICKS.i(), dmg(BAR_POOL_DPS.get()));
             }
         }
         if (t >= (orbs.size() - 1) * spacing + tele + 10) end(true);
@@ -966,8 +975,10 @@ public final class DragonAttacks {
             // here only the safe circle under the dragon (pale) and the spiral's reach.
             if (t == 0) send(level, new BreathBandParticle(d.getId(), arms, (float) angle0, (float) (turn * SP_SPEED.get() / 20.0), (float) clear, (float) r,
                     (float) w, tele, SP_TICKS.i()), spot.x, spot.y, spot.z, 1, 0, 0, 0, 0);
-            if (t % 2 == 0) ring(level, spot.add(0, 0.2, 0), clear, mark(PALE, 1.2F), 14);
-            if (t % 6 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 0.9F), 40);
+            if (t == 0) {
+                Telegraph.ring(level, d, spot, clear, Telegraph.PALE, tele + SP_TICKS.i());
+                Telegraph.ring(level, d, spot, r, Telegraph.CYAN, tele);
+            }
             if (t % 4 == 0) for (int i = 0; i < arms; i++) stream(level, spot, angle0 + 360.0 * i / arms, clear, r, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 1);
             return;
         }
@@ -997,6 +1008,8 @@ public final class DragonAttacks {
         }
         if (stage == 1) {
             send(level, mark(PALE, 2.0F), mouth().x, mouth().y - 0.1, mouth().z, 4, 0.3, 0.3, 0.3, 0.0);
+            if (stageT == 0) // whom it will reach: put something solid in the line's way
+                for (ServerPlayer p : near(level, d.position(), LB_RANGE.get())) Telegraph.beam(level, d, mouth(), p, LB_AIM.get(), Telegraph.CYAN, tele);
             int chime = Math.max(1, tele / 5);
             if (stageT % chime == 0 && stageT / chime < 5)
                 for (ServerPlayer p : near(level, d.position(), LB_RANGE.get())) // it hangs too high for a chime to carry: everyone it will reach hears the count
@@ -1049,7 +1062,7 @@ public final class DragonAttacks {
             return;
         }
         int k = (held - coil) % every;
-        if (k >= every - 1 - flash && k < every - 1) ring(level, c.add(0, 1, 0), r, mark(CYAN, 1.5F), 20); // the flash
+        if (k == Math.max(0, every - 1 - flash)) Telegraph.disc(level, d, new Vec3(c.x, ground(level, c.add(0, 2, 0)), c.z), r, Telegraph.CYAN, Math.min(flash, every - 1)); // the flash
         if (k != every - 1) return;
         d.playAction("hurt");
         sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.75F);
@@ -1064,6 +1077,12 @@ public final class DragonAttacks {
     }
 
     // ---- pools ----
+
+    /** Leaves breath on the ground, its edge marked for as long as it burns (the dragon's end does not put it out). */
+    private void pool(ServerLevel level, Vec3 at, double r, int ticks, double dps) {
+        pools.add(new Pool(at, r, level.getGameTime() + ticks, dps));
+        Telegraph.ring(level, null, at, r, Telegraph.CYAN, ticks);
+    }
 
     private void poolsTick(ServerLevel level) {
         if (pools.isEmpty()) return;
@@ -1231,16 +1250,11 @@ public final class DragonAttacks {
         }
     }
 
-    /** The lane a charge will fly, drawn on the ground while the wind-up's last {@code laneCharge.laneTicks} run. */
-    void lane(ServerLevel level, Vec3 target) {
+    /** The lane a charge will fly, drawn on the ground once as the wind-up's last {@code laneCharge.laneTicks} begin. */
+    void lane(ServerLevel level, Vec3 target, int ticks) {
         Vec3 from = new Vec3(d.getX(), ground(level, d.position()), d.getZ());
-        double gy = ground(level, target.add(0, 2, 0));
-        Vec3 to = new Vec3(target.x, gy, target.z);
-        Vec3 f = flat(to.subtract(from)), r = new Vec3(-f.z, 0, f.x);
-        double w = rad(LANE_WIDTH.get()) / 2.0;
+        Vec3 to = new Vec3(target.x, ground(level, target.add(0, 2, 0)), target.z), f = flat(to.subtract(from));
         // only the stretch near the ground target matters: from 24 short of it to 8 past it
-        Vec3 a0 = to.subtract(f.scale(24)), b0 = to.add(f.scale(8));
-        for (int side = -1; side <= 1; side += 2)
-            line(level, a0.add(r.scale(side * w)).add(0, 0.2, 0), b0.add(r.scale(side * w)).add(0, 0.2, 0), mark(CYAN, 1.2F), 1.5);
+        Telegraph.strip(level, d, to.subtract(f.scale(24)), to.add(f.scale(8)), rad(LANE_WIDTH.get()), Telegraph.CYAN, ticks);
     }
 }

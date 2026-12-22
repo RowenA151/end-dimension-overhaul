@@ -741,14 +741,15 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (windupLeft > 0) {
             if (phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING || windupTarget == null) {
                 endWindup(); // knocked out of it (landed, died, a crystal reset the fight)
+                if (level() instanceof ServerLevel server) io.github.rowena151.endoverhaul.telegraph.Telegraph.cancel(server, this);
             } else {
                 faceToward(windupTarget);
                 // rears up off the perch as it winds up: hover straight above where it is (no sideways steering)
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
                     hover.endoverhaul$setTargetLocation(new net.minecraft.world.phys.Vec3(getX(), windupFloor + WINDUP_RISE, getZ()));
                 // the Lane Charge's lane on the ground for the wind-up's last laneCharge.laneTicks
-                if (windupLeft <= io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i() && windupLeft % 3 == 0
-                        && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget);
+                if (windupLeft == Math.min(windup, io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i())
+                        && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget, windupLeft);
                 if (windupLeft % 7 == 0 && level() instanceof ServerLevel server)
                     server.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), head.getX(), head.getY(0.5), head.getZ(), 12, 0.6, 0.4, 0.6, 0.01);
                 if (--windupLeft == 0) {

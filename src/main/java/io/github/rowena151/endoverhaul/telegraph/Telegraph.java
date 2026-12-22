@@ -34,6 +34,11 @@ public final class Telegraph {
         send(level, centre, new TelegraphParticle(Shape.RING, id(owner), -1, 0, 0, 0, (float) radius, color, ticks, 0));
     }
 
+    /** A shock running out along the ground from {@code from} to {@code to} blocks round {@code centre} in {@code ticks}: it hits as it passes. */
+    public static void wave(ServerLevel level, @Nullable Entity owner, Vec3 centre, double from, double to, int color, int ticks) {
+        send(level, centre, new TelegraphParticle(Shape.WAVE, id(owner), -1, (float) from, 0, 0, (float) to, color, ticks, 0));
+    }
+
     /** A lane {@code width} wide on the ground from {@code from} to {@code to}, hit in {@code warn} ticks, moving that way. */
     public static void strip(ServerLevel level, @Nullable Entity owner, Vec3 from, Vec3 to, double width, int color, int warn) {
         Vec3 d = to.subtract(from);

@@ -205,6 +205,7 @@ public final class DragonAttackConfig {
     public static final Num LB_DAMAGE = d("lastBreath", "damageInSight", 14.0, 0.0, 100.0, "Damage to anyone it can see when it breathes.");
     public static final Num LB_COVER = t("lastBreath", "coverBlocks", 2, 1, 16, "This many solid blocks between its head and you is cover.");
     public static final Num LB_RANGE = d("lastBreath", "range", 96.0, 8.0, 512.0, "Its reach.");
+    public static final Num LB_AIM = d("lastBreath", "aimWidth", 0.5, 0.0, 8.0, "Width of the line of light from its mouth to each player it will reach, blocks.");
     public static final Num LB_CD = t("lastBreath", "cooldown", 1200, 0, 24000, "Ticks before it is used again.");
 
     /** Defines the section; called while the STARTUP spec is built. */

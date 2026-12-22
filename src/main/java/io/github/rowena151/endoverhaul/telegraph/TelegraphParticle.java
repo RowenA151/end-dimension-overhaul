@@ -13,14 +13,14 @@ import net.minecraft.network.codec.StreamCodec;
  * One whole attack warning, drawn on the client ({@code client/TelegraphMark}) from a single particle at its centre or
  * start. Make them with {@link Telegraph}. {@code owner} is the attacker's entity id (-1: none): its warnings go when a
  * client sees it die, or on {@link Telegraph#cancel}. {@code dx dy dz} runs from the start to the far end of a strip; for a beam it is
- * where on its owner the beam starts, the owner facing south; for a swing, dx is its length;
+ * where on its owner the beam starts, the owner facing south; for a swing, dx is its length; for a wave, the radius it starts at;
  * {@code size} is a disc's or ring's radius, a strip's, swing's or beam's width; {@code target} is the entity a beam follows (-1:
  * none). It fills over {@code warn} ticks, then flashes for {@code flash} (0: it just fades).
  */
 public record TelegraphParticle(Shape shape, int owner, int target, float dx, float dy, float dz, float size, int color, int warn, int flash)
         implements ParticleOptions {
     /** SWING is a strip that turns and walks with its owner. CANCEL draws nothing: it takes down every warning of its owner. */
-    public enum Shape { DISC, RING, STRIP, SWING, BEAM, CANCEL }
+    public enum Shape { DISC, RING, WAVE, STRIP, SWING, BEAM, CANCEL }
 
     private static final Codec<Shape> SHAPE = Codec.STRING.xmap(s -> Shape.valueOf(s.toUpperCase(java.util.Locale.ROOT)), s -> s.name().toLowerCase(java.util.Locale.ROOT));
 

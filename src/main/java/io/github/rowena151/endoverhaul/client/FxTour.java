@@ -45,6 +45,7 @@ final class FxTour {
     /** The creature on stage ({@code fx-mob}), the ticks it has been winding up or striking, and the one to stop at. */
     private static Mob actor;
     private static int wound, stopAt;
+    @org.jetbrains.annotations.Nullable private static volatile ClusterDragon placing;
 
     /** An attack, where its dragon starts (from the spot), and the ticks after its start it is stopped at: warning, strike. */
     private record Shot(Attack attack, Vec3 from, int warn, int strike) {}
@@ -72,6 +73,8 @@ final class FxTour {
                         actor = null;
                     }
                 }
+                if (placing != null && !placing.attacks().begun() && placing.isAlive()) return; // it is still flying to its place
+                placing = null;
                 if (freezeIn > 0 && --freezeIn == 0) {
                     e.getServer().tickRateManager().setFrozen(true);
                     freezeIn = -1;
@@ -114,11 +117,12 @@ final class FxTour {
                     see(SPOT.add(-15, 1.62, -9), SPOT.add(0, 3, 0));
                     cast(s);
                 });
-                sink.add(f + "-run", List.of(), stop + 8, () -> {
+                sink.add(f + "-run", List.of(), stop + 60, () -> {
                     ClusterDragon d = dragon();
                     if (d == null) return;
                     freezeIn = stop;
                     EndOverhaul.LOGGER.info("TOUR fx {} started {}", s.attack(), d.attacks().startForTests(end(), s.attack(), fake));
+                    placing = d;
                 });
                 sink.add(f + "-eye", List.of(), 12, () -> see(SPOT.add(-15, 1.62, -9), SPOT.add(0, 3, 0)));
                 sink.add(f + "-up", List.of(), 12, () -> see(SPOT.add(-24, 15, -20), SPOT.add(0, 1, 0)));

@@ -154,6 +154,11 @@ final class TelegraphMark extends GroundDraw {
         switch (o.shape()) {
             case DISC -> disc(b, cam, full, show * blink, flash, t);
             case RING -> edge(b, cam, o.size(), show, 0.6F, t);
+            case WAVE -> {
+                double r = Mth.lerp(full, o.dx(), o.size());
+                edge(b, cam, r, show, 1.4F, t);
+                hoop(b, cam, r, 0.06, color, show * 0.6F, Math.min(1.5, r - o.dx())); // its trail
+            }
             case STRIP -> strip(b, cam, full, show * blink, flash, t);
             case SWING -> {
                 follow(partial);
