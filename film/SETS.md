@@ -22,3 +22,9 @@ A set is `film/sets/<name>.js`: `window.SETS = window.SETS || {}; SETS.name = {l
 Run `film/fresh-fetch.sh` once (packs go to /tmp/packs or $FRESH_DIR, never into the repo). `film/fresh.js` is a small CEM player: `FRESHRIG(jem, material, {skip})` builds the pack's model and compiles its own formulas; `run(env, pose)` takes the vanilla pose (game units and axes) and gives back the pack's. `hero.js` shows the whole hook-up: scenes set the vanilla pose on `P.parts`, `fresh()` runs last in the frame. Eyes, blinks, breathing, walk and sprint come from the pack. `P.raw = true` keeps a hand-made body pose (falling, riding) and still runs the eyes.
 Credits every video needs: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Fresh Animations by FreshLX.
 Narration: `audio/vo/lines.json` holds each line's captions and their times. No "not X but Y", lists of three, dramatic fragments or neat closing sayings (Rowen, 2026-12-22): the narrator is one particular old wellkeeper with bad knees who counts visitors.
+
+## Overworld sets (the friends' series)
+`sets/blocks.js` adds vanilla blocks and block states the book does not have (stairs by direction, doors, beds, chests, crops). It is made by `film/blocks.py <unzipped 1.21.1 client>`; load it after kit.js.
+`sets/village.js`: Nettlecombe. `SETS.village` (late afternoon), `SETS.village_dusk`, `SETS.village_dawn` are one place in three lights, so marks are the same in all. Test scene: `scenes/x11.js`.
+- `X.vl.hammer.visible`, `X.vl.scarf.visible`: the two hooks in the smithy. `X.vl.night` 0 to 1 lights windows and lanterns; `X.vl.smith` the forge.
+- `X.vl.sun([x, z])` moves the sun's shadows; call it with [4,-50] for the hill, [0,-4] for the green, [0,-20] for the gate.
