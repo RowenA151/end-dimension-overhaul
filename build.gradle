@@ -251,6 +251,20 @@ dependencies {
         localRuntime "maven.modrinth:map-atlases-forge:ecuMnNO4"
         localRuntime "maven.modrinth:moonlight:RPo9xKin"
     }
+    // -PwithAlexsMobs: Alex's Mobs in the dev runs, to check its End creatures against our End (compat/alexsmobs). It has no
+    // official 1.21.1 build, so three ports share its mod id, class names and entity ids: =continued (Lynk's, the default,
+    // with its CodxLib), =unofficial (Raguto's) or =neo (TysonTheEmber's), each with the Citadel it asks for. No compile
+    // use. Pinned by Modrinth version id.
+    if (project.hasProperty('withAlexsMobs')) {
+        def port = project.property('withAlexsMobs') ?: 'continued'
+        def ports = [
+            continued : ["maven.modrinth:alexs-mobs-continued:W1GpuQLg", "maven.modrinth:codxlib:MMcDASmX"],      // 2.3.0, CodxLib 1.6.1
+            unofficial: ["maven.modrinth:alexs-mobs-1.21.1:KSgki4uc", "maven.modrinth:citadel-1.21.1-port:mIylVpkN"], // 1.22.17, 2.7.6
+            neo       : ["maven.modrinth:alexsmobsneo:C1b7Q2me", "maven.modrinth:citadel:ZkgKf4xj"],              // 1.22.10, 2.7.1
+        ]
+        if (!ports.containsKey(port)) throw new GradleException("-PwithAlexsMobs is one of ${ports.keySet()}, not ${port}")
+        ports[port].each { localRuntime it }
+    }
     // -PwithC2me: C2ME (Concurrent Chunk Management Engine, NeoForge port, mod id c2me) in the dev runs, to check our
     // world gen under its parallel chunk system (runSmokeTest -PwithC2me). No API use. Pinned by Modrinth version id
     // (0.4.0-alpha.0.124+1.21.1); its config lands in run*/config/c2me.toml on the first run.

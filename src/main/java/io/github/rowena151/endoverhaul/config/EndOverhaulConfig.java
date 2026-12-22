@@ -2278,6 +2278,7 @@ public final class EndOverhaulConfig {
         SkyLifeConfig.define(b); // docs/22: skyLife
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
+        AlexsMobsConfig.define(b); // compat (2026-12-22): alexsMobs
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);

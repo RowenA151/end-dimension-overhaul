@@ -84,6 +84,11 @@
     "SculkCatalystWellMixin",
     "EndFurnaceCookTimeMixin",
     "ElytraRepairMixin",
+    "AlexsMobsVoidWormMixin",
+    "AlexsMobsSpectreMixin",
+    "AlexsMobsCosmawMixin",
+    "AlexsMobsTripMixin",
+    "AlexsMobsNeoTripMixin",
     "GameTestBatchCleanupMixin"
   ],
   "injectors": {
