@@ -85,6 +85,7 @@ public final class EndOverhaulClient {
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART_BE.get(), DragonHeartRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_BE.get(), ChainPostRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL_BE.get(), DriftCrystalRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY_BE.get(), EnderRelayRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE_ENTITY.get(), TrialCoreRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT_ENTITY.get(), TrialVaultRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModChains.CHAIN_SHOT.get(), ChainShotRenderer::new);
@@ -119,6 +120,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), CustodianRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), StilledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.WICK.get(), WickRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.YOKED.get(), YokedRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_FROG.get(), TearFrogRenderer::new);
@@ -321,6 +323,7 @@ public final class EndOverhaulClient {
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModStray.STRAY_DOOR.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_VOID_TEARS.get(), RenderType.translucent());
             EndInstrumentsClient.register();
             // The Draconic Compass turns like a lodestone compass towards the target the server keeps on it.

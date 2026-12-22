@@ -51,7 +51,7 @@ public final class HangingWatersDressing {
     private static Noise noise(long seed) {
         if (NOISE.size() > 8) NOISE.clear();
         return NOISE.computeIfAbsent(seed, k -> new Noise(new MossPatches(k ^ 0x57111L, HangingWatersConfig.mossCover(), 8),
-                new MossPatches(k ^ 0x57111L, Math.min(1, HangingWatersConfig.mossCover() * 2), 8), new MossPatches(k ^ 0x3E19L, 0.5, 15)));
+                new MossPatches(k ^ 0x57111L, Math.min(1, HangingWatersConfig.mossCover() * 2), 8), new MossPatches(k ^ 0x3E19L, HangingWatersConfig.tendrilStands(), 15)));
     }
 
     static boolean dress(WorldGenLevel level, ClusterLattice l, int x0, int z0, RandomSource r) {

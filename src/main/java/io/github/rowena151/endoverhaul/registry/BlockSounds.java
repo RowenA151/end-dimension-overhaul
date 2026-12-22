@@ -44,7 +44,7 @@ public final class BlockSounds {
         set(ModSounds.GRAVITY_CRYSTAL, "drift_crystal", "upfall_crystal", "upfall_cluster");
         set(ModSounds.HOARD_CRYSTAL, "hoard_crystal");
         set(ModSounds.STORMGLASS, "stormglass", "fixed_star");
-        set(ModSounds.LATTICE_GLASS, "threshold_frame", "threshold_portal", "dead_portal");
+        set(ModSounds.LATTICE_GLASS, "threshold_frame", "threshold_portal", "dead_portal", "stray_door");
         set(ModSounds.DIMENSIONAL_TEAR, "dimensional_tear");
         set(ModSounds.VOID_FROGLIGHT, "violet_void_froglight", "teal_void_froglight", "pale_void_froglight");
         set(ModSounds.CHORUS_LITTER_BRICKS, "chorus_litter_brick*", "stable_chorus_litter_brick*", "unstable_chorus_litter_brick*");

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#endoverhaul:stray_tendrils",
+  "features": "endoverhaul:stray_tendrils",
+  "step": "vegetal_decoration"
+}
