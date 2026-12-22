@@ -450,25 +450,31 @@ public class DrifterGameTests {
     }
 
     /** Drifters gather under a Lith's shadow: one above steers a wild Drifter toward the point beneath it. */
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "drifterlith")
     public static void aDrifterSteersUnderAPassingLith(GameTestHelper h) {
         pool(h);
         VoidDrifter d = drifter(h, false, 1.5);
         d.setNoAi(true);
         h.assertFalse(d.followLithShadow(), "a Drifter followed a shadow with no Lith about");
         var lith = io.github.rowena151.endoverhaul.registry.ModLith.LITH.get().create(h.getLevel());
+        // The Lith hangs past the template: hold its chunk, or on the edge of the test grid it is never there to be seen.
         net.minecraft.core.BlockPos above = h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2));
         lith.moveTo(above.getX() + 20.5, above.getY() + 30, above.getZ() + 0.5); // 20 blocks east, high over the void
-        lith.setNoAi(true);
-        h.getLevel().addFreshEntity(lith);
-        boolean follows = d.followLithShadow();
-        float yaw = d.driftYaw();
-        lith.discard();
-        h.assertTrue(follows, "a Drifter ignored a Lith 20 blocks off");
-        // East is +x: yaw -90 in Minecraft's convention.
-        h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw + 90.0F)) < 15.0F, "the Drifter turned to " + yaw + ", not east toward the Lith");
-        d.discard();
-        h.succeed();
+        var chunk = new net.minecraft.world.level.ChunkPos(lith.blockPosition());
+        h.getLevel().setChunkForced(chunk.x, chunk.z, true);
+        h.runAfterDelay(20, () -> {
+            lith.setNoAi(true);
+            h.getLevel().addFreshEntity(lith);
+            boolean follows = d.followLithShadow();
+            float yaw = d.driftYaw();
+            lith.discard();
+            h.getLevel().setChunkForced(chunk.x, chunk.z, false);
+            h.assertTrue(follows, "a Drifter ignored a Lith 20 blocks off");
+            // East is +x: yaw -90 in Minecraft's convention.
+            h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw + 90.0F)) < 15.0F, "the Drifter turned to " + yaw + ", not east toward the Lith");
+            d.discard();
+            h.succeed();
+        });
     }
 
     /** The loot table rolled with fixed seeds: a small Drifter gives one raw fillet, a large one one or two, a burning one cooked. */

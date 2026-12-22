@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.lith;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -35,6 +36,8 @@ import net.minecraft.world.phys.Vec3;
  * islands, pausing at each end. It is only a view of its lane (LithLanes): placed near players by LithManager, put
  * where the lane's clock says it is every tick, and never saved in a chunk. It doesn't fight back; only a pickaxe
  * hurts it properly. Brought down mid-gap with riders aboard, it limps to the nearer end and crumbles there.
+ * In the sky biomes (docs/22) a Lith wanders instead, on a long winding loop ({@link LithRoute}) that calls at a few
+ * islands: with riders aboard it lasts to its next call; without, it crumbles where it is and what it drops hangs in the air.
  */
 public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
@@ -205,12 +208,12 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         return level().isClientSide ? entityData.get(DATA_LANE) : laneId;
     }
 
-    /** Server: 0 drifting, 1 docked, 2 limping to shore, -1 no lane (for Jade). */
+    /** Server: 0 drifting, 1 docked, 2 limping to shore, 3 wandering the sky, 4 calling at a sky island, -1 no lane (for Jade). */
     public int jadeState() {
         LithLanes.Lane lane = lane();
         if (lane == null || !(level() instanceof ServerLevel sl)) return -1;
         if (lane.dying) return 2;
-        return state(lane, sl.getGameTime()).dock() == LithPath.Dock.NONE ? 0 : 1;
+        return (state(lane, sl.getGameTime()).dock() == LithPath.Dock.NONE ? 0 : 1) + (lane.wanders() ? 3 : 0);
     }
 
     /** 0.3 to 1: a regrown Lith starts small and reaches full size over a day. */
@@ -246,7 +249,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         setHealth(Mth.clamp(lane.health, 1.0F, max));
         updateGrowth(lane, now);
         Vec3 at = where(lane, now);
-        moveTo(at.x, at.y, at.z, yawOf(lane), 0.0F);
+        moveTo(at.x, at.y, at.z, yawOf(lane, now), 0.0F);
         setYaw(getYRot());
     }
 
@@ -263,11 +266,11 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
      * round gradually instead of at once.
      */
     private float nextYaw(LithLanes.Lane lane, Vec3 at, long now) {
-        double nearEnd = Math.min(at.distanceTo(lane.a), at.distanceTo(lane.b));
+        double nearEnd = nearStop(lane, at);
         double fade = Mth.clamp((nearEnd - 2.0) / 8.0, 0.0, 1.0);
         int period = Math.max(20, EndOverhaulConfig.lithSwayPeriod());
         double sway = EndOverhaulConfig.lithSwayDegrees() * fade * Math.sin((now + lane.id * 977L) * (Math.PI * 2) / period);
-        float target = yawOf(lane) + (float) sway;
+        float target = yawOf(lane, now) + (float) sway;
         float rate = (float) EndOverhaulConfig.lithTurnRate();
         return getYRot() + Mth.clamp(Mth.wrapDegrees(target - getYRot()), -rate, rate);
     }
@@ -284,22 +287,45 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
 
     /** The shore of {@code lane} nearer {@code from}, for something put ashore while the lane's Lith isn't there. */
     public static Vec3 shoreNearer(LithLanes.Lane lane, Vec3 from, long now) {
+        if (lane.wanders()) return landing(lane, from);
         boolean toB = from.distanceToSqr(lane.b) < from.distanceToSqr(lane.a);
         return lane.shore(toB, ModLith.LITH.get().getHeight() * growthAt(lane, now));
     }
 
-    private static float yawOf(LithLanes.Lane lane) {
+    /** Where a rider of a wanderer steps off at its stop nearest {@code from}. */
+    private static Vec3 landing(LithLanes.Lane lane, Vec3 from) {
+        LithRoute.Stop s = lane.route.nearest(from.x, from.y, from.z);
+        return s == null ? from : new Vec3(s.x(), s.y(), s.z());
+    }
+
+    /** How far {@code at} is from the nearest place the lane's Lith docks. */
+    private static double nearStop(LithLanes.Lane lane, Vec3 at) {
+        if (!lane.wanders()) return Math.min(at.distanceTo(lane.a), at.distanceTo(lane.b));
+        double best = Double.MAX_VALUE;
+        for (LithRoute.Stop s : lane.route.stops()) best = Math.min(best, at.distanceTo(lane.point(s.at() / (double) lane.route.points().length)));
+        return best;
+    }
+
+    private static float yawOf(LithLanes.Lane lane, long now) {
+        if (lane.wanders()) {
+            double[] h = lane.route.heading(state(lane, now).along());
+            return (float) (Mth.atan2(h[1], h[0]) * Mth.RAD_TO_DEG) - 90.0F;
+        }
         Vec3 d = lane.b.subtract(lane.a);
         return (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
     }
 
     /** Where the lane's clock puts it now. */
     public static Vec3 where(LithLanes.Lane lane, long now) {
-        LithPath.At at = LithPath.at(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), now - lane.held);
-        return lane.point(at.along());
+        return lane.point(state(lane, now).along());
     }
 
+    /** Where its clock has it. A wanderer counts as docked at end A whichever island it waits at. */
     public static LithPath.At state(LithLanes.Lane lane, long now) {
+        if (lane.wanders()) {
+            LithRoute.At at = lane.route.at(SkyFlyersConfig.lithSpeed(), SkyFlyersConfig.lithPause(), now - lane.held);
+            return new LithPath.At(at.along(), at.stop() >= 0 ? LithPath.Dock.A : LithPath.Dock.NONE, true);
+        }
         return LithPath.at(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), now - lane.held);
     }
 
@@ -351,7 +377,17 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         long now = sl.getGameTime();
         updateGrowth(lane, now);
         Vec3 next;
-        if (lane.dying) {
+        if (lane.dying && lane.wanders()) {
+            // Brought down with riders aboard: it lasts to its next call, and crumbles there.
+            LithPath.At st = state(lane, now);
+            next = lane.point(st.along());
+            if (st.dock() != LithPath.Dock.NONE) {
+                setPos(next);
+                crumble(sl, lane);
+                return;
+            }
+            setMode(DYING);
+        } else if (lane.dying) {
             // Limping to the nearer end at half speed; it crumbles there.
             Vec3 end = lane.dyingToB ? lane.b : lane.a;
             Vec3 to = end.subtract(position());
@@ -375,7 +411,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             setMode(st.dock() == LithPath.Dock.NONE ? DRIFTING : DOCKED);
             // Something built across the lane: it stops in front of it and waits. Not near the ends, where its box
             // always takes in a little of the shore it docks beside.
-            boolean nearEnd = next.distanceTo(lane.a) < 4.5 || next.distanceTo(lane.b) < 4.5;
+            boolean nearEnd = nearStop(lane, next) < 4.5;
             if (st.dock() == LithPath.Dock.NONE && !nearEnd && !sl.noBlockCollision(this, getBoundingBox().move(next.subtract(position())).deflate(0.15))) {
                 lane.held++;
                 lanes.changed();
@@ -431,6 +467,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         LithLanes.Lane lane = lane();
         if (lane != null && level() instanceof ServerLevel sl) {
             LithPath.Dock dock = state(lane, sl.getGameTime()).dock();
+            if (dock != LithPath.Dock.NONE && !lane.dying && lane.wanders()) return landing(lane, position());
             if (dock != LithPath.Dock.NONE && !lane.dying) return lane.shore(dock == LithPath.Dock.B, getBbHeight());
         }
         return super.getDismountLocationForPassenger(passenger);
@@ -486,6 +523,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
     }
 
     private Vec3 nearerShore(LithLanes.Lane lane) {
+        if (lane.wanders()) return landing(lane, position());
         boolean toB = position().distanceToSqr(lane.b) < position().distanceToSqr(lane.a);
         return lane.shore(toB, getBbHeight());
     }
@@ -613,14 +651,31 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             // It crumbles onto the nearer shore, so what it carried isn't lost to the void; riders go there too.
             if (lane != null) {
                 setAshore();
-                Vec3 shore = nearerShore(lane);
-                setPos(shore.x, shore.y + 0.2, shore.z);
+                if (lane.wanders()) hanging = true; // the next island may be far off: its stone hangs where it fell apart
+                else {
+                    Vec3 shore = nearerShore(lane);
+                    setPos(shore.x, shore.y + 0.2, shore.z);
+                }
                 // The lane counts it gone now, while its crumble plays: it waits to grow a new one.
                 if (getUUID().equals(lane.entity)) laneKilled((ServerLevel) level(), lane);
             }
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_CRUMBLE.get(), 2.0F, 1.0F);
         }
         super.die(source);
+    }
+
+    /** Server: a wanderer that crumbled in the open sky, whose drops hang in the air. */
+    private boolean hanging;
+
+    @Nullable
+    @Override
+    public net.minecraft.world.entity.item.ItemEntity spawnAtLocation(ItemStack stack, float up) {
+        var item = super.spawnAtLocation(stack, up);
+        if (item != null && hanging) {
+            item.setNoGravity(true);
+            item.setDeltaMovement(item.getDeltaMovement().multiply(0.6, 0.0, 0.6));
+        }
+        return item;
     }
 
     @Override
