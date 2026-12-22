@@ -4,7 +4,6 @@ import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiFogFalloff;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiHeightFogMixMode;
 import com.seibel.distanthorizons.api.methods.events.DhApiEventRegister;
-import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeApplyShaderRenderEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeFogRenderEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeRenderEvent;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiCancelableEventParam;
@@ -22,22 +21,19 @@ public final class DistantHorizonsBridge {
         DhApiEventRegister.on(DhApiBeforeRenderEvent.class, new DhApiBeforeRenderEvent() {
             @Override
             public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> e) {
-                FarLand.drawing(matrix(e.value.dhProjectionMatrix), matrix(e.value.dhModelViewMatrix), e.value.farClipPlane);
-            }
-        });
-        DhApiEventRegister.on(DhApiBeforeApplyShaderRenderEvent.class, new DhApiBeforeApplyShaderRenderEvent() {
-            @Override
-            public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> e) {
-                FarLand.beforeShown();
+                FarLand.drawing(matrix(e.value.dhProjectionMatrix), matrix(e.value.dhModelViewMatrix), farLandReach());
             }
         });
         DhApiEventRegister.on(DhApiBeforeFogRenderEvent.class, new DhApiBeforeFogRenderEvent() {
             @Override
             public void beforeRender(DhApiCancelableEventParam<EventParam> e) {
+                // comes whether or not there is fog to draw, and before the far edge is faded into the sky: after that, land
+                // taken out of the depth would still stand in the picture
+                FarLand.beforeFog();
                 float[] planes = FarLand.closeFog();
                 if (planes == null) return;
                 var fog = e.value.getFogRenderParam();
-                float reach = Math.max(1, e.value.getRenderParam().farClipPlane);
+                float reach = farLandReach();
                 fog.setFarFogFalloff(EDhApiFogFalloff.LINEAR);
                 fog.setFarFogStartPercent(planes[0] / reach);
                 fog.setFarFogEndPercent(planes[1] / reach);
@@ -63,6 +59,20 @@ public final class DistantHorizonsBridge {
         if (proxy == null) return 0;
         DhApiResult<Integer> r = proxy.getDhDepthTextureId();
         return r.success && r.payload != null && r.payload > 0 ? r.payload : 0;
+    }
+
+    /** Its colour texture, with alpha 0 where it drew nothing; 0 when there is none. */
+    public static int colorTexture() {
+        var proxy = DhApi.Delayed.renderProxy;
+        if (proxy == null) return 0;
+        DhApiResult<Integer> r = proxy.getDhColorTextureId();
+        return r.success && r.payload != null && r.payload > 0 ? r.payload : 0;
+    }
+
+    /** How far out its land goes, in blocks: its fog is set in shares of this (its far plane lies two or three times further). */
+    private static float farLandReach() {
+        var configs = DhApi.Delayed.configs;
+        return configs == null ? 1024 : Math.max(1, configs.graphics().chunkRenderDistance().getValue()) * 16F;
     }
 
     /** Its arrays go row by row, JOML's column by column. */

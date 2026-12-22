@@ -100,7 +100,7 @@ public final class PackPass {
 
     /** Distant Horizons drew far land this frame, and no pack stands between it and the frame. */
     private static boolean overFarLand() {
-        return FarLand.drawn() && !DeckMesh.shaderPackInUse();
+        return FarLand.wanted() && !DeckMesh.shaderPackInUse();
     }
 
     private static void stage(RenderLevelStageEvent e) {

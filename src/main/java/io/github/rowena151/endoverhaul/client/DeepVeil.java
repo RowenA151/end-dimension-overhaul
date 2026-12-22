@@ -163,6 +163,11 @@ public final class DeepVeil {
         FogReach planes = FogReach.now();
         float fogStart = planes.start(), fogEnd = planes.end();
         float reach = Math.min(fogEnd, mc.options.getEffectiveRenderDistance() * 16F);
+        if (FarLand.wanted() && RenderSystem.getShaderFogEnd() > mc.options.getEffectiveRenderDistance() * 64F) {
+            // Distant Horizons' land goes on past the loaded chunks, with no fog of the game's at their edge: so does the bank
+            fogEnd = reach = Math.max(reach, FarLand.reach());
+            fogStart = reach * 0.9F;
+        }
         if (y - hi > reach || lo - y > reach) return;
 
         // The world's depth, copied: the frame's own can't be read while it is drawn on. Fabulous graphics draws this stage
