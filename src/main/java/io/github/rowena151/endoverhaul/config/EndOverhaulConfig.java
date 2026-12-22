@@ -787,7 +787,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("postClink", 0.04, 0.0, 1.0);
         POST_RENDER_DISTANCE = b.comment("Chain Posts' chains and heart crystal are drawn within this many blocks (client side).")
                 .defineInRange("postRenderDistance", 96, 16, 256);
-        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
+        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them (not with Distant Horizons, which turns it Off by itself: use this), Fast draws fewer.")
                 .define("deck", true);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
         DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 80000, 0, 400000);
@@ -2274,6 +2274,7 @@ public final class EndOverhaulConfig {
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         StilledConfig.define(b); // 2026-12-22: stilled
+        WickConfig.define(b); // 2026-12-22: wick
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
@@ -3322,7 +3323,7 @@ public final class EndOverhaulConfig {
         }
     }
 
-    private static int safe(ModConfigSpec.IntValue v, int fallback) {
+    static int safe(ModConfigSpec.IntValue v, int fallback) {
         try {
             return v.get();
         } catch (IllegalStateException e) {

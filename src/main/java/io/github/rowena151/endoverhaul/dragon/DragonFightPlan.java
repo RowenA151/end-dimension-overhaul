@@ -82,7 +82,7 @@ public final class DragonFightPlan {
             if (!a.picked()) continue;
             if (wild) {
                 if (a.wild || cornered && a.cornered) out.add(a);
-            } else if (a.phase == phase || a.run == Run.VANILLA && a.phase.ordinal() < phase.ordinal()) {
+            } else if (a.phase == phase || (a.run == Run.VANILLA || a == Attack.GROUNDING_CHAIN) && a.phase.ordinal() < phase.ordinal()) { // a glider is brought down in the last phase too
                 out.add(a);
             }
         }
@@ -111,6 +111,17 @@ public final class DragonFightPlan {
     /** Whether {@code a} leaves the dragon low or on the ground when it is done: the players' opening, so it ends a string. */
     public static boolean closes(Attack a) {
         return a == Attack.DOWNDRAFT || a == Attack.STARFALL_DIVE || a == Attack.LAST_BREATH;
+    }
+
+    /** Whether {@code a} strikes only what is on the ground or near it: wasted on someone high in the air. */
+    public static boolean grounded(Attack a) {
+        return a == Attack.STORM_CALL || a == Attack.BREATH_SWEEP || a == Attack.TALON_RAKE || a == Attack.DOWNDRAFT
+                || a == Attack.STARFALL_DIVE || a == Attack.ABYSS_BARRAGE || a == Attack.SPIRAL_BREATH;
+    }
+
+    /** The speed of a chain thrown at someone moving at {@code flight}: its own, or {@code gain} over theirs, {@code top} at most. */
+    public static double chainSpeed(double own, double flight, double gain, double top) {
+        return Math.min(Math.max(own, top), Math.max(own, flight + gain));
     }
 
     /** What flows out of {@code a} in the same string: each picks up where the last one left the players. */

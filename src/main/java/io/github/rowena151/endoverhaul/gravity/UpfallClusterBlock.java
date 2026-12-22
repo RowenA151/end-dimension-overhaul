@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -112,7 +112,7 @@ public class UpfallClusterBlock extends TooltipBlock {
         int n = GravityConfig.harvestMin() + level.random.nextInt(GravityConfig.harvestMax() - GravityConfig.harvestMin() + 1);
         if (n > 0) popResource(level, pos, new ItemStack(ModGravity.UPFALL_SHARD.get(), n));
         level.setBlock(pos, state.setValue(RIPE, false), 3);
-        level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.8F, 1.3F);
+        level.playSound(null, pos, ModSounds.GRAVITY_CRYSTAL.getBreakSound(), SoundSource.BLOCKS, 0.8F, 1.0F);
         return InteractionResult.CONSUME;
     }
 

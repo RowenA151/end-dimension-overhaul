@@ -51,7 +51,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   part of the End, not a mob-free zone.
 - The Wastes biomes (End Wastes, Obsidian, Ribbons) together cover about 40-50% of the End (Rowen
   2026-12-20). Void and emptiness are part of the look.
-- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill.
+- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill,
+  or until they wear a Dragonwing Elytra (Rowen 2026-12-22). Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
 
 ## Scale and travel
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
@@ -70,6 +71,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
+- **So do blocks, biomes and weather** (2026-12-22): no block, bed or storm of the mod plays a vanilla sound. Made from CC0
+  recordings by `scripts/block-sounds.py` and `scripts/world-sounds.py`; nothing loud outside the Roost and the fight.
 - **Music is lonely first** (Rowen 2026-12-22): every biome has its own pieces, loosely picked, some of them nearly empty.
   A new biome needs a mood in `scripts/music/tracks.py`. Recorded CC0 instruments, never bare synths.
 - **Every creature is alive to what is round it** (Rowen 2026-12-22: "ALIVE ALIVE ALIVE"): its own kind, its hunters, noise,

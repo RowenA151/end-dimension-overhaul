@@ -148,7 +148,8 @@ final class Company {
                 mind.chase = null;
                 return false;
             }
-            if (!mob.isBaby() || !chance(MobLifeConfig.playInterval()) || !open(mind)) return false;
+            boolean grown = !mob.isBaby();
+            if (grown && !mind.nature.has(Nature.Trait.FROLICS) || !chance(grown ? MobLifeConfig.playInterval() * 4 : MobLifeConfig.playInterval()) || !open(mind)) return false;
             PathfinderMob with = null;
             for (PathfinderMob m : mob.level().getEntitiesOfClass(PathfinderMob.class, mob.getBoundingBox().inflate(8, 3, 8), m -> m != mob && m.getType() == mob.getType()))
                 if (open(Minds.of(m)) && (with == null || m.isBaby() && !with.isBaby())) with = m; // another young one if there is one

@@ -1,9 +1,11 @@
 package io.github.rowena151.endoverhaul.chain;
 
 import io.github.rowena151.endoverhaul.config.ChainConfig;
+import io.github.rowena151.endoverhaul.config.LookConfig;
+import io.github.rowena151.endoverhaul.fx.ChainRearParticle;
 import io.github.rowena151.endoverhaul.dragon.MarkParticle;
 import io.github.rowena151.endoverhaul.registry.ModChains;
-import io.github.rowena151.endoverhaul.telegraph.Telegraph;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -11,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -52,17 +53,16 @@ public final class ChainWard {
         NeoForge.EVENT_BUS.addListener((EntityTickEvent.Post e) -> {
             if (e.getEntity() instanceof EndCrystal c && c.level() instanceof ServerLevel server && c.showsBottom()) tick(server, c);
         });
-        // unloaded or removed mid wind-up: its line comes down, and it does not fire unannounced when it loads again
+        // unloaded or removed mid wind-up: it does not fire unannounced when it loads again
         NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> {
             if (e.getEntity() instanceof EndCrystal c && e.getLevel() instanceof ServerLevel server) drop(server, c);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> WARDS.clear());
     }
 
-    /** Forgets a crystal's ward, and takes its line down if it was winding up. */
+    /** Forgets a crystal's ward. */
     private static void drop(ServerLevel level, EndCrystal c) {
-        Ward w = WARDS.remove(c.getUUID());
-        if (w != null && w.windup > 0) Telegraph.cancel(level, c);
+        WARDS.remove(c.getUUID());
     }
 
     /** One tick of a tower crystal's ward. */
@@ -74,11 +74,10 @@ public final class ChainWard {
             ServerPlayer t = w.target == null ? null : level.getServer().getPlayerList().getPlayer(w.target);
             if (t == null || !wanted(level, c, t)) {
                 w.windup = 0; // they landed, dropped below it or hid: the chain is not thrown
-                Telegraph.cancel(level, c);
                 w.target = null;
                 return;
             }
-            telegraph(level, c, w.windup);
+            telegraph(level, c, t, w.windup);
             if (--w.windup == 0) {
                 ChainShot.fire(level, ChainShot.Kind.CRYSTAL, c.position().add(0, 1.0, 0), t, ChainConfig.crystalWardSpeed(),
                         (float) ChainConfig.crystalWardDamage(), ChainConfig.elytraFoldTicks(), null);
@@ -101,9 +100,7 @@ public final class ChainWard {
         if (best == null) return;
         w.target = best.getUUID();
         w.windup = Math.max(1, ChainConfig.crystalWardTelegraphTicks());
-        // a line of gold light reaching for them: whom it wants, and how long they have to land or hide
-        Telegraph.beam(level, c, c.position().add(0, 1.0, 0), best, ChainConfig.crystalWardAimWidth(), Telegraph.GOLD, w.windup + 1); // one more, so slipping it on the last tick still takes it down
-        level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 2.0F, 0.6F);
+        level.playSound(null, c.blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 2.0F, 0.6F);
     }
 
     /** Whether the crystal's ward goes for {@code p}: in reach and sight, and flying, riding, or well above it. */
@@ -119,15 +116,13 @@ public final class ChainWard {
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS;
     }
 
-    /** The wind-up: a ring of pale-gold links spins round the crystal, the rattle rising. */
-    private static void telegraph(ServerLevel level, EndCrystal c, int left) {
-        double a = left * 0.6;
-        for (int i = 0; i < 3; i++) {
-            double t = a + i * Math.PI * 2 / 3;
-            level.sendParticles(new MarkParticle(GOLD, 1.2F), c.getX() + Math.cos(t) * 1.4, c.getY() + 1.0, c.getZ() + Math.sin(t) * 1.4,
-                    1, 0, 0, 0, 0);
-        }
-        if (left % 5 == 0) level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 1.5F, 0.6F + 0.06F * (20 - Math.min(20, left)));
+    /** The wind-up: its chain uncoils round the crystal and rears at whom it wants, the rattle rising. */
+    private static void telegraph(ServerLevel level, EndCrystal c, ServerPlayer target, int left) {
+        var chain = new ChainRearParticle(c.getId(), target.getId(), 1F - (left - 1F) / Math.max(left, ChainConfig.crystalWardTelegraphTicks()));
+        double range = LookConfig.STIR_RANGE.get();
+        for (ServerPlayer p : level.players())
+            if (p.distanceToSqr(c) <= range * range) level.sendParticles(p, chain, true, c.getX(), c.getY() + 1.0, c.getZ(), 1, 0, 0, 0, 0);
+        if (left % 5 == 0) level.playSound(null, c.blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 1.5F, 0.6F + 0.06F * (20 - Math.min(20, left)));
     }
 
     /**
@@ -150,7 +145,7 @@ public final class ChainWard {
             if (level.getBlockState(at).isAir() && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
                 level.setBlock(at, ModChains.CHAIN_ANCHOR.get().defaultBlockState(), Block.UPDATE_ALL);
                 level.sendParticles(new MarkParticle(GOLD, 1.5F), at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0);
-                level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8F, 0.7F);
+                level.playSound(null, at, ModSounds.CHAIN_ANCHOR_READY.get(), SoundSource.BLOCKS, 1.2F, 0.8F);
                 return at;
             }
         }

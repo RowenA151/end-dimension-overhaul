@@ -12,7 +12,7 @@ import net.minecraft.sounds.SoundEvent;
  * @param lead       ticks from the start of the strike clip to the blow in it
  * @param then       the attack that follows at once if this one lands (its place in the goal's list), or -1
  * @param followUp   only ever comes after another, never first
- * @param line       marks the ground it will strike along, for blows that reach further than its body suggests
+ * @param line       lands along a line only, and shows its wind-up ({@link SwingGoal#mark}): for blows that reach further than its body suggests
  */
 public record Swing(Supplier<Blow> blow, @Nullable String windupClip, String strikeClip, @Nullable String missClip, int lead,
                     @Nullable Supplier<SoundEvent> windupSound, @Nullable Supplier<SoundEvent> strikeSound, int then, boolean followUp, boolean line) {
@@ -32,7 +32,7 @@ public record Swing(Supplier<Blow> blow, @Nullable String windupClip, String str
         return new Swing(blow, windupClip, strikeClip, missClip, lead, windupSound, strikeSound, then, true, line);
     }
 
-    /** This one, with its line marked on the ground. */
+    /** This one, landing along a line and showing its wind-up. */
     public Swing marked() {
         return new Swing(blow, windupClip, strikeClip, missClip, lead, windupSound, strikeSound, then, followUp, true);
     }
