@@ -531,6 +531,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
     @Override
     public void travel(Vec3 input) {
+        if (ledge != null && !level().isClientSide) {
+            // Struck, blown or springing: whatever moves it tears it off the face.
+            Vec3 v = getDeltaMovement();
+            if (hurtTime > 0 || v.y > 0 || v.horizontalDistanceSqr() > 0.04 || hasEffect(MobEffects.LEVITATION)) ledge = null;
+        }
         if (ledge != null && !level().isClientSide) climbDown();
         else super.travel(!level().isClientSide && isFrozen() ? Vec3.ZERO : input);
     }
@@ -548,6 +553,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         Direction back = Direction.getNearest(-v.x, 0, -v.z);
         if (back.getAxis().isHorizontal() && faces(back, 0.4)) ledge = back;
         else for (Direction d : Direction.Plane.HORIZONTAL) if (faces(d, 0.4)) ledge = d;
+        if (ledge != null) setDeltaMovement(0, -speed / 20, 0);
     }
 
     /** Whether a wall stands at its feet on side {@code d}, within half a block, {@code below} blocks under it at the lowest. */

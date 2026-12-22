@@ -502,7 +502,10 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             return;
         }
         Direction side = stalkSide();
-        if (side == null || !grips(level(), blockPosition().relative(side)) || getY() - blockPosition().getY() < 0.05 && grips(level(), blockPosition().below())) letGo();
+        if (side == null || !grips(level(), blockPosition().relative(side)) || getY() - blockPosition().getY() < 0.05 && grips(level(), blockPosition().below())) {
+            if (headDown()) comingDown = false; // the face ran out under it: it may phase again
+            letGo();
+        }
         else cling(side, -EndOverhaulConfig.crawlerClimbSpeed() / 20, headDown());
     }
 
@@ -525,7 +528,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         return d < 0 ? null : Direction.from2DDataValue(d);
     }
 
-    private boolean headDown() {
+    public boolean headDown() {
         return entityData.get(DATA_STALK) >= HEAD_DOWN;
     }
 

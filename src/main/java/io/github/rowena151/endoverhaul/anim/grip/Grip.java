@@ -60,7 +60,11 @@ public final class Grip {
 
         aim.set(0, 1, 0);
         if (hold > 0) ground.out(mid, r, PASSING + (1 - PASSING) * wall, aim);
-        if (aim.y < -0.2) aim.set(aim.x, -0.2, aim.z).normalize(); // never belly to a ceiling
+        if (aim.y < -0.2) { // never belly to a ceiling
+            double side = Math.hypot(aim.x, aim.z);
+            if (side < 0.05) aim.set(0, 1, 0);
+            else aim.set(aim.x * 0.98 / side, -0.2, aim.z * 0.98 / side);
+        }
         double turning = up.angle(aim);
         if (fresh) up.set(aim);
         else up.lerp(aim, ease(11)).normalize();

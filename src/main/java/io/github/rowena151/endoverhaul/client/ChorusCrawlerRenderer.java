@@ -21,7 +21,7 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> {
 
     /** Drawn size of a nymph. */
     private static final float NYMPH_SIZE = 0.55F;
-    private final CrawlerGrip<ChorusCrawler> grip = new CrawlerGrip<>(CrawlerGrip.TWINER, c -> c.clinging() || c.onClimbable());
+    private final CrawlerGrip<ChorusCrawler> grip = new CrawlerGrip<>(CrawlerGrip.TWINER, c -> c.clinging() || c.onClimbable(), ChorusCrawler::headDown);
 
     public ChorusCrawlerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("chorus_crawler") {

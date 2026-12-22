@@ -24,8 +24,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CrawlerLedgeGameTests {
     private CrawlerLedgeGameTests() {}
 
-    /** Sends one east off a block four high, steering it straight on, and checks it holds the face all the way down. */
-    private static <T extends Mob> void overTheEdge(GameTestHelper h, EntityType<T> type, Predicate<T> holds) {
+    /** Sends one east off a block four high, steering it straight on. */
+    private static <T extends Mob> T overTheEdge(GameTestHelper h, EntityType<T> type) {
         for (int x = 0; x <= 12; x++)
             for (int z = 3; z <= 9; z++)
                 for (int y = 0; y <= 4; y++) if (y == 0 || x <= 5) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
@@ -34,11 +34,17 @@ public final class CrawlerLedgeGameTests {
         c.goalSelector.removeAllGoals(g -> true);
         c.targetSelector.removeAllGoals(g -> true);
         Vec3 to = h.absoluteVec(new Vec3(11, 1, 6.5));
+        h.onEachTick(() -> c.getMoveControl().setWantedPosition(to.x, c.getY(), to.z, 1.0));
+        return c;
+    }
+
+    /** ... and checks it holds the face all the way down. */
+    private static <T extends Mob> void overTheEdge(GameTestHelper h, EntityType<T> type, Predicate<T> holds) {
+        T c = overTheEdge(h, type);
         double top = h.absoluteVec(new Vec3(0, 5, 0)).y;
         int[] held = {0};
         double[] last = {top};
         h.onEachTick(() -> {
-            c.getMoveControl().setWantedPosition(to.x, c.getY(), to.z, 1.0);
             double fell = last[0] - c.getY();
             last[0] = c.getY();
             if (holds.test(c)) held[0]++;
@@ -70,5 +76,21 @@ public final class CrawlerLedgeGameTests {
     @GameTest(template = "empty27", batch = "crawler_ledge_chorus", timeoutTicks = 400)
     public static void aChorusCrawlerClimbsDownALedge(GameTestHelper h) {
         overTheEdge(h, ModCrawlers.CHORUS_CRAWLER.get(), ChorusCrawler::clinging);
+    }
+
+    /** A shove takes it off the face it is climbing down. */
+    @GameTest(template = "empty27", batch = "crawler_ledge_shove", timeoutTicks = 200)
+    public static void aShoveTearsACrawlerOffTheFace(GameTestHelper h) {
+        boolean[] shoved = {false};
+        SeamCrawler c = overTheEdge(h, ModCaves.SEAM_CRAWLER.get());
+        h.onEachTick(() -> {
+            if (shoved[0] || !c.isClimbingDown()) return;
+            shoved[0] = true;
+            c.setDeltaMovement(0.8, 0.3, 0);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(shoved[0] && !c.isClimbingDown(), "it still holds on");
+            h.assertTrue(c.getX() > h.absoluteVec(new Vec3(8, 0, 0)).x, "the shove did not move it: " + c.position());
+        });
     }
 }

@@ -63,7 +63,7 @@ public final class CrawlerGrip<T extends LivingEntity & GeoAnimatable> {
     }
 
     private final Rig rig;
-    private final Predicate<T> climbs;
+    private final Predicate<T> climbs, headDown;
     private final int legs;
     private final Vector3d[] rest, hips, restNow, hipsNow, clip, tips;
     private final int[] group;
@@ -79,7 +79,9 @@ public final class CrawlerGrip<T extends LivingEntity & GeoAnimatable> {
     private final Quaterniond was = new Quaterniond();
     private final Vector3d euler = new Vector3d();
 
-    public CrawlerGrip(Rig rig, Predicate<T> climbs) {
+    /** {@code climbs}: it is on a wall; {@code headDown}: and going down it, its back turned to the wall. */
+    public CrawlerGrip(Rig rig, Predicate<T> climbs, Predicate<T> headDown) {
+        this.headDown = headDown;
         this.rig = rig;
         this.climbs = climbs;
         legs = rig.pairs() * 2;
@@ -111,6 +113,8 @@ public final class CrawlerGrip<T extends LivingEntity & GeoAnimatable> {
         if (range <= 0 || e.isPassenger() || e.level().getEntity(e.getId()) != e || eye.distanceToSqr(e.position()) > range * range) {
             s.on = false;
             s.age = Float.NaN;
+            // Its climb clip pitches it up the wall it faces, so without a lean of ours it has to face it.
+            if (headDown.test(e)) pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
             return;
         }
         double x = Mth.lerp(partial, e.xOld, e.getX()), y = Mth.lerp(partial, e.yOld, e.getY()), z = Mth.lerp(partial, e.zOld, e.getZ());
