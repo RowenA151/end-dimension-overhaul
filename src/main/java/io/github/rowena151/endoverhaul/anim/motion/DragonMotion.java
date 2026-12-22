@@ -65,6 +65,11 @@ public final class DragonMotion {
             new MotionRig.Feel("streamer", 0.38F, 2.1F, 0.42F),
             new MotionRig.Feel("fin_", 0.2F, 4, 0.45F), new MotionRig.Feel("chin", 0.12F, 5, 0.4F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
 
+    /** {@link #FEEL} for a body whose loose parts answer {@code quick} times faster: a smaller one. */
+    public static List<MotionRig.Feel> feel(float quick) {
+        return quick == 1 ? FEEL : FEEL.stream().map(f -> new MotionRig.Feel(f.prefix(), f.settle() / quick, f.freq() * quick, f.damping())).toList();
+    }
+
     private final Function<String, MotionClip> clips;
     private final Nature nature;
     private final MotionRig rig;

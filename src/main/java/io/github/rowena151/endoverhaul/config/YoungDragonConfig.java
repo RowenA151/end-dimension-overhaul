@@ -14,7 +14,7 @@ public final class YoungDragonConfig {
     private static ModConfigSpec.IntValue MIN_STEP, MAX, TRIES, SAMPLES, CHECK, APPEAR, CIRCLE, ROAM, HEIGHT_MIN, HEIGHT_MAX, GLIDE_MIN, GLIDE_MAX, PERCH_MIN,
             PERCH_MAX, FLEE_DISTANCE, WATCH_DISTANCE, STARTLE, POUNCE_RANGE, ANGER, CALL, LEAVE, MOURN, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
     private static ModConfigSpec.DoubleValue RADIUS, RIM_MIN, RIM_MAX, CLEARANCE, REACH, SCALE, HEALTH, SPEED, FLEE_SPEED, STEP_DAYS, Y_SCALE, O_SCALE,
-            Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE, POUNCE;
+            Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE, POUNCE, NAP;
 
     /** Defines the sections; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -49,6 +49,7 @@ public final class YoungDragonConfig {
                 .defineInRange("startleTicks", 14, 0, 200);
         POUNCE = b.comment("Chance each second that a perched young dragon pounces at a small creature near it, in play: it never hurts them.").defineInRange("pounceChance", 0.04, 0.0, 1.0);
         POUNCE_RANGE = b.comment("How near that creature must be, blocks.").defineInRange("pounceRange", 12, 1, 48);
+        NAP = b.comment("Chance each second that a perched young dragon nobody bothers curls up and naps for the rest of its rest.").defineInRange("napChance", 0.03, 0.0, 1.0);
         CIRCLE = b.comment("Radius of the circles a young dragon glides round its island.").defineInRange("circleRadius", 22, 4, 128);
         ROAM = b.comment("Farthest a young dragon strays from its island (fleeing included).").defineInRange("roamRadius", 56, 8, 256);
         HEIGHT_MIN = b.comment("Lowest a gliding young dragon flies over its island's ground.").defineInRange("glideHeightMin", 12, 2, 128);
@@ -131,6 +132,7 @@ public final class YoungDragonConfig {
     public static double fleeSpeed() { return safeD(FLEE_SPEED, 0.75); }
     public static int startleTicks() { return safe(STARTLE, 14); }
     public static double pounceChance() { return safeD(POUNCE, 0.04); }
+    public static double napChance() { return safeD(NAP, 0.03); }
     public static int pounceRange() { return safe(POUNCE_RANGE, 12); }
     public static int watchDistance() { return safe(WATCH_DISTANCE, 40); }
     public static int fleeDistance() { return safe(FLEE_DISTANCE, 20); }

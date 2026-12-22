@@ -296,6 +296,31 @@ public final class YoungDragonGameTests {
                 .thenSucceed();
     }
 
+    /** Curled up on its perch it sleeps, gets up in time to fly on, and wakes to a player who walks up. */
+    @GameTest(template = "empty27", batch = "young14", timeoutTicks = 200)
+    public static void aNappingYoungDragonWakes(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.sit(100);
+        d.napNow();
+        h.assertTrue(d.isAsleep(), "it does not nap");
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(d.getX() + YoungDragonConfig.fleeDistance() + 20, d.getY(), d.getZ());
+        h.startSequence()
+                .thenExecuteAfter(20, () -> h.assertTrue(d.isAsleep(), "it woke for nothing"))
+                .thenExecuteAfter(40, () -> {
+                    h.assertTrue(!d.isAsleep() && d.isPerched(), "it does not get up before it has to fly (mode " + d.mode() + ")");
+                    d.sit(4000);
+                    d.napNow();
+                    p.moveTo(d.getX() + YoungDragonConfig.fleeDistance() * 0.75, d.getY(), d.getZ());
+                })
+                .thenExecuteAfter(12, () -> h.assertTrue(!d.isAsleep() && d.isStartled(), "it slept through a player walking up"))
+                .thenExecute(() -> {
+                    d.discard();
+                    p.discard();
+                })
+                .thenSucceed();
+    }
+
     /** It pounces at a small creature in play, hurting nothing, and sits again where it came down. */
     @GameTest(template = "empty27", batch = "young9", timeoutTicks = 200)
     public static void aYoungDragonPouncesInPlay(GameTestHelper h) {

@@ -1,19 +1,35 @@
 package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.young.YoungDragon;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * An Eyas, a young dragon (docs/20), drawn small ({@code youngDragons.renderScale}). In flight the model is lowered as the
+ * An Eyas, a young dragon (docs/20), drawn small ({@code youngDragons.renderScale}), posed by {@link DragonPoser}. In flight the model is lowered as the
  * Eyrie dragon's is, so its body sits on its box.
  */
 public class YoungDragonRenderer extends GeoEntityRenderer<YoungDragon> {
     public YoungDragonRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new NamedGeoModel<>(YoungDragon.MODEL));
+        super(ctx, new Model());
         shadowRadius = 0.0F;
         addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get)); // its eyes
+    }
+
+    private static final class Model extends NamedGeoModel<YoungDragon> {
+        private static final DragonPoser POSER = new DragonPoser(YoungDragon.MODEL, EndOverhaul.id("animations/" + YoungDragon.MODEL + ".animation.json"), YoungDragon.NATURE, 0.07F, 1.7F);
+
+        Model() {
+            super(YoungDragon.MODEL);
+        }
+
+        @Override
+        public void setCustomAnimations(YoungDragon dragon, long instanceId, AnimationState<YoungDragon> state) {
+            POSER.pose(this, dragon, instanceId, dragon.motion(state.getPartialTick()), dragon.motionCalls());
+            super.setCustomAnimations(dragon, instanceId, state);
+        }
     }
 
     @Override
