@@ -36,12 +36,13 @@ public final class Driftvine {
     public static final BooleanProperty BERRIES = BlockStateProperties.BERRIES;
     public static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
 
-    /** Hangs from its own kind, any sturdy underside, or a Pith Joint / pith block (whose undersides aren't full). */
+    /** Hangs from its own kind, any sturdy underside, or a pith tree's own parts (whose undersides aren't all full). */
     public static boolean canHang(LevelReader level, BlockPos pos) {
         BlockPos up = pos.above();
         BlockState s = level.getBlockState(up);
         return s.is(ModChorus.DRIFTVINE.get()) || s.is(ModChorus.DRIFTVINE_PLANT.get()) || s.is(ModChorus.PITH_JOINT.get())
-                || s.is(ModChorusWood.CHORUS_PITH.get()) || s.is(ModChorusWood.CHORUS_WOOD.get()) || s.isFaceSturdy(level, up, Direction.DOWN);
+                || s.is(ModChorusWood.CHORUS_PITH.get()) || s.is(ModChorusWood.CHORUS_WOOD.get())
+                || s.is(ModChorusWood.PITH_LIMB.get()) || s.is(ModChorusWood.CHORUS_FRONDS.get()) || s.isFaceSturdy(level, up, Direction.DOWN);
     }
 
     /** Picks the berries of a ripe segment. */

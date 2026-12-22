@@ -19,11 +19,16 @@ import org.jetbrains.annotations.Nullable;
  * (hot pink to near-black, blinks). Each has its own stem, flower, fruit, Grove Sprout, Chorus Litter (with an item
  * tag of its own) and two pith-tree shapes ({@link ChorusTreeFeature.Shape}).
  */
-public enum ChorusType {
+public enum ChorusType implements net.minecraft.util.StringRepresentable {
     PLAIN, STABLE, UNSTABLE;
 
     /** Every kind of Chorus Litter (all three types). */
     public static final TagKey<Item> ANY_LITTER = TagKey.create(Registries.ITEM, EndOverhaul.id("chorus_litter"));
+
+    @Override
+    public String getSerializedName() {
+        return id();
+    }
 
     public String id() {
         return name().toLowerCase(java.util.Locale.ROOT);
@@ -78,6 +83,18 @@ public enum ChorusType {
     public static @Nullable ChorusType of(BlockState s) {
         for (ChorusType t : values()) if (s.is(t.plant()) || s.is(t.flower())) return t;
         return null;
+    }
+
+    /** The type of anything that turns with the grove: a stem, a flower or a pith tree's fronds; or null. */
+    public static @Nullable ChorusType living(BlockState s) {
+        return s.getBlock() instanceof ChorusFrondsBlock ? s.getValue(ChorusFrondsBlock.TYPE) : of(s);
+    }
+
+    /** {@code s} (living chorus) as {@code to}, keeping its shape: joins, flower age, bloom. */
+    public static BlockState turned(BlockState s, ChorusType to) {
+        if (s.getBlock() instanceof ChorusFrondsBlock) return s.setValue(ChorusFrondsBlock.TYPE, to);
+        ChorusType t = of(s);
+        return t == null ? s : (s.is(t.flower()) ? to.flower() : to.plant()).withPropertiesOf(s);
     }
 
     /** Whether {@code s} is any type's Chorus Litter carpet. */

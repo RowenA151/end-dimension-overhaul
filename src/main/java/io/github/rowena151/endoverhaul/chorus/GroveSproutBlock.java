@@ -70,8 +70,8 @@ public class GroveSproutBlock extends GroveFloorBlock implements BonemealableBlo
         if (c != null) {
             BlockPos[] four = {c, c.east(), c.south(), c.south().east()};
             for (BlockPos q : four) level.setBlock(q, air, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            ChorusTreeFeature.Shape shape = r.nextDouble() < EndOverhaulConfig.treeStalkShare() ? ChorusTreeFeature.Shape.FORK : ChorusTreeFeature.Shape.GREAT;
-            // The trunk centres on the square's south-east sprout, so the 2x2 lies inside a candelabra's 3x3 foot.
+            ChorusTreeFeature.Shape shape = ChorusTreeFeature.Shape.roll(r);
+            // The trunk centres on the square's south-east sprout, so the 2x2 lies inside a great tree's foot.
             if (ChorusTreeFeature.grow(level, c.south().east(), r, type(), shape, true)) {
                 level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 1.0F, 0.7F);
                 return true;

@@ -2,11 +2,13 @@ package io.github.rowena151.endoverhaul.registry;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock;
 import io.github.rowena151.endoverhaul.chorus.ChorusLitterBlock;
 import io.github.rowena151.endoverhaul.chorus.ChorusLitterFeature;
 import io.github.rowena151.endoverhaul.chorus.ChorusLitterLoot;
 import io.github.rowena151.endoverhaul.chorus.ChorusPithBlock;
 import io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature;
+import io.github.rowena151.endoverhaul.chorus.PithLimbBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import java.util.function.Supplier;
@@ -104,6 +106,19 @@ public final class ModChorusWood {
             () -> new RotatedPillarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F).sound(SoundType.GRASS)
                     .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BANJO).ignitedByLava()));
 
+    /** A pith tree's crown: leaves that never decay, in the tree's chorus type. */
+    public static final DeferredBlock<ChorusFrondsBlock> CHORUS_FRONDS = BLOCKS.register("chorus_fronds",
+            () -> new ChorusFrondsBlock(BlockBehaviour.Properties.of().mapColor(s -> switch (s.getValue(ChorusFrondsBlock.TYPE)) {
+                case PLAIN -> MapColor.COLOR_PURPLE;
+                case STABLE -> MapColor.COLOR_LIGHT_BLUE;
+                case UNSTABLE -> MapColor.COLOR_MAGENTA;
+            }).strength(0.2F).sound(SoundType.AZALEA_LEAVES).noOcclusion().ignitedByLava().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+                    .isValidSpawn((s, level, pos, type) -> false).isSuffocating((s, level, pos) -> false).isViewBlocking((s, level, pos) -> false)
+                    .isRedstoneConductor((s, level, pos) -> false)));
+    /** A pith tree's thin branch, which joins on every side. */
+    public static final DeferredBlock<PithLimbBlock> PITH_LIMB = BLOCKS.register("pith_limb",
+            () -> new PithLimbBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG).mapColor(MapColor.TERRACOTTA_WHITE).sound(SoundType.BAMBOO_WOOD).noOcclusion()));
+
     private static DeferredItem<BlockItem> item(DeferredBlock<? extends Block> block) {
         return ITEMS.register(block.getId().getPath(), () -> new TooltipBlockItem(block.get(), new Item.Properties()));
     }
@@ -124,6 +139,9 @@ public final class ModChorusWood {
     public static final DeferredItem<BlockItem> CHORUS_LITTER_ITEM = ITEMS.register("chorus_litter",
             () -> new TooltipBlockItem(CHORUS_LITTER.get(), new Item.Properties(), EndOverhaulConfig::litterBurnTicks));
     public static final DeferredItem<BlockItem> CHORUS_BALE_ITEM = item(CHORUS_BALE);
+
+    public static final DeferredItem<BlockItem> CHORUS_FRONDS_ITEM = item(CHORUS_FRONDS);
+    public static final DeferredItem<BlockItem> PITH_LIMB_ITEM = item(PITH_LIMB);
 
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> CHORUS_TREE_FEATURE = FEATURES.register("chorus_tree", ChorusTreeFeature::new);
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> CHORUS_LITTER_FEATURE = FEATURES.register("chorus_litter", ChorusLitterFeature::new);
@@ -148,7 +166,8 @@ public final class ModChorusWood {
     /** Burns like its vanilla counterparts: logs slowly, planks and their shapes faster, litter and bales like grass and hay. */
     private static void flammable() {
         FireBlock fire = (FireBlock) Blocks.FIRE;
-        for (Block b : new Block[] {CHORUS_PITH.get(), STRIPPED_CHORUS_PITH.get(), CHORUS_WOOD.get()}) fire.setFlammable(b, 5, 5);
+        for (Block b : new Block[] {CHORUS_PITH.get(), STRIPPED_CHORUS_PITH.get(), CHORUS_WOOD.get(), PITH_LIMB.get()}) fire.setFlammable(b, 5, 5);
+        fire.setFlammable(CHORUS_FRONDS.get(), 30, 60);
         for (Block b : new Block[] {CHORUS_PLANKS.get(), CHORUS_STAIRS.get(), CHORUS_SLAB.get(), CHORUS_FENCE.get(), CHORUS_FENCE_GATE.get()})
             fire.setFlammable(b, 5, 20);
         fire.setFlammable(CHORUS_LITTER.get(), 60, 100);

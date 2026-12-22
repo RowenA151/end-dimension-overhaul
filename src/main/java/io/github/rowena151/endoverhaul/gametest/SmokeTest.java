@@ -2839,7 +2839,7 @@ public final class SmokeTest {
                     if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
                     var ch = end.getChunk(ccx, ccz);
                     // A tree needs dry island ground: a tree chunk under the void-tear sea or over the void grows none, so
-                    // it is not counted. Some trees are slim stalks (treeStalkShare), so look at enough dry chunks.
+                    // it is not counted. Most trees are slim, with no geode (slimShare), so look at enough dry chunks.
                     int dry = 0;
                     for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
                         int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
@@ -2847,19 +2847,18 @@ public final class SmokeTest {
                         if (top > end.getMinBuildHeight() + 1 && ch.getFluidState(ground).isEmpty() && ch.getFluidState(ground.below()).isEmpty()) dry++;
                     }
                     if (dry < 32) continue;
-                    if (looked++ >= 16) break search;
-                    // A tree's centre is 4 to 11 blocks into its chunk; its geode's cluster sits two above the base.
-                    for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
+                    if (looked++ >= 32) break search;
+                    // A trunk stands anywhere in its chunk; its geode's cluster sits two above the base.
+                    for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
                         int top = ch.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
                         for (int y = top; y > top - 48 && y > end.getMinBuildHeight(); y--) {
                             var at = new BlockPos(ch.getPos().getMinBlockX() + x, y, ch.getPos().getMinBlockZ() + z);
                             if (!ch.getBlockState(at).is(net.minecraft.world.level.block.Blocks.AMETHYST_CLUSTER)) continue;
                             boolean sealed = ch.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK), budding = false;
                             for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                                // The candelabra's 3x3 trunk: Pith (or Budding Amethyst) beside the hollow, Pith at the corners.
+                                // The great tree's trunk: Pith (or Budding Amethyst) on every side of the hollow.
                                 var wall = end.getBlockState(at.relative(d));
-                                sealed &= (wall.is(pith) || wall.is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST))
-                                        && end.getBlockState(at.relative(d).relative(d.getClockWise())).is(pith);
+                                sealed &= wall.is(pith) || wall.is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
                                 budding |= end.getBlockState(at.relative(d)).is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
                             }
                             if (!sealed) continue;

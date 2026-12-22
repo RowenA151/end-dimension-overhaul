@@ -52,7 +52,7 @@ public final class WyrmEggGameTests {
     }
 
     /** Room round the trunk for the crown's arms and chorus, across and up. */
-    private static final int SPREAD = 9, RISE = HEIGHT + 30;
+    private static final int SPREAD = 13, RISE = HEIGHT + 30;
 
     /**
      * A real large chorus tree on End Stone in the middle of the template, crown and all (arms, chorus, roots, litter),

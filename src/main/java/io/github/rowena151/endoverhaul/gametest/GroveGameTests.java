@@ -2,8 +2,9 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.chorus.ChorusType;
-import io.github.rowena151.endoverhaul.chorus.ElderPith;
+import io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock;
 import io.github.rowena151.endoverhaul.chorus.GroveWither;
+import io.github.rowena151.endoverhaul.chorus.ParasolTree;
 import io.github.rowena151.endoverhaul.chorus.WyrmClutches;
 import io.github.rowena151.endoverhaul.entity.WyrmEggBlock;
 import io.github.rowena151.endoverhaul.entity.WyrmNests;
@@ -45,9 +46,9 @@ public final class GroveGameTests {
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void anElderPithStandsTallOverItsGeodeAndItsCrownIsAnElderCrown(GameTestHelper h) {
         var level = h.getLevel();
-        BlockPos base = ground(h, 11, 40);
-        int height = 28;
-        h.assertTrue(ElderPith.grow(level, base, level.random, height, ChorusType.PLAIN), "the Elder did not grow");
+        BlockPos base = ground(h, 13, 40);
+        int height = 31;
+        h.assertTrue(ParasolTree.elder(level, base, level.random, height, ChorusType.PLAIN), "the Elder did not grow");
         // The geode: amethyst floor and roof up the middle, a budding wall.
         h.assertTrue(level.getBlockState(base.above(1)).is(Blocks.AMETHYST_BLOCK), "no amethyst floor in the Elder's foot");
         int budding = 0;
@@ -56,14 +57,23 @@ public final class GroveGameTests {
         // The flared 5x5 foot.
         h.assertTrue(level.getBlockState(base.offset(2, 0, 1)).is(ModChorusWood.CHORUS_PITH.get()), "no flared foot");
         BlockPos top = base.above(height - 1);
-        h.assertTrue(WyrmNests.isCrown(level, top), "the Elder's centre leader is not a crown Wyrms nest in");
+        h.assertTrue(WyrmNests.isCrown(level, top), "the Elder's top is not a crown Wyrms nest in");
         h.assertTrue(WyrmNests.isElderCrown(level, top), "the Elder's crown is not told from a plain tree's");
-        // Its arms: Pith standing high off the trunk's line on some side.
+        // Its limbs: Pith standing high off the trunk's line on some side.
         int armWood = 0;
         for (BlockPos q : BlockPos.betweenClosed(base.offset(-6, 14, -6), base.offset(6, height, 6)))
             if ((Math.abs(q.getX() - base.getX()) >= 3 || Math.abs(q.getZ() - base.getZ()) >= 3) && level.getBlockState(q).is(ModChorusWood.CHORUS_PITH.get())) armWood++;
-        h.assertTrue(armWood >= 20, "the Elder has no tall arms (" + armWood + " arm blocks)");
-        clear(h, base, 11, 40);
+        h.assertTrue(armWood >= 15, "the Elder has no limbs (" + armWood + " limb blocks)");
+        // A Wyrm lays on the trunk's top, showing through the highest crown.
+        h.assertTrue(top.above().equals(WyrmNests.nestSpot(level, top)), "the Elder's top is no place to lay: " + WyrmNests.nestSpot(level, top));
+        h.assertTrue(level.getBlockState(top.offset(-1, 0, 0)).getBlock() instanceof ChorusFrondsBlock, "no crown round the Elder's top");
+        // Its crown withers with the grove, keeping its blooms.
+        BlockPos frond = top.offset(-1, 0, 0);
+        boolean bloom = level.getBlockState(frond).getValue(ChorusFrondsBlock.BLOOM);
+        h.assertTrue(GroveWither.wither(level, frond) > 40, "the Elder's crown did not wither");
+        BlockState now = level.getBlockState(frond);
+        h.assertTrue(now.getValue(ChorusFrondsBlock.TYPE) == ChorusType.UNSTABLE && now.getValue(ChorusFrondsBlock.BLOOM) == bloom, "a withered frond is " + now);
+        clear(h, base, 13, 40);
         h.succeed();
     }
 
