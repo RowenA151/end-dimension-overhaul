@@ -136,6 +136,30 @@ class DrifterLeapTest {
                     }
     }
 
+    /** Not even at the most lean the config allows, the fastest cruise a leap can carry and a saddle: diving and pulling up in turn never climbs. */
+    @Test
+    void aLeantGlideCannotClimbByDivingAgainAndAgain() {
+        for (double lean : new double[] {0.35, 0.7})
+            for (double cruise : new double[] {0.5, 1.0, 1.4})
+                for (int down = 5; down <= 60; down += 5)
+                    for (int up = 5; up <= 80; up += 5)
+                        for (double dive : new double[] {10, 20, 30, 45, 60})
+                            for (double nose : new double[] {-10, -20, -30, -45, -60}) {
+                                double[] v = {0, -0.2, cruise};
+                                double y = 0, settled = 0;
+                                for (int cycle = 0; cycle < 12; cycle++) {
+                                    if (cycle == 4) settled = y;
+                                    for (int t = 0; t < down + up; t++) {
+                                        double pitch = t < down ? dive : nose;
+                                        v = DrifterLeap.lean(DrifterLeap.glide(v[0], v[1], v[2], 0.0, DrifterLeap.dive(pitch), cruise, 2.0, 1.8, new DrifterLeap.Trim(1.7, t < down ? 1.7 : 1.0, 0.0, 0.8)),
+                                                DrifterLeap.elytra(v[0], v[1], v[2], 0.0, Math.toRadians(pitch), 1.7), lean);
+                                        y += v[1];
+                                    }
+                                }
+                                assertTrue(y < settled, "lean " + lean + ", cruise " + cruise + ": " + down + " ticks at " + dive + " and " + up + " at " + nose + " climb " + (y - settled));
+                            }
+    }
+
     /** As {@link #trimmed}, for a look at {@code pitch} degrees, leant towards an elytra's flight. */
     private static double[] leant(double[] v, double pitch, DrifterLeap.Trim trim, int ticks, double lean) {
         double y = 0, top = 0;

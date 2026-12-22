@@ -53,7 +53,7 @@ public final class AileronCompat {
         double most = value("campfirePushMaxStrength", 24.0F), least = value("campfirePushBaseStrength", 10.0F);
         int beside = 0;
         for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.relative(d)).getBlock() instanceof CampfireBlock) beside++;
-        double range = fire.getValue(CampfireBlock.SIGNAL_FIRE) ? most : least + (most - least) / 4.0 * beside, up = Math.max(1.0, from.getY() - p.getY());
+        double range = fire.hasProperty(CampfireBlock.SIGNAL_FIRE) && fire.getValue(CampfireBlock.SIGNAL_FIRE) ? most : least + (most - least) / 4.0 * beside, up = Math.max(1.0, from.getY() - p.getY());
         return up < range ? Math.min(range / up / 7.0, 1.0) : 0.0;
     }
 

@@ -128,7 +128,8 @@ public final class DrifterLook {
 
     /** The tip of its broad second fins, {@code side} 1 left or -1 right, or of the wing that comes out under them; drawn in in a plunge. */
     public Vec3 tip(int side, float partial) {
-        return on(d.getPosition(partial), Mth.rotLerp(partial, d.yBodyRotO, d.yBodyRot), side * size() * (0.5 - 0.15 * tuck(partial) + 0.2 * wing(partial)), -size() * 0.1, 0.6 + 0.15 * wing(partial));
+        double out = wing(partial) * LookConfig.DRIFTER_WING.f();
+        return on(d.getPosition(partial), Mth.rotLerp(partial, d.yBodyRotO, d.yBodyRot), side * size() * (0.5 - 0.15 * tuck(partial) + 0.2 * out), -size() * 0.1, 0.6 + 0.15 * out);
     }
 
     /** Past the top of a leap or drop, until it is down. */

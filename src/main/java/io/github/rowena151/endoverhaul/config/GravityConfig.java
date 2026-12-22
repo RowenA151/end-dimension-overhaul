@@ -78,8 +78,8 @@ public final class GravityConfig {
         TUCK = b.comment("How many times faster still a Drifter plunges while its rider holds sprint in a glide, its fins folded (1: no plunge).").defineInRange("drifterTuckSpeed", 1.7, 1.0, 4.0);
         SWOOP = b.comment("Share of the speed gathered in a dive that looking up turns into climb (0: it only flattens out). It never wins back all the height the dive lost.")
                 .defineInRange("drifterSwoop", 0.8, 0.0, 1.0);
-        AILERON = b.comment("With Aileron installed: how far a ridden Drifter's glide leans towards an elytra's (keeping its speed, trading it for height, lifted by campfires, the view tilting in turns). 0: not at all, 1: it flies as one.")
-                .defineInRange("drifterAileronLean", 0.35, 0.0, 1.0);
+        AILERON = b.comment("With Aileron installed: how far a ridden Drifter's glide leans towards an elytra's (keeping its speed, trading it for height, lifted by campfires, the view tilting in turns). 0: not at all. It stops at 0.7: past that, diving and pulling up again and again would climb for nothing.")
+                .defineInRange("drifterAileronLean", 0.35, 0.0, 0.7);
         BRAKE_GLIDE = b.comment("How hard holding back brakes a glide, for setting down on a small spot (1 is nearly to a stop, 0 not at all).").defineInRange("drifterGlideBrake", 0.7, 0.0, 1.0);
         SURGE = b.comment("Speed of a full-charge surge under water, along its rider's look, blocks a tick (at the surface the same jump is the great leap).").defineInRange("drifterWaterSurge", 1.6, 0.0, 6.0);
         BREATH = b.comment("Whether a Void Drifter's riders keep their breath under water.").define("drifterKeepsBreath", true);
