@@ -10,6 +10,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.SpawnConfig;
 import io.github.rowena151.endoverhaul.config.WellAgeConfig;
@@ -232,20 +233,18 @@ public final class SpawnStructures {
                     return new Plan(List.of(new RiftCryptPiece(o, j.seed, j.extra(RiftExtras.Kind.CRYPT, 1, o.getX(), o.getZ()), top)), "");
                 });
         add("dungeon_island", "rift_outpost", "An offshoot dungeon's arena island (Trial Core, Trial Vault, the gate home on its north rim), "
-                + "its floor under your feet; its stone by the biome unless given. Its gate leads nowhere.",
-                List.of("slate", "obsidian", "purpur", "first", "chorus"), j -> {
+                + "its floor under your feet; its look by the biome unless given. Its gate leads nowhere.",
+                java.util.Arrays.stream(ArenaStyle.values()).map(a -> a.name().toLowerCase(Locale.ROOT)).toList(), j -> {
                     BlockPos o = j.pos.below();
-                    DungeonIslandPiece.Palette p;
-                    if (j.variant != null) p = DungeonIslandPiece.Palette.valueOf(j.variant.toUpperCase(Locale.ROOT));
-                    else {
-                        var biome = j.level.getNoiseBiome(QuartPos.fromBlock(o.getX()), QuartPos.fromBlock(o.getY()), QuartPos.fromBlock(o.getZ()));
-                        p = DungeonIslandPiece.Palette.of(biome.unwrapKey().map(k -> k.location().toString()).orElse(""));
-                    }
+                    var biome = j.level.getNoiseBiome(QuartPos.fromBlock(o.getX()), QuartPos.fromBlock(o.getY()), QuartPos.fromBlock(o.getZ()));
+                    String here = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+                    ArenaStyle look = j.variant != null ? ArenaStyle.valueOf(j.variant.toUpperCase(Locale.ROOT)) : ArenaStyle.of(here);
+                    boolean alive = io.github.rowena151.endoverhaul.domain.Domains.life(j.level, o.getX(), o.getZ()) >= DungeonConfig.aliveLife();
                     int r = DungeonConfig.islandRadius();
                     var x = j.extra(RiftExtras.Kind.DUNGEON, 1, o.getX(), o.getZ() - (r - 2));
                     var cs = j.level.getChunkSource();
                     var ground = DungeonIslandPiece.Ground.sample(cs.getGenerator(), j.level, cs.randomState(), o.getX(), o.getZ(), DungeonIslandPiece.reach(r), DungeonConfig.arenaGroundStep());
-                    return new Plan(List.of(new DungeonIslandPiece(o, j.seed, x, r, 0, -(r - 2), false, p, ground)), p.name().toLowerCase(Locale.ROOT));
+                    return new Plan(List.of(new DungeonIslandPiece(o, j.seed, x, r, 0, -(r - 2), false, DungeonIslandPiece.Palette.of(here), ground, look, alive)), look.name().toLowerCase(Locale.ROOT));
                 });
     }
 

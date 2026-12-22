@@ -1,0 +1,446 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.under.HeartHollows;
+import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The hollows and the dungeon arenas as a player sees them, without night vision ({@code scripts/tour.sh cvf}, or
+ * {@code cvf-heart}, {@code cvf-lantern}, {@code cvf-crystal}, {@code cvf-grotto}, {@code cvf-dun}, {@code cvf-trap}).
+ */
+final class CaveFixTour {
+    private CaveFixTour() {}
+
+    private static MinecraftServer server;
+    private static ServerLevel end;
+    private static ClusterLattice lat;
+    /** Server ticks until the tick rate freezes, or -1. */
+    private static volatile int freezeIn = -1;
+    private static boolean listening;
+
+    static void stops(MinecraftServer srv, List<String> onlys, VisualPassTour.Sink sink) {
+        server = srv;
+        end = srv.getLevel(Level.END);
+        lat = EndLattice.get(srv);
+        if (!listening) {
+            listening = true;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post ev) -> {
+                if (freezeIn > 0 && --freezeIn == 0) {
+                    ev.getServer().tickRateManager().setFrozen(true);
+                    freezeIn = -1;
+                }
+            });
+        }
+        sink.add("cvf-go", List.of("tick unfreeze", "gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamemode spectator @s", "time set noon",
+                "weather clear", "effect clear @s"), 40, () -> Minecraft.getInstance().execute(() -> {
+                    Minecraft.getInstance().options.hideGui = true;
+                    Minecraft.getInstance().options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+                    Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                }));
+        for (String part : List.of("heart", "lantern", "crystal", "grotto", "dun", "trap")) {
+            String p = "cvf-" + part;
+            if (onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
+            switch (part) {
+                case "heart" -> cave(sink, UnderBiomes.HEART_HOLLOW, part);
+                case "lantern" -> cave(sink, UnderBiomes.LANTERN_HOLLOW, part);
+                case "crystal" -> cave(sink, UnderBiomes.CRYSTAL_HOLLOW, part);
+                case "grotto" -> cave(sink, UnderBiomes.WEEPING_GROTTO, part);
+                case "dun" -> arenas(sink, onlys);
+                default -> traps(sink);
+            }
+        }
+        sink.add("cvf-done", List.of("tick unfreeze"), 5, null);
+    }
+
+    // ---- helpers (server thread) ----
+
+    private static Block block(String id) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
+    }
+
+    private static ServerPlayer player() {
+        return server.getPlayerList().getPlayers().get(0);
+    }
+
+    private static void load(double x, double z, int r) {
+        for (int cx = ((int) x - r) >> 4; cx <= ((int) x + r) >> 4; cx++)
+            for (int cz = ((int) z - r) >> 4; cz <= ((int) z + r) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+    }
+
+    /** Puts the camera's eye at (x, y, z), looking at (fx, fy, fz). */
+    private static void eye(double x, double y, double z, double fx, double fy, double fz) {
+        double dx = fx - x, dy = fy - y, dz = fz - z;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+        player().teleportTo(end, x, y - 1.62, z, yaw, pitch);
+        EndOverhaul.LOGGER.info("TOUR cvf eye {} {} {} looking at {} {} {}", (int) x, (int) y, (int) z, (int) fx, (int) fy, (int) fz);
+    }
+
+    private static boolean air(double x, double y, double z) {
+        BlockPos p = BlockPos.containing(x, y, z);
+        BlockState s = end.getBlockState(p);
+        return s.isAir() || !s.isSolidRender(end, p) && s.getCollisionShape(end, p).isEmpty();
+    }
+
+    /** Whether the camera has room at (x, y, z): nothing near it to fill the frame. */
+    private static boolean roomy(double x, double y, double z) {
+        if (!end.getBlockState(BlockPos.containing(x, y, z)).isAir()) return false;
+        for (int k = 0; k < 8; k++) if (!air(x + Math.cos(k * Math.PI / 4) * 1.8, y, z + Math.sin(k * Math.PI / 4) * 1.8)) return false;
+        return true;
+    }
+
+    /** Solid blocks crossed on the way from (x, y, z) to (fx, fy, fz), ends excluded. */
+    private static int blocked(double x, double y, double z, double fx, double fy, double fz) {
+        double len = Math.sqrt((fx - x) * (fx - x) + (fy - y) * (fy - y) + (fz - z) * (fz - z));
+        int n = (int) Math.ceil(len * 2), hits = 0;
+        for (int i = 2; i < n - 2; i++) {
+            double t = i / (double) n;
+            if (!air(x + (fx - x) * t, y + (fy - y) * t, z + (fz - z) * t)) hits++;
+        }
+        return hits;
+    }
+
+    /** The first open spot at {@code dist} from the target, round the compass (and a little up), with a clear view of it. */
+    private static boolean around(double fx, double fy, double fz, double dist, double up, double startDeg) {
+        for (double u : new double[] {up, up + 2, up - 1, up + 4})
+            for (int a = 0; a < 24; a++) {
+                double t = Math.toRadians(startDeg + a * 15);
+                double x = fx + Math.cos(t) * dist, z = fz + Math.sin(t) * dist, y = fy + u;
+                if (!roomy(x, y, z) || !air(x, y, z) || !air(x, y - 1, z) || !air(x, y + 0.8, z)) continue;
+                if (blocked(x, y, z, fx, fy, fz) > 0) continue;
+                eye(x, y, z, fx, fy, fz);
+                return true;
+            }
+        return false;
+    }
+
+    /** The nearest block matching {@code what} to (x, y, z) within the box, or null. */
+    private static BlockPos find(int x, int y, int z, int r, int y0, int y1, Predicate<BlockState> what) {
+        BlockPos best = null;
+        double bd = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++)
+                for (int yy = y0; yy <= y1; yy++) {
+                    if (!what.test(end.getBlockState(m.set(x + dx, yy, z + dz)))) continue;
+                    double d = dx * dx + dz * dz + (yy - y) * (yy - y);
+                    if (d < bd) {
+                        bd = d;
+                        best = m.immutable();
+                    }
+                }
+        return best;
+    }
+
+    /** All blocks matching {@code what} in the box, nearest first. */
+    private static List<BlockPos> findAll(int x, int y, int z, int r, int y0, int y1, Predicate<BlockState> what) {
+        List<BlockPos> out = new ArrayList<>();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++)
+                for (int yy = y0; yy <= y1; yy++)
+                    if (what.test(end.getBlockState(m.set(x + dx, yy, z + dz)))) out.add(m.immutable());
+        out.sort(java.util.Comparator.comparingDouble(p -> p.distToCenterSqr(x, y, z)));
+        return out;
+    }
+
+    /** A close view of the first block in {@code list} that has an open spot {@code dist} away with a clear line to it. */
+    private static boolean closeUp(List<BlockPos> list, double dist, double up, String what) {
+        int tries = 0;
+        for (BlockPos b : list) {
+            if (++tries > 60) break;
+            if (around(b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, dist, up, 30 * tries)) {
+                EndOverhaul.LOGGER.info("TOUR cvf {} close-up at {}", what, b);
+                return true;
+            }
+        }
+        EndOverhaul.LOGGER.info("TOUR cvf no {} close-up ({} candidates)", what, list.size());
+        return false;
+    }
+
+    private static CaveSites.Site nearest(String kind, int rings) {
+        CaveSites sites = CaveBiomeDensity.sites(lat);
+        int k = CaveBiomeDensity.kindIndex(sites, kind);
+        if (k < 0) return null;
+        Cluster c0 = lat.cluster(0, 0);
+        int e = lat.settings().endScale(), cell = sites.kinds().get(k).cell();
+        int ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
+        for (int r = 0; r < rings; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == r) {
+                        CaveSites.Site s = sites.site(k, ox + dx, oz + dz);
+                        if (s != null) return s;
+                    }
+        return null;
+    }
+
+    /** A wide view across a domed chamber from its wall, low, at the far side's lower half. */
+    private static int wideTolerance = 2;
+
+    private static boolean chamberWide(CaveSites.Site s, double frac, double hFrac, double tFrac, int startA) {
+        for (double f : new double[] {frac, frac - 0.1, frac - 0.2, frac + 0.08})
+            for (int a = 0; a < 16; a++) {
+                double t = Math.PI * 2 * ((a + startA) % 16) / 16;
+                double x = s.x() + 0.5 + Math.cos(t) * s.rx() * f, z = s.z() + 0.5 + Math.sin(t) * s.rz() * f, y = s.floor() + s.h() * hFrac;
+                if (!CaveSites.inChamber(s, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z), 0)) continue;
+                if (!roomy(x, y, z) || !air(x, y, z) || !air(x, y - 1, z)) continue;
+                double fx = s.x() + 0.5 - Math.cos(t) * s.rx() * 0.35, fz = s.z() + 0.5 - Math.sin(t) * s.rz() * 0.35, fy = s.floor() + s.h() * tFrac;
+                if (blocked(x, y, z, fx, fy, fz) > wideTolerance) continue;
+                eye(x, y, z, fx, fy, fz);
+                return true;
+            }
+        return false;
+    }
+
+    private static String summon(String type, double x, double y, double z, String nbt) {
+        return "execute in minecraft:the_end run summon " + type + " " + x + " " + y + " " + z + " " + nbt;
+    }
+
+    private static void run(String cmd) {
+        var src = player().createCommandSourceStack().withPermission(4);
+        server.getCommands().performPrefixedCommand(src, cmd);
+    }
+
+    // ---- the domed cave biomes ----
+
+    private static final java.util.Map<String, CaveSites.Site> SITES = new java.util.HashMap<>();
+
+    private static void cave(VisualPassTour.Sink sink, String kind, String n) {
+        String p = "cvf-" + n;
+        sink.add(p + "-wide", List.of(), 360, () -> {
+            CaveSites.Site s = nearest(kind, 64);
+            EndOverhaul.LOGGER.info("TOUR cvf {} site {}", n, s);
+            if (s == null) return;
+            SITES.put(n, s);
+            wideTolerance = n.equals("heart") ? 0 : 2;
+            load(s.x(), s.z(), 40);
+            if (!chamberWide(s, 0.8, 0.35, 0.25, 0)
+                    && !around(s.x() + 0.5, s.floor() + s.h() * 0.3, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.8, 3, 0)
+                    && !around(s.x() + 0.5, s.floor() + s.h() * 0.3, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.6, 2, 0))
+                EndOverhaul.LOGGER.info("TOUR cvf no wide view in {}", n);
+        });
+        sink.add(p + "-wide2", List.of(), 140, () -> {
+            CaveSites.Site s = SITES.get(n);
+            if (s == null) return;
+            if (!chamberWide(s, 0.7, 0.6, 0.2, 7)) around(s.x() + 0.5, s.floor() + s.h() * 0.25, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.75, 6, 160);
+        });
+        switch (n) {
+            case "grotto" -> {
+                sink.add(p + "-weep", List.of(), 140, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    // the Weep: Weeping Stone round the shaft's foot, seen from the pools
+                    var w = findAll(s.sx(), s.top(), s.sz(), 26, s.floor(), s.top() + 4, b -> b.is(block("endoverhaul:weeping_stone")));
+                    closeUp(w, 8, -3, "weeping stone");
+                });
+                sink.add(p + "-pools", List.of(), 160, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    var pools = findAll(s.x(), s.floor(), s.z(), 26, s.floor() - 2, s.top(), b -> b.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get()));
+                    if (pools.isEmpty()) return;
+                    BlockPos q = pools.get(pools.size() / 3);
+                    if (!around(q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 3.2, 0.9, 0)) closeUp(pools, 6, 2, "grotto pool");
+                });
+            }
+            case "lantern" -> {
+                sink.add(p + "-roost", List.of(), 160, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    var r = findAll(s.x(), s.top(), s.z(), 26, s.floor(), s.top() + 3, b -> b.is(block("endoverhaul:moth_roost")));
+                    if (r.isEmpty()) return;
+                    BlockPos q = r.get(0);
+                    closeUp(r, 5, -2.5, "moth roost");
+                });
+                sink.add(p + "-garden", List.of(), 140, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    // under the flue: the chorus garden, looking up the flue
+                    double[] a = CaveSites.axis(s, s.floor());
+                    around(a[0], s.floor() + 2, a[1], 9, 2, 45);
+                });
+            }
+            case "crystal" -> {
+                sink.add(p + "-tree", List.of(), 160, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    // the Choir Tree's trunk is the chamber's middle column
+                    if (!around(s.x() + 0.5, s.floor() + s.h() * 0.45, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.7, -1, 20))
+                        around(s.x() + 0.5, s.floor() + 4, s.z() + 0.5, 8, 0, 20);
+                });
+                sink.add(p + "-crawlers", List.of(), 160, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    // an open bit of floor in the chamber with room round it; crawlers on it, the camera low beside them
+                    for (int a = 0; a < 32; a++) {
+                        double t = a * Math.PI / 16, f = 0.35 + (a % 4) * 0.12;
+                        int fx = (int) Math.floor(s.x() + Math.cos(t) * s.rx() * f), fz = (int) Math.floor(s.z() + Math.sin(t) * s.rz() * f);
+                        int fy = s.floor() + 4;
+                        while (fy > s.floor() - 3 && air(fx + 0.5, fy - 1, fz + 0.5)) fy--;
+                        boolean open = true;
+                        for (int i = -2; i <= 2 && open; i++)
+                            for (int j = -2; j <= 2 && open; j++) open = air(fx + i + 0.5, fy + 0.5, fz + j + 0.5) && air(fx + i + 0.5, fy + 1.5, fz + j + 0.5);
+                        if (!open) continue;
+                        double cx = fx + 0.5 + Math.cos(t) * 5, cz = fz + 0.5 + Math.sin(t) * 5;
+                        if (!air(cx, fy + 1.6, cz) || blocked(cx, fy + 1.6, cz, fx + 0.5, fy + 0.4, fz + 0.5) > 0) continue;
+                        eye(cx, fy + 1.6, cz, fx + 0.5, fy + 0.3, fz + 0.5);
+                        break;
+                    }
+                });
+            }
+            case "heart" -> {
+                sink.add(p + "-cradle", List.of(), 160, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    BlockPos c = HeartHollows.cradle(s);
+                    EndOverhaul.LOGGER.info("TOUR cvf heart cradle {} is {}", c, end.getBlockState(c));
+                    if (!around(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, 6, 1, 0)) around(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, 4, 0, 0);
+                });
+                sink.add(p + "-tree", List.of(), 140, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    // the whole tree from low by the wall: look at the trunk's near face, a few blocks up
+                    boolean done = false;
+                    for (int a = 0; a < 24 && !done; a++) {
+                        double t = a * Math.PI / 12;
+                        for (double f : new double[] {0.85, 0.75, 0.65}) {
+                            double x = s.x() + 0.5 + Math.cos(t) * s.rx() * f, z = s.z() + 0.5 + Math.sin(t) * s.rz() * f, y = s.floor() + 3.6;
+                            double tx = s.x() + 0.5 + Math.cos(t) * 3, tz = s.z() + 0.5 + Math.sin(t) * 3, ty = s.floor() + s.h() * 0.45;
+                            if (!air(x, y, z) || !air(x, y - 1, z) || blocked(x, y, z, tx, ty, tz) > 0) continue;
+                            eye(x, y, z, tx, ty, tz);
+                            done = true;
+                            break;
+                        }
+                    }
+                });
+            }
+            default -> {}
+        }
+    }
+
+    // ---- the arenas ----
+
+    private static final java.util.Map<ArenaStyle, BlockPos> CORES = new java.util.EnumMap<>(ArenaStyle.class);
+
+    /** The core of the nearest free-standing arena of a style. */
+    private static BlockPos core(ArenaStyle style) {
+        if (CORES.containsKey(style)) return CORES.get(style);
+        Cluster c0 = lat.cluster(0, 0);
+        double e = lat.settings().endScale(), ox = c0.centerX() * e, oz = c0.centerZ() * e;
+        BlockPos out = null;
+        for (WildDungeonSites.Site s : WildDungeonSites.near(lat, ox, oz, 16_000)) {
+            if (s.style() != style) continue;
+            load(s.x(), s.z(), 40);
+            for (int cx = -1; cx <= 1 && out == null; cx++)
+                for (int cz = -1; cz <= 1 && out == null; cz++)
+                    for (var be : end.getChunk((s.x() >> 4) + cx, (s.z() >> 4) + cz).getBlockEntities().values())
+                        if (be instanceof TrialCoreBlockEntity) out = be.getBlockPos();
+            EndOverhaul.LOGGER.info("TOUR cvf {} at {} {} ({} from spawn's cluster), core {}, own ground {}", style, s.x(), s.z(), (int) s.distance(ox, oz), out, s.home());
+            if (out != null) break;
+        }
+        CORES.put(style, out);
+        return out;
+    }
+
+    /** From {@code dist} away and {@code up} over (x, y, z), the bearing with the clearest view of it. */
+    private static void view(Vec3 at, double dist, double up, double spread, double startDeg) {
+        Vec3 best = null;
+        int least = Integer.MAX_VALUE;
+        for (int k = 0; k < 24; k++) {
+            double a = Math.toRadians(startDeg + k * 15);
+            Vec3 e = at.add(Math.cos(a) * dist, up, Math.sin(a) * dist);
+            if (!roomy(e.x, e.y, e.z) || !air(e.x, e.y, e.z) || !air(e.x, e.y - 1, e.z)) continue;
+            int n = blocked(e.x, e.y, e.z, at.x, at.y, at.z) * 2;
+            for (int s = -1; s <= 1; s += 2) n += blocked(e.x, e.y, e.z, at.x - Math.sin(a) * spread * s, at.y, at.z + Math.cos(a) * spread * s);
+            if (n < least) {
+                least = n;
+                best = e;
+            }
+        }
+        if (best == null) best = at.add(dist, up, 0);
+        eye(best.x, best.y, best.z, at.x, at.y, at.z);
+    }
+
+    private static void arenas(VisualPassTour.Sink sink, List<String> onlys) {
+        for (ArenaStyle style : ArenaStyle.values()) {
+            if (style == ArenaStyle.WAYFARER) continue;
+            String n = "cvf-dun-" + style.name().toLowerCase(Locale.ROOT).replace("_", "");
+            if (onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
+            sink.add(n, List.of(), 320, () -> {
+                BlockPos c = core(style);
+                if (c != null) view(Vec3.atCenterOf(c).add(0, 2, 0), 34, 17, 8, 30);
+            });
+            sink.add(n + "-low", List.of(), 60, () -> {
+                BlockPos c = core(style);
+                if (c != null) view(Vec3.atCenterOf(c).add(0, 2.5, 0), 11.5, 2.2, 5, 200);
+            });
+        }
+    }
+
+    /** The Hollow Pith's traps as a fighter in its arena sees them. */
+    private static void traps(VisualPassTour.Sink sink) {
+        String[] shots = {"blink", "blink-wind", "beam-warn", "beam-fire"};
+        for (int i = 0; i < shots.length; i++) {
+            int k = i;
+            sink.add("cvf-trap-" + shots[k] + "-start", List.of("tick unfreeze", "gamemode creative @s"), k == 0 ? 320 : 60, () -> {
+                BlockPos c = core(ArenaStyle.HOLLOW_PITH);
+                if (c == null || !(end.getBlockEntity(c) instanceof TrialCoreBlockEntity be)) return;
+                var p = player();
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                if (k == 0 && be.hazards().traps().isEmpty()) {
+                    boolean ok = be.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY, io.github.rowena151.endoverhaul.dungeon.DungeonThemes.byId("endoverhaul:hollow_pith_quiet").orElseThrow());
+                    be.liveMobs().forEach(net.minecraft.world.entity.Entity::discard);
+                    EndOverhaul.LOGGER.info("TOUR cvf quiet pith started {}, {} traps", ok, be.hazards().traps().size());
+                }
+                if (k < 2) {
+                    var traps = be.hazards().traps();
+                    if (traps.isEmpty()) return;
+                    Vec3 t = Vec3.atBottomCenterOf(traps.get(0).at);
+                    view(t.add(0, 0.3, 0), 5, 2, 1, 0);
+                    if (k == 1) {
+                        // something steps on it, 30 ticks from now
+                        be.hazards().setOff(traps.get(0), end.getGameTime() + 30);
+                        freezeIn = 30 + DungeonConfig.blinkWindupTicks() / 2;
+                    } else freezeIn = 40;
+                    return;
+                }
+                Vec3 m0 = Vec3.atBottomCenterOf(c.above());
+                view(m0.add(0, 0.6, 0), 10, 3, 5, 45);
+                Vec3 look = p.getLookAngle(), side = new Vec3(-look.z, 0, look.x).normalize(), fwd = new Vec3(look.x, 0, look.z).normalize();
+                Vec3 m = m0.subtract(fwd.scale(3)), along = side.scale(DungeonConfig.arenaRadius());
+                be.hazards().aim(end, m.subtract(along), m.add(along), DungeonConfig.beamWarnTicks());
+                freezeIn = k == 3 ? DungeonConfig.beamWarnTicks() + 3 : DungeonConfig.beamWarnTicks() * 2 / 3;
+            });
+            sink.add("cvf-trap-" + shots[k], List.of("gamemode spectator @s"), 20, null);
+        }
+    }
+}

@@ -34,6 +34,8 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
     /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_MOTE = PARTICLES.register("swarm_mote", () -> new SimpleParticleType(false));
+    /** A Void Tear dripping from Weeping Stone (gallery finding 18, Dec 21: they dripped water blue). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TEAR_DRIP = PARTICLES.register("tear_drip", () -> new SimpleParticleType(false));
     /** The dragon's attack breath in the palette (abyss cyan to pale), drawn like vanilla's magenta dragon breath (polish Dec 21). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ABYSS_BREATH = PARTICLES.register("abyss_breath", () -> new SimpleParticleType(false));
     /** A dragon telegraph's full-bright ground mark (polish Dec 21). */

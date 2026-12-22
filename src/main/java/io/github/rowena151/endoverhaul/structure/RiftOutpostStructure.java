@@ -41,7 +41,7 @@ public class RiftOutpostStructure extends Structure {
         return Optional.of(new GenerationStub(new BlockPos(first.farX(), 64, first.farZ()), b -> {
             for (RiftExtras.Extra x : here) {
                 if (x.kind() == RiftExtras.Kind.DUNGEON) {
-                    b.addPiece(dungeon(ctx, x, seed));
+                    b.addPiece(DungeonIslandPlan.atGate(ctx, x, seed));
                     continue;
                 }
                 int y = ctx.chunkGenerator().getFirstOccupiedHeight(x.farX(), x.farZ(), Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
@@ -65,41 +65,6 @@ public class RiftOutpostStructure extends Structure {
      */
     static int groundFloor(GenerationContext ctx) {
         return Math.max(ctx.heightAccessor().getMinBuildHeight() + 10, io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop());
-    }
-
-    /**
-     * An offshoot dungeon's island ({@link DungeonIslandPiece}) for {@code x}: its arena's middle a little past the gate's
-     * planned far point (straight on from the waystone), so the gate stands on the near rim; its floor one over the highest
-     * ground round it, or at {@code riftExtras.hangY} over the void; its stone by the biome there.
-     */
-    static DungeonIslandPiece dungeon(GenerationContext ctx, RiftExtras.Extra x, long seed) {
-        int r = io.github.rowena151.endoverhaul.config.DungeonConfig.islandRadius();
-        double dx = x.farX() - x.nearX(), dz = x.farZ() - x.nearZ(), len = Math.max(1, Math.hypot(dx, dz));
-        int cx = x.farX() + (int) Math.round(dx / len * (r - 2)), cz = x.farZ() + (int) Math.round(dz / len * (r - 2));
-        int min = ctx.heightAccessor().getMinBuildHeight(), top = Integer.MIN_VALUE, grounds = 0;
-        for (int i = 0; i <= 8; i++) {
-            int sx = cx, sz = cz;
-            if (i > 0) {
-                double a = i * Math.PI / 4;
-                sx += (int) Math.round(Math.cos(a) * r);
-                sz += (int) Math.round(Math.sin(a) * r);
-            }
-            int y = ctx.chunkGenerator().getFirstOccupiedHeight(sx, sz, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-            if (y > groundFloor(ctx)) {
-                grounds++;
-                top = Math.max(top, y);
-            }
-        }
-        boolean floating = grounds < 5;
-        int y = floating ? io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraHangY() : top;
-        y = Math.max(min + 30, Math.min(ctx.heightAccessor().getMaxBuildHeight() - 12, y));
-        var biome = ctx.biomeSource().getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(cx), net.minecraft.core.QuartPos.fromBlock(y),
-                net.minecraft.core.QuartPos.fromBlock(cz), ctx.randomState().sampler());
-        String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-        // The island's own ground round the arena, so its rim can step down into it (pure noise: no chunk is read).
-        var ground = DungeonIslandPiece.Ground.sample(ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState(), cx, cz, DungeonIslandPiece.reach(r),
-                io.github.rowena151.endoverhaul.config.DungeonConfig.arenaGroundStep());
-        return new DungeonIslandPiece(new BlockPos(cx, y, cz), seed, x, r, x.farX() - cx, x.farZ() - cz, floating, DungeonIslandPiece.Palette.of(id), ground);
     }
 
     /** The crypt's floor y and the stair's climb (island top over the floor), or null where the island is too thin. */

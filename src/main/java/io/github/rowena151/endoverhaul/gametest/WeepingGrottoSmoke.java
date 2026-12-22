@@ -67,7 +67,7 @@ public final class WeepingGrottoSmoke {
                 if (!end.getBlockState(p).is(ModFluids.VOID_TEARS_BLOCK.get())) continue;
                 pools++;
                 if (spill == null && spills(end, p)) spill = p.toShortString();
-                if (end.getBlockState(p.below()).is(ModGround.VOID_SLATE.get())
+                if ((end.getBlockState(p.below()).is(ModGround.VOID_SLATE.get()) || end.getBlockState(p.below()).getBlock().toString().contains("void_froglight"))
                         && io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.sealed(end, p)) sealedPools++;
             }
         if (open <= 50) {

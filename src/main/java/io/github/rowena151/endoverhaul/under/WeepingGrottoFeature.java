@@ -128,6 +128,8 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         BlockState froglight = (host == EndZones.Zone.DEEP ? TearFrog.Colour.TEAL : host == EndZones.Zone.GROVE ? TearFrog.Colour.VIOLET : TearFrog.Colour.PALE)
                 .froglight().defaultBlockState();
         double frogShare = alive ? UnderConfig.grottoFroglightAlive() : UnderConfig.grottoFroglightQuiet();
+        double glow = UnderConfig.grottoPoolGlow(alive), wet = UnderConfig.grottoRimWeeping();
+        CaveWalls.paint(level, s, x0, z0);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
         for (int x = x0; x < x0 + 16; x++)
@@ -149,9 +151,10 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 if (c.kind() == Kind.RIM) {
                     boolean light = (h & 1023) / 1024.0 < frogShare;
-                    level.setBlock(m.set(x, c.top() + 1, z), light ? froglight : slate, Block.UPDATE_CLIENTS);
+                    level.setBlock(m.set(x, c.top() + 1, z), light ? froglight : (h >>> 20 & 1023) / 1024.0 < wet ? weeping : slate, Block.UPDATE_CLIENTS);
                 } else if (c.kind() == Kind.POOL) {
                     level.setBlock(m.set(x, c.top() + 1, z), tears, Block.UPDATE_CLIENTS);
+                    if ((h & 1023) / 1024.0 < glow) level.setBlock(m.set(x, c.top(), z), froglight, Block.UPDATE_CLIENTS); // light up through the tears
                 }
                 // Weeping Stone over the shaft's foot: the ceiling within 9 blocks drips
                 double sd = Math.hypot(x + 0.5 - s.sx(), z + 0.5 - s.sz());

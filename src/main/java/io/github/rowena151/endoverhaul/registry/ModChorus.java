@@ -154,6 +154,7 @@ public final class ModChorus {
         FEATURES.register(bus);
         EFFECTS.register(bus);
         NeoForge.EVENT_BUS.addListener(StabilisedChorusFlowerBlock::onCropGrow);
+        NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.LanternHollowFeature::onCropGrow);
         NeoForge.EVENT_BUS.addListener(ChorusHarvest::onRightClick);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.effect.UnstableEffect::onDamage);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.effect.UnstableEffect::onKnockBack);

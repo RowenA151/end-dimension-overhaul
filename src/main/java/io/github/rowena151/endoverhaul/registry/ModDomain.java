@@ -31,7 +31,7 @@ public final class ModDomain {
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.DragonHeartBlock> DRAGON_HEART = BLOCKS.register("dragon_heart",
             () -> new io.github.rowena151.endoverhaul.block.DragonHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
-                    .strength(5.0F, 1200.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 10).noOcclusion().forceSolidOn()
+                    .strength(5.0F, 1200.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> io.github.rowena151.endoverhaul.config.UnderConfig.heartLight()).noOcclusion().forceSolidOn()
                     .pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
@@ -41,6 +41,12 @@ public final class ModDomain {
             net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.block.ChainPostBlockEntity>> CHAIN_POST_BE =
             BLOCK_ENTITIES.register("chain_post", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(io.github.rowena151.endoverhaul.block.ChainPostBlockEntity::new, CHAIN_POST.get()).build(null));
+
+    /** The Dragon Heart's glow (see client.DragonHeartRenderer); stores nothing. */
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.block.DragonHeartBlockEntity>> DRAGON_HEART_BE =
+            BLOCK_ENTITIES.register("dragon_heart", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(io.github.rowena151.endoverhaul.block.DragonHeartBlockEntity::new, DRAGON_HEART.get()).build(null));
 
     public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
     public static final ResourceKey<PoiType> CHAIN_POST_POI = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE,

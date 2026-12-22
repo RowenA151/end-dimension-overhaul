@@ -62,6 +62,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private final DungeonHazards hazards = new DungeonHazards();
     /** The underground biomes round the island (world gen is fixed, so found once), or null before the first look. */
     private List<String> caves;
+    /** The biome id of the ground world gen dressed this arena for ("": the wayfarers' ruin), or null for a core placed otherwise. */
+    private String ground;
 
     public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
@@ -144,14 +146,29 @@ public class TrialCoreBlockEntity extends BlockEntity {
      * and the dragon life there; {@code u} in [0, 1) weighs the pick.
      */
     public ThemeTable.Theme pickTheme(ServerLevel sl, double u) {
+        if (ground != null) return ThemeTable.pickFor(DungeonThemes.all(), ground, life(sl) >= DungeonConfig.aliveLife(), u);
         return pickTheme(sl, u, caves(sl));
     }
 
     /** As {@link #pickTheme(ServerLevel, double)} with the caves round the island given. */
     public ThemeTable.Theme pickTheme(ServerLevel sl, double u, List<String> caves) {
         String biome = sl.getBiome(worldPosition).unwrapKey().map(k -> k.location().toString()).orElse("");
-        double life = io.github.rowena151.endoverhaul.domain.Domains.life(sl, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5);
-        return ThemeTable.pick(DungeonThemes.all(), biome, caves, life >= DungeonConfig.aliveLife(), DungeonConfig.caveThemeShare(), u);
+        return ThemeTable.pick(DungeonThemes.all(), biome, caves, life(sl) >= DungeonConfig.aliveLife(), DungeonConfig.caveThemeShare(), u);
+    }
+
+    private double life(ServerLevel sl) {
+        return io.github.rowena151.endoverhaul.domain.Domains.life(sl, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5);
+    }
+
+    /** World gen: the ground (a biome id, or "" for the wayfarers' ruin) this arena was dressed for; its runs take only that ground's themes. */
+    public void setGround(String biome) {
+        ground = biome;
+        setChanged();
+    }
+
+    /** The ground this arena was dressed for, or null. */
+    public String ground() {
+        return ground;
     }
 
     /** The underground biomes under or near this core's island, nearest first (looked up once: world gen never changes). */
@@ -183,6 +200,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     private void tick(ServerLevel sl) {
         long now = sl.getGameTime();
+        if (hazards.takeChanged()) sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         var rules = DungeonConfig.rules();
         TrialRun.Outcome o = run.tick(now, rules);
         if (o == TrialRun.Outcome.FAILED) {
@@ -462,6 +480,20 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (st.hasProperty(TrialCoreBlock.STATE) && st.getValue(TrialCoreBlock.STATE) != s) sl.setBlock(worldPosition, st.setValue(TrialCoreBlock.STATE, s), 3);
     }
 
+    // ---------------------------------------------------------------- to clients
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.put("hazards", hazards.write());
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
     // ---------------------------------------------------------------- saving
 
     @Override
@@ -474,6 +506,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.putLong("restsUntil", run.restsUntil());
         tag.putBoolean("keyed", run.keyed());
         tag.putString("theme", theme);
+        if (ground != null) tag.putString("ground", ground);
         tag.putLong("nextWaveAt", nextWaveAt);
         tag.putLong("lastFighterSeen", lastFighterSeen);
         ListTag f = new ListTag();
@@ -495,6 +528,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (tag.contains("hazards")) { // a client's update tag: only what it draws
+            hazards.read(tag.getCompound("hazards"));
+            return;
+        }
+        ground = tag.contains("ground") ? tag.getString("ground") : null;
         TrialRun.Phase phase;
         try {
             phase = TrialRun.Phase.valueOf(tag.getString("phase"));

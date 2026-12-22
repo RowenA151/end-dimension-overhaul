@@ -89,6 +89,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         boolean any = mouth(level, s, x0, z0, host);
         double reach = Math.max(s.rx(), s.rz()) * 1.2 + 2;
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
+        CaveWalls.paint(level, s, x0, z0);
         any |= garden(level, s, x0, z0, alive, host);
         any |= roosts(level, s, x0, z0, alive, r);
         if (in(s.x(), s.z(), x0, z0)) {
@@ -102,8 +103,8 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
     /**
      * The chorus garden under the flue, spread over the floor: a ragged Chorus Litter bed out to {@code gardenFloorShare}
      * of the dome (at least {@code gardenRadiusMin..Max}) with a broken fringe, fallen litter strewn over it, chorus plants
-     * spaced through it and a few small litter patches with a plant each out toward the walls (lit Duskcaps on the fringe
-     * in the Duskcap Forest). Quiet, the plants are gone and the litter lies thicker.
+     * spaced through it and a few small litter patches with a plant each out toward the walls (lit Duskcaps on the fringe,
+     * most in the Duskcap Forest). Quiet, the plants are gone and the litter lies thicker.
      */
     private static boolean garden(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, EndZones.Zone host) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x6A7D3E11L));
@@ -139,7 +140,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 any = true;
                 if (((h >>> 10) & 1023) / 1024.0 < strew && level.getBlockState(m.set(x, y + 1, z)).isAir() && litter.canSurvive(level, m))
                     level.setBlock(m, litter, Block.UPDATE_CLIENTS);
-                else if (fringe && host == EndZones.Zone.MUSHROOM && ((h >>> 20) & 15) == 0 && level.getBlockState(m.set(x, y + 1, z)).isAir()) {
+                else if (fringe && ((h >>> 20) & (host == EndZones.Zone.MUSHROOM ? 7 : 15)) == 0 && level.getBlockState(m.set(x, y + 1, z)).isAir()) {
                     BlockState cap = ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.patchbiome.DuskcapBlock.LIT, true);
                     if (cap.canSurvive(level, m)) level.setBlock(m, cap, Block.UPDATE_CLIENTS);
                 }
@@ -165,6 +166,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(m.set(x, y, z), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             if (!level.getBlockState(m.set(x, y + 1, z)).isAir()) level.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             ChorusFlowerBlock.generatePlant(level, m.set(x, y + 1, z), grow, 6);
+            if (UnderConfig.gardenOpenFlowers()) open(level, x, y + 1, z, m);
         }
         if (host == EndZones.Zone.GROVE && in(gx, gz, x0, z0)) {
             int y = floorAt(level, m, gx, s.floor(), gz);
@@ -177,10 +179,33 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
+    /** The age a garden's flowers are set at: their last bloom, which {@link #onCropGrow} holds. */
+    private static final int BLOOM = 4;
+
+    /** Opens the flowers of the plant just grown at (x, y, z): vanilla world gen sets them all withered (age 5). */
+    private static void open(WorldGenLevel level, int x, int y, int z, BlockPos.MutableBlockPos m) {
+        for (int dx = -6; dx <= 6; dx++)
+            for (int dz = -6; dz <= 6; dz++)
+                for (int dy = 0; dy <= 14; dy++) {
+                    BlockState b = level.getBlockState(m.set(x + dx, y + dy, z + dz));
+                    if (b.is(Blocks.CHORUS_FLOWER) && b.getValue(ChorusFlowerBlock.AGE) == ChorusFlowerBlock.DEAD_AGE)
+                        level.setBlock(m, b.setValue(ChorusFlowerBlock.AGE, BLOOM), Block.UPDATE_CLIENTS);
+                }
+    }
+
+    /** A chorus flower in its last bloom inside a Lantern Hollow neither grows nor withers: the moths keep it open. */
+    public static void onCropGrow(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre e) {
+        BlockState b = e.getState();
+        if (!b.is(Blocks.CHORUS_FLOWER) || b.getValue(ChorusFlowerBlock.AGE) != BLOOM || !UnderConfig.gardenOpenFlowers()) return;
+        if (e.getLevel().getBiome(e.getPos()).is(HOLLOW)) e.setResult(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.Result.DO_NOT_GROW);
+    }
+
+    private static final ResourceKey<net.minecraft.world.level.biome.Biome> HOLLOW = ResourceKey.create(Registries.BIOME, EndOverhaul.id("lantern_hollow"));
+
     /** The top solid block under the chamber's open floor at (x, z), or MIN_VALUE where the chamber was not cut. */
     private static int floorAt(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int floor, int z) {
         // the floor rises a little where the island's underside does (CaveBiomeDensity): look a few blocks over the plan too
-        for (int y = floor + 4; y > floor - 4; y--)
+        for (int y = floor + CaveSites.Form.MAX_RISE + 1; y > floor - 4; y--)
             if (!level.getBlockState(m.set(x, y, z)).isAir()) return level.getBlockState(m.set(x, y + 1, z)).isAir() ? y : Integer.MIN_VALUE;
         return Integer.MIN_VALUE;
     }
@@ -201,14 +226,14 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             double t = r.nextDouble() * Math.PI * 2, d = 0.15 + r.nextDouble() * 0.45;
             int x = s.x() + (int) Math.round(Math.cos(t) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(t) * s.rz() * d);
             int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
-            if (roof - s.floor() < 7 || !CaveSites.inChamber(s, x, roof - 1, z, 0)) continue;
+            if (roof - s.floor() - CaveSites.rise(s, x, z) < 7 || !CaveSites.inChamber(s, x, roof - 1, z, 0)) continue;
             if (CaveSites.inShaft(s, x, roof + 1, z, 2) || CaveSites.inShaft(s, x, s.top() - 2, z, 2)) continue;
             // only where the chamber is cut high enough to hang in: under a thin island the floor rises with the
             // island's underside (CaveBiomeDensity), and a roost planned where it nears the roof never hung (Dec 21:
             // 2 of 9 on seed -42). The island's bottom by its height value, as the vanilla shape has it.
             if (l != null) {
                 double bottom = io.github.rowena151.endoverhaul.terrain.TallTerrain.vanillaBottom(io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z));
-                if (Double.isNaN(bottom) || Math.max(s.floor(), bottom + UnderConfig.caveFloorThickness()) + 7 > roof) continue;
+                if (Double.isNaN(bottom) || Math.max(s.floor() + CaveSites.rise(s, x, z), bottom + UnderConfig.caveFloorThickness()) + 7 > roof) continue;
             }
             boolean clear = true;
             for (int[] q : out) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < gap * gap) clear = false;
@@ -264,13 +289,20 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 y = cy;
                 break;
             }
-            if (!mine || level.getBlockState(m.set(x, y + 1, z)).is(ModUnder.MOTH_ROOST.get())) continue; // two spots pulled to one column hang one
+            BlockState over = mine ? level.getBlockState(m.set(x, y + 1, z)) : null;
+            if (!mine || over.is(ModUnder.MOTH_ROOST.get()) || over.is(ModChorusWood.CHORUS_FENCE.get())) continue; // two spots pulled to one column hang one
             int moths = alive ? cap : quietOne ? 1 : 0;
+            // hung on a twig, each at its own height, never nearer the floor than 6
+            long hh = mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL) ^ 0xD709L);
+            int drop = (int) Math.floorMod(hh, UnderConfig.roostDropMax() + 1L), low = s.floor() + CaveSites.rise(s, x, z) + 6;
+            BlockState twig = ModChorusWood.CHORUS_FENCE.get().defaultBlockState();
+            for (; drop > 0 && y - 1 >= low && level.getBlockState(m.set(x, y - 1, z)).isAir(); drop--, y--) level.setBlock(m.set(x, y, z), twig, Block.UPDATE_CLIENTS);
             level.setBlock(m.set(x, y, z), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, moths), Block.UPDATE_CLIENTS);
             // World gen never calls onPlace, which starts a placed roost's clock: start it here, or a grown roost never
             // lets its moths up the flue at night nor hatches (the tick is saved with the chunk).
             level.scheduleTick(m.immutable(), ModUnder.MOTH_ROOST.get(), 1 + rr.nextInt(Math.max(1, UnderConfig.roostTickInterval())));
             any = true;
+            if (moths > 0 && (hh >>> 32 & 1023) / 1024.0 < UnderConfig.roostFlutterShare()) flutter(level, new BlockPos(x, y, z), rr);
             if (!alive && moths == 0 && crawlers < UnderConfig.lanternQuietCrawlers()) {
                 var c = ModCaves.SEAM_CRAWLER.get().create(level.getLevel());
                 if (c == null) continue;
@@ -282,6 +314,17 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return any;
+    }
+
+    /** A moth out and about by its roost: it stays (nothing else lights the garden's life by day). */
+    private static void flutter(WorldGenLevel level, BlockPos roost, RandomSource r) {
+        var moth = io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get().create(level.getLevel());
+        if (moth == null) return;
+        moth.moveTo(roost.getX() + 0.5, roost.getY() - 2.5, roost.getZ() + 0.5, r.nextFloat() * 360, 0);
+        moth.finalizeSpawn(level, level.getCurrentDifficultyAt(roost), MobSpawnType.STRUCTURE, null);
+        MothFlights.setHome(moth, roost);
+        moth.setPersistenceRequired();
+        level.addFreshEntityWithPassengers(moth);
     }
 
     /** The niche cache: behind a Chorus Litter Bricks mark in the first rock outward from the middle at floor height, at the site's seeded angle. */

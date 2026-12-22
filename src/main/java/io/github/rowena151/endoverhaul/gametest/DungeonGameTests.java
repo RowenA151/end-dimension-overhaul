@@ -262,6 +262,13 @@ public class DungeonGameTests {
         var trap = traps.get(0);
         Vec3 on = Vec3.atBottomCenterOf(trap.at);
         p.teleportTo(on.x, on.y, on.z);
+        // it winds up first (gallery finding 7): time to see it and step off, and the client is told
+        h.runAfterDelay(4, () -> {
+            h.assertTrue(p.position().distanceTo(on) < 1.5, "the trap blinked its player with no warning");
+            h.assertTrue(trap.blinkAt() > h.getLevel().getGameTime(), "the trap stepped on is not winding up");
+            var tag = core.getUpdateTag(h.getLevel().registryAccess());
+            h.assertTrue(tag.contains("hazards"), "the client is not sent the traps: " + tag);
+        });
         h.succeedWhen(() -> {
             h.assertTrue(p.position().distanceTo(on) > 1.5, "the player still stands on the trap at " + p.position());
             h.assertFalse(trap.armed(h.getLevel().getGameTime()), "the trap did not go dark after blinking");
@@ -333,6 +340,40 @@ public class DungeonGameTests {
     public static void anArenaStepsDownIntoItsIslandWithARaggedRim(GameTestHelper h) {
         // Several seeds: the arena's shape is random, and every one must hold (the same six wherever the test runs).
         for (long seed = 20261221L; seed < 20261221L + 6; seed++) arenaOver(h, seed);
+        h.succeed();
+    }
+
+    /** Every look builds a core that keeps its ground, on an open fight ring, and no two dress the arena alike. */
+    @GameTest(template = "empty27", batch = "dungeon_looks", timeoutTicks = 100)
+    public static void everyArenaLookBuildsItsOwnRing(GameTestHelper h) {
+        var l = h.getLevel();
+        var made = new java.util.HashMap<java.util.Set<net.minecraft.world.level.block.Block>, String>();
+        for (var style : io.github.rowena151.endoverhaul.dungeon.ArenaStyle.values()) {
+            if (style.ground().isEmpty()) continue;
+            for (BlockPos q : BlockPos.betweenClosed(1, 1, 1, 25, 24, 25)) h.setBlock(q, q.getY() <= 3 ? Blocks.END_STONE : Blocks.AIR);
+            BlockPos o = h.absolutePos(new BlockPos(13, 5, 13));
+            int[] tops = new int[13 * 13];
+            java.util.Arrays.fill(tops, o.getY() - 2);
+            var piece = new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece(o, 77L ^ o.asLong(), null, 12, 0, -10, false,
+                    io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Palette.SLATE,
+                    new io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.Ground(24, 4, tops), style, true);
+            BlockPos lo = h.absolutePos(new BlockPos(1, 1, 1)), hi = h.absolutePos(new BlockPos(25, 24, 25));
+            piece.postProcess(l, l.structureManager(), l.getChunkSource().getGenerator(), net.minecraft.util.RandomSource.create(1),
+                    new net.minecraft.world.level.levelgen.structure.BoundingBox(lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ()),
+                    new net.minecraft.world.level.ChunkPos(o), o);
+            h.assertTrue(l.getBlockEntity(o.above()) instanceof TrialCoreBlockEntity be && be.ground().equals(style.ground()), "no core with its ground in " + style);
+            int shut = 0, ring = (int) DungeonConfig.spawnRadiusMax();
+            var kinds = new java.util.HashSet<net.minecraft.world.level.block.Block>();
+            for (int dx = -12; dx <= 12; dx++)
+                for (int dz = -12; dz <= 12; dz++) {
+                    double d = Math.hypot(dx, dz);
+                    if (d > 3 && d <= ring && l.getBlockState(o.offset(dx, 2, dz)).blocksMotion()) shut++;
+                    for (int y = 0; y <= 14; y++) kinds.add(l.getBlockState(o.offset(dx, y, dz)).getBlock());
+                }
+            h.assertTrue(shut <= 6, shut + " blocks stand in the fight ring of " + style);
+            String twin = made.put(kinds, style.name());
+            h.assertTrue(twin == null, style + " is built of just what " + twin + " is");
+        }
         h.succeed();
     }
 

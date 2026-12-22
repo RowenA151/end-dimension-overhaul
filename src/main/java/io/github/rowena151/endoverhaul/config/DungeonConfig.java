@@ -13,12 +13,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class DungeonConfig {
     private DungeonConfig() {}
 
-    private static ModConfigSpec.BooleanValue ON, FIRST_KEY;
+    private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, DRESS;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, ABANDON,
             WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, BLINK_RANGE, BLINK_REARM, BEAM_INTERVAL, BEAM_WARN,
-            SKIRT, TERRACE_STEP, GROUND_STEP;
+            SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
+            DRESS_HEIGHT;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET,
-            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS;
+            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -86,6 +87,28 @@ public final class DungeonConfig {
         RUBBLE = b.comment("Chance a column of an arena's rim carries rubble or the biome's dressing (world gen).").defineInRange("arenaRubble", 0.12, 0.0, 1.0);
         BROKEN_PILLARS = b.comment("Share of an arena's rim pillars that stand broken, their tops fallen beside them (world gen).")
                 .defineInRange("arenaBrokenPillars", 0.35, 0.0, 1.0);
+        DRESS = b.comment("Whether each theme's arena is built in its own layout and dressing (hanging roosts, crystal spires, chains, giant caps ...);",
+                "false: every arena is the plain worn one in its biome's stone (world gen).").define("arenaDressing", true);
+        DRESS_HEIGHT = b.comment("Blocks over an arena's floor its dressing may build, and the arena clears of terrain (world gen).")
+                .defineInRange("arenaDressingHeight", 15, 9, 32);
+        DRESS_LIGHTS = b.comment("Share of an arena dressing's lamps lit where the dragon life there is over aliveLife (world gen).")
+                .defineInRange("arenaLightsAlive", 1.0, 0.0, 1.0);
+        DRESS_LIGHTS_QUIET = b.comment("Share of an arena dressing's lamps lit in the quiet End (world gen).").defineInRange("arenaLightsQuiet", 0.45, 0.0, 1.0);
+        WILD = b.comment("Whether free-standing arenas generate: one per wildSpacing square, no gate to it, the thirteen looks dealt over the squares so",
+                "that every one lies within about three squares of anywhere (world gen; /locate structure endoverhaul:wild_dungeon).").define("wild", true);
+        WILD_SPACING = b.comment("One free-standing arena per square of this many End blocks (a whole number of chunks).").defineInRange("wildSpacing", 3200, 640, 20000);
+        WILD_TRIES = b.comment("Spots tried in a square for one on the look's own ground (its biome); with none, any land it met is taken.")
+                .defineInRange("wildTries", 4000, 1, 20000);
+        WILD_CAVE_CELLS = b.comment("Cave cells looked through in a square for a hollow of the look's own kind, whose mouth the arena then stands beside.")
+                .defineInRange("wildCaveCells", 160, 0, 4000);
+        WILD_CLEAR = b.comment("Blocks a free-standing arena keeps clear of cities, relays, Keeper dungeons, gates, First wells and Big Spires.")
+                .defineInRange("wildClearance", 24, 0, 256);
+        WILD_EYRIE = b.comment("End blocks a free-standing arena keeps from an Eyrie.").defineInRange("wildEyrieClearance", 480, 0, 4000);
+        WILD_CENTRE = b.comment("End blocks a free-standing arena keeps from the End's middle (the main island and its void).")
+                .defineInRange("wildFromCentre", 1200, 0, 20000);
+        BLINK_WINDUP = b.comment("Ticks between a player stepping on a blink trap and the blink: its ring closes and hums meanwhile, and stepping off in time",
+                "saves them (0: at once).").defineInRange("blinkWindupTicks", 14, 0, 100);
+        BEAM_SHOW = b.comment("Ticks a pushing beam stays drawn, bright, after it fires (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
         b.pop();
     }
 
@@ -138,6 +161,21 @@ public final class DungeonConfig {
     public static double arenaWear() { return get(WEAR, 0.22); }
     public static double arenaRubble() { return get(RUBBLE, 0.12); }
     public static double arenaBrokenPillars() { return get(BROKEN_PILLARS, 0.35); }
+
+    public static boolean arenaDressing() { return get(DRESS, true); }
+    public static int arenaDressingHeight() { return get(DRESS_HEIGHT, 15); }
+    /** Share of a dressing's lamps lit, by whether life is over {@link #aliveLife}. */
+    public static double arenaLights(boolean alive) { return alive ? get(DRESS_LIGHTS, 1.0) : get(DRESS_LIGHTS_QUIET, 0.45); }
+    public static boolean wildEnabled() { return get(WILD, true); }
+    /** The free-standing arenas' square in whole chunks. */
+    public static int wildSpacingChunks() { return Math.max(40, get(WILD_SPACING, 3200) / 16); }
+    public static int wildTries() { return get(WILD_TRIES, 4000); }
+    public static int wildCaveCells() { return get(WILD_CAVE_CELLS, 160); }
+    public static int wildClearance() { return get(WILD_CLEAR, 24); }
+    public static int wildEyrieClear() { return get(WILD_EYRIE, 480); }
+    public static int wildFromCentre() { return get(WILD_CENTRE, 1200); }
+    public static int blinkWindupTicks() { return get(BLINK_WINDUP, 14); }
+    public static int beamShowTicks() { return get(BEAM_SHOW, 10); }
 
     /** The run's rules from the config. */
     public static TrialRun.Rules rules() {
