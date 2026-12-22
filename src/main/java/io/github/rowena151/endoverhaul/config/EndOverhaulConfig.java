@@ -2270,6 +2270,7 @@ public final class EndOverhaulConfig {
         GuideConfig.define(b); // the guide book: guide
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
+        StilledConfig.define(b); // 2026-12-22: stilled
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
