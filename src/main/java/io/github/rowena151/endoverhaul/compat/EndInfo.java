@@ -63,6 +63,7 @@ public final class EndInfo {
             "drift_crystal",
             "upfall_cluster",
             "upfall_crystal",
+            "veined_end_stone",
             "upfall_shard",
             "gravity_crystal",
             "small_shelf_crystal_bud",

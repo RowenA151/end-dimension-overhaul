@@ -75,6 +75,7 @@
     "DriftProjectileGravityMixin",
     "UpfallMoveMixin",
     "UpfallJumpMixin",
+    "UpfallPoseMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",
