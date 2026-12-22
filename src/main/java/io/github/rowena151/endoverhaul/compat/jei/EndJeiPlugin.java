@@ -41,7 +41,7 @@ public final class EndJeiPlugin implements IModPlugin {
             @Override
             public Object getSubtypeData(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
                 var c = s.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
-                return c == null ? null : c.potion().flatMap(net.minecraft.core.Holder::unwrapKey).map(k -> k.location().toString()).orElse(null);
+                return c == null ? null : c.potion().flatMap(net.minecraft.core.Holder::unwrapKey).map(k -> k.location() + (io.github.rowena151.endoverhaul.brewer.PotionClumpItem.splash(s) ? "/splash" : "")).orElse(null);
             }
 
             @Override
