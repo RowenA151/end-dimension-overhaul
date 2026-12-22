@@ -11,11 +11,19 @@ import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.terrain.RibbonCurl;
 import io.github.rowena151.endoverhaul.terrain.RibbonField;
 import io.github.rowena151.endoverhaul.terrain.Ribbons;
+import io.github.rowena151.endoverhaul.terrain.WindFin;
+import io.github.rowena151.endoverhaul.terrain.WindStack;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -23,11 +31,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * What the wind has done to the Ribbons (Dec 22): their windward edge curls up in long stretches ({@link RibbonCurl})
  * that the walk sweeps up into, and a scoured track of Worn End Stone wanders down the middle, where
- * Scutters dig well. All from the strips' own maths ({@link Ribbons}) at each column of this chunk, so neighbouring chunks
+ * Scutters dig well, and here and there a wind fin ({@link WindFin}) stands on it. All from the strips' own maths ({@link Ribbons}) at each column of this chunk, so neighbouring chunks
  * agree; it reads this chunk's blocks and writes only inside it (C2ME safe), and leaves structures alone.
  */
 public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long TRACK_SALT = 0x1F83D9ABFB41BD6BL;
+    private static final long TRACK_SALT = 0x1F83D9ABFB41BD6BL, FIN_SALT = 0x428A2F98D728AE22L;
 
     public RibbonEdgeFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -41,15 +49,15 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
         Ribbons ribbons = EndBiomes.ribbons(l);
         if (ribbons == null) return false;
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4, x0 = cx << 4, z0 = cz << 4;
-        if (!WayfarerUrnFeature.free(level, cx, cz)) return false;
         double e = l.settings().endScale(), wind = Math.toRadians(OpenLandConfig.windDegrees()), wx = Math.cos(wind), wz = Math.sin(wind);
         RibbonCurl curl = new RibbonCurl(seed, OpenLandConfig.curlHeight(), OpenLandConfig.curlLength(), OpenLandConfig.curlCover());
         BlockState stone = Blocks.END_STONE.defaultBlockState(), worn = ModLith.WORN_END_STONE.get().defaultBlockState();
         Ribbons.Column c = new Ribbons.Column();
-        RibbonField field = field(ribbons, l, e, x0, z0, c);
-        if (field == null) return false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        boolean placed = false;
+        // the fins look out for structures themselves: a chunk that skipped its slice would leave a fin cut
+        boolean placed = fins(level, l, seed, x0, z0, wind, c, m, stone, worn);
+        RibbonField field = WayfarerUrnFeature.free(level, cx, cz) ? field(ribbons, l, e, x0, z0, c) : null;
+        if (field == null) return placed;
         for (int i = 0; i < 256; i++) {
             int x = x0 + (i & 15), z = z0 + (i >> 4);
             if (!ribbons.mayHold(x, z)) continue;
@@ -73,6 +81,104 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return placed;
+    }
+
+    /**
+     * The wind fins that reach into this chunk. A fin belongs to the chunk its middle lies in and stands at the strip's
+     * height there by the strips' own maths, so every chunk it crosses draws its own part of the same fin.
+     */
+    private static boolean fins(WorldGenLevel level, ClusterLattice l, long seed, int x0, int z0, double wind, Ribbons.Column c,
+            BlockPos.MutableBlockPos m, BlockState stone, BlockState worn) {
+        double beds = OpenLandConfig.stackBedShare();
+        boolean placed = false;
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) {
+                Fin at = finIn(l, seed, x0 + i * 16, z0 + j * 16, wind, c);
+                if (at == null || built(level, at)) continue;
+                WindFin fin = at.shape();
+                int x = at.x(), y = at.y(), z = at.z();
+                for (int bx = x0; bx < x0 + 16; bx++)
+                    for (int bz = z0; bz < z0 + 16; bz++)
+                        for (int k = -WindFin.ROOT; k < fin.height; k++) {
+                            if (!fin.rock(bx - x, k, bz - z)) continue;
+                            if (k < 0 && !rooted(level, m, bx, y, bz)) continue; // past the strip's edge the blade hangs free
+                            if (!level.getBlockState(m.set(bx, y + 1 + k, bz)).isAir()) continue;
+                            level.setBlock(m, k > 0 && WindStack.bed(seed, bx, y + 1 + k, bz, beds) ? worn : stone, Block.UPDATE_CLIENTS);
+                            placed = true;
+                        }
+            }
+        return placed;
+    }
+
+    /** A wind fin whose middle stands on the walk block (x, y, z). */
+    public record Fin(int x, int y, int z, WindFin shape) {}
+
+    /** The fin whose middle lies in the chunk with corner (cx, cz), from the seed alone, or null; {@code c} is scratch. */
+    private static Fin finIn(ClusterLattice l, long seed, int cx, int cz, double wind, Ribbons.Column c) {
+        RandomSource r = RandomSource.create(GroundMath.hash(seed ^ FIN_SALT, cx, 0, cz));
+        if (r.nextDouble() >= OpenLandConfig.finChance()) return null;
+        int x = cx + r.nextInt(16), z = cz + r.nextInt(16), y = Integer.MIN_VALUE;
+        // a strip that runs on under a Grove or a Margin is that biome's there, and nothing would draw the fin
+        if (EndBiomes.zone(l, x, z) != EndZones.Zone.RIBBON) return null;
+        TallTerrainDensity.ribbonColumn(l, x, z, c);
+        double wide = 0;
+        for (int k = 0; k < c.layers; k++)
+            if (!c.loose[k] && c.body[k] >= 4) {
+                y = (int) Math.floor(c.top[k]);
+                wide = c.bodyHalf[k];
+            }
+        if (y == Integer.MIN_VALUE) return null;
+        // a narrow strip carries a smaller fin
+        int most = OpenLandConfig.finMinHeight() + r.nextInt(OpenLandConfig.finMaxHeight() - OpenLandConfig.finMinHeight() + 1);
+        WindFin shape = new WindFin(r.nextLong(), Math.max(4, (int) Math.min(most, wide * 1.3)), wind);
+        // none where a structure or well has thinned the strip under any of it
+        int reach = (int) Math.ceil(shape.reach());
+        for (int dx = -reach; dx <= reach; dx += reach)
+            for (int dz = -reach; dz <= reach; dz += reach) if (TallTerrainDensity.ribbonClearance(l, x + dx, z + dz) < 1) return null;
+        // and both ends of its foot stand on the strip, or it would hang out over the edge
+        for (int[] end : shape.footEnds()) {
+            TallTerrainDensity.ribbonColumn(l, x + end[0], z + end[1], c);
+            boolean stands = false;
+            for (int k = 0; k < c.layers; k++) stands |= !c.loose[k] && Math.abs(c.top[k] - y) <= WindFin.ROOT - 1;
+            if (!stands) return null;
+        }
+        return new Fin(x, y, z, shape);
+    }
+
+    /**
+     * Whether a structure stands on or by a fin. It asks the structure starts round the fin's own chunk, which every
+     * chunk the fin crosses can see, so they all agree. Public for the smoke test.
+     */
+    public static boolean built(LevelReader level, Fin at) {
+        int reach = (int) Math.ceil(at.shape().reach()) + 4, cx = at.x() >> 4, cz = at.z() >> 4;
+        for (int i = -6; i <= 6; i++)
+            for (int j = -6; j <= 6; j++) {
+                if (!level.hasChunk(cx + i, cz + j)) continue;
+                for (var start : level.getChunk(cx + i, cz + j, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values())
+                    if (start.isValid() && start.getBoundingBox().intersects(at.x() - reach, at.z() - reach, at.x() + reach, at.z() + reach)) return true;
+            }
+        return false;
+    }
+
+    /** The fins within {@code chunks} chunks of (x, z), nearest first, from the seed alone: a structure may still keep one off (the tour and the smoke test). */
+    public static List<Fin> fins(ClusterLattice l, int x, int z, int chunks) {
+        List<Fin> out = new ArrayList<>();
+        if (EndBiomes.ribbons(l) == null) return out;
+        Ribbons.Column c = new Ribbons.Column();
+        double wind = Math.toRadians(OpenLandConfig.windDegrees());
+        for (int i = -chunks; i <= chunks; i++)
+            for (int j = -chunks; j <= chunks; j++) {
+                Fin f = finIn(l, l.seed(), (x >> 4) + i << 4, (z >> 4) + j << 4, wind, c);
+                if (f != null) out.add(f);
+            }
+        out.sort(Comparator.comparingDouble(f -> Math.hypot(f.x() - x, f.z() - z)));
+        return out;
+    }
+
+    /** Whether column (x, z) has rock for a fin's foot at walk height {@code y} to stand on. */
+    private static boolean rooted(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int y, int z) {
+        for (int k = 0; k <= WindFin.ROOT; k++) if (!level.getBlockState(m.set(x, y - k, z)).isAir()) return true;
+        return false;
     }
 
     /** The strip's top block at (x, z), looked for round its maths' height (a shear may have lifted it), open above; or MIN_VALUE. */

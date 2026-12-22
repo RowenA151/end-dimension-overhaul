@@ -21,5 +21,7 @@ public final class ModBiomeLife {
     public static void register(IEventBus bus) {
         FEATURES.register(bus);
         NeoForge.EVENT_BUS.addListener(BiomeSpawns::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.WellPulse::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.lift.WindLift::onTick);
     }
 }
