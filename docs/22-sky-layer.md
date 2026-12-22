@@ -106,8 +106,10 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
     (`dragonWaryDistance`).
-  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, spits a dragon's
-    fireball, and stoops for `dragonDamage` 8. It gives up on whoever drops out of the sky.
+  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
+    `dragonAttackInterval` it draws breath (a cyan line on its quarry) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
+    rears up, hangs there roaring for `dragonRearTicks`, and stoops at a marked circle for `dragonDamage` 8: step out of it and it
+    misses, then labours back up for `dragonMissTicks`, slow and near. Below `dragonFuryBelow` half its health it stoops twice in a row. It gives up on whoever drops out of the sky.
   - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
     mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
     past `dragonDespawnDistance`, never saved unless named.
@@ -196,6 +198,20 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
   `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. Both are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
 - **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you.
   The school closes in round a glider inside its patch.
+- **Migration** (`migration/`, config `migration`, Rowen 2026-12-22: "long distance migration patterns baked into the map so the
+  player can use those (for the rays) the fish can have shorter ones"). Routes come from the seed alone (`MigrationMap`), planned
+  off the server thread and bent clear of every island (`RouteFinder`, dynamic programming over places beside and over the line).
+  - *Flyways* (Skyrays): one east-west and one north-south line through every `flywayCell` 3072 square, for ever. Each runs one
+    way, its neighbours the other. The two of a square cross at a waypoint: over a Halo's Fixed Star, off a High Roost's rim, or
+    in the open; `flywayY` 398 there, dipping toward the islets between. Five skeins of 18-27 share each stretch.
+  - *Rounds* (Moonfish): a closed loop of 340 to 650 blocks round a group of islets, in most `roundCell` 640 squares with any.
+  - *Schools*: where each is comes from the world's clock, so they travel unseen; `Migrations` brings one into the world 48 to
+    128 blocks from a player and lets it go at the ticking world's edge. Nothing is saved. They fall in beside a glider going their way.
+  - *The current*: within `currentRadius` a glider looking along it is pushed on (1.0 b/t on a flyway, about 20 blocks a
+    second: slower than rockets, but free), held at its height and drawn gently in. Skyrays by you push on to 1.5. Mounts are not carried.
+    Through a First-sight glass `client/MigrationView` draws all of it
+    as pale streaks; the bare eye gets only a small puff of wind now and then within `puffRange` 22 (Rowen 2026-12-22: "make sure migration
+    routes arent visible without first sight", "maybe some tiny effects ... but not the whole path"). `/endoverhaul locate migration` finds the nearest.
 - **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
 - **Puffwisp drifts**: 30% have a giant, 5 to 9 times the size. It throws up what lands on it (sneak to sink through), spares
   the fall, and pops into 8 more Breath Gel. No lead, no breeding.
@@ -209,6 +225,6 @@ Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star throug
 
 ## Tests
 Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
-the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
+the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `MigrationMapTest` (every route is open air, runs on from leg to leg and is the same each time). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
 sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
-Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands; `skyx-migrate`: the routes, their schools and a ride on one).

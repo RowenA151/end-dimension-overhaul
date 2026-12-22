@@ -80,7 +80,7 @@ public final class StructureLootGameTests {
             h.assertTrue(level.getBlockState(v).is(ModEnchanting.CRACKED_VAULT.get()), "no Cracked Vault in the reliquary: " + level.getBlockState(v));
             h.assertTrue(level.getBlockEntity(v) instanceof CrackedVaultBlockEntity c && RiftCryptPiece.VAULT_LOOT.equals(c.loot()),
                     "the reliquary's vault does not roll vault/rift_crypt");
-            h.assertTrue(level.getBlockState(base.offset(11, 2, -2)).is(Blocks.DECORATED_POT) && level.getBlockState(base.offset(11, 2, 2)).is(Blocks.DECORATED_POT),
+            h.assertTrue(level.getBlockState(base.offset(11, 2, -2)).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()) && level.getBlockState(base.offset(11, 2, 2)).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()),
                     "the reliquary lost its urns");
             List<ItemStack> loot = roll(level, "vault/rift_crypt", 40, true);
             h.assertTrue(loot.size() >= 80, "the crypt vault pays too little: " + loot.size() + " stacks in 40 opens");

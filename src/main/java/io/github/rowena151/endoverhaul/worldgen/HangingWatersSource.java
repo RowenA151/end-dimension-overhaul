@@ -189,6 +189,12 @@ public final class HangingWatersSource {
         return c.depth > 0 && w.rock(c, x, y, z);
     }
 
+    /** Whether a reef's rock may lie anywhere from {@code y0} to {@code y1}. */
+    static boolean reefsIn(ClusterLattice l, int y0, int y1) {
+        HangingWaters w = waters(l);
+        return w.settings().enabled() && y0 < w.ceiling() && y1 >= w.settings().bottomMin();
+    }
+
     /** The End's fluid picker: the tear sea, and the Hanging Waters' standing bodies over it (their falls are set by the deep layer's feature). */
     public static Aquifer.FluidPicker picker(Aquifer.FluidStatus sea) {
         Aquifer.FluidStatus water = new Aquifer.FluidStatus(0, Blocks.WATER.defaultBlockState());
