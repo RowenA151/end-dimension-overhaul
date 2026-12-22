@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.pond;
 
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
@@ -84,9 +85,10 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
         super(type, level);
     }
 
-    /** What a Tear Frog eats beyond the frog-food tag: Endermites (called from the frog's sensor and tongue). */
+    /** What a Tear Frog eats beyond the frog-food tag: Endermites and Silverfish (called from the frog's sensor and tongue). */
     public static boolean eatsExtra(net.minecraft.world.entity.LivingEntity frog, net.minecraft.world.entity.LivingEntity target) {
-        return frog instanceof TearFrog && target instanceof net.minecraft.world.entity.monster.Endermite && target.isAlive();
+        return frog instanceof TearFrog && target.isAlive() && (target instanceof net.minecraft.world.entity.monster.Endermite
+                || target instanceof net.minecraft.world.entity.monster.Silverfish && MobUsesConfig.frogPests());
     }
 
     /** The tongue's catch: it gulps (an animation); an Endermite it kills leaves experience and sometimes a pearl. */
@@ -101,6 +103,11 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
                 // Ticket D: a frog by a gate keeps the mites down and gives back some of the travel they fed on.
                 if (random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.tearFrogMitePearlChance())
                     spawnAtLocation(net.minecraft.world.item.Items.ENDER_PEARL);
+            } else if (MobUsesConfig.frogPests() && level() instanceof ServerLevel sl && target instanceof net.minecraft.world.entity.LivingEntity eaten && !eaten.isAlive()) {
+                if (eaten instanceof net.minecraft.world.entity.monster.Silverfish) {
+                    int xp = net.minecraft.util.Mth.floor(MobUsesConfig.frogXp() + random.nextDouble());
+                    if (xp > 0) net.minecraft.world.entity.ExperienceOrb.award(sl, eaten.position(), xp);
+                } else if (eaten instanceof net.minecraft.world.entity.monster.MagmaCube) eaten.spawnAtLocation(colour().froglight());
             }
         }
         return hit;

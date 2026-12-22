@@ -4,10 +4,8 @@
 Every ground block now starts from End Stone's own pale yellow palette and texture grain, so a patch of it reads as
 "End Stone, changed" and sits in the End instead of fighting it:
   crusted_end_stone(_top)  End Stone under a dull amber glaze, cracked into a few plates (no bright orange cobbles)
-  pebbled_loam(_top)       End Stone gravel in dusky mauve soil (pebbles as End Stone chips, not yellow dots)
-  chorus_loam(_top)        soft mauve-grey soil with a few chorus specks (less saturated, no grid)
   breath_moss              clumpy moss in muted lilac, 3 frames that breathe (same mcmeta)
-  (scorched_end_stone and void_slate_top moved to block-texture-pass.py)
+  (both loams, scorched_end_stone and void_slate_top moved to block-texture-pass.py)
 Run from the repo root: python3 scripts/ground-textures-v3.py
 """
 import os
@@ -54,10 +52,6 @@ def mix(a, b, t):
     return tuple(int(round(a[i] * (1 - t) + b[i] * t)) for i in range(3))
 
 
-def shade(c, f):
-    return tuple(max(0, min(255, int(round(v * f)))) for v in c)
-
-
 def end_stone_base(rng):
     """An End-Stone-like grain: palette ramp over fbm with a few dark pits."""
     n = fbm(rng)
@@ -99,51 +93,6 @@ def crusted(seed, side):
     return img
 
 
-def loam_ground(rng, pal):
-    n = fbm(rng, ((4, 0.5), (8, 0.35), (16, 0.15)))
-    return [[ramp(pal, 1 - n[y][x]) for x in range(N)] for y in range(N)]
-
-
-LOAM = [(140, 118, 128), (126, 104, 116), (112, 92, 104), (99, 81, 93), (86, 70, 82)]
-
-
-def chorus_loam(seed, side):
-    rng = random.Random(seed)
-    img = loam_ground(rng, LOAM)
-    for _ in range(5):  # chorus fragments: a pale lilac speck with a shadow under
-        x, y = rng.randrange(N), rng.randrange(N)
-        img[y][x] = (176, 150, 178)
-        img[(y + 1) % N][x] = shade(img[(y + 1) % N][x], 0.82)
-    for _ in range(6):  # a few dark crumbs
-        x, y = rng.randrange(N), rng.randrange(N)
-        img[y][x] = (74, 59, 70)
-    return img
-
-
-def pebbled(seed, side):
-    rng = random.Random(seed)
-    img = loam_ground(rng, LOAM)
-    placed = []
-    tries = 0
-    while len(placed) < (9 if not side else 7) and tries < 400:
-        tries += 1
-        w, h = rng.choice([(2, 2), (3, 2), (2, 3), (3, 3), (2, 1)])
-        x, y = rng.randrange(N), rng.randrange(N)
-        if any(abs(((x - px + 8) % N) - 8) < 4 and abs(((y - py + 8) % N) - 8) < 4 for px, py in placed):
-            continue
-        placed.append((x, y))
-        for dy in range(h):
-            for dx in range(w):
-                if dx == w - 1 and dy == h - 1 and w * h >= 6:
-                    continue  # nick one corner so chips aren't squares
-                c = END[1 + min(3, dy + rng.randrange(2))]
-                img[(y + dy) % N][(x + dx) % N] = c
-        for dx in range(w):  # shadow under each chip
-            yy = (y + h) % N
-            img[yy][(x + dx) % N] = shade(img[yy][(x + dx) % N], 0.75)
-    return img
-
-
 MOSS = [(178, 146, 196), (158, 126, 180), (138, 108, 162), (118, 90, 142), (98, 74, 122)]
 
 
@@ -176,10 +125,6 @@ def moss_frames(seed):
 def main():
     save(crusted(11, False), "crusted_end_stone_top")
     save(crusted(11, True), "crusted_end_stone")
-    save(pebbled(21, False), "pebbled_loam_top")
-    save(pebbled(22, True), "pebbled_loam")
-    save(chorus_loam(31, False), "chorus_loam_top")
-    save(chorus_loam(32, True), "chorus_loam")
     save(moss_frames(41), "breath_moss")
 
 

@@ -358,9 +358,6 @@
           "page": "ender_bundle"
         },
         {
-          "page": "cracked_shulker_shell"
-        },
-        {
           "page": "hoard_crystal"
         }
       ]
@@ -449,6 +446,15 @@
         },
         {
           "page": "void_drifter_bucket"
+        },
+        {
+          "page": "tideray_bucket"
+        },
+        {
+          "page": "bellfish_bucket"
+        },
+        {
+          "page": "reedlance_bucket"
         },
         {
           "page": "void_drifter_spawn_egg"

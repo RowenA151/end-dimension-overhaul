@@ -238,7 +238,7 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
 beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
  ['Left alone','Asleep it knocks about in its box, peeks out and turns over, and it stirs at a noise. Awake, it greets its Keeper.'],
- ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and now and then a Cracked Shulker Shell']]),
+ ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and rarely a Shulker Shell']]),
 beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
  ['Slam','It lifts its fists for a second and drags the dust in toward its feet. Be five blocks away when they come down.'],
  ['Glare','Put a pillar between you before it fires.'],
@@ -247,8 +247,8 @@ beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes',
  ['Drops','2 to 6 Chains and 4 to 10 End Stone']]),
 beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal Shelf', ['When a domain dies its shulkers shed their shells. What gets out walks, runs, leaps and bites.', 'It has no bullet and no armour.'], [
  ['Health','6 hearts'],
- ['The shell','A Cracked Shulker Shell stays behind. Two make a whole one.'],
- ['Drops','Up to 1 Cracked Shulker Shell']]),
+ ['The shell','It mostly breaks up. One in four is left whole.'],
+ ['Drops','Rarely a Shulker Shell']]),
 beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
  ['Health','40 hearts'],
  ['Pinning or Pinstone','Stops the blink, and its plates never open.'],

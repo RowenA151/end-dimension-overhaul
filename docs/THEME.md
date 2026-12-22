@@ -92,6 +92,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   only: no cartoon gestures.
 - **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
   likely two are to meet, the more unusual what they do.
+- **No more new mobs; make the ones there are worth having** (Rowen 2026-12-22: "stop trying to add more mobs"). Each should be of some use in
+  its own biome, not "so ridiculously niche that most are useless", and worth taking somewhere else for what it does there (`mobUses`, docs/12).
+  Keep it mostly within what vanilla would do.
 - **Bodies are styled like Minecraft; the detail goes into the movement** (Rowen 2026-12-22: "The models got too detailed", "Styled like
   Minecraft but better animations"). A creature is a few clear, blocky shapes that read at a glance, however big it is: about as many
   parts as it had before PR 639 (some 50 to 170). Add a part only where it moves, never as surface dressing; painted pixels do that. This replaces "the

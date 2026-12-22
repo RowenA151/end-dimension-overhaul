@@ -44,10 +44,7 @@ public final class DestabilisedGameTests {
         Fate fate = new Fate(1000, Fate.Kind.SHED);
         h.assertTrue(Destabilisation.update(level, shulker, fate, false, level.getGameTime() - 1001, level.getGameTime()), "fate not met");
         h.assertTrue(shulker.isRemoved(), "the shulker is still here");
-        var shells = level.getEntitiesOfClass(ItemEntity.class, shulker.getBoundingBox().inflate(3),
-                i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModShellless.CRACKED_SHELL.get()));
-        h.assertTrue(shells.size() == 1, shells.size() + " cracked shells dropped");
-        shells.forEach(ItemEntity::discard);
+        level.getEntitiesOfClass(ItemEntity.class, shulker.getBoundingBox().inflate(3)).forEach(ItemEntity::discard); // its shell, if it came off whole
         var bodies = level.getEntitiesOfClass(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.class, shulker.getBoundingBox().inflate(2));
         h.assertTrue(bodies.size() == 1, bodies.size() + " Shellless Shulkers left behind");
         bodies.forEach(net.minecraft.world.entity.Entity::discard);

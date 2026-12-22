@@ -214,6 +214,19 @@ public class Bellfish extends WaterKin {
         if (tag.contains("Full")) setFull(tag.getBoolean("Full"));
     }
 
+    /** A spent one stays spent in the bucket. */
+    @Override
+    public void saveToBucketTag(net.minecraft.world.item.ItemStack stack) {
+        super.saveToBucketTag(stack);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA, stack, t -> t.putBoolean("Full", full()));
+    }
+
+    @Override
+    public void loadFromBucketTag(CompoundTag tag) {
+        super.loadFromBucketTag(tag);
+        if (tag.contains("Full")) setFull(tag.getBoolean("Full"));
+    }
+
     /** Its brow bursts with it. */
     @Override
     protected void tickDeath() {

@@ -124,10 +124,10 @@ def n(x):
 
 
 # ---- soils
-cube_bt('chorus_loam', 'chorus_loam', 'chorus_loam_top')
-cube_bt('pebbled_loam', 'pebbled_loam', 'pebbled_loam_top')
 cube_bt('crusted_end_stone', 'crusted_end_stone', 'crusted_end_stone_top')
-for b in ('chorus_loam', 'pebbled_loam'):
+for b in ('chorus_loam', 'pebbled_loam'):  # their blockstates turn them: block-texture-pass.py
+    model(b, 'minecraft:block/cube_bottom_top', {'side': n(f'block/{b}'), 'top': n(f'block/{b}_top'), 'bottom': n(f'block/{b}_top')})
+    item(b)
     loot(b)
 loot('crusted_end_stone')
 

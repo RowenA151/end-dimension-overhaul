@@ -29,7 +29,9 @@ final class TextureTour {
             List.of("minecraft:deepslate", "endoverhaul:void_slate", "endoverhaul:cobbled_void_slate", "endoverhaul:polished_void_slate",
                     "endoverhaul:void_slate_bricks", "endoverhaul:void_slate_tiles", "minecraft:deepslate_tiles"),
             List.of("minecraft:bone_block", "endoverhaul:marrow_bone[marrow=0]", "endoverhaul:marrow_bone[marrow=1]", "endoverhaul:marrow_bone[marrow=2]",
-                    "endoverhaul:marrow_bone[axis=x,marrow=1]", "endoverhaul:dragon_slough", "endoverhaul:scale_pile[layers=3]"));
+                    "endoverhaul:marrow_bone[axis=x,marrow=1]", "endoverhaul:dragon_slough", "endoverhaul:scale_pile[layers=3]"),
+            List.of("minecraft:coarse_dirt", "endoverhaul:chorus_loam", "endoverhaul:pebbled_loam", "endoverhaul:breathing_slate", "endoverhaul:crawler_sac[eggs=0]",
+                    "endoverhaul:crawler_sac", "endoverhaul:chime_nest"));
     /** The Shelf Crystal's stages beside the Drift Crystal, working and still, and the other crystals. */
     private static final List<String> CRYSTALS = List.of("small_shelf_crystal_bud", "medium_shelf_crystal_bud", "large_shelf_crystal_bud", "shelf_crystal_cluster",
             "drift_crystal[natural=true]", "drift_crystal", "upfall_cluster");
@@ -38,8 +40,8 @@ final class TextureTour {
             "endoverhaul:spore_puff", "endoverhaul:spore_puff[charged=false]", "endoverhaul:fen_ash", "endoverhaul:lift_pad[powered=true]", "endoverhaul:chorus_trapdoor", "endoverhaul:grove_sprout");
     private static final List<String> ITEMS = List.of("drift_crystal", "shelf_crystal", "void_drifter_bucket", "upfall_shard", "architectural_fragment", "husk_segment", "first_trinket",
             "chorus_saddle", "dragonwing_elytra", "rift_tether", "severed_tether", "broken_rift_gate", "void_tears_bottle", "void_tears_bucket",
-            "domain_coral", "domain_coral_fan", "shelf_crystal_cluster", "upfall_cluster", "tuning_fork",
-            "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout", "trial_key", "cracked_shulker_shell",
+            "domain_coral", "shelf_crystal_cluster", "upfall_cluster", "tuning_fork", "tether_lead",
+            "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout", "trial_key", "anchored_upgrade_smithing_template",
             // the item command counts inventory slots to 26, so no more fit
             "dragon_marrow");
 
@@ -47,7 +49,7 @@ final class TextureTour {
         sink.add("textures-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect clear @s", "clear @s",
                 END + "tp @s " + (X + 14) + " " + (Y + 4) + " " + (Z - 9) + " 0 10"), 200, () -> Minecraft.getInstance().options.hideGui = true);
         for (int w = 0; w < WALLS.size(); w++) {
-            List<String> build = new ArrayList<>(List.of(
+            List<String> build = new ArrayList<>(List.of(END + "kill @e[type=!minecraft:player,x=" + X + ",y=" + Y + ",z=" + Z + ",distance=..80]", // what the smoke run left there
                     END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 32) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
                     END + "fill " + (X - 4) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 32) + " " + (Y + 6) + " " + (Z + 6) + " minecraft:air"));
             List<String> wall = WALLS.get(w);

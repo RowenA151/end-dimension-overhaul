@@ -52,8 +52,10 @@ public final class LifeLayer {
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
         float headYaw = data == null ? 0 : data.netHeadYaw(), headPitch = data == null ? 0 : data.headPitch();
         LivingEntity living = e instanceof LivingEntity l ? l : null;
+        // A creature several times its own size sways and trails as much slower as a longer pendulum does.
+        float slow = living != null && living.getScale() >= 2 ? Mth.sqrt(living.getScale()) : 1;
         // wrapped so a float keeps millisecond steps on long-lived mobs (the state restarts its springs at the wrap)
-        LifeInput in = new LifeInput(((e.tickCount % 24000) + pt) / 20F, e.getUUID().hashCode(), yaw, fwd, side, (float) vy, headYaw, headPitch,
+        LifeInput in = new LifeInput(((e.tickCount % 24000) + pt) / 20F / slow, e.getUUID().hashCode(), yaw, fwd / slow, side / slow, (float) vy / slow, headYaw, headPitch,
                 living == null || !living.isDeadOrDying(), living != null && living.hurtTime > 0, e.onGround(),
                 Anims.cowering(manager) ? LifeInput.COWERING : e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING ? LifeInput.DOZING
                         : e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT ? LifeInput.ALERT : LifeInput.PLAIN);

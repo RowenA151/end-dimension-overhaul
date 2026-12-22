@@ -25,7 +25,7 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 - **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Two draw up head to head and greet; two small ones play, by turns, then swing round and leap one after the other. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
 - **Tear Cubes** (2026-12-22, `alive/CubeCompany`). One that hunts nobody turns to a noise and hops over to see. Left in peace it runs out into a puddle and sleeps; then it sees nobody, so a sneaking player can pass it, until a noise or somebody walking up wakes it. Cubes that can join still do; two that can't keep company: they lean on each other, small ones leap by turns, and one half the size of another or less climbs on its back and rides about (`cubeRideTicks` 700). Under a dragon a cube looks up, then lies flat. Dungeon cubes do none of it.
 - **Wyrms** (2026-12-22, `alive/WyrmRounds`). Curled in its nook a Wyrm sleeps. A far noise, or somebody sneaking close, makes it lift its head and look; somebody walking up, or a second noise, sends it up and away. It likes the hollow nearest to one that already sleeps, never the same one. Two that meet in the air sometimes spiral up round each other, breath trailing off them, and part (`wyrmDanceTicks` 320). A tended Wyrm that has seen nobody for a while (`wyrmWelcomeAfter` 2400) comes down to whoever comes home and circles them.
-- **Liths** (2026-12-22, `lith/LithManners`). About to leave a shore, a Lith waits for a player on the way to it, up to `lithWaitTicks` 160, seen from `lithWaitRange` 14; one who stops coming is not waited for. It gives under whoever steps up. Two that pass bow to each other, their loose stones lifting off them. With nobody aboard it plays dead under a dragon: seams shut, stones drawn in, a rock like any other. Waiting only holds its lane's clock.
+- **Liths** (2026-12-22, `lith/LithManners`). About to leave a shore, a Lith waits for a player on the way to it, up to `lithWaitTicks` 160, seen from `lithWaitRange` 14; one who stops coming is not waited for. It gives under whoever steps up. Two that pass bow to each other, their loose stones lifting off them. With nobody aboard it plays dead under a dragon: seams shut, stones drawn in, a rock like any other. Waiting only holds its lane's clock. Under way with nobody aboard it swims: its loose corner rocks paddle in turn, and now and then it peers about, shakes itself or banks. With anyone on its back it keeps level (`Lith.laden`).
 - **In the air.** Every Onlooker in range turns to a noise, and looks a long while at the place where a great creature died (entity tag `watched_over`). Void Motes are flung about by a runner, and hang over sleepers.
 
 Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encounters`, one row a pair). **The rarer the meeting, the more unusual what comes of it, and the likelier it is to happen**, so whoever comes on such a pair sees it. Nobody is hurt and nothing is gained.
@@ -33,6 +33,8 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 | Meeting | What happens | How rare |
 |---|---|---|
 | Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
+| Fox, Scutter | the fox steals up, the Scutter rolls up; the fox noses the ball and trots off | Overworld, once somebody brings one |
+| Cat, Chorus Moth | the cat stalks a moth at rest, which is always gone in time | Overworld, once somebody brings one |
 | Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
 | Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
 | Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
@@ -71,7 +73,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Wyrm | 3 | Wingless lesser draconic; sheds Wyrm Scales (a scale crafts into Phantom Membrane); curls up in ground hollows; warns for a second before it fights back | Core |
 | Elder Wyrm | 3 | A rare, long, pale Wyrm of old living domains and the only ridable one: slow vertical flight in breath, lands and slithers outside it; tamed with Coral Dust fed from its back in breath, steered bare-handed, spurred with a Breathbloom on a Stick | Built (2026-12-18) |
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
-| Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Core |
+| Shellless Shulker | 3 | What Destabilised shulkers become; seldom leaves a whole shell | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
@@ -141,8 +143,24 @@ Every number below is in the STARTUP config section `smallLife` (`config/SmallLi
 - Ingestor seeds (`#endoverhaul:ingestor_seeds`) gain Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries and Husk Segment, so every small mob's drop can be cultivated.
 - Ingestor liquids (Rowen 2026-12-22: a block it pours into "that can be bottled", so it "can duplicate any brewable item"; the bottled liquids are "used in place of standard materials"). Besides its seeds it takes any brewing ingredient, vanilla's or a mod's, and any potion (`brewer/Cultures`). Those grow at the same one a day, up to 8, but only as a liquid: it pours a dose into a plain cauldron at most 5 blocks off, at most every `ingestorPourInterval` (200) ticks, and a glass bottle takes one of the cauldron's three levels. An empty End Brewer within `brewer.ingestorPourRange` (8) it calls over first, and pours a dose, seed or liquid, straight into it to brew. With no cauldron to fill it pours into an open Breathbloom instead (Rowen 2026-12-22: it "also needs to pour into some end item that spawns naturally"): the bloom brims with one tinted dose (`culture_bloom`), drops any XP it held, and is itself again once bottled, its own breath untouched. A potion comes out as itself; one that is already a bottled liquid (Dragon's Breath, Void Tears) as itself too, good for all it is good for; any other ingredient as its bottled form (`endoverhaul:bottled_culture`), which a brewing stand and an End Brewer take for the real one and give the bottle back. The bottled form works in brewing only, so time (one a day for each Ingestor) is the cost and Blaze Powder for Eyes of Ender can't be multiplied. Seeds are only ever taken by hand, never poured, and a bottled one is turned down, so no liquid turns solid. Emptied, it spits out what it was fed and loses the liquid. Tests: `IngestorPourGameTests`.
 - Fen Ash: four Fen Ash and a Breath Gel craft two Breath Moss (`breath_moss_from_fen_ash`), Ashen Moss and a Breath Gel craft one (`breath_moss_from_ashen_moss`), and one Fen Ash crafts Light Gray Dye: a dead fen is the stuff of a live one.
-- Doc claims settled the same day: the Grazer is not bottled for breath and drops no breath (gel only, the 2026-12-18 decision); the Echo Shard and Warden hesitation is cut; the Threshold Keeper has no Eye of Ender stagger or Eye drop (the Eye in its head is the Threshold Key); two Cracked Shells make a Shulker Shell, never a small container. All corrected in the bestiary.
+- Doc claims settled the same day: the Grazer is not bottled for breath and drops no breath (gel only, the 2026-12-18 decision); the Echo Shard and Warden hesitation is cut; the Threshold Keeper has no Eye of Ender stagger or Eye drop (the Eye in its head is the Threshold Key); a shulker's shed shell is never a small container. All corrected in the bestiary.
 - Tests: `SmallLifeGameTests` (fed Scutter's meal and refill, the moss haul, frogs and small Drifters, the mite pearl, bottling a tiny cube, the froglight lure and gathering, the Ingestor seeds and Fen Ash recipes); `FrogCrawlerGameTests` now allows a pearl from an eaten mite.
+
+## Worth taking along (2026-12-22, Rowen: "maybe worth taking out of that biome and introducing into a different environment")
+Config `mobUses`; tests `MobUsesGameTests`; film `scripts/film.sh uses meet-nose`.
+
+| Creature | At home | Taken somewhere else |
+|---|---|---|
+| Shardmole | a Small Shelf Crystal Bud now and then; fed an Amethyst Shard (`shardmole_food`) it finds Hoard Crystals | finds any buried ore (block tag `shardmole_finds`, `#c:ores`) within `shardmoleOreRange` (10) and `shardmoleOreDepth` (12): walks over it, digs in, throws up bits of it. Ore open to the air doesn't count; the last 12 it showed are skipped; no ore below it, no shard eaten; one it can't reach, and it spits the shard out |
+| Scutter | digs in End Stone and moss | also soil, sand and gravel, Nether ground (block tags and loot tables `scutter_soil`, `_sand`, `_nether`). Fragments only from the End's own ground |
+| Chorus Moth | pollinates chorus | by night settles on growing crops, berry bushes and Nether Wart (`moth_tends`) and grows most a step (`mothCropChance` 0.6) |
+| Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sea`, `_nether`, `_overworld`) |
+| Tear Frog | Endermites, tiny Tear Cubes, small Drifters | Silverfish (experience), the smallest Magma Cubes (a Void Froglight) |
+| Shellless Shulker | hunts, sheds nothing | a Shulker Shell used on it makes it a Shulker again, to stay |
+| Bellfish, Tideray, Reedlance | the Hanging Waters | a Water Bucket catches them. Air by a monument, a tow anywhere, and a kept Reedlance leaves the small fish it strikes |
+
+A creature that was led on a lead, or rode in a boat or minecart, is kept from then on (`mobUses.keepLed`, `alive/Keeping`); before, most were gone once
+you let go and walked off. Monsters are not.
 
 ## Aberrants hunt (combat audit 2, 2026-12-20, ticket E)
 
