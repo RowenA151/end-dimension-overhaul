@@ -34,7 +34,9 @@ final class DrifterRideTour {
     /** Client: ticks jump is still held, whether forward is held, the look, and the flight's record. */
     private static volatile int jumpTicks;
     private static volatile boolean forward, back, sprint, track, riding;
-    private static volatile float look;
+    private static volatile float look, yaw;
+    /** A film: no second rider. */
+    private static boolean alone;
     private static double startY, peak, lastY, topX, topZ;
     private static int ticks;
 
@@ -79,6 +81,130 @@ final class DrifterRideTour {
         sink.add("ride-done", List.of("kill @e[type=endoverhaul:void_drifter]"), 10, () -> { track = forward = sprint = false; });
     }
 
+    /**
+     * The ride as a short film: fed, a leap's glide, a plunge, the swoop out of it, then a swim in a hanging lake. The game is slowed
+     * while it rolls, for the film goes by game time. Run with {@code scripts/drifter-clip.sh}.
+     */
+    static void clip(MinecraftServer srv, VisualPassTour.Sink sink) {
+        server = srv;
+        end = srv.getLevel(Level.END);
+        alone = true;
+        FilmTour.ownCamera();
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> keys());
+        sink.add("clip-go", List.of("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamemode creative @s"), 160, DrifterRideTour::setUp);
+        sink.add("clip-seat", List.of(), 160, () -> {
+            mount.teleportTo(sea.getX() + 0.5, sea.getY() + 0.6, sea.getZ() + 0.5);
+            mount.setChorusSaddled(true);
+            aboard();
+            view(CameraType.THIRD_PERSON_FRONT);
+        });
+        sink.add("clip-fed-roll", List.of(), 14, () -> roll("1-fed"));
+        sink.add("clip-fed", List.of(), 50, () -> server.execute(() -> mount.feedPip()));
+        sink.add("clip-leap", List.of(), 66, () -> { // the bar takes 40 ticks; the rise is left out
+            cut();
+            server.execute(() -> mount.setFed(0));
+            view(CameraType.THIRD_PERSON_BACK);
+            jumpTicks = 40;
+        });
+        sink.add("clip-glide", List.of(), 70, () -> roll("2-glide"));
+        sink.add("clip-glide-front", List.of(), 44, () -> {
+            view(CameraType.THIRD_PERSON_FRONT);
+            roll("3-front");
+        });
+        sink.add("clip-plunge", List.of(), 34, () -> {
+            view(CameraType.THIRD_PERSON_BACK);
+            look = 45.0F;
+            forward = sprint = true;
+            roll("4-plunge");
+        });
+        sink.add("clip-swoop", List.of(), 40, () -> {
+            look = -40.0F;
+            forward = sprint = false;
+            roll("5-swoop");
+        });
+        sink.add("clip-lake", List.of(), 900, () -> {
+            cut();
+            look = 0.0F;
+            riding = false;
+            mount.ejectPassengers();
+            var c = io.github.rowena151.endoverhaul.gametest.HangingWatersSmoke.nearestCairn(io.github.rowena151.endoverhaul.lattice.EndLattice.get(server));
+            lake = new BlockPos(c.x(), c.floor(), c.z());
+            var p = server.getPlayerList().getPlayers().get(0);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(end, c.x(), c.floor() + 30, c.z(), 0.0F, 0.0F);
+        });
+        sink.add("clip-lake-seat", List.of(), 160, DrifterRideTour::launch);
+        sink.add("clip-swim", List.of(), 16, () -> roll("6-swim"));
+        sink.add("clip-swim-down", List.of(), 34, () -> { look = 40.0F; forward = true; });
+        sink.add("clip-swim-level", List.of(), 40, () -> look = 0.0F);
+        sink.add("clip-swim-up", List.of(), 50, () -> { look = -45.0F; sprint = true; });
+        sink.add("clip-done", List.of("kill @e[type=endoverhaul:void_drifter]"), 20, () -> {
+            cut();
+            forward = sprint = false;
+        });
+    }
+
+    private static BlockPos lake;
+
+    private static void view(CameraType type) {
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().options.hideGui = true;
+            Minecraft.getInstance().options.setCameraType(type);
+        });
+    }
+
+    private static void roll(String name) {
+        FilmTour.cut();
+        server.tickRateManager().setTickRate(4.0F);
+        FilmTour.roll("drifter/" + name);
+    }
+
+    private static void cut() {
+        FilmTour.cut();
+        server.tickRateManager().setTickRate(20.0F);
+    }
+
+    /** Sets a new Drifter down where the lake is open and deep for the longest way, facing down it. */
+    private static void launch() {
+        int most = -1, bx = 0, by = 0, bz = 0, bd = 0;
+        for (int x = lake.getX() - 48; x <= lake.getX() + 48; x += 4)
+            for (int z = lake.getZ() - 48; z <= lake.getZ() + 48; z += 4) {
+                int y = lake.getY() + 24;
+                while (y > lake.getY() - 8 && !end.getFluidState(new BlockPos(x, y, z)).is(net.minecraft.tags.FluidTags.WATER)) y--;
+                if (y <= lake.getY() - 8) continue;
+                for (int d = 0; d < 8; d++) {
+                    double sx = -Math.sin(d * Math.PI / 4), sz = Math.cos(d * Math.PI / 4);
+                    int n = 0;
+                    while (n < 60 && open(x + sx * n, y, z + sz * n, sx, sz)) n++;
+                    if (n <= most) continue;
+                    most = n;
+                    bx = x;
+                    by = y;
+                    bz = z;
+                    bd = d;
+                }
+            }
+        EndOverhaul.LOGGER.info("TOUR clip lake: {} open blocks from {} {} {} towards {}", most, bx, by, bz, bd * 45);
+        yaw = bd * 45.0F;
+        mount = ModDrifters.VOID_DRIFTER.get().create(end);
+        mount.setLarge(true);
+        mount.setChorusSaddled(true);
+        mount.setPersistenceRequired();
+        mount.moveTo(bx + 0.5, by + 0.4, bz + 0.5, yaw, 0.0F);
+        end.addFreshEntity(mount);
+        aboard();
+    }
+
+    /** Water 7 deep and 5 wide under open air. */
+    private static boolean open(double x, int y, double z, double sx, double sz) {
+        for (int side = -2; side <= 2; side += 2) {
+            for (int dy = 0; dy >= -7; dy--) if (!end.getFluidState(BlockPos.containing(x - sz * side, y + dy, z + sx * side)).is(net.minecraft.tags.FluidTags.WATER)) return false;
+            for (int dy = 1; dy <= 5; dy++) if (!end.getBlockState(BlockPos.containing(x - sz * side, y + dy, z + sx * side)).isAir()) return false;
+        }
+        return true;
+    }
+
     private static void keys() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mount == null) return;
@@ -92,7 +218,7 @@ final class DrifterRideTour {
         mc.options.keyUp.setDown(forward);
         mc.options.keyDown.setDown(back);
         mc.options.keySprint.setDown(sprint);
-        mc.player.setYRot(0.0F);
+        mc.player.setYRot(yaw);
         mc.player.setXRot(look);
         if (!track || !(mc.player.getVehicle() instanceof VoidDrifter d)) return;
         if (ticks == 0) {
@@ -162,6 +288,7 @@ final class DrifterRideTour {
         end.getEntitiesOfClass(net.minecraft.world.entity.animal.Pig.class, mount.getBoundingBox().inflate(16.0)).forEach(net.minecraft.world.entity.Entity::discard);
         p.teleportTo(end, mount.getX(), mount.getY() + 1.5, mount.getZ(), 0.0F, 0.0F);
         p.startRiding(mount, true);
+        if (alone) return;
         var pig = EntityType.PIG.create(end);
         pig.moveTo(mount.position());
         end.addFreshEntity(pig);
