@@ -15,8 +15,8 @@ public final class SkyLifeConfig {
     private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[4], WYRM_CAP = new ModConfigSpec.IntValue[4], ELDER_CAP = new ModConfigSpec.IntValue[4];
     private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
             ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS,
-            ESCORT_RADIUS, WARY, AGGRO, BREATH_EVERY, STOOP_EVERY, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
-    private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
+            ESCORT_RADIUS, WARY, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
+    private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
     private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
@@ -72,8 +72,16 @@ public final class SkyLifeConfig {
         ESCORT_RADIUS = b.comment("How wide it circles them, blocks.").defineInRange("dragonEscortRadius", 24, 8, 128);
         DAMAGE = b.comment("What a sky dragon's stoop does to its quarry.").defineInRange("dragonDamage", 8.0, 0.0, 1024.0);
         AGGRO = b.comment("Ticks a sky dragon hunts whoever hurt it, from the last hurt (0: it never fights back).").defineInRange("dragonAngerTicks", 700, 0, 72000);
-        BREATH_EVERY = b.comment("Ticks between the breath a hunting sky dragon spits.").defineInRange("dragonBreathInterval", 110, 10, 72000);
-        STOOP_EVERY = b.comment("Ticks a hunting sky dragon circles between two stoops.").defineInRange("dragonStoopInterval", 140, 10, 72000);
+        ATTACK_EVERY = b.comment("Ticks a hunting sky dragon circles between two of its attacks.").defineInRange("dragonAttackInterval", 70, 10, 72000);
+        BREATHS = b.comment("Breaths it spits before each stoop.").defineInRange("dragonBreathsPerStoop", 2, 0, 64);
+        INHALE = b.comment("Ticks it draws breath, a line on its quarry, before it spits.").defineInRange("dragonInhaleTicks", 14, 1, 200);
+        REAR = b.comment("Ticks it rears up and hangs in the air, roaring, before it stoops.").defineInRange("dragonRearTicks", 26, 1, 200);
+        STOOP_LOCK = b.comment("The spot it stoops at stays where it is from this many ticks before it falls: get out of the circle.").defineInRange("dragonStoopLock", 8, 0, 200);
+        STOOP_REACH = b.comment("Radius of that circle, blocks: whoever is still in it when the dragon comes is struck.").defineInRange("dragonStoopReach", 4.0, 0.5, 32.0);
+        MISS_TICKS = b.comment("Ticks it labours back up after a stoop that caught nobody, slow and near: the time to strike it.").defineInRange("dragonMissTicks", 50, 0, 1200);
+        MISS_SPEED = b.comment("Its speed meanwhile, blocks a tick.").defineInRange("dragonMissSpeed", 0.25, 0.05, 3.0);
+        FURY = b.comment("Below this share of its health it stoops twice in a row. 0: never.").defineInRange("dragonFuryBelow", 0.5, 0.0, 1.0);
+        FURY_GAP = b.comment("Ticks between the end of the first of those stoops and its rearing up for the second.").defineInRange("dragonFuryGap", 30, 0, 1200);
         OVER_PLAYER = b.comment("How far over a player it circles them, blocks.").defineInRange("dragonEscortHeight", 7, 0, 64);
         HUNT_R = b.comment("How wide it circles its quarry between stoops, blocks.").defineInRange("dragonHuntRadius", 28, 8, 128);
         HUNT_H = b.comment("How far over its quarry it circles, blocks.").defineInRange("dragonHuntHeight", 14, 0, 64);
@@ -155,8 +163,16 @@ public final class SkyLifeConfig {
     public static int escortRadius() { return i(ESCORT_RADIUS, 24); }
     public static double damage() { return d(DAMAGE, 8.0); }
     public static int angerTicks() { return i(AGGRO, 700); }
-    public static int breathInterval() { return i(BREATH_EVERY, 110); }
-    public static int stoopInterval() { return i(STOOP_EVERY, 140); }
+    public static int attackInterval() { return i(ATTACK_EVERY, 70); }
+    public static int breathsPerStoop() { return i(BREATHS, 2); }
+    public static int inhaleTicks() { return i(INHALE, 14); }
+    public static int rearTicks() { return i(REAR, 26); }
+    public static int stoopLock() { return Math.min(rearTicks(), i(STOOP_LOCK, 8)); }
+    public static double stoopReach() { return d(STOOP_REACH, 4.0); }
+    public static int missTicks() { return i(MISS_TICKS, 50); }
+    public static double missSpeed() { return d(MISS_SPEED, 0.25); }
+    public static double furyBelow() { return d(FURY, 0.5); }
+    public static int furyGap() { return i(FURY_GAP, 30); }
     public static int despawnDistance() { return i(DESPAWN, 208); }
     public static int flightCeiling() { return i(TOP, 438); }
     public static int wyrmDriftOdds() { return i(WYRM_DRIFT, 10); }

@@ -92,6 +92,10 @@
     {
       "entries": ["endoverhaul:custodian"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
+    },
+    {
+      "entries": ["endoverhaul:stilled"],
+      "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
     }
   ]
 }

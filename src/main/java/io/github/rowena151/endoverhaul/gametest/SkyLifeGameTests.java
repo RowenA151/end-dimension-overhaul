@@ -97,6 +97,78 @@ public final class SkyLifeGameTests {
         h.succeed();
     }
 
+    /** A cow in mid-air that stays where it is put. */
+    private static Cow quarry(GameTestHelper h) {
+        Cow cow = EntityType.COW.create(h.getLevel());
+        cow.moveTo(h.absoluteVec(new Vec3(2.5, 16, 2.5)));
+        cow.setNoAi(true);
+        cow.setNoGravity(true);
+        cow.setInvulnerable(false);
+        h.getLevel().addFreshEntity(cow);
+        return cow;
+    }
+
+    /** It rears up before it stoops, and falls on the spot it picked: whoever leaves the circle is missed, and it labours after. */
+    @GameTest(template = "empty5", batch = "sky_dragon11")
+    public static void aStepAsideSlipsTheStoop(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        Cow cow = quarry(h);
+        try {
+            d.hunt(cow);
+            h.assertTrue(fly(d, 400, () -> d.mode() == SkyDragon.REARING), "it never reared up (mode " + d.mode() + ")");
+            h.assertTrue(fly(d, SkyLifeConfig.rearTicks() + 1, () -> d.mode() == SkyDragon.STOOPING), "it never stooped");
+            cow.setHealth(cow.getMaxHealth());
+            var other = EntityType.PIG.create(h.getLevel());
+            other.moveTo(cow.position());
+            d.hurt(h.getLevel().damageSources().mobAttack(other), 1);
+            h.assertTrue(d.quarry() == cow, "it changed its quarry with its stoop marked on another");
+            cow.moveTo(cow.getX() + SkyLifeConfig.stoopReach() + 1.5, cow.getY(), cow.getZ());
+            h.assertTrue(fly(d, SkyLifeConfig.stoopTicks() + 2, () -> d.mode() != SkyDragon.STOOPING), "its stoop never ends");
+            h.assertTrue(cow.getHealth() == cow.getMaxHealth(), "it struck one who had left the circle");
+            h.assertTrue(d.mode() == SkyDragon.LABOURING, "after a miss it is in mode " + d.mode());
+            fly(d, SkyLifeConfig.missTicks() - 5, () -> false);
+            h.assertTrue(d.getDeltaMovement().length() < SkyLifeConfig.speed(), "it does not labour: " + d.getDeltaMovement());
+        } finally {
+            h.getLevel().getEntitiesOfClass(DragonFireball.class, cow.getBoundingBox().inflate(96)).forEach(DragonFireball::discard);
+            cow.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Hale it stoops once between its breaths, badly hurt twice in a row. */
+    @GameTest(template = "empty5", batch = "sky_dragon12")
+    public static void badlyHurtASkyDragonStoopsTwice(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        Cow cow = quarry(h);
+        try {
+            for (int want = 1; want <= 2; want++) {
+                d.setHealth(d.getMaxHealth() * (want == 1 ? 1 : 0.3F));
+                d.hunt(cow);
+                int[] stoops = {0}, last = {0}, spat = {0};
+                var balls = new java.util.HashSet<Integer>();
+                fly(d, 600, () -> {
+                    cow.setHealth(cow.getMaxHealth());
+                    h.getLevel().getEntitiesOfClass(DragonFireball.class, cow.getBoundingBox().inflate(96)).forEach(b -> {
+                        balls.add(b.getId());
+                        b.discard();
+                    });
+                    if (d.mode() == SkyDragon.STOOPING && last[0] != SkyDragon.STOOPING) {
+                        if (stoops[0]++ == 0) spat[0] = balls.size();
+                    }
+                    last[0] = d.mode();
+                    return stoops[0] > 0 && balls.size() > spat[0]; // its next breath
+                });
+                h.assertTrue(stoops[0] == want, "at " + d.getHealth() + " health it stooped " + stoops[0] + " times in a row");
+                h.assertTrue(spat[0] == SkyLifeConfig.breathsPerStoop() || want == 2, "it spat " + spat[0] + " breaths before it stooped");
+            }
+        } finally {
+            cow.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "sky_dragon3")
     public static void aSkyDragonPerchesAndRises(GameTestHelper h) {
         SkyDragon d = dragon(h, 24);

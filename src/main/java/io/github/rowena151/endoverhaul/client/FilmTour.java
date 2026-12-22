@@ -40,7 +40,7 @@ final class FilmTour {
     private FilmTour() {}
 
     /** Where a mob is filmed: on the bare floor, or with a wall to climb, or with chorus to work. */
-    enum Set { FLOOR, WALL, CHORUS }
+    enum Set { FLOOR, WALL, CHORUS, TEARS }
 
     /** One mob's film: what it hunts (null: nothing), camera distance in blocks and its height over the floor. */
     private record Film(String mob, String type, Set set, String prey, double dist, double eye, String nbt) {}
@@ -71,6 +71,7 @@ final class FilmTour {
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
+            new Film("stilled", "endoverhaul:stilled", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Domain:1L") /* held: film land is no dragon's */,
             new Film("custodian", "endoverhaul:custodian", Set.FLOOR, "minecraft:pig", 8, 1.6, ""),
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
@@ -104,9 +105,11 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-stilled-work-".equals(o))) stilledWork(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
@@ -211,6 +214,28 @@ final class FilmTour {
         if (!m.isAlive() || m.getTarget() != null) return;
         if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(prey); // it hunts no one who left it alone
         else m.setTarget(prey);
+    }
+
+    /** A Sky Dragon hunting a villager who never moves (scripts/film.sh skydragon): its breaths, its rearing up and its stoop. */
+    private static void stoop(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-skydragon-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 14.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-skydragon-roll", List.of("tick rate 10"), 10, () -> {
+            Mob prey = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 0.5, 180);
+            var d = (io.github.rowena151.endoverhaul.skylife.SkyDragon) bring(end, "endoverhaul:sky_dragon", "", X + 0.5, Z + 28.5, 180);
+            d.moveTo(X + 0.5, Y + 14, Z + 28.5, 180, 0);
+            d.keepTo(new BlockPos(X, Y, Z), 0);
+            d.hunt(prey);
+            fixed = new Vec3(X + 0.5, Y + 4, Z + 0.5);
+        });
+        sink.add("film-skydragon-hunt", List.of(), 420, () -> roll("skydragon"));
+        sink.add("film-skydragon-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
     }
 
     /** Tear Cubes together (scripts/film.sh cubes): they gather and join, drink a pool of tears and a block of water, and burst. */
@@ -369,6 +394,36 @@ final class FilmTour {
         all.forEach(Entity::discard);
     }
 
+    /** One of the Stilled in a city room (scripts/film.sh stilled-work): it carries a block to the wall and sets it, then its irons fall. */
+    private static void stilledWork(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-stilled-work";
+        var s = new io.github.rowena151.endoverhaul.stilled.Stilled[1];
+        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 4.5) + " 0 6"), 60, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+            for (BlockPos p : BlockPos.betweenClosed(X - 5, Y - 1, Z - 5, X + 5, Y + 4, Z + 5)) {
+                boolean wall = Math.abs(p.getX() - X) == 5 || p.getZ() == Z + 5;
+                if (p.getY() < Y || p.getY() == Y + 4) end.setBlock(p, Blocks.PURPUR_BLOCK.defaultBlockState(), 2);
+                else if (wall) end.setBlock(p, (p.getY() == Y + 1 && p.getX() == X + 2 ? Blocks.AIR : Blocks.END_STONE_BRICKS).defaultBlockState(), 2);
+            }
+            for (int x : new int[] {-4, 4}) end.setBlock(new BlockPos(X + x, Y + 2, Z + 4), Blocks.END_ROD.defaultBlockState(), 2);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            s[0] = (io.github.rowena151.endoverhaul.stilled.Stilled) bring(end, "endoverhaul:stilled", ",Domain:1L", X - 1.5, Z + 1.5, 200);
+            actor = s[0];
+            fixed = null;
+            star = actor.getId();
+            s[0].setHome(actor.blockPosition());
+            io.github.rowena151.endoverhaul.stilled.StilledEvents.remember(end, new BlockPos(X + 2, Y + 1, Z + 5), Blocks.PURPUR_BLOCK.defaultBlockState());
+            s[0].hurryUp();
+        });
+        sink.add(n + "-work", List.of(), 260, () -> roll("stilled-work"));
+        sink.add(n + "-freed", List.of(), 150, () -> s[0].release(end));
+        sink.add(n + "-free", List.of(), 80, () -> go(-2, 0.5, 0.6));
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
+    }
+
     static void strikeDragons(ServerLevel end) {
         List<Entity> all = new ArrayList<>();
         for (Entity e : end.getAllEntities()) if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) all.add(e);
@@ -381,6 +436,7 @@ final class FilmTour {
             boolean wall = set == Set.WALL && p.getZ() >= Z + 7 && p.getY() < Y + 5;
             end.setBlock(p, p.getY() < Y || wall ? floor : air, 2);
         }
+        if (set == Set.TEARS) for (BlockPos p : BlockPos.betweenClosed(X - 11, Y - 2, Z - 6, X + 11, Y - 1, Z + 11)) end.setBlock(p, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
         if (set == Set.CHORUS)
             for (int[] at : new int[][] {{-3, 3}, {2, 4}}) net.minecraft.world.level.block.ChorusFlowerBlock.generatePlant(end, new BlockPos(X + at[0], Y, Z + at[1]), net.minecraft.util.RandomSource.create(7), 6);
     }
