@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.domain;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModDomain;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,7 +12,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.Level;
@@ -146,7 +146,7 @@ public final class Grounding {
 
     /** A Chain Post at {@code post} shoots its chain at {@code p}. Public for tests and admin commands. */
     public static io.github.rowena151.endoverhaul.chain.ChainShot fireFrom(ServerLevel level, BlockPos post, ServerPlayer p) {
-        level.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, post, ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         return io.github.rowena151.endoverhaul.chain.ChainShot.fire(level, io.github.rowena151.endoverhaul.chain.ChainShot.Kind.POST,
                 Vec3.atCenterOf(post).add(0, 0.6, 0), p, io.github.rowena151.endoverhaul.config.ChainConfig.postShotSpeed(), 0.0F,
                 io.github.rowena151.endoverhaul.config.ChainConfig.elytraFoldTicks(), post);
@@ -178,7 +178,7 @@ public final class Grounding {
         // either), folding the elytra would only drop the player into the void: the chain rattles off and lets them fly.
         if (overVoid(p.serverLevel(), p.getBlockX(), p.getBlockZ())
                 && (post == null || overVoid(p.serverLevel(), post.getX(), post.getZ()))) {
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.0F, 1.4F);
+            p.serverLevel().playSound(null, p.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 0.8F, 1.1F);
             return;
         }
         State s = STATES.computeIfAbsent(p.getUUID(), k -> new State());
@@ -189,7 +189,7 @@ public final class Grounding {
         s.flying = 0;
         p.stopFallFlying();
         drag(p, post);
-        p.serverLevel().playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
+        p.serverLevel().playSound(null, p.blockPosition(), ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
     }
 
@@ -241,8 +241,8 @@ public final class Grounding {
             Vec3 q = from.lerp(to, i / (double) Math.max(1, n));
             level.sendParticles(new io.github.rowena151.endoverhaul.dragon.MarkParticle(io.github.rowena151.endoverhaul.chain.ChainWard.GOLD, 0.8F), q.x, q.y, q.z, 2, 0.05, 0.05, 0.05, 0.0);
         }
-        level.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
-        level.playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
+        level.playSound(null, post, ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, p.blockPosition(), ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
         EndOverhaul.LOGGER.debug("{} grounded by the Chain Post at {}", p.getName().getString(), post);
     }

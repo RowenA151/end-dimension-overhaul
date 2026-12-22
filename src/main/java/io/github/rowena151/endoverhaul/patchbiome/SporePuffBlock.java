@@ -4,11 +4,11 @@ import io.github.rowena151.endoverhaul.config.DuskcapConfig;
 import io.github.rowena151.endoverhaul.domain.Destabilisation;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.registry.ModMaterials;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -100,7 +100,7 @@ public class SporePuffBlock extends Block {
         }
         level.setBlock(pos, state.setValue(CHARGED, false), Block.UPDATE_ALL);
         level.scheduleTick(pos, state.getBlock(), DuskcapConfig.puffRegrowTicks());
-        level.playSound(null, pos, SoundEvents.PUFFER_FISH_BLOW_UP, SoundSource.BLOCKS, 0.8F, 1.4F);
+        level.playSound(null, pos, ModSounds.SPORE_PUFF_BURST.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.05);
     }
 
@@ -129,7 +129,7 @@ public class SporePuffBlock extends Block {
             level.setBlock(pos, state.setValue(GEL, charges), Block.UPDATE_ALL);
             if (!state.getValue(CHARGED)) level.scheduleTick(pos, this, DuskcapConfig.puffRegrowTicks());
             stack.consume(1, player);
-            level.playSound(null, pos, SoundEvents.HONEY_BLOCK_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
+            level.playSound(null, pos, ModSounds.SPORE_CLUMP_SQUASH.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

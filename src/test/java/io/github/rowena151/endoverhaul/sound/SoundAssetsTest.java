@@ -140,6 +140,18 @@ class SoundAssetsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /** And so does everything else: no event of the mod plays a vanilla sound, re-pitched or not. */
+    @Test
+    void nothingBorrowsAVanillaSound() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> e : json("sounds.json").entrySet())
+            for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
+                String name = s.isJsonPrimitive() ? s.getAsString() : s.getAsJsonObject().get("name").getAsString();
+                if (!name.startsWith("endoverhaul:")) bad.add(e.getKey() + " plays " + name);
+            }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
     /** Each biome is told apart by ear: a bed and far-off sounds that no other biome has. */
     @Test
     void everyBiomeHasItsOwnBed() throws IOException {

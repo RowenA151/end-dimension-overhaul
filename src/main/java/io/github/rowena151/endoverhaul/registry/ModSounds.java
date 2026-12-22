@@ -387,6 +387,85 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_DIG = reg("entity.scutter.dig");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_STEP = reg("entity.shardmole.step");
 
+    // What devices, gates, wells and items do (2026-12-22, scripts/world-sounds.py).
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRAVITY_CRYSTAL_TURN = reg("item.gravity_crystal.turn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRAVITY_CRYSTAL_RELEASE = reg("item.gravity_crystal.release");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKY_CATCH = reg("sky.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKY_GUST = reg("sky.gust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKY_STAR = reg("sky.star");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATHBLOOM_GIVE = reg("block.breathbloom.give");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WELL_ANSWER = reg("block.well.answer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_TOTEM_HUM = reg("first.totem.hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_TOTEM_END = reg("first.totem.end");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_LIQUID_SPILL = reg("block.first_liquid.spill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WELL_STIR = reg("block.well.stir");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_BLESS = reg("first.bless");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_GROW = reg("block.chorus.grow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_MEND = reg("first.mend");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRYSTAL_RING = reg("block.crystal.ring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_SLIP = reg("void.slip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_WITHER = reg("block.chorus.wither");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_PICK = reg("block.chorus.pick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRYSTAL_HUM = reg("block.crystal.hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOARD_CRYSTAL_FORM = reg("block.hoard_crystal.form");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENDER_RELAY_CLOSE = reg("block.ender_relay.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENDER_RELAY_OPEN = reg("block.ender_relay.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LATTICE_COLD = reg("lattice.cold");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NEST_HARVEST = reg("block.nest.harvest");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOTH_ROOST_SCATTER = reg("block.moth_roost.scatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_ANCHOR_FIRE = reg("block.chain_anchor.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_ANCHOR_READY = reg("block.chain_anchor.ready");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_RATTLE = reg("block.chain.rattle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_SNAP = reg("block.chain.snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULT_OPEN = reg("block.vault.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULT_REFUSE = reg("block.vault.refuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULT_GIVE = reg("block.vault.give");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPORE_CLUMP_SQUASH = reg("item.spore_clump.squash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_SET = reg("block.end_anchor.set");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_CHARGE = reg("block.end_anchor.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_AMBIENT = reg("block.end_anchor.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_DEPLETE = reg("block.end_anchor.deplete");
+    public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_FRAME_LIGHT = reg("block.threshold_frame.light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPORE_PUFF_BURST = reg("block.spore_puff.burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_TUNE = reg("rift.tune");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_WAKE = reg("rift.wake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRIFTING_EYE_FLY = reg("item.drifting_eye.fly");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_CATCH = reg("item.swingline.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_REEL = reg("item.swingline.reel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_THROW = reg("item.swingline.throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_MOTE_RELEASE = reg("item.void_mote.release");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALTAR_BIND = reg("block.altar.bind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEARTVEIN_PULSE = reg("block.heartvein.pulse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STRIKE = reg("weather.strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_ARM = reg("block.hazard.arm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_LIFT = reg("block.hazard.lift");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_CRUMBLE = reg("block.hazard.crumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_SLAM = reg("block.hazard.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_GUST = reg("block.hazard.gust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAKE_KEYED = reg("block.trial_core.wake_keyed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAKE = reg("block.trial_core.wake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_TICK = reg("block.trial_core.tick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAVE = reg("block.trial_core.wave");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CLEARED = reg("block.trial_core.cleared");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CLOSE = reg("block.trial_core.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_SUMMON = reg("block.trial_core.summon");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OVERCHARGE_START = reg("item.overcharge.start");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OVERCHARGE_END = reg("item.overcharge.end");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LATTICE_RUSH = reg("lattice.rush");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LATTICE_TURN = reg("lattice.turn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LATTICE_LET_GO = reg("lattice.let_go");
+
+    /** Chorus doors, trapdoors, gates, buttons and plates: a BlockSetType wants the sounds themselves, before registration. */
+    public static final SoundEvent CHORUS_WOOD_OPEN = early("block.chorus_wood.open");
+    public static final SoundEvent CHORUS_WOOD_CLOSE = early("block.chorus_wood.close");
+    public static final SoundEvent CHORUS_WOOD_CLICK = early("block.chorus_wood.click");
+
+    private static SoundEvent early(String name) {
+        SoundEvent event = SoundEvent.createVariableRangeEvent(EndOverhaul.id(name));
+        SOUNDS.register(name, () -> event);
+        return event;
+    }
+
     /**
      * A block sound type of the mod's own: five events {@code block.<name>.break|step|place|hit|fall}, made
      * by scripts/block-sounds.py, so a resource pack can swap any of them.

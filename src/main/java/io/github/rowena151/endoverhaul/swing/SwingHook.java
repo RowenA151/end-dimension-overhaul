@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.swing;
 import io.github.rowena151.endoverhaul.chorus.Driftvine;
 import io.github.rowena151.endoverhaul.config.SwinglineConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModSwingline;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -12,7 +13,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -148,7 +148,7 @@ public class SwingHook extends Projectile {
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(getDeltaMovement()).inflate(1.0),
                 e -> e != p && !e.isSpectator() && e.isPickable() && !(e instanceof SwingHook));
         if (hit != null) { // never hooks a mob or a player: it glances off, no damage, no pull
-            level().playSound(null, getX(), getY(), getZ(), SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.5F, 1.6F);
+            level().playSound(null, getX(), getY(), getZ(), ModSounds.CHAIN_RATTLE.get(), SoundSource.PLAYERS, 0.5F, 1.4F);
             miss(p);
             return;
         }
@@ -191,7 +191,7 @@ public class SwingHook extends Projectile {
             if (wear > 0) stack.hurtAndBreak(wear, p, LivingEntity.getSlotForHand(hand));
         }
         p.resetFallDistance(); // the catch
-        level().playSound(null, getX(), getY(), getZ(), SoundEvents.TRIPWIRE_ATTACH, SoundSource.PLAYERS, 0.8F, 1.2F);
+        level().playSound(null, getX(), getY(), getZ(), ModSounds.SWINGLINE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
     private void hold(Player p) {

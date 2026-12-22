@@ -114,7 +114,23 @@ Every block the mod adds now breaks, steps, places, hits and falls with sounds m
 
 - `scripts/block-sounds.py` makes them, one line a family. `registry/BlockSounds` says which block has which. Shelf Crystal buds play the crystal's, higher the younger they are.
 - The game test `everyBlockSoundsLikeTheEnd` fails for a block with a vanilla block's sounds; `SoundAssetsTest` checks the files. Loudness matches the vanilla block each stands closest to.
-- Doors, trapdoors, gates, buttons and plates of chorus wood still open and click with vanilla's bamboo.
+
+## Built (2026-12-22): gates, wells, altars, vaults and items have their own sounds
+
+About 75 events for what things do, from the same recordings (`scripts/world-sounds.py`). They replace some 150 places that played an amethyst chime, a beacon, a sculk catalyst or a chorus teleport, so that a sound now means one thing:
+
+| Heard | Means |
+| --- | --- |
+| Air drawn in backwards and a snap of cloth (`void.slip`) | Something slipped through the void: chorus fruit, tears, Void Phase, Blink, a hive's Crawlers, a tethered mount |
+| Singing bowls | The First's work: Rift Gates, relays, the Respawn Anchor, thresholds. Low is waking, high is done |
+| A bowl, a whisper and something wet | A well answers; without the bowl, it only stirs |
+| A whisper drawn in, then a weight set down | The void binds to an item: Void and XP Altars, Void Enchantments |
+| One clear glass note | A star answers: Star Lock, First-sight |
+| A note that rises while stone ticks faster (`block.hazard.arm`) | A dungeon trap is about to go off. The same shape every time, so it can be learned |
+| Iron | Chains: they rattle, they snap, an anchor fires |
+
+- Vanilla's sounds stay for vanilla's own acts: bottles, buckets, books, saddles, shears, eating, picking things up.
+- `SoundAssetsTest.nothingBorrowsAVanillaSound` fails if any event of the mod points at a vanilla sound.
 
 ## Built (2026-12-22): every biome has its own sound
 

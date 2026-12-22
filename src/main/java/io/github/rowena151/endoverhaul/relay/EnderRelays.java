@@ -8,10 +8,10 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModRelay;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -110,7 +110,7 @@ public final class EnderRelays {
         if (moved > 0) {
             changed(level, p, t);
             io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.RELAY_DEPOSIT);
-            level.playSound(null, pos, SoundEvents.ENDER_CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1.4F);
+            level.playSound(null, pos, ModSounds.ENDER_RELAY_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return moved;
     }
@@ -145,7 +145,7 @@ public final class EnderRelays {
         if (fallen) CommunalRelays.get(level.getServer()).setDirty();
         else changed(level, p, t);
         p.displayClientMessage(Component.translatable("message.endoverhaul.relay.out." + from, s.total(), cap), true);
-        level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.5F, 1.4F);
+        level.playSound(null, pos, ModSounds.ENDER_RELAY_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return given;
     }
 

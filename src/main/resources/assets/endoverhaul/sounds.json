@@ -137,92 +137,58 @@
     ]
   },
   "domain.grounded": {
+    "subtitle": "subtitles.endoverhaul.domain.grounded",
     "sounds": [
-      {
-        "name": "minecraft:block.chain.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.domain.grounded"
+      "endoverhaul:domain/grounded1",
+      "endoverhaul:domain/grounded2"
+    ]
   },
   "rift.travel": {
+    "subtitle": "subtitles.endoverhaul.rift.travel",
     "sounds": [
-      {
-        "name": "minecraft:entity.ender_pearl.throw",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.rift.travel"
+      "endoverhaul:rift/travel1",
+      "endoverhaul:rift/travel2"
+    ]
   },
   "rift.arrive": {
+    "subtitle": "subtitles.endoverhaul.rift.arrive",
     "sounds": [
-      {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.rift.arrive"
+      "endoverhaul:rift/arrive1",
+      "endoverhaul:rift/arrive2"
+    ]
   },
   "rift.crack": {
+    "subtitle": "subtitles.endoverhaul.rift.crack",
     "sounds": [
-      {
-        "name": "minecraft:block.anvil.destroy",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.rift.crack"
+      "endoverhaul:rift/crack1",
+      "endoverhaul:rift/crack2"
+    ]
   },
   "rift.unchain": {
+    "subtitle": "subtitles.endoverhaul.rift.unchain",
     "sounds": [
-      {
-        "name": "minecraft:block.chain.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.rift.unchain"
+      "endoverhaul:rift/unchain1"
+    ]
   },
   "well.swallow": {
+    "subtitle": "subtitles.endoverhaul.well.swallow",
     "sounds": [
-      {
-        "name": "minecraft:block.bubble_column.upwards_inside",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.well.swallow"
+      "endoverhaul:well/swallow1"
+    ]
   },
   "well.surface": {
+    "subtitle": "subtitles.endoverhaul.well.surface",
     "sounds": [
-      {
-        "name": "minecraft:block.bubble_column.bubble_pop",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.well.surface"
+      "endoverhaul:well/surface1",
+      "endoverhaul:well/surface2"
+    ]
   },
   "well.pulse": {
+    "subtitle": "subtitles.endoverhaul.well.pulse",
     "sounds": [
-      {
-        "name": "minecraft:block.sculk_shrieker.shriek",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.well.pulse"
+      "endoverhaul:well/pulse1",
+      "endoverhaul:well/pulse2"
+    ]
   },
   "ambient.margin.additions": {
     "subtitle": "subtitles.endoverhaul.ambient.margin.additions",
@@ -256,21 +222,12 @@
     ]
   },
   "block.breathbloom.open": {
+    "subtitle": "subtitles.endoverhaul.block.breathbloom.open",
     "sounds": [
-      {
-        "name": "minecraft:block.big_dripleaf.tilt_up",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.5
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.breathbloom.open"
+      "endoverhaul:block/breathbloom/open1",
+      "endoverhaul:block/breathbloom/open2",
+      "endoverhaul:block/breathbloom/open3"
+    ]
   },
   "entity.tear_frog.ambient": {
     "subtitle": "subtitles.endoverhaul.entity.tear_frog.ambient",
@@ -776,45 +733,32 @@
     ]
   },
   "rift.place": {
+    "subtitle": "subtitles.endoverhaul.rift.place",
     "sounds": [
-      {
-        "name": "minecraft:block.respawn_anchor.set_spawn",
-        "type": "event"
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.rift.place"
+      "endoverhaul:rift/place1"
+    ]
   },
   "rift.recall": {
+    "subtitle": "subtitles.endoverhaul.rift.recall",
     "sounds": [
-      {
-        "name": "minecraft:entity.fishing_bobber.retrieve",
-        "type": "event",
-        "pitch": 0.7
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.rift.recall"
+      "endoverhaul:rift/recall1",
+      "endoverhaul:rift/recall2"
+    ]
   },
   "rift.sever": {
+    "subtitle": "subtitles.endoverhaul.rift.sever",
     "sounds": [
-      {
-        "name": "minecraft:block.lodestone.hit",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.rift.sever"
+      "endoverhaul:rift/sever1",
+      "endoverhaul:rift/sever2"
+    ]
   },
   "item.goat_horn.void_echo": {
+    "subtitle": "subtitles.endoverhaul.item.goat_horn.void_echo",
     "sounds": [
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.5
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.item.goat_horn.void_echo"
+      "endoverhaul:item/goat_horn/void_echo1",
+      "endoverhaul:item/goat_horn/void_echo2",
+      "endoverhaul:item/goat_horn/void_echo3"
+    ]
   },
   "music_disc.lattice": {
     "sounds": [
@@ -2415,15 +2359,12 @@
     ]
   },
   "block.sculk_catalyst.well_bloom": {
+    "subtitle": "subtitles.endoverhaul.block.sculk_catalyst.well_bloom",
     "sounds": [
-      {
-        "name": "minecraft:block.sculk_catalyst.bloom",
-        "type": "event",
-        "volume": 1.5,
-        "pitch": 0.7
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.block.sculk_catalyst.well_bloom"
+      "endoverhaul:block/sculk_catalyst/well_bloom1",
+      "endoverhaul:block/sculk_catalyst/well_bloom2",
+      "endoverhaul:block/sculk_catalyst/well_bloom3"
+    ]
   },
   "entity.puffwisp.ambient": {
     "subtitle": "subtitles.endoverhaul.entity.puffwisp.ambient",
@@ -5921,6 +5862,526 @@
       "endoverhaul:block/wyrm_egg/step3",
       "endoverhaul:block/wyrm_egg/step4",
       "endoverhaul:block/wyrm_egg/step5"
+    ]
+  },
+  "block.crystal.ring": {
+    "subtitle": "subtitles.endoverhaul.block.crystal.ring",
+    "sounds": [
+      "endoverhaul:block/crystal/ring1",
+      "endoverhaul:block/crystal/ring2",
+      "endoverhaul:block/crystal/ring3",
+      "endoverhaul:block/crystal/ring4"
+    ]
+  },
+  "block.crystal.hum": {
+    "subtitle": "subtitles.endoverhaul.block.crystal.hum",
+    "sounds": [
+      "endoverhaul:block/crystal/hum1",
+      "endoverhaul:block/crystal/hum2",
+      "endoverhaul:block/crystal/hum3"
+    ]
+  },
+  "sky.star": {
+    "subtitle": "subtitles.endoverhaul.sky.star",
+    "sounds": [
+      "endoverhaul:sky/star1",
+      "endoverhaul:sky/star2",
+      "endoverhaul:sky/star3",
+      "endoverhaul:sky/star4"
+    ]
+  },
+  "sky.catch": {
+    "subtitle": "subtitles.endoverhaul.sky.catch",
+    "sounds": [
+      "endoverhaul:sky/catch1",
+      "endoverhaul:sky/catch2"
+    ]
+  },
+  "sky.gust": {
+    "subtitle": "subtitles.endoverhaul.sky.gust",
+    "sounds": [
+      "endoverhaul:sky/gust1",
+      "endoverhaul:sky/gust2",
+      "endoverhaul:sky/gust3"
+    ]
+  },
+  "block.hoard_crystal.form": {
+    "subtitle": "subtitles.endoverhaul.block.hoard_crystal.form",
+    "sounds": [
+      "endoverhaul:block/hoard_crystal/form1"
+    ]
+  },
+  "item.gravity_crystal.turn": {
+    "subtitle": "subtitles.endoverhaul.item.gravity_crystal.turn",
+    "sounds": [
+      "endoverhaul:item/gravity_crystal/turn1",
+      "endoverhaul:item/gravity_crystal/turn2"
+    ]
+  },
+  "item.gravity_crystal.release": {
+    "subtitle": "subtitles.endoverhaul.item.gravity_crystal.release",
+    "sounds": [
+      "endoverhaul:item/gravity_crystal/release1",
+      "endoverhaul:item/gravity_crystal/release2"
+    ]
+  },
+  "item.drifting_eye.fly": {
+    "subtitle": "subtitles.endoverhaul.item.drifting_eye.fly",
+    "sounds": [
+      "endoverhaul:item/drifting_eye/fly1",
+      "endoverhaul:item/drifting_eye/fly2",
+      "endoverhaul:item/drifting_eye/fly3"
+    ]
+  },
+  "item.void_mote.release": {
+    "subtitle": "subtitles.endoverhaul.item.void_mote.release",
+    "sounds": [
+      "endoverhaul:item/void_mote/release1",
+      "endoverhaul:item/void_mote/release2",
+      "endoverhaul:item/void_mote/release3"
+    ]
+  },
+  "item.swingline.throw": {
+    "subtitle": "subtitles.endoverhaul.item.swingline.throw",
+    "sounds": [
+      "endoverhaul:item/swingline/throw1",
+      "endoverhaul:item/swingline/throw2",
+      "endoverhaul:item/swingline/throw3"
+    ]
+  },
+  "item.swingline.catch": {
+    "subtitle": "subtitles.endoverhaul.item.swingline.catch",
+    "sounds": [
+      "endoverhaul:item/swingline/catch1",
+      "endoverhaul:item/swingline/catch2",
+      "endoverhaul:item/swingline/catch3"
+    ]
+  },
+  "item.swingline.reel": {
+    "subtitle": "subtitles.endoverhaul.item.swingline.reel",
+    "sounds": [
+      "endoverhaul:item/swingline/reel1",
+      "endoverhaul:item/swingline/reel2",
+      "endoverhaul:item/swingline/reel3"
+    ]
+  },
+  "item.overcharge.start": {
+    "subtitle": "subtitles.endoverhaul.item.overcharge.start",
+    "sounds": [
+      "endoverhaul:item/overcharge/start1",
+      "endoverhaul:item/overcharge/start2"
+    ]
+  },
+  "item.overcharge.end": {
+    "subtitle": "subtitles.endoverhaul.item.overcharge.end",
+    "sounds": [
+      "endoverhaul:item/overcharge/end1",
+      "endoverhaul:item/overcharge/end2"
+    ]
+  },
+  "void.slip": {
+    "subtitle": "subtitles.endoverhaul.void.slip",
+    "sounds": [
+      "endoverhaul:void/slip1",
+      "endoverhaul:void/slip2",
+      "endoverhaul:void/slip3",
+      "endoverhaul:void/slip4"
+    ]
+  },
+  "block.well.answer": {
+    "subtitle": "subtitles.endoverhaul.block.well.answer",
+    "sounds": [
+      "endoverhaul:block/well/answer1",
+      "endoverhaul:block/well/answer2",
+      "endoverhaul:block/well/answer3",
+      "endoverhaul:block/well/answer4"
+    ]
+  },
+  "block.well.stir": {
+    "subtitle": "subtitles.endoverhaul.block.well.stir",
+    "sounds": [
+      "endoverhaul:block/well/stir1",
+      "endoverhaul:block/well/stir2",
+      "endoverhaul:block/well/stir3",
+      "endoverhaul:block/well/stir4"
+    ]
+  },
+  "block.first_liquid.spill": {
+    "subtitle": "subtitles.endoverhaul.block.first_liquid.spill",
+    "sounds": [
+      "endoverhaul:block/first_liquid/spill1",
+      "endoverhaul:block/first_liquid/spill2"
+    ]
+  },
+  "first.bless": {
+    "subtitle": "subtitles.endoverhaul.first.bless",
+    "sounds": [
+      "endoverhaul:first/bless1",
+      "endoverhaul:first/bless2",
+      "endoverhaul:first/bless3"
+    ]
+  },
+  "first.mend": {
+    "subtitle": "subtitles.endoverhaul.first.mend",
+    "sounds": [
+      "endoverhaul:first/mend1",
+      "endoverhaul:first/mend2",
+      "endoverhaul:first/mend3"
+    ]
+  },
+  "first.totem.hum": {
+    "subtitle": "subtitles.endoverhaul.first.totem.hum",
+    "sounds": [
+      "endoverhaul:first/totem/hum1",
+      "endoverhaul:first/totem/hum2"
+    ]
+  },
+  "first.totem.end": {
+    "subtitle": "subtitles.endoverhaul.first.totem.end",
+    "sounds": [
+      "endoverhaul:first/totem/end1"
+    ]
+  },
+  "block.altar.bind": {
+    "subtitle": "subtitles.endoverhaul.block.altar.bind",
+    "sounds": [
+      "endoverhaul:block/altar/bind1",
+      "endoverhaul:block/altar/bind2"
+    ]
+  },
+  "block.end_anchor.charge": {
+    "subtitle": "subtitles.endoverhaul.block.end_anchor.charge",
+    "sounds": [
+      "endoverhaul:block/end_anchor/charge1",
+      "endoverhaul:block/end_anchor/charge2",
+      "endoverhaul:block/end_anchor/charge3"
+    ]
+  },
+  "block.end_anchor.set": {
+    "subtitle": "subtitles.endoverhaul.block.end_anchor.set",
+    "sounds": [
+      "endoverhaul:block/end_anchor/set1"
+    ]
+  },
+  "block.end_anchor.ambient": {
+    "subtitle": "subtitles.endoverhaul.block.end_anchor.ambient",
+    "sounds": [
+      "endoverhaul:block/end_anchor/ambient1",
+      "endoverhaul:block/end_anchor/ambient2",
+      "endoverhaul:block/end_anchor/ambient3"
+    ]
+  },
+  "block.end_anchor.deplete": {
+    "subtitle": "subtitles.endoverhaul.block.end_anchor.deplete",
+    "sounds": [
+      "endoverhaul:block/end_anchor/deplete1"
+    ]
+  },
+  "rift.tune": {
+    "subtitle": "subtitles.endoverhaul.rift.tune",
+    "sounds": [
+      "endoverhaul:rift/tune1",
+      "endoverhaul:rift/tune2"
+    ]
+  },
+  "rift.wake": {
+    "subtitle": "subtitles.endoverhaul.rift.wake",
+    "sounds": [
+      "endoverhaul:rift/wake1"
+    ]
+  },
+  "block.ender_relay.open": {
+    "subtitle": "subtitles.endoverhaul.block.ender_relay.open",
+    "sounds": [
+      "endoverhaul:block/ender_relay/open1",
+      "endoverhaul:block/ender_relay/open2"
+    ]
+  },
+  "block.ender_relay.close": {
+    "subtitle": "subtitles.endoverhaul.block.ender_relay.close",
+    "sounds": [
+      "endoverhaul:block/ender_relay/close1",
+      "endoverhaul:block/ender_relay/close2"
+    ]
+  },
+  "block.threshold_frame.light": {
+    "subtitle": "subtitles.endoverhaul.block.threshold_frame.light",
+    "sounds": [
+      "endoverhaul:block/threshold_frame/light1"
+    ]
+  },
+  "lattice.rush": {
+    "subtitle": "subtitles.endoverhaul.lattice.rush",
+    "sounds": [
+      "endoverhaul:lattice/rush1",
+      "endoverhaul:lattice/rush2"
+    ]
+  },
+  "lattice.turn": {
+    "subtitle": "subtitles.endoverhaul.lattice.turn",
+    "sounds": [
+      "endoverhaul:lattice/turn1"
+    ]
+  },
+  "lattice.let_go": {
+    "subtitle": "subtitles.endoverhaul.lattice.let_go",
+    "sounds": [
+      "endoverhaul:lattice/let_go1"
+    ]
+  },
+  "lattice.cold": {
+    "subtitle": "subtitles.endoverhaul.lattice.cold",
+    "sounds": [
+      {
+        "name": "endoverhaul:lattice/cold1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:lattice/cold2",
+        "volume": 0.251
+      }
+    ]
+  },
+  "block.chain.rattle": {
+    "subtitle": "subtitles.endoverhaul.block.chain.rattle",
+    "sounds": [
+      "endoverhaul:block/chain/rattle1",
+      "endoverhaul:block/chain/rattle2",
+      "endoverhaul:block/chain/rattle3",
+      "endoverhaul:block/chain/rattle4",
+      "endoverhaul:block/chain/rattle5"
+    ]
+  },
+  "block.chain.snap": {
+    "subtitle": "subtitles.endoverhaul.block.chain.snap",
+    "sounds": [
+      "endoverhaul:block/chain/snap1",
+      "endoverhaul:block/chain/snap2",
+      "endoverhaul:block/chain/snap3"
+    ]
+  },
+  "block.chain_anchor.fire": {
+    "subtitle": "subtitles.endoverhaul.block.chain_anchor.fire",
+    "sounds": [
+      "endoverhaul:block/chain_anchor/fire1",
+      "endoverhaul:block/chain_anchor/fire2"
+    ]
+  },
+  "block.chain_anchor.ready": {
+    "subtitle": "subtitles.endoverhaul.block.chain_anchor.ready",
+    "sounds": [
+      "endoverhaul:block/chain_anchor/ready1"
+    ]
+  },
+  "block.chorus.pick": {
+    "subtitle": "subtitles.endoverhaul.block.chorus.pick",
+    "sounds": [
+      "endoverhaul:block/chorus/pick1",
+      "endoverhaul:block/chorus/pick2",
+      "endoverhaul:block/chorus/pick3",
+      "endoverhaul:block/chorus/pick4"
+    ]
+  },
+  "block.chorus.grow": {
+    "subtitle": "subtitles.endoverhaul.block.chorus.grow",
+    "sounds": [
+      "endoverhaul:block/chorus/grow1",
+      "endoverhaul:block/chorus/grow2",
+      "endoverhaul:block/chorus/grow3",
+      "endoverhaul:block/chorus/grow4"
+    ]
+  },
+  "block.chorus.wither": {
+    "subtitle": "subtitles.endoverhaul.block.chorus.wither",
+    "sounds": [
+      "endoverhaul:block/chorus/wither1",
+      "endoverhaul:block/chorus/wither2",
+      "endoverhaul:block/chorus/wither3"
+    ]
+  },
+  "block.breathbloom.give": {
+    "subtitle": "subtitles.endoverhaul.block.breathbloom.give",
+    "sounds": [
+      "endoverhaul:block/breathbloom/give1",
+      "endoverhaul:block/breathbloom/give2",
+      "endoverhaul:block/breathbloom/give3"
+    ]
+  },
+  "block.heartvein.pulse": {
+    "subtitle": "subtitles.endoverhaul.block.heartvein.pulse",
+    "sounds": [
+      "endoverhaul:block/heartvein/pulse1",
+      "endoverhaul:block/heartvein/pulse2"
+    ]
+  },
+  "block.spore_puff.burst": {
+    "subtitle": "subtitles.endoverhaul.block.spore_puff.burst",
+    "sounds": [
+      "endoverhaul:block/spore_puff/burst1",
+      "endoverhaul:block/spore_puff/burst2",
+      "endoverhaul:block/spore_puff/burst3"
+    ]
+  },
+  "item.spore_clump.squash": {
+    "subtitle": "subtitles.endoverhaul.item.spore_clump.squash",
+    "sounds": [
+      "endoverhaul:item/spore_clump/squash1",
+      "endoverhaul:item/spore_clump/squash2",
+      "endoverhaul:item/spore_clump/squash3"
+    ]
+  },
+  "block.nest.harvest": {
+    "subtitle": "subtitles.endoverhaul.block.nest.harvest",
+    "sounds": [
+      "endoverhaul:block/nest/harvest1",
+      "endoverhaul:block/nest/harvest2",
+      "endoverhaul:block/nest/harvest3"
+    ]
+  },
+  "block.moth_roost.scatter": {
+    "subtitle": "subtitles.endoverhaul.block.moth_roost.scatter",
+    "sounds": [
+      "endoverhaul:block/moth_roost/scatter1",
+      "endoverhaul:block/moth_roost/scatter2",
+      "endoverhaul:block/moth_roost/scatter3"
+    ]
+  },
+  "block.chorus_wood.open": {
+    "subtitle": "subtitles.endoverhaul.block.chorus_wood.open",
+    "sounds": [
+      "endoverhaul:block/chorus_wood/open1",
+      "endoverhaul:block/chorus_wood/open2",
+      "endoverhaul:block/chorus_wood/open3"
+    ]
+  },
+  "block.chorus_wood.close": {
+    "subtitle": "subtitles.endoverhaul.block.chorus_wood.close",
+    "sounds": [
+      "endoverhaul:block/chorus_wood/close1",
+      "endoverhaul:block/chorus_wood/close2",
+      "endoverhaul:block/chorus_wood/close3"
+    ]
+  },
+  "block.chorus_wood.click": {
+    "subtitle": "subtitles.endoverhaul.block.chorus_wood.click",
+    "sounds": [
+      "endoverhaul:block/chorus_wood/click1",
+      "endoverhaul:block/chorus_wood/click2"
+    ]
+  },
+  "block.vault.refuse": {
+    "subtitle": "subtitles.endoverhaul.block.vault.refuse",
+    "sounds": [
+      "endoverhaul:block/vault/refuse1",
+      "endoverhaul:block/vault/refuse2",
+      "endoverhaul:block/vault/refuse3"
+    ]
+  },
+  "block.vault.open": {
+    "subtitle": "subtitles.endoverhaul.block.vault.open",
+    "sounds": [
+      "endoverhaul:block/vault/open1",
+      "endoverhaul:block/vault/open2"
+    ]
+  },
+  "block.vault.give": {
+    "subtitle": "subtitles.endoverhaul.block.vault.give",
+    "sounds": [
+      "endoverhaul:block/vault/give1",
+      "endoverhaul:block/vault/give2",
+      "endoverhaul:block/vault/give3"
+    ]
+  },
+  "block.trial_core.wake": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.wake",
+    "sounds": [
+      "endoverhaul:block/trial_core/wake1"
+    ]
+  },
+  "block.trial_core.wake_keyed": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.wake_keyed",
+    "sounds": [
+      "endoverhaul:block/trial_core/wake_keyed1"
+    ]
+  },
+  "block.trial_core.tick": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.tick",
+    "sounds": [
+      "endoverhaul:block/trial_core/tick1",
+      "endoverhaul:block/trial_core/tick2"
+    ]
+  },
+  "block.trial_core.wave": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.wave",
+    "sounds": [
+      "endoverhaul:block/trial_core/wave1"
+    ]
+  },
+  "block.trial_core.cleared": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.cleared",
+    "sounds": [
+      "endoverhaul:block/trial_core/cleared1"
+    ]
+  },
+  "block.trial_core.close": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.close",
+    "sounds": [
+      "endoverhaul:block/trial_core/close1"
+    ]
+  },
+  "block.trial_core.summon": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.summon",
+    "sounds": [
+      "endoverhaul:block/trial_core/summon1",
+      "endoverhaul:block/trial_core/summon2",
+      "endoverhaul:block/trial_core/summon3"
+    ]
+  },
+  "block.hazard.arm": {
+    "subtitle": "subtitles.endoverhaul.block.hazard.arm",
+    "sounds": [
+      "endoverhaul:block/hazard/arm1",
+      "endoverhaul:block/hazard/arm2",
+      "endoverhaul:block/hazard/arm3"
+    ]
+  },
+  "block.hazard.lift": {
+    "subtitle": "subtitles.endoverhaul.block.hazard.lift",
+    "sounds": [
+      "endoverhaul:block/hazard/lift1",
+      "endoverhaul:block/hazard/lift2"
+    ]
+  },
+  "block.hazard.crumble": {
+    "subtitle": "subtitles.endoverhaul.block.hazard.crumble",
+    "sounds": [
+      "endoverhaul:block/hazard/crumble1",
+      "endoverhaul:block/hazard/crumble2",
+      "endoverhaul:block/hazard/crumble3"
+    ]
+  },
+  "block.hazard.slam": {
+    "subtitle": "subtitles.endoverhaul.block.hazard.slam",
+    "sounds": [
+      "endoverhaul:block/hazard/slam1",
+      "endoverhaul:block/hazard/slam2",
+      "endoverhaul:block/hazard/slam3"
+    ]
+  },
+  "block.hazard.gust": {
+    "subtitle": "subtitles.endoverhaul.block.hazard.gust",
+    "sounds": [
+      "endoverhaul:block/hazard/gust1",
+      "endoverhaul:block/hazard/gust2",
+      "endoverhaul:block/hazard/gust3"
+    ]
+  },
+  "weather.strike": {
+    "subtitle": "subtitles.endoverhaul.weather.strike",
+    "sounds": [
+      "endoverhaul:weather/strike1",
+      "endoverhaul:weather/strike2",
+      "endoverhaul:weather/strike3"
     ]
   },
   "entity.wyrm.rear": {
