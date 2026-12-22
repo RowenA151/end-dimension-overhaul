@@ -1229,7 +1229,10 @@ public final class SmokeTest {
             dragons[0] = a;
             dragons[1] = b;
             require(a.cell().equals(spawn.cell()) && b.cell().equals(other.cell()), "cells " + a.cell() + " / " + b.cell());
-            require(io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, spawn, false) == a, "a second call made another dragon");
+            // out on its circle its chunk may have no ticket either: then it is not visible, and the second call finds none, but makes none
+            var again = io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, spawn, false);
+            require((again == null || again == a) && a.getUUID().equals(io.github.rowena151.endoverhaul.dragon.DragonData.get(end.getServer()).dragon(spawn.cell())),
+                    "a second call made another dragon: " + again);
             for (var d : List.of(a, b)) {
                 d.findClosestNode();
                 var o = d.getFightOrigin();
@@ -1306,8 +1309,9 @@ public final class SmokeTest {
             require(ev.isCanceled(), "a scale on the sealed vault was not refused");
         }));
         add.accept(new Check("killing a cluster's dragon slays only its domain and lights every Eyrie link", () -> {
-            var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
-            require(a != null, "spawn dragon missing");
+            var seen = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
+            var a = seen != null ? seen : dragons[0]; // out on its circle it may not be visible by UUID
+            require(a != null && !a.isRemoved(), "spawn dragon missing");
             // the halves loaded at the kill must drop their chains by it, with no chunk load to help
             var loadedAtKill = new java.util.HashSet<Satellite>();
             for (Satellite s : spawn.satellites()) {
