@@ -125,6 +125,21 @@ class SoundAssetsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /** Rowen, 2026-12-22: so do blocks. What a block sounds like when it is broken, stepped on, placed, hit or landed on is the mod's own. */
+    @Test
+    void blockSoundsAreOurOwn() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int n = 0;
+        for (Map.Entry<String, JsonElement> e : json("sounds.json").entrySet()) {
+            if (!e.getKey().matches("block\\.[a-z_]+\\.(break|step|place|hit|fall)")) continue;
+            n++;
+            for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds"))
+                if (!s.isJsonPrimitive() || !s.getAsString().startsWith("endoverhaul:block/")) bad.add(e.getKey() + " plays " + s);
+        }
+        assertTrue(n > 200, "found only " + n + " block sounds");
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
     /** Each biome is told apart by ear: a bed and far-off sounds that no other biome has. */
     @Test
     void everyBiomeHasItsOwnBed() throws IOException {
