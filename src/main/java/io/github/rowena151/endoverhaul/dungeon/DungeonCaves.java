@@ -29,16 +29,19 @@ public final class DungeonCaves {
 
     /** The underground biome ids round {@code core} in {@code sl}, nearest first (empty where there are none or the search is off). */
     public static List<String> near(ServerLevel sl, BlockPos core) {
+        return near(sl.getChunkSource().getGenerator().getBiomeSource(), sl.getChunkSource().randomState().sampler(), sl.getMinBuildHeight(), core);
+    }
+
+    /** As {@link #near(ServerLevel, BlockPos)} from the biome source alone (world gen plans an arena's look by it). */
+    public static List<String> near(BiomeSource biomes, Climate.Sampler sampler, int minY, BlockPos core) {
         int reach = DungeonConfig.caveThemeReach();
         if (reach <= 0) return List.of();
         Set<String> underground = new HashSet<>();
         for (VerticalBiomeRule r : VerticalBiomeRules.GLOBAL.rules()) underground.add(r.id());
         if (underground.isEmpty()) return List.of();
-        BiomeSource biomes = sl.getChunkSource().getGenerator().getBiomeSource();
-        Climate.Sampler sampler = sl.getChunkSource().randomState().sampler();
         int step = Math.max(4, DungeonConfig.caveThemeStep());
         int top = core.getY() - 2;
-        int bottom = Math.max(Math.max(sl.getMinBuildHeight(), UnderConfig.biomeTop() + 1), core.getY() - DungeonConfig.caveThemeDepth());
+        int bottom = Math.max(Math.max(minY, UnderConfig.biomeTop() + 1), core.getY() - DungeonConfig.caveThemeDepth());
         return near(underground, reach, step, top, bottom, (x, y, z) -> biomes.getNoiseBiome(QuartPos.fromBlock(core.getX() + x), QuartPos.fromBlock(y),
                 QuartPos.fromBlock(core.getZ() + z), sampler).unwrapKey().map(k -> k.location().toString()).orElse(""));
     }

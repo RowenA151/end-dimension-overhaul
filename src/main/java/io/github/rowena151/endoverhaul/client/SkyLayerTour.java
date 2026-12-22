@@ -7,14 +7,21 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
+import io.github.rowena151.endoverhaul.registry.ModSky;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Screenshot stops for the sky layer (docs/22): the High Roost from out in its sky, the Elder Perch and Old Bones,
@@ -42,7 +49,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -53,6 +60,7 @@ final class SkyLayerTour {
                 case "cradle" -> cradle(sink);
                 case "shoal" -> shoal(sink);
                 case "veil" -> veil(sink);
+                case "thermal" -> thermal(sink);
                 default -> {}
             }
         }
@@ -94,12 +102,88 @@ final class SkyLayerTour {
             double a = Math.atan2(m.z() - r.z(), m.x() - r.x());
             eye(m.x() + Math.cos(a) * 90, m.top() + 30, m.z() + Math.sin(a) * 90, r.x(), m.top() - 20, r.z());
         });
+        // every crag round the Elder Perch, from over the group's outer side
+        sink.add("skyx-roost-all", List.of(), 200, () -> {
+            SkyLayout.Roost r = roost();
+            double cx = 0, cz = 0;
+            for (var c : r.crags()) {
+                cx += c.x() / (double) r.crags().size();
+                cz += c.z() / (double) r.crags().size();
+            }
+            SkyLayout.Crag m = mainCrag();
+            double a = Math.atan2(m.z() - cz, m.x() - cx) + 0.5;
+            eye(m.x() + Math.cos(a) * 60, m.top() + 26, m.z() + Math.sin(a) * 60, cx, m.top() - 12, cz);
+        });
         sink.add("skyx-roost-low", List.of(), 140, () -> {
             SkyLayout.Roost r = roost();
             SkyLayout.Crag m = mainCrag();
             double a = Math.atan2(m.z() - r.z(), m.x() - r.x()) + 0.9;
             eye(m.x() + Math.cos(a) * 70, m.top() - 30, m.z() + Math.sin(a) * 70, m.x(), m.top() - 10, m.z());
         });
+        sink.add("skyx-bones", List.of(), 140, () -> {
+            SkyLayout.Crag m = mainCrag();
+            int[] n = roost().nest();
+            double sx = Math.signum(m.x() - n[0]), sz = Math.signum(m.z() - n[2]);
+            double mx = m.x() + sx * m.radius() * 0.38, mz = m.z() + sz * m.radius() * 0.38;
+            eye(mx + sx * 20 + sz * 12, m.top() + 9, mz + sz * 20 + sx * 12, mx, m.top() + 5, mz);
+        });
+    }
+
+    /** Whether the eye at {@code from} sees {@code to}. */
+    private static boolean sees(Vec3 from, Vec3 to) {
+        var hit = end.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(to) < 1.2;
+    }
+
+    /** Stands the eye {@code dist} off and {@code up} over {@code at}, on the bearing that sees it best with room round the camera. */
+    private static void best(Vec3 at, double dist, double up) {
+        Vec3 pick = at.add(dist, up, 0);
+        int score = -1;
+        for (int k = 0; k < 24; k++) {
+            double a = Math.toRadians(k * 15);
+            Vec3 e = at.add(Math.cos(a) * dist, up, Math.sin(a) * dist);
+            if (!end.getBlockState(BlockPos.containing(e)).isAir()) continue;
+            int n = 0;
+            for (double[] o : new double[][] {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 0.5, 0}}) if (sees(e, at.add(o[0], o[1], o[2]))) n++;
+            for (int j = 0; j < 8; j++) if (sees(e, e.add(Math.cos(j * Math.PI / 4) * 1.5, 0, Math.sin(j * Math.PI / 4) * 1.5))) n++;
+            if (n > score) {
+                score = n;
+                pick = e;
+            }
+        }
+        eye(pick.x, pick.y, pick.z, at.x, at.y, at.z);
+    }
+
+    /** The thermals of the first Roost, its dragon living: from 100 blocks off over the veil, down among the deck at its foot, close, and in a fight. */
+    private static void thermal(VisualPassTour.Sink sink) {
+        SkyLayout.Roost r = roost();
+        if (r.thermals().isEmpty()) return;
+        int[] t = r.thermals().get(0);
+        var cell = lat.cluster(0, 0).cell();
+        double a = Math.atan2(r.z() - t[1], r.x() - t[0]); // toward the Eyrie: open sky
+        sink.add("skyx-thermal-far", List.of("endoverhaul domain set " + cell.i() + " " + cell.j() + " active"), 400, () -> {
+            load(t[0], t[1], 100);
+            eye(t[0] + Math.cos(a) * 100, t[2] - 20, t[1] + Math.sin(a) * 100, t[0], t[2] - 34, t[1]);
+        });
+        sink.add("skyx-thermal-foot", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 34, SkyConfig.thermalBottom() + 16, t[1] + Math.sin(a) * 34, t[0], SkyConfig.thermalBottom() + 8, t[1]));
+        sink.add("skyx-thermal-ground", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 70, 110, t[1] + Math.sin(a) * 70, t[0], SkyConfig.thermalBottom() + 10, t[1]));
+        sink.add("skyx-thermal-near", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 14, t[2] - 12, t[1] + Math.sin(a) * 14, t[0], t[2] - 8, t[1]));
+        sink.add("skyx-thermal-inside", List.of(), 100, () -> eye(t[0] + 0.5, t[2] - 40, t[1] + 0.5, t[0] + 0.5 + Math.cos(a) * 10, t[2] - 36, t[1] + 0.5 + Math.sin(a) * 10));
+        // as it looks while the dragon fights (told to the client by hand: no fight is staged)
+        sink.add("skyx-thermal-fight", List.of(), 60, () -> {
+            var v = ThermalSync.client;
+            ThermalSync.client = new ThermalSync.View(v.columns(), true);
+            eye(t[0] + Math.cos(a) * 40, t[2] - 30, t[1] + Math.sin(a) * 40, t[0], t[2] - 30, t[1]);
+        });
+        // riding one, as the gallery's shot: a player in survival whose sky is open
+        sink.add("skyx-thermal-ride", List.of("gamemode survival @s", "advancement grant @s only minecraft:end/kill_dragon", "effect give @s minecraft:resistance infinite 4 true"), 72, () -> {
+            ThermalSync.client = new ThermalSync.View(ThermalSync.client.columns(), false);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            double b = a + Math.PI + 0.6;
+            eye(t[0] + 0.5, t[2] - 44, t[1] + 0.5, t[0] + 0.5 + Math.cos(b) * 10, t[2] - 42, t[1] + 0.5 + Math.sin(b) * 10);
+        });
+        sink.add("skyx-thermal-end", List.of("gamemode spectator @s", "effect clear @s"), 5, () -> Minecraft.getInstance().execute(() ->
+                Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
     }
 
     private static void perch(VisualPassTour.Sink sink) {
@@ -122,8 +206,29 @@ final class SkyLayerTour {
             load(g.x(), g.z(), 32);
             // the windward rim, from just over the crag's middle
             double wx = g.x() + Math.cos(r.wind()) * g.radius() * 0.8, wz = g.z() + Math.sin(r.wind()) * g.radius() * 0.8;
-            eye(g.x() - Math.cos(r.wind()) * 4, g.top() + 5, g.z() - Math.sin(r.wind()) * 4, wx, g.top() + 1, wz);
+            eye(g.x() - Math.cos(r.wind()) * 4, g.top() + 9, g.z() - Math.sin(r.wind()) * 4, wx, g.top() + 1, wz);
         });
+        sink.add("skyx-glass-close", List.of(), 260, () -> {
+            load(roost().x(), roost().z(), roost().radius() + 16);
+            glassClose();
+        });
+    }
+
+    /** The thickest Stormglass cluster of any crag, close. */
+    private static void glassClose() {
+        BlockPos at = null;
+        int most = 0;
+        for (var c : roost().crags())
+            for (BlockPos q : BlockPos.betweenClosed(c.x() - c.radius() - 4, c.top() - 4, c.z() - c.radius() - 4, c.x() + c.radius() + 4, c.top() + 4, c.z() + c.radius() + 4)) {
+                if (!end.getBlockState(q).is(ModSky.STORMGLASS.get())) continue;
+                int n = 0;
+                for (BlockPos w : BlockPos.betweenClosed(q.offset(-3, 0, -3), q.offset(3, 3, 3))) if (end.getBlockState(w).is(ModSky.STORMGLASS.get())) n++;
+                if (n > most) {
+                    most = n;
+                    at = q.immutable();
+                }
+            }
+        if (at != null) best(Vec3.atCenterOf(at).add(0, 0.8, 0), 5.5, 1.6);
     }
 
     private static SkyLayout.Halo nearHalo() {
@@ -169,8 +274,10 @@ final class SkyLayerTour {
             for (int i = ci - r; i <= ci + r; i++)
                 for (int j = cj - r; j <= cj + r; j++) {
                     if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) != r) continue;
-                    SkyLayout.Rock k = cradle ? SkyLayout.cradleRock(lat, p, i, j) : SkyLayout.shoal(lat, p, i, j);
-                    if (k != null && (cradle ? k.extra() >= 2 : k.extra() > 0 && k.radius() >= 5)) return k;
+                    if (cradle) {
+                        SkyLayout.Rock k = SkyLayout.cradleRock(lat, p, i, j);
+                        if (k != null && k.extra() >= 2) return k;
+                    } else for (SkyLayout.Rock k : SkyLayout.shoals(lat, p, i, j)) if (k.extra() > 0 && k.radius() >= 5) return k;
                 }
         return null;
     }
@@ -182,6 +289,10 @@ final class SkyLayerTour {
             load(k.x(), k.z(), 32);
             eye(k.x() + k.radius() + 8, k.top() + 5, k.z() + k.radius() + 5, k.x(), k.top() - 2, k.z());
         });
+        sink.add("skyx-cradle-eggs", List.of(), 160, () -> {
+            SkyLayout.Rock k = find(true);
+            if (k != null) best(new Vec3(k.x() + 0.5, k.top() - 1.5, k.z() + 0.5), 6.5, 6.5);
+        });
     }
 
     private static void shoal(VisualPassTour.Sink sink) {
@@ -190,6 +301,12 @@ final class SkyLayerTour {
             if (k == null) return;
             load(k.x(), k.z(), 32);
             eye(k.x() + k.radius() + 10, k.top() + 3, k.z() + k.radius() + 6, k.x(), k.top() - 3, k.z());
+        });
+        sink.add("skyx-shoal-wide", List.of(), 420, () -> {
+            SkyLayout.Rock k = find(false);
+            if (k == null) return;
+            load(k.x(), k.z(), 144);
+            eye(k.x() + 70, k.top() + 24, k.z() + 60, k.x(), k.top() - 8, k.z());
         });
     }
 

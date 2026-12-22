@@ -61,7 +61,11 @@ public class GuideGameTests {
             if (entries == null || entries.getAsJsonArray().isEmpty()) bad.add("category " + id + " is empty");
             else for (JsonElement ee : entries.getAsJsonArray()) {
                 JsonObject e = ee.getAsJsonObject();
+                if (e.has("picture") && EndOverhaul.class.getResource("/assets/endoverhaul/textures/gui/guide/" + e.get("picture").getAsString() + ".png") == null)
+                    bad.add("no picture textures/gui/guide/" + e.get("picture").getAsString() + ".png for " + e);
                 if (e.has("chapter")) {
+                    if (e.has("icon") && BuiltInRegistries.ITEM.get(ResourceLocation.parse(e.get("icon").getAsString())) == Items.AIR)
+                        bad.add("chapter icon is no item: " + e.get("icon").getAsString());
                     String ch = e.get("chapter").getAsString();
                     if (!chapters.add(ch)) bad.add("chapter twice: " + ch);
                     for (String k : List.of("guide.endoverhaul.chapter." + ch, "guide.endoverhaul.chapter." + ch + ".title"))

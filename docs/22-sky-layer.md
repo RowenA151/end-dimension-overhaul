@@ -35,21 +35,30 @@ Below `biomeBottom` the column's own biome stands. The biomes give no effects; t
 sky biomes) fills each chunk from pure shape maths (`skylayer/SkyShapes`), inside that chunk only: no neighbour, no
 level state, C2ME safe. It runs last, so no earlier feature's heightmap sees the sky. A chunk with nothing overhead
 costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a single-value palette and is never meshed.
-- **Crags** (6-14 a Roost, never within `roostPerchClear` 64 of the Eyrie): End Stone with obsidian bands, a lumpy hanging
+- **Crags** (6-14 a Roost, never within `roostPerchClear` 64 of the Eyrie). They stand as one broken mass: the main crag
+  first, then each new one `cragGapMin`-`cragGapMax` (10-20) off one already there, its top at most `cragStep` 0.6 of that
+  gap over or under it. Four in five (`cragCauseways`) are joined to that neighbour by a broken causeway, a run of End
+  Stone with a missing step here and there, so the Roost can be crossed on foot. Each crag: End Stone with obsidian bands, a lumpy hanging
   keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (Void Slate
-  cores at their steps; the main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim.
-- **Elder Perch** on the main crag: a 30-block twisted spire of obsidian and End Stone bands, an End Stone Brick nest
-  ring (radius 5) on top. **Old Bones** beside it: six bone ribs 13 tall under a spine, a skull at its end.
+  cores at their steps; the main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim, small Breath Moss patches in the lee.
+- **Elder Perch** on the main crag: a 30-block twisted spire, broad at its foot, three obsidian buttresses winding up it; on
+  top a nest of End Stone Bricks (radius 5) lined with Breath Moss, seven tusks round its lip and `nestScalePiles` 4 Scale
+  Piles in it (a Dragon Scale each: a first offering, and a hint at what the nest takes). **Old Bones** across the crag
+  from it: a whole dragon lying down, its backbone rising from the tail over six pairs of curved ribs (some snapped) and
+  down the neck to a horned skull with dark eye sockets and teeth.
 - **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 48, 20-30% missing, broken
   pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
   End Rods.
-- **Brood rocks** (Wyrm Cradle): small rocks with an obsidian nest bowl holding 1-3 natural Wyrm Eggs. In a living
-  domain the eggs hatch, so Wyrms come down out of the sky.
-- **Shoals islets**: small End Stone rocks over Void Slate; one in four (`shoalCrystalChance`) carries a natural Drift
-  Crystal, whose field slows every fall near it.
+- **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
+  Bricks and obsidian, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
+  `onPlace`). In a living domain the eggs hatch, so Wyrms come down out of the sky.
+- **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
+  (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
+  stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
+  Drift Crystal, the others at `shoalCrystalChance` 0.35: its field makes the hops easy. `DriftFields.nearShelf` counts the whole sky.
 
 ## New blocks (both have a use)
-- **Stormglass** (`stormglass`): light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
+- **Stormglass** (`stormglass`): a lit, slanted crystal; under more glass or a Lift Pad a straight shaft (`tip` false); light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
   End); natural clusters grow a block on a random tick at `stormglassGrowChance` while the domain lives, never past 3 tall.
   A Lift Pad set on Stormglass reaches `skyLiftReach` 320 (the Sky Lift: a permanent player-built way up). Drops itself.
 - **Fixed Star** (`fixed_star`): unbreakable, light 15, no drop. Use it to lock it as your star (`StarLock`): a Sealed
@@ -63,10 +72,12 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   survival player without `minecraft:end/kill_dragon` (slay any cluster dragon) who glides above the floor is caught by
   the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
   only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
-- **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, 3 x 3 columns from
+- **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, off the rim where no crag or causeway blocks the way up, 3 x 3 columns from
   `thermalBottom` 176 (the storm deck's top) to 4 over the crag. While the domain's dragon lives they lift at
   `thermalRise` 0.5 b/t; while it fights (hurt within `thermalFightTicks`) they drag down at `thermalDowndraft` 0.6.
-  Their particles are sent only to players within 48 blocks.
+  `ThermalSync` tells players within `thermalViewDistance` 288 of a Roost where they stand and which way they blow, once
+  on each change; `client/ThermalView` draws them with no particles: a shaft of cyan light, `thermalStreaks` 72 pale streaks
+  climbing it, hoops riding up and a bright ring at the foot (violet and running down in a fight; `thermalGlow` dims it).
 - **The Elder Perch's offering** (`nestOffering`): `nestScales` 3 Dragon Scales used on the nest (within `nestReach`)
   call the nearest wild Elder Wyrm (or a new one) to the offerer, tamed for `nestRideTicks` (a day), then it goes its own
   way. The Dragon Scale sink the audit asked for.
@@ -89,8 +100,12 @@ islands overhead neither thin the ground's spawns nor get any; chunk-gen creatur
   `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
   tour under `-PwithIris`).
 - In the band: the fog closes to `bandFogEnd` 32 in navy #0E2A3A, thickest at the sheet.
-- Over it: a pale haze (`veilOpacityAbove` 0.55) of soft drifting cloud patches on a world-fixed grid, thicker toward
-  the horizon, its edge melting away so no rim stands against the sky; the islands below show dimly.
+- Over it: a sea of pale cloud (`veilOpacityAbove` 0.7) in low swells (`veilSwell` 5), its patches fixed in the world. It
+  runs out to `veilReach` 720 (or the far plane), climbs to the horizon and thins upward into the sky, and the air takes its
+  haze colour (`veilAirHaze` 0.8), so it has no rim; the islands below show dimly. Under a shader pack it thins into the pack's own sky instead.
+- The storm deck from over the veil lies under it (`Starveil.registerOver` draws the sheet after the deck): clouds within
+  `veilCloudClear` 40 of the sheet, and far wall masses near the horizon, thin away, the rest show as one violet glow at
+  `veilStormShow` 0.55. From below the deck looks as it always did.
 
 ## Shadows (Rowen's question)
 The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is

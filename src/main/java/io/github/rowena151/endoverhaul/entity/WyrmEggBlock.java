@@ -41,12 +41,15 @@ public class WyrmEggBlock extends Block {
     /** Generated in a Wyrm Clutch: it never hatches; while it lies there the clutch gives life round it ({@link io.github.rowena151.endoverhaul.chorus.WyrmClutches}). */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty BROOD =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("brood");
+    /** Set by world gen, which can't start the clock itself: a tick it asks for runs as soon as the chunk does. That first tick starts the clock. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty FRESH =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("fresh");
     public static final int MAX_HATCH = 2;
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 2.0, 15.0, 16.0, 14.0);
 
     public WyrmEggBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(HATCH, 0).setValue(TENDED, false).setValue(BROOD, false));
+        registerDefaultState(stateDefinition.any().setValue(HATCH, 0).setValue(TENDED, false).setValue(BROOD, false).setValue(FRESH, false));
     }
 
     @Override
@@ -56,7 +59,7 @@ public class WyrmEggBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(HATCH, TENDED, BROOD);
+        b.add(HATCH, TENDED, BROOD, FRESH);
     }
 
     /** Set down by hand: tended. */
@@ -95,6 +98,10 @@ public class WyrmEggBlock extends Block {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(FRESH)) {
+            level.setBlock(pos, state.setValue(FRESH, false), Block.UPDATE_CLIENTS); // onPlace schedules the first crack
+            return;
+        }
         if (!advance(level, pos)) level.scheduleTick(pos, this, stage()); // no breath here: it waits, cold
     }
 

@@ -1,11 +1,150 @@
 {
-  "parent": "minecraft:block/sniffer_egg",
-  "textures": {
-    "bottom": "endoverhaul:block/wyrm_egg_slightly_cracked_bottom",
-    "east": "endoverhaul:block/wyrm_egg_slightly_cracked_east",
-    "north": "endoverhaul:block/wyrm_egg_slightly_cracked_north",
-    "south": "endoverhaul:block/wyrm_egg_slightly_cracked_south",
-    "top": "endoverhaul:block/wyrm_egg_slightly_cracked_top",
-    "west": "endoverhaul:block/wyrm_egg_slightly_cracked_west"
+ "parent": "minecraft:block/sniffer_egg",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "bottom": "endoverhaul:block/wyrm_egg_slightly_cracked_bottom",
+  "east": "endoverhaul:block/wyrm_egg_slightly_cracked_east",
+  "north": "endoverhaul:block/wyrm_egg_slightly_cracked_north",
+  "south": "endoverhaul:block/wyrm_egg_slightly_cracked_south",
+  "top": "endoverhaul:block/wyrm_egg_slightly_cracked_top",
+  "west": "endoverhaul:block/wyrm_egg_slightly_cracked_west",
+  "glow": "endoverhaul:block/wyrm_egg_slightly_cracked_glow"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    0,
+    2
+   ],
+   "to": [
+    15,
+    16,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      14,
+      16
+     ],
+     "texture": "#north"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      12,
+      16
+     ],
+     "texture": "#east"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      14,
+      16
+     ],
+     "texture": "#south"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      12,
+      16
+     ],
+     "texture": "#west"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      14,
+      12
+     ],
+     "texture": "#top",
+     "cullface": "up"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      14,
+      12
+     ],
+     "texture": "#bottom",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    0.98,
+    0.02,
+    1.98
+   ],
+   "to": [
+    15.02,
+    16.02,
+    14.02
+   ],
+   "shade": false,
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15,
+    "ambient_occlusion": false
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      14,
+      16
+     ],
+     "texture": "#glow"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      12,
+      16
+     ],
+     "texture": "#glow"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      14,
+      16
+     ],
+     "texture": "#glow"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      12,
+      16
+     ],
+     "texture": "#glow"
+    },
+    "up": {
+     "uv": [
+      1,
+      1,
+      15,
+      13
+     ],
+     "texture": "#glow"
+    }
+   }
   }
+ ]
 }

@@ -58,7 +58,7 @@ public final class ModWyrms {
     public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.entity.WyrmEggBlock> WYRM_EGG = BLOCKS.register("wyrm_egg",
             () -> new io.github.rowena151.endoverhaul.entity.WyrmEggBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).strength(0.5F).sound(net.minecraft.world.level.block.SoundType.METAL)
-                    .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+                    .noOcclusion().lightLevel(s -> 4).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> WYRM_EGG_ITEM = ITEMS.register("wyrm_egg",
             () -> new net.minecraft.world.item.BlockItem(WYRM_EGG.get(), new Item.Properties().stacksTo(1)
                     .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(10).saturationModifier(1.0F).build())) { // a good food (change plan Dec 20): eaten in the air, set down on a block
