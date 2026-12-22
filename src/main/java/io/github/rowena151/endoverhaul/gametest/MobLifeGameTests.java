@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Mind;
 import io.github.rowena151.endoverhaul.alive.Minds;
+import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import java.util.ArrayList;
@@ -39,7 +40,14 @@ public class MobLifeGameTests {
         }
     }
 
+    /** Sends off the mock players that tests of earlier batches left standing about: creatures see them, hunt them and beg from them. */
+    static void dismiss(GameTestHelper h) {
+        var list = h.getLevel().getServer().getPlayerList();
+        List.copyOf(h.getLevel().players()).forEach(list::remove);
+    }
+
     private static void force(GameTestHelper h, boolean on) {
+        if (on) dismiss(h);
         var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
         for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
     }
@@ -154,6 +162,56 @@ public class MobLifeGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "moblife_watch", timeoutTicks = 500)
+    public static void oneSeamCrawlerKeepsWatchWhileTheRestSleep(GameTestHelper h) {
+        pen(h, 4);
+        for (int x = -3; x < 8; x++) for (int z = -3; z < 8; z++) for (int y = 1; y < 5; y++)
+            if (y == 4 || x == -3 || x == 7 || z == -3 || z == 7) h.setBlock(new BlockPos(x, y, z), Blocks.BLACK_CONCRETE); // dark all round: it is light-shy
+        var all = List.of(put(h, ModCaves.SEAM_CRAWLER.get(), 0.5, 0.5), put(h, ModCaves.SEAM_CRAWLER.get(), 4.5, 0.5), put(h, ModCaves.SEAM_CRAWLER.get(), 2.5, 4.5));
+        int[] since = {-1}; // when two of them had lain down
+        h.onEachTick(() -> {
+            if (all.getFirst().isRemoved()) return;
+            long asleep = all.stream().filter(c -> c.getPose() == Mind.DOZING).count();
+            h.assertTrue(asleep < 3, "nobody keeps watch");
+            if (since[0] < 0) {
+                if (asleep == 2) since[0] = (int) h.getTick();
+                else all.forEach(c -> { if (!Minds.of(c).dozing()) Minds.of(c).settle(); });
+            } else if (h.getTick() == since[0] + 20) {
+                var watch = all.stream().filter(c -> c.getPose() != Mind.DOZING).findFirst().orElseThrow();
+                var sleeper = all.stream().filter(c -> c.getPose() == Mind.DOZING).findFirst().orElseThrow();
+                var prey = wild(h, ModPrey.SCUTTER.get(), 2.5, 2.5);
+                sleeper.setTarget(prey);
+                h.assertTrue(sleeper.getTarget() == null, "it hunts in its sleep");
+                watch.setTarget(null);
+                watch.setTarget(prey);
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(since[0] >= 0, "two of three never slept at once");
+            h.assertTrue(h.getTick() > since[0] + 22 && all.stream().noneMatch(c -> c.getPose() == Mind.DOZING), "the watch did not wake them");
+            clear(h);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "moblife_nest", timeoutTicks = 200)
+    public static void aChimeCrawlerSleepsAtItsNest(GameTestHelper h) {
+        pen(h, 6);
+        for (int x = -5; x < 10; x++) for (int z = -5; z < 10; z++) for (int y = 1; y < 5; y++)
+            if (y == 4 || x == -5 || x == 9 || z == -5 || z == 9) h.setBlock(new BlockPos(x, y, z), Blocks.BLACK_CONCRETE); // dark all round: it is light-shy
+        var c = put(h, io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), -2.5, -2.5);
+        h.onEachTick(() -> { if (!c.isRemoved() && Minds.of(c) instanceof Mind m && !m.dozing()) m.settle(); });
+        h.runAfterDelay(40, () -> {
+            h.assertTrue(c.getPose() != Mind.DOZING, "it sleeps with no nest near");
+            h.setBlock(new BlockPos(6, 1, 6), io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_NEST.get());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(c.getPose() == Mind.DOZING, "it does not sleep: " + Minds.of(c).about() + " at " + h.relativeVec(c.position()) + ", " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList());
+            Vec3 n = h.absoluteVec(new Vec3(6.5, 1, 6.5));
+            h.assertTrue(Math.hypot(c.getX() - n.x, c.getZ() - n.z) < 3.5, "not at its nest");
+            clear(h);
+        });
+    }
+
     @GameTest(template = "empty5", batch = "moblife_stalk", timeoutTicks = 400)
     public static void aFedSeamCrawlerLeavesTheRestAlone(GameTestHelper h) {
         pen(h, 4);
@@ -198,6 +256,7 @@ public class MobLifeGameTests {
     @GameTest(template = "empty5", batch = "moblife_moth", timeoutTicks = 200)
     public static void aMothComesToALightInTheHandAndLeavesWhenItGoesOut(GameTestHelper h) {
         pen(h, 5);
+        for (int x = -4; x <= 8; x++) for (int z = -4; z <= 8; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.GLASS); // or it flutters out over the wall, out of sight of the light
         var moth = put(h, ModPrey.CHORUS_MOTH.get(), -1.5, -1.5);
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
@@ -213,6 +272,7 @@ public class MobLifeGameTests {
         });
         h.runAfterDelay(175, () -> {
             h.assertFalse(doing(moth, "MothLight"), "it still circles a dark hand: " + p.getMainHandItem() + p.getOffhandItem() + " " + moth.isRemoved() + " " + moth.tickCount + " " + moth.hurtTime + " " + moth.getHealth());
+            for (int x = -4; x <= 8; x++) for (int z = -4; z <= 8; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.AIR);
             clear(h);
             h.succeed();
         });
@@ -235,6 +295,74 @@ public class MobLifeGameTests {
             h.assertFalse(doing(a, "Greet") || doing(b, "Greet"), "they never parted");
             clear(h);
             h.succeed();
+        });
+    }
+
+    /** A Brewer near one that bursts out as an Ingestor ducks, then looks up at it; when it has shrunk again they greet. */
+    @GameTest(template = "empty5", batch = "moblife_brewers", timeoutTicks = 800)
+    public static void aBrewerDucksFromAnIngestorAndGreetsItSmall(GameTestHelper h) {
+        pen(h, 5);
+        var b = put(h, ModBrewer.END_BREWER.get(), 5.5, 2.5);
+        var i = put(h, ModBrewer.INGESTOR.get(), 1.5, 2.5);
+        boolean[] ducked = {false}, asked = {false}, looked = {false}, met = {false};
+        h.onEachTick(() -> {
+            if (h.getTick() >= 20 && !ducked[0]) {
+                Minds.duck(i);
+                ducked[0] = doing(b, "Duck");
+            }
+            if (!looked[0] && ducked[0]) {
+                Vec3 to = i.position().subtract(b.position()).multiply(1, 0, 1).normalize();
+                looked[0] = b.getViewVector(1).multiply(1, 0, 1).normalize().dot(to) > 0.9;
+            }
+            if (looked[0] && !asked[0] && !doing(b, "Duck")) {
+                i.shrink();
+                asked[0] = true;
+            }
+            if (asked[0]) met[0] |= doing(b, "Greet");
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(ducked[0], "it stood there");
+            h.assertTrue(looked[0], "it never looked up at the Ingestor");
+            h.assertTrue(met[0], "nobody came to greet the shrunken one");
+            clear(h);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "moblife_brewerhurt", timeoutTicks = 200)
+    public static void aBrewerLooksRoundWhenAnotherIsHurt(GameTestHelper h) {
+        pen(h, 5);
+        var a = put(h, ModBrewer.END_BREWER.get(), 1.5, 1.5);
+        var b = put(h, ModBrewer.END_BREWER.get(), 5.5, 5.5);
+        h.runAfterDelay(20, () -> a.hurt(h.getLevel().damageSources().generic(), 1));
+        boolean[] turned = {false};
+        h.onEachTick(() -> turned[0] |= h.getTick() > 20 && doing(b, "Listen"));
+        h.succeedWhen(() -> {
+            h.assertTrue(turned[0], "it took no notice");
+            clear(h);
+        });
+    }
+
+    /** A moth nods off on its perch, and a noise sends it up. */
+    @GameTest(template = "empty5", batch = "moblife_mothdoze", timeoutTicks = 2400)
+    public static void aMothSleepsOnItsPerchAndANoiseSendsItUp(GameTestHelper h) {
+        pen(h, 3);
+        for (int x = 0; x <= 4; x += 2) for (int z = 0; z <= 4; z += 4) h.setBlock(new BlockPos(x, 1, z), Blocks.END_ROD);
+        var m = put(h, ModPrey.CHORUS_MOTH.get(), 2.5, 2.5);
+        h.runAfterDelay(5, () -> Minds.of(m).settle());
+        long[] slept = {-1};
+        boolean[] still = {true};
+        h.onEachTick(() -> {
+            if (slept[0] < 0 && m.sleeping()) slept[0] = h.getTick();
+            if (slept[0] < 0) return;
+            if (h.getTick() <= slept[0] + 40) still[0] &= m.sleeping() && m.resting();
+            if (h.getTick() == slept[0] + 45) Minds.hear(h.getLevel(), h.absoluteVec(new Vec3(5, 1, 5)), 12);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(slept[0] >= 0, "it never slept");
+            h.assertTrue(h.getTick() > slept[0] + 46, "waiting");
+            if (!still[0]) h.fail("it did not sleep on");
+            h.assertTrue(!m.sleeping() && !m.resting(), "the noise did not wake it");
+            clear(h);
         });
     }
 }

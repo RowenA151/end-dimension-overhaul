@@ -23,6 +23,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Abyss cyan `#3FE6D2` is the End's main new colour** (locked 2026-12-20). Keep it bright and pale-edged,
   never Warped's dark teal.
 - **Pale star-gold is the accent**, used sparingly. Jade verdigris was the runner-up, not in use.
+- **The game looks like its videos** (Rowen 2026-12-22: "look as good and can play as good as these do in the videos").
+  Open land is pale and lit from one side, the south-east; the air thickens to teal with distance, and the sky stays dark
+  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change.
 - **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
   using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
   Purples and End Stone tones stay as the base.
@@ -51,7 +54,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   part of the End, not a mob-free zone.
 - The Wastes biomes (End Wastes, Obsidian, Ribbons) together cover about 40-50% of the End (Rowen
   2026-12-20). Void and emptiness are part of the look.
-- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill.
+- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill,
+  or until they wear a Dragonwing Elytra (Rowen 2026-12-22). Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
 
 ## Scale and travel
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.

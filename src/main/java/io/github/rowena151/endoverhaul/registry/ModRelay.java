@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EnderRelayBlock;
+import io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity;
 import io.github.rowena151.endoverhaul.relay.EnderRelays;
 import io.github.rowena151.endoverhaul.structure.EnderRelayPiece;
 import io.github.rowena151.endoverhaul.structure.EnderRelayStructure;
@@ -39,7 +40,7 @@ public final class ModRelay {
     /** A found (generated) Relay: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
     public static final DeferredBlock<EnderRelayBlock> ENDER_RELAY = BLOCKS.register("ender_relay",
             () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
-                    .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
+                    .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(ENDER_RELAY);
     /**
      * A player-made Relay: the same drop point (it joins whatever pool its spot uses), but a separate block so it can
@@ -48,8 +49,12 @@ public final class ModRelay {
      */
     public static final DeferredBlock<EnderRelayBlock> CRAFTED_ENDER_RELAY = BLOCKS.register("crafted_ender_relay",
             () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
-                    .requiresCorrectToolForDrops().strength(22.5F, 600.0F).sound(SoundType.STONE).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
+                    .requiresCorrectToolForDrops().strength(22.5F, 600.0F).sound(SoundType.STONE).lightLevel(s -> 7).noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> CRAFTED_ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(CRAFTED_ENDER_RELAY);
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<EnderRelayBlockEntity>> ENDER_RELAY_BE =
+            BLOCK_ENTITIES.register("ender_relay", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(EnderRelayBlockEntity::new, ENDER_RELAY.get(), CRAFTED_ENDER_RELAY.get()).build(null));
+
     /** Relays as points of interest, so a First coming to the Overworld finds one near a player without a block search (docs/07). */
     public static final DeferredRegister<net.minecraft.world.entity.ai.village.poi.PoiType> POI_TYPES =
             DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, EndOverhaul.MODID);
@@ -76,6 +81,7 @@ public final class ModRelay {
         PIECES.register(bus);
         ATTACHMENTS.register(bus);
         POI_TYPES.register(bus);
+        BLOCK_ENTITIES.register(bus);
         EnderRelays.register();
         io.github.rowena151.endoverhaul.relay.RelayView.register(bus);
     }

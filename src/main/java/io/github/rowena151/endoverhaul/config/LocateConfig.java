@@ -12,7 +12,7 @@ public final class LocateConfig {
 
     private static ModConfigSpec.IntValue STRUCT_NEAR, STRUCT_FAR, STRUCT_CHECKS, OVERVIEW_CHECKS, STRUCT_RINGS;
     private static ModConfigSpec.IntValue BIOME_NEAR, BIOME_FAR, BIOME_STEP_NEAR, BIOME_STEP_FAR, BIOME_STEP_Y;
-    private static ModConfigSpec.IntValue POI_NEAR, POI_FAR, BLOCK_NEAR, BLOCK_FAR, ENTITY_NEAR, ENTITY_FAR, DOMAIN_NEAR, DOMAIN_FAR;
+    private static ModConfigSpec.IntValue POI_NEAR, POI_FAR, BLOCK_NEAR, BLOCK_FAR, ENTITY_NEAR, ENTITY_FAR, DOMAIN_NEAR, DOMAIN_FAR, DOORWAY;
     private static ModConfigSpec.IntValue BIOME_THREADS, MAX_COUNT, UNKNOWN_REACH, SLOW_FALL_S, FLOAT_Y;
     private static ModConfigSpec.IntValue TICK_MS, TIMEOUT_S, PROGRESS_S, DEFAULT_COUNT, BLOCK_HITS, GROUND_RADIUS, STAND_REACH;
 
@@ -48,6 +48,7 @@ public final class LocateConfig {
         ENTITY_FAR = b.comment("How far a far mob search looks (loaded mobs only).").defineInRange("entityFar", 100_000, 8, 10_000_000);
         DOMAIN_NEAR = b.comment("How far a near dragon-domain search looks (End blocks).").defineInRange("domainNear", 40000, 100, 10_000_000);
         DOMAIN_FAR = b.comment("How far a far dragon-domain search looks (End blocks).").defineInRange("domainFar", 200000, 100, 10_000_000);
+        DOORWAY = b.comment("How far the search for stray doorways looks (End blocks; worked out from the seed, no chunk is loaded).").defineInRange("doorwayRange", 12000, 256, 60_000);
         TICK_MS = b.comment("Milliseconds of each server tick that running searches may use between them.").defineInRange("tickBudgetMs", 15, 1, 1000);
         TIMEOUT_S = b.comment("Seconds after which a search stops and reports what it found so far.").defineInRange("timeoutSeconds", 120, 5, 3600);
         PROGRESS_S = b.comment("Seconds between progress notes on the action bar while a search runs.").defineInRange("progressSeconds", 2, 1, 60);
@@ -72,6 +73,7 @@ public final class LocateConfig {
         }
     }
 
+    public static int doorwayRange() { return get(DOORWAY, 12000); }
     public static int structureNear() { return get(STRUCT_NEAR, 3000); }
     public static int structureFar() { return get(STRUCT_FAR, 30000); }
     public static int structureChecks() { return get(STRUCT_CHECKS, 30000); }
