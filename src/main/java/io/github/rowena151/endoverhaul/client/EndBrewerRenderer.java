@@ -29,11 +29,20 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
     /** The brew's colour when it is full of dragon's breath: abyss cyan, paled by the light in it. */
     private static final int BREATH = 0xFF7FF5E4;
 
+    /** An Overfull Brewer's own body, and whether the one being drawn is Overfull. */
+    private final NamedGeoModel<T> overfull = new NamedGeoModel<>("overfull", "overfull", true);
+    private boolean full;
+
+    @Override
+    public software.bernie.geckolib.model.GeoModel<T> getGeoModel() {
+        return full ? overfull : super.getGeoModel();
+    }
+
     private EndBrewerRenderer(EntityRendererProvider.Context ctx, String model, float shadow) {
         super(ctx, new NamedGeoModel<>(model, model, true));
         shadowRadius = shadow;
         // its glints: they shine up as it changes shape
-        addRenderLayer(new GlowLayer<T>(this, LookConfig.BREWER_GLOW::get).brighter((b, pt) -> 1 + b.changeLit(pt)));
+        addRenderLayer(new GlowLayer<T>(this, LookConfig.BREWER_GLOW::get).brighter((b, pt) -> 1 + b.changeLit(pt) + 1.5F * b.overfullness().swell(pt)));
     }
 
     public static EndBrewerRenderer<EndBrewer> brewer(EntityRendererProvider.Context ctx) {
@@ -80,11 +89,19 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
         super.preRender(pose, brewer, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
         if (isReRender) return;
         float s = brewer instanceof Ingestor ? 1.0F : brewer.renderScale() * (brewer.isBaby() ? 0.5F : 1.0F);
+        if (full) {
+            // swelling, it is wider than it is taller, and shivers
+            float w = brewer.overfullness().swell(partialTick), shiver = 1 + 0.03F * w * Mth.sin((brewer.tickCount + partialTick) * 2.6F);
+            w *= w;
+            pose.scale(s * (1 + 0.42F * w) * shiver, s * (1 + 0.2F * w) / shiver, s * (1 + 0.42F * w) * shiver);
+            return;
+        }
         pose.scale(s, s, s);
     }
 
     @Override
     public void render(T brewer, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        full = brewer.overfull();
         super.render(brewer, yaw, partialTick, pose, buffers, light);
         if (brewer instanceof Ingestor i && i.pourTo() instanceof net.minecraft.world.phys.Vec3 to) PourStream.draw(i, to, partialTick, pose, buffers, light);
     }
@@ -100,13 +117,19 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
     /** Pale as it turns into the other: it covers the swap. */
     @Override
     public int getPackedOverlay(T brewer, float u, float partialTick) {
-        return super.getPackedOverlay(brewer, Math.max(u, LookConfig.CHANGE_FLASH.f() * brewer.changeFlash(partialTick)), partialTick);
+        float pale = brewer.changeFlash(partialTick);
+        if (full) {
+            // it blinks white as it swells, faster toward the end
+            float w = brewer.overfullness().swell(partialTick);
+            pale = Math.max(pale, w * 0.75F * Math.max(0, Mth.sin(w * w * 34)));
+        }
+        return super.getPackedOverlay(brewer, Math.max(u, LookConfig.CHANGE_FLASH.f() * pale), partialTick);
     }
 
     @Override
     public void renderRecursively(PoseStack pose, T brewer, GeoBone bone, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
             boolean isReRender, float partialTick, int light, int overlay, int colour) {
-        if ("liquid".equals(bone.getName())) {
+        if (bone.getName().startsWith("liquid")) {
             // Tint the liquid (and the bubbles or swirls in it) with what it brews or grows; the bones below inherit it.
             float lit = brewer.changeLit(partialTick);
             int rgb = FastColor.ARGB32.lerp(lit, 0xFF000000 | brewer.liquidColor(), BREATH);

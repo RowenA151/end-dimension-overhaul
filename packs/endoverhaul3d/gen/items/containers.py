@@ -764,26 +764,6 @@ def coral_dust(ctx):
     return model({'t': tex, 'g': gt, 'particle': tex}, els, D_PILE)
 
 
-def brewer_residue(ctx):
-    """A crumbly cake of dried residue: flaky slabs piled at angles."""
-    c = sprite_px(ctx)
-    im = blank()
-    gradient(im, (0, 0, 16, 16), [[c(6, 8), c(7, 8), c(8, 8)], [c(7, 8), c(6, 9), c(7, 9)],
-                                  [c(7, 9), c(8, 9), c(7, 8)]], 101)
-    tex = ctx.save_texture(ctx.name, im)
-    els = []
-    flakes = [((3.0, 0.4, 4.0), (11.0, 1.8, 11.5), 22.5), ((5.0, 1.6, 3.0), (12.6, 3.0, 9.0), -22.5),
-              ((4.0, 2.8, 6.4), (10.0, 4.2, 12.6), 45), ((6.0, 4.0, 5.4), (10.6, 5.2, 10.0), 0),
-              ((10.4, 0.4, 9.4), (13.6, 2.6, 13.0), 45), ((2.6, 0.4, 9.6), (5.6, 1.8, 13.0), -22.5),
-              ((7.2, 5.0, 7.0), (9.4, 6.2, 9.2), 22.5), ((11.6, 2.6, 4.6), (13.4, 3.6, 6.8), 0)]
-    for i, (frm, to, ang) in enumerate(flakes):
-        mid = tuple((frm[k] + to[k]) / 2 for k in range(3))
-        u = (i * 5) % 12
-        els.append(cube('t', frm, to, (u, 4, u + 4, 7), {'up': (u, 0, u + 4, 4), 'down': (u, 12, u + 4, 16)},
-                        rotation=(mid, 'y', ang) if ang else None))
-    return model({'t': tex, 'particle': tex}, els, D_PILE)
-
-
 # ---------------------------------------------------------------------------------------------------- music disc
 
 
@@ -861,7 +841,6 @@ MODELS = {
     'driftberries': driftberries,
     'moth_dust': moth_dust,
     'coral_dust': coral_dust,
-    'brewer_residue': brewer_residue,
     'music_disc_lattice': music_disc_lattice,
     'grazer_flank': cut,
     'cooked_grazer_flank': cut,

@@ -184,9 +184,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
     private static final ModConfigSpec.IntValue CORAL_FAN_LIGHT, CORAL_WALL_FAN_TRIES;
     private static final ModConfigSpec.DoubleValue CORAL_FAN_GEN, CORAL_FAN_SPREAD;
-    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
+    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BREWING_DROP, BREWER_EMPTY_DROP, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
-    private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
+    private static final ModConfigSpec.DoubleValue BREWER_WILD, BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE,
             TREE_LITTER, LITTER_BURN;
@@ -1705,10 +1705,13 @@ public final class EndOverhaulConfig {
         b.comment("End Brewer (bestiary sphere 2): a living brewing stand grown in the End Cities, caged in Domain Cities and feral in Decaying ones.").push("brewer");
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
         BREWER_CLUMPS = b.comment("Potion clumps one brew yields.").defineInRange("clumps", 3, 1, 64);
+        BREWER_WILD = b.comment("Chance that a wild (feral) Brewer holds a clump of a potion (potion tag wild_brews): caught or killed, it gives it up.").defineInRange("wildBrewChance", 0.75, 0.0, 1.0);
         BREWER_BOTTLE = b.comment("A clump bottled with a glass bottle keeps its lasting effects this many times longer.").defineInRange("bottleFactor", 1.5, 1.0, 16.0);
         BREWER_DOMAIN_SPEED = b.comment("How many times faster a Brewer brews inside a living domain (breath in the air).").defineInRange("domainSpeed", 2.0, 1.0, 16.0);
         BREWER_FERAL_FLEE = b.comment("A feral Brewer (a Decaying City's) runs from a player within this many blocks, until a lead or a Chorus Fruit calms it.").defineInRange("feralFleeDistance", 8.0, 0.0, 32.0);
-        BREWER_BUD_COOLDOWN = b.comment("Ticks after a Brewer buds (fed its own Brewer Residue) before it can bud again (24000: once a day).").defineInRange("budCooldownTicks", 24000, 0, 2400000);
+        BREWER_BUD_COOLDOWN = b.comment("Ticks after a Brewer buds (fed a small mushroom: item tag brewer_bud_food) before it can bud again (24000: once a day).").defineInRange("budCooldownTicks", 24000, 0, 2400000);
+        BREWER_BREWING_DROP = b.comment("Clumps of its brew a Brewer killed while it brews leaves (one that is ready leaves all it holds).").defineInRange("brewingDrop", 1, 0, 64);
+        BREWER_EMPTY_DROP = b.comment("Awkward Clumps a Brewer killed with nothing in it leaves.").defineInRange("emptyDrop", 1, 0, 64);
         BREWER_GROW = b.comment("Ticks a budded baby Brewer takes to grow up.").defineInRange("growTicks", 24000, 1, 2400000);
         INGESTOR_GEL = b.comment("Breath Gel a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor (T9: replaces ingestorBreath's 16 bottles of Dragon's Breath).").defineInRange("ingestorGel", 8, 1, 256);
         INGESTOR_GROW = b.comment("Ticks an Ingestor takes to grow one more of its seeded ingredient (24000: one a day).").defineInRange("ingestorGrowTicks", 24000, 20, 2400000);
@@ -2291,6 +2294,7 @@ public final class EndOverhaulConfig {
         MobCombatConfig.define(b); // 2026-12-22: mobCombat
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
         GrazerPackConfig.define(b); // 2026-12-22: grazerPack
+        OverfullConfig.define(b); // 2026-12-22: overfull
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
         RidingConfig.define(b); // 2026-12-22: riding
@@ -3577,6 +3581,9 @@ public final class EndOverhaulConfig {
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
     public static double brewerDomainSpeed() { return safeD(BREWER_DOMAIN_SPEED, 2.0); }
     public static double brewerFeralFlee() { return safeD(BREWER_FERAL_FLEE, 8.0); }
+    public static double brewerWildBrewChance() { return safeD(BREWER_WILD, 0.75); }
+    public static int brewerBrewingDrop() { return safe(BREWER_BREWING_DROP, 1); }
+    public static int brewerEmptyDrop() { return safe(BREWER_EMPTY_DROP, 1); }
     public static int brewerBudCooldown() { return safe(BREWER_BUD_COOLDOWN, 24000); }
     public static int brewerGrowTicks() { return safe(BREWER_GROW, 24000); }
     public static int ingestorGel() { return safe(INGESTOR_GEL, 8); }

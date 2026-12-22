@@ -116,6 +116,7 @@ public final class ModCreativeTab {
         items.forEach(out::accept);
         if (t != TabSort.Tab.MAGIC) return;
         io.github.rowena151.endoverhaul.brewer.Cultures.examples().forEach(out::accept);
+        io.github.rowena151.endoverhaul.brewer.PotionClumpItem.examples().forEach(out::accept);
         params.holders().lookup(Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
                 .ifPresent(tag -> tag.forEach(h -> {
                     ItemStack s = new ItemStack(ModEnchanting.VOID_ENCHANTMENT_ITEM.get());
@@ -129,7 +130,7 @@ public final class ModCreativeTab {
         params.holders().lookup(Registries.POTION).ifPresent(potions -> potions.listElements()
                 .filter(h -> h.key().location().getNamespace().equals(EndOverhaul.MODID))
                 .forEach(h -> {
-                    for (Item form : new Item[] {Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION, Items.TIPPED_ARROW, ModBrewer.POTION_CLUMP.get()})
+                    for (Item form : new Item[] {Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION, Items.TIPPED_ARROW})
                         out.accept(PotionContents.createItemStack(form, h));
                 }));
     }
