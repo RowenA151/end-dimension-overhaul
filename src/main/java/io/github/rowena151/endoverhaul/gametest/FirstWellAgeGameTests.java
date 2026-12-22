@@ -98,6 +98,47 @@ public final class FirstWellAgeGameTests {
         return piece;
     }
 
+    /** A house of the village (2026-12-22): walls, a doorway toward the well one can walk through into the room, a slate street to it. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aHouseHasWallsADoorwayAndAStreet(GameTestHelper h) {
+        ground(h);
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(new BlockPos(13, 0, 2));
+        var house = new io.github.rowena151.endoverhaul.structure.FirstHouse(0, 14, 0, -1, io.github.rowena151.endoverhaul.structure.FirstHouse.Kind.HALL, 0);
+        var piece = new FirstWellPiece(heart, level.getSeed(), false, FirstWellSites.Age.COMMON, FirstWellPiece.ALL_SIDES, List.of(house));
+        var again = io.github.rowena151.endoverhaul.structure.FirstHouse.decode(house.encode(), 0);
+        h.assertTrue(again.equals(house), "a saved house comes back as " + again);
+        var a = h.absolutePos(new BlockPos(0, 0, 0));
+        var b = h.absolutePos(new BlockPos(26, 26, 26));
+        piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b), new ChunkPos(heart), heart);
+        for (int v = -1; v < 5; v++)
+            for (int up = 1; up <= 2; up++) {
+                if (v == 4 && up == 1) continue; // the bale may stand at the back
+                BlockPos p = heart.offset(house.cellX(0, v), up, house.cellZ(0, v));
+                h.assertTrue(level.getBlockState(p).getCollisionShape(level, p).isEmpty(), "the way in is shut " + v + " in by " + level.getBlockState(p));
+            }
+        int walls = 0, ring = 0;
+        for (int u = -3; u <= 3; u++)
+            for (int v = 0; v < 6; v++) {
+                if (Math.abs(u) != 3 && v != 0 && v != 5 || u == 0 && v == 0) continue;
+                ring++;
+                if (!level.getBlockState(heart.offset(house.cellX(u, v), 1, house.cellZ(u, v))).isAir()) walls++;
+            }
+        h.assertTrue(walls >= ring - 1, "the house has " + walls + " of " + ring + " blocks of its lowest wall");
+        int slate = 0;
+        for (int z = 4; z < 14; z++)
+            for (int x = -2; x <= 2; x++) {
+                var s = level.getBlockState(heart.offset(x, 0, z));
+                if (s.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICKS.get())) {
+                    slate++;
+                    break;
+                }
+            }
+        h.assertTrue(slate >= 6, "the street has slate in only " + slate + " of 10 rows");
+        h.succeed();
+    }
+
     /** The full basin: the Heart and its eight well blocks. */
     private static void assertBasin(GameTestHelper h, ServerLevel level, BlockPos heart, FirstWellSites.Age age) {
         h.assertTrue(level.getBlockState(heart).is(ModFirst.WELL_HEART.get()), age + " well has no Heart");

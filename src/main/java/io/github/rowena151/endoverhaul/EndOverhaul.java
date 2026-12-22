@@ -20,6 +20,10 @@ public final class EndOverhaul {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public EndOverhaul(IEventBus modBus, ModContainer container) {
+        // Before the STARTUP config is read: config another build wrote moves aside, so new defaults are really used.
+        io.github.rowena151.endoverhaul.config.ConfigFreshener.run(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
+                io.github.rowena151.endoverhaul.config.ConfigFreshener.buildId(container.getModInfo().getOwningFile().getFile()
+                        .findResource("META-INF", "endoverhaul-build.txt")), java.time.LocalDateTime.now(), LOGGER::info, LOGGER::warn);
         container.registerConfig(ModConfig.Type.STARTUP, EndOverhaulConfig.STARTUP_SPEC);
         io.github.rowena151.endoverhaul.registry.ModWorldgen.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBlocks.register(modBus);

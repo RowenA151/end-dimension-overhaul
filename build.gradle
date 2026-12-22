@@ -312,6 +312,36 @@ sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
 
+// The jar's build id (config/ConfigFreshener: a new build moves an old build's config aside). The commit, for people,
+// and a digest of everything compiled into the jar, so two jars built from one commit with different edits differ too.
+// Only the jar carries it: a dev run has none and counts as one build, "dev", whose config is left alone.
+def gitCommit = providers.exec {
+    commandLine 'git', 'rev-parse', '--short=10', 'HEAD'
+    ignoreExitValue = true
+}
+def buildCommit = gitCommit.result.zip(gitCommit.standardOutput.asText) { r, out -> r.exitValue == 0 ? out.trim() : 'nogit' }
+def buildId = tasks.register('buildId') {
+    def content = sourceSets.main.output
+    def out = layout.buildDirectory.file('generated/buildId/META-INF/endoverhaul-build.txt')
+    def commit = buildCommit
+    inputs.files(content).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property('commit', commit)
+    outputs.file(out)
+    doLast {
+        def lines = []
+        content.asFileTree.visit { v ->
+            if (!v.directory) lines << v.relativePath.pathString + ' ' + java.security.MessageDigest.getInstance('SHA-256').digest(v.file.bytes).encodeHex()
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256').digest(lines.sort().join('\n').getBytes('UTF-8')).encodeHex().toString()
+        def f = out.get().asFile
+        f.parentFile.mkdirs()
+        f.setText(commit.get() + '-' + digest.substring(0, 10) + '\n', 'UTF-8')
+    }
+}
+tasks.named('jar', Jar).configure {
+    from(buildId) { into 'META-INF' }
+}
+
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
     publications {

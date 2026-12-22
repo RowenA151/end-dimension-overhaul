@@ -440,7 +440,7 @@ public final class EndOverhaulConfig {
         CAUSEWAY_MAX_LENGTH = b.comment("Longest link, Heart to Heart, End blocks.").defineInRange("maxLength", 400.0, 0.0, 1024.0);
         CAUSEWAY_SPACING = b.comment("Blocks between stones along a link.").defineInRange("spacing", 24.0, 4.0, 256.0);
         CAUSEWAY_COURT_GAP = b.comment("Blocks a stone's ragged edge keeps from either well's Heart (the court and islet stay clear).")
-                .defineInRange("courtGap", 18.0, 0.0, 128.0);
+                .defineInRange("courtGap", 28.0, 0.0, 128.0);
         CAUSEWAY_STRAY = b.comment("Most a stone is pushed off its chain sideways, as a share of the spacing.").defineInRange("stray", 0.2, 0.0, 4.0);
         CAUSEWAY_BOW = b.comment("Most a chain bows to one side at its middle, as a share of the link's length.").defineInRange("bow", 0.1, 0.0, 0.5);
         CAUSEWAY_RADIUS_MIN = b.comment("Least stone radius, blocks.").defineInRange("radiusMin", 6.0, 1.0, 64.0);
@@ -592,7 +592,7 @@ public final class EndOverhaulConfig {
         b.comment("The Keeper's dungeon: cut into an End island far out in the Wastes. Distances are End blocks.").push("dungeon");
         KEEPER_DUNGEON_SPACING = b.comment("At most one dungeon per square region this wide (they need a thick island near the region's pick, so many regions have none).")
                 .defineInRange("spacing", 1536, 256, 100000);
-        KEEPER_DUNGEON_WELL_CLEARANCE = b.comment("A dungeon's footprint keeps at least this far from a First well's Heart.").defineInRange("wellClearance", 24, 0, 1024);
+        KEEPER_DUNGEON_WELL_CLEARANCE = b.comment("A dungeon's footprint keeps at least this far from a First well's Heart.").defineInRange("wellClearance", 32, 0, 1024);
         KEEPER_DUNGEON_DOMAIN_DISTANCE = b.comment("No dungeon closer than this to the edge of any dragon's domain.").defineInRange("domainDistance", 384, 0, 100000);
         KEEPER_DUNGEON_COVER = b.comment("Blocks of island stone left over the Keeper's hall at least.").defineInRange("cover", 4, 1, 64);
         KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a mob spawner in an alcove off its corridor.").define("spawner", true);
@@ -1255,7 +1255,7 @@ public final class EndOverhaulConfig {
         WELL_MARGIN = b.comment("Chunks at each region's far edges a well never takes (so wells stand at least this far apart).").defineInRange("margin", 6, 0, 1000);
         WELL_CHANCE = b.comment("Chance a region in the Wastes holds a well.").defineInRange("chance", 0.55, 0.0, 1.0);
         WELL_FEATURE_CLEARANCE = b.comment("Margin chorus and floating islets never generate within this many blocks of a well's Heart.")
-                .defineInRange("featureClearance", 18, 0, 256);
+                .defineInRange("featureClearance", 28, 0, 256);
         WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
         WELL_STARTERS = b.comment("Most cairns a new well starts with (one to this many; the first is its totem).").defineInRange("starterCairns", 3, 0, 8);
         WELL_FRAGMENTS = b.comment("Most weathered ruin fragments round a new well.").defineInRange("ruinFragments", 4, 0, 12);
@@ -1296,6 +1296,7 @@ public final class EndOverhaulConfig {
                 + "saddled, fed, bred, bucketed or owns).").define("huntBeasts", true);
         MOTE_EAT_INTERVAL = b.comment("Average ticks between a First looking for a Void Mote to eat.").defineInRange("moteEatIntervalTicks", 2400, 20, 1000000);
         MOTE_EAT_CHANCE = b.comment("Chance a First that sees a Void Mote nearby goes and eats it.").defineInRange("moteEatChance", 0.35, 0.0, 1.0);
+        VillageConfig.define(b); // the house shells round a well (2026-12-22): houses, villageRadius, houseRuin, ...
         WellEntryConfig.define(b); // walking into a well (2026-12-20): entry, entrySinkTicks, entryCooldownTicks, ...
         b.pop();
         b.comment("Sculk in the First's places (T19): a village's Sculk Catalyst drinks the XP its First pour into the well, and a",
@@ -3230,7 +3231,7 @@ public final class EndOverhaulConfig {
     public static int wellRegion() { return safe(WELL_REGION, 256); }
     public static int wellMargin() { return safe(WELL_MARGIN, 6); }
     public static double wellChance() { return safeD(WELL_CHANCE, 0.55); }
-    public static int wellFeatureClearance() { return safe(WELL_FEATURE_CLEARANCE, 18); }
+    public static int wellFeatureClearance() { return safe(WELL_FEATURE_CLEARANCE, 28); }
     public static int wellIsletY() { return safe(WELL_ISLET_Y, 62); }
     public static int wellStarterCairns() { return safe(WELL_STARTERS, 3); }
     public static int wellRuinFragments() { return safe(WELL_FRAGMENTS, 4); }

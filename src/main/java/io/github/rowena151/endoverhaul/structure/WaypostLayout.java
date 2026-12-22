@@ -89,6 +89,25 @@ public final class WaypostLayout {
         return true;
     }
 
+    /**
+     * The wall lamps, {x, y, z}: one at head height beside every {@code every}th step, in the wall that step runs along,
+     * clear of both doorways. With 6 they turn with the stair, a wall further each time.
+     */
+    public java.util.List<int[]> lamps(int every) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        if (every < 2) return out;
+        int[] lo = lowerDoor(), up = upperDoor();
+        for (int k = 2; k < steps(); k += every / 2 * 2) {
+            int[] c = cell(k);
+            int y = stepY(k) + 2;
+            if (y >= lantern - 1) break;
+            if (c[0] == lo[0] && c[1] == lo[1] && y <= 3) continue;
+            if (c[0] == up[0] && c[1] == up[1] && y >= upperSill() - 1 && y <= upperSill() + 4) continue;
+            out.add(new int[] {c[0] * 2, y, c[1] * 2});
+        }
+        return out;
+    }
+
     /** Whether step {@code k} at (x, y, z) leaves a walker two blocks of air: no later step or floor in the way. */
     public boolean headroom(int k) {
         int[] c = cell(k);

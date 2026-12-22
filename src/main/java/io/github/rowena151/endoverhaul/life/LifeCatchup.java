@@ -351,7 +351,7 @@ public final class LifeCatchup {
             return;
         }
         long mask = mask(chunk);
-        if (mask == 0) {
+        if (mask == 0 && !Crumbled.any(chunk)) {
             // Nothing here follows life: it shows the target at once.
             st.jobs.remove(pos);
             chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(target, key, target, 0, -1));
@@ -453,6 +453,16 @@ public final class LifeCatchup {
                 }
             }
         }
+        // Moss that crumbled away comes back with the rest, or the land would be thinner each time it died.
+        if (LifeLook.moss(spot.look) == LifeLook.ALIVE)
+            for (BlockPos q : Crumbled.column(chunk, lx, lz)) {
+                if (!b.mayChange() || b.timeUp()) return false;
+                int n = LifeRules.regrow(level, q, where);
+                if (n > 0) {
+                    b.changed(n);
+                    wisp(level, q, false);
+                }
+            }
         job.redoAt = Math.min(job.redoAt, spot.redoAt);
         long slow = 20_000L * LifeCatchupConfig.budgetMicros(); // a column twenty budgets long is worth a line in the log
         if (slowest > slow)

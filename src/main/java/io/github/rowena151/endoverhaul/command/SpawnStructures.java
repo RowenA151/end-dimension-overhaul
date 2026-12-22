@@ -178,10 +178,12 @@ public final class SpawnStructures {
         add("first_village", "first_village", "A First well (the First's portal) centred where you stand, level with your feet; "
                 + "its age from the spot unless given, or raised on an islet.", List.of("border", "common", "old", "islet"), j -> {
                     BlockPos c = j.pos;
-                    if ("islet".equals(j.variant)) return new Plan(List.of(new FirstWellPiece(c, j.seed, true, FirstWellSites.Age.COMMON)), "islet");
+                    if ("islet".equals(j.variant)) return new Plan(List.of(new FirstWellPiece(c, j.seed, true, FirstWellSites.Age.COMMON, FirstWellPiece.ALL_SIDES,
+                            FirstWellPiece.planHouses(c, j.seed, true, FirstWellSites.Age.COMMON, FirstWellPiece.ALL_SIDES, (x, z) -> 0))), "islet");
                     FirstWellSites.Age age = j.variant == null ? WellAgeConfig.age(j.seed, c.getX(), c.getZ())
                             : FirstWellSites.Age.valueOf(j.variant.toUpperCase(Locale.ROOT));
-                    return new Plan(List.of(new FirstWellPiece(c, j.seed, false, age, FirstWellPiece.ALL_SIDES)), age.name().toLowerCase(Locale.ROOT));
+                    return new Plan(List.of(new FirstWellPiece(c, j.seed, false, age, FirstWellPiece.ALL_SIDES,
+                            FirstWellPiece.planHouses(c, j.seed, false, age, FirstWellPiece.ALL_SIDES, (x, z) -> 0))), age.name().toLowerCase(Locale.ROOT));
                 });
         add("keeper_dungeon", "keeper_dungeon", "The Keeper's dungeon: buried (default) puts its shaft's mouth two blocks south of you, the "
                 + "dungeon under it; here puts you on the corridor floor at the shaft's foot.", List.of("buried", "here"), j -> {
