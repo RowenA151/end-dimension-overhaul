@@ -397,6 +397,16 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
             fly(input.z, input.x, p.getXRot(), ((LivingEntityJumpingAccessor) p).endoverhaul$jumping());
             return;
         }
+        if (isControlledByLocalInstance() && flying()) {
+            // Going its own way: as an Allay flies. The plain walk-in-the-air travel barely moves it (Dec 22: 13 blocks
+            // up in five minutes, so it never brought a rider to the breath layer).
+            moveRelative(getSpeed(), input);
+            move(MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.91));
+            resetFallDistance();
+            calculateEntityAnimation(false);
+            return;
+        }
         super.travel(input);
         if (!flying()) settle();
     }
@@ -496,10 +506,14 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         return false;
     }
 
+    /** Blocks it climbs or sinks in one leg while it carries a rider to the breath layer. */
+    private static final double CLIMB_LEG = 12;
+
     // ---- taming: Coral Dust, eaten in breath with its feeder on its back ----
 
-    /** Whether it (with its rider) is in breath now: within a breath cloud, or in the cloud layer over a living domain. */
+    /** Whether it (with its rider) is in breath now: within a breath cloud, in the cloud layer over a living domain, or by a placed Heart. */
     public boolean inBreath(ServerLevel level) {
+        if (io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(level, position())) return true;
         for (AreaEffectCloud c : Breath.nearby(level, blockPosition(), 8)) {
             double dx = c.getX() - getX(), dz = c.getZ() - getZ(), dy = getY() - c.getY();
             double r = c.getRadius() + getBbWidth() / 2;
@@ -675,8 +689,11 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
                 AreaEffectCloud c = Breath.nearby(sl, blockPosition(), EndOverhaulConfig.elderWyrmSeekRange()).stream()
                         .min(java.util.Comparator.comparingDouble(ElderWyrm.this::distanceToSqr)).orElse(null);
                 if (c != null) return new Vec3(c.getX() + random.nextInt(3) - 1, c.getY() + 0.5 + random.nextInt(2), c.getZ() + random.nextInt(3) - 1);
-                if (carrying && Domains.isActive(sl, getX(), getZ()))
-                    return new Vec3(getX() + random.nextInt(17) - 8, Domains.cloudHeight(sl) - getBbHeight() / 2, getZ() + random.nextInt(17) - 8);
+                if (carrying && Domains.isActive(sl, getX(), getZ())) {
+                    // up to the breath layer a leg at a time: a path straight there is longer than it can plan
+                    double rise = Domains.cloudHeight(sl) - getBbHeight() / 2 - getY();
+                    return new Vec3(getX() + random.nextInt(17) - 8, getY() + net.minecraft.util.Mth.clamp(rise, -CLIMB_LEG, CLIMB_LEG), getZ() + random.nextInt(17) - 8);
+                }
             }
             for (int i = 0; i < 8; i++) {
                 double ang = random.nextDouble() * Math.PI * 2, d = 6 + random.nextDouble() * 16;
