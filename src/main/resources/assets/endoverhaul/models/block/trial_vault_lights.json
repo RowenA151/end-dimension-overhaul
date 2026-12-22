@@ -1,0 +1,129 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "t": "endoverhaul:block/trial_light",
+  "particle": "endoverhaul:block/trial_light"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    1,
+    -0.05
+   ],
+   "to": [
+    12,
+    3,
+    0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#t",
+     "uv": [
+      0,
+      4,
+      8,
+      6
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    1,
+    16
+   ],
+   "to": [
+    12,
+    3,
+    16.05
+   ],
+   "faces": {
+    "south": {
+     "texture": "#t",
+     "uv": [
+      0,
+      4,
+      8,
+      6
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    -0.05,
+    1,
+    4
+   ],
+   "to": [
+    0,
+    3,
+    12
+   ],
+   "faces": {
+    "west": {
+     "texture": "#t",
+     "uv": [
+      0,
+      4,
+      8,
+      6
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    16,
+    1,
+    4
+   ],
+   "to": [
+    16.05,
+    3,
+    12
+   ],
+   "faces": {
+    "east": {
+     "texture": "#t",
+     "uv": [
+      0,
+      4,
+      8,
+      6
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    16,
+    7
+   ],
+   "to": [
+    9,
+    16.05,
+    9
+   ],
+   "faces": {
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}
