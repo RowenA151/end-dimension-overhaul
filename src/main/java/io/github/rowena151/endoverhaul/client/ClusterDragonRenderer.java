@@ -22,7 +22,7 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
     public ClusterDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new Model());
         shadowRadius = 0.0F;
-        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get)); // readable in the dark (polish Dec 21)
+        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get, true)); // readable in the dark (polish Dec 21)
     }
 
     @Override

@@ -24,6 +24,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - Keep pure logic (lattice, scale maths) free of Minecraft types so it unit tests and ports to 26.x cheaply.
 - World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
 - Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
+- An attack's warning is drawn with `telegraph/Telegraph` (disc, ring, strip, beam: solid, full-bright, called once as the wind-up starts), never with smoke or portal particles, which vanish in the End's dark. Cyan is breath or where a hit lands, pale hurts no one, gold is only a chain. Check it with `scripts/tour.sh fx` (no night vision, eye height).
 - New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
 - A guide page can name a picture (`"picture"` in guide.json, `textures/gui/guide/<name>.png`, made by `scripts/guide-pictures.py`); without one it shows its creature or item large.
 - No backward compatibility for now (early beta): no migrations, no old config keys or ids kept for old saves, no old-world tests or caveats. Saving and reloading a current world must still work. (Rowen, 2026-12-21)
