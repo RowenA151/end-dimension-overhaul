@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Aquifer;
 
 /**
- * The world's {@link HangingWaters}: one per lattice, fed what they keep off (Tearspouts, Deep Breaches, the Inverted
- * Shelf's hanging range), and the End's fluid picker that puts them in the world. Thread safe: concurrent caches, and each
+ * The world's {@link HangingWaters}: one per lattice, fed what they keep off (Tearspouts, Deep Breaches, the Bone Shoals,
+ * the Inverted Shelf's hanging range), and the End's fluid picker that puts them in the world. Thread safe: concurrent caches, and each
  * worker thread keeps its own last few chunks of columns. Never touches a level.
  */
 public final class HangingWatersSource {
@@ -66,6 +66,8 @@ public final class HangingWatersSource {
         private static final int STEPS = REACH / GRID + 1, SIDE = 3 + 2 * STEPS;
         private final List<double[]> circles = new ArrayList<>();
         private final double[] shelf = new double[9];
+        /** A dragon's fall near enough to keep off, or null. */
+        private final io.github.rowena151.endoverhaul.terrain.Dragonfall.Site fall;
 
         Around(ClusterLattice l, CellCache<Boolean> inverted, int cx, int cz) {
             int x0 = cx << 4, z0 = cz << 4;
@@ -95,6 +97,7 @@ public final class HangingWatersSource {
                         if (site != null && site.kind().breach() != null) add(x0, z0, site.x() + 0.5, site.z() + 0.5, keep);
                     }
             }
+            fall = DragonfallSource.at(l, x0 + 8, z0 + 8, REACH + 16);
             boolean[] in = new boolean[SIDE * SIDE];
             boolean any = false;
             for (int i = 0; i < in.length; i++) any |= in[i] = inverted.get(cx * 2 - STEPS + i % SIDE, cz * 2 - STEPS + i / SIDE);
@@ -121,6 +124,7 @@ public final class HangingWatersSource {
                 double[] c = circles.get(i);
                 best = Math.min(best, Math.hypot(x + 0.5 - c[0], z + 0.5 - c[1]) - c[2]);
             }
+            if (fall != null) best = Math.min(best, fall.outside(x + 0.5, z + 0.5) - 1);
             double u = ((x & 15) + 0.5) / 8, v = ((z & 15) + 0.5) / 8;
             int i = u < 1 ? 0 : 1, j = v < 1 ? 0 : 1;
             u -= i;

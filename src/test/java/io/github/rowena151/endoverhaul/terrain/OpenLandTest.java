@@ -92,4 +92,30 @@ class OpenLandTest {
         }
         assertTrue(lo < 0.05 && hi > 0.8, lo + ".." + hi);
     }
+
+    @Test
+    void aWindFinIsOnePieceAndSweepsDownwind() {
+        for (int i = 0; i < 300; i++) {
+            WindFin f = new WindFin(i * 104729L, 4 + i % 15, i * 0.2);
+            int reach = (int) Math.ceil(f.reach()) + 2;
+            for (int k = 0; k < f.height; k++) {
+                boolean joined = false;
+                for (int x = -reach; x <= reach; x++)
+                    for (int z = -reach; z <= reach; z++) {
+                        if (!f.rock(x, k, z)) continue;
+                        assertTrue(Math.hypot(x, z) <= f.reach() + 1e-6 && f.reach() <= WindFin.MAX_REACH, "past its reach");
+                        if (k == 0 || f.rock(x, k - 1, z)) joined = true;
+                    }
+                assertTrue(joined, "layer " + k + " hangs loose, fin " + i);
+            }
+        }
+        WindFin f = new WindFin(3, 8, 0); // the wind blows along +x
+        double foot = 0, tip = 0;
+        int a = 0, b = 0;
+        for (int x = -12; x <= 12; x++) {
+            if (f.rock(x, 0, 0)) { foot += x; a++; }
+            if (f.rock(x, 7, 0)) { tip += x; b++; }
+        }
+        assertTrue(tip / b > foot / a + 1, "not swept: " + foot / a + " to " + tip / b);
+    }
 }

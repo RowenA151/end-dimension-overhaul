@@ -352,6 +352,13 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
                 rc.bottom[k] = Math.min(rc.bottom[k], top - 4);
     }
 
+    /** How clear End column (x, z) is of structures and wells, 0..1: under 1 the ribbons are thinned there. */
+    public static double ribbonClearance(ClusterLattice l, int x, int z) {
+        RibbonField field = new RibbonField();
+        field.set(l, TerrainShapeConfig.tallTerrain());
+        return field.clear(x, z);
+    }
+
     /**
      * The ribbons over End column (x, z) as world gen makes them (thinned round structures, reaching into islands they
      * skim), from scratch: what the smoke test and the Void Slate read. {@code out} is cleared first.

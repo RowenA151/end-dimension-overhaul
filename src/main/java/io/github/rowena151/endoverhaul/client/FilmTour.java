@@ -72,6 +72,7 @@ final class FilmTour {
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("knucklebone", "endoverhaul:knucklebone", Set.FLOOR, "minecraft:pig", 4, 1.4, ""),
             new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
@@ -122,6 +123,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
         FilmHerds.stops(end, onlys, sink);
+        FilmFish.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);

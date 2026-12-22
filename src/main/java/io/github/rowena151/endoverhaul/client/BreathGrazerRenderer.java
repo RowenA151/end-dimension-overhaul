@@ -76,6 +76,7 @@ public class BreathGrazerRenderer extends GeoEntityRenderer<BreathGrazer> {
         @Override
         public void setCustomAnimations(BreathGrazer e, long instanceId, software.bernie.geckolib.animation.AnimationState<BreathGrazer> state) {
             super.setCustomAnimations(e, instanceId, state);
+            ClipEase.apply(this, e, instanceId, state);
             LifeLayer.apply(this, e, instanceId, state, "breath_grazer");
         }
     }

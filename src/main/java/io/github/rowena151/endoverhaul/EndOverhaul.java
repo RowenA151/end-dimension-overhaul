@@ -109,6 +109,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModWaterKin.register(modBus); // docs/21: the water kin of the Hanging Waters
         io.github.rowena151.endoverhaul.registry.ModUnder.register(modBus); // plan Dec 21: the deep layer and cave biomes
         io.github.rowena151.endoverhaul.registry.ModSky.register(modBus); // docs/22: the sky layer
+        io.github.rowena151.endoverhaul.registry.ModBoneShoals.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMoult.register(modBus); // docs/22: the Moult
         io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
