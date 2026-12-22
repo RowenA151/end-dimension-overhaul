@@ -392,6 +392,27 @@ def void_drifter_bucket(ctx):
     return model_
 
 
+def fish_bucket(name, seed, parts):
+    """A Water Bucket with one of the Hanging Waters' fish in it: parts are (from, to, colour), leaning out over the rim."""
+    def build(ctx):
+        c = sprite_px(ctx)
+        im = blank()
+        cols = list(dict.fromkeys(p[2] for p in parts))
+        for i, xy in enumerate(cols):
+            fill(im, (i * 4 % 16, i // 4 * 4, i * 4 % 16 + 4, i // 4 * 4 + 4), [c(*xy)], seed + i)
+        fish = ctx.save_texture(name + '_fish', im)
+        rot = ((8.0, 10.5, 8.0), 'z', 22.5)
+        extra = []
+        for a, b, xy in parts:
+            i = cols.index(xy)
+            uv = (i * 4 % 16, i // 4 * 4, i * 4 % 16 + 3, i // 4 * 4 + 3)
+            extra.append(mc.box(a, b, {d: mc.face('f', uv) for d in mc.FACES}, rot))
+        out = bucket(ctx, [(0x4a, 0x86, 0xe8, 255), (0x3f, 0x76, 0xd8, 255), (0x5c, 0x96, 0xf0, 255)], seed + 9, extra)
+        out['textures']['f'] = fish
+        return out
+    return build
+
+
 # ---------------------------------------------------------------------------------------------------- bowls
 
 WOOD = [(0xb8, 0x8c, 0x48, 255), (0x96, 0x6c, 0x2a, 255), (0x70, 0x4e, 0x1a, 255), (0x4e, 0x34, 0x10, 255),
@@ -820,6 +841,15 @@ MODELS = {
     'sealed_first_liquid': sealed_first_liquid,
     'void_tears_bucket': void_tears_bucket,
     'void_drifter_bucket': void_drifter_bucket,
+    'tideray_bucket': fish_bucket('tideray_bucket', 31, [
+        ((4.6, 10.6, 4.4), (11.0, 12.0, 11.6), (6, 4)), ((3.4, 11.0, 5.8), (12.6, 11.8, 10.2), (5, 3)),
+        ((9.4, 12.0, 6.0), (10.4, 12.6, 6.8), (8, 3)), ((9.4, 12.0, 9.2), (10.4, 12.6, 10.0), (8, 3))]),
+    'bellfish_bucket': fish_bucket('bellfish_bucket', 41, [
+        ((5.0, 10.4, 5.2), (10.8, 12.0, 10.8), (6, 5)), ((5.4, 12.0, 5.6), (10.4, 15.6, 10.4), (7, 2)),
+        ((10.8, 10.8, 5.8), (11.0, 11.6, 6.6), (5, 6)), ((10.8, 10.8, 9.4), (11.0, 11.6, 10.2), (5, 6)), ((3.4, 10.6, 7.4), (5.0, 12.6, 8.6), (13, 5))]),
+    'reedlance_bucket': fish_bucket('reedlance_bucket', 51, [
+        ((6.6, 10.2, 6.8), (9.0, 14.6, 9.2), (7, 3)), ((7.4, 14.6, 7.6), (8.2, 18.0, 8.4), (6, 0)),
+        ((9.0, 10.4, 7.6), (11.2, 14.0, 8.4), (9, 4)), ((6.8, 12.6, 6.6), (7.6, 13.4, 9.4), (6, 4))]),
     'duskcap_stew': duskcap_stew,
     'breath_gel': breath_gel,
     'golden_chorus_fruit': lambda ctx: chorus(ctx, 75),

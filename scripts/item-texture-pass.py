@@ -77,6 +77,26 @@ ICONS = {
         '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
         {'W': 'ffffff', 't': '2bb0a8', 'T': '6ff0e0', 'g': '1f6f78', 'H': 'e6dcf4', 'h': 'b9aad6', 'p': '8a7bb4', 'k': '0b0716',
          'c': '1c7a80', 'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8', 'G': '969696', 'D': '727272'}),
+    # the fish of the Hanging Waters that fit in a bucket of water: the ray's back and its two lit eyes with a wing over the rim,
+    # the Bellfish's clear brow with the gold heart in it, the Reedlance's bill and sail standing straight up
+    'tideray_bucket': (0, [
+        '................', '.........B......', '...B...BBbB.....', '...bBBBBCbbB....', '..ebbCbbbbbbBe..', '..eeBbbbCbbbbe..',
+        '..eewwbbbwwpeee.', '..eLMeMwweeeDGe.', '..eLLLLMMGDDGe..', '..eLWLLMMGDDMe..', '..eMLWLMMGDDMe..', '..eDLWLMMGDDGe..',
+        '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
+        {'B': '5a5b80', 'b': '444564', 'C': '3fe6d2', 'w': '4a86e8', 'p': '2f5fbf', 'W': 'ffffff', 'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8',
+         'G': '969696', 'D': '727272'}),
+    'bellfish_bucket': (0, [
+        '................', '.....AAAAA......', '....AWaaaaA.....', '....AagYaaA.....', '..e.AagyaaA.te..', '..eevvvvvvvtTe..',
+        '..eewvkvvvkpeee.', '..eLMeMwweeeDGe.', '..eLLLLMMGDDGe..', '..eLWLLMMGDDMe..', '..eMLWLMMGDDMe..', '..eDLWLMMGDDGe..',
+        '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
+        {'A': 'a9dcdc', 'a': 'dff6f4', 'Y': 'fff6cf', 'y': 'f2e2a0', 'g': 'cbb874', 'v': '5c4a92', 't': '7a68b4', 'T': '463776', 'k': '0c1020',
+         'w': '4a86e8', 'p': '2f5fbf', 'W': 'ffffff', 'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8', 'G': '969696', 'D': '727272'}),
+    'reedlance_bucket': (0, [
+        '......l.........', '......lb........', '......gb..C.....', '.....lgb.Cf.....', '..e..lkbbCfC.e..', '..ee.lgbbffC.e..',
+        '..eewwlgbbwpeee.', '..eLMeMwweeeDGe.', '..eLLLLMMGDDGe..', '..eLWLLMMGDDMe..', '..eMLWLMMGDDMe..', '..eDLWLMMGDDGe..',
+        '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
+        {'l': 'bfe8d8', 'g': '3a8a84', 'b': '1e5359', 'f': '2b6f70', 'C': '3fe6d2', 'k': '0c1020', 'w': '4a86e8', 'p': '2f5fbf', 'W': 'ffffff',
+         'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8', 'G': '969696', 'D': '727272'}),
     # the Keeper's key: a gate in small, the way through it lit, on a shaft of purpur
     'trial_key': (0, [
         '.....OOOOOO.....', '....OglllgdO....', '...OgldOOdgdO...', '...OlO.CC.OgO...', '...OlOCWcCOgO...', '...OlOCccbOgO...',

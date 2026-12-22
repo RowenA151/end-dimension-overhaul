@@ -55,7 +55,7 @@ public final class Destabilisation {
             }
             List<BlockPos> hearts = HeartRegistry.get(end.getServer()).in(end.dimension().location().toString());
             for (LivingEntity living : fated) {
-                if (!living.isAlive()) continue;
+                if (!living.isAlive() || living.getTags().contains(io.github.rowena151.endoverhaul.shellless.ShelllessShulker.RESHELLED)) continue; // the shell somebody gave it stays on
                 Fate fate = fates.get(BuiltInRegistries.ENTITY_TYPE.getKey(living.getType()).toString());
                 DomainRegistry.Entry dead = deadDomain(end, living.getX(), living.getZ());
                 if (dead == null && living instanceof Shulker shulker && !shulker.hasCustomName() && !shulker.isNoAi() && !shulker.isPassenger()
