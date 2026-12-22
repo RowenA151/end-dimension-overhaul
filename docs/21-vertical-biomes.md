@@ -74,6 +74,6 @@ the deep, in stretches about `scale` 190 across.
 - Sculk covers `sculkCover` 0.62 of the rock there on every side (shoals, keels, shards and sea stacks), with veins at the patches'
   edges and Sensors, Catalysts and Shriekers on the tops. The shriekers never call a Warden. It takes the place of the Abyss
   Moss, End Rods and Driftvine, so there is no moss light.
-- Life: Seam Crawlers spawn on the whole deep layer's dark rock and sculk; up to `deepLayer.life.drifterCap` 12 Void Drifters near a
+- Life: Seam Crawlers spawn on the whole deep layer's rock and sculk where there is no block light at all (moss keeps them off); up to `deepLayer.life.drifterCap` 12 Void Drifters near a
   player down there.
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, smoke `Deep: Hushed Shoals`, tour `hush`.

@@ -1,7 +1,12 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.HushedConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawlerSpawner;
+import io.github.rowena151.endoverhaul.entity.DrifterSpawner;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.SpoutBottles;
@@ -73,6 +78,29 @@ public final class DeepLayerGameTests {
                 h.assertTrue(got.is(want), "at " + x + " " + z + " the deep is " + got + ", not " + want);
             }
         h.assertTrue(hushed > 0 && plain > hushed, "hushed " + hushed + ", plain " + plain);
+        h.succeed();
+    }
+
+    /** Seam Crawlers want the deep's rock wholly dark: Abyss Moss, lit or quiet, keeps them off. */
+    @GameTest(template = "empty5")
+    public static void mossLightKeepsSeamCrawlersOff(GameTestHelper h) {
+        var spot = new BlockPos(1, 2, 2);
+        h.setBlock(spot.below(), ModGround.VOID_SLATE.get());
+        h.assertTrue(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "the bare rock is not dark");
+        h.setBlock(new BlockPos(3, 1, 2), ModUnder.ABYSS_MOSS.get());
+        h.runAfterDelay(20, () -> {
+            h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light");
+            h.succeed();
+        });
+    }
+
+    /** More Drifters for a player down in the deep layer; a cap of 0 turns them off there too. */
+    @GameTest(template = "empty5")
+    public static void moreDriftersInTheDeep(GameTestHelper h) {
+        int top = UnderConfig.biomeTop();
+        h.assertValueEqual(DrifterSpawner.capAt(6, top + 10), 6, "the cap over the deep");
+        h.assertValueEqual(DrifterSpawner.capAt(6, top - 10), Math.max(6, HushedConfig.drifterCap()), "the cap in the deep");
+        h.assertValueEqual(DrifterSpawner.capAt(0, top - 10), 0, "a cap of 0 in the deep");
         h.succeed();
     }
 

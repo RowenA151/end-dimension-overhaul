@@ -170,7 +170,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 boolean tip = true;
                 for (Direction d : Direction.Plane.HORIZONTAL)
                     // rock beside it, not what a neighbour chunk may already have hung there, so the answer never hangs on gen order
-                    if (slateOnly(level.getBlockState(n.setWithOffset(m, d)))) {
+                    if (slate(level.getBlockState(n.setWithOffset(m, d)))) {
                         tip = false;
                         break;
                     }
@@ -253,7 +253,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         return st.is(ModGround.VOID_SLATE.get());
     }
 
-    private static boolean slate(BlockState st) {
+    /** The deep layer's rock, whatever grew on it: the same answer before and after a neighbour chunk is dressed. */
+    static boolean slate(BlockState st) {
         return st.is(ModGround.VOID_SLATE.get()) || st.is(ModUnder.ABYSS_MOSS.get()) || st.is(Blocks.SCULK) || st.is(Blocks.SCULK_CATALYST);
     }
 

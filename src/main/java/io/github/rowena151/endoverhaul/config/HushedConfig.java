@@ -21,7 +21,7 @@ public final class HushedConfig {
         SHRIEKER = b.comment("Chance a sculk top carries a Sculk Shrieker (it only shrieks: it never calls a Warden).").defineInRange("shriekerChance", 0.003, 0.0, 1.0);
         b.pop();
         b.comment("Creatures of the deep layer.").push("life");
-        DRIFTER_CAP = b.comment("Most Void Drifters near a player who is down in the deep layer (elsewhere voidDrifter's own caps; the higher counts).").defineInRange("drifterCap", 12, 0, 64);
+        DRIFTER_CAP = b.comment("Most Void Drifters near a player who is down in the deep layer (elsewhere voidDrifter's own caps; the higher counts, and a cap of 0 there stays 0).").defineInRange("drifterCap", 12, 0, 64);
         b.pop();
     }
 

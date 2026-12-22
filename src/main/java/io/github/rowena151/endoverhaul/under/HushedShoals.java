@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.under;
 import io.github.rowena151.endoverhaul.config.HushedConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.terrain.MossPatches;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.SculkShriekerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The sculk of the Hushed Shoals (Rowen 2026-12-22: "parts of the underground dark biomes where there's more sculk used"):
@@ -55,7 +57,11 @@ public final class HushedShoals {
         for (int y = hi; y >= lo; y--) {
             if (!level.getBlockState(m.set(x, y, z)).is(ModGround.VOID_SLATE.get())) continue;
             boolean open = false;
-            for (Direction d : Direction.values()) open |= !level.getBlockState(n.setWithOffset(m, d)).isSolid();
+            for (Direction d : Direction.values()) {
+                // open to anything but rock, so what a neighbour chunk has already grown or hung there never changes the answer
+                BlockState side = level.getBlockState(n.setWithOffset(m, d));
+                open |= !DeepLayerFeature.slate(side) && !side.is(ModHoard.HOARD_CRYSTAL.get());
+            }
             if (!open) continue;
             if (patch(p, x, y, z)) {
                 boolean top = level.getBlockState(n.set(x, y + 1, z)).isAir();
