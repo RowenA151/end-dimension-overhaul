@@ -118,6 +118,8 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource r = RandomSource.create(GroundMath.hash(seed ^ FIN_SALT, cx, 0, cz));
         if (r.nextDouble() >= OpenLandConfig.finChance()) return null;
         int x = cx + r.nextInt(16), z = cz + r.nextInt(16), y = Integer.MIN_VALUE;
+        // a strip that runs on under a Grove or a Margin is that biome's there, and nothing would draw the fin
+        if (EndBiomes.zone(l, x, z) != EndZones.Zone.RIBBON) return null;
         TallTerrainDensity.ribbonColumn(l, x, z, c);
         double wide = 0;
         for (int k = 0; k < c.layers; k++)
