@@ -811,7 +811,7 @@ final class PlayTour {
     }
 
     /** TREK: what is left to visit, the way to the first of it, and where the walk began. */
-    private static final List<BlockPos> sights = new ArrayList<>();
+    private static final List<BlockPos> sights = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static volatile List<Vec3> route;
     private static volatile int leg;
     private static int lost;
@@ -845,18 +845,20 @@ final class PlayTour {
     /** TREK on the server: finds the way to the next sight, and back at the end. */
     private static void trek(ServerPlayer p) {
         if (home == null || p.isDeadOrDying()) return;
-        if (route != null) {
-            if (!sights.isEmpty() && end.getGameTime() % 10 == 0 && leg >= route.size() && end.getBlockState(sights.get(0)).isAir()) {
-                Vec3 at = Vec3.atCenterOf(sights.get(0));
+        List<Vec3> on = route; // the client drops both once a sight is done
+        BlockPos sight = sights.stream().findFirst().orElse(null);
+        if (on != null) {
+            if (sight != null && end.getGameTime() % 10 == 0 && leg >= on.size() && end.getBlockState(sight).isAir()) {
+                Vec3 at = Vec3.atCenterOf(sight);
                 StringBuilder b = new StringBuilder();
                 for (var i : end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, net.minecraft.world.phys.AABB.ofSize(at, 12, 40, 12)))
                     b.append(String.format(" %s (%.1f off, %.1f down)", i.getItem(), i.position().subtract(at).horizontalDistance(), at.y - i.getY()));
                 note("DROPS", b.isEmpty() ? "none left" : b.substring(1));
             }
-            Vec3 to = route.get(Math.min(leg, route.size() - 1));
+            Vec3 to = on.get(Math.min(leg, on.size() - 1));
             lost = p.getY() < to.y - 5 || p.position().distanceTo(to) > 6 ? lost + 1 : 0;
             if (lost > 60) {
-                note("LOST", String.format("at %.0f %.0f %.0f, step %d of %d", p.getX(), p.getY(), p.getZ(), leg, route.size()));
+                note("LOST", String.format("at %.0f %.0f %.0f, step %d of %d", p.getX(), p.getY(), p.getZ(), leg, on.size()));
                 route = null;
                 if (p.getY() < to.y - 5) p.teleportTo(end, home.x, home.y, home.z, 0, 0);
                 p.fallDistance = 0;
@@ -865,11 +867,11 @@ final class PlayTour {
         }
         if (!p.onGround() || end.getGameTime() % 10 != 0) return;
         lost = 0;
-        BlockPos to = sights.isEmpty() ? BlockPos.containing(home) : sights.get(0), from = TourRoute.footing(end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
-        var way = from == null ? null : TourRoute.find(end, from, to, sights.isEmpty() ? 2 : 3.2);
-        note("ROUTE", (sights.isEmpty() ? "back to " : "to ") + to.toShortString() + (way == null ? ": NO WAY" : ": " + way.size() + " steps"));
+        BlockPos to = sight == null ? BlockPos.containing(home) : sight, from = TourRoute.footing(end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
+        var way = from == null ? null : TourRoute.find(end, from, to, sight == null ? 2 : 3.2);
+        note("ROUTE", (sight == null ? "back to " : "to ") + to.toShortString() + (way == null ? ": NO WAY" : ": " + way.size() + " steps"));
         if (way == null) {
-            if (sights.isEmpty()) bot = Bot.STAND;
+            if (sight == null) bot = Bot.STAND;
             else sights.remove(0);
             return;
         }
