@@ -57,6 +57,7 @@ final class FxTour {
             new Shot(Attack.STORM_CALL, new Vec3(0, 14, 20), 30, 42),
             new Shot(Attack.BREATH_SWEEP, new Vec3(0, 12, 14), 22, 50),
             new Shot(Attack.TALON_RAKE, new Vec3(0, 12, 22), 22, 46),
+            new Shot(Attack.LANE_CHARGE, new Vec3(0, 10, 26), 36, 52),
             new Shot(Attack.DOWNDRAFT, new Vec3(0, 12, 6), 18, 26),
             new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 30, 62),
             new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 65, 69),
@@ -127,7 +128,7 @@ final class FxTour {
                     if (d == null) return;
                     freezeIn = stop;
                     EndOverhaul.LOGGER.info("TOUR fx {} started {}", s.attack(), d.attacks().startForTests(end(), s.attack(), fake));
-                    placing = d;
+                    if (s.attack() != Attack.LANE_CHARGE) placing = d; // vanilla's charge never flies into place
                 });
                 sink.add(f + "-eye", List.of(), 12, () -> see(SPOT.add(-15, 1.62, -9), SPOT.add(0, 3, 0)));
                 sink.add(f + "-up", List.of(), 12, () -> see(SPOT.add(-24, 15, -20), SPOT.add(0, 1, 0)));
@@ -394,7 +395,7 @@ final class FxTour {
             each = () -> end().sendParticles(new io.github.rowena151.endoverhaul.fx.ChainRearParticle(from, to, Math.min(1F, ++n[0] / 20F)), SPOT.x + 12, SPOT.y + 15, SPOT.z, 1, 0, 0, 0, 0);
             freezeIn = 17;
         });
-        sink.add("fx-glow-ward-near", List.of(), 12, () -> see(SPOT.add(4, 14, -8), SPOT.add(9, 15, 0)));
+        sink.add("fx-glow-ward-near", List.of(), 12, () -> see(SPOT.add(7, 14, -7), SPOT.add(10, 15.5, 0)));
         for (int k = 0; k < 2; k++) {
             double back = k == 0 ? 8 : 20;
             sink.add("fx-glow-burst-" + (int) back + "-set", List.of("tick unfreeze"), 40, () -> see(SPOT.add(0, 1.62, -9 - back), SPOT.add(0, 1, -9)));

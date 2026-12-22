@@ -45,7 +45,10 @@ final class DrawnMote extends TextureSheetParticle {
     @Override
     public float getQuadSize(float partial) {
         float f = Math.min(1F, (age + partial) / lifetime);
-        return size * Math.min(1F, f * 5) * Mth.lerp(f, 1.1F, 0.7F);
+        // drawn out of whoever is looking, it must not fill their eyes
+        var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        float near = (float) Math.min(1.0, Math.sqrt(eye.distanceToSqr(x, y, z)) / 8.0);
+        return size * near * Math.min(1F, f * 5) * Mth.lerp(f, 1.1F, 0.7F);
     }
 
     @Override

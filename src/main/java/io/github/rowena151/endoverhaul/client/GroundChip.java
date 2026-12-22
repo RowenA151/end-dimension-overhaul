@@ -63,8 +63,8 @@ final class GroundChip extends TextureSheetParticle {
     }
 
     /** A puff of the same ground's dust, going the same way more slowly. */
-    Billow dust(net.minecraft.client.particle.SpriteSet sprites) {
-        return Billow.dust(level, x, y + 0.2, z, xd * 0.6, Math.min(yd, 0.1) * 0.5, zd * 0.6, sprites, dust);
+    Billow dust() {
+        return Billow.dust(level, x, y + 0.2, z, xd * 0.6, Math.min(yd, 0.1) * 0.5, zd * 0.6, dust);
     }
 
     void hop(double vx, double vz, double up) {

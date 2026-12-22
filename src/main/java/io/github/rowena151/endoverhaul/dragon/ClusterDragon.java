@@ -2064,7 +2064,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return;
         }
         holdBound();
-        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft); // Anchor + Thrash
+        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft, bindLeft); // Anchor + Thrash
         if (bindLeft % 4 == 0 && level() instanceof ServerLevel server)
             server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.4F), head.getX(), head.getY(0.5), head.getZ(), 4, 0.5, 0.3, 0.5, 0.0);
         if (--bindLeft == 0) {

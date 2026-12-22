@@ -12,7 +12,7 @@ public final class ChainConfig {
     private ChainConfig() {}
 
     private static ModConfigSpec.IntValue FOLD, WARD_RANGE, WARD_TELEGRAPH, WARD_COOLDOWN, ANCHOR_RANGE, BIND, RECHARGE, GLOBAL;
-    private static ModConfigSpec.DoubleValue POST_SPEED, HOMING, MAX_RANGE, WARD_DAMAGE, WARD_SPEED, WARD_ABOVE, WARD_COIL, WARD_REAR, ANCHOR_SPEED, BOUND_HEIGHT;
+    private static ModConfigSpec.DoubleValue POST_SPEED, HOMING, MAX_RANGE, WARD_DAMAGE, WARD_SPEED, WARD_ABOVE, WARD_COIL, WARD_REAR, WARD_THICK, ANCHOR_SPEED, BOUND_HEIGHT;
     private static ModConfigSpec.BooleanValue WARD;
 
     static void define(ModConfigSpec.Builder b) {
@@ -34,8 +34,9 @@ public final class ChainConfig {
                 .defineInRange("crystalWardTriggerAbove", 4.0, 0.0, 64.0);
         WARD_TELEGRAPH = b.comment("Ticks a crystal winds up (its chain uncoils round it and rears at its target, rattling) before its chain flies.")
                 .defineInRange("crystalWardTelegraphTicks", 20, 0, 200);
-        WARD_COIL = b.comment("How far out its chain winds round a crystal winding up, blocks.").defineInRange("crystalWardCoil", 1.4, 0.2, 8.0);
-        WARD_REAR = b.comment("How far the chain's loose end rears toward its target before it is thrown, blocks.").defineInRange("crystalWardRear", 5.0, 0.0, 32.0);
+        WARD_COIL = b.comment("How far out its chain winds round a crystal winding up, blocks.").defineInRange("crystalWardCoil", 1.7, 0.2, 8.0);
+        WARD_REAR = b.comment("How far the chain's loose end rears toward its target before it is thrown, blocks.").defineInRange("crystalWardRear", 7.0, 0.0, 32.0);
+        WARD_THICK = b.comment("How thick that uncoiling chain is, times the thrown one.").defineInRange("crystalWardThickness", 1.5, 0.25, 8.0);
         WARD_COOLDOWN = b.comment("Ticks between one crystal's chains.").defineInRange("crystalWardCooldown", 160, 1, 6000);
         ANCHOR_RANGE = b.comment("Chain Anchor: the dragon must be within this many blocks for an anchor to chain it down.")
                 .defineInRange("anchorRange", 24, 1, 128);
@@ -81,8 +82,9 @@ public final class ChainConfig {
     public static int crystalWardRange() { return safe(WARD_RANGE, 32); }
     public static double crystalWardTriggerAbove() { return safeD(WARD_ABOVE, 4.0); }
     public static int crystalWardTelegraphTicks() { return safe(WARD_TELEGRAPH, 20); }
-    public static double crystalWardCoil() { return safeD(WARD_COIL, 1.4); }
-    public static double crystalWardRear() { return safeD(WARD_REAR, 5.0); }
+    public static double crystalWardCoil() { return safeD(WARD_COIL, 1.7); }
+    public static double crystalWardRear() { return safeD(WARD_REAR, 7.0); }
+    public static double crystalWardThick() { return safeD(WARD_THICK, 1.5); }
     public static int crystalWardCooldown() { return safe(WARD_COOLDOWN, 160); }
     public static int anchorRange() { return safe(ANCHOR_RANGE, 24); }
     public static double anchorShotSpeed() { return safeD(ANCHOR_SPEED, 1.8); }

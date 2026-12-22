@@ -88,8 +88,8 @@ final class ChainRear extends Particle {
             points.add(from.add(to.scale(reach * f)).add(side.scale(sway)).add(up.scale(arch)));
         }
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        int light = getLightColor(partial);
-        ChainShotRenderer.links(new PoseStack().last(), buffers, points, LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light)));
+        // it glows as the crystal's power runs into it, so it is seen from the ground
+        ChainShotRenderer.links(new PoseStack().last(), buffers, points, (float) ChainConfig.crystalWardThick(), LightTexture.FULL_BRIGHT);
         buffers.endBatch();
     }
 

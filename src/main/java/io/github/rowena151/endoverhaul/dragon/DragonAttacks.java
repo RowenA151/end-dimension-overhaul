@@ -1071,7 +1071,7 @@ public final class DragonAttacks {
     // ---- anchored: the thrash ----
 
     /** While an anchor's chain holds it: it coils, then every {@code thrashEvery} ticks a flash and a thrash. */
-    void thrash(ServerLevel level, int held) {
+    void thrash(ServerLevel level, int held, int left) {
         int coil = TH_COIL.i(), every = Math.max(1, TH_EVERY.i()), flash = TH_FLASH.i();
         double r = rad(TH_RADIUS.get());
         Vec3 c = d.position();
@@ -1080,7 +1080,8 @@ public final class DragonAttacks {
             return;
         }
         int k = (held - coil) % every;
-        flare = k >= every - 1 - flash ? (k - (every - 2.0 - flash)) / Math.max(1, flash) : 0;
+        boolean lands = every - 1 - k < left; // not if the chain lets go first
+        flare = lands && k >= every - 1 - flash ? (k - (every - 2.0 - flash)) / Math.max(1, flash) : 0;
         if (flare > 0 && k < every - 1) { // it bunches up against the chain: its lines flare, and breath and dust are sucked in to it
             Stir.inhale(level, c.add(0, 1, 0), r, 2.0, c.add(0, 1, 0));
             Stir.pull(level, c, r, 0.6, c.add(0, 1, 0));
@@ -1280,10 +1281,17 @@ public final class DragonAttacks {
 
     /** A gob of breath on its way from {@code from} to {@code to}, {@code k} of the way there: up first, then down on it. */
     private void lob(ServerLevel level, Vec3 from, Vec3 to, double k, double size) {
-        double up = Math.sin(k * Math.PI) * BAR_RISE.get();
-        Vec3 at = from.add((to.x - from.x) * k, (to.y - from.y) * k * k + up, (to.z - from.z) * k);
-        double wide = size * 0.12;
-        send(level, PUFF, at.x, at.y, at.z, 10, wide, wide, wide, 0.0);
+        Vec3 at = onLob(from, to, k), way = onLob(from, to, k + 1.0 / tele).subtract(at);
+        var r = d.getRandom();
+        double wide = size * 0.15;
+        // its body travels with it, so it reads as one falling gob, with a short tail
+        for (int i = 0; i < 5; i++)
+            send(level, PUFF, at.x + r.nextGaussian() * wide, at.y + r.nextGaussian() * wide, at.z + r.nextGaussian() * wide, 0, way.x, way.y, way.z, 0.9);
+        send(level, ABYSS, at.x, at.y, at.z, 3, wide, wide, wide, 0.0);
+    }
+
+    private static Vec3 onLob(Vec3 from, Vec3 to, double k) {
+        return from.add((to.x - from.x) * k, (to.y - from.y) * k * k + Math.sin(Math.min(1, k) * Math.PI) * BAR_RISE.get(), (to.z - from.z) * k);
     }
 
     /** Breath thrown from {@code from} along {@code way}. */

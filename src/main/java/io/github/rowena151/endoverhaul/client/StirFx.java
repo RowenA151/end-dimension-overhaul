@@ -37,7 +37,7 @@ final class StirFx {
                         default -> c.thrown(cx, cz, s.power());
                     }
                     float dusty = s.kind() == StirParticle.Kind.BLOW ? 0.5F : s.kind() == StirParticle.Kind.BURST ? 0.35F : s.kind() == StirParticle.Kind.SHAKE ? 0.12F : 0.2F;
-                    if (r.nextFloat() < dusty) add(c.dust(sprites));
+                    if (r.nextFloat() < dusty) add(c.dust());
                     add(c);
                 }
             }
@@ -52,7 +52,7 @@ final class StirFx {
                     if (c == null) continue;
                     if (s.kind() == StirParticle.Kind.GUST) c.skim(f, 0.3 + 0.5 * s.power() * r.nextDouble());
                     else c.thrown(f.x, f.z, s.power());
-                    if (r.nextFloat() < 0.5F) add(c.dust(sprites));
+                    if (r.nextFloat() < 0.5F) add(c.dust());
                     add(c);
                 }
             }
@@ -71,7 +71,7 @@ final class StirFx {
                     GroundChip c = new GroundChip(level, x + cx * far, h, z + cz * far, hit, level.getBlockState(hit), y - 64);
                     // round the tower with the wind, and off it
                     c.skim(new Vec3(cx * 0.5 - cz, 0, cz * 0.5 + cx).normalize(), 0.15 + 0.3 * s.power() * r.nextDouble());
-                    if (r.nextFloat() < 0.4F) add(c.dust(sprites));
+                    if (r.nextFloat() < 0.4F) add(c.dust());
                     add(c);
                 }
             }

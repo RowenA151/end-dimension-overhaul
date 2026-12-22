@@ -210,7 +210,10 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BILLOW.get(),
-                sprites -> (o, level, x, y, z, vx, vy, vz) -> Billow.breath(level, x, y, z, vx, vy, vz, sprites));
+                sprites -> {
+                    Billow.shapes = sprites;
+                    return (o, level, x, y, z, vx, vy, vz) -> Billow.breath(level, x, y, z, vx, vy, vz);
+                });
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STIR.get(), sprites -> (o, level, x, y, z, vx, vy, vz) -> {
             StirFx.spawn(level, x, y, z, o, sprites);
             return null; // it is only the bits it breaks into

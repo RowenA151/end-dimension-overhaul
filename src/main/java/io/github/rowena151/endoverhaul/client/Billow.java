@@ -14,6 +14,8 @@ import net.minecraft.util.Mth;
  * dust is lit by the world like the ground it came from ({@code look.stir}).
  */
 final class Billow extends TextureSheetParticle {
+    /** Set when the client's particles are registered; dust is made without a particle type of its own. */
+    static SpriteSet shapes;
     private final SpriteSet sprites;
     private final float size, solid;
     private final boolean lit;
@@ -36,14 +38,14 @@ final class Billow extends TextureSheetParticle {
         setSpriteFromAge(sprites);
     }
 
-    static Billow breath(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites) {
+    static Billow breath(ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
         float t = level.random.nextFloat();
-        return new Billow(level, x, y, z, vx, vy, vz, sprites, FastColor.ARGB32.lerp(t * t, LookConfig.BREATH_FROM.i(), LookConfig.BREATH_TO.i()), // mostly the deeper cyan
+        return new Billow(level, x, y, z, vx, vy, vz, shapes, FastColor.ARGB32.lerp(t * t, LookConfig.BREATH_FROM.i(), LookConfig.BREATH_TO.i()), // mostly the deeper cyan
                 LookConfig.BREATH_SIZE.f(), LookConfig.BREATH_ALPHA.f(), LookConfig.BREATH_TICKS.i(), false);
     }
 
-    static Billow dust(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites, int rgb) {
-        return new Billow(level, x, y, z, vx, vy, vz, sprites, rgb, LookConfig.DUST_SIZE.f(), LookConfig.DUST_ALPHA.f(), LookConfig.DUST_TICKS.i(), true);
+    static Billow dust(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, int rgb) {
+        return new Billow(level, x, y, z, vx, vy, vz, shapes, rgb, LookConfig.DUST_SIZE.f(), LookConfig.DUST_ALPHA.f(), LookConfig.DUST_TICKS.i(), true);
     }
 
     @Override
