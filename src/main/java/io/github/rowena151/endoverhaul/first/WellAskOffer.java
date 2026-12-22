@@ -190,7 +190,7 @@ public final class WellAskOffer {
         f.speak();
         Vec3 at = player.position();
         sl.sendParticles(ParticleTypes.SCULK_SOUL, f.getX(), f.getY() + 1.4, f.getZ(), 8, 0.3, 0.2, 0.3, 0.02);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.0, at.z, 16, 0.3, 0.3, 0.3, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 1.0, at.z, 16, 0.3, 0.3, 0.3, 0.02);
         sl.playSound(null, f.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2F, 0.7F);
         sl.playSound(null, heart.getBlockPos(), io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }

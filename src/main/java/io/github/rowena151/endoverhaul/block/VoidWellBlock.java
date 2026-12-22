@@ -69,7 +69,8 @@ public class VoidWellBlock extends TooltipBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
         if (!state.getValue(FULL) || random.nextFloat() > 0.35F) return;
-        level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.getX() + random.nextDouble(), pos.getY() + 0.52,
+        for (int i = io.github.rowena151.endoverhaul.config.LookConfig.SPARK_AMBIENT.i(); i > 0; i--)
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + random.nextDouble(), pos.getY() + 0.52,
                 pos.getZ() + random.nextDouble(), 0, 0.02 + random.nextDouble() * 0.03, 0);
     }
 

@@ -56,7 +56,7 @@ public final class Mender {
         mender.getLookControl().setLookAt(player);
         mender.playAction("offering");
         mender.speak();
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.2, player.getZ(), 20, 0.3, 0.3, 0.3, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1.2, player.getZ(), 20, 0.3, 0.3, 0.3, 0.02);
         sl.sendParticles(ParticleTypes.SCULK_SOUL, mender.getX(), mender.getY() + 1.4, mender.getZ(), 6, 0.3, 0.2, 0.3, 0.02);
         sl.playSound(null, mender.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.NEUTRAL, 1.2F, 0.8F);
         sl.playSound(null, mender.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.6F, 1.3F);

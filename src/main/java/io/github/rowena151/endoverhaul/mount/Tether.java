@@ -218,6 +218,6 @@ public final class Tether {
         mob.resetFallDistance();
         mob.getNavigation().stop();
         sl.playSound(null, to.x, to.y, to.z, SoundEvents.ENDERMAN_TELEPORT, mob.getSoundSource(), 0.6F, 1.2F);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, to.x, to.y + mob.getBbHeight() * 0.5, to.z, 24, mob.getBbWidth() * 0.5, mob.getBbHeight() * 0.5, mob.getBbWidth() * 0.5, 0.1);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), to.x, to.y + mob.getBbHeight() * 0.5, to.z, 24, mob.getBbWidth() * 0.5, mob.getBbHeight() * 0.5, mob.getBbWidth() * 0.5, 0.1);
     }
 }

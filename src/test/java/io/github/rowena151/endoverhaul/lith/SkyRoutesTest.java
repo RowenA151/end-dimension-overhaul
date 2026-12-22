@@ -107,6 +107,11 @@ class SkyRoutesTest {
         for (LithRoute.Stop s : l.stops()) {
             int x = (int) Math.floor(s.x()), y = (int) Math.floor(s.y()), z = (int) Math.floor(s.z());
             assertTrue(solid.contains(key(x, y - 1, z)), where + ": no ground under the landing");
+            for (int i = Math.floorDiv(x - 90, SKY.shoalCell()); i <= Math.floorDiv(x + 90, SKY.shoalCell()); i++)
+                for (int j = Math.floorDiv(z - 90, SKY.shoalCell()); j <= Math.floorDiv(z + 90, SKY.shoalCell()); j++)
+                    for (SkyLayout.Rock r : SkyLayout.shoals(lattice, SKY, i, j))
+                        if (r.radius() >= 6 && Math.hypot(r.x() - x, r.z() - z) < r.radius() * 0.8 && Math.abs(y - r.top()) < 18)
+                            assertTrue(Math.abs(y - 1 - r.top()) <= SkyRoutes.LANDING_OFF, where + ": a landing " + (y - 1 - r.top()) + " off its islet's top");
             assertFalse(solid.contains(key(x, y, z)) || solid.contains(key(x, y + 1, z)), where + ": no room at the landing");
             double[] b = l.points()[s.at()];
             assertTrue(Math.hypot(b[0] - s.x(), b[2] - s.z()) < 7, where + ": it waits " + Math.hypot(b[0] - s.x(), b[2] - s.z()) + " from its landing");
