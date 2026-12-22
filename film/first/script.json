@@ -1,36 +1,514 @@
 {
-"s1a":{"lines":["We count what comes through the door.","This one is two hundred and six.","The stones hear it before we do."]},
-"s1b":{"lines":["Here is a map, on the wall.","It has the dragon in it, and the place where the dragon sleeps.","Nothing that comes through turns to look."]},
-"s1c":{"lines":["You call this the End.","It has a longer name.","The name takes two throats. You arrive with one."]},
-"s2a":{"lines":["The ground carries your steps a long way ahead of you.","Everything that eats here lies down and waits."]},
-"s2b":{"lines":["Stop moving. To them, what stops is a stone."]},
-"s2c":{"lines":["All the mouths are still.","All the eyes point one way."]},
-"s2d":{"lines":["Be somewhere else now."]},
-"s3a":{"lines":["We rise from this well. So does the one we are poured from.","We stand at the rim. We do not lie down.","We count the water. It is all here."]},
-"s3b":{"lines":["Put something down. The well keeps it.","The one before you puts down a boot."]},
-"s3c":{"lines":["The way down is there.","Nine hundred steps, for legs your size.","Some of the ground is one stone thick."]},
-"s4a":{"lines":["We stop at this edge.","What lives below has eight legs, and the legs get longer."]},
-"s4b":{"lines":["The back of it goes down. Then it is in the air.","There is one breath between."]},
-"s4c":{"lines":["The ones with crystal on them hold a note.","When the note goes up, the crystal comes off. Be far away."]},
-"s4d":{"lines":["Here it is one stone thick."]},
-"s5a":{"lines":["We let down a rope to count how deep it is.","We tie on every rope there is.","The end of it comes up wet."]},
-"s5b":{"lines":["There is water below, with nothing under it.","We do not know what holds it."]},
-"s5c":{"lines":["This is a drifter.","It looks at you. That is how it asks your name.","It catches what falls. We count eleven."]},
-"s6a":{"lines":["The dragon lands here, and the stone is bare.","It breathes out. Moss comes, and trees stand up in the moss.","All of this is breath."]},
-"s6b":{"lines":["Be still, and the moths count you as a branch."]},
-"s6c":{"lines":["You close your eyes here.","The dragon closes its eyes too, above."]},
-"s7a":{"lines":["The Keeper rises from the same well as us.","It holds a note longer than any of us. Then it is given the Eye, and it holds none."]},
-"s7b":{"lines":["The Eye has to look. It does not close.","Give it something bright to look at, and be behind it."]},
-"s7c":{"lines":["It takes its name out of us when it comes here.","The name is back in us now."]},
-"s8a":{"lines":["This is the place on the wall.","You do not turn to look at it."]},
-"s8b":{"lines":["The crystals pour into the dragon. What is cut closes again.","Take the crystals first."]},
-"s8c":{"lines":["It breathes in.","Stand behind stone."]},
-"s9a":{"lines":["The back of it goes down. Then the air.","One breath between, like the ones below."]},
-"s9b":{"lines":["It goes back to its trees.","They are its breath. They take it in."]},
-"s9c":{"lines":["The chain makes a sound on every day we count.","Now it makes none, and we hear how far the ground goes."]},
-"s9d":{"lines":["The moths go after it."]},
-"s10a":{"lines":["The chain is off, and the stone rises.","The water in our well leans to one side."]},
-"s10b":{"lines":["These are the tops of the clouds.","We know the undersides."]},
-"s10c":{"lines":["The egg fits in your hands. It fits through the door.","Number ninety takes one through."]},
-"s10d":{"lines":["Two hundred and six.","We count you as still here."]}
+ "s1a": {
+  "lines": [
+   [
+    "wellkeeper",
+    "One at the door."
+   ],
+   [
+    "young",
+    "It is small."
+   ],
+   [
+    "wellkeeper",
+    "Two hundred and six."
+   ]
+  ]
+ },
+ "s1b": {
+  "lines": [
+   [
+    "young",
+    "It looks at the flat dragon."
+   ],
+   [
+    "wellkeeper",
+    "That is not the dragon."
+   ],
+   [
+    "young",
+    "It has wings."
+   ],
+   [
+    "wellkeeper",
+    "It is flat."
+   ]
+  ]
+ },
+ "s1c": {
+  "lines": [
+   [
+    "young",
+    "It is through."
+   ],
+   [
+    "mourner",
+    "It has fire."
+   ],
+   [
+    "wellkeeper",
+    "A small one. In a box."
+   ],
+   [
+    "mourner",
+    "Keep it off the water."
+   ]
+  ]
+ },
+ "s2a": {
+  "lines": [
+   [
+    "young",
+    "It is loud."
+   ],
+   [
+    "gatherer",
+    "It has hard feet."
+   ]
+  ]
+ },
+ "s2b": {
+  "lines": [
+   [
+    "young",
+    "It gives them a hand."
+   ],
+   [
+    "gatherer",
+    "They do not eat hands."
+   ]
+  ]
+ },
+ "s2c": {
+  "lines": [
+   [
+    "gatherer",
+    "Stop."
+   ],
+   [
+    "young",
+    "It does not hear us."
+   ],
+   [
+    "gatherer",
+    "Dragon."
+   ]
+  ]
+ },
+ "s2d": {
+  "lines": [
+   [
+    "gatherer",
+    "Under. Under."
+   ]
+  ]
+ },
+ "s3a": {
+  "lines": [
+   [
+    "young",
+    "It is here."
+   ],
+   [
+    "wellkeeper",
+    "Do not touch it."
+   ],
+   [
+    "young",
+    "It has no fingers."
+   ],
+   [
+    "wellkeeper",
+    "It has the box."
+   ],
+   [
+    "mourner",
+    "The box is close to the water."
+   ]
+  ]
+ },
+ "s3b": {
+  "lines": [
+   [
+    "wellkeeper",
+    "Give."
+   ],
+   [
+    "young",
+    "The last one gives a boot."
+   ]
+  ]
+ },
+ "s3c": {
+  "lines": [
+   [
+    "wellkeeper",
+    "Down is there."
+   ],
+   [
+    "mourner",
+    "It breaks if it falls."
+   ],
+   [
+    "wellkeeper",
+    "Nine hundred steps."
+   ]
+  ]
+ },
+ "s4a": {
+  "lines": [
+   [
+    "young",
+    "Where is it?"
+   ],
+   [
+    "gatherer",
+    "Under the floor."
+   ],
+   [
+    "young",
+    "What is with it?"
+   ],
+   [
+    "gatherer",
+    "Legs."
+   ]
+  ]
+ },
+ "s4b": {
+  "lines": [
+   [
+    "gatherer",
+    "Above."
+   ],
+   [
+    "gatherer",
+    "Above it."
+   ]
+  ]
+ },
+ "s4c": {
+  "lines": [
+   [
+    "young",
+    "They sing."
+   ],
+   [
+    "gatherer",
+    "They do not sing."
+   ],
+   [
+    "gatherer",
+    "Get away from the loud one."
+   ]
+  ]
+ },
+ "s4d": {
+  "lines": [
+   [
+    "gatherer",
+    "Stone. Stone. None."
+   ]
+  ]
+ },
+ "s5a": {
+  "lines": [
+   [
+    "young",
+    "Does it land?"
+   ],
+   [
+    "gatherer",
+    "Not yet."
+   ],
+   [
+    "young",
+    "Does it land?"
+   ],
+   [
+    "gatherer",
+    "Not yet."
+   ]
+  ]
+ },
+ "s5b": {
+  "lines": [
+   [
+    "young",
+    "It lands in water."
+   ],
+   [
+    "mourner",
+    "Whose water?"
+   ],
+   [
+    "gatherer",
+    "Nobody puts it there."
+   ]
+  ]
+ },
+ "s5c": {
+  "lines": [
+   [
+    "young",
+    "The drifter has it."
+   ],
+   [
+    "mourner",
+    "Does it eat them?"
+   ],
+   [
+    "gatherer",
+    "It spits them out."
+   ]
+  ]
+ },
+ "s6a": {
+  "lines": [
+   [
+    "young",
+    "Why does it stop?"
+   ],
+   [
+    "mourner",
+    "They fold. Then they do not move."
+   ]
+  ]
+ },
+ "s6b": {
+  "lines": [
+   [
+    "young",
+    "Is it empty?"
+   ],
+   [
+    "mourner",
+    "It makes air."
+   ]
+  ]
+ },
+ "s6c": {
+  "lines": [
+   [
+    "gatherer",
+    "It does not look up."
+   ]
+  ]
+ },
+ "s7a": {
+  "lines": [
+   [
+    "wellkeeper",
+    "That one is from our well."
+   ],
+   [
+    "young",
+    "It does not look up."
+   ],
+   [
+    "wellkeeper",
+    "It does not know us."
+   ]
+  ]
+ },
+ "s7b": {
+  "lines": [
+   [
+    "young",
+    "It is behind the stone."
+   ],
+   [
+    "wellkeeper",
+    "Do not put the head out."
+   ]
+  ]
+ },
+ "s7d": {
+  "lines": [
+   [
+    "young",
+    "It has it by the feet."
+   ],
+   [
+    "wellkeeper",
+    "It lets go of the box."
+   ]
+  ]
+ },
+ "s7c": {
+  "lines": [
+   [
+    "young",
+    "The Keeper comes apart."
+   ],
+   [
+    "wellkeeper",
+    "Bring a bowl."
+   ]
+  ]
+ },
+ "s8a": {
+  "lines": [
+   [
+    "young",
+    "It walks out there."
+   ],
+   [
+    "wellkeeper",
+    "Stop looking."
+   ],
+   [
+    "young",
+    "It is very small."
+   ]
+  ]
+ },
+ "s8b": {
+  "lines": [
+   [
+    "gatherer",
+    "The dragon drinks the light."
+   ],
+   [
+    "young",
+    "It throws sticks at the light."
+   ]
+  ]
+ },
+ "s8c": {
+  "lines": [
+   [
+    "gatherer",
+    "Get behind the stone."
+   ],
+   [
+    "young",
+    "Which stone?"
+   ],
+   [
+    "gatherer",
+    "The big one."
+   ]
+  ]
+ },
+ "s8d": {
+  "lines": [
+   [
+    "young",
+    "It runs."
+   ],
+   [
+    "gatherer",
+    "It runs the wrong way."
+   ]
+  ]
+ },
+ "s9a": {
+  "lines": [
+   [
+    "young",
+    "It hits the dragon."
+   ],
+   [
+    "wellkeeper",
+    "With what?"
+   ],
+   [
+    "young",
+    "The small knife."
+   ]
+  ]
+ },
+ "s9b": {
+  "lines": [
+   [
+    "young",
+    "The dragon goes."
+   ],
+   [
+    "mourner",
+    "It goes to fold."
+   ]
+  ]
+ },
+ "s9c": {
+  "lines": [
+   [
+    "young",
+    "It is too quiet."
+   ],
+   [
+    "wellkeeper",
+    "That is the chain."
+   ]
+  ]
+ },
+ "s9d": {
+  "lines": [
+   [
+    "mourner",
+    "It takes the egg."
+   ],
+   [
+    "wellkeeper",
+    "Let it."
+   ]
+  ]
+ },
+ "s10a": {
+  "lines": [
+   [
+    "young",
+    "It goes up."
+   ],
+   [
+    "wellkeeper",
+    "Nothing is up there."
+   ]
+  ]
+ },
+ "s10c": {
+  "lines": [
+   [
+    "mourner",
+    "It has the egg."
+   ],
+   [
+    "young",
+    "It goes the wrong way."
+   ],
+   [
+    "wellkeeper",
+    "The door is behind it."
+   ]
+  ]
+ },
+ "s10d": {
+  "lines": [
+   [
+    "young",
+    "It folds again."
+   ],
+   [
+    "mourner",
+    "It makes air."
+   ],
+   [
+    "wellkeeper",
+    "Two hundred and six."
+   ],
+   [
+    "wellkeeper",
+    "Still here."
+   ]
+  ]
+ },
+ "s10b": {
+  "lines": [
+   [
+    "young",
+    "Something is up there."
+   ]
+  ]
+ }
 }

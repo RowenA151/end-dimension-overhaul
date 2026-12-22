@@ -2,424 +2,533 @@
  "s1a": [
   [
    0.08,
-   3.52,
-   "We count what comes through the door."
+   2.02,
+   "One at the door."
   ],
   [
-   4.12,
-   7.21,
-   "This one is two hundred and six."
+   2.62,
+   4.28,
+   "It is small."
   ],
   [
-   7.81,
-   10.89,
-   "The stones hear it before we do."
+   4.88,
+   7.11,
+   "Two hundred and six."
   ]
  ],
  "s1b": [
   [
    0.08,
-   2.81,
-   "Here is a map, on the wall."
+   2.88,
+   "It looks at the flat dragon."
   ],
   [
-   3.41,
-   8.71,
-   "It has the dragon in it, and the place where the dragon sleeps."
+   3.48,
+   5.92,
+   "That is not the dragon."
   ],
   [
-   9.31,
-   13.04,
-   "Nothing that comes through turns to look."
+   6.52,
+   8.25,
+   "It has wings."
+  ],
+  [
+   8.85,
+   10.44,
+   "It is flat."
   ]
  ],
  "s1c": [
   [
    0.08,
-   2.45,
-   "You call this the End."
+   1.88,
+   "It is through."
   ],
   [
-   3.05,
-   5.35,
-   "It has a longer name."
+   2.48,
+   4.45,
+   "It has fire."
   ],
   [
-   5.95,
-   10.18,
-   "The name takes two throats. You arrive with one."
+   5.05,
+   7.42,
+   "A small one. In a box."
+  ],
+  [
+   8.02,
+   10.85,
+   "Keep it off the water."
   ]
  ],
  "s2a": [
   [
    0.08,
-   4.74,
-   "The ground carries your steps a long way ahead of you."
+   1.67,
+   "It is loud."
   ],
   [
-   5.34,
-   9.42,
-   "Everything that eats here lies down and waits."
+   2.27,
+   4.28,
+   "It has hard feet."
   ]
  ],
  "s2b": [
   [
    0.08,
-   4.02,
-   "Stop moving. To them, what stops is a stone."
+   2.38,
+   "It gives them a hand."
+  ],
+  [
+   2.98,
+   5.35,
+   "They do not eat hands."
   ]
  ],
  "s2c": [
   [
    0.08,
-   2.67,
-   "All the mouths are still."
+   1.58,
+   "Stop."
   ],
   [
-   3.27,
-   5.99,
-   "All the eyes point one way."
+   2.06,
+   4.29,
+   "It does not hear us."
+  ],
+  [
+   4.89,
+   6.39,
+   "Dragon."
   ]
  ],
  "s2d": [
   [
    0.08,
-   2.45,
-   "Be somewhere else now."
+   1.81,
+   "Under. Under."
   ]
  ],
  "s3a": [
   [
    0.08,
-   5.09,
-   "We rise from this well. So does the one we are poured from."
+   1.67,
+   "It is here."
   ],
   [
-   5.69,
-   9.35,
-   "We stand at the rim. We do not lie down."
+   2.27,
+   4.21,
+   "Do not touch it."
   ],
   [
-   9.95,
-   13.25,
-   "We count the water. It is all here."
+   4.81,
+   6.89,
+   "It has no fingers."
+  ],
+  [
+   7.49,
+   9.37,
+   "It has the box."
+  ],
+  [
+   9.97,
+   13.47,
+   "The box is close to the water."
   ]
  ],
  "s3b": [
   [
    0.08,
-   3.59,
-   "Put something down. The well keeps it."
+   1.58,
+   "Give."
   ],
   [
-   4.19,
-   7.57,
-   "The one before you puts down a boot."
+   2.06,
+   4.72,
+   "The last one gives a boot."
   ]
  ],
  "s3c": [
   [
    0.08,
-   2.45,
-   "The way down is there."
+   1.88,
+   "Down is there."
   ],
   [
-   3.05,
-   6.64,
-   "Nine hundred steps, for legs your size."
+   2.48,
+   5.3,
+   "It breaks if it falls."
   ],
   [
-   7.24,
-   10.75,
-   "Some of the ground is one stone thick."
+   5.9,
+   8.06,
+   "Nine hundred steps."
   ]
  ],
  "s4a": [
   [
    0.08,
-   2.38,
-   "We stop at this edge."
+   1.74,
+   "Where is it?"
   ],
   [
-   2.98,
-   7.85,
-   "What lives below has eight legs, and the legs get longer."
+   2.34,
+   4.28,
+   "Under the floor."
+  ],
+  [
+   4.88,
+   6.82,
+   "What is with it?"
+  ],
+  [
+   7.42,
+   8.92,
+   "Legs."
   ]
  ],
  "s4b": [
   [
    0.08,
-   4.31,
-   "The back of it goes down. Then it is in the air."
+   1.58,
+   "Above."
   ],
   [
-   4.91,
-   7.71,
-   "There is one breath between."
+   2.06,
+   3.56,
+   "Above it."
   ]
  ],
  "s4c": [
   [
    0.08,
-   3.88,
-   "The ones with crystal on them hold a note."
+   1.59,
+   "They sing."
   ],
   [
-   4.48,
-   9.42,
-   "When the note goes up, the crystal comes off. Be far away."
+   2.19,
+   4.21,
+   "They do not sing."
+  ],
+  [
+   4.81,
+   7.54,
+   "Get away from the loud one."
   ]
  ],
  "s4d": [
   [
    0.08,
-   2.81,
-   "Here it is one stone thick."
+   2.24,
+   "Stone. Stone. None."
   ]
  ],
  "s5a": [
   [
    0.08,
-   3.95,
-   "We let down a rope to count how deep it is."
+   1.81,
+   "Does it land?"
   ],
   [
-   4.55,
-   7.49,
-   "We tie on every rope there is."
+   2.41,
+   3.91,
+   "Not yet."
   ],
   [
-   8.09,
-   10.82,
-   "The end of it comes up wet."
+   4.39,
+   6.12,
+   "Does it land?"
+  ],
+  [
+   6.72,
+   8.22,
+   "Not yet."
   ]
  ],
  "s5b": [
   [
    0.08,
-   4.02,
-   "There is water below, with nothing under it."
+   2.17,
+   "It lands in water."
   ],
   [
-   4.62,
-   7.49,
-   "We do not know what holds it."
+   2.77,
+   4.74,
+   "Whose water?"
+  ],
+  [
+   5.34,
+   7.64,
+   "Nobody puts it there."
   ]
  ],
  "s5c": [
   [
    0.08,
-   2.17,
-   "This is a drifter."
+   2.24,
+   "The drifter has it."
   ],
   [
-   2.77,
-   6.92,
-   "It looks at you. That is how it asks your name."
+   2.84,
+   5.24,
+   "Does it eat them?"
   ],
   [
-   7.52,
-   11.11,
-   "It catches what falls. We count eleven."
+   5.84,
+   7.92,
+   "It spits them out."
   ]
  ],
  "s6a": [
   [
    0.08,
-   4.09,
-   "The dragon lands here, and the stone is bare."
+   2.09,
+   "Why does it stop?"
   ],
   [
-   4.69,
-   9.78,
-   "It breathes out. Moss comes, and trees stand up in the moss."
-  ],
-  [
-   10.38,
-   12.75,
-   "All of this is breath."
+   2.69,
+   6.45,
+   "They fold. Then they do not move."
   ]
  ],
  "s6b": [
   [
    0.08,
-   4.17,
-   "Be still, and the moths count you as a branch."
+   1.74,
+   "Is it empty?"
+  ],
+  [
+   2.34,
+   4.39,
+   "It makes air."
   ]
  ],
  "s6c": [
   [
    0.08,
-   2.67,
-   "You close your eyes here."
-  ],
-  [
-   3.27,
-   6.78,
-   "The dragon closes its eyes too, above."
+   2.31,
+   "It does not look up."
   ]
  ],
  "s7a": [
   [
    0.08,
-   3.88,
-   "The Keeper rises from the same well as us."
+   2.74,
+   "That one is from our well."
   ],
   [
-   4.48,
-   11.21,
-   "It holds a note longer than any of us. Then it is given the Eye, and it holds none."
+   3.34,
+   5.57,
+   "It does not look up."
+  ],
+  [
+   6.17,
+   8.39,
+   "It does not know us."
   ]
  ],
  "s7b": [
   [
    0.08,
-   3.67,
-   "The Eye has to look. It does not close."
+   2.52,
+   "It is behind the stone."
   ],
   [
-   4.27,
-   8.92,
-   "Give it something bright to look at, and be behind it."
+   3.12,
+   5.64,
+   "Do not put the head out."
+  ]
+ ],
+ "s7d": [
+  [
+   0.08,
+   2.45,
+   "It has it by the feet."
+  ],
+  [
+   3.05,
+   5.42,
+   "It lets go of the box."
   ]
  ],
  "s7c": [
   [
    0.08,
-   4.24,
-   "It takes its name out of us when it comes here."
+   2.52,
+   "The Keeper comes apart."
   ],
   [
-   4.84,
-   7.57,
-   "The name is back in us now."
+   3.12,
+   4.85,
+   "Bring a bowl."
   ]
  ],
  "s8a": [
   [
    0.08,
-   3.02,
-   "This is the place on the wall."
+   2.24,
+   "It walks out there."
   ],
   [
-   3.62,
-   6.57,
-   "You do not turn to look at it."
+   2.84,
+   4.57,
+   "Stop looking."
+  ],
+  [
+   5.17,
+   7.18,
+   "It is very small."
   ]
  ],
  "s8b": [
   [
    0.08,
-   5.17,
-   "The crystals pour into the dragon. What is cut closes again."
+   2.88,
+   "The dragon drinks the light."
   ],
   [
-   5.77,
-   8.28,
-   "Take the crystals first."
+   3.48,
+   6.42,
+   "It throws sticks at the light."
   ]
  ],
  "s8c": [
   [
    0.08,
-   1.95,
-   "It breathes in."
+   2.38,
+   "Get behind the stone."
   ],
   [
-   2.55,
-   4.71,
-   "Stand behind stone."
+   2.98,
+   4.64,
+   "Which stone?"
+  ],
+  [
+   5.24,
+   6.89,
+   "The big one."
+  ]
+ ],
+ "s8d": [
+  [
+   0.08,
+   1.58,
+   "It runs."
+  ],
+  [
+   2.06,
+   4.43,
+   "It runs the wrong way."
   ]
  ],
  "s9a": [
   [
    0.08,
-   3.67,
-   "The back of it goes down. Then the air."
+   2.24,
+   "It hits the dragon."
   ],
   [
-   4.27,
-   7.92,
-   "One breath between, like the ones below."
+   2.84,
+   4.35,
+   "With what?"
+  ],
+  [
+   4.95,
+   6.89,
+   "The small knife."
   ]
  ],
  "s9b": [
   [
    0.08,
-   2.74,
-   "It goes back to its trees."
+   2.02,
+   "The dragon goes."
   ],
   [
-   3.34,
-   6.78,
-   "They are its breath. They take it in."
+   2.62,
+   4.94,
+   "It goes to fold."
   ]
  ],
  "s9c": [
   [
    0.08,
-   4.17,
-   "The chain makes a sound on every day we count."
+   2.02,
+   "It is too quiet."
   ],
   [
-   4.77,
-   9.49,
-   "Now it makes none, and we hear how far the ground goes."
+   2.62,
+   4.71,
+   "That is the chain."
   ]
  ],
  "s9d": [
   [
    0.08,
-   2.45,
-   "The moths go after it."
+   2.48,
+   "It takes the egg."
+  ],
+  [
+   3.08,
+   4.58,
+   "Let it."
   ]
  ],
  "s10a": [
   [
    0.08,
-   3.59,
-   "The chain is off, and the stone rises."
+   1.67,
+   "It goes up."
   ],
   [
-   4.19,
-   7.85,
-   "The water in our well leans to one side."
-  ]
- ],
- "s10b": [
-  [
-   0.08,
-   3.24,
-   "These are the tops of the clouds."
-  ],
-  [
-   3.84,
-   6.28,
-   "We know the undersides."
+   2.27,
+   4.49,
+   "Nothing is up there."
   ]
  ],
  "s10c": [
   [
    0.08,
-   4.67,
-   "The egg fits in your hands. It fits through the door."
+   2.31,
+   "It has the egg."
   ],
   [
-   5.27,
-   8.35,
-   "Number ninety takes one through."
+   2.91,
+   5.28,
+   "It goes the wrong way."
+  ],
+  [
+   5.88,
+   8.25,
+   "The door is behind it."
   ]
  ],
  "s10d": [
   [
    0.08,
-   2.31,
+   1.95,
+   "It folds again."
+  ],
+  [
+   2.55,
+   4.61,
+   "It makes air."
+  ],
+  [
+   5.21,
+   7.44,
    "Two hundred and six."
   ],
   [
-   2.91,
-   5.64,
-   "We count you as still here."
+   8.04,
+   9.62,
+   "Still here."
+  ]
+ ],
+ "s10b": [
+  [
+   0.08,
+   2.45,
+   "Something is up there."
   ]
  ]
 }

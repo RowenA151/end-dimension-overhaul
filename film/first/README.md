@@ -30,4 +30,9 @@ Set in italics, one line at a time, starting a moment after the sound. They are 
 7. Short plain sentences. No contractions, idioms, jokes, sayings, politeness or "please". They say what is there, or give a bare order ("Stand behind stone.").
 8. Not mystical either. No prophecy, no "ancient", no riddles. The strangeness is in what they notice.
 
+And for a scene (Rowen, 2026-12-22, on the first captions: make them better):
+- **They talk to each other, not to the viewer.** Two or three of them watch and get things slightly wrong, or answer beside the question. No narrator. In `script.json` a line is `["young", "It gives them a hand."]`, so each speaks in its own voice; `speak.py` takes the same.
+- Two to six words. Nothing that sums up, teaches, or closes a scene neatly. If the picture shows it, leave it out.
+- Leave long stretches without a word. Speech goes where something is about to happen, not over the blow.
+
 Rules 3, 5 and 6 come from the lore series' mourner. Its hands arriving before it does is that series' own; use it freely.

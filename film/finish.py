@@ -20,7 +20,8 @@ for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []
 for a, b, t, *u in M.get('titles', []):
     ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
     if u: ass += f'Dialogue: 1,{T(a+.9)},{T(b)},S,,0,0,0,,{{\\pos(640,312)\\fad(1000,900)}}{u[0]}\n'
-open(f'{OUT}/{s}.ass', 'w').write(ass); open(f'{OUT}/{s}.list', 'w').write(''.join(f"file '{OUT}/{c['id']}.mp4'\ninpoint {c.get('from', 0)}\noutpoint {c.get('from', 0) + c['len']}\n" for c in M['clips']))
+open(f'{OUT}/{s}.ass', 'w').write(ass)
+clips = [a for c in M['clips'] for a in ('-ss', str(c.get('from', 0)), '-t', str(c['len']), '-i', f"{OUT}/{c['id']}.mp4")]; n = len(M['clips'])
 subprocess.run([sys.executable, f'{HERE}/mix.py', f'{HERE}/mixes/{s}.json', f'{OUT}/{s}.wav'], check=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{OUT}/{s}.list', '-i', f'{OUT}/{s}.wav', '-vf', f"ass={OUT}/{s}.ass:fontsdir={HERE}/fonts,setpts=N/24/TB,fps=24", '-c:v', 'libx264', '-preset', 'medium', '-crf', os.environ.get('CRF', '19'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', str(M['dur']), o], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', *clips, '-i', f'{OUT}/{s}.wav', '-filter_complex', ''.join(f'[{i}:v]' for i in range(n)) + f"concat=n={n}:v=1,setpts=N/24/TB,fps=24,ass={OUT}/{s}.ass:fontsdir={HERE}/fonts[v]", '-map', '[v]', '-map', f'{n}:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', os.environ.get('CRF', '19'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', str(M['dur']), o], check=True)
 print(o, os.path.getsize(o)//1024, 'KB')
