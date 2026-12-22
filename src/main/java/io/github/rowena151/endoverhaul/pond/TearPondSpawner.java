@@ -49,11 +49,13 @@ public final class TearPondSpawner {
         AABB around = new AABB(p.blockPosition()).inflate(range, 128, range);
         int frogs = level.getEntitiesOfClass(TearFrog.class, around).size(), cubes = level.getEntitiesOfClass(TearCube.class, around).size();
         int frogCap = EndOverhaulConfig.pondFrogCap(), cubeCap = EndOverhaulConfig.pondCubeCap();
-        if (frogs >= frogCap && cubes >= cubeCap) return out;
-        RandomSource r = level.random;
         boolean grotto = grotto(level, p.blockPosition());
+        if (!grotto && frogs >= frogCap && cubes >= cubeCap) return out; // a grotto counts its own
+        RandomSource r = level.random;
+        int near = UnderConfig.grottoSpawnMin(), far = UnderConfig.grottoSpawnMax();
+        if (grotto) around = new AABB(p.blockPosition()).inflate(far + 8, 2 * ROOFED, far + 8);
         for (int t = 0; t < EndOverhaulConfig.pondTries(); t++) {
-            double angle = r.nextDouble() * Math.PI * 2, dist = grotto ? 6 + r.nextDouble() * 18 : range / 4.0 + r.nextDouble() * range * 0.75; // a grotto is a room, some 20 blocks across from its middle
+            double angle = r.nextDouble() * Math.PI * 2, dist = grotto ? near + r.nextDouble() * (far - near) : range / 4.0 + r.nextDouble() * range * 0.75;
             int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
             BlockPos column = new BlockPos(x, 0, z);
             if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) continue;
@@ -118,17 +120,22 @@ public final class TearPondSpawner {
      */
     @Nullable
     public static Mob inGrotto(ServerLevel level, BlockPos pool, AABB around) {
-        if (level.getEntitiesOfClass(TearFrog.class, around).size() < UnderConfig.grottoFrogsMin()) {
+        if (level.getEntitiesOfClass(TearFrog.class, around).size() < Math.min(UnderConfig.grottoFrogsMin(), EndOverhaulConfig.pondFrogCap())) {
             List<BlockPos> rim = rim(level, pool, EndOverhaulConfig.pondRimReach());
             var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
             if (rim.isEmpty() || !(spawn(level, ModTearPond.TEAR_FROG.get().create(level), rim.get(level.random.nextInt(rim.size()))) instanceof TearFrog frog)) return null;
             if (l != null) frog.setColour(io.github.rowena151.endoverhaul.under.WeepingGrottoFeature.frogColour(l, pool.getX(), pool.getZ()));
+            frog.setPersistenceRequired(); // it stays, as the grotto's own do
             return frog;
         }
+        // counted by size, or two that joined would make room for more
+        int most = Math.min(UnderConfig.grottoCubes(), EndOverhaulConfig.pondCubeCap()) * UnderConfig.grottoCubeSize(), there = 0;
+        for (TearCube c : level.getEntitiesOfClass(TearCube.class, around)) there += c.getSize();
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || level.random.nextDouble() >= EndOverhaulConfig.pondCubeChance()
-                || level.getEntitiesOfClass(TearCube.class, around).size() >= UnderConfig.grottoCubes()) return null;
+                || there >= most) return null;
         if (!(spawn(level, ModTearPond.TEAR_CUBE.get().create(level), pool.above()) instanceof TearCube cube)) return null;
-        cube.setSize(2, true);
+        cube.setSize(UnderConfig.grottoCubeSize(), true);
+        cube.setDrinkCooldown(TearCubeConfig.drinkTicks() + level.random.nextInt(TearCubeConfig.drinkTicks()));
         return cube;
     }
 

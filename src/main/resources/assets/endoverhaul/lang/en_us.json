@@ -2443,5 +2443,6 @@
   "subtitles.endoverhaul.entity.knucklebone.windup": "Knucklebone opens its claw",
   "subtitles.endoverhaul.entity.knucklebone.pinch": "Knucklebone's claw snaps shut",
   "subtitles.endoverhaul.entity.knucklebone.move": "Knucklebone moves house",
-  "subtitles.endoverhaul.block.crystal.note": "A great crystal rings"
+  "subtitles.endoverhaul.block.crystal.note": "A great crystal rings",
+  "subtitles.endoverhaul.block.void_tears.pour": "Tears fall"
 }

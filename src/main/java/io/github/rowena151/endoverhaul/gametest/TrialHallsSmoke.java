@@ -100,7 +100,7 @@ final class TrialHallsSmoke {
             if (close) near++;
         }
         EndOverhaul.LOGGER.info("SMOKE trial halls: of {} dungeons {} lie within 48 blocks of a cave biome's way in, the nearest {} blocks from its rim", looked, near, (int) least);
-        return wrong;
+        return looked == 0 ? "no dungeon to look at" : wrong;
     }
 
     /** Blocks between a court and the rim of a cave biome's way in: what stands over that has its foot in them. */

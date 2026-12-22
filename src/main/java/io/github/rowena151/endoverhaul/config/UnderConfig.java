@@ -306,7 +306,7 @@ public final class UnderConfig {
     private static ModConfigSpec.IntValue G_PILLARS_MIN, G_PILLARS_MAX;
     private static ModConfigSpec.DoubleValue G_STAL_R;
     private static ModConfigSpec.BooleanValue G_WEEP;
-    private static ModConfigSpec.IntValue G_CASCADES, G_CUBES;
+    private static ModConfigSpec.IntValue G_CASCADES, G_CUBES, G_CUBE_SIZE, G_SPAWN_MIN, G_SPAWN_MAX;
     private static ModConfigSpec.DoubleValue G_CASCADE_WIDTH, G_TENDRILS;
 
     private static void grotto(ModConfigSpec.Builder b) {
@@ -318,10 +318,13 @@ public final class UnderConfig {
         G_STAL_R = b.comment("Radius of the thickest stalactites at the roof, blocks.").defineInRange("stalactiteRadius", 2.4, 0.5, 6.0);
         G_TERRACES_MIN = b.comment("Fewest terraces of the Weeping Stair, each 2 blocks below the last.").defineInRange("terracesMin", 5, 2, 10);
         G_TERRACES_MAX = b.comment("Most terraces.").defineInRange("terracesMax", 7, 2, 10);
-        G_WEEP = b.comment("Whether tears pour from the horn's tip over a grotto's way in, down the shaft and into its pools: a tear-fall that carries you up and lets you down softly.").define("weepFalls", true);
+        G_WEEP = b.comment("Whether tears pour from the horn's tip over a grotto's way in, down the shaft and into its pools: a tear-fall that carries you up and lets you down softly. (No horn, landmarkHeightMax 0: no fall.)").define("weepFalls", true);
         G_CASCADES = b.comment("Places on each terrace where the tears run over its lip into the pool below (0: every pool stands still). The Cistern lies behind the lowest.").defineInRange("cascades", 2, 0, 8);
         G_CASCADE_WIDTH = b.comment("Width of such a place, blocks.").defineInRange("cascadeWidth", 2.2, 0.5, 8.0);
         G_CUBES = b.comment("Tear Cubes that come up in a grotto's pools while a player is near (0: none). The drip buds small ones off them, which its frogs eat.").defineInRange("cubesMost", 2, 0, 16);
+        G_CUBE_SIZE = b.comment("The size those cubes come up at (2 or more buds small ones).").defineInRange("cubeSize", 2, 1, 6);
+        G_SPAWN_MIN = b.comment("Nearest a frog or cube comes up to a player in a grotto, blocks (a grotto is one room, some 40 across).").defineInRange("spawnNearest", 8, 0, 48);
+        G_SPAWN_MAX = b.comment("Farthest, blocks.").defineInRange("spawnFarthest", 24, 1, 64);
         G_TENDRILS = b.comment("Share of the Void Kelp Forest's tendrils over a cave's room that hang into it; the rest hang under the island.").defineInRange("roomTendrils", 0.2, 0.0, 1.0);
         G_STALACTITES_MIN = b.comment("Fewest stalactites, most of them round the shaft's foot.").defineInRange("stalactitesMin", 12, 0, 64);
         G_STALACTITES_MAX = b.comment("Most stalactites.").defineInRange("stalactitesMax", 20, 0, 64);
@@ -332,7 +335,7 @@ public final class UnderConfig {
         G_POOL_GLOW_QUIET = b.comment("Share of pool floor set with froglights elsewhere.").defineInRange("poolGlowQuiet", 0.07, 0.0, 1.0);
         G_RIM_WEEPING = b.comment("Share of pool rims that are Weeping Stone, wet through (the rest is Void Slate).").defineInRange("rimWeepingShare", 0.35, 0.0, 1.0);
         G_ALIVE_POTENTIAL = b.comment("The world-gen life potential (from the dragons' domains) at or above which a grotto is dressed alive.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
-        G_FROGS_MIN = b.comment("Fewest Tear Frogs set in a grotto at world gen (they stay: grotto frogs never fade).").defineInRange("frogsMin", 2, 0, 16);
+        G_FROGS_MIN = b.comment("Fewest Tear Frogs set in a grotto at world gen (they stay: grotto frogs never fade). With fewer left, one comes back at a time while a player is near.").defineInRange("frogsMin", 2, 0, 16);
         G_FROGS_MAX = b.comment("Most Tear Frogs set in a grotto at world gen.").defineInRange("frogsMax", 4, 0, 16);
         G_DRIP = b.comment("Chance per random tick a Weeping Stone drips a level of Void Tears into a cauldron below (about one bottle per 7-8 minutes).").defineInRange("dripChance", 0.15, 0.0, 1.0);
         G_DRIP_SOUND = b.comment("Share of the Void Tears falling close by that are heard to land.").defineInRange("dripSoundShare", 0.33, 0.0, 1.0);
@@ -350,6 +353,9 @@ public final class UnderConfig {
     public static int grottoCascades() { return get(G_CASCADES, 2); }
     public static double grottoCascadeWidth() { return get(G_CASCADE_WIDTH, 2.2); }
     public static int grottoCubes() { return get(G_CUBES, 2); }
+    public static int grottoCubeSize() { return get(G_CUBE_SIZE, 2); }
+    public static int grottoSpawnMin() { return get(G_SPAWN_MIN, 8); }
+    public static int grottoSpawnMax() { return Math.max(grottoSpawnMin() + 1, get(G_SPAWN_MAX, 24)); }
     public static double roomTendrils() { return get(G_TENDRILS, 0.2); }
     public static int grottoTerracesMin() { return get(G_TERRACES_MIN, 5); }
     public static int grottoTerracesMax() { return Math.max(grottoTerracesMin(), get(G_TERRACES_MAX, 7)); }

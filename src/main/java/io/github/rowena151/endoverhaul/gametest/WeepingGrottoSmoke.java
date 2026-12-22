@@ -47,7 +47,7 @@ public final class WeepingGrottoSmoke {
                 while (end.getBlockState(p.atY(up + 1)).is(tears)) up++;
                 while (end.getBlockState(p.atY(down - 1)).is(tears)) down--;
                 require(end.getFluidState(p.atY(up)).isSource() && end.getFluidState(p.atY(down)).isSource(), "the fall at " + p + " runs from " + up + " to " + down + " with no source at an end");
-                require(io.github.rowena151.endoverhaul.fen.VoidTearsLift.sealed(end, p) && io.github.rowena151.endoverhaul.fen.VoidTearsLift.fall(end, p, 3), "the fall at " + p + " does not lift");
+                require(io.github.rowena151.endoverhaul.fen.VoidTearsLift.sealed(end, p.atY(up)) && io.github.rowena151.endoverhaul.fen.VoidTearsLift.fall(end, p, 3), "the fall at " + p + " does not lift");
                 for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) require(!end.getBlockState(p.atY(up).relative(d)).isAir(), "the source at " + p.atY(up) + " is open to the " + d);
                 EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} {} {}: tears fall {} blocks", s.x(), s.floor(), s.z(), up - down);
                 return true;
@@ -56,7 +56,7 @@ public final class WeepingGrottoSmoke {
         return false;
     }
 
-    /** Beside someone standing in a grotto a Tear Cube comes up in its pools, never past the cap. */
+    /** Beside someone standing in a grotto a Tear Cube comes up in its pools. */
     private static void comesAlive(ServerLevel end, CaveSites.Site s) {
         if (end.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
         var p = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
@@ -64,12 +64,11 @@ public final class WeepingGrottoSmoke {
         java.util.List<net.minecraft.world.entity.Mob> all = new java.util.ArrayList<>();
         int tries = 0;
         for (; tries < 400; tries++) all.addAll(io.github.rowena151.endoverhaul.pond.TearPondSpawner.trySpawnNear(end, p, false));
+        // the cap itself is tested on a ticking level (WeepingGrottoGameTests): before the server ticks, creatures in some of these chunks are hidden from it
         long cubes = all.stream().filter(m -> m instanceof io.github.rowena151.endoverhaul.pond.TearCube).count();
         EndOverhaul.LOGGER.info("SMOKE weeping grotto: {} came up in {} tries, {} of them cubes", all.size(), tries, cubes);
-        // the spawner counts what the level can see; before the server ticks, creatures in some of these chunks are hidden from it
-        int seen = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.pond.TearCube.class, p.getBoundingBox().inflate(48)).size();
         all.forEach(net.minecraft.world.entity.Entity::discard);
-        require(cubes > 0 && seen <= io.github.rowena151.endoverhaul.config.UnderConfig.grottoCubes(), cubes + " Tear Cubes came up, " + seen + " of them seen, in the grotto at " + s.x() + " " + s.z());
+        require(cubes > 0, "no Tear Cube came up in the grotto at " + s.x() + " " + s.z());
     }
 
     public static void check(ServerLevel end, ClusterLattice l) {
@@ -155,7 +154,7 @@ public final class WeepingGrottoSmoke {
                     EndOverhaul.LOGGER.info("SMOKE weeping grotto {} further at {} {} {}: {} sealed pools, {} left as rock", more, t.x(), t.floor(), t.z(), held, raised);
                 }
         EndOverhaul.LOGGER.info("SMOKE weeping grotto: tears fall down the way in of {} of {}", falls, more + 1);
-        require(!io.github.rowena151.endoverhaul.config.UnderConfig.grottoWeepFalls() || falls * 2 > more, "tears fall down the way in of only " + falls + " of " + (more + 1) + " grottos");
+        require(!io.github.rowena151.endoverhaul.config.UnderConfig.grottoWeepFalls() || falls * 4 >= (more + 1) * 3, "tears fall down the way in of only " + falls + " of " + (more + 1) + " grottos");
         EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} (r {}, floor {}, top {}): {} open columns, {} sealed pools, {} dressed so far",
                 mid, (int) s.rx(), s.floor(), s.top(), open, pools, WeepingGrottoFeature.DRESSED.size());
     }
