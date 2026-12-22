@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from mobgen import ASSETS, Material, Model, hexc
 from animcheck import Rig
+from gaitlib import solve_path
 from animlib import r3, write
 from posekit import TAU, arrive, check_loop, clamp, pos, rot, scl, settle, ss, sst, window
 
@@ -329,7 +330,8 @@ def leg_ik(n, par, target, retract, guess):
 
 
 def foot_level(n, mm, pitch, guess):
-    """Foot X, Z that pitch the sole by `pitch` degrees (+ toe up) and keep it level side to side."""
+    """Foot X, Z that pitch the sole by `pitch` degrees (+ toe up) and keep it level side to side (a slight pull
+    toward no roll keeps the ankle from spinning where the folded leg leaves roll no say in the sole's level)."""
     gx, gz = LEGS[n]
     toe, heel = np.array([-gx, 0, gz - TOE, 1.0]), np.array([-gx, 0, gz + HEEL, 1.0])
     lf, rt = np.array([-gx - 1.8, 0, gz, 1.0]), np.array([-gx + 1.8, 0, gz, 1.0])
@@ -337,30 +339,63 @@ def foot_level(n, mm, pitch, guess):
 
     def res(p):
         mf = mm @ RIG.local("foot_" + n, (p[0], 0, p[1]))
-        return np.array([(mf @ toe)[1] - (mf @ heel)[1] - want, (mf @ lf)[1] - (mf @ rt)[1]])
+        return np.array([(mf @ toe)[1] - (mf @ heel)[1] - want, (mf @ lf)[1] - (mf @ rt)[1], 0.012 * p[1]])
 
     p = np.array(guess, dtype=float)
-    for _ in range(20):
+    for _ in range(40):
         r = res(p)
-        if np.abs(r).max() < 1e-7:
-            break
-        J = np.zeros((2, 2))
+        J = np.zeros((3, 2))
         for i in range(2):
             d = np.zeros(2)
             d[i] = 0.2
             J[:, i] = (res(p + d) - r) / 0.2
-        p = p - np.linalg.solve(J + 1e-6 * np.eye(2), r)
+        step = np.clip(np.linalg.solve(J.T @ J + 1e-9 * np.eye(2), J.T @ r), -15, 15)
+        p = p - step
+        if np.abs(step).max() < 1e-4:
+            break
     return [float(p[0]), 0.0, float(p[1])]
 
 
-def compose(length, fn, loop=True, fps=24, steps=None):
+def solve_steps(fn, length, steps):
+    """The walk's and run's legs, each solved over the whole cycle at once so no knee whips: {leg: [[thigh X, thigh Z,
+    shin X] per sample]} and the worst miss of a planted foot (px)."""
+    poses = [fn(length * i / steps) for i in range(steps)]
+    pars = [local("root", p.get("root", {})) @ local("body", p.get("body", {})) for p in poses]
+    out, worst = {}, 0.0
+    for n in LEGS:
+        feet = [p["_feet"][n] for p in poses]
+        ankle = np.array([-LEGS[n][0], ANKLE_Y, LEGS[n][1], 1.0])
+
+        def foot(i, v):
+            tp, sp = (0, 3.0 * feet[i].get("retract", 0.0), 0), (0, 2.2 * feet[i].get("retract", 0.0), 0)
+            return (pars[i] @ RIG.local("leg_" + n, (v[0], 0, v[1]), tp) @ RIG.local("shin_" + n, (v[2], 0, 0), sp) @ ankle)[:3]
+
+        front = n in FRONT
+        out[n], miss = solve_path(foot, [ankle_target(n, f) for f in feet], [-12.0, 0.0, 24.0] if front else [12.0, 0.0, -24.0],
+                                  0.004, [-130, -130, 0 if front else -130], [130, 130, 130 if front else 0])
+        worst = max([worst] + [m for m, f in zip(miss, feet) if f.get("up", 0.0) <= 0])
+    return out, worst
+
+
+def ankle_target(n, f):
+    """Where a foot entry of a pose (see compose) puts the ankle, in the root frame."""
+    gx, gz = LEGS[n]
+    sx = 1 if gx > 0 else -1
+    pitch = f.get("pitch", 0.0)
+    clear = max(0.0, HEEL * math.sin(math.radians(pitch)), TOE * math.sin(math.radians(-pitch)))
+    return np.array([-(gx + sx * f.get("lat", 0.0)), ANKLE_Y + f.get("up", 0.0) + clear, gz - f.get("fwd", 0.0)])
+
+
+def compose(length, fn, loop=True, fps=24, steps=None, stride=False):
     """A clip of `length` s from fn(t): an additive pose (posekit dict) with an optional "_feet" entry
     {leg: dict(fwd=, up=, lat=, pitch=, retract=)} (ankle offsets from its rest spot: px forward, up, outward; sole
     pitch, toe up +; how far the leg is drawn up into the box); legs named there are solved by IK under the posed
-    body. Only bones the pose names are keyed."""
+    body. Only bones the pose names are keyed. stride: a walk or run (its legs are solved over the whole cycle)."""
     steps = steps or max(12, int(round(length * fps)))
     frames, keys, worst = [], set(), 0.0
     warm = {n: ([-6.0, 0.0, 12.0] if n in FRONT else [6.0, 0.0, -12.0]) for n in LEGS}
+    if stride:
+        path, worst = solve_steps(fn, length, steps)
     for i in range(steps + 1):
         t = length * i / steps
         p = fn(t)
@@ -368,15 +403,16 @@ def compose(length, fn, loop=True, fps=24, steps=None):
         if feet:
             par = local("root", p.get("root", {})) @ local("body", p.get("body", {}))
             for n, f in feet.items():
-                gx, gz = LEGS[n]
-                sx = 1 if gx > 0 else -1
                 pitch = f.get("pitch", 0.0)
-                clear = max(0.0, HEEL * math.sin(math.radians(pitch)), TOE * math.sin(math.radians(-pitch)))
-                tgt = np.array([-(gx + sx * f.get("lat", 0.0)), ANKLE_Y + f.get("up", 0.0) + clear, gz - f.get("fwd", 0.0)])
-                th, sh, tp, sp, mm, warm[n], err = leg_ik(n, par, tgt, f.get("retract", 0.0), warm[n])
-                worst = max(worst, err)
+                if stride:
+                    v, r = path[n][i % steps], f.get("retract", 0.0)
+                    th, sh, tp, sp = [v[0], 0.0, v[1]], [v[2], 0.0, 0.0], (0, 3.0 * r, 0), (0, 2.2 * r, 0)
+                    mm = par @ RIG.local("leg_" + n, th, tp) @ RIG.local("shin_" + n, sh, sp)
+                else:
+                    th, sh, tp, sp, mm, warm[n], err = leg_ik(n, par, ankle_target(n, f), f.get("retract", 0.0), warm[n])
+                    worst = max(worst, err)
                 bx = p.get("body", {}).get("rotation", [0, 0, 0])
-                ft = foot_level(n, mm, pitch, [-(th[0] + sh[0] + bx[0]) - pitch, -th[2] - bx[2]])
+                ft = foot_level(n, mm, pitch, [-(th[0] + sh[0] + bx[0]) - pitch, 0.0])
                 p["leg_" + n] = {"rotation": th, "position": list(tp)}
                 p["shin_" + n] = {"rotation": sh, "position": list(sp)}
                 p["foot_" + n] = {"rotation": ft}
@@ -502,6 +538,23 @@ def idle(t):
     rot(p, "lid", -5.5 * breath ** 1.5 - 0.8 * max(0.0, knock), 0, 0)
     chains(p, 6 * math.sin(TAU * t / (L / 2) - 1.0), 8.0 * math.sin(TAU * t / L))
     return p
+
+
+def from_idle(fn, length, ease=0.5):
+    """A variation that eases out of the main idle's first pose and back into it (GeckoLib plays the main idle from its
+    start afterwards, so anything else would twitch)."""
+    start, rest = idle(0.0), shut(stand({}))
+
+    def f(t):
+        p = fn(t)
+        w = 1 - sst(0.0, ease, t) * (1 - sst(length - ease, length, t))
+        for b in ("body", "lid", "chain_l", "chain_l2", "chain_r", "chain_r2"):
+            for ch, add in (("rotation", rot), ("position", pos)):
+                a, r = start.get(b, {}).get(ch), rest.get(b, {}).get(ch, [0, 0, 0])
+                if a:
+                    add(p, b, *[w * (x - y) for x, y in zip(a, r)])
+        return p
+    return f
 
 
 def idle_peek(t):
@@ -640,8 +693,8 @@ def brace(t):
 
 
 # ---- locomotion
-WALK = dict(T=0.5, step=6.2, stance=0.62, lift=1.9, crouch=1.0)
-RUN = dict(T=0.42, step=6.6, stance=0.44, lift=2.2, crouch=1.9)
+WALK = dict(T=0.5, step=6.2, stance=0.62, lift=1.6, crouch=0.8)
+RUN = dict(T=0.42, step=6.2, stance=0.44, lift=1.8, crouch=1.5)
 WALK_PHASE = {"bl": 0.0, "fl": 0.25, "br": 0.5, "fr": 0.75}  # lateral sequence: a heavy four-beat walk
 RUN_PHASE = {"fl": 0.0, "br": 0.0, "fr": 0.5, "bl": 0.5}      # trot: diagonal pairs
 
@@ -683,8 +736,8 @@ def gait(g, phases, k):
     return fn
 
 
-_K_WALK = dict(w=0.004, dip=0.75, bounce=0.2, shift=0.9, sway_ph=-0.9, pitch=1.5, lean=1.5, yaw=4.0, roll=4.5, lid=5.0, chain=16)
-_K_RUN = dict(w=0.006, dip=1.0, bounce=0.45, shift=0.5, sway_ph=0.0, pitch=3.5, lean=5.0, yaw=2.5, roll=2.5, lid=10.0, chain=24)
+_K_WALK = dict(w=0.004, dip=0.75, bounce=0.2, shift=0.9, sway_ph=-0.9, pitch=1.5, lean=1.5, yaw=4.0, roll=3.8, lid=5.0, chain=16)
+_K_RUN = dict(w=0.006, dip=0.7, bounce=0.4, shift=0.5, sway_ph=0.0, pitch=2.5, lean=5.0, yaw=2.5, roll=2.5, lid=10.0, chain=24)
 
 
 def nominal(g):
@@ -945,11 +998,11 @@ def main():
         "settle": compose(1.8, settle_clip, loop="hold", fps=30),
         "wake": compose(2.3, wake, loop=False, fps=30),
         "idle": compose(IL, idle, fps=10),
-        "idle_peek": compose(6.4, idle_peek, loop=False, fps=20),
-        "idle_shift": compose(6.0, idle_shift, loop=False, fps=20),
-        "idle_rattle": compose(5.0, idle_rattle, loop=False, fps=24),
-        "walk": compose(WALK["T"], gait(WALK, WALK_PHASE, _K_WALK), fps=40),
-        "run": compose(RUN["T"], gait(RUN, RUN_PHASE, _K_RUN), fps=50),
+        "idle_peek": compose(6.4, from_idle(idle_peek, 6.4), loop=False, fps=20),
+        "idle_shift": compose(6.0, from_idle(idle_shift, 6.0), loop=False, fps=20),
+        "idle_rattle": compose(5.0, from_idle(idle_rattle, 5.0), loop=False, fps=24),
+        "walk": compose(WALK["T"], gait(WALK, WALK_PHASE, _K_WALK), fps=40, stride=True),
+        "run": compose(RUN["T"], gait(RUN, RUN_PHASE, _K_RUN), fps=50, stride=True),
         "brace": compose(1.0, brace, fps=48),
         "open": compose(0.9, open_clip, loop="hold", fps=30),
         "open_idle": compose(3.0, open_idle, fps=12),

@@ -13,7 +13,7 @@ Directions in the JSON: +X pitches a bone forward; the front is -z; a position k
 """
 import math
 
-from animlib import TAU, add, bump, env, fresh, mul, sn, write
+from animlib import TAU, add, bump, env, fresh, hand_over, mul, sn, write
 from gaitlib import jiggle, jiggle_once
 
 M = "tear_cube"
@@ -166,4 +166,4 @@ for d in DRIPS:
     mods[d] = {"scale": mul(lambda t: [1 + 1.6 * pud(t), 0.4 * (1 - 0.8 * pud(t)), 1 + 1.6 * pud(t)])}
 clips["death"] = fresh(L, mods, loop="hold", steps=34)
 
-write(M, clips)
+write(M, hand_over(clips))

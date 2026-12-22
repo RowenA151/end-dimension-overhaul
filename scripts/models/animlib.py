@@ -157,6 +157,41 @@ def fresh(length, mods, loop=True, steps=None):
     return over(EMPTY, length, mods, loop=loop, steps=steps)
 
 
+def hand_over(clips, main="idle", ease=0.5):
+    """Make every idle variation (idle_*) of `clips` begin and end on the main idle's first pose: GeckoLib starts the
+    main idle from its top after one, so any difference shows as a twitch. The difference is eased out over the first
+    `ease` seconds and back in over the last. Whole turns (a bone that spun right round) count as no difference."""
+    start = {(b, ch): next(iter(fr.values()))["post"]["vector"] for b, chans in clips[main]["bones"].items() for ch, fr in chans.items()}
+    for name, clip in clips.items():
+        if not name.startswith("idle_") or name == main:
+            continue
+        length = clip["animation_length"]
+        own = {(b, ch) for b, chans in clip["bones"].items() for ch in chans}
+        for b, ch in sorted(own | set(start)):
+            rest = [1.0] * 3 if ch == "scale" else [0.0] * 3
+            goal = start.get((b, ch), rest)
+            fr = clip["bones"].setdefault(b, {}).get(ch) or {}
+            keys = [(float(k), v["post"]["vector"]) for k, v in fr.items()] or [(0.0, rest)]
+            gaps = [[g - v for g, v in zip(goal, keys[i][1])] for i in (0, -1)]
+            if ch == "rotation":
+                gaps = [[(d + 180) % 360 - 180 for d in gap] for gap in gaps]
+            if max(abs(d) for gap in gaps for d in gap) < (0.05 if ch == "rotation" else 0.005):
+                if not fr:
+                    clip["bones"][b].pop(ch, None)
+                continue
+            if len(keys) == 1:  # held still: give the easing something to bend
+                keys = [(length * i / 40, keys[0][1]) for i in range(41)]
+            out = {}
+            for t, v in keys:
+                a = math.cos(min(1.0, t / ease) * math.pi / 2) ** 2
+                z = math.cos(min(1.0, (length - t) / ease) * math.pi / 2) ** 2
+                vec = [round(x + a * p + z * q, 3) for x, p, q in zip(v, *gaps)]
+                out["%.4f" % t if t else "0.0"] = {"post": {"vector": vec}, "lerp_mode": "catmullrom"}
+            clip["bones"][b][ch] = out
+        clip["bones"] = {b: c for b, c in clip["bones"].items() if c}
+    return clips
+
+
 # ---------------------------------------------------------------- writing
 def write(model, clips):
     """Adds or replaces `clips` ({short name: clip}) in the model's animation file; every other clip is kept as it is."""

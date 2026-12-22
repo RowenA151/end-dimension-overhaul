@@ -6,7 +6,7 @@ Every clip is written here; Scutter.java wires them (see the list at the end of 
 
 Legs: every sample solves each leg (femur on Y and Z, shin on Z) by IK over the real model (animcheck.Rig, GeckoLib's
 own maths) so a foot on the ground stays put in the world: the walk is a six-leg metachronal wave (back to front on
-each side, the sides half a cycle apart, two thirds of the cycle down), the run an alternating tripod. Idles keep the
+each side, the sides half a cycle apart, three fifths of the cycle down), the run an alternating tripod. Idles keep the
 feet planted while the body breathes, ripples its plates, grooms an antenna or rears up to sniff.
 Curl: the plate chain bends about the back's top edge (plates stay overlapped outside); legs fold in first, antennae
 fold back under the head shield, and the ball is set down so its lowest point is on the ground at every sample.
@@ -21,7 +21,7 @@ import numpy as np
 
 from animlib import TAU, bump, env, fresh, sn, write
 from animcheck import Rig
-from gaitlib import Table, ik, legs_gait, smooth, jiggle_once
+from gaitlib import Table, legs_gait, limb_foot, solve_path, smooth, jiggle_once
 
 M = "scutter"
 rig = Rig(M)
@@ -69,8 +69,26 @@ def smooth_hold(u):
     return seg(u, 0.05, 0.17) - 2 * seg(u, 0.45, 0.6) + seg(u, 0.9, 1.0)
 
 
+def shell_low(mats):
+    """Lowest point of the shell (plates, head, tail) and the centre of its bounding box, in the root's frame."""
+    lo, pts = 1e9, []
+    for b in SHELL:
+        for c in rig.bones[b].get("cubes", []):
+            (ox, oy, oz), (sx, sy, sz) = c["origin"], c["size"]
+            for x in (ox, ox + sx):
+                for y in (oy, oy + sy):
+                    for z in (oz, oz + sz):
+                        p = (mats[b] @ np.array([-x, y, z, 1.0]))[:3]
+                        pts.append(p)
+                        lo = min(lo, p[1])
+    pts = np.array(pts)
+    return lo, (pts.min(0) + pts.max(0)) / 2
+
+
 # ------------------------------------------------------------------ legs on targets (idles, rearing, grooming)
 REST_FEET = None
+STIFF = 0.006  # how much the legs would rather miss their mark a hair than whip (gaitlib.solve_path)
+MISS = []
 
 
 def rest_feet():
@@ -91,14 +109,15 @@ def placed_legs(L, steps, pose, off=None, free=None):
     lifted into the air, waving). Returns animlib mods for every leg bone."""
     rest = rest_feet()
     vals = {b: [] for leg in LEGS for b, _ in leg}
-    guess = [[0.0, 0.0, 0.0] for _ in LEGS]
-    for i in range(steps + 1):
-        t = L * i / steps
-        mats = rig.matrices({}, t, overrides(pose, t))
-        for k, leg in enumerate(LEGS):
-            target = rest[k] + np.array(off(k, t) if off else (0, 0, 0))
-            sol = ik(rig, mats[rig.bones[leg[0][0]]["parent"]], leg, target, guess[k])
-            guess[k] = sol
+    ts = [L * i / steps for i in range(steps)]
+    mats = [rig.matrices({}, t, overrides(pose, t)) for t in ts]
+    for k, leg in enumerate(LEGS):
+        parent = rig.bones[leg[0][0]]["parent"]
+        targets = [rest[k] + np.array(off(k, t) if off else (0, 0, 0)) for t in ts]
+        sols, miss = solve_path(limb_foot(rig, leg, [m[parent] for m in mats]), targets, [0.0, 0.0, 0.0], STIFF, -85, 85)
+        MISS.append(max(miss))
+        for i, t in enumerate(ts + [ts[0]]):  # every idle ends where it starts
+            sol = sols[i % steps]
             if free:
                 w, fp = free(k, t)
                 sol = [a + (b - a) * w for a, b in zip(sol, fp)]
@@ -107,14 +126,42 @@ def placed_legs(L, steps, pose, off=None, free=None):
     return {b: {"rotation": (lambda tab: lambda t, base: tab(t))(Table(L, v))} for b, v in vals.items()}
 
 
+def nested(pose):
+    """The plates are a chain (each carries the next one outward), so a scale on every plate would multiply up toward
+    the ends: key each one's scale relative to the plate that carries it."""
+    want = {p: pose[p]["scale"] for p in PLATES if "scale" in pose.get(p, {})}
+    for p, fn in want.items():
+        up = want.get(rig.bones[p]["parent"])
+        if up:
+            pose[p]["scale"] = (lambda fn, up: lambda t: [a / b for a, b in zip(fn(t), up(t))])(fn, up)
+    ends = {"head": "plate_0", "tail": "plate_6"}
+    for b, p in ends.items():
+        if p in want and "scale" not in pose.get(b, {}):
+            pose.setdefault(b, {})["scale"] = (lambda fn: lambda t: [1 / v for v in fn(t)])(want[p])
+    return pose
+
+
+def clear_ground(L, pose, steps, gap=0.35):
+    """Lift the body just enough that no plate, head or tail dips below `gap` px (the plates swell downward from the
+    ridge of the back). The lift is eased so it never shows as a hitch."""
+    root = pose.setdefault("root", {})
+    old = root.get("position", lambda t: (0, 0, 0))
+    lows = [shell_low(rig.matrices({}, 0, overrides(pose, L * i / steps)))[0] for i in range(steps)]
+    need = [0.12 * math.log(1 + math.exp((gap - v) / 0.12)) for v in lows]
+    tab = Table(L, need + need[:1])
+    root["position"] = lambda t: [a + b for a, b in zip(old(t), (0, tab(t), 0))]
+    return pose
+
+
 def standing(L, pose, steps, off=None, free=None, loop=True):
+    clear_ground(L, nested(pose), steps)
     return fresh(L, merge(absolute(pose), placed_legs(L, steps, pose, off, free)), loop=loop, steps=steps)
 
 
 # ------------------------------------------------------------------ the idle's base: breath, feelers, mouth
 def base_pose(L, extra=None):
-    """Breathing as a swell that rolls along the plates and lifts the whole back (period 2 s: every idle is a whole
-    number of them, so each variation ends exactly where the main idle starts), its weight rocking over from side to
+    """Breathing as a swell that rolls along the plates and lifts the whole back (period 2 s: every idle is a multiple
+    of that, so each variation ends exactly where the main idle starts), its weight rocking over from side to
     side on planted feet, the head peering about, antennae sweeping wide and out of step, mandibles fidgeting. Sized to
     be seen from six blocks off: the back rises and falls most of a pixel, the antenna tips swing several."""
     peer = lambda t: 11 * smooth_hold(t / 4.0)  # looks one way, holds, looks the other
@@ -122,8 +169,8 @@ def base_pose(L, extra=None):
     for k, p in enumerate(PLATES):
         pose[p] = {"scale": (lambda k: lambda t: [1 + 0.03 * sn(2.0, t, -k * 0.5), 1 + 0.085 * sn(2.0, t, -k * 0.5), 1])(k),
                    "rotation": (lambda k: lambda t: [1.6 * sn(2.0, t, -k * 0.5 + 1), 0.8 * sn(4.0, t, -k * 0.6), 0])(k)}
-    pose["root"] = {"position": lambda t: [0, -0.4 + 0.4 * sn(2.0, t), 0]}
-    pose["body"] = {"position": lambda t: [0.35 * sn(4.0, t), 0, 0], "rotation": lambda t: [0, 1.5 * sn(4.0, t, -0.7), 2.5 * sn(4.0, t, 0.3)]}
+    pose["root"] = {"position": lambda t: [0, 0.25 * sn(2.0, t), 0]}
+    pose["body"] = {"position": lambda t: [0.35 * sn(4.0, t), 0, 0], "rotation": lambda t: [0, 1.5 * sn(4.0, t, -0.7), 1.8 * sn(4.0, t, 0.3)]}
     pose["antenna_l"] = {"rotation": lambda t: [9 * sn(4.0, t), -15 * sn(4.0, t, 0.6), 0]}
     pose["antenna_r"] = {"rotation": lambda t: [9 * sn(4.0, t, 1.9), 15 * sn(4.0, t, 2.5), 0]}
     pose["antenna_l_tip"] = {"rotation": lambda t: [13 * sn(2.0, t, 0.8), -9 * sn(4.0, t, 1.4), 0]}
@@ -238,7 +285,8 @@ def gait(L, stride, duty, phases, steps, bob, sway, ripple, lift, antennae_back=
     }
     for k, p in enumerate(PLATES):
         pose[p] = {"rotation": (lambda k: lambda t: [ripple * sn(L, t, -k * 0.9), 0.5 * sway * sn(L, t, -k * 0.7), 0])(k)}
-    mods = legs_gait(rig, L, LEGS, phases, duty, steps, pose=pose, stride=stride, lift=lift, ground=GROUND)
+    clear_ground(L, pose, steps)
+    mods = legs_gait(rig, L, LEGS, phases, duty, steps, pose=pose, stride=stride, lift=lift, ground=GROUND, stiff=STIFF)
     feel = {
         "head": {"rotation": lambda t: [3.5 * sn(L / 2, t, 0.5), -1.1 * sway * sn(L, t, -1.0), 0]},
         "antenna_l": {"rotation": lambda t: [antennae_back + 11 * sn(L, t, 0.3), -antennae_back * 0.3 - 6 * sn(L * 2, t), 0]},
@@ -265,30 +313,14 @@ def phases_tripod():
     return [0.0 if (i + (s == "r")) % 2 == 0 else 0.5 for i, s in LEG_IDS]
 
 
-WALK_L, WALK_S, WALK_D = 0.40, 5.0, 0.6
-RUN_L, RUN_S, RUN_D = 0.26, 5.6, 0.45
-clips["walk"] = gait(WALK_L, WALK_S, WALK_D, phases_wave(), 36, bob=0.55, sway=4.0, ripple=2.2, lift=1.7)
-clips["run"] = gait(RUN_L, RUN_S, RUN_D, phases_tripod(), 30, bob=0.9, sway=5.5, ripple=3.2, lift=2.0, antennae_back=-16, low=0.4)
+WALK_L, WALK_S, WALK_D = 0.40, 4.4, 0.6
+RUN_L, RUN_S, RUN_D = 0.26, 4.8, 0.45
+clips["walk"] = gait(WALK_L, WALK_S, WALK_D, phases_wave(), 36, bob=0.35, sway=3.0, ripple=2.0, lift=1.4)
+clips["run"] = gait(RUN_L, RUN_S, RUN_D, phases_tripod(), 30, bob=0.5, sway=4.0, ripple=2.8, lift=1.6, antennae_back=-16, low=0.1)
 
 
 # ------------------------------------------------------------------ the ball
 CURL = {"plate_2": 38, "plate_1": 40, "plate_0": 40, "head": 46, "plate_4": -38, "plate_5": -40, "plate_6": -40, "tail": -50}
-
-
-def shell_low(mats):
-    """Lowest point of the shell (plates, head, tail) and the centre of its bounding box, in the root's frame."""
-    lo, pts = 1e9, []
-    for b in SHELL:
-        for c in rig.bones[b].get("cubes", []):
-            (ox, oy, oz), (sx, sy, sz) = c["origin"], c["size"]
-            for x in (ox, ox + sx):
-                for y in (oy, oy + sy):
-                    for z in (oz, oz + sz):
-                        p = (mats[b] @ np.array([-x, y, z, 1.0]))[:3]
-                        pts.append(p)
-                        lo = min(lo, p[1])
-    pts = np.array(pts)
-    return lo, (pts.min(0) + pts.max(0)) / 2
 
 
 def curl_pose(f_front, f_back, legs_in, ant_in):
@@ -482,15 +514,15 @@ mods = {
 }
 clips["love"] = fresh(L, mods, loop=False, steps=60)
 
-# Hurt (0.35 s): it is knocked off its feet, the shell squashing flat and springing back tilted and the antennae snap back; only bones the curl does
-# not key, so it plays cleanly over the ball closing.
+# Hurt (0.35 s): it is knocked off its feet, the shell squashing flat and springing back
+# tilted; only channels the curl and the roll don't key, so it plays cleanly over both.
 L = 0.35
 hit = lambda t: math.exp(-((t - 0.05) / 0.05) ** 2)
 rec = jiggle_once(lambda t: -hit(t), L, 5.0, 0.3)
 mods = {
-    "body": {"scale": lambda t, b: [1 + 0.2 * hit(t) - 0.08 * rec(t), 1 - 0.32 * hit(t) + 0.16 * rec(t), 1 + 0.12 * hit(t)],
-             "position": lambda t, b: [0, 2.6 * bump(0.14, 0.1)(t), 0],
-             "rotation": lambda t, b: [-9 * bump(0.12, 0.11)(t), 0, 13 * bump(0.13, 0.12)(t) - 4 * bump(0.27, 0.07)(t)]},
+    "body": {"scale": lambda t, b: [1 + 0.2 * hit(t) - 0.08 * rec(t), 1 - 0.32 * hit(t) + 0.16 * rec(t), 1 + 0.12 * hit(t)]},
+    f"plate_{MID}": {"position": lambda t, b: [0, 2.6 * bump(0.14, 0.1)(t), 0],  # the ball's own bones (body, root) stay free
+                     "rotation": lambda t, b: [-9 * bump(0.12, 0.11)(t), 0, 13 * bump(0.13, 0.12)(t) - 4 * bump(0.27, 0.07)(t)]},
     "mandible_l": {"rotation": lambda t, b: [0, -20 * hit(t), 0]},
     "mandible_r": {"rotation": lambda t, b: [0, 20 * hit(t), 0]},
 }

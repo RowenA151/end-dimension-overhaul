@@ -62,7 +62,7 @@ final class FilmTour {
             new Film("ingestor", "endoverhaul:ingestor", Set.FLOOR, null, 9, 1.6, ""),
             new Film("frog", "endoverhaul:tear_frog", Set.FLOOR, null, 4, 1.6, ""),
             new Film("cube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 5, 1.6, ",Size:1"),
-            new Film("lith", "endoverhaul:lith", Set.FLOOR, null, 14, 1.6, ""),
+            // No Lith: it lives only on a lane LithManager laid, and leaves at once anywhere else (tour: anim-lith).
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),

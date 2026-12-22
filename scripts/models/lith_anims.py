@@ -65,9 +65,9 @@ def blend(var, base, e):
     L = var["animation_length"]
     out = {k: v for k, v in var.items() if k != "bones"}
     bones = {}
-    names = set(var["bones"]) | set(base["bones"])
+    names = sorted(set(var["bones"]) | set(base["bones"]))
     for b in names:
-        for ch in set(var["bones"].get(b, {})) | set(base["bones"].get(b, {})):
+        for ch in sorted(set(var["bones"].get(b, {})) | set(base["bones"].get(b, {}))):
             rest = [1, 1, 1] if ch == "scale" else [0, 0, 0]
             fv = var["bones"].get(b, {}).get(ch, {"0.0": {"post": {"vector": rest}}})
             fb = base["bones"].get(b, {}).get(ch, {"0.0": {"post": {"vector": rest}}})

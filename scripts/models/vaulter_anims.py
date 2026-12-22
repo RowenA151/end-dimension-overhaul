@@ -137,21 +137,46 @@ clips["walk"], S = inch(WALK_L, WALK_A, 56)
 clips["gallop"], S_GALLOP = inch(GALLOP_L, GALLOP_A, 42, lift=1.6)
 
 
-# ------------------------------------------------------------------ idles
-def idle_base(L, extra=None, steps=None):
-    """Breathing as a ripple you can watch run from tail to head: each segment swells after the one behind it. The front
-    end noses from side to side with a pause at each, the body bending after it; the tail wags out of step."""
-    nose = lambda t: math.sin(TAU * t / L + 0.45 * math.sin(2 * TAU * t / L))
-    mods = {}
+# ------------------------------------------------------------------ swelling
+LEG_OF = {"leg_tail": "tail", "leg_seg_b3": "seg_b3", "leg_seg_f3": "seg_f3", "leg_head": "head"}
+
+
+def swell(mods, want):
+    """Scale segment k (ORDER, tail to head) to want(k, t) -> [x, y, z] of its own size. The segments are a chain, so
+    each is keyed relative to its parent's (a scale on every bone would multiply up towards the ends), and the prolegs
+    slide in and out of the body so their feet stay on the ground."""
+    def rel(k):
+        parent = k + 1 if k < 4 else k - 1
+        if k == 4:
+            return lambda t, base: list(want(k, t))
+        return lambda t, base: [a / b for a, b in zip(want(k, t), want(parent, t))]
+
     for k, b in enumerate(ORDER):
-        mods[b] = {"scale": (lambda k: lambda t, base: [1 + 0.075 * sn(L / 2, t, -k * 0.55), 1 + 0.12 * sn(L / 2, t, -k * 0.55), 1])(k)}
+        mods.setdefault(b, {})["scale"] = rel(k)
+    for leg, b in LEG_OF.items():
+        k = ORDER.index(b)
+        mods.setdefault(leg, {})["position"] = (lambda k: lambda t, base: [0, 6 * (1 - 1 / want(k, t)[1]), 0])(k)
+    return mods
+
+
+# ------------------------------------------------------------------ idles
+def idle_base(L, extra=None, steps=None, stretch=None):
+    """Breathing as a ripple you can watch run from tail to head: each segment swells after the one behind it. The front
+    end noses from side to side with a pause at each, the body bending after it; the tail wags out of step. extra adds to these rotations, and stretch(k, t) multiplies the segments' size, so
+    every variation that eases in and out of its own motion ends exactly where the main idle starts."""
+    nose = lambda t: math.sin(TAU * t / L + 0.45 * math.sin(2 * TAU * t / L))
+    size = stretch or (lambda k, t: [1, 1, 1])
+    mods = swell({}, lambda k, t: [a * b for a, b in zip(
+        [1 + 0.075 * sn(L / 2, t, -k * 0.55), 1 + 0.12 * sn(L / 2, t, -k * 0.55), 1], size(k, t))])
     mods["head"]["rotation"] = add(lambda t: [-4 - 5 * sn(L / 2, t, 0.8), 11 * nose(t), 3 * nose(t)])
     mods["seg_f3"]["rotation"] = add(lambda t: [0, 5 * nose(t - 0.12), 0])
     mods["seg_f2"]["rotation"] = add(lambda t: [0, 2.5 * nose(t - 0.24), 0])
     mods["tail"]["rotation"] = add(lambda t: [2 + 2 * sn(L / 2, t, 2.0), 10 * sn(L, t, 2.0), 0])
     mods["seg_b3"]["rotation"] = add(lambda t: [0, 4 * sn(L, t, 2.4), 0])
     for b, ch in (extra or {}).items():
-        mods.setdefault(b, {}).update(ch)
+        for c, fn in ch.items():
+            old = mods.setdefault(b, {}).get(c)
+            mods[b][c] = (lambda old, fn: lambda t, base: fn(t, old(t, base)))(old, fn) if old else fn
     return fresh(L, mods, steps=steps)
 
 
@@ -173,12 +198,9 @@ clips["idle_rear"] = idle_base(L, ex, steps=70)
 # Stretch: it pulls itself long (the segments draw out one after another from the tail), holds, and contracts back.
 L = 6.0
 st = lambda t, k: env(L, 0.25, 0.3, start=0.4 + 0.12 * k, end=4.6 + 0.08 * k)(t)
-ex = {}
-for k, b in enumerate(ORDER):
-    ex[b] = {"scale": (lambda k: lambda t, base: [1 - 0.05 * st(t, k), 1 - 0.07 * st(t, k), 1 + 0.12 * st(t, k)])(k)}
-ex["head"]["rotation"] = add(lambda t: [-8 * st(t, 8), 0, 0])
+ex = {"head": {"rotation": add(lambda t: [-8 * st(t, 8), 0, 0])}}
 ex["root"] = {"position": add(lambda t: [0, 0, -2.5 * (st(t, 8) - st(t, 0))])}
-clips["idle_stretch"] = idle_base(L, ex, steps=60)
+clips["idle_stretch"] = idle_base(L, ex, steps=60, stretch=lambda k, t: [1 - 0.07 * st(t, k), 1 - 0.1 * st(t, k), 1 + 0.2 * st(t, k)])
 
 # Roll: a slow lean from side to side that runs down its length like a wave, as if settling its weight.
 L = 6.0
@@ -277,10 +299,7 @@ for k, b in enumerate(FRONT):
     mods[b] = {"rotation": (lambda k: add(lambda t: [2 if k == 3 else 0, -22 - (4 if k == 3 else 0) + 3.5 * sn(L, t, k * 0.5), 0]))(k)}
 for k, b in enumerate(BACK):
     mods[b] = {"rotation": (lambda k: add(lambda t: [0, -20 + 3.5 * sn(L, t, 2 + k * 0.5), 0]))(k)}
-for k, b in enumerate(ORDER):
-    mods[b].setdefault("scale", (lambda k: lambda t, b0: [1 + 0.07 * sn(L / 2, t, -k * 0.5), 1 + 0.11 * sn(L / 2, t, -k * 0.5), 1])(k)) if b in mods else None
-    if b not in mods:
-        mods[b] = {"scale": (lambda k: lambda t, b0: [1 + 0.07 * sn(L / 2, t, -k * 0.5), 1 + 0.11 * sn(L / 2, t, -k * 0.5), 1])(k)}
+swell(mods, lambda k, t: [1 + 0.07 * sn(L / 2, t, -k * 0.5), 1 + 0.11 * sn(L / 2, t, -k * 0.5), 1])
 clips["sit"] = fresh(L, mods, steps=50)
 
 # Hurt: a flinch that runs from the middle out to both ends, the ends jerking up.
@@ -289,11 +308,13 @@ mods = {}
 for b in ORDER:
     k = abs(ORDER.index(b) - 4)
     h = lambda t, k=k: math.exp(-((t - 0.05 - 0.025 * k) / 0.06) ** 2)
-    mods[b] = {"scale": (lambda h: lambda t, b0: [1 + 0.22 * h(t), 1 - 0.3 * h(t), 1 - 0.08 * h(t)])(h)}
+    mods[b] = {}
     if b in FRONT:
         mods[b]["rotation"] = (lambda h: add(lambda t: [-14 * h(t), 0, 0]))(h)
     elif b in BACK:
         mods[b]["rotation"] = (lambda h: add(lambda t: [14 * h(t), 0, 0]))(h)
+ripple = lambda k, t: math.exp(-((t - 0.05 - 0.025 * abs(k - 4)) / 0.06) ** 2)
+swell(mods, lambda k, t: [1 + 0.22 * ripple(k, t), 1 - 0.3 * ripple(k, t), 1 - 0.08 * ripple(k, t)])
 clips["hurt"] = fresh(L, mods, loop=False, steps=30)
 
 # Death: it rears, writhes once, curls tight and rolls onto its side, the last segments twitching.

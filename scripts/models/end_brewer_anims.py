@@ -380,7 +380,8 @@ def demonstrate(t):
 
 
 def hurt(t):
-    """Hit: the bowl jolts away and slops, the bulb snaps back and wobbles back into place."""
+    """Hit: the bowl jolts away and slops, the bulb snaps back and wobbles back into place. The arms are
+    left alone: fleeing and brewing hold them, and this plays over both."""
     p = {}
     h = settle(t, 0.0, 1.0, 2.6, 6.0)
     hop = math.sin(math.pi * clamp(t / 0.24)) if t < 0.24 else 0.0
@@ -388,8 +389,6 @@ def hurt(t):
     pos(p, "root", 0, 2.2 * hop, 0)
     scl(p, "body", 1 + 0.1 * squash - 0.05 * hop, 1 - 0.16 * squash + 0.08 * hop, 1 + 0.1 * squash - 0.05 * hop)
     rot(p, "body", -16 * h, 0, 12 * h)
-    for arm, s in (("arm_right", 1), ("arm_left", -1)):
-        rot(p, arm, -20 * hop, 0, s * 45 * hop)
     rot(p, "liquid", 18 * settle(t, 0.05, 1.0, 2.6, 5.0), 0, 0)
     rot(p, "head", -34 * settle(t, 0.04, 1.0, 2.2, 5.0), 0, 18 * h)
     for c in CLUMPS:

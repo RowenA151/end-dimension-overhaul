@@ -12,7 +12,7 @@ Usage: python3 scripts/models/ingestor_anims.py
 """
 import math
 
-from animlib import write
+from animlib import hand_over, write
 from posekit import TAU, arrive, check_loop, clamp, clip, pos, rot, scl, settle, sst, window
 
 M = "ingestor"
@@ -337,7 +337,7 @@ def main():
     for n in ("idle", "idle_look", "idle_swirl", "idle_gulp", "idle_stamp", "idle_yawn", "walk", "cultivate"):
         check_loop(n, clips[n])
     print("  walk planted at %.2f b/s" % nominal(WALK))
-    write(M, clips)
+    write(M, hand_over(clips))
 
 
 if __name__ == "__main__":

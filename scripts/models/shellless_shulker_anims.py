@@ -14,7 +14,7 @@ Directions in the JSON: +X pitches a bone nose-down (the dome lid opens on -X), 
 """
 import math
 
-from animlib import TAU, add, bump, env, fresh, mul, sn, write
+from animlib import TAU, add, bump, env, fresh, hand_over, mul, sn, write
 from gaitlib import jiggle, jiggle_once, speed_bps, step_shape
 
 M = "shellless_shulker"
@@ -234,7 +234,7 @@ for f, (side, fb) in FEET.items():
                "rotation": add(lambda t, side=side, fb=fb: [-25 * fb * melt(t), 0, 30 * side * melt(t)])}
 clips["death"] = fresh(L, mods, loop="hold", steps=64)
 
-write(M, clips)
+write(M, hand_over(clips))
 
 print("walk: %.2f blocks/s at speed 1" % speed_bps(WALK_L, WALK_DUTY, WALK_STRIDE))
 print("run: %.2f blocks/s at speed 1" % speed_bps(RUN_L, RUN_DUTY, RUN_STRIDE))

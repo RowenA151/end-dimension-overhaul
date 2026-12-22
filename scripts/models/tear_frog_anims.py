@@ -16,7 +16,7 @@ import math
 
 import numpy as np
 
-from animlib import TAU, add, bump, env, fresh, sn, write
+from animlib import TAU, add, bump, env, fresh, hand_over, sn, write
 from animcheck import Rig
 from gaitlib import ik, jiggle, jiggle_once, smooth
 
@@ -177,7 +177,7 @@ def idle_body(L, extra=None, foot=None, steps=48):
     """The base of every idle: throat pumping quickly (a frog's breath), sacs glowing in slow pulses out of step,
     the whole jelly body swelling and sinking on its haunches and rolling its weight over, eyes bobbing up and down in
     turn; feet planted. Sized to be seen from six blocks off."""
-    n = max(1, round(L / 4.0))  # breaths by the 2 s, whatever the clip's length
+    n = max(1, round(L / 4.0))  # slow sways of about 4 s, whole ones whatever the clip's length
     pose = {
         "throat": {"scale": lambda t: [1.04 + 0.06 * sn(L / 6, t), 1.1 + 0.18 * sn(L / 6, t), 1.04 + 0.05 * sn(L / 6, t)]},
         "sac_left": {"scale": lambda t: [1 + 0.07 * sn(L / 2, t), 1 + 0.11 * sn(L / 2, t), 1 + 0.07 * sn(L / 2, t)]},
@@ -420,7 +420,7 @@ for s, k in SIDES:
     mods[f"arm_{s}"] = {"rotation": add(lambda t, k=k: [-40 * flip(t), 0, -15 * k * flip(t)])}
 clips["death"] = fresh(L, mods, loop="hold", steps=52)
 
-write(M, clips)
+write(M, hand_over(clips))
 
 # ------------------------------------------------------------------ checks: planted hind feet during the hop
 rig = Rig(M)
