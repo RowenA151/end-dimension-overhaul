@@ -298,9 +298,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
             sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
             pay(sl, owed);
             for (UUID f : run.fighters()) {
-                if (sl.getPlayerByUUID(f) instanceof ServerPlayer p)
-                    p.sendSystemMessage(Component.translatable(!owed.contains(f) ? "message.endoverhaul.dungeon.cleared_cooldown"
-                            : paysKeys() ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_wild"));
+                if (!(sl.getPlayerByUUID(f) instanceof ServerPlayer p)) continue;
+                p.sendSystemMessage(Component.translatable(!owed.contains(f) ? "message.endoverhaul.dungeon.cleared_cooldown"
+                        : paysKeys() ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_wild"));
+                if (owed.contains(f)) io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.TRIAL_CLEARED);
             }
         } else if (o == TrialRun.Outcome.FAILED) {
             failed(sl);

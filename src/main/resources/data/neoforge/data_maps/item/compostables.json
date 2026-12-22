@@ -20,6 +20,60 @@
     },
     "endoverhaul:chorus_fronds": {
       "chance": 0.3
+    },
+    "endoverhaul:grove_sprout": {
+      "chance": 0.3
+    },
+    "endoverhaul:breath_moss_carpet": {
+      "chance": 0.3
+    },
+    "endoverhaul:abyss_moss": {
+      "chance": 0.3
+    },
+    "endoverhaul:tendril_pods": {
+      "chance": 0.3
+    },
+    "endoverhaul:void_tendril": {
+      "chance": 0.5
+    },
+    "endoverhaul:breath_moss": {
+      "chance": 0.65
+    },
+    "endoverhaul:breathbloom": {
+      "chance": 0.65
+    },
+    "endoverhaul:stabilised_chorus_fruit": {
+      "chance": 0.65
+    },
+    "endoverhaul:unstable_chorus_fruit": {
+      "chance": 0.65
+    },
+    "endoverhaul:pulse_pod": {
+      "chance": 0.65
+    },
+    "endoverhaul:stabilised_chorus_flower": {
+      "chance": 0.65
+    },
+    "endoverhaul:unstable_chorus_flower": {
+      "chance": 0.65
+    },
+    "endoverhaul:chorus_litter_block": {
+      "chance": 0.65
+    },
+    "endoverhaul:stable_chorus_litter_block": {
+      "chance": 0.65
+    },
+    "endoverhaul:unstable_chorus_litter_block": {
+      "chance": 0.65
+    },
+    "endoverhaul:duskcap": {
+      "chance": 0.85
+    },
+    "endoverhaul:tendril_mat": {
+      "chance": 0.85
+    },
+    "endoverhaul:chorus_bale": {
+      "chance": 0.85
     }
   }
 }
