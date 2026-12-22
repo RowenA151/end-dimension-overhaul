@@ -9,28 +9,45 @@
     [
       {
         "entity": "endoverhaul:shellless_shulker",
-        "count": 3
+        "count": 3,
+        "from": "ring"
       }
     ],
     [
       {
         "entity": "minecraft:shulker",
-        "count": 2
+        "count": 2,
+        "from": "flanks"
       },
       {
         "entity": "endoverhaul:seam_crawler",
-        "count": 2
+        "count": 2,
+        "from": "gate",
+        "after": 120
       }
     ],
     [
       {
         "entity": "endoverhaul:shellward",
-        "count": 2
+        "count": 1,
+        "from": "back",
+        "lead": true
       },
       {
         "entity": "minecraft:shulker",
-        "count": 1
+        "count": 1,
+        "from": "back",
+        "after": 60
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 3,
+        "from": "flanks",
+        "after": 200
       }
     ]
-  ]
+  ],
+  "hazards": {
+    "lifts": 3
+  }
 }

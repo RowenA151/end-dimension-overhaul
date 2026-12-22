@@ -19,10 +19,10 @@ public final class SkyConfig {
             HALO_CELL, HALO_Y, HALO_RADIUS, CRADLE_BOTTOM, CRADLE_CELL, SHOAL_CELL, SHOAL_Y_MIN, SHOAL_Y_MAX,
             LIFT_REACH, THERMALS_MIN, THERMALS_MAX, THERMAL_BOTTOM, THERMAL_FIGHT, CATCH_TICKS, CHAIN_FLOOR,
             NEST_SCALES, NEST_RIDE, NEST_REACH, CRAG_GAP_MIN, CRAG_GAP_MAX, NEST_PILES, CHAIN_MIN, CHAIN_MAX, SHOAL_GAP_MIN, SHOAL_GAP_MAX,
-            VEIL_REACH, VEIL_CLOUD_CLEAR, THERMAL_VIEW, THERMAL_STREAKS;
+            VEIL_REACH, VEIL_CLOUD_CLEAR, THERMAL_VIEW, THERMAL_PUFFS, THERMAL_PUFF_TICKS, THERMAL_SOFT;
     private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, SHOAL_CHANCE, SHOAL_CRYSTAL,
             GLASS_GROW, THERMAL_RISE, THERMAL_DOWN, CATCH_SPEED, CATCH_FALL, VEIL_ABOVE, VEIL_BELOW,
-            CRAG_STEP, CRAG_LINKS, VEIL_SWELL, VEIL_AIR, VEIL_STORM, THERMAL_GLOW;
+            CRAG_STEP, CRAG_LINKS, VEIL_SWELL, VEIL_AIR, VEIL_STORM, THERMAL_PUFF_SIZE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The sky layer (docs/22): biomes high over the islands, y biomeBottom up to the top (447), hidden from below by the",
@@ -101,10 +101,12 @@ public final class SkyConfig {
         THERMALS_MAX = b.comment("Breath Thermals per Roost, most.").defineInRange("thermalsMax", 6, 0, 16);
         THERMAL_BOTTOM = b.comment("Breath Thermals: lowest y (the storm deck's top).").defineInRange("thermalBottom", 176, 0, 440);
         THERMAL_RISE = b.comment("Breath Thermals: rising speed, blocks a tick.").defineInRange("thermalRise", 0.5, 0.05, 4.0);
-        THERMAL_DOWN = b.comment("Breath Thermals: downdraft speed while the dragon fights, blocks a tick.").defineInRange("thermalDowndraft", 0.6, 0.0, 4.0);
+        THERMAL_DOWN = b.comment("Breath Thermals: how fast a glider or a mount is pushed down while the dragon fights, blocks a tick (anyone else gets Slow Falling).").defineInRange("thermalDowndraft", 0.6, 0.0, 4.0);
         THERMAL_VIEW = b.comment("Breath Thermals are drawn within this many blocks (0: never). The server tells players this near a Roost where they stand.").defineInRange("thermalViewDistance", 288, 0, 1024);
-        THERMAL_STREAKS = b.comment("Client: streaks of light in one Breath Thermal.").defineInRange("thermalStreaks", 72, 0, 512);
-        THERMAL_GLOW = b.comment("Client: how bright a Breath Thermal is drawn (0 none, 1 full).").defineInRange("thermalGlow", 1.0, 0.0, 1.0);
+        THERMAL_PUFFS = b.comment("Client: puffs of smoke in one Breath Thermal (0: none).").defineInRange("thermalPuffs", 360, 0, 1024);
+        THERMAL_PUFF_TICKS = b.comment("Client: how long one puff of a Breath Thermal lasts, ticks.").defineInRange("thermalPuffTicks", 100, 20, 1200);
+        THERMAL_PUFF_SIZE = b.comment("Client: size of a Breath Thermal's puffs (1: a campfire's).").defineInRange("thermalPuffSize", 2.4, 0.1, 8.0);
+        THERMAL_SOFT = b.comment("Breath Thermals: ticks of Slow Falling given to whoever is in one, renewed until they land or glide (0: none).").defineInRange("thermalSoftTicks", 600, 0, 24000);
         THERMAL_FIGHT = b.comment("Breath Thermals: ticks after the dragon was last hurt that it counts as fighting.").defineInRange("thermalFightTicks", 600, 0, 24000);
 
         CATCH = b.comment("Veil catch: a fall through the Starveil is slowed and lands soft (no effect is given).").define("veilCatch", true);
@@ -166,8 +168,10 @@ public final class SkyConfig {
     public static double veilStormShow() { return d(VEIL_STORM, 0.55); }
     public static int veilCloudClear() { return i(VEIL_CLOUD_CLEAR, 40); }
     public static int thermalViewDistance() { return i(THERMAL_VIEW, 288); }
-    public static int thermalStreaks() { return i(THERMAL_STREAKS, 72); }
-    public static double thermalGlow() { return d(THERMAL_GLOW, 1.0); }
+    public static int thermalPuffs() { return i(THERMAL_PUFFS, 360); }
+    public static int thermalPuffTicks() { return i(THERMAL_PUFF_TICKS, 100); }
+    public static double thermalPuffSize() { return d(THERMAL_PUFF_SIZE, 2.4); }
+    public static int thermalSoftTicks() { return i(THERMAL_SOFT, 600); }
     public static double veilOpacityBelow() { return d(VEIL_BELOW, 0.18); }
     public static double stormglassGrowChance() { return d(GLASS_GROW, 0.03); }
     public static int skyLiftReach() { return i(LIFT_REACH, 320); }

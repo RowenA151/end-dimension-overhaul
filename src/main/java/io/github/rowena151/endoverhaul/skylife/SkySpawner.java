@@ -198,8 +198,9 @@ public final class SkySpawner {
             SkyLayout.Biome b = fits(level, k, at);
             if (b == null) continue;
             int room = k.cap(b) - near;
-            if (room <= 0) continue;
-            int cMin = Math.max(1, k.countMin.getAsInt()), cMax = Math.max(cMin, k.countMax.getAsInt());
+            int cMin = Math.max(1, k.countMin.getAsInt());
+            if (room < Math.min(cMin, k.cap(b))) continue; // it waits for room for a whole group, never a school of one
+            int cMax = Math.max(cMin, k.countMax.getAsInt());
             List<? extends Mob> out = k.placer.place(level, p, at, Math.min(room, cMin + r.nextInt(cMax - cMin + 1)));
             if (!out.isEmpty()) return out;
         }

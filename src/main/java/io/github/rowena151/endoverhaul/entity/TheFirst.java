@@ -184,7 +184,9 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
         // Their only hostility: an Aberrant, once mourned.
-        goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 1.2, true));
+        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.combat.SwingGoal(this, 1.2,
+                new io.github.rowena151.endoverhaul.combat.Swing(io.github.rowena151.endoverhaul.config.MobCombatConfig.FIRST_STRIKE, null, "attack", null, 10,
+                        null, io.github.rowena151.endoverhaul.registry.ModSounds.FIRST_STRIKE, -1, false, false)));
         // Seen, not sensed through walls; never followed into an active domain.
         targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
                 io.github.rowena151.endoverhaul.aberrant.Aberrant.class, 10, true, false,
@@ -298,7 +300,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         if (fading() > 0) {
             // A visitor's fade: it comes apart into sculk souls and motes, rising.
             for (int i = 0; i < 3; i++)
-                level().addParticle(random.nextInt(3) == 0 ? net.minecraft.core.particles.ParticleTypes.SCULK_SOUL : net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                level().addParticle(random.nextInt(3) == 0 ? net.minecraft.core.particles.ParticleTypes.SCULK_SOUL : io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                         getRandomX(0.8), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.8), 0, 0.03 + random.nextDouble() * 0.03, 0);
             return;
         }
@@ -510,9 +512,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        boolean hit = super.doHurtTarget(target);
-        if (hit) playAction("attack");
-        return hit;
+        return super.doHurtTarget(target);
     }
 
     @Override
@@ -524,7 +524,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             return true;
         }
         boolean hit = super.hurt(source, amount);
-        if (hit && isAlive()) playAction("hurt");
+        if (hit && isAlive() && !io.github.rowena151.endoverhaul.combat.WindUp.of(this)) playAction("hurt");
         if (hit && isAlive() && source.getEntity() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant ab && (getTarget() == null || quarry(getTarget()))) setTarget(ab);
         // A player does not register as a threat; it simply is no longer where it was. Its well answers for it.
         if (hit && isAlive() && level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker
@@ -782,7 +782,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     /** Hurt: it is no longer here. No shard, no sculk. */
     public void blinkAway(ServerLevel sl) {
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.6, getZ(), 30, 0.3, 1.0, 0.3, 0.05);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + 1.6, getZ(), 30, 0.3, 1.0, 0.3, 0.05);
         sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.8F, 1.3F);
         discard();
     }
