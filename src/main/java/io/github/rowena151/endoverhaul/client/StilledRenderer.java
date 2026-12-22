@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Stilled's model (GeckoLib, scripts/models/stilled.py). A freed one has none of its irons; the block shows only while it carries one. */
-public class StilledRenderer extends GeoEntityRenderer<Stilled> {
+public class StilledRenderer extends GeoEntityRenderer<Stilled> implements QuickCubes<Stilled> {
     private static final String[] IRONS = {"collar", "shackle_left", "shackle_right", "hod"};
 
     public StilledRenderer(EntityRendererProvider.Context ctx) {

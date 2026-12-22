@@ -15,7 +15,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.util.RenderUtil;
 
 /** The Breath Grazer's final model (GeckoLib, v5). */
-public class BreathGrazerRenderer extends GeoEntityRenderer<BreathGrazer> {
+public class BreathGrazerRenderer extends GeoEntityRenderer<BreathGrazer> implements QuickCubes<BreathGrazer> {
     public BreathGrazerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new Model());
         shadowRadius = 0.6F;

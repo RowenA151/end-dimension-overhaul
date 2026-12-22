@@ -9,7 +9,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * An Eyas, a young dragon (docs/20), drawn small ({@code youngDragons.renderScale}). In flight the model is lowered as the
  * Eyrie dragon's is, so its body sits on its box.
  */
-public class YoungDragonRenderer extends GeoEntityRenderer<YoungDragon> {
+public class YoungDragonRenderer extends GeoEntityRenderer<YoungDragon> implements QuickCubes<YoungDragon> {
     public YoungDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>(YoungDragon.MODEL));
         shadowRadius = 0.0F;

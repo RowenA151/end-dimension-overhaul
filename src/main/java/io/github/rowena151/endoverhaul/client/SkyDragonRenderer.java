@@ -10,7 +10,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * A Veilwing, the sky dragon (docs/22), at {@code skyLife.dragonScale}. It rolls into its turns and tips with its climb,
  * and its eyes, wing fingers and the stars on its wings glow.
  */
-public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> {
+public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> implements QuickCubes<SkyDragon> {
     public SkyDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>(SkyDragon.MODEL));
         shadowRadius = 0.0F;

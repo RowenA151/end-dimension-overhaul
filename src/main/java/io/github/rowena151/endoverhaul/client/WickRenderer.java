@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Wick's model (GeckoLib, scripts/models/wick.py). An open one has no door on its cage and no chain on its foot. */
-public class WickRenderer extends GeoEntityRenderer<Wick> {
+public class WickRenderer extends GeoEntityRenderer<Wick> implements QuickCubes<Wick> {
     private static final String[] IRONS = {"door", "shackle"};
 
     public WickRenderer(EntityRendererProvider.Context ctx) {

@@ -18,7 +18,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * healing beam from the nearest End Crystal, drawn as a chain ({@link CrystalChain}). The model is built standing on its feet; in flight it is lowered so the
  * body sits on the dragon's body hitbox.
  */
-public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
+public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> implements QuickCubes<ClusterDragon> {
     public ClusterDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new Model());
         shadowRadius = 0.0F;

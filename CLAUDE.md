@@ -31,6 +31,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `scripts/dh-check.sh [both|dh|c2me|none ...]`: the End with Distant Horizons and C2ME loaded: a flight over fresh land, then leaving mid-generation. Run it after changes to sky, fog or sheet rendering, or to chunk mixins.
 - `scripts/shader-check.sh PACK.zip[+dh] ...`: the screenshot tour under real Iris shader packs (`none` = Iris and Sodium without one), with or without Distant Horizons; look at the shots by eye. Run it after adding a see-through effect or a sky or fog change.
 - `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
+- A creature's renderer `implements QuickCubes` (`client/QuickCubes`: GeckoLib's picture in about half the time); `QuickCubesTest` compares every model with GeckoLib's own drawing.
 - Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
 
 ## Rules
