@@ -201,23 +201,23 @@ public final class SpireBlueprint {
         }
     }
 
-    /** The broken bridge from the gallery toward the perch, its last pieces floating beyond. */
+    /** The broken bridge, a pale deck between slate rails, from the gallery toward the perch, its last pieces floating beyond. */
     private static void bridges(SpireCanvas b) {
         int reach = 12 + (b.variant == 1 ? 1 : 0);
         BlockState rubble = io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE_SLAB.get().defaultBlockState();
         for (int z = 7; z <= 15; z++) {
             if (z > reach && b.r() < .5) continue;
-            for (int x = -1; x <= 1; x++) b.put(z > reach - 2 && b.r() < .6 ? rubble : slateBrickSlab(false), x, 10, z);
+            for (int x = -1; x <= 1; x++) b.put(z > reach - 2 && b.r() < .6 ? rubble : esbSlab(false), x, 10, z);
             if (z % 2 != 0 && z < reach + 1) {
                 b.put(slateWall(), -2, 11, z);
                 b.put(slateWall(), 2, 11, z);
                 b.put(slateBrickSlab(true), -2, 10, z);
                 b.put(slateBrickSlab(true), 2, 10, z);
             }
-            if (z <= reach) b.put(polishedSlateStairs(Direction.SOUTH, true), 0, 9, z);
+            if (z <= reach) b.put(esbStairs(Direction.SOUTH, true), 0, 9, z);
             if (z % 4 == 1 && z <= reach) {
-                b.put(polishedSlateStairs(Direction.EAST, true), -1, 9, z);
-                b.put(polishedSlateStairs(Direction.WEST, true), 1, 9, z);
+                b.put(esbStairs(Direction.EAST, true), -1, 9, z);
+                b.put(esbStairs(Direction.WEST, true), 1, 9, z);
                 b.put(b.rib(0, 8, z), 0, 8, z);
                 b.put(slateWall(), 0, 7, z);
             }

@@ -16,7 +16,7 @@ public final class QuarryConfig {
 
     private static ModConfigSpec.BooleanValue ON, GUARD;
     private static ModConfigSpec.IntValue SPACING, SEPARATION, SEARCH, TRIES, MAX_STEP, WELL_CLEAR, EYRIE_CLEAR, RADIUS, TIERS_MIN, TIERS_MAX, STEP,
-            STACKS, RUBBLE, SCULK, PEELED_RANGE;
+            MAST, BOOM, LEFT, STACKS, RUBBLE, SCULK, PEELED_RANGE;
     private static ModConfigSpec.DoubleValue PEELED_FACTOR, SPOIL, LIFT_PAD;
     private static ModConfigSpec.ConfigValue<String> LOOT;
 
@@ -43,6 +43,9 @@ public final class QuarryConfig {
         TIERS_MIN = b.comment("Fewest terraces a pit is cut in.").defineInRange("tiersMin", 2, 1, 4);
         TIERS_MAX = b.comment("Most terraces a pit is cut in.").defineInRange("tiersMax", 3, 1, 4);
         STEP = b.comment("Height of each terrace's face, in blocks.").defineInRange("stepHeight", 3, 2, 5);
+        MAST = b.comment("Height of the lift frame's mast on the rim, in blocks.").defineInRange("mastHeight", 8, 4, 12);
+        BOOM = b.comment("How far the lift frame's boom reaches in over the pit, in blocks.").defineInRange("boomReach", 5, 3, 8);
+        LEFT = b.comment("Length of the finished pillar left on its rollers on the rim, in blocks (0: none).").defineInRange("leftStoneLength", 9, 0, 13);
         STACKS = b.comment("Most stacks of cut obsidian left on the terraces and the rim.").defineInRange("stacks", 5, 0, 12);
         RUBBLE = b.comment("Most heaps of Fragment Rubble (breaks into what the First left: fragments, a bottle of XP) on the terraces.")
                 .defineInRange("rubble", 2, 0, 8);
@@ -82,6 +85,9 @@ public final class QuarryConfig {
     public static int tiersMin() { return Math.min(get(TIERS_MIN, 2), get(TIERS_MAX, 3)); }
     public static int tiersMax() { return Math.max(get(TIERS_MIN, 2), get(TIERS_MAX, 3)); }
     public static int stepHeight() { return get(STEP, 3); }
+    public static int mastHeight() { return get(MAST, 8); }
+    public static int boomReach() { return get(BOOM, 5); }
+    public static int leftStoneLength() { return get(LEFT, 9); }
     public static int stacks() { return get(STACKS, 5); }
     public static int rubble() { return get(RUBBLE, 2); }
     public static int sculkRadius() { return get(SCULK, 3); }
