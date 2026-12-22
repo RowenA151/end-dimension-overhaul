@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GravityConfig {
     private GravityConfig() {}
 
-    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, PUSH, PUSH_CENTER, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
+    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, PUSH, PUSH_CENTER, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, TRIM_SAFE_FALL, TRIM_SET_FALL, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
     private static ModConfigSpec.IntValue GUARD, LAND, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN, VEIN_REACH, VEINS_FULL;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS, BREATH;
@@ -74,6 +74,8 @@ public final class GravityConfig {
         CRYSTAL_SLOW = b.comment("Ticks of Slow Falling when the Gravity Crystal lets you go (used again, or out of XP).").defineInRange("crystalSlowFall", 240, 0, 6000);
         CRYSTAL_COOLDOWN = b.comment("Ticks before the Gravity Crystal can be used again.").defineInRange("crystalCooldown", 20, 0, 1200);
         TURN_COSTS = b.comment("Whether turning a Lift Pad with an Upfall Shard uses the shard up.").define("turnUsesShard", true);
+        TRIM_SAFE_FALL = b.comment("Blocks of safe fall each armor piece trimmed with Upfall Shards adds (0: none).").defineInRange("trimSafeFall", 1.0, 0.0, 64.0);
+        TRIM_SET_FALL = b.comment("Share of the fall damage left that still hurts someone wearing four such pieces (1: all of it).").defineInRange("trimSetFallDamage", 0.5, 0.0, 1.0);
         FED_MAX = b.comment("Fed pips a Void Drifter holds (Driftberries or Tendril Pods hand-fed, or grazed off ripe Driftvine); its core sparkles as it fills.")
                 .defineInRange("drifterMaxFed", 3, 0, 16);
         GRAZE_TICKS = b.comment("Least ticks between two Driftvine berries a Void Drifter grazes.").defineInRange("drifterGrazeTicks", 200, 1, 72000);
@@ -145,6 +147,8 @@ public final class GravityConfig {
     public static int crystalSlowFall() { return i(CRYSTAL_SLOW, 240); }
     public static int crystalCooldown() { return i(CRYSTAL_COOLDOWN, 20); }
     public static boolean turnUsesShard() { return bool(TURN_COSTS, true); }
+    public static double trimSafeFall() { return d(TRIM_SAFE_FALL, 1.0); }
+    public static double trimSetFallDamage() { return d(TRIM_SET_FALL, 0.5); }
 
     public static int drifterMaxFed() { return i(FED_MAX, 3); }
     public static int drifterGrazeTicks() { return i(GRAZE_TICKS, 200); }
