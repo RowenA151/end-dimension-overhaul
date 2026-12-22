@@ -1,11 +1,27 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
 class KeeperRulesTest {
+    @Test
+    void itsRestsShortenPhaseByPhase() {
+        assertEquals(30, KeeperRules.rest(KeeperRules.GUARD, 30, 24, 16));
+        assertEquals(24, KeeperRules.rest(KeeperRules.UNBOUND, 30, 24, 16));
+        assertEquals(16, KeeperRules.rest(KeeperRules.BARED, 30, 24, 16));
+    }
+
+    @Test
+    void aStepAsideSlipsTheChain() {
+        assertTrue(KeeperRules.inLane(0, 10, 0, 0, 0, 1, 12, 1.2));
+        assertFalse(KeeperRules.inLane(1.5, 10, 0, 0, 0, 1, 12, 1.2), "beside it");
+        assertFalse(KeeperRules.inLane(0, 13, 0, 0, 0, 1, 12, 1.2), "past its end");
+        assertFalse(KeeperRules.inLane(0, -1, 0, 0, 0, 1, 12, 1.2), "behind the Keeper");
+    }
+
     @Test
     void meleeStaysInsideItsSpread() {
         assertEquals(12 * 0.85, KeeperRules.melee(12, 0.15, 0.0), 1e-5);

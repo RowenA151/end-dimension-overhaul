@@ -11,8 +11,8 @@ public final class KeeperCombatConfig {
     private KeeperCombatConfig() {}
 
     private static ModConfigSpec.DoubleValue SPREAD, LIFT, LAST_FLOOR, PULL, PULL_LIFT, SWEEP_KB, SWEEP_LIFT, SLAM_KB, SLAM_LIFT, PER_FIGHTER, COOP_RANGE,
-            KEY_RANGE, VAULT_REACH, SURVEY_CHANCE;
-    private static ModConfigSpec.IntValue XP, SHELLWARD_XP, CHAINBOUND_XP, MAX_FIGHTERS, MAX_KEYS, SURVEY_SEARCH, SURVEY_CHECKS, SURVEY_SCALE, SURVEY_SKIP;
+            KEY_RANGE, VAULT_REACH, SURVEY_CHANCE, PULL_WIDTH;
+    private static ModConfigSpec.IntValue XP, SHELLWARD_XP, CHAINBOUND_XP, MAX_FIGHTERS, MAX_KEYS, SURVEY_SEARCH, SURVEY_CHECKS, SURVEY_SCALE, SURVEY_SKIP, PULL_WINDUP, PULL_LOCK, PUNCH_WINDUP, PUNCH_REST, REST_GUARD, REST_UNBOUND, REST_BARED;
     private static ModConfigSpec.BooleanValue SHELLWARD_PEACEFUL, KEY_PER_FIGHTER, GATE_NEEDS_FIGHT, SURVEY_PREVIEW;
 
     /** Defines the sections; called while the STARTUP spec is built. */
@@ -26,6 +26,14 @@ public final class KeeperCombatConfig {
                 "fought (never above keeper.phase3Health; a guard-phase blow likewise stops inside Unbound).").defineInRange("lastPhaseFloor", 0.15, 0.0, 1.0);
         XP = b.comment("XP the Keeper drops.").defineInRange("xp", 120, 0, 100000);
         PULL = b.comment("Horizontal strength of the chain pull's yank.").defineInRange("pullStrength", 1.6, 0.0, 8.0);
+        PULL_WINDUP = b.comment("Ticks from its arm going back to the chain's haul. Its clip throws at 11 and hauls at 20.").defineInRange("pullWindup", 20, 2, 200);
+        PULL_LOCK = b.comment("The chain's lane stays where it is for the last this many ticks of the wind-up: step out of it.").defineInRange("pullLock", 9, 0, 200);
+        PULL_WIDTH = b.comment("How wide the chain's lane is, blocks.").defineInRange("pullWidth", 2.0, 0.5, 16.0);
+        PUNCH_WINDUP = b.comment("Ticks its fist is drawn back before a melee blow lands, on whoever is still in reach.").defineInRange("punchWindup", 8, 0, 100);
+        PUNCH_REST = b.comment("Ticks after a blow, landed or not, before any chain move may start.").defineInRange("punchRest", 6, 0, 200);
+        REST_GUARD = b.comment("Ticks between two of its chain moves (pull, sweep, slam, glare) while it guards.").defineInRange("restGuard", 30, 0, 1200);
+        REST_UNBOUND = b.comment("The same, unbound.").defineInRange("restUnbound", 24, 0, 1200);
+        REST_BARED = b.comment("The same, with its Eye bared.").defineInRange("restBared", 16, 0, 1200);
         PULL_LIFT = b.comment("Upward part of the chain pull's yank.").defineInRange("pullLift", 0.5, 0.0, 4.0);
         SWEEP_KB = b.comment("Horizontal knockback of the chain sweep.").defineInRange("sweepKnockback", 1.4, 0.0, 8.0);
         SWEEP_LIFT = b.comment("Upward knockback of the chain sweep.").defineInRange("sweepLift", 0.4, 0.0, 4.0);
@@ -92,6 +100,14 @@ public final class KeeperCombatConfig {
     public static double lastPhaseFloor() { return safeD(LAST_FLOOR, 0.15); }
     public static int xp() { return safe(XP, 120); }
     public static double pullStrength() { return safeD(PULL, 1.6); }
+    public static int pullWindup() { return safe(PULL_WINDUP, 20); }
+    public static int pullLock() { return Math.min(pullWindup(), safe(PULL_LOCK, 9)); }
+    public static double pullWidth() { return safeD(PULL_WIDTH, 2.0); }
+    public static int punchWindup() { return safe(PUNCH_WINDUP, 8); }
+    public static int punchRest() { return safe(PUNCH_REST, 6); }
+    public static int restGuard() { return safe(REST_GUARD, 30); }
+    public static int restUnbound() { return safe(REST_UNBOUND, 24); }
+    public static int restBared() { return safe(REST_BARED, 16); }
     public static double pullLift() { return safeD(PULL_LIFT, 0.5); }
     public static double sweepKnockback() { return safeD(SWEEP_KB, 1.4); }
     public static double sweepLift() { return safeD(SWEEP_LIFT, 0.4); }

@@ -21,6 +21,11 @@ public final class CustodianRules {
         return hasTarget && !watched && !pinned && ticksSinceBlink >= cooldown && distance >= minDistance;
     }
 
+    /** Whether this blink is a feint, with another straight after it: once a blink, below {@code below} of its health. */
+    public static boolean feints(double health, double below, boolean feinted) {
+        return !feinted && health < below;
+    }
+
     /**
      * Whether its plates are held shut by watching: with someone to go for, only that one's gaze counts (others may look
      * all they like, so one player baits a blink while another strikes), unless {@code anyWatcherShuts}; with nobody to
