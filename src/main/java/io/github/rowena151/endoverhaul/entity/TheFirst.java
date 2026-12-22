@@ -179,6 +179,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
         goalSelector.addGoal(1, new WatchGoal());
+        goalSelector.addGoal(2, new LeaveFieldGoal());
         goalSelector.addGoal(3, new PilgrimGoal());
         goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
@@ -367,12 +368,12 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         // shortest way; it keeps out of one.
         if (tickCount % EndOverhaulConfig.pinstoneFirstCheckTicks() == 0 && level() instanceof ServerLevel psl) {
             BlockPos pin = io.github.rowena151.endoverhaul.pinstone.Pinstone.nearest(psl, getX(), getY() + getBbHeight() * 0.5, getZ());
-            inPinField = pin != null;
-            if (pin != null) leavePinField(pin);
+            fieldPin = pin;
+            if (pin != null && leavingField) leavePinField(pin); // only while leaving is what it does: never a mourner's or a fighter's feet
         }
         if (pilgrim() && level() instanceof ServerLevel psl && pilgrimTick(psl)) return;
         // At rest it now and then slips briefly out of phase.
-        if (!inPinField && !mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
+        if (fieldPin == null && !mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
         if (mourning > 0 && --mourning == 0) {
             mournAt = null;
             entityData.set(MOURNING, false);
@@ -450,11 +451,42 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         return false;
     }
 
-    /** Whether it stood in a Pinstone field at its last check. */
-    private boolean inPinField;
+    /** The Pinstone whose field it stood in at its last check, or null. */
+    @Nullable
+    private BlockPos fieldPin;
+    /** Whether {@link LeaveFieldGoal} has its feet now. */
+    private boolean leavingField;
 
     public boolean inPinField() {
-        return inPinField;
+        return fieldPin != null;
+    }
+
+    /** Whether it is walking out of a Pinstone field now, not mourning, watching or fighting in it. */
+    public boolean leavingPinField() {
+        return leavingField;
+    }
+
+    /** Holds its feet while it leaves a Pinstone field, so a stroll or a chore started on the way can't turn it back in. */
+    private final class LeaveFieldGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        LeaveFieldGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return fieldPin != null;
+        }
+
+        @Override
+        public void start() {
+            leavingField = true;
+            leavePinField(fieldPin); // each check after this sets the way out anew
+        }
+
+        @Override
+        public void stop() {
+            leavingField = false;
+        }
     }
 
     /** Walks straight away from the Pinstone block at {@code pin} to just past its field. */
