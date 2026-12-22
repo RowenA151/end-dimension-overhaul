@@ -176,7 +176,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         cleared = false;
         spawnWave(sl, t);
         lastTold = -1;
-        hazards.lay(sl, worldPosition, t.hazards(), () -> spawnSpot(sl));
+        hazards.lay(sl, worldPosition, t.hazards(), () -> levelSpot(sl));
         setState(sl, TrialCoreBlock.CoreState.ACTIVE);
         sl.playSound(null, worldPosition, keyed ? ModSounds.TRIAL_CORE_WAKE_KEYED.get() : ModSounds.TRIAL_CORE_WAKE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         Component name = themeName(t.id());
@@ -290,7 +290,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (now % DungeonConfig.hazardTicks() == 0 && arenaEntitiesLoaded(sl)) {
             ThemeTable.Theme ht = DungeonThemes.byId(theme).orElse(null);
             // After a restart or reload the run is still on but its traps (kept in memory) are gone: lay them again.
-            if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> spawnSpot(sl));
+            if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> levelSpot(sl));
             shedHangers(sl, now);
             hazards.tick(sl, worldPosition, arenaPlayers(sl), liveMobs(), (x, z) -> standing(sl, x, z),
                     run.wave() + 1 >= DungeonConfig.volleysFromWave() && arrivals.isEmpty() && nextWaveAt < 0);
@@ -666,6 +666,18 @@ public class TrialCoreBlockEntity extends BlockEntity {
             if (p != null) return p;
         }
         return worldPosition.above();
+    }
+
+    /** A standing spot with level floor all round it, for a hole to be worn in; any standing spot when none turns up. */
+    private BlockPos levelSpot(ServerLevel sl) {
+        for (int tries = 0; tries < 24; tries++) {
+            BlockPos p = spawnSpot(sl);
+            boolean level = true;
+            for (int dx = -1; dx <= 1 && level; dx++)
+                for (int dz = -1; dz <= 1 && level; dz++) level = standing(sl, p.getX() + dx, p.getZ() + dz) instanceof BlockPos q && q.getY() == p.getY();
+            if (level) return p;
+        }
+        return spawnSpot(sl);
     }
 
     /** Drops the fallen from the wave, brings strays back into the arena and keeps every creature on a fighter. */

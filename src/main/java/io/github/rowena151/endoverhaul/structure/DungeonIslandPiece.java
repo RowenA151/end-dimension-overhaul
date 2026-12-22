@@ -299,8 +299,15 @@ public class DungeonIslandPiece extends BuildPiece {
                         double kind = patches(x, z, 5.0, 901);
                         top = kind < 0.45 ? w[0] : kind < 0.8 || d < edge * 0.75 ? w[1] : w[2];
                     } else if (rim && rand(902 + salt) < 0.3) top = w[0];
-                    set(x, 0, z, top);
-                    for (int y = 1; y <= headroom; y++) set(x, y, z, air);
+                    // the floor lies as its look has it, its risers and pit walls in the look's own stone
+                    int lie = look.lie(x, z);
+                    if (lie != 0) {
+                        for (int y = Math.min(lie, 0) - 1; y < lie; y++) set(x, y, z, floor);
+                        BlockState own = look.lieAt(x, z, lie);
+                        if (own != null) top = own;
+                    } else if (d < 11) for (int y = -3; y < 0; y++) set(x, y, z, floor);
+                    set(x, lie, z, top);
+                    for (int y = lie + 1; y <= headroom; y++) set(x, y, z, air);
                     continue;
                 }
                 // The rim: terraces stepping from the floor down (or up) to the island's own ground, so the arena sits in its

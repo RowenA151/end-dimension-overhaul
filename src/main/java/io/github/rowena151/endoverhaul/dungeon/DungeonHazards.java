@@ -412,8 +412,8 @@ public final class DungeonHazards {
         java.util.Set<java.util.UUID> hit = caught.computeIfAbsent(s, x -> new java.util.HashSet<>());
         for (ServerPlayer p : players) {
             if (!hazardous(p) || hit.contains(p.getUUID())) continue;
-            double dx = p.getX() - s.at.x, dz = p.getZ() - s.at.z, d = Math.hypot(dx, dz), up = p.getY() - s.at.y;
-            if (d < from - 0.3 || d > to + 0.3 || up > DungeonConfig.pulseHeight() || up < -1.1) continue;
+            double dx = p.getX() - s.at.x, dz = p.getZ() - s.at.z, d = Math.hypot(dx, dz);
+            if (d < from - 0.3 || d > to + 0.3 || Math.abs(p.getY() - s.at.y) > 5 || !grounded(sl, p, DungeonConfig.pulseHeight())) continue;
             hit.add(p.getUUID());
             p.hurt(sl.damageSources().magic(), (float) DungeonConfig.pulseDamage());
             if (d > 0.01) p.push(dx / d * DungeonConfig.pulsePush(), DungeonConfig.pulseToss(), dz / d * DungeonConfig.pulsePush());
@@ -422,6 +422,11 @@ public final class DungeonHazards {
         if (to < rim) return false;
         caught.remove(s);
         return true;
+    }
+
+    /** Whether there is ground within {@code within} blocks under {@code p}'s feet, however high the arena's floor lies there. */
+    private static boolean grounded(ServerLevel sl, ServerPlayer p, double within) {
+        return !sl.noCollision(p, p.getBoundingBox().expandTowards(0, -within, 0));
     }
 
     /** A fall or lift lands on whoever is within its mark. */

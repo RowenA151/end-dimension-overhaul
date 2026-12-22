@@ -740,7 +740,15 @@ public class DungeonGameTests {
         h.succeed();
     }
 
-    /** Every look builds a core that keeps its ground, on an open fight ring, and no two dress the arena alike. */
+    /** How far over the core's floor the ground to stand on at (dx, dz) lies, or MIN_VALUE where there is none with two blocks free over it. */
+    private static int floorAt(net.minecraft.server.level.ServerLevel l, BlockPos o, int dx, int dz) {
+        for (int y = 4; y >= -4; y--)
+            if (l.getBlockState(o.offset(dx, y, dz)).blocksMotion())
+                return y < 4 && !l.getBlockState(o.offset(dx, y + 2, dz)).blocksMotion() ? y : Integer.MIN_VALUE;
+        return Integer.MIN_VALUE;
+    }
+
+    /** Every look builds a core that keeps its ground, on an open fight ring that rises and sinks, and no two dress the arena alike. */
     @GameTest(template = "empty27", batch = "dungeon_looks", timeoutTicks = 100)
     public static void everyArenaLookBuildsItsOwnRing(GameTestHelper h) {
         var l = h.getLevel();
@@ -759,15 +767,21 @@ public class DungeonGameTests {
                     new net.minecraft.world.level.levelgen.structure.BoundingBox(lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ()),
                     new net.minecraft.world.level.ChunkPos(o), o);
             h.assertTrue(l.getBlockEntity(o.above()) instanceof TrialCoreBlockEntity be && be.ground().equals(style.ground()), "no core with its ground in " + style);
-            int shut = 0, ring = (int) DungeonConfig.spawnRadiusMax();
+            int shut = 0, moved = 0, ring = (int) DungeonConfig.spawnRadiusMax();
             var kinds = new java.util.HashSet<net.minecraft.world.level.block.Block>();
             for (int dx = -12; dx <= 12; dx++)
                 for (int dz = -12; dz <= 12; dz++) {
                     double d = Math.hypot(dx, dz);
-                    if (d > 3 && d <= ring && l.getBlockState(o.offset(dx, 2, dz)).blocksMotion()) shut++;
+                    if (d > 3 && d <= ring) {
+                        // the look's own floor is at most a few steps up or down, with room to stand over it
+                        int f = floorAt(l, o, dx, dz);
+                        if (f == Integer.MIN_VALUE) shut++;
+                        else if (f != 0) moved++;
+                    }
                     for (int y = 0; y <= 14; y++) kinds.add(l.getBlockState(o.offset(dx, y, dz)).getBlock());
                 }
-            h.assertTrue(shut <= 6, shut + " blocks stand in the fight ring of " + style);
+            h.assertTrue(shut <= 6, shut + " places in the fight ring of " + style + " have no floor to stand on");
+            h.assertTrue(moved > 30, "the floor of " + style + " is all but flat: " + moved + " places rise or sink");
             String twin = made.put(kinds, style.name());
             h.assertTrue(twin == null, style + " is built of just what " + twin + " is");
         }
