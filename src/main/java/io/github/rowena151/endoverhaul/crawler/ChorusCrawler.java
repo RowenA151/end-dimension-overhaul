@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.crawler;
 
+import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.pinstone.Pinstone;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
@@ -26,6 +29,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -58,7 +62,8 @@ import net.minecraft.world.phys.Vec3;
  * nest Crawlers work only plain chorus and never stabilise it. A crafted hive's Crawlers also weave: every
  * {@code crawler.feedsToStabilise} feeds one of them spends {@code crawler.weaveTicks} turning the lowest plain block
  * of the plant their hive tends into tended Stabilised Chorus (never unstable chorus, never another plant). Full, it
- * swells, goes home and deposits. It can't be tamed and ignores players. Two fed a Chorus Flower each make a nymph.
+ * swells, goes home and deposits. It can't be tamed and never attacks, but hurt one and
+ * the colony near it swells and puffs, blinking whoever is close a few blocks away ({@code crawlerCombat.chorus}). Two fed a Chorus Flower each make a nymph.
  * Ethereal: only those living in a crafted hive (or bred, or named) are saved.
  */
 public class ChorusCrawler extends Animal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
@@ -84,6 +89,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private double lastGoalDist;
     /** Block whose crack overlay it is showing, to clear it when it stops. */
     @Nullable private BlockPos cracking;
+    /** Ticks until it starts to swell (a colony's puffs come one after another), ticks of the swell left, and until it may again. */
+    private int startleIn, swelling, puffCooldown;
     /** How many times it has phased (for tests). */
     private int hops;
 
@@ -696,7 +703,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             }
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt", "groom"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt", "groom", "swell", "puff"));
     }
 
     /** The clips' own speeds at controller speed 1 (scripts/models/chorus_crawler_anims.py prints them). */
@@ -763,6 +770,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         super.customServerAiStep();
         if (feedCooldown > 0) feedCooldown--;
         if (hopCooldown > 0) hopCooldown--;
+        if (level() instanceof ServerLevel here) tickPuff(here);
         // An idle moment now and then: it grooms its antennae.
         if (!isFeeding() && !isWeaving() && getNavigation().isDone() && random.nextInt(400) == 0) playAction("groom");
         // Too far from home, or in another dimension: it forgets the hive (and never loads chunks looking for it).
@@ -829,10 +837,94 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        // Hurt by someone, it and the colony near it swell to puff: it holds its ground for that.
+        if (hit && isAlive() && !level().isClientSide && source.getEntity() instanceof LivingEntity && startleColony()) {
+            playAction("hurt");
+            return true;
+        }
         // Startled, it phases a short hop away (the hop is its flinch), or flinches where it is.
         if (hit && isAlive() && !(level() instanceof ServerLevel sl && random.nextInt(3) == 0
                 && hopTo(sl, position().add(random.nextInt(9) - 4, random.nextInt(3), random.nextInt(9) - 4)))) playAction("hurt");
         return hit;
+    }
+
+    // ---- the puff ----
+
+    /** It and the others within {@code puffColonyRange} get ready to puff. False if it can't now (or puffs are off). */
+    private boolean startleColony() {
+        if (!startle(0)) return false;
+        double r = CrawlerCombatConfig.puffColonyRange();
+        if (r > 0) {
+            for (ChorusCrawler c : level().getEntitiesOfClass(ChorusCrawler.class, getBoundingBox().inflate(r), c -> c != this && c.isAlive()))
+                c.startle(1 + random.nextInt(CrawlerCombatConfig.puffColonyDelay() + 1));
+        }
+        return true;
+    }
+
+    /** Swells after {@code delay} ticks, then puffs. A nymph, or one that puffed lately, doesn't. */
+    public boolean startle(int delay) {
+        if (isBaby() || CrawlerCombatConfig.puffRadius() <= 0) return false;
+        if (swelling > 0 || startleIn > 0) return true;
+        if (puffCooldown > 0) return false;
+        puffCooldown = CrawlerCombatConfig.puffCooldown() + delay;
+        if (delay > 0) startleIn = delay;
+        else swell();
+        return true;
+    }
+
+    private void swell() {
+        swelling = CrawlerCombatConfig.puffSwell();
+        playAction("swell");
+        playSound(ModSounds.CHORUS_CRAWLER_SWELL.get(), 1.0F, 1.0F);
+    }
+
+    public boolean isSwelling() {
+        return swelling > 0;
+    }
+
+    private void tickPuff(ServerLevel level) {
+        if (puffCooldown > 0) puffCooldown--;
+        if (startleIn > 0 && --startleIn == 0) swell();
+        if (swelling <= 0) return;
+        getNavigation().stop();
+        if (swelling % 3 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, getX(), getY() + 0.3, getZ(), 4, 0.25, 0.15, 0.25, 0.3);
+        if (--swelling == 0) puff(level);
+    }
+
+    /** Blinks every player (and whoever hurt it) within {@code puffRadius} away, then phases off itself. Returns how many. Public for tests. */
+    public int puff(ServerLevel level) {
+        playAction("puff");
+        playSound(ModSounds.CHORUS_CRAWLER_PUFF.get(), 1.0F, 1.0F);
+        double r = CrawlerCombatConfig.puffRadius();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.3, getZ(), 40, r * 0.3, 0.3, r * 0.3, 0.08);
+        int n = 0;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
+                e -> (e instanceof net.minecraft.world.entity.player.Player || e == getLastHurtByMob()) && SeamCrawler.fair(e) && e.distanceToSqr(this) <= r * r))
+            if (blink(level, e)) n++;
+        for (int i = 0; i < 4 && !hopTo(level, position().add(random.nextInt(9) - 4, random.nextInt(3), random.nextInt(9) - 4)); i++) { }
+        return n;
+    }
+
+    /** As a Chorus Fruit, but only onto ground about as high as it stands, so never over the edge. */
+    private boolean blink(ServerLevel level, LivingEntity e) {
+        if (Pinstone.pinned(e)) return false;
+        int r = CrawlerCombatConfig.puffBlinkRange(), drop = CrawlerCombatConfig.puffBlinkDrop();
+        for (int i = 0; i < 24; i++) {
+            BlockPos.MutableBlockPos q = e.blockPosition().offset(random.nextInt(2 * r + 1) - r, drop, random.nextInt(2 * r + 1) - r).mutable();
+            if (q.closerThan(blockPosition(), CrawlerCombatConfig.puffRadius()) || !level.isLoaded(q)) continue;
+            int low = e.blockPosition().getY() - drop;
+            while (q.getY() >= low && !level.getBlockState(q.below()).blocksMotion()) q.move(Direction.DOWN);
+            Vec3 to = new Vec3(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+            if (q.getY() < low || Pinstone.pinned(level, to)) continue;
+            var event = net.neoforged.neoforge.event.EventHooks.onChorusFruitTeleport(e, to.x, to.y, to.z);
+            if (event.isCanceled()) return false;
+            if (e.isPassenger()) e.stopRiding();
+            if (!e.randomTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ(), true)) continue;
+            e.resetFallDistance();
+            level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            return true;
+        }
+        return false;
     }
 
     // ---- ethereal ----

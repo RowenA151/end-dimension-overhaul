@@ -2243,6 +2243,7 @@ public final class EndOverhaulConfig {
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
+        CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety

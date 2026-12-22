@@ -1,11 +1,9 @@
-"""The two crawlers.
+"""The Chorus Crawler: hand-sized, segmented and many-legged, its husk the pale purple of popped chorus, a faint violet
+glow along its joints, no eyes to speak of. Its abdomen (abdomen_swell) swells when it carries a load; the renderer
+scales that bone. A nymph uses the same model at half size with a paler skin.
 
-Chorus Crawler: hand-sized, segmented and many-legged, its husk the pale purple of popped chorus, a faint violet glow
-along its joints, no eyes to speak of. Its abdomen (abdomen_swell) swells when it carries a load; the renderer scales
-that bone. A nymph uses the same model at half size with a paler skin.
-
-Seam Crawler: a flat body the colour of end stone in shadow on six long legs jointed twice, too thin for its size; no
-eyes, a row of faint violet slits along the front (glowmask). Moves in jerky bursts and freezes between them.
+The hunting Crawlers have a script each: seam_crawler.py, chime_crawler.py and chainbound_crawler.py (shared parts in
+crawler_kit.py, shared clips in crawler_clips.py).
 """
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
@@ -196,120 +194,3 @@ def chorus(skin, tex):
 
 chorus((hexc('b48fc0'), hexc('6e4a7e')), 'chorus_crawler')
 chorus((hexc('e2cdea'), hexc('a98bb5')), 'chorus_crawler_nymph')
-
-
-# ---------------- Seam Crawler ----------------
-m = Model('seam_crawler', bounds=(2.4, 1, 0.3))
-
-
-def shell_fn(face, x, y, w, h, rng):
-    # end stone in shadow: greyed, dusty, with darker pits
-    if rng.random() < 0.08:
-        return hexc('3f3c31')
-    # a thin amethyst vein through the stone (2026-12-18, Rowen: not fully End Stone coloured)
-    if face != 'down' and (x + 2 * y + w) % 9 == 0 and rng.random() < 0.7:
-        a = rng.uniform(-10, 10)
-        return (150 + a, 104 + a, 196 + a, 255) if face == 'up' else (118 + a, 82 + a, 158 + a, 255)
-    n = rng.uniform(-7, 7) + math.sin(x * 0.6 + y * 0.9) * 4
-    c = (112, 107, 86) if face == 'up' else (88, 84, 68) if face != 'down' else (64, 61, 52)
-    if x == 0 or y == 0 or x == w - 1 or y == h - 1:
-        n -= 14
-    return (c[0] + n, c[1] + n, c[2] + n, 255)
-
-
-shell = Material((112, 107, 86), fn=shell_fn)
-seg = Material(hexc('4a4152'), var=6, edge=0.2, specks=((hexc('7a5a9c'), 0.12),))  # amethyst-tinged joints
-legm = Material(hexc('6d6852'), var=8, edge=0.1, specks=((hexc('48443a'), 0.15),))
-legtip = Material(hexc('2d2a22'), var=4, edge=0)
-slit = Material(hexc('1a0d2a'), var=2, edge=0, glow=(170, 90, 255, 255))
-mouth = Material(hexc('231b20'), var=4, edge=0.1)
-
-root = m.bone('root')
-body = m.bone('body', root, pivot=(0, 5, 0))
-head = m.bone('head', body, pivot=(0, 5, -4))
-head.box((0, 5, -7), (8, 2.2, 6), shell)
-head.box((0, 5.6, -7.2), (6.5, 0.4, 5), seg)
-for i, x in enumerate((-3, -1.8, -0.6, 0.6, 1.8, 3)):
-    head.box((x, 5.2 + (0.3 if i in (2, 3) else 0), -10.05), (0.7, 0.35, 0.2), slit)
-for s in (1, -1):
-    f = m.bone(f'fang_{"left" if s > 0 else "right"}', head, pivot=(1.6 * s, 4.2, -9.6))
-    f.box((1.6 * s, 3.6, -10.4), (0.8, 1.4, 1.6), mouth)
-th = m.bone('thorax', body, pivot=(0, 5, -1))
-th.box((0, 5.2, -1.2), (10, 2.8, 6.4), shell)
-th.box((0, 6.7, -1.2), (8, 0.4, 5), seg)
-ab = m.bone('abdomen', body, pivot=(0, 5.2, 2))
-ab.box((0, 5.4, 6.2), (9, 2.4, 9), shell)
-ab.box((0, 6.7, 6.2), (7, 0.4, 7.6), seg)
-for k in range(3):
-    ab.box((0, 6.95, 3.2 + k * 3), (7.6, 0.3, 0.6), seg)
-sp = m.bone('spinnerets', ab, pivot=(0, 5, 10.6))
-sp.box((0, 5, 11.2), (2, 1.2, 1.4), seg)
-
-for i, (z, yaw) in enumerate(((-3.6, -40), (-1.2, -5), (1.2, 32))):
-    for s in (1, -1):
-        nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
-        leg(m, th, nm, s, (4.6 * s, 5.4, z), yaw, [(9, 1.1, 42), (11, 0.9, -58), (2.6, 0.6, -88)], [legm, legm, legtip], yaw_sign=-1)
-LEGS = [f'leg_{side}_{i}' for i in (1, 2, 3) for side in ('left', 'right')]
-
-
-def tripod(i, side):
-    return ((i + (0 if side == 'left' else 1)) % 2)
-
-
-a = m.anim('idle', 4)
-a.wave('body', 'position', (0, 0.15, 0), cycles=1)
-a.rot('fang_left', (0, (0, 0, 0)), (2.0, (0, 0, 0)), (2.15, (0, -20, 0)), (2.3, (0, 0, 0)), (4, (0, 0, 0)))
-a.rot('fang_right', (0, (0, 0, 0)), (2.0, (0, 0, 0)), (2.15, (0, 20, 0)), (2.3, (0, 0, 0)), (4, (0, 0, 0)))
-a.rot('leg_left_1_1', (0, (0, 0, 0)), (3.0, (0, 0, 0)), (3.1, (0, -8, 6)), (3.3, (0, 0, 0)), (4, (0, 0, 0)))
-
-a = m.anim('walk', 0.45)
-for i in (1, 2, 3):
-    for side, s in (('left', 1), ('right', -1)):
-        ph = 0.5 * tripod(i, side)
-        a.wave(f'leg_{side}_{i}_1', 'rotation', (0, 24, 0), phase=ph)
-        a.wave(f'leg_{side}_{i}_2', 'rotation', (0, 0, -12 * s), phase=ph + 0.25)
-a.wave('body', 'rotation', (0, 3, 1.5))
-a.wave('body', 'position', (0, 0.25, 0), cycles=2)
-
-a = m.anim('freeze', 2)
-# dead still but for a twitch: the moment between bursts
-a.rot('leg_right_1_1', (0, (0, 0, 0)), (1.3, (0, 0, 0)), (1.36, (0, 6, -5)), (1.45, (0, 0, 0)), (2, (0, 0, 0)), lerp='linear')
-a.pos('body', (0, (0, -0.6, 0)), (2, (0, -0.6, 0)))
-
-a = m.anim('leap', 0.7, loop=False)
-a.pos('body', (0, (0, 0, 0)), (0.12, (0, -1.5, 1)), (0.3, (0, 1, -1)), (0.7, (0, 0, 0)))
-a.rot('body', (0, (0, 0, 0)), (0.12, (8, 0, 0)), (0.3, (-18, 0, 0)), (0.7, (0, 0, 0)))
-for i in (1, 2, 3):
-    for side, s in (('left', 1), ('right', -1)):
-        a.rot(f'leg_{side}_{i}_1', (0, (0, 0, 0)), (0.12, (0, 0, -20 * s)), (0.3, (0, (-25 if i == 1 else 20) * s * (-1 if side == 'left' else 1), --30 * s)), (0.7, (0, 0, 0)))
-        a.rot(f'leg_{side}_{i}_2', (0, (0, 0, 0)), (0.12, (0, 0, --20 * s)), (0.3, (0, 0, -35 * s)), (0.7, (0, 0, 0)))
-a.rot('fang_left', (0, (0, 0, 0)), (0.3, (0, -30, 0)), (0.5, (0, 10, 0)), (0.7, (0, 0, 0)))
-a.rot('fang_right', (0, (0, 0, 0)), (0.3, (0, 30, 0)), (0.5, (0, -10, 0)), (0.7, (0, 0, 0)))
-
-a = m.anim('attack', 0.5, loop=False)
-a.rot('body', (0, (0, 0, 0)), (0.15, (-14, 0, 0)), (0.3, (8, 0, 0)), (0.5, (0, 0, 0)))
-for side, s in (('left', 1), ('right', -1)):
-    a.rot(f'leg_{side}_1_1', (0, (0, 0, 0)), (0.15, (0, 0, -40 * s)), (0.3, (0, 0, --10 * s)), (0.5, (0, 0, 0)))
-a.rot('fang_left', (0, (0, 0, 0)), (0.15, (0, -30, 0)), (0.28, (0, 15, 0)), (0.5, (0, 0, 0)))
-a.rot('fang_right', (0, (0, 0, 0)), (0.15, (0, 30, 0)), (0.28, (0, -15, 0)), (0.5, (0, 0, 0)))
-
-a = m.anim('spin', 2.0, loop=False)
-a.rot('abdomen', (0, (0, 0, 0)), (0.3, (-28, 0, 0)), (1.6, (-28, 0, 0)), (2.0, (0, 0, 0)))
-a.wave('spinnerets', 'rotation', (0, 0, 25), cycles=6)
-for i in (3,):
-    for side, s in (('left', 1), ('right', -1)):
-        a.wave(f'leg_{side}_{i}_1', 'rotation', (0, 18, -6 * s), cycles=4)
-
-a = m.anim('hurt', 0.4, loop=False)
-a.rot('body', (0, (0, 0, 0)), (0.07, (-6, 0, 10)), (0.4, (0, 0, 0)))
-a.pos('body', (0, (0, 0, 0)), (0.07, (0, -1, 0)), (0.4, (0, 0, 0)))
-
-a = m.anim('death', 1.0, loop='hold')
-a.pos('body', (0, (0, 0, 0)), (0.3, (0, 2, 0)), (0.6, (0, 4, 0)), (1.0, (0, 3.5, 0)))
-a.rot('body', (0, (0, 0, 0)), (0.6, (0, 0, 180)), (1.0, (0, 0, 180)))
-for n in LEGS:
-    s = 1 if 'left' in n else -1
-    a.rot(f'{n}_1', (0, (0, 0, 0)), (0.6, (0, 0, -30 * s)), (1.0, (0, 0, -45 * s)))
-    a.rot(f'{n}_2', (0, (0, 0, 0)), (1.0, (0, 0, --60 * s)))
-
-m.write()

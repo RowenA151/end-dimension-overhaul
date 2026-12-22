@@ -54,7 +54,7 @@ public final class ModUnder {
             io.github.rowena151.endoverhaul.under.LanternHollowFeature::new);
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<io.github.rowena151.endoverhaul.under.ChimeCrawler>> CHIME_CRAWLER =
             ENTITIES.register("chime_crawler", () -> net.minecraft.world.entity.EntityType.Builder.of(io.github.rowena151.endoverhaul.under.ChimeCrawler::new,
-                    net.minecraft.world.entity.MobCategory.MONSTER).sized(1.3F, 0.6F).eyeHeight(0.4F).clientTrackingRange(8).build("chime_crawler"));
+                    net.minecraft.world.entity.MobCategory.MONSTER).sized(1.3F, 0.8F).eyeHeight(0.4F).clientTrackingRange(8).build("chime_crawler"));
     public static final DeferredItem<net.neoforged.neoforge.common.DeferredSpawnEggItem> CHIME_CRAWLER_SPAWN_EGG = ITEMS.register("chime_crawler_spawn_egg",
             () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(CHIME_CRAWLER, 0xD8D0E8, 0x8E6BC8, new Item.Properties()) {
                 @Override

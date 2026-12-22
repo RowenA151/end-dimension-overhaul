@@ -173,6 +173,18 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DEATH = reg("entity.seam_crawler.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_STEP = reg("entity.seam_crawler.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DROP = reg("entity.seam_crawler.drop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_WINDUP = reg("entity.seam_crawler.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_POUNCE = reg("entity.seam_crawler.pounce");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_AMBIENT = reg("entity.chime_crawler.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_HURT = reg("entity.chime_crawler.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_DEATH = reg("entity.chime_crawler.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_STEP = reg("entity.chime_crawler.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_HUM = reg("entity.chime_crawler.hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_BURST = reg("entity.chime_crawler.burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_WINDUP = reg("entity.chainbound_crawler.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_CLANK = reg("entity.chainbound_crawler.clank");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_SWELL = reg("entity.chorus_crawler.swell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_PUFF = reg("entity.chorus_crawler.puff");
 
     // Music (docs/16): first-pass synthesized tracks (scripts/music-synth.py), streamed. Swap the .ogg files to replace them.
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DOMAIN = reg("music.end.domain");

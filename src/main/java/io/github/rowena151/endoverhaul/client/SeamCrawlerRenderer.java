@@ -7,10 +7,10 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
- * A Seam Crawler's final model (GeckoLib): a flat body the colour of end stone in shadow on six long legs jointed
- * twice, too thin for its size; no eyes, a row of faint violet slits along its front (glowing). A hatchling's size
- * comes from its scale attribute. A Chainbound Crawler is its own model (scripts/models/chainbound_crawler.py: plates,
- * collar, a long trailing chain, one green Eye) over the same bones: the Seam Crawler's clips and its own lash clips.
+ * The hunting Crawlers (GeckoLib, redesigned 2026-12-22), one renderer and a model each over the same bones: the Seam
+ * Crawler, a gaunt body slung between high needle legs, violet slits for a face; the Chime Crawler, heavy and round with
+ * crystals on its back; the Chainbound Crawler, low under its plates with a trailing chain and one green Eye
+ * (scripts/models/seam_crawler.py, chime_crawler.py, chainbound_crawler.py). A hatchling's size comes from its scale.
  */
 public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRenderer<T> {
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, String model) {
@@ -31,10 +31,8 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
         return new SeamCrawlerRenderer<>(ctx, "chainbound_crawler");
     }
 
-    /** A Chime Crawler (plan Dec 21): the Seam Crawler's model and clips, amethyst-plated. */
     public static SeamCrawlerRenderer<io.github.rowena151.endoverhaul.under.ChimeCrawler> chime(EntityRendererProvider.Context ctx) {
-        SeamCrawlerRenderer<io.github.rowena151.endoverhaul.under.ChimeCrawler> r = new SeamCrawlerRenderer<>(ctx, new NamedGeoModel<>("seam_crawler", "chime_crawler", false));
-        return r;
+        return new SeamCrawlerRenderer<>(ctx, "chime_crawler");
     }
 
     @Override
