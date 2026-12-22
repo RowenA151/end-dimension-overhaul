@@ -65,6 +65,11 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
         return all;
     }
 
+    /** What it does only lying down: laid over anything else these open eyes that are not shut. */
+    private static final List<String> LYING = List.of("peer", "dream");
+    /** The most an eye may open. */
+    private static final float WIDE = 0.12F;
+
     private final Function<String, MotionClip> clips;
     private final Nature nature;
     private final MotionRig rig;
@@ -148,6 +153,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
             in = fresh ? SETTLED : 0; // come upon already doing it
             habitAt = -1;
             if (!first) overlays.dropHabits();
+            if (stance != Stance.CURL) for (String s : LYING) overlays.drop(s);
         }
         in += gap;
         at += gap;
@@ -160,6 +166,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
         mover.settle();
         if (now.held == null || upright(now.held)) bend(mover.pose());
         if (now.held == null) over(now, dt);
+        for (int i = 0; i < rig.size(); i++) if (rig.bones.get(i).startsWith("eye")) mover.pose()[i * 9 + 7] = Math.min(WIDE, mover.pose()[i * 9 + 7]);
         mover.finish();
     }
 
@@ -192,8 +199,12 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
         pitch = toward(pitch, clamp((float) Math.toDegrees(Math.atan2(climb, Math.max(steep, speed))), -62, 62), ease, 4 * much);
         if (rolling > 0) {
             float was = rolling / ROLL;
-            rolling = Math.max(0, rolling - dt);
+            rolling = Math.max(0, rolling - dt * (loose ? 1 : 1.6F)); // it brings one it is in the middle of to its end
             rolled += 360 * (ramp(0, 1, was) - ramp(0, 1, rolling / ROLL));
+            if (rolling == 0) { // right way up again: a whole turn is none
+                rolled = 0;
+                for (int i = 0; i < MARKS; i++) rolls[i] -= 360;
+            }
         }
         float lean = ground ? 0 : clamp(turning * 0.22F, -28, 28) * (now.carried ? 0.4F : 1);
         roll = toward(roll, lean, ease, 3 * much);
@@ -206,10 +217,10 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
         ripple -= (float) Math.floor(ripple);
 
         if (fresh || follow < 0.02F) { // nothing behind it to follow: it lies as the clip has it
-            rolled = rolling = 0;
+            if (fresh) rolled = rolling = 0;
             java.util.Arrays.fill(headings, heading);
             java.util.Arrays.fill(pitches, pitch);
-            java.util.Arrays.fill(rolls, roll);
+            java.util.Arrays.fill(rolls, roll + rolled);
             gone = 0;
             return;
         }
@@ -239,11 +250,10 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
 
     /** Bends the spine. A clip file's x and y come out of GeckoLib the other way round, so theirs are taken off. */
     private void bend(float[] pose) {
-        float w = follow;
+        float w = follow, leans = roll + rolled;
+        add(pose, root, 2, -rolled - roll * w); // a roll is never half taken
         if (w < 0.001F) return;
-        float leans = roll + rolled;
         add(pose, root, 0, pitch * w);
-        add(pose, root, 2, -leans * w);
         float h0 = heading, p0 = pitch, r0 = leans, s0 = 0, v0 = 0;
         for (int i = 0; i < body.length; i++) {
             float back = (i + 0.5F) * nature.link, u = i / (float) nature.links;

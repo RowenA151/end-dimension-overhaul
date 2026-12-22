@@ -1,8 +1,8 @@
-"""Adds painted detail bones to a creature whose geo was made by hand (no build script of its own): the Eyrie Dragon,
-the Wyrm and its shadow. The details are built and painted with mobgen, then laid into rows added under the creature's
+"""Adds painted detail bones to a creature whose geo was made by hand (no build script of its own): the
+Wyrm's shadow, say. The details are built and painted with mobgen, then laid into rows added under the creature's
 texture, so nothing already painted moves. Safe to rerun: the bones and rows it added are taken off first.
 
-  d = Details("wyrm", base_h=256)     base_h: the texture's height before any detail rows
+  d = Details("wyrm_shadow", base_h=128)     base_h: the texture's height before any detail rows
   d.drop("head", [(x, y, z), ...])    takes out hand-made cubes, by origin, that a detail bone replaces
   b = d.bone("eye_left", "head", pivot); b.cube(...)
   d.write()

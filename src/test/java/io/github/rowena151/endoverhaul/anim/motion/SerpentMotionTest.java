@@ -102,6 +102,40 @@ abstract class SerpentMotionTest {
         smooth("turning", s, 1, 6, 1 / 60F, 9, t -> now(t, Stance.SWIM, (float) Math.IEEEremainder(170 + 120 * (t - 1), 360)));
     }
 
+    /** After a roll, or in the middle of one, it lies down, falls or dies without whirling round again. */
+    @Test
+    void aRollLeavesNothingBehind() {
+        int z = bones.indexOf("root") * 9 + 2;
+        for (float after : new float[] {0.6F, 1.4F, 4}) for (Stance to : new Stance[] {Stance.CURL, Stance.FALL, Stance.DEATH}) {
+            SerpentMotion s = serpent(), plain = serpent();
+            for (float t = 0; t < 1; t += 1 / 60F) {
+                s.update(now(t, Stance.SWIM, 0));
+                plain.update(now(t, Stance.SWIM, 0));
+            }
+            s.call("spin");
+            smooth("rolling, then " + to, s, 1, 1 + after + 4, 1 / 60F, 14, t -> now(t, t < 1 + after ? Stance.SWIM : to, 0));
+            for (float t = 1; t < 1 + after + 4; t += 1 / 60F) plain.update(now(t, t < 1 + after ? Stance.SWIM : to, 0));
+            assertEquals(0, Math.IEEEremainder(s.pose()[z] - plain.pose()[z], 2 * Math.PI), 0.12F, "rolled for " + after + " s, then " + to);
+        }
+    }
+
+    /** Woken while it peers about, its eyes don't start out of its head. */
+    @Test
+    void wokenAsItPeersItsEyesStayTheirSize() {
+        int eye = bones.indexOf("eye_left") * 9 + 7;
+        for (Stance to : new Stance[] {Stance.WAKE, Stance.HUNT}) for (float in = 0.25F; in < 3; in += 0.25F) {
+            SerpentMotion s = serpent();
+            float t = 0, up = in;
+            for (; t < 4; t += 1 / 60F) s.update(now(t, Stance.CURL, 0));
+            s.call("peer");
+            for (; t < 4 + up; t += 1 / 60F) s.update(now(t, Stance.CURL, 0));
+            for (; t < 8 + up; t += 1 / 60F) {
+                s.update(now(t, to, 0));
+                assertTrue(1 + s.pose()[eye] < 1.2F, to + " " + in + " s into its look: its eye is " + (1 + s.pose()[eye]) + " times as tall");
+            }
+        }
+    }
+
     /** It turned a quarter and swims on: its body bends to that at once near the head, later at the tail, and then lies straight again. */
     @Test
     void itsBodyGoesWhereItsHeadWent() {

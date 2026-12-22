@@ -108,8 +108,12 @@ public final class FlyerCombatGameTests {
 
     @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 400)
     public static void anAngryWyrmRearsBeforeItDives(GameTestHelper h) {
-        int[] wound = {0}, hitAt = {0};
+        int[] wound = {0}, hitAt = {0}, reared = {0};
         fight(h, prey -> angryWyrm(h, prey), (w, prey, t) -> {
+            boolean rears = ((Wyrm) w).isRearing(); // what its neck and its lit jaws show
+            if (rears) reared[0]++;
+            if (rears && !WindUp.of(w)) stop("it still rears with no blow to come");
+            if (prey.getHealth() < 1000 && hitAt[0] == 0 && (rears || reared[0] < FlyerCombatConfig.rearTicks() - 1)) stop("it reared for " + reared[0] + " ticks, and " + (rears ? "still does" : "let go"));
             if (hitAt[0] == 0) {
                 if (WindUp.of(w)) wound[0]++;
                 else if (prey.getHealth() == 1000) wound[0] = 0;

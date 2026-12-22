@@ -147,7 +147,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (DATA_STATE.equals(key)) {
             refreshDimensions();
             if (level().isClientSide) {
-                if (curledBefore && !isCurled()) wokeAt = tickCount;
+                if (state() != STATE_CALM) wokeAt = Integer.MIN_VALUE / 2; // struck awake, it was up at once
+                else if (curledBefore) wokeAt = tickCount;
                 curledBefore = isCurled();
             }
         }

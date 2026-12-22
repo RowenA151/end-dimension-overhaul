@@ -63,6 +63,11 @@ final class Overlays {
         for (Overlay o : all) if (!o.held && habits.contains(o.clip.name())) o.wanted = false;
     }
 
+    /** Leaves off a one-shot that no longer fits. */
+    void drop(String name) {
+        for (Overlay o : all) if (!o.held && o.clip.name().equals(name)) o.wanted = false;
+    }
+
     boolean busy() {
         for (Overlay o : all) if (!o.held) return true;
         return false;
