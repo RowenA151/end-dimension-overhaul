@@ -162,7 +162,7 @@ beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living 
 // ---- Of the caves, the dungeon and the cities ----
 beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and freezes when you look at it.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
  ['Health','8 hearts'],['Bite','1.5 hearts'],['Light','It never steps into light of 10 or more. One torch or Void Froglight makes a cave safe.'],['Nest','Crawler Sacs on dark cave walls hatch a small one now and then while a player is near.'],['Drops','0 to 2 String. Tear Frogs eat the hatchlings.']]),
-beast('chime-crawler', 'Chime Crawler', 'Crystal Hollows, round a Chime Nest', ['The brood, heavy and slow, with amethyst grown through its back. Hurt one and every one within 12 blocks turns on you: two bite while the rest circle.', 'Now and then one rings its crystals for a second and a half. When the note breaks it hurts everything within 4 blocks, and more with others close by. Leave the ring, or hit it hard enough to kill the note.'], [
+beast('chime-crawler', 'Chime Crawler', 'Crystal Hollows, round a Chime Nest', ['The brood, heavy and slow, with amethyst grown through its back. Hurt one and every one within 12 blocks turns on you: two bite while the rest circle.', 'Now and then one rings its crystals for a second and a half. When the note breaks it hurts everything within 4 blocks, and more with others close by. Get clear, or hit it hard enough to kill the note.'], [
  ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is an amethyst farm. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
 beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from a Bound Cocoon', ['A Seam Crawler yoked by the Keeper’s builders: low and plated, with one green Eye and a trailing chain. It does not fear light.', 'Arrows from the front glance off, except while it rears to lash. The lash hauls you in and slows you.'], [
  ['Health','10 hearts'],
@@ -172,7 +172,7 @@ beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker hou
  ['Health','12 hearts'],
  ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and now and then a Cracked Shulker Shell']]),
 beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
- ['Slam','A ring marks the reach. Be out of it when the fist lands.'],
+ ['Slam','It lifts its fists for a second and drags the dust in toward its feet. Be five blocks away when they come down.'],
  ['Glare','Put a pillar between you before it fires.'],
  ['Helpers','Hurt the Keeper and every Chainbound Crawler near it attacks. When it dies the Shellwards break.'],
  ['Drops','2 to 6 Chains and 4 to 10 End Stone']]),

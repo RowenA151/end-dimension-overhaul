@@ -306,7 +306,8 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     // ---- at rest: one asleep, one at the crystal, one spinning on the wall
     if (t > 20.4){ E.g.visible = true; E.hurt(0); E.at(V3(-4.1,0,-2.4), -.9); E.seq2([[20,'idle_taste'],[23,'idle_groom']], t, .2); D.g.visible = true; D.onWall = true; D.g.position.set(-3.3,2.5,-4.47); D.orient(V3(0,0,1), V3(.3,1,0)); D.seq2([[20,'spin']], t, .2); B.g.visible = true; B.g.position.set(-1.3,0,-2.6); B.g.rotation.y = .7; F.g.visible = false; }
     // ---- the note that hushes them: a wave over the floor, and the block goes dull
-    X.bell.forEach((m, i) => { const q = (t - hit - i*.16)/1.0; m.visible = q > 0 && q < 1; m.position.set(1.2,.12+i*.03,1.9); m.scale.setScalar(.4 + (1-(1-cl(q))*(1-cl(q)))*7.6); m.material.opacity = (1-cl(q))*.8; });
+    X.bell.forEach(m => m.visible = false); const bw = (t-hit)/1.0;
+    if (bw > 0 && bw < 1) X.pour('bell', 200*(1-bw)+60, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283, r = .5+(1-(1-bw)*(1-bw))*6; X.emit('end_rod', V3(1.2+Math.cos(a)*r, .2+Math.random()*.8, 1.9+Math.sin(a)*r), {n:1, r:.1, v:[Math.cos(a)*1.6,.4,Math.sin(a)*1.6], sp:.2, size:.14, life:.6, col:'#e6c8ff'}); } });
     X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.b = low(B,.4); if (t > 20.4) X.ngl.intensity = .25; X.ee = low(E,.4); B.g.updateMatrixWorld(true); X.glow.position.copy(low(B,1));
   },
   shots:[
