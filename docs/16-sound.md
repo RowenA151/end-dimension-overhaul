@@ -80,10 +80,12 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 | Crawlers | Dry chitin ticks and rasps. Chorus: woody and hollow, spores puffing. Seam: stone clicks, near silent before the pounce. Chime: thin glass. Chainbound: a rattling iron chain |
 | The First, Hollow, Peeled, Aberrant | One throat, at four stages: soft backward vowels; breath with no voice; a raw mutter and scream; two voices out of step |
 | Dragons and Wyrms | Deep chest growls. The Eyrie dragon is the largest, the wild one the same throat torn (higher, quicker, a rasp over all of it; `sound/DragonVoice` picks it), the Sky Dragon higher with storm wind in it, the Young Dragon a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
+| The Stilled | A slow, worn-out throat under iron and stone: breath let out, never drawn in until it is roused. Freed, the same throat starts on a tune |
 | Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
 | End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
 | Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
+| Skylance, Gloamfish | Wind singing over a taut sail; a slow gulp and a glassy hum that goes out |
 | Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |
 
 - Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.

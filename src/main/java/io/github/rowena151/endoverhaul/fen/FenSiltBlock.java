@@ -55,7 +55,7 @@ public class FenSiltBlock extends TooltipBlock {
             homePond(level, pos, random);
             return;
         }
-        if (random.nextDouble() >= FenConfig.poolChangeChance()) return; // the dice before the life lookup
+        if (random.nextDouble() >= FenConfig.poolChangeChance() || io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, pos)) return; // the dice before the life lookup
         BreathFen.Look look = FenLife.look(level, pos);
         boolean dry = state.getValue(DRY);
         if (look == BreathFen.Look.DEAD && !dry || look == BreathFen.Look.ALIVE && dry) settle(level, pos, look == BreathFen.Look.DEAD);

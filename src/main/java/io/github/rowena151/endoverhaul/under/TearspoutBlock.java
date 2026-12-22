@@ -93,7 +93,7 @@ public class TearspoutBlock extends Block {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         boolean quiet = DeepLife.quiet(level, pos);
-        if (quiet != state.getValue(QUIET)) level.setBlock(pos, state.setValue(QUIET, quiet), Block.UPDATE_CLIENTS);
+        if (quiet != state.getValue(QUIET) && !io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, pos)) level.setBlock(pos, state.setValue(QUIET, quiet), Block.UPDATE_CLIENTS);
     }
 
     @Override

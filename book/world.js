@@ -472,10 +472,10 @@ function grazerModel(v){
 const wyrmModel = (o={}) => (o.whiskers || (o.n || 10) > 12) ? mobG('elder-wyrm', {clip:'hover', seat:V3(0,1.3,0)}) : mobG('wyrm', {clip:'swim', seat:V3(0,1.1,0)});
 const shadowModel = () => mobG('wyrm-shadow', {clip:'glide'});
 const shelllessModel = () => mobG('shellless-shulker', {clip:'idle'});
-// The dragons: the Eyrie (cluster) dragon by default; the old wild colours give a Wild Dragon, the pale ones a Young one.
+// The dragons: the Eyrie (cluster) dragon by default; the old wild colours give a Ragwing, the pale ones an Eyas.
 function dragonModel(o={}){
   const k = String(o.K || '').toLowerCase();
-  const id = k === '#7d705f' ? 'wild-dragon' : k === '#b9b2a4' ? 'wild-dragon@young' : 'cluster-dragon';
+  const id = k === '#7d705f' ? 'wild-dragon' : k === '#b9b2a4' ? 'young-dragon' : 'cluster-dragon';
   return mobG(id, {clip:'fly', s:2/3});
 }
 const keeperModel = () => mobG('threshold-keeper', {clip:'idle'});
@@ -651,9 +651,9 @@ const BEASTS = {
   peeled:['The Peeled', () => endermanModel('#6e6a76','#e8e2ff',{h:.85})], aberrant:['Aberrant Enderman', () => endermanModel('#120e18','#c58cff',{stripe:'#2fa38f'})],
   endermite:['Endermite', mitesModel], grazer:['Breath Grazer', () => grazerModel(null)], wyrm:['Wyrm', wyrmModel], shadow:['Wyrm Shadow', shadowModel],
   elderwyrm:['Elder Wyrm', () => wyrmModel({whiskers:1})],
-  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Dragon', () => mobG('cluster-dragon', {clip:'perch_idle', s:2/3})],
-  wild:['Wild Dragon', () => { const g = mobG('wild-dragon', {clip:'perch_idle'}); g.scale.setScalar(.6); return g; }],
-  young:['Young Dragon', () => { const g = mobG('wild-dragon@young', {clip:'perch_idle'}); g.scale.setScalar(.25); return g; }], keeper:['Threshold Keeper', keeperModel], shellward:['Shellward', shellwardModel], chainbound:['Chainbound Crawler', chainboundModel],
+  shellless:['Shellless Shulker', shelllessModel], dragon:['Eyrie Sovereign', () => mobG('cluster-dragon', {clip:'perch_idle', s:2/3})],
+  wild:['Ragwing', () => { const g = mobG('wild-dragon', {clip:'perch_idle'}); g.scale.setScalar(.6); return g; }],
+  young:['Eyas', () => { const g = mobG('young-dragon', {clip:'perch_idle'}); g.scale.setScalar(.25); return g; }], keeper:['Threshold Keeper', keeperModel], shellward:['Shellward', shellwardModel], chainbound:['Chainbound Crawler', chainboundModel],
   scutter:['Scutter', scutterModel], moth:['Chorus Moth', mothModel], shardmole:['Shardmole', shardmoleModel],
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
   tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', () => lithModel()], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', ingestorModel]
@@ -916,9 +916,6 @@ function mobShows(n, v){
   if (n.startsWith('var_')) return n === `var_${v || 'grove'}`;
   return true;
 }
-// Bones a variant draws at its own rest scale, as the game's renderer does: the Young Dragon is the wild dragon's model
-// with a juvenile's bigger head, shorter wings and shorter tail (YoungDragonRenderer).
-const MOB_BONE_SCALE = {'wild-dragon@young':{head:1.4, wing_arm_left:.78, wing_arm_right:.78, tail_1:.85}};
 function mobBuild(D, id, root){
   const [base, vr] = id.split('@');
   // one texture per skin and one geometry per cube, shared by every copy of the creature
@@ -934,7 +931,6 @@ function mobBuild(D, id, root){
     const g = new TH.Group(); g.rotation.order = 'ZYX';
     const po = b.p ? at[b.p] : [0,0,0];
     g.position.set(b.o[0]-po[0], b.o[1]-po[1], b.o[2]-po[2]); g.rotation.set(rad(b.r[0]), rad(b.r[1]), rad(b.r[2]));
-    const k = (MOB_BONE_SCALE[id] || {})[b.n] || 1; g.scale.setScalar(k);
     bones[b.n] = g; rest[b.n] = {p:g.position.clone(), r:g.rotation.clone(), s:g.scale.clone()};
   }
   for (const b of D.bones){ (b.p && bones[b.p] ? bones[b.p] : root).add(bones[b.n]); bones[b.n].visible = mobShows(b.n, vr); }

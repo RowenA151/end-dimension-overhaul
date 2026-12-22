@@ -517,6 +517,52 @@ def grove_sprout_icons():
         save(art(canvas(), rows, {'m': m, 's': s, 't': t, 'T': hi}, 0, 1), 'block/' + name + 'grove_sprout')
 
 
+def duskcap():
+    """The cap's flesh: soft blotches with no lit side (blocks are turned) like vanilla's mushroom blocks, so the spots laid over it stay the pattern."""
+    f = clumps('duskcap', 30, (1.0, 2.2), 1.5, 0.0, 0.12, 0.12)
+    save(ramp(f, ['4e3a64', '533e6a', '584270', '5d4776'], [18, 30, 36, 16]), 'block/duskcap')
+    save(ramp(f, ['58348a', '603890', '683d98', '7046a2'], [18, 30, 36, 16]), 'block/duskcap_lit')
+    im = canvas()
+    art(im, ['.rhr.', 'rhmmr', 'hmmms', 'rmmsd', '.rsd.'], {'r': '6c5880', 'h': 'a596b2', 'm': '8c7c9c', 's': '7b6b8d', 'd': '4a3860'}, 5, 6)
+    save(im, 'block/duskcap_spots_large')
+
+
+def moth_roost():
+    """Papery layers wound round and round, each lipped over the one below; lit, the moths shine through them."""
+    sets = {'': ['675f84', '7a7198', '9189ae', 'a69dc0', 'c0b8d4'], '_lit': ['cbb074', 'e2ce94', 'f0dfa8', 'faf0c8', 'fffbe6']}
+    wave = [0, 0, 1, 1, 2, 2, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0]
+    tint = clumps('roost', 30, (1.0, 2.0), 2.6, 0.0)
+    for suffix, c in sets.items():
+        im = canvas()
+        for y in range(16):
+            for x in range(16):
+                band, step = divmod(y + wave[(x + (y // 4) * 5) % 16], 4)
+                i = [3, 2, 2, 0][step]
+                if step < 3:
+                    i += int(tint[y, x] > 0.8) - int(tint[y, x] < 0.22)
+                elif step == 3 and tint[y, x] > 0.75:
+                    i = 1
+                put(im, x, y, c[i])
+        save(im, 'block/moth_roost_side' + suffix)
+    c = sets['']
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            a = np.arctan2(y - 7.5, x - 7.5)
+            d = np.hypot(x - 7.5, y - 7.5) + 0.45 * np.sin(3 * a + 0.6) + a / (2 * np.pi) * 2.6
+            i = [3, 2, 0][int(d % 2.6 / 2.6 * 3)]
+            put(im, x, y, c[min(4, i + (i == 3 and x + y < 14))])
+    save(im, 'block/moth_roost_end')
+
+
+def dimensional_tear():
+    """A rip with nothing behind it but dark; the left lip catches the light. Tears stack, so it tiles."""
+    rows = ['....qpwkkkpq....', '....qpwkkkkpq...', '.....qpwkkkkpq..', '......qpwkkkpq..', '.......pwkkkpp..', '......qpwkkkpq..',
+            '.....qpwkkkkpq..', '....qpwkkkkpq...', '...qpwkkkkkpq...', '...pwkkkkkpq....', '..qpwkkkkpq.....', '..qpwkkkpq......',
+            '..ppwk*kpq......', '...pwkkkkpq.....', '...qpwkkkkpq....', '....qpwkkkpq....']
+    save(art(canvas(), rows, {'q': '4b2390', 'p': '9646dc', 'w': 'e0b4ff', 'k': '0c0416', '*': '3d2a78'}), 'block/dimensional_tear')
+
+
 if __name__ == '__main__':
     crystal_set()
     weeping_stone()
@@ -541,3 +587,6 @@ if __name__ == '__main__':
     stripped_pith()
     chorus_trapdoor()
     grove_sprout_icons()
+    duskcap()
+    moth_roost()
+    dimensional_tear()
