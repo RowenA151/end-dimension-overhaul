@@ -30,6 +30,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * downward faces: Driftvine (thick where the seeded life is high, {@code vineQuiet} to {@code vineAlive}, ripe in
  * {@code berryShare} of it at full life), End Rod lanterns on the spires' needle tips ({@code lanternQuiet} to
  * {@code lanternAlive}) and Upfall Clusters (pearl crystals whose fields flip gravity), one per {@code crystalCell}
+ * with pearl veins in the rock round each,
  * so their fields join and the whole underside can be walked round to the island's edge, each with
  * at least {@code vinesPerCluster} Driftvine within {@code vineReach}, and an Upfall
  * Chandelier of pearl prisms under a big island's underside, one per {@code chandelierCell} at most. The Shelf is a
@@ -210,6 +211,8 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
                     BlockPos at = new BlockPos(p[0], y - 1, p[1]);
                     level.setBlock(at, upfall(), Block.UPDATE_CLIENTS);
                     stubs(level, r, at);
+                    io.github.rowena151.endoverhaul.gravity.UpfallVeins.grow(level, at, Direction.DOWN,
+                            InvertedShelfConfig.crystalVeinsMin() + r.nextInt(InvertedShelfConfig.crystalVeinsMax() - InvertedShelfConfig.crystalVeinsMin() + 1), r);
                     vinesNear(level, r, at, InvertedShelfConfig.guardVineLength(), g);
                     any = true;
                     break;

@@ -152,6 +152,20 @@ class SoundAssetsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /** Code that plays a chain or crystal by hand uses the End's own (the dragon's chain rattled like vanilla's, 2026-12-22). */
+    @Test
+    void codePlaysOurChainsAndCrystals() throws IOException {
+        java.util.regex.Pattern vanilla = java.util.regex.Pattern.compile("SoundEvents\\.(CHAIN|AMETHYST)_\\w+");
+        List<String> bad = new ArrayList<>();
+        try (var files = Files.walk(ROOT.resolve("src/main/java"))) {
+            for (Path f : files.filter(q -> q.toString().endsWith(".java")).sorted().toList()) {
+                var hit = vanilla.matcher(Files.readString(f));
+                while (hit.find()) bad.add(f.getFileName() + " plays " + hit.group());
+            }
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
     /** Each biome is told apart by ear: a bed and far-off sounds that no other biome has. */
     @Test
     void everyBiomeHasItsOwnBed() throws IOException {

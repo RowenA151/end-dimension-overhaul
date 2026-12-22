@@ -38,6 +38,38 @@ public final class FlipMath {
         return up < -0.8 * fast(cap) ? up * (1 - brake) : up;
     }
 
+    /**
+     * One tick of an Elytra glide while gravity pulls up with {@code pull} (over 0): vanilla's glide turned upside down, so
+     * looking up is the dive that gathers speed and looking down spends it to sink. (vx, vy, vz) is the speed so far and
+     * (lx, ly, lz) the unit way the glider looks. The field itself never lifts faster than {@code cap} blocks a tick (0: no
+     * limit), but takes nothing off a glider who came in faster.
+     */
+    public static double[] glide(double vx, double vy, double vz, double lx, double ly, double lz, double pull, double cap) {
+        double flat = Math.sqrt(lx * lx + lz * lz), speed = Math.sqrt(vx * vx + vz * vz), level = flat * flat;
+        double x = vx, y = -vy, z = vz; // y counts down from here to the end
+        y += pull * (-1.0 + level * 0.75);
+        if (flat > 0) {
+            double ax = lx / flat, az = lz / flat;
+            if (y < 0) {
+                double turned = y * -0.1 * level;
+                x += ax * turned;
+                y += turned;
+                z += az * turned;
+            }
+            if (ly < 0) {
+                double spent = speed * -ly * 0.04;
+                x -= ax * spent;
+                y += spent * 3.2;
+                z -= az * spent;
+            }
+            x += (ax * speed - x) * 0.1;
+            z += (az * speed - z) * 0.1;
+        }
+        double up = -y * 0.98;
+        if (cap > 0) up = Math.min(up, Math.max(cap, vy));
+        return new double[] {x * 0.99, up, z * 0.99};
+    }
+
     /** What counts as fast in a field whose lift is capped at {@code cap}. */
     private static double fast(double cap) {
         return Math.max(cap, 0.9);
@@ -68,6 +100,11 @@ public final class FlipMath {
     /** A flipped entity's eye height: as far from its box's bottom as its eye normally is from the top. */
     public static float flippedEye(float height, float eye) {
         return Math.max(0F, height - eye);
+    }
+
+    /** How many times its bare size {@code veins} veined blocks make a field: 1 with none, {@code 1 + boost} at {@code full} of them or more. */
+    public static double veinScale(int veins, int full, double boost) {
+        return 1 + boost * Math.min(1.0, Math.max(0, veins) / (double) Math.max(1, full));
     }
 
     /** Field size scaled by the dragon's life: full where life is 1, {@code quietScale} where it is 0. */

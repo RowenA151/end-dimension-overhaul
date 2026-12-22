@@ -18,7 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * Upfall on the client: when your gravity flips the camera rolls a full 180 degrees over {@code gravity.cameraRollTicks},
  * and while it is over, the mouse and sideways keys turn with the picture (UpfallMouseMixin). Flipped players and
  * mounts are drawn head-down. Your eye drops to the bottom of your box (Upfall's size event), so you look out from
- * your head, hanging under the ceiling.
+ * your head, hanging under the ceiling. Gliding through a field the view stays upright; it rolls when you land on the ceiling.
  */
 public final class UpfallClient {
     private UpfallClient() {}
@@ -42,7 +42,7 @@ public final class UpfallClient {
     private static void tick(ClientTickEvent.Post e) {
         var p = Minecraft.getInstance().player;
         rollO = roll;
-        boolean flipped = p != null && Upfall.flipped(p);
+        boolean flipped = p != null && Upfall.headDown(p);
         roll = FlipMath.roll(roll, flipped, GravityConfig.cameraRollTicks());
         // The eye follows the flip as soon as the server's gravity arrives.
         if (p != null && flipped != eyeFlipped) {
@@ -61,7 +61,7 @@ public final class UpfallClient {
     }
 
     private static boolean drawnFlipped(LivingEntity le) {
-        return Upfall.flipped(le) && (le instanceof Player || le.isVehicle());
+        return Upfall.headDown(le) && (le instanceof Player || le.isVehicle());
     }
 
     private static void preRender(RenderLivingEvent.Pre<?, ?> e) {

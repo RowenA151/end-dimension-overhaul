@@ -33,7 +33,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.BossEvent;
@@ -636,7 +635,7 @@ public final class ClusterFights {
         }
         ServerLevel[] out = new ServerLevel[1];
         RiftGates.halfPos(server, pair, s.side(), out).filter(pos -> out[0].isLoaded(pos)).ifPresent(pos -> {
-            if (RiftGates.syncChains(out[0], pos, s.pair())) out[0].playSound(null, pos, s.chain() ? SoundEvents.CHAIN_PLACE : SoundEvents.CHAIN_BREAK,
+            if (RiftGates.syncChains(out[0], pos, s.pair())) out[0].playSound(null, pos, s.chain() ? io.github.rowena151.endoverhaul.registry.ModSounds.CHAIN_RATTLE.get() : io.github.rowena151.endoverhaul.registry.ModSounds.CHAIN_SNAP.get(),
                     SoundSource.BLOCKS, 2.0F, 0.7F);
         });
     }
