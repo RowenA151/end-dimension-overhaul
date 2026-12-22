@@ -42,7 +42,7 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     X.sh = X.shaft(V3(1.8,10,3.2), V3(.6,-.4,1.2), 2.3, '#9fb0ff', .11);
   },
   upd(t, X){
-    const C = X.C, P = X.P, wz = -4.48, up = V3(0,0,1); X.swd.visible = true;
+    const C = X.C, P = X.P, wz = -4.48, up = V3(0,0,1); X.swd.visible = true; if (X.shr) X.shr.visible = false;
     // ---- the player: in with a lantern, listens, is startled, sidesteps, strikes, loses it, is caught, gets up, sets the light down
     const PK = [[0,8.4,0,1.6],[3.5,1.4,0,1.2],[7.42,1.4,0,1.2],[7.8,2.1,0,1.4],[12.7,2.1,0,1.4],[13.02,1.5,0,-.3],[13.7,1.5,0,-.3],[14.15,2.3,0,.5],[15.4,2.3,0,.5],[16.6,1.8,0,.9],[30,1.8,0,.9]];
     P.path(PK, t);
@@ -126,7 +126,7 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     X.S = X.mob('scutter', {s:1.05}); X.S.g.visible = false; X.str = drop(X, 'string'); X.dusk = X.lamp(V3(1,4.2,2.6), '#b9b4ff', 0, 13);
   },
   upd(t, X){
-    const C = X.C, [D, E] = X.D, S = X.S, P = X.P, O = V3(-1.6,0,-2.9); X.swd.visible = true; X.dusk.intensity = 2.1; X.dusk.position.set(t < 10.6 ? 0 : 1, 3, t < 10.6 ? 2.4 : 3.4); X.lan.intensity = 0; X.lampG.position.set(0,-40,0); X.eye.intensity = .1; X.sh.visible = true;
+    const C = X.C, [D, E] = X.D, S = X.S, P = X.P, O = V3(-1.6,0,-2.9); X.swd.visible = true; if (X.shr) X.shr.visible = false; X.dusk.intensity = 2.1; X.dusk.position.set(t < 10.6 ? 0 : 1, 3, t < 10.6 ? 2.4 : 3.4); X.lan.intensity = 0; X.lampG.position.set(0,-40,0); X.eye.intensity = .1; X.sh.visible = true;
     // ---- a sac on the wall stirs, and a small one drops out
     X.sac.visible = true; const st = seg(t,.5,2.1), sw = Math.sin(t*17)*.09*st*(t < 2.2 ? 1 : 0); X.sac.scale.set(1+sw, 1-sw*.7, 1+sw); X.sac.rotation.z = sw*.8; if (t > 2.2) X.sac.scale.setScalar(.72);
     E.g.visible = t > 2.2 && t < 10.6; const u = cl((t-2.2)/.5);
