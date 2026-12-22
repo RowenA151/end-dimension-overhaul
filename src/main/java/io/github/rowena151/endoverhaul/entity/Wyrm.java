@@ -170,7 +170,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
         playAction("anger");
-        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_HURT.get(), SoundSource.HOSTILE, 0.8F, 0.6F);
+        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_HURT.get(), SoundSource.HOSTILE, 0.8F, 0.75F);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight(), getZ(), 20, 0.4, 0.2, 0.4, 0.02);
         if (angerTicks <= 0) turnAngry();
     }
@@ -858,7 +858,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
 
     @Override
     public float getVoicePitch() {
-        return 1.8F + (random.nextFloat() - 0.5F) * 0.2F;
+        return 1.0F + (random.nextFloat() - 0.5F) * 0.2F;
     }
 
     @Override

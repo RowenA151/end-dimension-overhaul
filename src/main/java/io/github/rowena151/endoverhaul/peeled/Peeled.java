@@ -167,7 +167,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
                 if (io.github.rowena151.endoverhaul.domain.EndermanCalm.stareTicks(p, this, now) >= EndOverhaulConfig.peeledStareTicks()) {
                     lookingBackAt = p.getUUID();
                     lookBackEnds = now + EndOverhaulConfig.peeledLookBackTicks();
-                    sl.playSound(null, getX(), getEyeY(), getZ(), ModSounds.PEELED_AMBIENT.get(), getSoundSource(), 1.0F, 0.5F);
+                    sl.playSound(null, getX(), getEyeY(), getZ(), ModSounds.PEELED_AMBIENT.get(), getSoundSource(), 1.0F, 0.75F);
                     break;
                 }
             }
@@ -295,4 +295,19 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
         return io.github.rowena151.endoverhaul.registry.ModSounds.PEELED_DEATH.get();
     }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(ModSounds.PEELED_STEP.get(), 0.5F, 1.0F);
+    }
+
+    /** Its own stare, heard only by who it stares at (vanilla's plays the Enderman's). */
+    @Override
+    public void playStareSound() {
+        if (isSilent() || tickCount < nextStare) return;
+        nextStare = tickCount + 400;
+        level().playLocalSound(getX(), getEyeY(), getZ(), ModSounds.PEELED_STARE.get(), getSoundSource(), 2.5F, 1.0F, false);
+    }
+
+    private int nextStare;
 }

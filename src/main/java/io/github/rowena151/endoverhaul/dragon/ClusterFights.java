@@ -549,7 +549,7 @@ public final class ClusterFights {
         int chained = rechainLinks(server, c);
         // The resummoned domain's posts hold again: every loaded chunk that should have one gets it back.
         int posts = io.github.rowena151.endoverhaul.domain.PostReplant.burst(end, c, pedestal);
-        end.playSound(null, pedestal, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 8.0F, 0.9F);
+        end.playSound(null, pedestal, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), SoundSource.HOSTILE, 8.0F, 1.0F);
         // Any First that colonised the dead domain is closed over (docs/07): each becomes an Aberrant Enderman.
         int aberrant = 0;
         for (var f : end.getEntities(io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(),

@@ -254,7 +254,7 @@ public final class SkyRuntime {
         w.setPersistenceRequired();
         w.getPersistentData().putLong(LENT_TAG, level.getGameTime() + SkyConfig.nestRideTicks());
         level.sendParticles(ParticleTypes.END_ROD, nest.getX() + 0.5, nest.getY() + 1.5, nest.getZ() + 0.5, 30, 1.2, 0.8, 1.2, 0.03);
-        level.playSound(null, nest, SoundEvents.ENDER_DRAGON_AMBIENT, SoundSource.NEUTRAL, 1.2F, 1.4F);
+        level.playSound(null, nest, io.github.rowena151.endoverhaul.registry.ModSounds.ELDER_WYRM_TAME.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.nest_taken").withStyle(ChatFormatting.AQUA), true);
         return w;
     }

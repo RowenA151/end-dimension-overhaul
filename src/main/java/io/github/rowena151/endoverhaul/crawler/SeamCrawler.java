@@ -264,7 +264,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             crawler.setClimbing(false);
             crawler.playAction("leap");
             crawler.setDeltaMovement(new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ()).scale(0.2));
-            crawler.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP.get(), 1.0F, 1.0F);
+            crawler.playSound((crawler instanceof io.github.rowena151.endoverhaul.under.ChimeCrawler ? io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP : io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP).get(), 1.0F, 1.0F);
             crawler.dropCooldown = 60;
         }
     }

@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.core.registries.Registries;
@@ -139,7 +138,7 @@ public class Ingestor extends EndBrewer {
             if (level().isClientSide) return InteractionResult.SUCCESS;
             pourOut();
             playAction("pour");
-            level().playSound(null, blockPosition(), SoundEvents.BUCKET_EMPTY, SoundSource.NEUTRAL, 1.0F, 0.7F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_POUR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
         if (held.isEmpty()) {
@@ -150,7 +149,7 @@ public class Ingestor extends EndBrewer {
             playAction("give");
             player.setItemInHand(hand, out.split(Math.min(out.getCount(), out.getMaxStackSize())));
             if (!out.isEmpty() && !player.getInventory().add(out)) player.drop(out, false);
-            level().playSound(null, blockPosition(), SoundEvents.HONEY_BLOCK_BREAK, SoundSource.NEUTRAL, 1.0F, 0.8F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 0.75F);
             return InteractionResult.SUCCESS;
         }
         if (!held.is(SEEDS)) {
@@ -160,7 +159,7 @@ public class Ingestor extends EndBrewer {
             if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
                     && !player.getOffhandItem().is(SEEDS)) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), true);
-                level().playSound(null, blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.NEUTRAL, 0.6F, 0.6F);
+                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 0.7F);
             }
             return InteractionResult.PASS;
         }
@@ -182,7 +181,7 @@ public class Ingestor extends EndBrewer {
         ItemStack remainder = held.getCraftingRemainingItem();
         held.consume(1, player);
         if (!remainder.isEmpty() && !player.hasInfiniteMaterials() && !player.getInventory().add(remainder)) player.drop(remainder, false);
-        level().playSound(null, blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 1.0F, 0.5F);
+        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GULP.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         return InteractionResult.SUCCESS;
     }
 
@@ -255,7 +254,7 @@ public class Ingestor extends EndBrewer {
         if (grown > 0) {
             entityData.set(DATA_STOCK, stock() + grown);
             sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), getX(), getY() + getBbHeight() * 0.7, getZ(), 12, 0.6, 0.5, 0.6, 1.0);
-            sl.playSound(null, blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.NEUTRAL, 1.0F, 0.5F);
+            sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GROW.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
     }
 
@@ -266,7 +265,7 @@ public class Ingestor extends EndBrewer {
         EndBrewer b = convertTo(ModBrewer.END_BREWER.get(), false);
         if (b != null) {
             b.setPersistenceRequired();
-            level().playSound(null, b.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1.0F, 1.4F);
+            level().playSound(null, b.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_SHRINK.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
     }
 

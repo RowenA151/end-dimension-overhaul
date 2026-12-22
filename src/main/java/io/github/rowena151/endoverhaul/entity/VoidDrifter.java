@@ -704,7 +704,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     public boolean feedPip() {
         if (fed() >= GravityConfig.drifterMaxFed()) return false;
         setFed(fed() + 1);
-        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.8F, 0.8F + random.nextFloat() * 0.3F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_EAT.get(), 0.8F, 0.8F + random.nextFloat() * 0.3F);
         if (level() instanceof ServerLevel sl)
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, getX(), getY() + getBbHeight() * 0.6, getZ(), 6, getBbWidth() * 0.2, 0.2, getBbWidth() * 0.2, 0.02);
         return true;
@@ -935,7 +935,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     public float getVoicePitch() {
-        return (isLarge() ? 0.45F : 0.7F) + (random.nextFloat() - 0.5F) * 0.1F;
+        return (isLarge() ? 0.7F : 1.0F) + (random.nextFloat() - 0.5F) * 0.1F;
     }
 
     /** It lives in the tears, in the End's dark: no light or ground rule, and fluid is no obstruction (as for fish). */
