@@ -39,9 +39,9 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
   the config and registration classes, docs): they keep both sides' additions and leave a conflict only where both changed the same thing.
   On a branch from before it: `git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash`.
 - `scripts/merge/land.sh <pr>` puts a reviewed PR on the merge train (`.github/workflows/land.yml`, label `land`) and you are done: the train merges
-- On the train and main, one to three failed game tests run once more on their own (`.github/scripts/game_tests.sh`); one that then passes is named in a warning on the run. That warning is a bug: fix the test or what it tests. Branch pushes get no repeat.
   every waiting PR with main, tests them together once and squashes them. Never merge by hand or merge main in just to land. A PR that conflicts
   or fails loses the label and gets a comment: fix it, push, run it again. Only a PR that changes `.github/` is merged by hand, once its checks pass.
+- On the train and main, one to three failed game tests run once more on their own (`.github/scripts/game_tests.sh`); one that then passes is named in a warning on the run. That warning is a bug: fix the test or what it tests. Branch pushes get no repeat.
 - Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
 - A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
   animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.
