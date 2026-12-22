@@ -20,6 +20,8 @@ public final class DungeonConfig {
             DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
+    private static ModConfigSpec.IntValue HALL_TRIES, COURT_SPOTS, SIDES_MIN, SIDES_MAX, COURT_SLOPE;
+    private static ModConfigSpec.DoubleValue WILD_DEEP, OPEN_ARENAS, SECOND_CHAMBER, HALL_ROCK;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -148,6 +150,9 @@ public final class DungeonConfig {
         WILD_SPACING = b.comment("One free-standing arena per square of this many End blocks (a whole number of chunks).").defineInRange("wildSpacing", 3200, 640, 20000);
         WILD_TRIES = b.comment("Spots tried in a square for one on the look's own ground (its biome); with none, any land it met is taken.")
                 .defineInRange("wildTries", 4000, 1, 20000);
+        WILD_DEEP = b.comment("Island height (as minecraft's own islands measure it) looked for at such a spot and along one side of it, so there is rock for halls",
+                "under it; with no such spot on the look's own ground a thinner one is taken, whose dungeon may be an open arena (0: don't look).")
+                .defineInRange("wildDeepIsland", 38.0, 0.0, 100.0);
         WILD_CAVE_CELLS = b.comment("Cave cells looked through in a square for a hollow of the look's own kind, whose mouth the arena then stands beside.")
                 .defineInRange("wildCaveCells", 160, 0, 4000);
         WILD_CLEAR = b.comment("Blocks a free-standing arena keeps clear of cities, relays, Keeper dungeons, gates, First wells and Big Spires.")
@@ -160,6 +165,18 @@ public final class DungeonConfig {
         BEAM_SHOW = b.comment("Ticks a pushing beam's gust goes on blowing after it fires (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
         RENDER_DISTANCE = b.comment("Blocks away a Trial Core's and Trial Vault's moving, glowing parts are drawn (client side; past it only their stone shows).")
                 .defineInRange("trialRenderDistance", 96, 16, 256);
+        b.comment("The halls under a trial dungeon's court (Rowen, Dec 22): rooms joined door to door, one Trial chamber or two, side rooms with",
+                "lesser vaults (world gen).").push("halls");
+        OPEN_ARENAS = b.comment("Share of trial dungeons, by a satellite's gate or free-standing, that are an open arena on the surface instead of halls under it.",
+                "One whose island is too thin for halls is an open arena too.").defineInRange("openArenaShare", 0.15, 0.0, 1.0);
+        SECOND_CHAMBER = b.comment("Chance that a dungeon's halls lead on to a second Trial chamber (where there is room for it).").defineInRange("secondChamberChance", 0.3, 0.0, 1.0);
+        SIDES_MIN = b.comment("Fewest side rooms off a dungeon's halls (the first always holds a Cracked Vault).").defineInRange("minSideRooms", 2, 1, 8);
+        SIDES_MAX = b.comment("Most side rooms.").defineInRange("maxSideRooms", 4, 1, 8);
+        HALL_TRIES = b.comment("Plans tried for each of the four ways a dungeon's stair could lead; the one lying deepest in rock is built.").defineInRange("tries", 4, 1, 32);
+        COURT_SPOTS = b.comment("Spots round its site (up to some sixty blocks off) a free-standing dungeon's court is tried at.").defineInRange("courtSpots", 16, 1, 64);
+        HALL_ROCK = b.comment("Least share of each room's place that must be rock already; what is open round it is walled off with End Stone.").defineInRange("solidGround", 0.4, 0.0, 1.0);
+        COURT_SLOPE = b.comment("Most the ground may rise or fall (blocks) over the court at the halls' entrance.").defineInRange("courtSlope", 9, 1, 40);
+        b.pop();
         b.pop();
     }
 
@@ -249,6 +266,15 @@ public final class DungeonConfig {
     public static int trialRenderDistance() { return get(RENDER_DISTANCE, 96); }
     public static double arenaBrokenPillars() { return get(BROKEN_PILLARS, 0.35); }
 
+    public static double openArenaShare() { return get(OPEN_ARENAS, 0.15); }
+    public static double secondChamberChance() { return get(SECOND_CHAMBER, 0.3); }
+    public static int minSideRooms() { return get(SIDES_MIN, 2); }
+    public static int maxSideRooms() { return Math.max(minSideRooms(), get(SIDES_MAX, 4)); }
+    public static int courtSpots() { return get(COURT_SPOTS, 16); }
+    public static int hallTries() { return get(HALL_TRIES, 4); }
+    public static double hallSolidGround() { return get(HALL_ROCK, 0.4); }
+    public static int courtSlope() { return get(COURT_SLOPE, 9); }
+
     public static boolean arenaDressing() { return get(DRESS, true); }
     public static int arenaDressingHeight() { return get(DRESS_HEIGHT, 15); }
     /** Share of a dressing's lamps lit, by whether life is over {@link #aliveLife}. */
@@ -258,6 +284,7 @@ public final class DungeonConfig {
     /** The free-standing arenas' square in whole chunks. */
     public static int wildSpacingChunks() { return Math.max(40, get(WILD_SPACING, 3200) / 16); }
     public static int wildTries() { return get(WILD_TRIES, 4000); }
+    public static double wildDeepIsland() { return get(WILD_DEEP, 38.0); }
     public static int wildCaveCells() { return get(WILD_CAVE_CELLS, 160); }
     public static int wildClearance() { return get(WILD_CLEAR, 24); }
     public static int wildEyrieClear() { return get(WILD_EYRIE, 480); }

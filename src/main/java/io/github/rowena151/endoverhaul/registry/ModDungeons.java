@@ -57,6 +57,10 @@ public final class ModDungeons {
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> DUNGEON_ISLAND_PIECE =
             PIECES.register("dungeon_island", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.DungeonIslandPiece::new);
 
+    /** A room of the halls under a trial dungeon's court. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> TRIAL_HALLS_PIECE =
+            PIECES.register("trial_halls", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.TrialHallsPiece::new);
+
     /** The free-standing arenas ({@code worldgen.WildDungeonSites}): structure type and placement. */
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.StructureType<?>, net.minecraft.world.level.levelgen.structure.StructureType<io.github.rowena151.endoverhaul.structure.WildDungeonStructure>> WILD_DUNGEON =
             STRUCTURES.register("wild_dungeon", () -> () -> io.github.rowena151.endoverhaul.structure.WildDungeonStructure.CODEC);

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import io.github.rowena151.endoverhaul.block.VoidTendrilBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
+import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -20,6 +21,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * ({@code kelpForest.matChance}). One column per placement; the placed feature sets the count.
  */
 public class VoidTendrilFeature extends Feature<NoneFeatureConfiguration> {
+    /** One strand in so many grows inside a trial dungeon that lies in its way. */
+    private static final int HALLS = 10;
+
     public VoidTendrilFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
     }
@@ -44,6 +48,10 @@ public class VoidTendrilFeature extends Feature<NoneFeatureConfiguration> {
             p.setY(y);
             boolean s = level.getBlockState(p).isSolid();
             if (s && !solid) surface = y;
+            if (solid && level.getBlockState(p).isAir() && r.nextInt(HALLS) != 0 && TrialHallsPiece.near(level, p, 0)) {
+                solid = false; // a trial dungeon's room: a few strands find their way in, the rest hang under the island
+                continue;
+            }
             if (solid && level.getBlockState(p).isAir()) {
                 var tendril = ModWorldgen.VOID_TENDRIL.get().defaultBlockState();
                 if (!tendril.canSurvive(level, p)) return false; // the underside must hold it

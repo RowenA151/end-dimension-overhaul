@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
@@ -33,7 +34,7 @@ public final class WildDungeonSmoke {
         int built = 0;
         for (WildDungeonSites.Site s : WildDungeonSites.near(l, ox, oz, 15_000)) {
             if (seen.add(s.style())) furthest = s.distance(ox, oz);
-            if (built >= LOOKED_AT) continue;
+            if (built >= LOOKED_AT || !TrialHallsPiece.in(end, s.chunkX(), s.chunkZ()).isEmpty()) continue; // halls: TrialHallsSmoke
             built++;
             // by its block, in the arena's middle column: a chunk saved half made and read back holds its block entities
             // back until something asks for them by place, so a walk over getBlockEntities() can miss a core that stands
