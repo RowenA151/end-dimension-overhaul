@@ -56,14 +56,14 @@ _Creature · Passive · **Built (2026-12-18)**_ — An old Wyrm, long and pale, 
 
 **Habitat.** High over the heart of old living domains: a domain must have stood alive `elderWyrm.oldDomainDays` (10) days, and the spot's life must reach `minLife` (0.7). Rare: one at a time near a player (`spawnCap` 1, `spawnChance` 0.15 a try every two minutes). Never in a slain domain, the Wastes or the Roost.
 
-**Look.** About six blocks from snout to tail fan: a two-part neck, eight body segments, swept antler-horns, a crest fan, cheek frills, a beard and two pairs of long whiskers, fin frills along its flanks and a dorsal crest; paler scales with a teal and rose sheen; a bony, nacre-violet saddle plate behind the neck where a rider sits. Its own model (scripts/models/elder_wyrm.py) with hover, ridden, glide, rise, descend, slither, coil, land and death clips, and eat, refuse, tame, hurt and idle actions.
+**Look.** About nine blocks from snout to tail fan, moon-pale with a faint glow: branching antlers, a mane in long locks, a beard, two pairs of long whiskers and ribbed cheek frills, a sail of thin skin along twenty links of spine, ribbon fins down its sides, four clawed legs, and a saddle of dark nacre rimmed in old gold grown from the scales of its shoulders. In the air its body follows the path its head took (`anim/motion/SerpentMotion`). Hanging about it looks round, stretches, preens, rubs its antlers on its flank, nods off and starts awake; it hums as it calls; at rest it lies coiled and lifts its head to whoever comes near. Its own model and clips (scripts/models/elder_wyrm.py, elder_wyrm_anims.py).
 
 **Field notes.** It flies only where the breath holds it up, a living domain or a Heart's zone; anywhere else it settles to the ground (never drops) and slithers, and will not take off. Slow: built for heights (the breath cloud layer, chorus crowns, the Eyrie's pillars), not distance. A wild one lets you climb on and goes its own way, making for breath while it carries you: that ride is how it is tamed. Feed it Coral Dust from its back while you are in breath (a breath cloud, or the cloud layer overhead); after `tameFeeds` (3) it takes you as its rider. Out of the breath it turns its head away and the dust is kept.
 
 **Behaviours**
 - Drifts slowly 14-40 blocks over land, toward breath; never past the breath's edge or out over the void.
-- Ridden and steered with a Breathbloom on a Stick: forward flies where the rider looks, jump climbs straight up, let go it hovers. Used, the stick spurs a short burst.
-- Without the stick, or untamed, it goes its own way with the rider aboard.
+- Tamed, it is steered bare-handed: forward flies where the rider looks, jump climbs straight up, let go it hovers. A Breathbloom on a Stick, used, spurs a short burst.
+- Untamed, it goes its own way with the rider aboard.
 - Outside the breath it sinks at `landSpeed` and slithers; neither it nor its rider takes fall damage. Off its back in the air, a rider gets Slow Falling.
 - Sheds Wyrm Scales now and then, like any Wyrm. Crouch-use (owner, empty hand) has it settle and coil.
 

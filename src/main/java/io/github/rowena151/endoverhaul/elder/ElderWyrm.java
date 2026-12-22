@@ -113,11 +113,11 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** Coral Dust eaten in breath toward its taming. */
     private int trust;
-    private int boostLeft, shedTicks = -1;
+    private int boostLeft, stirLeft, shedTicks = -1;
     /** Client: one-shots not yet drawn. */
     private final MotionCalls calls = new MotionCalls();
-    /** Client: ticks it has lain still on the ground, whether it is down there and coiled, and when it last uncoiled. */
-    private int still, wokeAt = Integer.MIN_VALUE / 2;
+    /** Client: ticks it has lain still on the ground, been moving, and had nothing under it; whether it is down there and coiled, and when it last uncoiled. */
+    private int still, stirred, aloft, wokeAt = Integer.MIN_VALUE / 2;
     private boolean down, curled;
     /** Ticks on the ground before it lies down (come upon there, it already has), and its clip's to uncoil. */
     private static final int SETTLES = 15, WAKES = 62;
@@ -520,8 +520,8 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     }
 
     /**
-     * The saddle's top in blocks (14.3 px in scripts/models/elder_wyrm.py), the
-     * same on the ground, where its spine lies 4 px lower, and how far forward of its middle it is.
+     * The saddle's top in blocks (14.3 px in scripts/models/elder_wyrm.py), then on the ground, where its spine
+     * lies 4 px lower, and how far forward of its middle it is.
      */
     static final double SADDLE_Y = 0.89, SADDLE_Y_GROUND = 0.64, SADDLE_Z = 0.5;
 
@@ -661,7 +661,17 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
                 return !flyMode && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F) {
+            @Override
+            public boolean canUse() {
+                return flyMode && super.canUse(); // coiled, it lifts its head to them instead (stir)
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return flyMode && super.canContinueToUse();
+            }
+        });
     }
 
     @Override
@@ -676,9 +686,12 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         if (level().isClientSide) {
             calls.tick();
             double dx = getX() - xo, dz = getZ() - zo;
-            down = !flying() && onGround();
+            // a client is told whether something stands on the ground only as it moves: one come upon at rest is looked at
+            aloft = onGround() || !level().noCollision(this, getBoundingBox().move(0, -0.1, 0)) ? 0 : aloft + 1;
+            down = !flying() && aloft < (down ? 5 : 1); // a step down is no flight
             still = !down || isVehicle() || dx * dx + dz * dz > 2.0E-4 ? 0 : still + 1;
-            boolean lies = still > 0 && (curled || still > (isOrderedToSit() ? 3 : SETTLES) || tickCount < 40);
+            stirred = still > 0 ? 0 : stirred + 1;
+            boolean lies = down && !isVehicle() && (curled ? stirred < 5 : still > (isOrderedToSit() ? 3 : SETTLES) || still > 0 && tickCount < 10);
             if (curled && !lies) wokeAt = tickCount;
             curled = lies;
         } else {
@@ -694,12 +707,22 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         useControls(flying());
         if (!flyMode && isOrderedToSit()) navigation.stop();
         if (entityData.get(DATA_BOOST) != boostLeft && boostLeft == 0) entityData.set(DATA_BOOST, 0);
+        if (stirLeft > 0) stirLeft--;
+        else if (!flyMode && onGround() && !isVehicle() && navigation.isDone() && tickCount % 10 == 0) stir();
         // Nourished and awake, it sheds a scale now and then, like any Wyrm.
         if (shedTicks < 0) shedTicks = nextShed();
         if (tickCount % 20 == 0 && breathHolds(sl, position()) && (shedTicks -= 20) <= 0) {
             shed(sl);
             shedTicks = nextShed();
         }
+    }
+
+    /** Coiled, it lifts its head to see who comes near, and then lets a while go by. */
+    private void stir() {
+        double r = io.github.rowena151.endoverhaul.config.MobLifeConfig.wakeRange();
+        if (level().getNearestPlayer(getX(), getY(), getZ(), r, e -> !e.isSpectator() && !((Player) e).isDiscrete()) == null) return;
+        playAction("peer");
+        stirLeft = 160 + random.nextInt(240);
     }
 
     private int nextShed() {
@@ -782,7 +805,9 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(MotionCalls.carrier(this, MODEL, move -> calls.add(move, random.nextBoolean()), ACTIONS));
+        controllers.add(MotionCalls.carrier(this, MODEL, move -> {
+            if (curled || !move.equals("peer")) calls.add(move, random.nextBoolean());
+        }, ACTIONS));
     }
 
     /** Client: the one-shots its next frame lays over what it is doing. */
@@ -797,7 +822,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     public SerpentMotion.Stance stance() {
         if (isDeadOrDying()) return SerpentMotion.Stance.DEATH;
         if (curled) return SerpentMotion.Stance.CURL;
-        if (tickCount - wokeAt < WAKES) return SerpentMotion.Stance.WAKE;
+        if (tickCount - wokeAt < WAKES && !isVehicle()) return SerpentMotion.Stance.WAKE;
         return down ? SerpentMotion.Stance.SLITHER : SerpentMotion.Stance.SWIM;
     }
 
@@ -848,7 +873,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Trust", trust);
-        // Entity saves NoGravity from isNoGravity(), which is true whenever it flies: keep only the real flag, or one
+        // Entity saves NoGravity from isNoGravity(), which is true whenever it flies: keep only the flag itself, or one
         // saved in flight would float forever after a load, even outside the breath.
         if (super.isNoGravity()) tag.putBoolean("NoGravity", true);
         else tag.remove("NoGravity");
@@ -897,6 +922,12 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     @Override
     protected float getSoundVolume() {
         return 0.6F;
+    }
+
+    /** Its box is its shoulders' only; its tail and head reach far out of it. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(6);
     }
 
     /** It hums with its whole throat, not only its voice. */

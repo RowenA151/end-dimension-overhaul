@@ -693,9 +693,9 @@ public final class ClientTour {
         for (int i = 0; i < enClips.length; i++) {
             double z = enZ + 0.5 + 6 * i;
             String cn = enClips[i].replace("hover+", "").replace('_', '-');
-            // the join sits 1.6 blocks ahead of the summon point (toward -x), about 0.8 blocks up; jy is where the
+            // the join sits 1.9 blocks ahead of the summon point (toward -x), about a block up; jy is where the
             // camera's feet go for an eye level with it
-            double jx = ox + 0.5 - 1.6, jy = ewY + 1.8 - 1.62;
+            double jx = ox + 0.5 - 1.9, jy = ewY + 2.0 - 1.62;
             STOPS.add(new Stop("elderwyrm-neck-" + cn + "-side", List.of(ow1 + "tp @s " + jx + " " + (jy - 0.1) + " " + (z - 2.2) + " 0 4"), 30));
             STOPS.add(new Stop("elderwyrm-neck-" + cn + "-34", List.of(ow1 + "tp @s " + (jx - 1.5) + " " + (jy + 1.0) + " " + (z - 1.5) + " -45 25"), 30));
             STOPS.add(new Stop("elderwyrm-neck-" + cn + "-back", List.of(ow1 + "tp @s " + (jx + 1.5) + " " + (jy + 1.0) + " " + (z - 1.5) + " 45 25"), 30));

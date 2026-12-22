@@ -651,7 +651,11 @@ final class FilmTour {
             w[0].getNavigation().stop();
             w[0].setOrderedToSit(true);
         });
-        sink.add("film-elderrides-up", List.of(), 140, () -> w[0].setOrderedToSit(false));
+        sink.add("film-elderrides-up", List.of(), 140, () -> {
+            w[0].setOrderedToSit(false);
+            bring(end, "minecraft:husk", ",NoAI:1b,Silent:1b", X, Z, 0).startRiding(w[0], true);
+            w[0].getNavigation().moveTo(X - 6, Y + 5, Z + 7, 2.5);
+        });
         sink.add("film-elderrides-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             cut();
