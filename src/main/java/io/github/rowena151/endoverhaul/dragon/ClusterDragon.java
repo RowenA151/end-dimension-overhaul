@@ -335,6 +335,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return entityData.get(WILD);
     }
 
+    /** To players an Eyrie's dragon is the Eyrie Sovereign and a wild one a Ragwing. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        return isWild() ? net.minecraft.network.chat.Component.translatable("entity.endoverhaul.wild_dragon") : super.getTypeName();
+    }
+
     /**
      * Makes it a wild dragon of nest {@code wild} (0: the portal dragon): smaller ({@code wildDragons.renderScale}) and
      * weaker ({@code wildDragons.health}), the fight on its own nest and not the portal's.

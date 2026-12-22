@@ -570,19 +570,19 @@ def _(R, v):
     return space(R, mix((x, 0, 0.8), (unit(whoosh(R, 0.8, [(0, 1500), (0.3, 700), (1, 250)], 1, [(0, 0), (0.1, 1), (1, 0)])), 0.02, 1)), 0.6, 0.25, 1500)
 
 
-@sound("young_dragon.ambient", -23, 5, "Young Dragon chirrs")
+@sound("young_dragon.ambient", -23, 5, "Eyas chirrs")
 def _(R, v):
     f = R.uniform(250, 310)
     n = R.integers(1, 4)
     return space(R, mix(*[(throat(R, 0.24, [(0, f * 0.9), (0.4, f * (1.25 + 0.12 * i)), (1, f)], 0.28, word="oa", growl=0.7, rate=36, sub=0.2, drive=1.3, breath=0.3), 0.23 * i, 0.8) for i in range(n)]), 0.4, 0.2, 2500)
 
 
-@sound("young_dragon.flap", -26, 5, "Young Dragon flaps")
+@sound("young_dragon.flap", -26, 5, "Eyas flaps")
 def _(R, v):
     return wingbeat(R, 0.42, 300, 0.45)
 
 
-@sound("young_dragon.hurt", -17, 4, "Young Dragon yelps")
+@sound("young_dragon.hurt", -17, 4, "Eyas yelps")
 def _(R, v):
     p = R.uniform(0.95, 1.08)
     yelp = rec("pig_squeal_a", [0.0, 0.3, 0.12, 0.9][v], 0.45, [(0, 0.85 * p), (0.25, 1.08 * p), (1, 0.72 * p)])
@@ -590,7 +590,7 @@ def _(R, v):
     return space(R, mix((yelp, 0, 1), (chest, 0, 0.55)), 0.35, 0.15, 3500)
 
 
-@sound("young_dragon.death", -16, 2, "Young Dragon dies")
+@sound("young_dragon.death", -16, 2, "Eyas dies")
 def _(R, v):
     p = [1, 0.92][v]
     cry = rec("beast_roar", 0.35, 1.2, [(0, 1.5 * p), (0.25, 1.75 * p), (1, 1.05 * p)])
@@ -599,7 +599,7 @@ def _(R, v):
     return space(R, mix((cry, 0, 1), (whine, 0.1, 0.7), (last, 0.85, 0.6)), 0.7, 0.2, 2800)
 
 
-@sound("young_dragon.eat", -21, 3, "Young Dragon eats")
+@sound("young_dragon.eat", -21, 3, "Eyas eats")
 def _(R, v):
     chew = rec("horse_chew", [0.6, 1.4, 3.3][v], 0.95, 1.08)
     wet = rec("meat", [0.2, 2.2, 0.75][v], 0.7, 0.95)
@@ -1312,7 +1312,7 @@ def _(R, v):
     return space(R, tone(1.1, [(0, 2217), (0.3, 1976), (1, 660)], [(0, 0), (0.04, 1), (1, 0)], ((1, 1), (2.76, 0.25)), beat=6), 1.0, 0.5, 5000)
 
 
-@sound("sky_dragon.growl", -11, 4, "Sky Dragon calls")
+@sound("sky_dragon.growl", -11, 4, "Veilwing calls")
 def _(R, v):
     d = R.uniform(1.7, 2.3)
     f = R.uniform(98, 120)
@@ -1321,7 +1321,7 @@ def _(R, v):
     return space(R, mix((x, 0, 1), (unit(wind), 0, 0.35), (unit(rumble(R, d, 35, 130)), 0.1, 0.35)), 1.8, 0.45, 1600)
 
 
-@sound("sky_dragon.hurt", -11, 4, "Sky Dragon hurts")
+@sound("sky_dragon.hurt", -11, 4, "Veilwing hurts")
 def _(R, v):
     p = R.uniform(0.94, 1.06)
     name, at, dur, k = [("beast_roar", 0.3, 1.1, 0.95), ("raptor_growl", 1.9, 1.15, 0.9), ("lion_a", 0.45, 1.1, 1.15), ("beast_roar", 0.4, 0.9, 1.1)][v]
@@ -1330,7 +1330,7 @@ def _(R, v):
     return space(R, mix((roar, 0, 1), (cry, 0.02, 0.42)), 0.8, 0.22, 2600)
 
 
-@sound("sky_dragon.death", -8, 1, "Sky Dragon dies")
+@sound("sky_dragon.death", -8, 1, "Veilwing dies")
 def _(R, v):
     cry = rec("beast_roar", 0.3, 1.3, [(0, 0.7), (0.25, 0.95), (1, 0.6)])
     high = rec("pig_scream_b", 0.3, 2.0, [(0, 0.5), (0.2, 0.72), (1, 0.38)])
@@ -1339,12 +1339,12 @@ def _(R, v):
     return space(R, mix((cry, 0, 1), (high, 0.03, 0.4), (fall, 1.35, 0.8), (shape(last, [(0, 0.2), (0.2, 1), (1, 0)]), 2.6, 0.45), (unit(rumble(R, 4, 28, 90)), 0, 0.2)), 2.4, 0.35, 2000)
 
 
-@sound("sky_dragon.flap", -19, 5, "Sky Dragon flaps")
+@sound("sky_dragon.flap", -19, 5, "Veilwing flaps")
 def _(R, v):
     return wingbeat(R, R.uniform(0.6, 0.75), 200, 0.8)
 
 
-@sound("sky_dragon.shoot", -13, 3, "Sky Dragon spits breath")
+@sound("sky_dragon.shoot", -13, 3, "Veilwing spits breath")
 def _(R, v):
     x = throat(R, 0.5, [(0, 210), (1, 90)], 0.7, [(0, 0), (0.08, 1), (1, 0)], "eu", 0.6, 0.4, 33)
     return space(R, mix((x, 0, 0.7), (unit(whoosh(R, 0.75, [(0, 2400), (0.3, 1100), (1, 350)], 1, [(0, 0), (0.1, 1), (1, 0)])), 0.02, 1)), 0.7, 0.3, 2000)
