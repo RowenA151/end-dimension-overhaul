@@ -13,7 +13,9 @@ const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chai
 
 // ---------- sound: off until the reader turns it on; one trailer plays at a time ----------
 let AC = null, live = null, on = false; const BUF = {};
-const buf = n => BUF[n] || (BUF[n] = fetch(`sounds/${n.replace('/', '-')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).catch(() => null));
+let pack = null; // sounds.json holds every cue as base64 mp3; it is fetched the first time sound is turned on
+const bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i=0;i<s.length;i++) a[i] = s.charCodeAt(i); return a.buffer; };
+const buf = n => BUF[n] || (BUF[n] = (pack = pack || fetch('sounds.json').then(r => r.json())).then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n]), ok, no))).catch(() => null));
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
 window.TRAILER = {
   sound(S){
