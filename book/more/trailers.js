@@ -83,6 +83,7 @@ function dome(s, top, haze){
     uniforms:{SkyColor:{value:new TH.Color(top)}, HazeColor:{value:haze}, Haze:{value:new TH.Vector2(.85, .95)}, Darken:{value:.35}, Grain:{value:1}}}));
   m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); m.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, m.matrixWorld); }; s.add(m); return m;
 }
+W.dome = dome;
 // ---------- the stage ----------
 const AO = [1, .8, .64, .5], SWAY = /_fan|coral$|breathbloom|sprout|tendril|kelp|fern|roots|litter$/;
 // a head that wanders on its own while its clip leaves it free: glances, held a moment, then somewhere else

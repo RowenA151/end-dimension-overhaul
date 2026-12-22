@@ -333,10 +333,27 @@ function spark(g, kind, col, size=.35){
 }
 // a domain's ground life on an island top: domain coral, coral fans and Breathblooms (in an island top function: plant(vb,x,y,z,n))
 const plant = (vb, x, y, z, n) => vb.add(x, y, z, n > .975 ? 'domain_coral_fan' : n > .955 ? 'domain_coral' : 'breathbloom');
+// Sky light from above, warm bounce from the ground, a key light with shadows (sized to the scene in relight) and a violet rim.
 function lights(s, a=.75, d=.85){
-  s.add(new TH.AmbientLight(0xffffff, a));
-  const l = new TH.DirectionalLight(0xffffff, d); l.position.set(6,12,8); s.add(l);
-  const l2 = new TH.DirectionalLight(0xb9a8ff, .3); l2.position.set(-8,-4,-6); s.add(l2);
+  s.add(new TH.AmbientLight('#cfd6ff', a*.42), new TH.HemisphereLight('#a9c6f0', '#5a4a34', a*.4));
+  const l = new TH.DirectionalLight('#fff3e0', d*.86); l.position.set(6,12,8); s.add(l); s.userData.key = l;
+  const l2 = new TH.DirectionalLight('#9d86ff', .45); l2.position.set(-8,3,-9); s.add(l2);
+}
+// The finish every plain scene gets: the End's own dark cyan sky (abyss_sky.fsh through WK.dome), shadows, the film look.
+function relight(S){
+  const s = S.scene, k = s.userData.key, b = s.background; if (S.grade !== undefined || s.userData.plain) return S;
+  S.grade = .75; S.bloom = S.bloom || .3;
+  if (b && b.isColor && b.r + b.g + b.b < .45 && b.b <= .2) s.background = new TH.Color('#06141a');
+  if (s.userData.dome && window.WK.dome) window.WK.dome(s, new TH.Color(s.userData.dome[0]).multiplyScalar(1.5), new TH.Color(s.userData.dome[1]));
+  const cast = () => s.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.isMeshLambertMaterial && !(m.transparent && m.opacity < .95)) o.castShadow = o.receiveShadow = true; });
+  cast(); setTimeout(cast, 2500);
+  if (k){
+    const box = new TH.Box3(); s.updateMatrixWorld(true); s.traverse(o => { if (o.isMesh && o.castShadow && o.geometry){ if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const q = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); if (Math.abs(q.max.x) < 200) box.union(q); } });
+    if (!box.isEmpty()){ const c = box.getCenter(V3()), h = Math.min(60, box.getSize(V3()).length()*.5), dir = k.position.clone().normalize();
+      k.position.copy(c).addScaledVector(dir, h + 20); k.target.position.copy(c); s.add(k.target); k.castShadow = true;
+      Object.assign(k.shadow.camera, {left:-h, right:h, top:h, bottom:-h, near:1, far:h*2 + 40}); k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -.0015; k.shadow.normalBias = Math.max(.03, h/400); }
+  }
+  return S;
 }
 const V3 = (x,y,z) => new TH.Vector3(x,y,z);
 function cloudBoxes(g, n, R, y, col, op, seed, inner=0){
@@ -1220,7 +1237,8 @@ function atmos(s, o={}){
   const R = o.R || 40, n = o.n || 220, r = rng(o.seed || 17);
   // o.biome: the biome's own sky and fog colours (data/endoverhaul/worldgen/biome) and its ambient particle
   const bi = o.biome && window.BLK.biomes[o.biome];
-  s.background = skyBg(o.top || (bi && bi.sky_color) || '#24123c', o.bot || (bi && bi.fog_color && new TH.Color(bi.fog_color).multiplyScalar(.45).getStyle()) || '#06040c');
+const top = o.top || (bi && bi.sky_color) || '#0d3038', bot = o.bot || (bi && bi.fog_color && '#' + new TH.Color(bi.fog_color).multiplyScalar(.45).getHexString()) || '#07181f';
+  s.background = skyBg(top, bot); if (!o.top) s.userData.dome = [top, bot];
   const sp = new Float32Array(1400*3);
   for (let i=0;i<1400;i++){ const th = r()*Math.PI*2, ph = Math.acos(r()*2-1), d = 600; sp[i*3] = Math.sin(ph)*Math.cos(th)*d; sp[i*3+1] = Math.cos(ph)*d; sp[i*3+2] = Math.sin(ph)*Math.sin(th)*d; }
   const sg = new TH.BufferGeometry(); sg.setAttribute('position', new TH.BufferAttribute(sp,3));
@@ -2194,7 +2212,7 @@ R.shadowMap.enabled = true; R.shadowMap.type = TH.PCFSoftShadowMap; // only scen
 R.setPixelRatio(1);
 let RW = 0, RH = 0;
 const ensure = (w,h) => { if (w > RW || h > RH){ RW = Math.max(w,RW); RH = Math.max(h,RH); R.setSize(RW,RH,false); } };
-const scenes = {}, getS = id => scenes[id] || (scenes[id] = id.startsWith('mob:') ? SC.mob(id.slice(4)) : SC[id]());
+const scenes = {}, getS = id => scenes[id] || (scenes[id] = id.startsWith('mob:') ? SC.mob(id.slice(4)) : relight(SC[id]()));
 let views = [];
 // Light spilling off whatever glows: the frame shrunk, squared twice so only its brightest parts are left, laid back
 // over itself. Plain 2D canvas, so it costs little and works on a phone.
@@ -2364,7 +2382,7 @@ window.WORLD = {thumb,
   }
 };
 // The scene kit for extension files in more/: they add scenes to WK.SC (and creatures to WK.BEASTS); boot.js mounts.
-window.WK = {gl2:R.capabilities.isWebGL2, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
+window.WK = {relight, gl2:R.capabilities.isWebGL2, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
 Object.assign(window.WK, {CVB, chorusGrow, pithTree, wellTop, voidWell, tearSea});
 document.documentElement.classList.add('w3d');
 }
