@@ -96,6 +96,18 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     private static final EntityDataAccessor<Byte> HOUSE = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> SHUT = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
+    /** Away from the bones it hoards what the place has: the first of these biomes it is in, or the End's own. */
+    public static ResourceKey<LootTable> hoardOf(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        for (String place : new String[] {"sea", "nether", "overworld"})
+            if (biome.is(net.minecraft.tags.TagKey.create(Registries.BIOME, EndOverhaul.id("knucklebone_hoards_" + place))))
+                return ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("gameplay/knucklebone_hoard_" + place));
+        return HOARD;
+    }
+
+    /** The hoard in its house now, settled when it was full; null until then, or for one that came with its house. */
+    @Nullable
+    private ResourceKey<LootTable> hoard;
+
     /** Whether it has a hoard worth moving house over. */
     private static final EntityDataAccessor<Boolean> READY = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> MOVING = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
@@ -247,7 +259,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide || !isAlive()) return;
-        if (hoardWait > 0 && --hoardWait == 0) entityData.set(READY, true);
+        if (hoardWait > 0 && --hoardWait == 0) {
+            entityData.set(READY, true);
+            hoard = hoardOf(level().getBiome(blockPosition())); // where it filled up counts, not where it is asked for it
+        }
         if (moveLeft > 0) {
             moveHouse();
             return;
@@ -318,7 +333,8 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         double yaw = Math.toRadians(yBodyRot), x = getX() + Math.sin(yaw) * 0.2, z = getZ() - Math.cos(yaw) * 0.2;
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, dust), x, getY() + 0.4, z, 45, 0.3, 0.3, 0.3, 0.08);
         if (!old.isEmpty()) spawnAtLocation(old, 0.4F);
-        LootTable table = sl.getServer().reloadableRegistries().getLootTable(HOARD);
+        LootTable table = sl.getServer().reloadableRegistries().getLootTable(hoard != null ? hoard : HOARD);
+        hoard = null;
         table.getRandomItems(new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, position()).withParameter(LootContextParams.THIS_ENTITY, this).create(LootContextParamSets.GIFT))
                 .forEach(s -> spawnAtLocation(s, 0.4F));
         if (giver != null) ModAdvancements.moment(sl.getPlayerByUUID(giver), Moment.KNUCKLEBONE_MOVED);
@@ -403,6 +419,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         tag.putBoolean("Shut", shut());
         tag.putInt("ShutLeft", shutLeft);
         tag.putInt("HoardWait", hoardWait);
+        if (hoard != null) tag.putString("Hoard", hoard.location().toString());
         tag.putInt("MoveLeft", moveLeft);
         tag.putByte("Next", (byte) next.ordinal());
         if (giver != null) tag.putUUID("Giver", giver);
@@ -416,6 +433,8 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         entityData.set(SHUT, tag.getBoolean("Shut"));
         hoardWait = Math.max(0, tag.getInt("HoardWait"));
         entityData.set(READY, hoardWait == 0);
+        var held = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("Hoard"));
+        hoard = tag.contains("Hoard") && held != null ? ResourceKey.create(Registries.LOOT_TABLE, held) : null;
         moveLeft = Math.max(0, tag.getInt("MoveLeft"));
         entityData.set(MOVING, moveLeft > 0);
         next = House.of(tag.getByte("Next"));

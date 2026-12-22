@@ -713,6 +713,25 @@ pose = on_idle({
 })
 clips["play"] = mood(L, 100, pose, off=lambda k, t: (0, 0, (-0.7 * bow(t) if k < 2 else 0) + (0.5 if k < 2 else -0.5) * air(t)), ride=True)
 
+# Point (a 2 s loop): it has smelled ore. Stock still like a pointing dog: nose to the ground and stretched at it, rump up,
+# tail straight out behind, one spade lifted; only the nose works, and every crystal stands up out of its back and shivers.
+L = 2.0
+sniff = lambda t: max(0.0, math.sin(TAU * t / 0.25)) ** 2 * (0.35 + 0.65 * max(0.0, sn(1.0, t, 0.4)))
+shiver = lambda t, i: math.sin(TAU * (t / 0.1 + i * 0.37)) * (0.55 + 0.45 * sn(1.0, t, -0.5 * i))
+pose = on_idle({
+    "body": {"rotation": lambda t: [7 + 0.8 * sn(2.0, t), 0, -2.5], "position": lambda t: [0.3, 0.5 + 0.12 * sn(2.0, t), -0.9 - 0.2 * sn(2.0, t)]},
+    "head": {"rotation": lambda t: [8 + 1.5 * sn(2.0, t, -0.5) - 1.5 * sniff(t), 3 * sn(2.0, t), 0]},
+    "snout": {"rotation": lambda t: [3 - 6 * sniff(t), 0, 0], "scale": lambda t: [1 + 0.08 * sniff(t), 1 + 0.08 * sniff(t), 1.1 - 0.05 * sniff(t)]},
+    "ear_l": {"rotation": lambda t: [0, 0, 12]}, "ear_r": {"rotation": lambda t: [0, 0, -12]},
+    "whisker_l": {"rotation": lambda t: [0, -12 * sniff(t) + 8, 0]}, "whisker_r": {"rotation": lambda t: [0, 12 * sniff(t) - 8, 0]},
+    "tail": {"rotation": lambda t: [16 + 1.5 * sn(2.0, t), -IDLE0["tail"]["rotation"](0)[1] + 1.2 * shiver(t, 0), 0]},
+    "tail_tip": {"rotation": lambda t: [6, -IDLE0["tail_tip"]["rotation"](0)[1] + 3 * shiver(t, 1), 0]},
+    **{c: {"rotation": (lambda i: lambda t: [4 * shiver(t, i + 2), 0, 5 * shiver(t, i)])(i), "scale": (lambda i: lambda t: [1, 1.3 + 0.05 * sn(1.0, t, -0.6 * i), 1])(i)}
+       for i, c in enumerate(CRYSTALS)},
+})
+point_off = lambda k, t: (0, 2.1 + 0.2 * sn(1.0, t), -0.5) if k == 1 else (0, 0, 0)
+clips["point"] = fresh(L, merge(absolute(pose), limbs(L, 80, pose, lambda k, t: REST[k] + np.array(point_off(k, t)), name="moods")), steps=80)
+
 write(M, clips)
 report(clips)
 

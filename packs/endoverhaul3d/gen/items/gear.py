@@ -443,17 +443,13 @@ def drifting_ender_eye(ctx):
 # ---------------------------------------------------------------- anchored upgrade smithing template
 
 def anchored_upgrade_smithing_template(ctx):
-    T = 'layer0'
-    im = ctx.image()
-    els = [
-        sbox(T, 3, 1, 14, 13, 7.3, 8.7),
-        sbox(T, 4, 13, 13, 14, 7.3, 8.7),
-        sbox(T, 5, 14, 10, 15, 7.35, 8.65),
-    ]
-    grid = ctx.sprite()
-    emblem = [[grid[y][x] and rgb(im, x, y)[2] > 150 and rgb(im, x, y)[1] > 120 for x in range(16)]
-              for y in range(16)]
-    els += voxel.extrude(T, grid, profile='flat', thickness=2.2, z=8, region=emblem)
+    T, im, grid = 'layer0', ctx.image(), ctx.sprite()
+    deep = [[grid[y][x] and rgb(im, x, y) == (0x2f, 0x18, 0x46) for x in range(16)] for y in range(16)]
+    star = [[grid[y][x] and rgb(im, x, y)[1] > 130 for x in range(16)] for y in range(16)]
+    frame = [[grid[y][x] and not deep[y][x] and not star[y][x] for x in range(16)] for y in range(16)]
+    els = []
+    for part, thick in ((frame, 2.0), (deep, 1.2), (star, 2.6)):  # a raised rim, a sunk field, the star standing out of it
+        els += voxel.extrude(T, grid, profile='flat', thickness=thick, z=8, region=part)
     return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_ITEM)
 
 

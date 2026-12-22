@@ -195,7 +195,6 @@ public final class RaspCompany {
 
     private static void flaunt(Rasp r) {
         r.triggerAnim(Anims.ACTION, "display");
-        r.playSound(ModSounds.RASP_AMBIENT.get(), 0.8F, r.getVoicePitch() * 1.15F);
     }
 
     private void chase() {

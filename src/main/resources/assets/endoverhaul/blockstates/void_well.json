@@ -1,1 +1,24 @@
-{ "variants": { "full=true": { "model": "endoverhaul:block/void_well" }, "full=false": { "model": "endoverhaul:block/void_well_empty" } } }
+{
+  "variants": {
+    "full=true": {
+      "model": "endoverhaul:block/void_well"
+    },
+    "full=false": [
+      {
+        "model": "endoverhaul:block/void_well_empty"
+      },
+      {
+        "model": "endoverhaul:block/void_well_empty",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/void_well_empty",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/void_well_empty",
+        "y": 270
+      }
+    ]
+  }
+}

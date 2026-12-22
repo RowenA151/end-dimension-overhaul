@@ -278,7 +278,7 @@ SHELF_GUI = {'small_shelf_crystal_bud': 1.7, 'medium_shelf_crystal_bud': 1.3, 'l
 
 
 def shelf_crystal(ctx, kind):
-    tex = ctx.save_texture('shelf_crystal', crystal_texture('4c869a', '6faebe', 'c8eef2', 'eefbfc'))
+    tex = ctx.save_texture('shelf_crystal', crystal_texture('2f7f9f', '4dabc9', 'b6ecf6', 'ffffff'))
     parts = SHELF[kind]
     top = max(p[3] for p in parts)
     y0 = 8 - top / 2  # stand the bud so it is centred in the slot

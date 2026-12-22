@@ -99,7 +99,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
                 sound("windup"), sound("bite"))) {
             @Override
             protected boolean maySwing() {
-                return splatted <= 0;
+                return splatted <= 0 && !donning();
             }
         });
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9));
@@ -132,13 +132,13 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     }
 
     private void play(String clip) {
-        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
+        if (!level().isClientSide && isAlive() && (!donning() || clip.equals("don_shell"))) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
     }
 
     /** Flat and gathering itself after a missed leap, it goes nowhere. */
     @Override
     public void travel(Vec3 input) {
-        super.travel(!level().isClientSide && splatted > 0 ? Vec3.ZERO : input);
+        super.travel(!level().isClientSide && (splatted > 0 || donning > 0) ? Vec3.ZERO : input);
     }
 
     /** It squashes down, springs at where you stood ({@code mobCombat.shelllessLeap}), and bounces back off you or splats on the ground. */
@@ -149,14 +149,14 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
         @Override
         protected boolean canLeap(@Nullable LivingEntity t) {
-            if (lodged() || leapCooldown > 0 || splatted > 0 || !onGround() || !biteable(t)) return false;
+            if (donning() || lodged() || leapCooldown > 0 || splatted > 0 || !onGround() || !biteable(t)) return false;
             double d = distanceTo(t);
             return d >= MobCombatConfig.leapMin() && d <= MobCombatConfig.leapMax() && Math.abs(t.getY() - getY()) <= 2.5 && hasLineOfSight(t);
         }
 
         @Override
         protected boolean lost(LivingEntity t) {
-            return !biteable(t) || t.level() != level() || distanceTo(t) > MobCombatConfig.leapMax() * 1.5;
+            return donning() || !biteable(t) || t.level() != level() || distanceTo(t) > MobCombatConfig.leapMax() * 1.5;
         }
 
         @Override
@@ -325,6 +325,10 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         if (entityData.get(DATA_LODGED) != lodged()) entityData.set(DATA_LODGED, lodged());
         if (relodgeCooldown > 0) relodgeCooldown--;
         if (splatted > 0) splatted--;
+        if (donning > 0 && isAlive()) {
+            pullOn((ServerLevel) level());
+            if (isRemoved()) return;
+        }
         if (leapCooldown > 0) leapCooldown--;
         if (emergeIn >= 0 && emergeIn-- == 0) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "emerge");
         if (!lodged()) return;
@@ -366,7 +370,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL_NAME, a));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, false, s -> s.entityData.get(DATA_LODGED)));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "leap_windup", "leap", "splat", "bite_windup", "bite", "emerge", "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "leap_windup", "leap", "splat", "bite_windup", "bite", "emerge", "hurt", "don_shell"));
     }
 
     /** The base clip now, or null for an idle (client side, from the base controller every frame). */
@@ -389,7 +393,60 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
     /** A leap at prey, a hop at a Lith or out of its pit. */
     private void leapAnim() {
-        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap");
+        play("leap");
+    }
+
+    // ---- a shell again ----
+
+    /** Tag of a Shulker that was given its shell by hand: it never sheds it. */
+    public static final String RESHELLED = "endoverhaul.reshelled";
+    /** Ticks until the shell it was given is on, 0 when it has none (server). */
+    private int donning;
+
+    public boolean donning() {
+        return donning > 0;
+    }
+
+    /** Given a Shulker Shell it forgets its hunger, pulls it on and is a Shulker again. */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        var held = player.getItemInHand(hand);
+        if (!held.is(net.minecraft.world.item.Items.SHULKER_SHELL) || !io.github.rowena151.endoverhaul.config.MobUsesConfig.takesShell()) return super.mobInteract(player, hand);
+        if (donning() || lodged() || !isAlive()) return net.minecraft.world.InteractionResult.CONSUME;
+        if (!level().isClientSide) {
+            held.consume(1, player);
+            don();
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Sets about pulling a shell on. Public for tests and films. */
+    public void don() {
+        donning = io.github.rowena151.endoverhaul.config.MobUsesConfig.donTicks();
+        setPersistenceRequired();
+        setTarget(null);
+        getNavigation().stop();
+        play("don_shell");
+        playSound(sound("windup").get(), 1.0F, 0.7F);
+    }
+
+    private void pullOn(net.minecraft.server.level.ServerLevel sl) {
+        setTarget(null);
+        setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
+        if (donning % 8 == 0) sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHULKER_SHELL)), getX(), getY(0.6), getZ(), 6, 0.25, 0.2, 0.25, 0.04);
+        if (--donning > 0) return;
+        if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this, net.minecraft.world.entity.EntityType.SHULKER, t -> {})) {
+            spawnAtLocation(net.minecraft.world.item.Items.SHULKER_SHELL);
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "don_shell");
+            return;
+        }
+        var made = convertTo(net.minecraft.world.entity.EntityType.SHULKER, false);
+        if (made == null) return;
+        net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, made);
+        made.setPersistenceRequired();
+        made.addTag(RESHELLED);
+        sl.playSound(null, made.getX(), made.getY(), made.getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.SHELL_SHED.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.75F);
     }
 
     /** Just shed: it squeezes out of the shell it left. */
@@ -401,7 +458,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     protected void actuallyHurt(DamageSource source, float amount) {
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (getHealth() < before && getHealth() > 0.0F && !WindUp.of(this)) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+        if (getHealth() < before && getHealth() > 0.0F && !WindUp.of(this) && !donning()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
     }
 
     @Override
@@ -435,6 +492,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             tag.putFloat("PitHurt", pitHurt);
         }
         if (relodgeCooldown > 0) tag.putInt("RelodgeCooldown", relodgeCooldown);
+        if (donning > 0) tag.putInt("Donning", donning);
     }
 
     @Override
@@ -446,6 +504,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             pitHurt = tag.getFloat("PitHurt");
         }
         relodgeCooldown = tag.getInt("RelodgeCooldown");
+        donning = tag.getInt("Donning");
     }
 
     /** Whether it would bite {@code t} (players in creative or spectator are left alone, as by its other goals). */
@@ -560,7 +619,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
         @Override
         public boolean canUse() {
-            if (lodged() || relodgeCooldown > 0) return false;
+            if (lodged() || donning() || relodgeCooldown > 0) return false;
             double range = EndOverhaulConfig.shelllessLithRange();
             if (range <= 0 || Lith.pitCount() == 0 || (tickCount + getId()) % 20 != 0) return false;
             Lith best = null;

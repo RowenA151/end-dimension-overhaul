@@ -33,6 +33,8 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 | Meeting | What happens | How rare |
 |---|---|---|
 | Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
+| Fox, Scutter | the fox steals up, the Scutter rolls up; the fox noses the ball and trots off | Overworld, once somebody brings one |
+| Cat, Chorus Moth | the cat stalks a moth at rest, which is always gone in time | Overworld, once somebody brings one |
 | Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
 | Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
 | Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
@@ -144,6 +146,26 @@ Every number below is in the STARTUP config section `smallLife` (`config/SmallLi
 - Doc claims settled the same day: the Grazer is not bottled for breath and drops no breath (gel only, the 2026-12-18 decision); the Echo Shard and Warden hesitation is cut; the Threshold Keeper has no Eye of Ender stagger or Eye drop (the Eye in its head is the Threshold Key); a shulker's shed shell is never a small container. All corrected in the bestiary.
 - Tests: `SmallLifeGameTests` (fed Scutter's meal and refill, the moss haul, frogs and small Drifters, the mite pearl, bottling a tiny cube, the froglight lure and gathering, the Ingestor seeds and Fen Ash recipes); `FrogCrawlerGameTests` now allows a pearl from an eaten mite.
 
+## Worth taking along (2026-12-22, Rowen: "maybe worth taking out of that biome and introducing into a different environment")
+Config `mobUses`; tests `MobUsesGameTests`; films `scripts/film.sh uses meet-nose led`.
+
+| Creature | At home | Taken somewhere else |
+|---|---|---|
+| Shardmole | a Small Shelf Crystal Bud now and then; fed an Amethyst Shard (`shardmole_food`) it finds Hoard Crystals | finds any buried ore (block tag `shardmole_finds`, `#c:ores`) within `shardmoleOreRange` (10) and `shardmoleOreDepth` (12): walks over it, stands pointing at it like a hunting dog (`shardmoleOreStanceTicks`, 50), digs in, throws up bits of it. Ore open to the air doesn't count; the last 12 it showed are skipped; no ore below it, no shard eaten; one it can't reach, and it spits the shard out |
+| Scutter | digs in End Stone and moss | also soil, sand and gravel, Nether ground (block tags and loot tables `scutter_soil`, `_sand`, `_nether`). Fragments only from the End's own ground |
+| Chorus Moth | pollinates chorus | by night settles on growing crops, berry bushes and Nether Wart (`moth_tends`) and grows most a step (`mothCropChance` 0.6) |
+| Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sea`, `_nether`, `_overworld`) |
+| Tear Frog | Endermites, tiny Tear Cubes, small Drifters | Silverfish (experience), the smallest Magma Cubes (a Void Froglight) |
+| Shellless Shulker | hunts, sheds nothing | a Shulker Shell used on it makes it a Shulker again, to stay |
+| Skyray, Moonfish, Skylance, Gloamfish | a school carries a glider in the sky biomes (Gloamfish slow a fall in the deep void) | a Lead holds one (`skyfishTakeLeads`). It swims by its holder, and where it is let go it makes a patch of air (`skyfishKeptPatch`, 12) over the spot. Three of a kind there carry gliders as any school does: a launch place over a base. On the lead they carry nobody, so there is still no flight that follows you |
+| Deepwisp | throws swimmers out of the Hanging Waters | a small one (`deepwispBucketSize`, 1.1) fits in a Water Bucket: a way up out of a pool, or a moat that stings |
+| Seam Crawler | String | sprawled after a missed pounce, Shears take a Cobweb off it, once per `crawlerWebTicks` (6000) |
+| Chime Crawler | grows buds on Amethyst Blocks | the same on any Amethyst Block it walks: name one and it is a slow amethyst farm |
+| Bellfish, Tideray, Reedlance | the Hanging Waters | a Water Bucket catches them. Air by a monument, a tow anywhere, and a kept Reedlance leaves the small fish it strikes |
+
+A creature that was led on a lead, or rode in a boat or minecart, is kept from then on (`mobUses.keepLed`, `alive/Keeping`); before, most were gone once
+you let go and walked off. Monsters are not.
+
 ## Aberrants hunt (combat audit 2, 2026-12-20, ticket E)
 
 Every Aberrant number is in the STARTUP config section `aberrant` (`config/AberrantConfig`); the rules are pure (`aberrant.AberrantRules`, unit tested), the moves live in `aberrant.Aberrant` and `aberrant.AberrantBlinkGoal`.
@@ -223,3 +245,11 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Tear Cube (`tearCubeSlam`): size 3 and up sinks into a wide crouch, tears squeezed up out of it and the ground grinding out from under it, then springs and comes down on everyone round it, then lies splatted for a moment. Every cube's touch hurts only as it hops into you (and `contactTicks` after), never while it merely stands against you.
 - Breath Grazer (`grazerPack`, Rowen 2026-12-22): peaceful until a player strikes one. Then it bellows and the herd in earshot (two at least, `packMax` at most) bunches up `distance` blocks off, facing them. They empty themselves and swell, mouths opening while the first dust stirs toward them, and breathe in together: grit off the ground and breath stream to the mouths, and whoever is in that rush is dragged to the mouths, harder the more there are, and is gulped and spat out. Step out of the rush, put a block between, or strike one (it chokes, and with fewer than `packMin` left the breath breaks). After each breath they hang winded. They never drag anyone over a drop. One that loses its second orb flees as ever, and a Grazer never turns on a player who has fed it or bred its parents, so a kept herd is safe to harvest. Tests: `GrazerPackGameTests`; film: `scripts/film.sh grazerpack`.
 - Tests: `TurnsTest`, `MobCombatGameTests`, `FlyerCombatGameTests` (the last three). Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.
+
+## Off their feet (2026-12-22)
+
+- Walkers have a clip for where their legs find no ground (`anim/GaitController`, clips by `scripts/models/edge_clips.py`): `fall` when dropped, lifted by a beam or hung from a lead, `paddle` in water and void tears. Carried in a boat or a cart they sit still instead of walking on the spot. A new walker gets a row in the script's `MODELS` and its name in `GaitController.EDGES`; `AnimationClipsGameTests` checks the clips are there. Run `edge_clips.py <model>` again after the creature's idle stance changes.
+- The tall ones (Stilled, Wick, Yoked, Custodian, Peeled, the First, Brewers) swim chest deep (`getFluidJumpThreshold`); the usual 0.4 blocks stood them on the water.
+- A change of gait waits until it's meant (`anim/ClipHold`): speeds reach the client in steps, and a creature near the line between walk and run used to flick between the two.
+- The dying lie on the floor, not in it (`scripts/models/lie_down.py`, run by `animlib.write`).
+- Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers`.

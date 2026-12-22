@@ -38,6 +38,7 @@ final class Overlays {
     private final Function<String, MotionClip> clips;
     private final List<String> habits;
     private final List<Overlay> all = new ArrayList<>();
+    private List<BodyMotion.Begun> begun = new ArrayList<>();
 
     Overlays(Function<String, MotionClip> clips, List<String> habits) {
         this.clips = clips;
@@ -56,6 +57,20 @@ final class Overlays {
         }
         if (!habits.contains(name)) dropHabits(); // it leaves off what it was at, or the two poses add up
         all.add(new Overlay(clip, strength, false));
+        began(name, 0);
+    }
+
+    /** A one-shot starts, here or as the body's own pose ({@link BodyMotion.Begun}). */
+    void began(String name, float from) {
+        begun.add(new BodyMotion.Begun(name, from));
+    }
+
+    /** Those begun since last asked. */
+    List<BodyMotion.Begun> begun() {
+        if (begun.isEmpty()) return List.of();
+        List<BodyMotion.Begun> now = begun;
+        begun = new ArrayList<>();
+        return now;
     }
 
     /** What it was about to do of its own accord, it leaves. */
@@ -105,6 +120,7 @@ final class Overlays {
             } else {
                 if (o.broken < 0) {
                     o.broken = 0;
+                    began(o.clip.name(), -1);
                     o.from = o.weight;
                 } else o.broken += dt;
                 o.weight = o.from * (1 - DragonMotion.ramp(0, BREAK_OFF, o.broken)); // let go of gently at first

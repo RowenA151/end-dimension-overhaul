@@ -1,1 +1,36 @@
-{"variants":{"":{"model":"endoverhaul:block/breathing_slate"}}}
+{
+  "variants": {
+    "": [
+      {
+        "model": "endoverhaul:block/breathing_slate"
+      },
+      {
+        "model": "endoverhaul:block/breathing_slate",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/breathing_slate",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/breathing_slate",
+        "y": 270
+      },
+      {
+        "model": "endoverhaul:block/breathing_slate_1"
+      },
+      {
+        "model": "endoverhaul:block/breathing_slate_1",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/breathing_slate_1",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/breathing_slate_1",
+        "y": 270
+      }
+    ]
+  }
+}

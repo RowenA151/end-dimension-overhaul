@@ -542,6 +542,31 @@ def pose(t):
 
 
 clips["play"] = clipends.pin(mood(L, pose, fps=50), clips["idle"], clips["idle"], .05)
+# Taking a shell again (1.5 s, held at its end): it stretches up into it with the lid thrown back, feels it settle, sinks
+# down under the weight and wriggles itself in, tail and feet drawn after it; one look out, and the eyes shut.
+L = 1.5
+
+
+def pose(t):
+    up = window(t, .04, .24, .4, .56)
+    under = sst(.42, .66, t)
+    jolt = bump(.62, .05)(t)
+    wrig = window(t, .72, .82, 1.0, 1.14) * math.sin(TAU * (t - .72) / .14)
+    peek = window(t, 1.1, 1.18, 1.26, 1.36)
+    p = {}
+    squash(p, .3 * up - .3 * under - .16 * jolt + .07 * peek - .1 * window(t, 0, .03, .06, .14), .3)
+    pos(p, "body", 0, -.9 * under, 0)
+    rot(p, "body", -7 * up + 3 * under, 9 * wrig, 6 * wrig)
+    rot(p, "dome", -46 * up + 4 * under - 9 * peek, -5 * wrig, 0)
+    rot(p, "tail", -22 * up + 6 * under, 74 * under + 14 * wrig, 0)
+    face(p, 1 + .3 * up - .95 * under + .9 * peek, 5 * under - 5 * peek, .5 * up)
+    tuck(p, 1.35 * sst(.5, 1.0, t), .6)
+    for f, (side, fb) in FEET.items():
+        pos(p, f, 0, .4 * max(0.0, wrig * side * fb), 0)
+    return p
+
+
+clips["don_shell"] = mood(L, pose, loop="hold", fps=50)
 clipends.report(clips)
 
 write(M, hand_over(clips))

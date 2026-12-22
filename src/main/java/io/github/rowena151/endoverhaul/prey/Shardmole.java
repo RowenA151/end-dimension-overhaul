@@ -1,18 +1,29 @@
 package io.github.rowena151.endoverhaul.prey;
 
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
@@ -23,13 +34,20 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -40,9 +58,14 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * player who is not sneaking, or a First, comes close (or something hurts it) it digs itself into the ground, leaving
  * only its crystals showing like a little cluster, and takes far less damage there; with nothing near for a while it
  * climbs back out. The First catch it above ground. It may drop a Small Shelf Crystal Bud.
+ *
+ * <p>Fed an Amethyst Shard it finds ore (Rowen 2026-12-22: worth taking somewhere else): it feels for the nearest ore buried
+ * round it, in any dimension, goes to stand over it, points at it, digs in there and throws up bits of that ore.
  */
 public class Shardmole extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> BURROWED = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
+    /** It stands over an ore, pointing at it. */
+    private static final EntityDataAccessor<Boolean> POINTS = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
     /** Ticks dug in with nothing near (server). */
     private int calm;
 
@@ -60,15 +83,186 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(BURROWED, false);
+        b.define(POINTS, false);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new HoldStillGoal(this, this::burrowed));
+        goalSelector.addGoal(1, new SeekGoal());
+        goalSelector.addGoal(3, new TemptGoal(this, 1.2, s -> s.is(FOOD), false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+    }
+
+    // ---- finding ore ----
+
+    /** What it eats to go looking, and what it looks for. */
+    public static final TagKey<Item> FOOD = TagKey.create(Registries.ITEM, EndOverhaul.id("shardmole_food"));
+    public static final TagKey<Block> FINDS = TagKey.create(Registries.BLOCK, EndOverhaul.id("shardmole_finds"));
+    /** How many ores it has shown it remembers, so the next shard finds another. */
+    private static final int REMEMBERS = 12;
+    /** The ore it is after (server), ticks left to get there, and ticks left to show it once it has dug in. */
+    @Nullable
+    private BlockPos ore;
+    private int walkLeft, pointLeft;
+    /** Ticks it has stood pointing at the ore (server). */
+    private int stood;
+    /** Blocks from the ore at which it forgets it. */
+    private static final int FORGETS = 48;
+    /** Ticks it is still chewing the shard, before it sets out (server). */
+    private int chews;
+    private static final int CHEWS = 50;
+    private final Deque<BlockPos> shown = new ArrayDeque<>();
+
+    @Nullable
+    public BlockPos ore() {
+        return ore;
+    }
+
+    /** Standing still over an ore with its nose to it, before it digs in. */
+    public boolean stancing() {
+        return entityData.get(POINTS);
+    }
+
+    /** Dug in over an ore, throwing up bits of it. */
+    public boolean pointing() {
+        return ore != null && pointLeft > 0;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.is(FOOD) || !isAlive() || MobUsesConfig.oreRange() <= 0) return super.mobInteract(player, hand);
+        if (!level().isClientSide) {
+            if (ore != null || burrowed()) return InteractionResult.CONSUME; // busy, or it can't reach the shard
+            BlockPos found = smell();
+            if (found == null) { // nothing down there: it leaves the shard and shakes itself
+                triggerAnim(Anims.ACTION, "idle_shake");
+                return InteractionResult.CONSUME;
+            }
+            held.consume(1, player);
+            setPersistenceRequired();
+            triggerAnim(Anims.ACTION, "idle_eat");
+            gameEvent(GameEvent.EAT, player);
+            seek(found);
+            chews = CHEWS;
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Sets out for the ore at {@code at}. Public for tests and films. */
+    public void seek(BlockPos at) {
+        ore = at.immutable();
+        walkLeft = MobUsesConfig.oreWalkTicks();
+        pointLeft = 0;
+        if (shown.size() >= REMEMBERS) shown.removeFirst();
+        shown.addLast(ore);
+    }
+
+    /** The nearest ore it hasn't shown lately with no side open to the air (those anybody can see); null for none. Public for tests. */
+    @Nullable
+    public BlockPos smell() {
+        int r = MobUsesConfig.oreRange(), down = MobUsesConfig.oreDepth();
+        BlockPos me = blockPosition(), best = null;
+        double near = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(me.offset(-r, -down, -r), me.offset(r, -1, r))) {
+            double d = p.distSqr(me);
+            if (d >= near || !level().isLoaded(p) || !level().getBlockState(p).is(FINDS) || shown.contains(p) || !buried(p)) continue;
+            near = d;
+            best = p.immutable();
+        }
+        return best;
+    }
+
+    private boolean buried(BlockPos p) {
+        for (Direction d : Direction.values()) if (!level().getBlockState(p.relative(d)).isSolidRender(level(), p.relative(d))) return false;
+        return true;
+    }
+
+    /** On its way to the ore, then dug in over it, every tick (server). Runs here, since dug in it has no goals. */
+    private void prospect() {
+        int before = stood;
+        goAfterOre();
+        if (stood == before) stood = 0; // on its way again, dug in, or done
+        if (stancing() != stood > 0) entityData.set(POINTS, stood > 0);
+    }
+
+    private void goAfterOre() {
+        if (ore == null) return;
+        if (ore.distSqr(blockPosition()) > FORGETS * FORGETS || !level().isLoaded(ore)) { // carried off, or in another world
+            ore = null;
+            return;
+        }
+        BlockState there = level().getBlockState(ore);
+        if (!there.is(FINDS)) { // somebody has dug it up
+            ore = null;
+            return;
+        }
+        if (chews > 0) {
+            getNavigation().stop();
+            if (--chews == 0) stopTriggeredAnim(Anims.ACTION, "idle_eat");
+            return;
+        }
+        if (pointLeft > 0) {
+            if (burrowed()) calm = 0; // it stays down
+            if (--pointLeft == 0) ore = null;
+            else if (pointLeft % 12 == 0 && level() instanceof ServerLevel sl) {
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, there), getX(), getY() + 0.15, getZ(), 9, 0.2, 0.05, 0.2, 0.12);
+                if (pointLeft % 48 == 0) playSound(ModSounds.SHARDMOLE_BURROW.get(), 0.5F, 1.3F);
+            }
+            return;
+        }
+        if (burrowed()) { // something hurt it on the way: it goes on once it is out again
+            if (--walkLeft <= 0) giveUp();
+            return;
+        }
+        double dx = ore.getX() + 0.5 - getX(), dz = ore.getZ() + 0.5 - getZ();
+        boolean over = dx * dx + dz * dz < 0.8;
+        if (!over && walkLeft-- > 0) {
+            // to the ground over (or, in a cave, under) it: as near as its legs will take it
+            if (dx * dx + dz * dz < 4 && getNavigation().isDone()) getMoveControl().setWantedPosition(ore.getX() + 0.5, getY(), ore.getZ() + 0.5, 1.2); // a path ends a block short
+            else if (walkLeft % 20 == 0) getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(ore.getX(), getY(), ore.getZ()), 0), 1.5);
+            return;
+        }
+        if (!over || !canDig()) { // it can't get there, or there is no ground to dig in
+            if (!over || walkLeft-- <= 0) giveUp();
+            return;
+        }
+        getNavigation().stop();
+        if (stood < MobUsesConfig.oreStanceTicks()) {
+            stood++;
+            return;
+        }
+        setBurrowed(true);
+        pointLeft = MobUsesConfig.orePointTicks();
+    }
+
+    /** It can't get to where the ore is: it shakes itself and spits the shard out. The next one finds another. */
+    private void giveUp() {
+        ore = null;
+        getNavigation().stop();
+        if (!burrowed()) triggerAnim(Anims.ACTION, "idle_shake");
+        spawnAtLocation(Items.AMETHYST_SHARD);
+    }
+
+    /** After ore, it pulls its own way on the lead. */
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return ore == null && super.shouldStayCloseToLeashHolder();
+    }
+
+    private final class SeekGoal extends Goal {
+        SeekGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return ore != null && !burrowed(); // the walking itself is prospect()'s
+        }
     }
 
     // ---- digging in ----
@@ -104,16 +298,18 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     /** A player who is not sneaking (and not in creative or spectator), or a First, within the burrow range. Public for tests. */
     public boolean threatened() {
         double r = EndOverhaulConfig.shardmoleBurrowRange();
-        if (r <= 0) return false;
+        if (r <= 0 || ore != null) return false; // at work, it minds nobody
         return !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e.isAlive() && e.distanceToSqr(this) <= r * r
-                && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
+                && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && !p.isHolding(s -> s.is(FOOD)) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
     }
 
     /** Watches for threats here, not in the AI step, so it keeps watching (and climbs out) while dug in. */
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide || !isAlive() || isNoAi() || (tickCount + getId()) % 5 != 0) return;
+        if (level().isClientSide || !isAlive() || isNoAi()) return;
+        prospect();
+        if ((tickCount + getId()) % 5 != 0) return;
         boolean near = threatened();
         if (burrowed()) {
             calm = near ? 0 : calm + 5;
@@ -160,12 +356,20 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Burrowed", burrowed());
+        if (ore != null) {
+            tag.putLong("Ore", ore.asLong());
+            tag.putInt("OreWalk", walkLeft);
+            tag.putInt("OrePoint", pointLeft);
+        }
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(BURROWED, tag.getBoolean("Burrowed"));
+        ore = tag.contains("Ore") ? BlockPos.of(tag.getLong("Ore")) : null;
+        walkLeft = tag.getInt("OreWalk");
+        pointLeft = tag.getInt("OrePoint");
     }
 
     @Override
@@ -192,6 +396,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
 
     private static final String MODEL = "shardmole";
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk");
+    private static final RawAnimation POINT = Anims.loop(MODEL, "point");
     private static final RawAnimation RUN = Anims.loop(MODEL, "run");
     /** Digging in: dig_in once, then the burrowed loop (only the crystals above the ground, twitching now and then). */
     private static final RawAnimation DIG = RawAnimation.begin().thenPlay(Anims.name(MODEL, "dig_in")).thenLoop(Anims.name(MODEL, "burrowed"));
@@ -220,8 +425,10 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
                     : a == RUN ? Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F) : 1F);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
-        controllers.add(Anims.moods(this, MODEL, false, Shardmole::burrowed));
-        controllers.add(Anims.actions(this, MODEL, "hurt"));
+        controllers.add(Anims.moods(this, MODEL, false, m -> m.burrowed() || m.stancing()));
+        // the shake is an idle's loop: asked for, it plays once
+        controllers.add(Anims.actions(this, MODEL, "hurt", "idle_eat", "idle_shake")
+                .triggerableAnim("idle_shake", RawAnimation.begin().then(Anims.name(MODEL, "idle_shake"), software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE)));
     }
 
     /** The base clip now, or null for one of its idles (client side; speed in blocks/s). */
@@ -239,6 +446,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             emergeUntil = tickCount + DIG_OUT_TICKS;
         }
         if (tickCount < emergeUntil) return DIG_OUT;
+        if (stancing()) return POINT;
         if (speed <= 0.05) {
             running = false;
             return null;
