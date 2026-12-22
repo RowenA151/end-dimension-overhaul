@@ -971,9 +971,15 @@ final class PlayTour {
             aim(me, yawTo(me, to), 15, 0.6F);
             forward = Math.abs(Mth.wrapDegrees(yawTo(me, to) - me.getYRot())) < 25;
         }
-        jump = vine && off.y > 0.3 || me.onGround() && (off.y > 0.6 && off.horizontalDistance() < 1.6 || off.horizontalDistance() > 1.7 || me.horizontalCollision && forward);
-        me.setSprinting(forward && off.horizontalDistance() > 2.4);
+        jump = vine && off.y > 0.3 || me.onGround() && (off.y > 0.6 && off.horizontalDistance() < 1.6 || off.horizontalDistance() > 1.7 && forward && brink(me, off) || me.horizontalCollision && forward);
+        me.setSprinting(forward && off.horizontalDistance() > 2.2);
         return false;
+    }
+
+    /** Whether the next stride that way would leave the ground: the place to leap from. */
+    private static boolean brink(LocalPlayer me, Vec3 off) {
+        Vec3 ahead = off.multiply(1, 0, 1).normalize().scale(0.25);
+        return me.level().noCollision(me, me.getBoundingBox().inflate(-0.25, 0, -0.25).move(ahead.x, -0.6, ahead.z));
     }
 
     private static int linger;
