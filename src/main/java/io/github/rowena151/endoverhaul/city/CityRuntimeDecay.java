@@ -85,11 +85,13 @@ public final class CityRuntimeDecay {
             // A chunk at the loaded area's edge still holds its banners' block entities as saved data: make them real,
             // or a banner whose wall falls leaves its block entity behind.
             io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, chunk.getPos());
+            var standing = CityTops.sound(start.getPieces(), false);
+            var tower = CityTops.sound(start.getPieces(), true);
             for (StructurePiece piece : start.getPieces()) {
                 BoundingBox box = piece.getBoundingBox();
                 if (!box.intersects(inChunk)) continue;
                 boolean ship = piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && "ship".equals(templateOf(t));
-                changed += decayBox(end, intersection(box, inChunk), ship, held(end, intersection(box, inChunk)), start.getBoundingBox().minY());
+                changed += decayBox(end, intersection(box, inChunk), ship, standing, tower, held(end, intersection(box, inChunk)), start.getBoundingBox().minY());
             }
         }
         if (!pending) chunk.setData(ModCities.CITY_DECAYED.get(), true);
@@ -129,9 +131,9 @@ public final class CityRuntimeDecay {
     /**
      * The decay processor's rules, applied in place ({@link CityRuin}, then {@link CitySettle} over this slice of the
      * piece), sparing what something hangs on and anything with a block entity (vaults, cages, altars, relays) and
-     * what it stands on. {@code baseY} is the city start's lowest block, as at generation.
+     * what it stands on. What is in {@code standing} never breaks off, and no hole opens in the altar's {@code tower} ({@link CityTops}). {@code baseY} is the city start's lowest block, as at generation.
      */
-    private static int decayBox(ServerLevel end, BoundingBox box, boolean ship, java.util.Set<BlockPos> held, int baseY) {
+    private static int decayBox(ServerLevel end, BoundingBox box, boolean ship, java.util.List<BoundingBox> standing, java.util.List<BoundingBox> tower, java.util.Set<BlockPos> held, int baseY) {
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
         double crumble = Math.min(1, EndOverhaulConfig.cityCrumble() * scale), holes = Math.min(1, EndOverhaulConfig.cityHoles() * scale);
         double trim = EndOverhaulConfig.cityTrimHoles(), lights = EndOverhaulConfig.cityLightsLost();
@@ -173,12 +175,12 @@ public final class CityRuntimeDecay {
             boolean light = s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
                     || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE);
             // Above a tower's break everything went down together (furniture is spared above: a player may have used it).
-            if (CitySettle.built(s) && CityRuin.collapsed(seed, baseY, x, y, z, collapse)) to = air;
+            if (CitySettle.built(s) && CityRuin.collapsed(seed, baseY, x, y, z, collapse) && !CityTops.in(standing, q)) to = air;
             // First architecture grows over the same patches it would have at generation (not on a ship).
             else if (!ship && FirstGrowth.patch(seed, x, y, z, EndOverhaulConfig.cityFirstGrowth())
                     && FirstGrowth.over(s, seed, x, y, z, EndOverhaulConfig.cityFirstObsidian(), EndOverhaulConfig.cityFirstCrying()) instanceof BlockState grown) to = grown;
             // A Domain City's amethyst pillars crumble like the purpur they stand in for.
-            else if (stone || trimmed) to = switch (CityRuin.fate(seed, baseY, x, y, z, crumble, holes, 0, trimmed ? trim : 1)) {
+            else if (stone || trimmed) to = switch (CityRuin.fate(seed, baseY, x, y, z, crumble, CityTops.in(tower, q) ? 0 : holes, 0, trimmed ? trim : 1)) {
                 case GONE -> air;
                 case CRUMBLE -> ModCities.crumbledShape(s);
                 case KEEP -> null;
@@ -188,6 +190,7 @@ public final class CityRuntimeDecay {
             blocks.put(q, to);
             if (to.isAir() && CitySettle.decayable(s)) removed.add(q);
         }
+        for (BlockPos q : was.keySet()) if (CityTops.in(tower, q)) protect.add(q); // nothing of it settles either
         BoundingBox column = new BoundingBox(box.minX(), end.getMinBuildHeight(), box.minZ(), box.maxX(), end.getMaxBuildHeight() - 1, box.maxZ());
         CitySettle.settle(blocks, removed, protect, new CitySettle.Params(seed, baseY, EndOverhaulConfig.citySag(), EndOverhaulConfig.cityDebris(),
                 ship ? 0 : EndOverhaulConfig.cityOvergrowth()), (x, y, z) -> CitySettle.ground(end, column, x, y, z));

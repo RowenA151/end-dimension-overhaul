@@ -1831,6 +1831,7 @@ public final class SmokeTest {
                 // Frames on the ship keep their walls: count them before and after.
                 int frames = end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)).size();
                 for (var ch : chunks) changed += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
+                altarOnTop(end, start.getPieces(), found.getFirst()); // its tower outlives the city's decay, steps and all
                 for (var ch : chunks) again += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 for (var f : end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)))
                     require(f.survives(), "the item frame at " + f.blockPosition() + " lost its wall");
@@ -1847,6 +1848,7 @@ public final class SmokeTest {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
+        add.accept(new Check("End Cities are common in domains, more than outside, and clear of the other structures", () -> CityCensus.run(end, l, spawn)));
         add.accept(new Check("End Cities take their state from the domain registry when laid out: Domain in a living domain, Decaying in a long-dead one, kept after", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
@@ -1891,9 +1893,13 @@ public final class SmokeTest {
                             require(end.getChunkSource().getChunkNow(cx, cz) == null, "the city's chunk " + cx + " " + cz + " was already generated");
                     for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                         for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
-                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, tops = 0, cracked = 0, altars = 0, rubble = 0, pools = 0, cages = 0, roomAltars = 0;
-                    for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    int purpur = 0, crumbled = 0, chests = 0, vaults = 0, tops = 0, cracked = 0, altars = 0, rubble = 0, pools = 0, cages = 0, roomAltars = 0, ladders = 0;
+                    altarOnTop(end, start.getPieces(), at);
+                    // One over the pieces: the altar stands on the tallest one's roof.
+                    for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY() + 1, box.maxZ())) {
                         var st = end.getBlockState(q);
+                        require(!st.is(net.minecraft.world.level.block.Blocks.LADDER), "an Overworld ladder is left in the city at " + q);
+                        if (st.is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_LADDER.get())) ladders++;
                         require(!(alive && st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)), "a Domain City at " + q + " kept a purpur pillar (they are amethyst)");
                         if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) purpur++;
                         else if (io.github.rowena151.endoverhaul.registry.ModCities.isCrumbled(st)) crumbled++;
@@ -1960,6 +1966,7 @@ public final class SmokeTest {
                         }
                     }
                     require(altars == (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityAltars() ? 1 : 0), "the city at " + at + " has " + altars + " altars, not one");
+                    EndOverhaul.LOGGER.info("SMOKE {} Chorus Ladders in the city at {}", ladders, at);
                     require(chests == 0, chests + " chests left in the city at " + at + " (no screens in the End)");
                     int wantTops = alive && io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityTopVault() ? fatTops : 0;
                     require(tops == wantTops, "the city at " + at + " has " + tops + " top vaults for " + fatTops + " fat tower tops (" + wantTops + " expected)");
@@ -4073,6 +4080,40 @@ public final class SmokeTest {
                 + io.github.rowena151.endoverhaul.config.UnderConfig.breachRimWidth() + 4;
         if (Math.hypot(x + 0.5 - s.sx() - 0.5, z + 0.5 - s.sz() - 0.5) < shaft) return Integer.MAX_VALUE;
         return s.top() + b.keelUp() + 1;
+    }
+
+    /** The city's altar stands on its tallest tower's roof, and the ladder up through the hatch is whole. */
+    private static void altarOnTop(ServerLevel end, java.util.List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, BlockPos city) {
+        if (!io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityAltars()) return;
+        var spot = io.github.rowena151.endoverhaul.city.CityTops.find(pieces);
+        require(spot != null, "the city at " + city + " has no tower top for its altar");
+        EndOverhaul.LOGGER.info("SMOKE the altar of the city at {} stands at {}", city, spot.altar());
+        require(end.getBlockState(spot.altar()).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()), "no altar at " + spot.altar() + ": " + end.getBlockState(spot.altar()));
+        require(!end.getBlockState(spot.altar().below()).isAir(), "the altar at " + spot.altar() + " stands on nothing");
+        for (var p : pieces) {
+            String t = p.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end)).getString("Template");
+            require(!t.contains("tower_top") || p.getBoundingBox().minY() < spot.altar().getY() - 4, "a taller tower than the altar's stands at " + p.getBoundingBox());
+        }
+        for (BlockPos q : spot.ladder()) {
+            var s = end.getBlockState(q);
+            require(s.is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_LADDER.get()) && s.canSurvive(end, q), "the ladder to the altar is broken at " + q + ": " + s);
+        }
+        BlockPos out = spot.ladder().get(spot.ladder().size() - 1).above();
+        require(end.getBlockState(out).getCollisionShape(end, out).isEmpty() && end.getBlockState(out.above()).getCollisionShape(end, out.above()).isEmpty(), "the hatch at " + out + " is blocked");
+        // The steps up its tower: a slab or ladder on every level of the round shaft below the top.
+        BlockPos mid = spot.top().getCenter();
+        for (var p : pieces) {
+            var b = p.getBoundingBox();
+            if (!(p instanceof io.github.rowena151.endoverhaul.city.CityPiece cp) || !cp.endoverhaul$sound() || !b.isInside(new BlockPos(mid.getX(), b.minY(), mid.getZ()))
+                    || !p.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end)).getString("Template").endsWith("tower_piece")) continue;
+            for (int y = b.minY(); y <= b.maxY(); y++) {
+                boolean step = false;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++)
+                        step |= !end.getBlockState(new BlockPos(b.getCenter().getX() + dx, y, b.getCenter().getZ() + dz)).isAir();
+                require(step, "the altar's tower has lost its step at height " + y + " in " + b);
+            }
+        }
     }
 
     private static boolean spentWholeAltar(ServerLevel level, BlockPos at) {

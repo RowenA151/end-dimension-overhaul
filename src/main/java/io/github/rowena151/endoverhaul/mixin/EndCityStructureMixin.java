@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.mixin;
 
 import io.github.rowena151.endoverhaul.city.EndCities;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -8,7 +9,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 import net.minecraft.world.level.levelgen.structure.structures.EndCityStructure;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -26,18 +29,24 @@ public abstract class EndCityStructureMixin {
             cir.setReturnValue(java.util.Optional.empty());
     }
 
+    /** The lowest ground a city may start on: vanilla's 60 lies just over most of our land. */
+    @ModifyConstant(method = "findGenerationPoint", constant = @Constant(intValue = 60))
+    private int endoverhaul$lowerGround(int vanilla) {
+        return Math.min(vanilla, EndOverhaulConfig.cityMinSurface());
+    }
+
     @Inject(method = "generatePieces", at = @At("HEAD"))
     private void endoverhaul$decide(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
         EndCities.LAYING_OUT.set(EndCities.stateAt(context.seed(), start.getX(), start.getZ(), EndCities.gameTime()));
-        EndCities.ALTAR_UNCLAIMED.set(Boolean.TRUE);
     }
 
     @Inject(method = "generatePieces", at = @At("RETURN"))
     private void endoverhaul$done(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
+        // Before the towers break: the altar's keeps its top.
+        io.github.rowena151.endoverhaul.city.CityTops.choose(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces());
         // A Decaying City's broken towers: some tops still lean on their stumps, some lie fallen beside them (placed last).
         if (EndCities.LAYING_OUT.get() == io.github.rowena151.endoverhaul.city.CityState.DECAYING)
             io.github.rowena151.endoverhaul.city.CityLeanPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), context, builder::addPiece);
         EndCities.LAYING_OUT.remove();
-        EndCities.ALTAR_UNCLAIMED.remove();
     }
 }

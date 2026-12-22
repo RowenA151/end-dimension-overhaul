@@ -15,7 +15,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
- * Dev-only stops for the Decaying City pass: three Decaying Cities near domains marked long dead (clusters no smoke
+ * Dev-only stops for the End Cities: a Domain City, and three Decaying ones near domains marked long dead (clusters no smoke
  * check touches, so their chunks generate fresh with the current code), each from a wide angle, the far side, the
  * ground looking up, the base floor's interior and down onto the highest piece. Run with
  * {@code ENDOVERHAUL_TOUR_ONLY=st-cities} (see scripts/tour.sh).
@@ -30,14 +30,14 @@ final class StructTourCities {
         int e = l.settings().endScale();
         var city = the.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
-        int[][] cells = {{3, 0}, {0, 3}, {-3, -1}, {2, -3}};
+        int[][] cells = {{3, 0, 1}, {0, 3, 0}, {-3, -1, 0}, {2, -3, 0}};
         Set<BlockPos> seen = new HashSet<>();
         List<String> base = List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon",
                 "effect give @s minecraft:night_vision infinite 0 true");
         int n = 0;
         for (int[] d : cells) {
             Cluster dead = l.cluster(spawn.cell().i() + d[0], spawn.cell().j() + d[1]);
-            server.submit(() -> io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server).setState(dead.cell(),
+            if (d[2] == 0) server.submit(() -> io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server).setState(dead.cell(),
                     io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
                     the.getGameTime() - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L)).join();
             var found = the.getChunkSource().getGenerator().findNearestMapStructure(the, net.minecraft.core.HolderSet.direct(city),
@@ -73,6 +73,16 @@ final class StructTourCities {
             BlockPos ct = top.getCenter();
             sink.add(name + "-top", List.of(END + "tp @s " + (ct.getX() - 10.5) + " " + (top.maxY() + 6) + " " + (ct.getZ() - 10.5)
                     + " facing " + ct.getX() + " " + (top.minY() - 6) + " " + ct.getZ()), 120, () -> census(the, box, name));
+            // The altar on its tallest tower: from beside it, from the air, and from the room under it, up the ladder.
+            var spot = io.github.rowena151.endoverhaul.city.CityTops.find(start.getPieces());
+            if (spot != null) {
+                BlockPos a = spot.altar(), foot = spot.ladder().get(0);
+                String at = " facing " + (a.getX() + 0.5) + " " + (a.getY() + 0.5) + " " + (a.getZ() + 0.5);
+                sink.add(name + "-altar", List.of(END + "tp @s " + (a.getX() - 6.5) + " " + (a.getY() + 4) + " " + (a.getZ() - 7.5) + at), 120, null);
+                sink.add(name + "-altarfar", List.of(END + "tp @s " + (a.getX() + 26.5) + " " + (a.getY() - 6) + " " + (a.getZ() + 22.5) + at), 160, null);
+                sink.add(name + "-altarladder", List.of(END + "tp @s " + (a.getX() + 0.5) + " " + (foot.getY()) + " " + (a.getZ() + 0.5)
+                        + " facing " + (foot.getX() + 0.5) + " " + (foot.getY() + 3) + " " + (foot.getZ() + 0.5)), 100, null);
+            }
             // Down onto the base floor's roof and in through its breaches: heaps and overgrowth.
             sink.add(name + "-roof", List.of(END + "tp @s " + (c0.getX() - 7.5) + " " + (b0.maxY() + 9) + " " + (c0.getZ() - 7.5)
                     + " facing " + c0.getX() + " " + b0.maxY() + " " + c0.getZ()), 80, null);
