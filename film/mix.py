@@ -62,9 +62,9 @@ def main(cfg, out):
     # every line is kept `vo_over` dB above the rest, where small speakers can play it (140 to 1500 Hz): the voice comes up by 4 dB at the most, and the rest gives way for what is left
     def heard(a): F = np.fft.rfft(a.mean(1)); q = np.fft.rfftfreq(len(a), 1/SR); F[(q < 140) | (q > 1500)] = 0; return 10*np.log10((np.fft.irfft(F, len(a))**2).mean() + 1e-12)
     for f, at, a in cues:
-        t0, t1 = (VL[f][0][0], VL[f][-1][1]) if f in VL else (0, len(a)/SR); o = slice(int((at+t0)*SR), int((at+t1)*SR)); need = M.get('vo_over', 5) - heard(a[int(t0*SR):int(t1*SR)]) + heard(fx[o] + mus[o]); up = min(4, max(0, need)); add(vo, a, at, db(up)); hold[int((at+t0-.3)*100):int((at+t1+.2)*100)] = max(1.5, min(12, need - up)); print(f'{f}: voice +{up:.1f} dB, the rest -{hold[int((at+t0)*100)+1]:.1f} dB')
+        t0, t1 = (VL[f][0][0], VL[f][-1][1]) if f in VL else (0, len(a)/SR); o = slice(int((at+t0)*SR), int((at+t1)*SR)); need = M.get('vo_over', 5) - heard(a[int(t0*SR):int(t1*SR)]) + heard(fx[o] + mus[o]); up = min(4, max(0, need)); add(vo, a, at, db(up)); q = slice(max(0, int((at+t0-.3)*100)), int((at+t1+.2)*100)); hold[q] = np.maximum(hold[q], max(1.5, min(12, need - up))); print(f'{f}: voice +{up:.1f} dB, the rest -{hold[int((at+t0)*100)+1]:.1f} dB' + (f'  STILL {need-up-12:.0f} dB SHORT: turn the scene down here' if need - up > 12 else ''))
     w = np.hanning(61); duck = db(-np.interp(np.arange(N), np.arange(len(hold))*SR/100, np.convolve(np.pad(hold, 30, 'edge'), w/w.sum(), 'valid')))[:, None].astype('f4')
-    mix = vo + conv(vo) * db(M.get('vo_verb', -17)) + fx * duck + conv(fx) * db(M.get('verb', -16)) + mus * duck
+    mix = vo + conv(vo) * db(M.get('vo_verb', -17)) + fx * duck + conv(fx * duck) * db(M.get('verb', -16)) + mus * duck
     if os.environ.get('LEVELS'):  # the layers as they stand in the mix, second by second
         lv = lambda x, i: 20*np.log10(np.sqrt((x[i*SR:(i+1)*SR]**2).mean())+1e-9)
         for i in range(N//SR): print(f'{i:3d}s  voice {lv(vo, i):6.1f}  effects {lv(fx*duck, i):6.1f}  music {lv(mus*duck, i):6.1f}')
