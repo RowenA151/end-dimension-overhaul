@@ -25,7 +25,7 @@ void main() {
     vec3 hazed = AirColor * min(1.0, dot(c, LUMA) / max(dot(AirColor, LUMA), 0.001));
     if (Water > 0.5) {
         // the pack's water has its own fog, and looks through its own faces: only its colour becomes the End's, evenly
-        fragColor = vec4(mix(c, hazed, Amount.y * 0.85 * (1.0 - light)), 1.0);
+        fragColor = vec4(mix(c, hazed, Amount.y * 0.8 * (1.0 - light)), 1.0);
         return;
     }
     if (depth >= 0.9999999) {
