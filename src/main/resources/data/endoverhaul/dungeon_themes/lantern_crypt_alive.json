@@ -8,29 +8,46 @@
   "waves": [
     [
       {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 2
+        "entity": "endoverhaul:seam_crawler",
+        "count": 2,
+        "from": "back"
       },
       {
         "entity": "minecraft:endermite",
-        "count": 2
+        "count": 3,
+        "from": "ring",
+        "after": 80
       }
     ],
     [
       {
         "entity": "endoverhaul:shellless_shulker",
-        "count": 3
+        "count": 3,
+        "from": "flanks"
+      },
+      {
+        "entity": "endoverhaul:seam_crawler",
+        "count": 2,
+        "from": "gate",
+        "after": 140
       }
     ],
     [
       {
         "entity": "endoverhaul:aberrant_enderman",
-        "count": 2
+        "count": 1,
+        "from": "back",
+        "lead": true
       },
       {
-        "entity": "endoverhaul:shellward",
-        "count": 1
+        "entity": "endoverhaul:seam_crawler",
+        "count": 3,
+        "from": "ring",
+        "after": 100
       }
     ]
-  ]
+  ],
+  "hazards": {
+    "blinkTraps": 1
+  }
 }

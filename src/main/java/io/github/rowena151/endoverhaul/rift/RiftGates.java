@@ -348,6 +348,7 @@ public final class RiftGates {
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 0.8F);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
         say(player, "dragon_opened");
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.GATE_UNCHAINED);
         return true;
     }
 
@@ -379,6 +380,7 @@ public final class RiftGates {
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElseThrow();
         halfPos(server, p, 1 - ref.get().side(), out).ifPresent(other -> syncChains(out[0], other, ref.get().pair()));
         say(player, "unlocked");
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.GATE_UNCHAINED);
     }
 
     // ---- travel ----

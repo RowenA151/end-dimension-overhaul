@@ -212,11 +212,11 @@ public final class EndOverhaulConfig {
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
     private static final ModConfigSpec.DoubleValue EGG_CHANCE, HATCHLING_SCALE;
     private static final ModConfigSpec.IntValue CRAWLER_CAPACITY, CRAWLER_HOP, CRAWLER_FEEDS_STABILISE, CRAWLER_UNTENDED_DAYS, CRAWLER_FILL_LEVELS,
-            CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_REST, CRAWLER_SHEAR_MIN,
+            CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_STALK_REST, CRAWLER_REST, CRAWLER_SHEAR_MIN,
             CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
             CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_NEST_THICKET, CRAWLER_SCAN_SAMPLES,
             CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, CRAWLER_STUCK_LAST, POND_MITE_XP, TEAR_POOL_DEPTH;
-    private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_STUCK_RISE, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
+    private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_STUCK_RISE, CRAWLER_CLIMB_SPEED, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
     private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
@@ -1869,13 +1869,8 @@ public final class EndOverhaulConfig {
         b.comment("Sound and music (docs/16).").push("sound");
         HORN_ECHO = b.comment("A goat horn blown in the End echoes back through the void, lower and longer.").define("hornEcho", true);
         HORN_ECHO_DELAY = b.comment("Ticks before a horn's first echo; the second comes twice as late.").defineInRange("hornEchoDelay", 14, 1, 200);
-        END_MUSIC = b.comment("Play the mod's End music: the domain theme in a living domain, sparse piano in the Wastes, its own track for a dragon",
-                "fight, and silence in a cleared domain and by a First well. Off: vanilla's End music everywhere.").define("endMusic", true);
-        DOMAIN_MUSIC_MIN = b.comment("Fewest ticks between plays of the domain theme (it is meant to be rare).").defineInRange("domainMusicMinDelay", 12000, 0, 720000);
-        DOMAIN_MUSIC_MAX = b.comment("Most ticks between plays of the domain theme.").defineInRange("domainMusicMaxDelay", 36000, 0, 720000);
-        WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
-        WASTES_MUSIC_MAX = b.comment("Most ticks between plays of the Wastes piano.").defineInRange("wastesMusicMaxDelay", 48000, 0, 720000);
-        SkyLifeConfig.defineMusic(b);
+        END_MUSIC = b.comment("Play the mod's End music: pieces for each biome, a living domain, the sky and a dragon fight. Off: vanilla's End music everywhere.").define("endMusic", true);
+        MusicConfig.define(b);
         DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
         WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
         STORM_RUMBLE_CHANCE = b.comment("Chance a tick, in a full Dragon Storm, of a far rumble.").defineInRange("stormRumbleChance", 0.008, 0.0, 1.0);
@@ -1912,6 +1907,8 @@ public final class EndOverhaulConfig {
         CRAWLER_WEAVE_TICKS = b.comment("Ticks a weave takes (a crack-like overlay fills on the block; progress is kept if the Crawler is interrupted).").defineInRange("weaveTicks", 400, 1, 24000);
         CRAWLER_TEND_RANGE = b.comment("Blocks round a crafted hive within which it picks the one chorus plant it tends (the nearest).").defineInRange("tendRange", 8, 1, 32);
         CRAWLER_TELEPORT_GAP = b.comment("Crawlers walk and climb along chorus; they phase (teleport) only across a gap wider than this many blocks that they can't walk, or when fleeing.").defineInRange("teleportGap", 3.0, 0.0, 32.0);
+        CRAWLER_CLIMB_SPEED = b.comment("How fast a Chorus Crawler climbs a stalk, blocks a second.").defineInRange("climbSpeed", 1.6, 0.1, 10.0);
+        CRAWLER_STALK_REST = b.comment("Ticks a Chorus Crawler with nothing to do rests on a stalk before it climbs down.").defineInRange("stalkRestTicks", 400, 1, 72000);
         CRAWLER_STUCK_TICKS = b.comment("Ticks a walking Crawler may make no headway before it phases instead (if the gap allows).").defineInRange("stuckTicks", 60, 1, 1200);
         CRAWLER_STUCK_RISE = b.comment("Blocks above its feet a spot must stand for a Crawler stuck within teleportGap of it to phase up there (a sheer rise, a hanging nest); a gap that narrow on the level or below it never phases over.").defineInRange("stuckRise", 1.2, 0.5, 16.0);
         CRAWLER_STUCK_LAST = b.comment("Ticks a Crawler may make no headway at all before it phases anyway, even over a gap no wider than teleportGap (a last resort, so a spot it can never walk to does not hold it for good).").defineInRange("stuckLastResortTicks", 400, 1, 72000);
@@ -2338,7 +2335,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue VILLAGE_CATALYST, CATALYST_PER_XP;
     private static final ModConfigSpec.IntValue CATALYST_RADIUS, CATALYST_OFFERING, CATALYST_MAX, SHRIEK_CALL_RADIUS, SHRIEK_CALL_COOLDOWN, SHRIEK_CALL_WATCH;
     private static final ModConfigSpec.DoubleValue STORM_RUMBLE_CHANCE, EMBER_CRACKLE_CHANCE, SWARM_CHIME_CHANCE, EYRIE_ADDITIONS_CHANCE, EYRIE_ADDITIONS_DISTANCE;
-    private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL, DOMAIN_MUSIC_MIN, DOMAIN_MUSIC_MAX, WASTES_MUSIC_MIN, WASTES_MUSIC_MAX;
+    private static final ModConfigSpec.IntValue HORN_ECHO_DELAY, DRIFTER_CALL;
 
     private static volatile LatticeSettings latticeCache;
     private static volatile DimensionScale scaleCache;
@@ -3663,10 +3660,6 @@ public final class EndOverhaulConfig {
     public static int hornEchoDelay() { return safe(HORN_ECHO_DELAY, 14); }
     public static int drifterCallInterval() { return safe(DRIFTER_CALL, 400); }
     public static boolean endMusic() { return safeB(END_MUSIC, true); }
-    public static int domainMusicMinDelay() { return safe(DOMAIN_MUSIC_MIN, 12000); }
-    public static int domainMusicMaxDelay() { return Math.max(domainMusicMinDelay(), safe(DOMAIN_MUSIC_MAX, 36000)); }
-    public static int wastesMusicMinDelay() { return safe(WASTES_MUSIC_MIN, 24000); }
-    public static int wastesMusicMaxDelay() { return Math.max(wastesMusicMinDelay(), safe(WASTES_MUSIC_MAX, 48000)); }
     public static int crawlerHiveCapacity() { return safe(CRAWLER_CAPACITY, 3); }
     public static int crawlerHopRange() { return safe(CRAWLER_HOP, 8); }
     public static int crawlerFeedsToStabilise() { return safe(CRAWLER_FEEDS_STABILISE, 4); }
@@ -3698,6 +3691,8 @@ public final class EndOverhaulConfig {
     public static int crawlerWeaveTicks() { return safe(CRAWLER_WEAVE_TICKS, 400); }
     public static int crawlerTendRange() { return safe(CRAWLER_TEND_RANGE, 8); }
     public static double crawlerTeleportGap() { return safeD(CRAWLER_TELEPORT_GAP, 3.0); }
+    public static int crawlerStalkRestTicks() { return safe(CRAWLER_STALK_REST, 400); }
+    public static double crawlerClimbSpeed() { return safeD(CRAWLER_CLIMB_SPEED, 1.6); }
     public static double crawlerStuckRise() { return safeD(CRAWLER_STUCK_RISE, 1.2); }
     public static int crawlerStuckLastResortTicks() { return Math.max(crawlerStuckTicks(), safe(CRAWLER_STUCK_LAST, 400)); }
     public static int crawlerStuckTicks() { return safe(CRAWLER_STUCK_TICKS, 60); }
