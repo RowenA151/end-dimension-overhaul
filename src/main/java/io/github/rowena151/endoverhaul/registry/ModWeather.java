@@ -53,12 +53,19 @@ public final class ModWeather {
     /** A dragon telegraph's full-bright ground mark (polish Dec 21). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.MarkParticle>> MARK = PARTICLES.register("mark",
             io.github.rowena151.endoverhaul.dragon.MarkParticle::type);
-    /** Spiral Breath's lanes, drawn whole on the client (gallery round, Dec 21). */
-    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.BreathBandParticle>> BREATH_BAND = PARTICLES.register("breath_band",
-            io.github.rowena151.endoverhaul.dragon.BreathBandParticle::type);
-
     /** The void at work: vanilla's reversed portal mote, but bright enough for the End's dark (client/VoidSpark). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_SPARK = PARTICLES.register("void_spark", () -> new SimpleParticleType(false));
+
+    /** A billow of the dragon's burning breath (client/Billow). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BILLOW = PARTICLES.register("billow", () -> new SimpleParticleType(true));
+
+    /** What a creature's power does to the ground and air round it (fx/Stir, client/StirFx). */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.fx.StirParticle>> STIR = PARTICLES.register("stir",
+            io.github.rowena151.endoverhaul.fx.StirParticle::type);
+
+    /** A tower crystal's chain uncoiling before it is thrown (chain/ChainWard, client/ChainRear). */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.fx.ChainRearParticle>> CHAIN_REAR = PARTICLES.register("chain_rear",
+            io.github.rowena151.endoverhaul.fx.ChainRearParticle::type);
 
     /** Any attack's warning: a filling disc, ring, lane or beam drawn whole on the client (telegraph/Telegraph). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.telegraph.TelegraphParticle>> TELEGRAPH = PARTICLES.register("telegraph",

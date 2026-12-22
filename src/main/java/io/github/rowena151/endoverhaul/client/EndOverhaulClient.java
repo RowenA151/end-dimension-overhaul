@@ -205,12 +205,18 @@ public final class EndOverhaulClient {
         // here, on the client: a cloud still holds vanilla's particle, so a bottle fills from it as before.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), EndOverhaulClient::breath);
         e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
-        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BREATH_BAND.get(),
-                sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BILLOW.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> Billow.breath(level, x, y, z, vx, vy, vz, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STIR.get(), sprites -> (o, level, x, y, z, vx, vy, vz) -> {
+            StirFx.spawn(level, x, y, z, o, sprites);
+            return null; // it is only the bits it breaks into
+        });
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.CHAIN_REAR.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> ChainRear.of(level, x, y, z, o));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {

@@ -47,27 +47,37 @@ public class ChainShotRenderer extends EntityRenderer<ChainShot> {
         Entity held = shot.held();
         Vec3 end = held != null ? held.getPosition(partialTick).add(0, held.getBbHeight() * 0.5, 0) : here;
         Vec3 from = shot.origin().subtract(here), to = end.subtract(here);
-        Vec3 d = to.subtract(from);
-        double len = d.length();
-        if (len < 0.05) return;
-        Vec3 dir = d.scale(1.0 / len);
-        // two crossed planes round the chain's line
-        Vec3 up = Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-        Vec3 a1 = dir.cross(up).normalize(), a2 = dir.cross(a1).normalize();
+        if (to.distanceToSqr(from) < 0.05 * 0.05) return;
+        links(pose.last(), buffers, java.util.List.of(from, to), LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light)));
+        super.render(shot, yaw, partialTick, pose, buffers, light);
+    }
+
+    /** Draws a chain of links through {@code points} (relative to the pose). */
+    static void links(PoseStack.Pose pose, MultiBufferSource buffers, java.util.List<Vec3> points, int light) {
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(TEXTURE);
         VertexConsumer c = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-        PoseStack.Pose last = pose.last();
-        int lit = LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light));
-        int links = (int) Math.ceil(len / LINK);
-        for (int i = 0; i < links; i++) {
-            double t0 = i * LINK / len, t1 = Math.min(1.0, (i + 1) * LINK / len);
-            Vec3 p0 = from.add(d.scale(t0)), p1 = from.add(d.scale(t1));
-            int k = i & 7;
-            float v0 = sprite.getV(k * 4 / 32F), v1 = sprite.getV((k + 1) * 4 / 32F);
-            plane(c, last, p0, p1, a1, sprite.getU(0F), sprite.getU(3 / 16F), v0, v1, lit);
-            plane(c, last, p0, p1, a2, sprite.getU(3 / 16F), sprite.getU(6 / 16F), v0, v1, lit);
+        double run = 0; // how much chain there has been: the texture runs on through every bend
+        for (int j = 1; j < points.size(); j++) {
+            Vec3 from = points.get(j - 1), d = points.get(j).subtract(from);
+            double len = d.length();
+            if (len < 1.0E-4) continue;
+            Vec3 dir = d.scale(1.0 / len);
+            // two crossed planes round the chain's line
+            Vec3 up = Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+            Vec3 a1 = dir.cross(up).normalize(), a2 = dir.cross(a1).normalize();
+            for (double at = 0; at < len - 1.0E-4; ) {
+                double link = Math.floor((run + at) / LINK + 1.0E-4), next = Math.min(len, (link + 1) * LINK - run);
+                float f0 = (float) ((run + at) / LINK - link), f1 = (float) ((run + next) / LINK - link);
+                int k = (int) link & 7;
+                Vec3 p0 = from.add(dir.scale(at)), p1 = from.add(dir.scale(next));
+                float v0 = sprite.getV((k + f0) * 4 / 32F), v1 = sprite.getV((k + f1) * 4 / 32F);
+                plane(c, pose, p0, p1, a1, sprite.getU(0F), sprite.getU(3 / 16F), v0, v1, light);
+                plane(c, pose, p0, p1, a2, sprite.getU(3 / 16F), sprite.getU(6 / 16F), v0, v1, light);
+                if (next <= at) break;
+                at = next;
+            }
+            run += len;
         }
-        super.render(shot, yaw, partialTick, pose, buffers, light);
     }
 
     private static void plane(VertexConsumer c, PoseStack.Pose pose, Vec3 p0, Vec3 p1, Vec3 w, float u0, float u1, float v0, float v1, int light) {
