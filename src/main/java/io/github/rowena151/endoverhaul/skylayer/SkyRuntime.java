@@ -22,6 +22,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +46,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *       cluster dragon ({@code minecraft:end/kill_dragon}) is chained down when they glide or ride a thermal above
  *       {@code chainFloor}, the same chain Chain Posts use. Elder Wyrm riders and Lift Pads are not held.</li>
  *   <li><b>Breath Thermals</b>: 3 x 3 columns beside the Roost's crags that lift anyone in them from the storm deck to
- *       over the crag while the domain's dragon lives, and drag them down while it fights.</li>
+ *       over the crag while the domain's dragon lives: vanilla Levitation, then Slow Falling until they land. While it
+ *       fights they lift nobody: whoever is in one comes down on Slow Falling. Gliders and mounts, which Levitation
+ *       can't move, are pushed up or down instead.</li>
  *   <li><b>The Elder Perch's offering</b>: {@code nestScales} Dragon Scales used on the nest call an Elder Wyrm that
  *       carries the offerer for {@code nestRideTicks}, then goes its own way.</li>
  * </ul>
@@ -57,6 +61,9 @@ public final class SkyRuntime {
         long catchUntil;
         boolean soft;
         long chainedAt;
+        /** In a thermal that lifts them (we gave Levitation), and until when our Slow Falling lasts (0: none given). */
+        boolean lifted;
+        long slowUntil, gustAt;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -99,6 +106,7 @@ public final class SkyRuntime {
             s.lastY = y;
             s.catchUntil = 0;
             s.soft = false;
+            stopLift(p, s);
             return;
         }
         // the veil catch
@@ -122,7 +130,9 @@ public final class SkyRuntime {
 
         // Breath Thermals (and whether they may carry this player)
         boolean opened = skyOpen(p);
-        if (SkyConfig.thermals() && y >= SkyConfig.thermalBottom() - 8 && y <= 440) thermals(p, level, opened, now);
+        boolean lift = SkyConfig.thermals() && y >= SkyConfig.thermalBottom() - 8 && y <= 440 && thermals(p, s, level, opened, now);
+        if (!lift) stopLift(p, s);
+        landed(p, s, now);
 
         // the sky chain
         if (SkyConfig.skyChain() && !opened && y > SkyConfig.chainFloor() && p.isFallFlying() && now - s.chainedAt > 40) {
@@ -178,37 +188,113 @@ public final class SkyRuntime {
     static boolean fighting(ServerLevel level, Cluster c) {
         ClusterDragon d = ClusterFights.find(level, c.cell());
         if (d == null || !d.isAlive()) return false;
-        int stamp = d.getLastHurtByMobTimestamp();
-        return d.getLastHurtByMob() != null || (stamp > 0 && d.tickCount - stamp < SkyConfig.thermalFightTicks());
+        int stamp = d.getLastHurtByMobTimestamp(); // saved, though tickCount starts again at 0: a later stamp is an old fight's
+        return d.getLastHurtByMob() != null || (stamp > 0 && d.tickCount >= stamp && d.tickCount - stamp < SkyConfig.thermalFightTicks());
     }
 
-    private static void thermals(ServerPlayer p, ServerLevel level, boolean opened, long now) {
+    /** Carries {@code p} if a thermal has them; returns whether one lifts them by Levitation this tick. */
+    private static boolean thermals(ServerPlayer p, State s, ServerLevel level, boolean opened, long now) {
         SkyLayout.Roost r = roostNear(level, p.getX(), p.getZ());
-        if (r == null || r.thermals().isEmpty()) return;
+        if (r == null || r.thermals().isEmpty()) return false;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster(r.x() / (double) e, r.z() / (double) e);
-        if (!Domains.living(level, c.main())) return;
+        if (!Domains.living(level, c.main())) return false;
         boolean fight = fighting(level, c);
         for (int[] t : r.thermals()) {
             if (!SkyLayout.inThermal(t, p.getX(), p.getZ()) || p.getY() < SkyConfig.thermalBottom() - 8 || p.getY() > t[2]) continue;
             Entity mover = p.getRootVehicle();
             Vec3 v = mover.getDeltaMovement();
+            boolean pushed = p.isPassenger() || p.isFallFlying();
             double want;
-            if (fight) want = -SkyConfig.thermalDowndraft();
-            else if (!opened && !p.isPassenger() && p.getY() > SkyConfig.chainFloor() - 2) {
+            if (fight) {
+                if (!pushed) return ride(p, s, false, now);
+                want = -SkyConfig.thermalDowndraft();
+            } else if (!opened && !p.isPassenger() && p.getY() > SkyConfig.chainFloor() - 2) {
                 // (a rider is not held: an Elder Wyrm or a Drifter flight is earned, so the thermal carries them on up)
                 // the chain holds them under the veil: the thermal only buoys them there
                 want = 0;
                 if (now % 40 == 0) p.displayClientMessage(Component.translatable("message.endoverhaul.sky.chained").withStyle(ChatFormatting.DARK_PURPLE), true);
-            } else want = SkyConfig.thermalRise();
+                if (!pushed) return ride(p, s, false, now);
+            } else {
+                if (!pushed) return ride(p, s, true, now);
+                want = SkyConfig.thermalRise();
+            }
             double vy = v.y + Math.max(-0.12, Math.min(0.12, want - v.y));
             mover.setDeltaMovement(v.x, vy, v.z);
             mover.hurtMarked = true;
             mover.resetFallDistance();
             p.resetFallDistance();
-            return;
+            return false;
         }
+        return false;
+    }
+
+    /** One tick in a thermal for someone on their own feet: Levitation if it lifts ({@code up}), and Slow Falling for when it lets go. */
+    private static boolean ride(ServerPlayer p, State s, boolean up, long now) {
+        p.resetFallDistance();
+        soften(p, s, now);
+        if (!up) return false;
+        int amplifier = liftAmplifier();
+        MobEffectInstance has = p.getEffect(MobEffects.LEVITATION);
+        if (has == null || ourLift(has) && has.getDuration() <= LIFT_TICKS / 2)
+            p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, LIFT_TICKS, amplifier, true, false, true));
+        if (!s.lifted && now - s.gustAt > 100) {
+            s.gustAt = now;
+            p.serverLevel().sendParticles(ParticleTypes.SMALL_GUST, p.getX(), p.getY() + 0.3, p.getZ(), 4, 0.5, 0.1, 0.5, 0.0);
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.AMBIENT, 0.6F, 0.8F);
+        }
+        s.lifted = true;
+        return true;
+    }
+
+    /** How long one dose of a thermal's Levitation lasts: renewed while in the column, taken away on leaving it. */
+    private static final int LIFT_TICKS = 20;
+
+    /** The Levitation that climbs at {@code thermalRise}: each level settles at 0.0454 blocks a tick (0.05 less drag). */
+    private static int liftAmplifier() {
+        return Math.max(0, Math.min(126, (int) Math.round(SkyConfig.thermalRise() / 0.0454) - 1));
+    }
+
+    /** Whether a Levitation is a thermal's, not a shulker's or a potion's. */
+    private static boolean ourLift(MobEffectInstance e) {
+        return e.isAmbient() && !e.isVisible() && e.getAmplifier() == liftAmplifier() && e.getDuration() <= LIFT_TICKS;
+    }
+
+    private static void stopLift(ServerPlayer p, State s) {
+        if (!s.lifted) return;
+        s.lifted = false;
+        MobEffectInstance has = p.getEffect(MobEffects.LEVITATION);
+        if (has != null && ourLift(has)) p.removeEffect(MobEffects.LEVITATION);
+    }
+
+    /** Keeps {@code p} on Slow Falling, topped up once a second; a longer one of their own is left alone. */
+    private static void soften(ServerPlayer p, State s, long now) {
+        int ticks = SkyConfig.thermalSoftTicks();
+        MobEffectInstance has = p.getEffect(MobEffects.SLOW_FALLING);
+        if (ticks <= 0 || has != null && (!ourFall(s, has, now) || has.getDuration() > ticks - 20)) return;
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, true, false, true));
+        s.slowUntil = now + ticks;
+    }
+
+    private static boolean ourFall(State s, MobEffectInstance e, long now) {
+        return s.slowUntil > 0 && e.isAmbient() && !e.isVisible() && !e.isInfiniteDuration() && now + e.getDuration() <= s.slowUntil + 5;
+    }
+
+    /** Down again: what is left of a thermal's Slow Falling goes, so nobody walks off floating. */
+    private static void landed(ServerPlayer p, State s, long now) {
+        if (s.slowUntil == 0 || s.lifted || !(p.onGround() || p.isInWater() || p.isPassenger()) && now < s.slowUntil) return;
+        MobEffectInstance has = p.getEffect(MobEffects.SLOW_FALLING);
+        if (has != null && ourFall(s, has, now)) p.removeEffect(MobEffects.SLOW_FALLING);
+        s.slowUntil = 0;
+    }
+
+    /** One tick of a thermal for {@code p} as the server tick would give it: in it or not, lifting or not. For tests. */
+    public static void thermalForTests(ServerPlayer p, boolean in, boolean up) {
+        State s = STATES.computeIfAbsent(p.getUUID(), k -> new State());
+        long now = p.serverLevel().getGameTime();
+        if (!in || !ride(p, s, up, now)) stopLift(p, s);
+        landed(p, s, now);
     }
 
     // ---- the Elder Perch's offering ----

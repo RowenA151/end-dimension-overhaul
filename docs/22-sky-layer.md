@@ -126,11 +126,13 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
   only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
 - **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, off the rim where no crag or causeway blocks the way up, 3 x 3 columns from
-  `thermalBottom` 176 (the storm deck's top) to 4 over the crag. While the domain's dragon lives they lift at
-  `thermalRise` 0.5 b/t; while it fights (hurt within `thermalFightTicks`) they drag down at `thermalDowndraft` 0.6.
-  `ThermalSync` tells players within `thermalViewDistance` 288 of a Roost where they stand and which way they blow, once
-  on each change; `client/ThermalView` draws them with no particles: a shaft of cyan light, `thermalStreaks` 72 pale streaks
-  climbing it, hoops riding up and a bright ring at the foot (violet and running down in a fight; `thermalGlow` dims it).
+  `thermalBottom` 176 (the storm deck's top) to 4 over the crag. They look like a signal campfire's smoke (Rowen,
+  2026-12-22: the first version, tall shafts of cyan light, looked bad and not vanilla): `ThermalSync` tells players within
+  `thermalViewDistance` 288 of a Roost where they stand and which way they blow, and `client/ThermalView` keeps
+  `thermalPuffs` pale puffs drifting up each. While the domain's dragon lives they lift anyone on foot by vanilla
+  Levitation at about `thermalRise` 0.5 b/t, then `thermalSoftTicks` of Slow Falling that ends on landing. While it
+  fights (hurt within `thermalFightTicks`) the smoke sinks and they lift nobody: Slow Falling brings you down. Levitation
+  doesn't move gliders and mounts, so those are pushed up at `thermalRise`, or down at `thermalDowndraft` 0.6 in a fight.
 - **The Elder Perch's offering** (`nestOffering`): `nestScales` 3 Dragon Scales used on the nest (within `nestReach`)
   call the nearest wild Elder Wyrm (or a new one) to the offerer, tamed for `nestRideTicks` (a day), then it goes its own
   way. The Dragon Scale sink the audit asked for.

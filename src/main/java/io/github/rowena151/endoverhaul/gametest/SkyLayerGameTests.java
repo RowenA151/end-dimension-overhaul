@@ -112,6 +112,36 @@ public final class SkyLayerGameTests {
         h.succeed();
     }
 
+    /** A thermal lifts by Levitation, lets go into Slow Falling that ends on the ground, and leaves the rider's own effects alone. */
+    @GameTest(template = "empty5")
+    public static void aThermalLiftsThenLetsDownGently(GameTestHelper h) {
+        var lev = net.minecraft.world.effect.MobEffects.LEVITATION;
+        var slow = net.minecraft.world.effect.MobEffects.SLOW_FALLING;
+        var p = h.makeMockServerPlayerInLevel();
+        p.setOnGround(false);
+        SkyRuntime.thermalForTests(p, true, true);
+        h.assertTrue(p.hasEffect(lev) && p.hasEffect(slow), "the thermal gave no Levitation or no Slow Falling");
+        SkyRuntime.thermalForTests(p, true, false);
+        h.assertTrue(!p.hasEffect(lev) && p.hasEffect(slow), "a fight's thermal still lifts, or lets them drop");
+        SkyRuntime.thermalForTests(p, true, true);
+        SkyRuntime.thermalForTests(p, false, false);
+        h.assertTrue(!p.hasEffect(lev) && p.hasEffect(slow), "out of the thermal they still rise, or drop");
+        p.setOnGround(true);
+        SkyRuntime.thermalForTests(p, false, false);
+        h.assertFalse(p.hasEffect(slow), "still floating after landing");
+        // a potion of their own outlasts the ride
+        p.setOnGround(false);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(slow, 2000));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(lev, 300, 1));
+        SkyRuntime.thermalForTests(p, true, true);
+        SkyRuntime.thermalForTests(p, false, false);
+        p.setOnGround(true);
+        SkyRuntime.thermalForTests(p, false, false);
+        h.assertTrue(p.hasEffect(slow) && p.hasEffect(lev), "the thermal took the rider's own effects");
+        p.server.getPlayerList().remove(p);
+        h.succeed();
+    }
+
     /** The Sky Lift: a Lift Pad on Stormglass reaches skyLiftReach, past the End Rod cap. */
     @GameTest(template = "empty5")
     public static void aLiftPadOnStormglassReachesTheSky(GameTestHelper h) {
