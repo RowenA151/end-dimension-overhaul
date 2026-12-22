@@ -137,12 +137,16 @@ public final class HeartPulse {
         if (c != null) buffers.endBatch(RenderType.lightning());
     }
 
-    /** One side of the block centred on (x, y, z), a hair off its face, wound to be seen from outside. */
+    /**
+     * One side of the block centred on (x, y, z), a hair off its face, wound to be seen from outside. Shader packs with
+     * temporal antialiasing shift the terrain and this light by different parts of a pixel, which hides whole sides of it
+     * behind the block: under a pack it stands off by more than a pixel's width at its distance.
+     */
     static void face(VertexConsumer c, Matrix4f pose, float x, float y, float z, Direction d, int red, int green, int blue, int alpha) {
         float nx = d.getStepX(), ny = d.getStepY(), nz = d.getStepZ();
         float ux = ny, uy = nz, uz = nx; // any side across the normal, and the other across both
         float vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
-        float o = 0.505F, h = 0.5F;
+        float o = 0.505F + (DeckMesh.shaderPackInUse() ? 0.003F * (float) Math.sqrt(x * x + y * y + z * z) : 0), h = 0.5F;
         for (int k = 0; k < 4; k++) {
             float a = k == 1 || k == 2 ? h : -h, b = k >= 2 ? h : -h;
             c.addVertex(pose, x + nx * o + ux * a + vx * b, y + ny * o + uy * a + vy * b, z + nz * o + uz * a + vz * b).setColor(red, green, blue, alpha);

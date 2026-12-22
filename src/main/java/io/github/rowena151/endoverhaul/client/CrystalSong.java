@@ -25,7 +25,6 @@ import org.joml.Matrix4f;
 public final class CrystalSong {
     private CrystalSong() {}
 
-
     /** The colour of a ringing crystal, and of the front that runs through it: red and green (blue is full in both). */
     private static final int HELD_RED = 142, HELD_GREEN = 84, FRONT_RED = 222, FRONT_GREEN = 200;
 
