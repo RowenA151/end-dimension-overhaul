@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.stray;
 
+import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
@@ -90,18 +91,20 @@ final class StrayHallBuilder {
                 // the floor: paved, a ring and spokes of the accent, crumbling to worn stone and bare rock at the edge
                 boolean ring = Math.abs(d - r.r() * 0.55) < 0.55, plate = arena ? d < 1.6 : d < 1.2;
                 double wear = patch(seed + 5, x, 0, z, 4) - in * 0.55;
+                int lie = arena ? StrayGround.at(skin.lie, x, z, r.r(), StrayHallConfig.relief(), seed) : 0;
                 BlockState top = plate || ring && wear < 0.45 ? skin.accent() : wear > 0.55 ? skin.rock() : wear > 0.32 ? skin.worn()
                         : patch(seed + 9, x, 0, z, 5) > 0.72 ? skin.vein() : skin.floor();
-                level.setBlock(m.setWithOffset(c, x, 0, z), top, QUIET);
+                level.setBlock(m.setWithOffset(c, x, lie, z), top, QUIET);
                 // the rock torn out with it: a hanging root of stone, longest under the middle, in ragged fingers
                 int deep = (int) Math.round(1 + Math.pow(in, 0.7) * r.r() * 0.85 * (0.55 + 0.9 * patch(seed + 13, x, 0, z, 3)) + hash(seed, x, 3, z) * 1.6);
-                for (int y = 1; y <= deep; y++)
+                for (int y = 1 - lie; y <= Math.max(deep, 2 - lie); y++)
                     level.setBlock(m.setWithOffset(c, x, -y, z), patch(seed + 17, x, y, z, 4) > 0.68 ? skin.vein() : skin.rock(), QUIET);
             }
         // lamps let into the ring, between the pillars and the middle: the dark here is whole
         for (int i = 0; i < (arena ? 8 : 4); i++) {
             double t = arena ? (i + 0.5) * Math.PI / 4 : (i + 0.5) * Math.PI / 2, d = r.r() * 0.55;
-            level.setBlock(m.setWithOffset(c, (int) Math.round(Math.cos(t) * d), 0, (int) Math.round(Math.sin(t) * d)), skin.lamp(), QUIET);
+            int x = (int) Math.round(Math.cos(t) * d), z = (int) Math.round(Math.sin(t) * d);
+            level.setBlock(m.setWithOffset(c, x, arena ? StrayGround.at(skin.lie, x, z, r.r(), StrayHallConfig.relief(), seed) : 0, z), skin.lamp(), QUIET);
         }
         // broken pillars on the diagonals, clear of the doors: some keep a lamp
         int n = arena ? 8 : 4;
