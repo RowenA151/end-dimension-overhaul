@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.effect;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.travel.PositionalTravel;
 import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
@@ -10,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.InstantenousMobEffect;
@@ -76,7 +76,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         var transition = PositionalTravel.to(basis, to, entity, at, charge);
         if (transition.isEmpty()) return false;
         from.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), entity.getX(), entity.getY() + 1, entity.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
-        from.playSound(null, entity.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
+        from.playSound(null, entity.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
         // The jump's residue can leave an Endermite behind (bestiary sphere 2).
         if (entity instanceof net.minecraft.world.entity.player.Player)
             io.github.rowena151.endoverhaul.mite.Endermites.residue(from, entity.blockPosition(), EndOverhaulConfig.mitePotionChance());
@@ -85,7 +85,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
             Entity moved = entity.changeDimension(transition.get());
             if (moved != null && moved.level() instanceof ServerLevel l) {
                 l.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
-                l.playSound(null, moved.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.9F);
+                l.playSound(null, moved.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.9F);
             }
         }));
         return true;
@@ -105,20 +105,20 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         var transition = new net.minecraft.world.level.portal.DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO,
                 land.getX() == x && land.getZ() == z ? p.getYRot() : yaw, p.getXRot(), net.minecraft.world.level.portal.DimensionTransition.PLACE_PORTAL_TICKET);
         from.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
-        from.playSound(null, p.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
+        from.playSound(null, p.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
         io.github.rowena151.endoverhaul.mite.Endermites.residue(from, p.blockPosition(), EndOverhaulConfig.mitePotionChance());
         server.tell(new TickTask(server.getTickCount(), () -> {
             Entity moved = p.changeDimension(transition);
             if (moved != null && moved.level() instanceof ServerLevel l) {
                 l.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
-                l.playSound(null, moved.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
+                l.playSound(null, moved.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.2F);
             }
         }));
         return true;
     }
 
     private static boolean fizzle(ServerLevel from, Entity entity) {
-        from.playSound(null, entity.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.6F, 1.6F);
+        from.playSound(null, entity.blockPosition(), ModSounds.VOID_FIZZLE.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         from.sendParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 1, entity.getZ(), 12, 0.3, 0.5, 0.3, 0.01);
         return false;
     }

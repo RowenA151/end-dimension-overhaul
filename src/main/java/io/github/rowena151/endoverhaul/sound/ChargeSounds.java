@@ -15,6 +15,8 @@ public final class ChargeSounds {
     public static final Map<String, Float> LANDS = Map.ofEntries(
             Map.entry("entity.threshold_keeper.sweep", 1.2F),
             Map.entry("entity.threshold_keeper.raise", 1.0F),
+            Map.entry("entity.threshold_keeper.coil", 0.55F),
+            Map.entry("entity.threshold_keeper.pull", 0.45F),
             Map.entry("entity.threshold_keeper.glare", 1.5F),
             Map.entry("entity.shellward.glare", 1.5F),
             Map.entry("entity.seam_crawler.windup", 0.7F),

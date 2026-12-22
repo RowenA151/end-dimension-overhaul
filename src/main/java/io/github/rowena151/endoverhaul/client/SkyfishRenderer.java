@@ -13,7 +13,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 /** The skyfish (scripts/models/skyray.py, moonfish.py, skylance.py, gloamfish.py): nose along their flight, glowing marks, the Moonfish see-through. */
 public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
     /** Block light they never drop below, so a school reads against the End's black sky. */
-    private static final int SELF_LIGHT = 8;
+    private static final int SELF_LIGHT = 8, BUBBLE_LIGHT = 12;
 
     private SkyfishRenderer(EntityRendererProvider.Context ctx, String model, boolean translucent) {
         super(ctx, new NamedGeoModel<>(model, model, translucent));
@@ -41,7 +41,7 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
 
     @Override
     public void render(Skyfish fish, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(fish, yaw, partialTick, pose, buffers, LightTexture.pack(Math.max(SELF_LIGHT, LightTexture.block(light)), LightTexture.sky(light)));
+        super.render(fish, yaw, partialTick, pose, buffers, LightTexture.pack(Math.max(fish.species() == Skyfish.Species.MOONFISH ? BUBBLE_LIGHT : SELF_LIGHT, LightTexture.block(light)), LightTexture.sky(light)));
     }
 
     /** One in a dragon's jaws is drawn there, by {@link CatchLayer}. */
@@ -56,6 +56,13 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
         super.applyRotations(fish, pose, ageInTicks, rotationYaw, partialTick, nativeScale);
         float mid = fish.getBbHeight() / 2;
         pose.rotateAround(Axis.XP.rotationDegrees(-Mth.lerp(partialTick, fish.xRotO, fish.getXRot())), 0, mid, 0);
+    }
+
+    /** A Moonfish doesn't die red: only the blow itself tints it. */
+    @Override
+    public int getPackedOverlay(Skyfish fish, float u, float partialTick) {
+        return fish.isDeadOrDying() && fish.hurtTime < 7 && fish.species() == Skyfish.Species.MOONFISH ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY
+                : super.getPackedOverlay(fish, u, partialTick);
     }
 
     @Override
