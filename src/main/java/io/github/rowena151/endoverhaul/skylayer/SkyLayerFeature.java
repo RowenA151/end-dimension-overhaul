@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.registry.ModSky;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +26,9 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
     public SkyLayerFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
     }
+
+    private static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> URN_LOOT = ResourceKey.create(
+            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/elder_aerie"));
 
     /** Cost counters for the smoke test's report: [chunks, nanos, chunks with a shape, nanos in those, blocks set]. */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(5);
@@ -69,6 +73,11 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 if (m == SkyShapes.Mat.WYRM_EGG)
                     level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), 0);
                 if (m == SkyShapes.Mat.CHORUS || m == SkyShapes.Mat.CHORUS_FLOWER) chorus.add(p.immutable());
+                if (m == SkyShapes.Mat.TRIAL_CORE && level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) {
+                    core.setGround(SkyLayout.Biome.HIGH_ROOST.id); // its themes are the Roost's own, whatever a pack does to the biome there
+                    core.setWild(); // like the other dungeons with no gate home, it pays no Threshold Keys
+                }
+                if (m == SkyShapes.Mat.URN) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), URN_LOOT);
                 any[0] = true;
                 n[0]++;
             });
@@ -82,6 +91,11 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             if (level.getBlockState(at).is(Blocks.CHORUS_PLANT))
                 level.setBlock(at, net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, at, Blocks.CHORUS_PLANT.defaultBlockState()), 2);
         return any[0];
+    }
+
+    private static BlockState vault(Direction face) {
+        return io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock.FACING, face);
     }
 
     /** The block for each sky material. */
@@ -118,6 +132,13 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case CHORUS -> Blocks.CHORUS_PLANT.defaultBlockState();
             case CHORUS_FLOWER -> Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5);
             case TEARS -> io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
+            case TRIAL_CORE -> io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get().defaultBlockState();
+            case TRIAL_VAULT_NORTH -> vault(Direction.NORTH);
+            case TRIAL_VAULT_EAST -> vault(Direction.EAST);
+            case TRIAL_VAULT_SOUTH -> vault(Direction.SOUTH);
+            case TRIAL_VAULT_WEST -> vault(Direction.WEST);
+            case URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
+            case CHAIN -> Blocks.CHAIN.defaultBlockState();
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);

@@ -47,7 +47,6 @@ public final class Roost {
             t.storm = t.storm < 0 ? next : Math.min(t.storm, next);
             t.crystals = crystals;
         }
-        if (t.scale < 0) t.scale = nextScale(end);
         if ((t.storm -= ticks) <= 0) {
             BlockPos at = stormTarget(end, cell, perch);
             if (at != null) {
@@ -56,6 +55,12 @@ public final class Roost {
             }
             t.storm = nextStorm(end, crystals);
         }
+        shedOverTime(end, perch, d, t, ticks);
+    }
+
+    /** Now and then a scale falls from {@code d} at its perch or nest, unless enough lie there already. A wild dragon's nest runs only this. */
+    public static void shedOverTime(ServerLevel end, int[] perch, ClusterDragon d, Timers t, int ticks) {
+        if (t.scale < 0) t.scale = nextScale(end);
         if ((t.scale -= ticks) <= 0) {
             if (looseScales(end, perch) < EndOverhaulConfig.maxLooseScales() && shedScale(end, d, perch) != null) t.shed++;
             t.scale = nextScale(end);

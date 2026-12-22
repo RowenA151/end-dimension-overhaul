@@ -47,7 +47,7 @@ public class DungeonGameTests {
     public static void theThemeTableLoadsWithHooksForLaterBiomes(GameTestHelper h) {
         h.assertTrue(DungeonThemes.all().size() >= 23, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
         for (String id : new String[] {"hollow_pith_alive", "hollow_pith_quiet", "shulker_hive_spire", "sunken_reliquary", "chain_forge_alive", "fallen_spire_quiet",
-                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned"})
+                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned", "elder_aerie_alive", "elder_aerie_quiet"})
             h.assertTrue(DungeonThemes.byId("endoverhaul:" + id).isPresent(), "no theme " + id);
         for (var t : DungeonThemes.all()) {
             h.assertTrue(t.waves().size() == 3, t.id() + " has " + t.waves().size() + " waves");
@@ -344,6 +344,22 @@ public class DungeonGameTests {
         io.github.rowena151.endoverhaul.pond.TearCube lead = (io.github.rowena151.endoverhaul.pond.TearCube) leads.get(0);
         for (Entity e : core.liveMobs())
             if (e != lead) h.assertFalse(lead.canJoin((io.github.rowena151.endoverhaul.pond.TearCube) e) || ((io.github.rowena151.endoverhaul.pond.TearCube) e).canJoin(lead), "the leader may join another cube");
+        endRun(h, core, p);
+        h.succeed();
+    }
+
+    /** The Elder Aerie's Wyrms: a calm Wyrm fights no one even with a target, so the core rouses each one it brings in. */
+    @GameTest(template = "empty27", batch = "dungeon_wyrms", timeoutTicks = 200)
+    public static void aWavesWyrmsComeInAngry(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        core.setGround("endoverhaul:high_roost");
+        var theme = DungeonThemes.byId("endoverhaul:elder_aerie_alive").orElseThrow();
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, theme), "no run");
+        core.arriveNow(h.getLevel());
+        h.assertTrue(core.liveMobs().size() >= 3, core.liveMobs().size() + " Wyrms came");
+        for (Entity e : core.liveMobs()) h.assertTrue(((io.github.rowena151.endoverhaul.entity.Wyrm) e).state() == io.github.rowena151.endoverhaul.entity.Wyrm.STATE_WARNING, "a Wyrm came in calm");
         endRun(h, core, p);
         h.succeed();
     }
