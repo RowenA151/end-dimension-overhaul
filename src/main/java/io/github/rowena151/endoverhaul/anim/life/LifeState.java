@@ -19,6 +19,9 @@ public final class LifeState {
     private final Spring[][] chainTurn, chainPitch;
     private float lastTime = Float.NaN, lastYaw, breathPhase, lastForward;
     private float[] spinPhase;
+    private boolean breathedOut;
+    private String twitched;
+    private float effort;
 
     public LifeState(LifeProfile profile) {
         this.profile = profile;
@@ -41,9 +44,26 @@ public final class LifeState {
         return profile;
     }
 
+    /** Did a breath turn from in to out in the last update? (What a small sound is timed by.) */
+    public boolean breathedOut() {
+        return breathedOut;
+    }
+
+    /** The bone that began to twitch in the last update, or null. */
+    public String twitched() {
+        return twitched;
+    }
+
+    /** How hard it is working, 0 (at rest) to 1.5. */
+    public float effort() {
+        return effort;
+    }
+
     /** The offsets for this frame: bone name to {rx, ry, rz, px, py, pz, sx, sy, sz}. Valid until the next update. */
     public Map<String, float[]> update(LifeInput in, float strength) {
-        float dt;
+        float dt, before = lastTime;
+        breathedOut = false;
+        twitched = null;
         if (Float.isNaN(lastTime) || in.time() < lastTime || in.time() - lastTime > 1.0F) {
             dt = 0;
             lastYaw = in.bodyYaw();
@@ -69,6 +89,7 @@ public final class LifeState {
         float speed = (float) Math.sqrt(in.forward() * in.forward() + in.side() * in.side() + in.vertical() * in.vertical());
         float ex = exertion.step(Math.min(1, speed / Math.max(0.1F, profile.runSpeed) + (in.hurt() ? 0.6F : 0)), dt, 0.35F, 1);
         ex = Math.max(0, Math.min(1.5F, ex));
+        effort = ex;
         float alive = Math.max(0, Math.min(1, life.step(in.alive() ? 1 : 0, dt, 1.2F, 1)));
         float k = alive * strength;
 
@@ -94,6 +115,8 @@ public final class LifeState {
         // breathing: the phase advances faster with exertion, so the rhythm never jumps
         if (!profile.breathes.isEmpty()) {
             float rush = (1 + ex * 1.4F + al * 0.8F) * (1 - 0.5F * dz);
+            float whole = Math.max(0.2F, profile.breathes.get(0).period()), full = 0.5F + (in.seed() & 7) * 0.4F / (2 * (float) Math.PI);
+            breathedOut = Math.floor(breathPhase / whole + full) < Math.floor((breathPhase + dt * rush) / whole + full);
             breathPhase += dt * rush;
             float depth = (1 + ex * 0.6F + dz * 1.2F) * k;
             for (LifeProfile.Breathe b : profile.breathes) {
@@ -158,6 +181,7 @@ public final class LifeState {
         // twitches: stateless damped flicks
         for (LifeProfile.Twitch t : profile.twitches) {
             float a = Blinks.flick(in.time(), in.seed() ^ t.bone().hashCode(), t.interval(), t.freq());
+            if (dt > 0 && Blinks.flicked(before, in.time(), in.seed() ^ t.bone().hashCode(), t.interval())) twitched = t.bone();
             if (a != 0) of(t.bone())[axis(t.axis())] += t.amp() * a * k * (1 + al * 0.6F - dz * 0.5F);
         }
 
