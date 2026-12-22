@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Join a scene's clips, mix its sound, set captions and titles: python3 finish.py s01 [out.mp4]"""
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get('OUT', '/tmp/film'); s = sys.argv[1]; o = sys.argv[2] if len(sys.argv) > 2 else f'{OUT}/{s}.final.mp4'
 M = json.load(open(f'{HERE}/mixes/{s}.json')); T = lambda t: f'{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}'
 ass = '''[Script Info]
@@ -19,7 +19,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 VL = json.load(open(f'{HERE}/audio/vo/lines.json'))
 FL = f'{HERE}/audio/friends/lines.json'; FL = json.load(open(FL)) if os.path.exists(FL) else {}
 said = sorted([c['at'] + t - c.get('from', 0), FL[n[3:]]] for c in M['clips'] for t, n, *_ in json.load(open(f"{OUT}/{c['id']}.json")) if n.startswith('vo/') and c.get('from', 0) <= t < c.get('from', 0) + c['len'])
-for i, (a, l) in enumerate(said): b = a + l['dur'] + .25; b = min(b, said[i+1][0] - .02) if i+1 < len(said) else b; ass += f"Dialogue: 0,{T(a)},{T(b)},C,,0,0,0,,{{\\fad(80,120)}}{l['text']}\n"
+# a long line is shown in two halves, cut after a sentence or a comma near its middle
+def halves(a, l):
+    t, d = l['text'], l['dur']; q = [m.end() for m in re.finditer(r'[.,?!]+ ', t)] if len(t) > 62 else []
+    if not q: return [(a, d, t)]
+    k = min(q, key=lambda v: abs(v - len(t)/2)); f = d*k/len(t); return [(a, f - .25, t[:k].strip()), (a + f, d - f, t[k:])]
+said = [h for a, l in said for h in halves(a, l)]
+for i, (a, d, t) in enumerate(said): b = a + d + .25; b = min(b, said[i+1][0] - .02) if i+1 < len(said) else b; ass += f"Dialogue: 0,{T(a)},{T(b)},C,,0,0,0,,{{\\fad(80,120)}}{t}\n"
 for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []) for a, b, t in VL[n]]: ass += f'Dialogue: 0,{T(a)},{T(b+.3)},C,,0,0,0,,{{\\fad(180,260)\\i1}}{t}\n'
 for a, b, t, *u in M.get('titles', []):
     ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
