@@ -66,6 +66,8 @@ final class PlayPlaces {
     private static double nearest;
     private static int stage;
     private static int[] eyrie;
+    /** How near to the resting dragon it walks before it attacks. */
+    private static double reach;
 
     static void reset() {
         then.clear();
@@ -87,13 +89,25 @@ final class PlayPlaces {
             case "waters" -> PlayTour.scene(sink, scene, PlayPlaces::waters, 3600, Bot.SWIM);
             case "cliffglide" -> PlayTour.scene(sink, scene, () -> cliffs(ax, az), 1600, Bot.CLIFF, "endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " slain", "advancement grant @s only minecraft:end/kill_dragon", wings, rockets);
             case "cityaltar" -> PlayTour.scene(sink, scene, PlayPlaces::city, 3600, Bot.TREK);
+            case "eyriebow", "eyriesword" -> { // up to the dragon at rest, by nothing but the ground, and one of the two at it
+                double dx = ax - perch[0], dz = az - perch[1], d = Math.hypot(dx, dz);
+                PlayTour.scene(sink, scene, () -> {
+                    reach = name.equals("eyriebow") ? 26 : 6;
+                    PlayTour.stand(perch[0] + dx / d * 150, perch[1] + dz / d * 150);
+                    eyrie = perch;
+                    far = new Vec3(perch[0], 0, perch[1]);
+                    nearest = Double.MAX_VALUE;
+                    PlayTour.home = player().position();
+                }, 6500, Bot.TREK, name.equals("eyriebow") ? new String[0] : new String[] {"clear @s bow"});
+            }
             default -> PlayTour.scene(sink, scene, () -> {
+                reach = 26;
                 PlayTour.stand(ax - 5.5, az - 7.5);
                 eyrie = perch;
                 far = new Vec3(perch[0], 0, perch[1]);
                 nearest = Double.MAX_VALUE;
                 PlayTour.home = player().position();
-            }, 14000, Bot.TREK, rockets);
+            }, 14000, Bot.TREK);
         }
     }
 
@@ -374,17 +388,53 @@ final class PlayPlaces {
     }
 
     private static void fightOn() {
-        PlayTour.arena(eyrie);
-        PlayTour.home = player().position();
-        stage = 2;
-        since = PlayTour.end.getGameTime();
-        PlayTour.bot = Bot.FIGHT;
+        var p = player();
+        PlayTour.home = p.position(); // a fall on the climb starts again from here
+        var ds = PlayTour.end.getEntitiesOfClass(ClusterDragon.class, AABB.ofSize(p.position(), 300, 300, 300), Entity::isAlive);
+        BlockPos from = TourRoute.footing(PlayTour.end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
+        load(eyrie[0], eyrie[1], 6);
+        if (!ds.isEmpty() && from != null) {
+            var d = ds.get(0);
+            List<Vec3> way = null;
+            for (double near = reach; near > 5; near -= 4) { // to where it can be seen
+                var one = TourRoute.find(PlayTour.end, from, d.blockPosition(), near, (int) near);
+                if (one == null) break;
+                way = one;
+                Vec3 eye = one.get(one.size() - 1).add(0, 1.62, 0);
+                if (PlayTour.end.clip(new net.minecraft.world.level.ClipContext(eye, d.getBoundingBox().getCenter(), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, d)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) break;
+            }
+            PlayTour.note("JOURNEY", way == null ? "no way on foot up to the dragon, nearest " + TourRoute.nearest.toShortString() : "a way up to the dragon, " + way.size() + " steps, ends " + BlockPos.containing(way.get(way.size() - 1)).toShortString());
+            if (way != null) {
+                PlayTour.leg = 0;
+                PlayTour.route = way;
+                PlayTour.sights.add(BlockPos.containing(way.get(way.size() - 1)));
+            }
+        }
+        then.add(() -> {
+            PlayTour.home = player().position();
+            stage = 2;
+            since = PlayTour.end.getGameTime();
+            PlayTour.note("JOURNEY", "attacks");
+            PlayTour.atRest = true;
+            PlayTour.bot = Bot.FIGHT;
+        });
     }
 
     /** The dragon's fight for four minutes, then its end (by the bot, or for it), then up to the sky on an elytra. */
     private static void fight(ServerPlayer p, long now) {
         if (stage == 2) {
             var ds = PlayTour.end.getEntitiesOfClass(ClusterDragon.class, AABB.ofSize(PlayTour.home, 600, 500, 600), Entity::isAlive);
+            BlockPos from = now % 600 == 0 && p.onGround() ? TourRoute.footing(PlayTour.end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1) : null;
+            if (from != null) { // whether it stands in a hole nobody walks out of
+                double a = Math.atan2(p.getZ() - eyrie[1], p.getX() - eyrie[0]);
+                boolean out = false;
+                for (int k = 0; k < 6 && !out; k++) {
+                    int x = (int) (eyrie[0] + Math.cos(a + k) * 45), z = (int) (eyrie[1] + Math.sin(a + k) * 45);
+                    out = TourRoute.find(PlayTour.end, from, new BlockPos(x, SkyGround.height(PlayTour.end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z), 6, 5) != null;
+                }
+                PlayTour.note("GROUND", p.blockPosition().toShortString() + (out ? " walks down from the Eyrie" : " NO WAY off the Eyrie on foot"));
+            }
             if (!ds.isEmpty() && now - since < 4800) return;
             PlayTour.note("JOURNEY", ds.isEmpty() ? "the dragon is dead by the bot's hand" : String.format("the dragon still has %.0f health: ended for the bot", ds.get(0).getHealth()));
             if (!ds.isEmpty()) {
@@ -398,6 +448,7 @@ final class PlayPlaces {
         } else if (stage == 3 && now - since > 600) {
             PlayTour.note("JOURNEY", "wings on, and up");
             p.setItemSlot(EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA));
+            p.getInventory().setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FIREWORK_ROCKET, 64)); // where the arrows were
             PlayTour.home = p.position();
             PlayTour.perched = p.position().add(0, 280, 0); // what it climbs to, on rockets
             stage = 4;

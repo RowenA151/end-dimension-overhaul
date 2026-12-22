@@ -142,6 +142,7 @@ beast('cluster-dragon', 'Eyrie Sovereign', 'The Eyrie at the middle of every liv
 beast('wild-dragon', 'Ragwing', 'A nest of its own, out past a cluster’s domain', ['Hatched outside the Eyries and bound to none. Lean and weathered, with a ram’s horns, a mane of quills and wings torn to rags.', 'It scans the ground as it flies and is never still on its nest. It has no heart plates, so it spits instead of mending.'], [
  ['Size','A little over half the Eyrie Sovereign'],
  ['Ages','An old one goes dark and scarred. Only an old Ragwing raises young, one or two, on islets at the rim of its domain.'],
+ ['Nest','A rim of chorus boughs and bones, with its loot from the cities heaped inside.'],
  ['Shed scales','While it is home and you are near, a Dragon Scale falls at its nest now and then.'],
  ['Drops','Dragon Scales, but no Dragon Heart']]),
 beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', ['A quarter of an Eyrie Sovereign’s size and all in down, with big eyes and stubs for wings. It keeps a small domain of its own, flees from players and never fights.', 'Hurt it, and its parent comes for you.'], [
