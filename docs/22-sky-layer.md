@@ -78,7 +78,7 @@ island's seed, inside one chunk only, like the islands themselves.
 - **Sound**: each biome's own wind and far-off sounds, one mood sound for all four (`ambient.sky.mood`); a piece of music for each biome and
   one they share, high strings and far cries ([Sound and music](16-sound.md)).
 - **Advancements**: Where Dragons Go (enter the sky), All the Sky (all four biomes), The Nest Was Not Empty (break a guarded
-  egg), A Star That Stays (lock a Fixed Star).
+  egg), A Star That Stays (use a Fixed Star).
 
 ## The dragons' sky (`skylife/`, config `skyLife`)
 Rowen, 2026-12-22: the sky biomes should be dominated by dragons, with Wyrms flying up there; "all the sky biomes are the
@@ -103,9 +103,11 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
     one dragon to a perch. When it rises it sometimes
     (`dragonShedChance` 0.25) leaves a **Dragon Scale**: the peaceful way to earn from it, and what the nest's offering takes.
   - `dragonFeedChance`: it stoops on a school of skyfish (`#endoverhaul:sky_prey`), one pass. What it catches it carries off in its
-    jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away.
-  - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other.
+    jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away, its jaws snapping shut on nothing.
+  - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other;
+    half way through they change places.
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
+    Awake, it raises its head at a player within `dragonNoticeDistance` (28) of its side, growls once and watches them; one who sneaks gets nearer unseen.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
     (`dragonWaryDistance`). Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
     lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
@@ -126,9 +128,12 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Stormglass** (`stormglass`): a lit, slanted crystal; under more glass or a Lift Pad a straight shaft (`tip` false); light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
   End); natural clusters grow a block on a random tick at `stormglassGrowChance` while the domain lives, never past 3 tall.
   A Lift Pad set on Stormglass reaches `skyLiftReach` 320 (the Sky Lift: a permanent player-built way up). Drops itself.
-- **Fixed Star** (`fixed_star`): slow to break, light 15, no drop. Use it to lock it as your star (`StarLock`): a Sealed
-  First Liquid or Potion of Dimensional Phase then lands you on the Halo's inner ring (`SkyLayout.haloLanding`), the
-  only landing allowed on a sky island (`PositionalTravel.standable`).
+- **Fixed Star** (`fixed_star`): slow to break, light 15, no drop. A stop you may choose, never one you are sent to
+  (Rowen, 2026-12-22: it "FORCES you to go to them", so using one no longer sets a `StarLock`). Every Lattice trip shows the
+  `latticeSky.maxStars` 6 nearest its way (`SkyLayout.halosAlong`, within `starRange`), white with four rays; look at one and
+  jump to come out on the Halo's inner ring (`SkyLayout.haloLanding`), the only landing allowed on a sky island
+  (`PositionalTravel.standable`). Using a star adds it to the ones the Lattice shows you from any distance (`KnownStars`, kept
+  through death). Before the first dragon kill only a star you have used can be come out at (the sky chain); the others show dim.
 
 ## Runtime (`skylayer/SkyRuntime`)
 - **Veil catch** (`veilCatch`): a fall through `veilY` faster than `veilCatchSpeed` 0.8 is held to `veilCatchFall` 1.0 b/t

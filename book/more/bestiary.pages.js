@@ -3,17 +3,19 @@
 {
 const {tb, web} = window.CK;
 // a bestiary page: the creature's trailer (more/trailers*.js), what it does, then its facts as [label, text] rows
-const beast = (id, name, where, body, facts, key) => ({ch:'bestiary', beast:key || id, title:name, html:`
+// shot: a picture from the game (shots/g-<id>.jpg) until its trailer is made
+const beast = (id, name, where, body, facts, key, shot) => ({ch:'bestiary', beast:key || id, title:name, html:`
 <p class="k">${where}</p><h2>${name}</h2>
-<figure class="f3 trailer"><div class="v3d nolab" data-scene="trailer_${key || id}"><canvas></canvas><div class="lb"></div><div class="tbtn"><button type="button" data-act="sound" aria-pressed="false">Sound</button><button type="button" data-act="play">Pause</button><button type="button" data-act="full" aria-label="Full screen" title="Full screen (or double-click)">⛶</button></div></div></figure>
+${shot ? `<figure class="shot"><img src="shots/g-${id}.jpg" alt="${name}" loading="lazy"></figure>` : `<figure class="f3 trailer"><div class="v3d nolab" data-scene="trailer_${key || id}"><canvas></canvas><div class="lb"></div><div class="tbtn"><button type="button" data-act="sound" aria-pressed="false">Sound</button><button type="button" data-act="play">Pause</button><button type="button" data-act="full" aria-label="Full screen" title="Full screen (or double-click)">⛶</button></div></div></figure>`}
 ${body.map(p => `<p>${p}</p>`).join('')}
 ${tb(['',''], facts, 'facts')}`});
 const WALL = [['Of the Origin',[['The First',0],['The Hollow',1],['Void Mote',2],['The Onlooker',3],['The Peeled',4],['Aberrant Enderman',5]]],
  ['Of the Wastes and the Shelf',[['Scutter',6],['The Lith',7],['End Brewer',8],['The Ingestor',9],['Shardmole',10],['Puffwisp',11]]],
  ['Of the groves and pools',[['Chorus Crawler',12],['Breath Grazer',13],['Chorus Moth',14],['The Vaulter',15],['Tear Frog',16],['Tear Cube',17],['Void Drifter',18]]],
  ['Of the dragons',[['Eyrie Sovereign',19],['Ragwing',20],['Eyas',21],['Veilwing',22],['Wyrm',23],['Elder Wyrm',24],['Wyrm Shadow',25]]],
- ['Of the sky',[['Skyray',26],['Moonfish',27]]],
- ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34]]]];
+ ['Of the sky and the deep void',[['Skyray',26],['Moonfish',27],['Skylance',35],['Gloamfish',36]]],
+ ['Of the Hanging Waters',[['Tideray',40],['Bellfish',41],['Deepwisp',42],['Reedlance',43]]],
+ ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34],['The Stilled',37],['The Wick',38],['The Yoked',39]]]];
 const N = WALL.reduce((n, g) => n + g[1].length, 0), COLS = 8, ROWS = Math.ceil(N/COLS);
 const tileOf = (n, i) => `<button type="button" data-page="${n}"><i style="background-size:${COLS*100}% ${ROWS*100}%;background-position:${i%COLS/(COLS-1)*100}% ${(i/COLS|0)/(ROWS-1)*100}%"></i><span>${n}</span></button>`;
 const AT = Object.fromEntries(WALL.flatMap(g => g[1])); window.BEASTTILE = n => { if (!(n in AT)) console.error('no creature called', n); return tileOf(n, AT[n]); }; // a portrait that opens its page, for any other page
@@ -23,6 +25,8 @@ window.BOOK.add('bestiary', [
 <p>Everything that lives in the End. Tap one to see it.</p>
 ${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i]) => tileOf(n, i)).join('')}</div>`).join('')}
 <p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the six filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
+
+{ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join(''))},
 
 // ---- Of the Origin ----
 beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and they answer offerings dropped at the well.', 'Each has a role. It shows in what they carry, and it changes what they will do for you.'], [
@@ -82,7 +86,7 @@ beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', [
 beast('shardmole', 'Shardmole', 'The Crystal Shelf', ['A low digger with the Shelf growing out of its back. Walk up without crouching and it buries itself until only the crystals show.', 'Buried, it takes a quarter of the damage. Leave it six quiet seconds and up it comes.'], [
  ['Health','5 hearts'],
  ['Drops','A Small Shelf Crystal Bud, about one time in three']]),
-beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky biomes', ['A gas sac with a glowing heart. Everything near it floats. Hold it on a lead and you fall as slowly as it does.', 'In the sky there is sometimes a giant. Land on one and it throws you back up. Crouch to sink through.'], [
+beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky biomes', ['A gas sac with a glowing heart. Everything near it floats. Hold it on a lead and you fall as slowly as it does.', 'In the sky they drift in groups of six to ten, most of them round a giant or two. Land on a giant, or glide into it, and it throws you back up with your wings still open. Crouch to pass through.'], [
  ['Health','2 hearts, or 20 for a giant'],
  ['Breed','On Breath Gel'],
  ['Drops','1 or 2 Breath Gel, and far more from a giant']]),
@@ -93,13 +97,13 @@ beast('chorus-crawler', 'Chorus Crawler', 'Chorus Groves, in nests and hives', [
  ['Use','Only hive Crawlers weave chorus into Stabilised Chorus. A swollen, glowing one drops the fruit it carries.'],
  ['Breed','A Chorus Flower each makes a nymph'],
  ['Drops','1 or 2 Chorus Litter']]),
-beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts with its mouth open, straining the dragon’s breath out of the air, and swoops low over Breathblooms to feed.', 'Hit an orb and it pops for Breath Gel. With two gone it flees. They grow back while it feeds.'], [
+beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts with its mouth open, straining the dragon’s breath out of the air, and swoops low over Breathblooms to feed.', 'Hit an orb and it pops for Breath Gel. With two gone it flees. They grow back while it feeds.', 'Strike one and its herd packs up. They bunch together, swell and suck you in. When the dust starts to stir toward them, step aside or put a block between you, or hit one so that it chokes. One that you have fed never turns on you.'], [
  ['Health','8 hearts'],
  ['Coral','Domain Coral grows faster near a herd.'],
  ['Colours','Violet, pale lavender at the Margin, and rose-gold near the Roost'],
  ['Breed','On a Breathbloom. Hold one on a lead for a farm.'],
  ['Drops','1 or 2 Grazer Flank']]),
-beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pale and fuzzy, with a chorus-flower eye on each wing. It flutters low and settles on End Rods and chorus flowers.', 'A flower it rests on sometimes grows a step.'], [
+beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pale and fuzzy, with a chorus-flower eye on each wing. It flutters low and settles on End Rods and chorus flowers.', 'A flower it rests on sometimes grows a step. Feed one eight Stabilised Chorus Fruit by hand and it hangs itself on a wall and turns into an Elytra.'], [
  ['Health','1½ hearts'],
  ['Hunted by','The First, who can only catch it while it rests'],
  ['Drops','Up to 1 Moth Dust, which works like bone meal on the grove’s plants']]),
@@ -158,10 +162,36 @@ beast('wyrm-shadow', 'Wyrm Shadow', 'Near Wyrms, in the dark', ['The End’s wea
  ['Drops','Up to 1 Phantom Membrane']]),
 
 // ---- Of the sky ----
-beast('skyray', 'Skyray', 'Open sky, a school to each patch of air', ['Small rays with starlit backs. Glide with three or more close by and their slipstream carries you, no rockets needed.', 'The school closes in round you until you leave its air. Dragons and Wyrms scatter it.'], [
+beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
+ ['Slipstream','Lasts about eight seconds after you leave them'],
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
-beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they buoy you up.', 'They pop when they die.'], [
+beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they give you Buoyancy, which lifts you.', 'They pop when they die.'], [
+ ['Buoyancy','Lasts about eight seconds after you leave them'],
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
+beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and Wyrm Cradles', ['Long silver fish with a tall sail and a long bill. A school flies in ranks, every bill pointing the same way.', 'Glide up among three or more and the climb costs you no speed. They scatter from dragons and Wyrms.'], [
+ ['Health','3 hearts'],
+ ['Climbs','They swim loops that rise from an islet to a Skyray flyway. Join one there and you reach the flyway with no rockets.'],
+ ['Drops','A Phantom Membrane, about one time in three']]),
+beast('gloamfish', 'Gloamfish', 'The deep void, low over the tear sea', ['Small dark fish that carry their own light. With three or more close by, you fall slowly.', 'Their schools drift along the undertows. An undertow catches anyone who falls into it, Elytra or not, and carries them round over a shoal. Sneak there and it lets you down.'], [
+ ['Health','3 hearts'],
+ ['Jumping','A jump on the shoal is left alone.'],
+ ['Drops','A Glow Ink Sac, about one time in three']]),
+// ---- Of the Hanging Waters: the water sisters of the sky's four ----
+beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
+ ['Health','4 hearts'],
+ ['A tow','Swim in its wake and you get Dolphin’s Grace, and it swims faster for you.'],
+ ['Drops','A Prismarine Shard, about one time in three']], null, 1),
+beast('bellfish', 'Bellfish', 'The Hanging Waters', ['Cousin to the Moonfish. Its skin has gone dark but for a clear brow, and the brow is full of air round a gold heart.', 'Run short of breath near one and it comes to you and gives you all it has. Then its brow hangs slack, until it has been up to the surface to gulp it full again.'], [
+ ['Health','3 hearts'],
+ ['Has it air to give?','If you can see its gold heart high in a round brow, it has.'],
+ ['In danger','It hides among a Deepwisp’s threads, which don’t sting it.'],
+ ['Drops','A Pufferfish, about one time in three']], null, 1),
+beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, with no gas to float on. It clenches its bell to rise, and sinks between strokes.', 'Swim over the bell and it throws you up, out of the water if the surface is near. Crouch and it lets you be. Don’t swim under it: its long threads sting and slow you.'], [
+ ['Health','5 hearts'],
+ ['Drops','1 or 2 Breath Gel']], null, 1),
+beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It never goes for you, and slips away if you come close without crouching.'], [
+ ['Health','6 hearts'],
+ ['Drops','1 or 2 Raw Cod']], null, 1),
 
 // ---- Of the caves, the dungeon and the cities ----
 beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and holds still while you look at it, but only for about three seconds, and never within three blocks.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
@@ -189,6 +219,27 @@ beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City',
  ['Pinning or Pinstone','Stops the blink, and its plates never open.'],
  ['Its death','Opens the top vault.'],
  ['When the domain dies','It comes loose, and walks out as a Peeled.']]),
+beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [
+ ['Health','15 hearts'],
+ ['Its work','About half a minute after you break city blocks near one, it starts putting them back, one at a time.'],
+ ['Set free','Its dragon’s death drops its irons. Then you can lead it, and where you let it go it makes crumbled purpur whole.'],
+ ['Drops','Up to 3 Purpur Blocks, and a Chain half the time if it was still chained']]),
+beast('wick', 'The Wick', 'The rooms of the End Cities', ['A small, gentle kin of the Endermen, hollowed out to hold a light and caged as a lamp.', 'Use it to open the cage. It walks about three blocks ahead of you and lights the way, and at a long drop it stops and holds an arm across your path. Crouch and it lets you by.'], [
+ ['Health','10 hearts'],
+ ['As a lamp','Use it again and it sits down where it is.'],
+ ['Left behind','It blinks to your side.'],
+ ['In danger','It cowers near a hunting monster, and never fights.'],
+ ['Light','Dim in its cage (7), as bright as a torch once it is free (14)'],
+ ['Drops','An End Rod']]),
+beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of the Endermen, as big as a wagon, that hauled purpur up from below until it went down on all fours and stayed there. A yoke of its own bone has grown over its neck, with a basket on either end.', 'Use a pickaxe on it three times and its irons break. The purpur slides off its back, it lows, and from then on it follows you at a trot and carries your things.'], [
+ ['Health','30 hearts, and it mends by itself'],
+ ['Load it','Use it with something in your hand. It holds 27 stacks, and picks up more of what it already carries.'],
+ ['Take it back','Crouch and use it with an empty hand: a stack at a time.'],
+ ['Unload it','Use it with an empty hand and it kneels. Beside chests, barrels or shulker boxes it puts everything away. Use it again and it gets up.'],
+ ['Struck','It never fights. It draws itself in under its load, and little gets through.'],
+ ['Left behind','It blinks to your side.'],
+ ['When the domain dies','Its irons fall by themselves, and it follows the first to use it.'],
+ ['Drops','2 to 5 Bones, and everything it carries']], null, 1),
 {ch:'bestiary', title:'Who eats, follows and hunts whom', html:`
 <h2>Who eats, follows and hunts whom</h2>
 <p>None of these creatures stands alone.</p>
@@ -197,7 +248,8 @@ ${web([
 ['Void Froglight','lights','a cave, so Crawlers keep away',1],['Void Drifter','follows','a Lith’s shadow',1],['Shellless Shulker','lodges in','a Lith’s pit',1],
 ['Gatherer','carries','stray XP to the well',1],['Mourner and the First','hunt','an Aberrant',1],['Bottled Void Mote','steadies','a Hollow'],
 ['Chorus Crawler','tends','chorus into Stabilised Chorus',1],['The First nearby','empty','a Chorus Hive'],['Peeled at a well','supercharges','it'],
-['Tear Frog','eats','an Endermite, sometimes for a pearl',1],['The First','hunt','Scutters and Shardmoles',1],['Fed Scutter','digs up','finds, now and then a fragment',1]])}
+['Tear Frog','eats','an Endermite, sometimes for a pearl',1],['The First','hunt','Scutters and Shardmoles',1],['Fed Scutter','digs up','finds, now and then a fragment',1],
+['Reedlance','eats','small fish',1],['Bellfish','hides in','a Deepwisp’s threads',1],['The Yoked','carries','whatever you give it']])}
 <p class="small">Bold: a creature from this chapter acting on another. The rest are items or blocks in between.</p>`}
 ]);
 }

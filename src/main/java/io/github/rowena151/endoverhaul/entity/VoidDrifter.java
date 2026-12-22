@@ -818,12 +818,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     public boolean breach() {
         double surface = tearsSurface();
         if (leaping || isNoAi() || isVehicle() || isInLove() || Double.isNaN(surface) || getY() > surface) return false;
+        if (!tearsAhead(getYRot())) return false;
         float yaw = getYRot() * Mth.DEG_TO_RAD;
-        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), half = getBbWidth() * 0.5;
-        for (int i = 0; i <= 10; i += 2) {
-            double x = getX() + fx * i, z = getZ() + fz * i;
-            if (!tearsAt(x + fz * half, z - fx * half) || !tearsAt(x - fz * half, z + fx * half)) return false;
-        }
+        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw);
         if (!level().noBlockCollision(this, getBoundingBox().move(0, 1, 0).expandTowards(fx * 8, 5, fz * 8))) return false;
         leaping = breaching = true;
         finGlide = 0;
@@ -832,6 +829,27 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         setDeltaMovement(getDeltaMovement().x + fx * EndOverhaulConfig.drifterLeapForward() * power * 0.6, EndOverhaulConfig.drifterLeapPower() * power,
                 getDeltaMovement().z + fz * EndOverhaulConfig.drifterLeapForward() * power * 0.6);
         return true;
+    }
+
+    /** Whether there are ten blocks of tears for it to leap over that way, as wide as it is. */
+    private boolean tearsAhead(float degrees) {
+        float yaw = degrees * Mth.DEG_TO_RAD;
+        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), half = getBbWidth() * 0.5;
+        for (int i = 0; i <= 10; i += 2) {
+            double x = getX() + fx * i, z = getZ() + fz * i;
+            if (!tearsAt(x + fz * half, z - fx * half) || !tearsAt(x - fz * half, z + fx * half)) return false;
+        }
+        return true;
+    }
+
+    /** It means to leap and a shore is in its way: it turns, as little as it must, to where the tears are open. */
+    public void turnToOpenTears() {
+        for (int i = 0; i <= 8; i++) {
+            float to = getYRot() + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 45;
+            if (!tearsAhead(to)) continue;
+            if (i > 0) swimTo(to, 40);
+            return;
+        }
     }
 
     private void turnToDriftYaw() {
