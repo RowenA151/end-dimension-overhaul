@@ -1983,12 +1983,21 @@ public final class SmokeTest {
                     for (var w : wicks) {
                         require(w.isOpen() != alive && w.isPersistenceRequired(), "the Wick at " + w.blockPosition() + " is " + (w.isOpen() ? "open" : "caged") + ", or may despawn");
                         require(!alive || w.domainKey() == c.cell().key(), "the Wick at " + w.blockPosition() + " is kept by " + w.domainKey() + ", not by its city's domain");
-                        require(end.noCollision(w), "the Wick at " + w.blockPosition() + " stands in a block");
+                        require(end.noCollision(w), "the Wick at " + w.blockPosition() + " stands in " + end.getBlockStates(w.getBoundingBox()).filter(b -> !b.isAir()).toList());
+                    }
+                    var yoked = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.yoked.Yoked.class, net.minecraft.world.phys.AABB.of(box).inflate(20));
+                    EndOverhaul.LOGGER.info("SMOKE {} Yoked at the foot of the {} City: {}", yoked.size(), alive ? "Domain" : "Decaying", yoked.stream().map(y -> y.blockPosition().toShortString()).toList());
+                    require(yoked.size() <= 1, yoked.size() + " Yoked at one city");
+                    for (var y : yoked) {
+                        y.settle(); // its first tick does this
+                        require(y.isOpen() != alive && y.hasIrons() == alive && y.isPersistenceRequired(), "the Yoked at " + y.blockPosition() + " is " + (y.isOpen() ? "free" : "held") + ", or may despawn");
+                        require(!alive || y.domainKey() == c.cell().key(), "the Yoked at " + y.blockPosition() + " is kept by " + y.domainKey() + ", not by its city's domain");
+                        require(end.noCollision(y), "the Yoked at " + y.blockPosition() + " stands in " + end.getBlockStates(y.getBoundingBox()).filter(b -> !b.isAir()).toList() + " and " + end.getEntities(y, y.getBoundingBox()));
                     }
                     for (var s : stilled) {
                         require(s.isFree() != alive && s.isPersistenceRequired() && s.blockPosition().equals(s.home()), "the Stilled at " + s.blockPosition() + " is " + (s.isFree() ? "free" : "held") + ", or off its place, or may despawn");
                         require(!alive || s.domainKey() == c.cell().key(), "the Stilled at " + s.blockPosition() + " is held by " + s.domainKey() + ", not by its city's domain");
-                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in a block");
+                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in " + end.getBlockStates(s.getBoundingBox()).filter(b -> !b.isAir()).toList());
                     }
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
