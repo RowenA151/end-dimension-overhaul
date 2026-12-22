@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * An entity looks for water and lava in every block of its hit box, every tick, on both sides: over two thousand blocks
+ * An entity looks for water and lava in every block of its hit box, every tick, on both sides: about 1,200 blocks
  * for a Veilwing on the wing. A big one asks the few chunk sections it is in first, and looks no further where none holds
  * any fluid (what vanilla would have found there is nothing, and it changes nothing then).
  */

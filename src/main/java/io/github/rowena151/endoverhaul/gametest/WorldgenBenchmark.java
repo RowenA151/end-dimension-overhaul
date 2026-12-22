@@ -27,7 +27,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 /**
  * The world-gen benchmark (perf pass, 2026-12-21): run with {@code ./gradlew runSmokeTest -PsmokeOnly=benchmark}.
  * Generates a fixed set of fresh chunks in up to thirteen areas (a domain, the Wastes, an Inverted Shelf patch, the deep layer,
- * a Ribbon region, lifted islands; and since Dec 22 four kinds of hollow the Moult, the Bone Shoals and a free-standing arena) one status at a time on the server thread, logging ms a chunk per status, then
+ * a Ribbon region, lifted islands; and since Dec 22 four kinds of hollow, the Moult, the Bone Shoals and a free-standing arena) one status at a time on the server thread, logging ms a chunk per status, then
  * generates another fixed block of chunks per area all at once (the worker pool in parallel, as C2ME would) for
  * throughput. It logs a hash of every block and biome of the inner chunks after CARVERS (the noise, surface and
  * carvers: fully deterministic) and after FULL (features too), so an optimisation can prove it leaves the world

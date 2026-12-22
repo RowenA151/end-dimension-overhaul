@@ -50,18 +50,23 @@ public final class SkyLifeGameTests {
     @GameTest(template = "empty5", batch = "sky_dragon_wet")
     public static void aBigBodyFeelsOneBlockOfWater(GameTestHelper h) {
         SkyDragon d = dragon(h, 40);
-        BlockPos drop = d.blockPosition().offset(6, 1, -6);
+        var level = h.getLevel();
         try {
-            d.updateFluidHeightAndDoFluidPushing();
+            d.baseTick();
             h.assertFalse(d.isInFluidType(), "wet in dry air");
-            h.getLevel().setBlock(drop, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2 | 16);
-            d.baseTick();
-            h.assertTrue(d.isInWater(), "it does not feel the water");
-            h.getLevel().setBlock(drop, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
-            d.baseTick();
-            h.assertFalse(d.isInWater(), "still wet");
+            for (int dx : new int[] {-6, 0, 6})
+                for (int dz : new int[] {-6, 0, 6})
+                    for (int dy : new int[] {0, 5}) {
+                        BlockPos drop = d.blockPosition().offset(dx, dy, dz);
+                        level.setBlock(drop, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2 | 16);
+                        d.baseTick();
+                        boolean wet = d.isInWater();
+                        level.setBlock(drop, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                        d.baseTick();
+                        h.assertTrue(wet, "it does not feel the water at " + dx + " " + dy + " " + dz + " of " + d.blockPosition() + " in " + d.getBoundingBox());
+                        h.assertFalse(d.isInWater(), "still wet");
+                    }
         } finally {
-            h.getLevel().setBlock(drop, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
             d.discard();
         }
         h.succeed();
