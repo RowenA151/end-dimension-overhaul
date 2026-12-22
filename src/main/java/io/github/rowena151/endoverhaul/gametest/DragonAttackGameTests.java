@@ -171,7 +171,8 @@ public final class DragonAttackGameTests {
             Vec3 by = d.attacks().driveForTests(); // no AI: it is flown by hand
             if (by != null) d.setPos(d.position().add(by));
             d.attacks().tickForTests(h.getLevel());
-            caught[0] = p.getHealth() < p.getMaxHealth(); // the chain's own bite: this flat world lies so low that it counts as void, where no one is pulled down
+            // asked of the chain itself: a player this new to the world cannot be hurt yet, and in this flat world, so low it counts as void, no one is pulled down
+            caught[0] = h.getLevel().getEntitiesOfClass(ChainShot.class, p.getBoundingBox().inflate(300)).stream().anyMatch(ChainShot::hasCaught);
         });
         h.succeedWhen(() -> {
             h.assertTrue(caught[0], "still gliding, " + (int) p.distanceTo(d) + " blocks off");
