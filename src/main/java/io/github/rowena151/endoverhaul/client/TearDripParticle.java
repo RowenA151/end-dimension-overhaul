@@ -57,6 +57,10 @@ public class TearDripParticle extends TextureSheetParticle {
         move(xd, yd, zd);
         if (onGround || !level.getFluidState(net.minecraft.core.BlockPos.containing(x, y, z)).isEmpty()) {
             landed = true;
+            // heard where it is seen to land, close by; only some (tearDripSoundShare), so a dripping roof patters and does not rattle
+            var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            if (random.nextDouble() < io.github.rowena151.endoverhaul.config.UnderConfig.tearDripSoundShare() && eye.distanceToSqr(x, y, z) < 14 * 14)
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, net.minecraft.sounds.SoundSource.AMBIENT, 0.35F, 0.7F + random.nextFloat() * 0.3F, false);
             setSprite(sprites.get(2, 2));
             setColor(0.78F, 1.0F, 0.96F);
             lifetime = age + 10 + random.nextInt(8);

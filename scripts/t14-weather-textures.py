@@ -24,3 +24,19 @@ def dot(core, rim, size=8):
 os.makedirs(OUT, exist_ok=True)
 dot((255, 251, 232), (0xE8, 0xDF, 0xAE)).save(os.path.join(OUT, "ember_mote.png"))
 dot((235, 255, 255), (130, 150, 255)).save(os.path.join(OUT, "swarm_mote.png"))
+
+
+def streak(rows, size=8):
+    """A streak along x, soft at its tail (left) and bright at its head: `rows` gives each middle row's colour and strength."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    top = (size - len(rows)) // 2
+    for i, (col, strength) in enumerate(rows):
+        for x in range(size):
+            img.putpixel((x, top + i), col + (int(255 * strength * min(1.0, 0.15 + x / (size - 2))),))
+    return img
+
+
+# The Dragon Storm on the ground: wind-blown dust (white: the ground's own colour is laid over it) and a strike's sparks.
+WHITE, CORE, RIM = (255, 255, 255), (246, 238, 255), (178, 120, 255)
+streak([(WHITE, 0.35), (WHITE, 0.8), (WHITE, 0.8), (WHITE, 0.35)]).save(os.path.join(OUT, "storm_dust.png"))
+streak([(RIM, 0.4), (RIM, 0.9), (CORE, 1.0), (CORE, 1.0), (RIM, 0.9), (RIM, 0.4)]).save(os.path.join(OUT, "storm_spark.png"))

@@ -71,6 +71,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
 - **Music is lonely first** (Rowen 2026-12-22): every biome has its own pieces, loosely picked, some of them nearly empty.
   A new biome needs a mood in `scripts/music/tracks.py`. Recorded CC0 instruments, never bare synths.
+- **Every creature is alive to what is round it** (Rowen 2026-12-22: "ALIVE ALIVE ALIVE"): its own kind, its hunters, noise,
+  the player and a dragon overhead. A new creature gets a line in `alive/Nature` (or its own equal). Animal behaviour
+  only: no cartoon gestures.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
