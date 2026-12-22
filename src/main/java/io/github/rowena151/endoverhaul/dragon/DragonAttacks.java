@@ -695,7 +695,7 @@ public final class DragonAttacks {
     private void towerSweep(ServerLevel level) {
         double band = SWEEP_T_BAND.get(), reach = SWEEP_T_REACH.get();
         if (t < tele) {
-            if (t == 0) for (int k = 0; k < 2; k++) Telegraph.ring(level, d, spot.add(0, -band / 2.0 + band * k, 0), reach, Telegraph.CYAN, tele);
+            if (t == 0) Telegraph.band(level, d, spot.add(0, -band / 2.0, 0), reach, band, Telegraph.CYAN, tele);
             if (t == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
         } else if (t == tele) {
             pose(POSE_ROAR);

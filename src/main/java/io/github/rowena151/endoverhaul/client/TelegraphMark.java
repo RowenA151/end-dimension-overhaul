@@ -135,6 +135,7 @@ final class TelegraphMark extends GroundDraw {
     public AABB getRenderBoundingBox(float partial) {
         return switch (o.shape()) {
             case SWING -> new AABB(x, y, z, x, y, z).inflate(o.dx() + 3, 12, o.dx() + 3);
+            case BAND -> new AABB(x, y, z, x, y + o.dy(), z).inflate(o.size() + 3, 1, o.size() + 3);
             case STRIP, BEAM -> new AABB(from, to).inflate(o.size() + 3, 12, o.size() + 3);
             default -> new AABB(x, y, z, x, y, z).inflate(o.size() + 3, 12, o.size() + 3);
         };
@@ -159,6 +160,7 @@ final class TelegraphMark extends GroundDraw {
                 edge(b, cam, r, show, 1.4F, t);
                 hoop(b, cam, r, 0.06, color, show * 0.6F, Math.min(1.5, r - o.dx())); // its trail
             }
+            case BAND -> band(b, cam, full, show * blink, flash, t);
             case STRIP -> strip(b, cam, full, show * blink, flash, t);
             case SWING -> {
                 follow(partial);
@@ -214,6 +216,25 @@ final class TelegraphMark extends GroundDraw {
             double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n;
             wall(b, cam, x + Math.cos(a0) * r, z + Math.sin(a0) * r, x + Math.cos(a1) * r, z + Math.sin(a1) * r, high, color, show * 0.85F, i, t);
         }
+    }
+
+    /** A sheet of light round the centre from its foot to {@code dy} above, a bright line at both rims, filling upward. */
+    private void band(VertexConsumer b, Vec3 cam, float full, float show, boolean flash, float t) {
+        double r = o.size(), high = o.dy(), y0 = y - cam.y, dist = Math.max(0, cam.distanceTo(new Vec3(x, y, z)) - r), w = Math.min(line(dist), high / 4);
+        float body = LookConfig.TELE_BODY.f() * 0.7F;
+        int n = around(r);
+        for (int i = 0; i < n; i++) {
+            double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n;
+            double x0 = x + Math.cos(a0) * r - cam.x, z0 = z + Math.sin(a0) * r - cam.z, x1 = x + Math.cos(a1) * r - cam.x, z1 = z + Math.sin(a1) * r - cam.z;
+            upright(b, x0, z0, x1, z1, y0, y0 + high, flash ? light : bed, show * (flash ? 0.7F : body));
+            if (!flash) upright(b, x0, z0, x1, z1, y0, y0 + high * full, color, show * body);
+            upright(b, x0, z0, x1, z1, y0, y0 + w, light, show);
+            upright(b, x0, z0, x1, z1, y0 + high - w, y0 + high, light, show);
+        }
+    }
+
+    private void upright(VertexConsumer b, double x0, double z0, double x1, double z1, double y0, double y1, float[] c, float alpha) {
+        quad(b, solid, x0, y0, z0, x0, y1, z0, x1, y1, z1, x1, y0, z1, c, alpha, alpha, 0);
     }
 
     /** A line round the centre whose outer rim is at {@code r}. */

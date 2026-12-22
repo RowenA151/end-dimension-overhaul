@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  * Attack warnings anyone can read in the End's dark: solid full-bright shapes that lie on the land, fill up until the hit
  * lands, then flash. Call once, when the wind-up starts (never every tick). Server side; the client draws the rest.
  * <ul>
- * <li>{@link #disc}: a hit lands everywhere inside. {@link #ring}: only an edge, for a safe circle or a reach.
+ * <li>{@link #disc}: a hit lands everywhere inside. {@link #ring}: only an edge, for a safe circle or a reach. {@link #band}: a belt of light in mid-air, round a tower.
  * <li>{@link #strip}: a lane on the ground, chevrons running its way. {@link #swing}: the same, turning with its attacker. {@link #beam}: a line in the air that can follow its target.
  * <li>{@link #cancel}: the attack was broken off, or the attacker died (one that only goes out of sight keeps its warnings).
  * </ul>
@@ -37,6 +37,11 @@ public final class Telegraph {
     /** A shock running out along the ground from {@code from} to {@code to} blocks round {@code centre} in {@code ticks}: it hits as it passes. */
     public static void wave(ServerLevel level, @Nullable Entity owner, Vec3 centre, double from, double to, int color, int ticks) {
         send(level, centre, new TelegraphParticle(Shape.WAVE, id(owner), -1, (float) from, 0, 0, (float) to, color, ticks, 0));
+    }
+
+    /** A band of light {@code height} high round {@code bottom}, hanging in the air: what is level with it, within {@code radius}, is hit in {@code warn} ticks. */
+    public static void band(ServerLevel level, @Nullable Entity owner, Vec3 bottom, double radius, double height, int color, int warn) {
+        send(level, bottom, new TelegraphParticle(Shape.BAND, id(owner), -1, 0, (float) height, 0, (float) radius, color, warn, LookConfig.TELE_FLASH.i()));
     }
 
     /** A lane {@code width} wide on the ground from {@code from} to {@code to}, hit in {@code warn} ticks, moving that way. */

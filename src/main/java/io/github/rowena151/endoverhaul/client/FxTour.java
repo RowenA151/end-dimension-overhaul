@@ -56,6 +56,7 @@ final class FxTour {
             new Shot(Attack.TALON_RAKE, new Vec3(0, 12, 22), 22, 46),
             new Shot(Attack.DOWNDRAFT, new Vec3(0, 12, 6), 18, 26),
             new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 30, 62),
+            new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 65, 69),
             new Shot(Attack.ABYSS_BARRAGE, new Vec3(0, 24, 6), 34, 48),
             new Shot(Attack.SPIRAL_BREATH, new Vec3(0, 14, 8), 30, 70));
 
@@ -101,7 +102,7 @@ final class FxTour {
             // one corner of it dark ground, and a few steps: marks must read on both and follow the land
             end().setBlock(p, p.getX() > X + 6 && p.getZ() > Z + 6 ? dark : stone, 2);
         // what an earlier run on this world left standing
-        for (BlockPos p : BlockPos.betweenClosed(X - R, Y + 1, Z - R, X + R, Y + 6, Z + R)) if (!end().isEmptyBlock(p)) end().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos p : BlockPos.betweenClosed(X - R, Y + 1, Z - R, X + R, Y + 21, Z + R)) if (!end().isEmptyBlock(p)) end().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         for (BlockPos p : BlockPos.betweenClosed(X - 9, Y + 1, Z + 3, X - 6, Y + 1, Z + 9)) end().setBlock(p, stone, 2);
     }
 
@@ -127,8 +128,39 @@ final class FxTour {
                 sink.add(f + "-up", List.of(), 12, () -> see(SPOT.add(-24, 15, -20), SPOT.add(0, 1, 0)));
             }
         }
+        if (onlys.stream().anyMatch(o -> "fx-atk-tower-sweep".startsWith(o) || o.startsWith("fx-atk-tower"))) towerSweep(sink);
         if (onlys.stream().anyMatch(o -> "fx-atk-last-breath".startsWith(o) || o.startsWith("fx-atk-last"))) lastBreath(sink);
         sink.add("fx-atk-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
+    }
+
+    /** Tower Sweep at a climber 7 blocks up a tower: from the land, from the climber's place and from under it. */
+    private static void towerSweep(VisualPassTour.Sink sink) {
+        BlockPos foot = BlockPos.containing(SPOT);
+        for (int stop : new int[] {25, 41}) {
+            String n = "fx-atk-tower-sweep-" + stop;
+            sink.add(n + "-set", List.of("tick unfreeze"), 30, () -> {
+                cast(new Shot(Attack.TOWER_SWEEP, new Vec3(0, 14, 16), stop, stop));
+                for (BlockPos p : BlockPos.betweenClosed(foot.offset(-1, 0, -1), foot.offset(1, 19, 1))) end().setBlock(p, Blocks.OBSIDIAN.defaultBlockState(), 2);
+                end().setBlock(foot.offset(-2, 6, 0), Blocks.OBSIDIAN.defaultBlockState(), 2);
+                var c = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(end(), SPOT.x, SPOT.y + 20, SPOT.z);
+                c.addTag("fx");
+                end().addFreshEntity(c);
+                for (Entity e : end().getAllEntities()) if (e instanceof net.minecraft.world.entity.decoration.ArmorStand && e.getTags().contains("fx")) e.moveTo(SPOT.x - 2, SPOT.y + 7, SPOT.z);
+                fake.moveTo(SPOT.x - 2, SPOT.y + 7, SPOT.z, 90, 0);
+                see(SPOT.add(-15, 1.62, -9), SPOT.add(0, 7, 0));
+            });
+            sink.add(n + "-run", List.of(), stop + 8, () -> {
+                ClusterDragon d = dragon();
+                if (d == null) return;
+                freezeIn = stop;
+                EndOverhaul.LOGGER.info("TOUR fx tower sweep started {}", d.attacks().startForTests(end(), Attack.TOWER_SWEEP, fake));
+                placing = d;
+            });
+            sink.add(n + "-eye", List.of(), 12, null);
+            sink.add(n + "-climber", List.of(), 12, () -> see(SPOT.add(-2, 8.62, -0.6), SPOT.add(-9, 8, -6)));
+            sink.add(n + "-under", List.of(), 12, () -> see(SPOT.add(-3, 1.62, -3), SPOT.add(-1, 8, 0)));
+        }
+        sink.add("fx-atk-tower-clear", List.of("tick unfreeze"), 5, FxTour::stage);
     }
 
     /** Last Breath's line, staged at the camera itself (the attack picks only real players): what the one it aims at sees. */
