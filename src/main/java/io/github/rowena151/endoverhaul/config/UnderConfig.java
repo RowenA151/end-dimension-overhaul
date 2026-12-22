@@ -502,6 +502,9 @@ public final class UnderConfig {
     private static ModConfigSpec.IntValue C_BIG_MIN, C_BIG_MAX, C_LEAN_MIN, C_LEAN_MAX;
     private static ModConfigSpec.DoubleValue C_BIG_LMIN, C_BIG_LMAX, C_BIG_RMIN, C_BIG_RMAX, C_BIG_HANG, C_BIG_FACES;
 
+    private static ModConfigSpec.IntValue CH_LEAST_BLOCKS, CH_OPENING, CH_ANSWER, CH_SEEN, CH_FADE, CH_LEAST, CH_HOLD, CH_BEAT, CH_REST, CH_SLEEP, CH_BUDS;
+    private static ModConfigSpec.DoubleValue CH_SONG_GLOW, CH_SHARE, CH_MURMUR, CH_MURMUR_GLOW, CH_WAVE_SPEED, CH_WAVE_LENGTH, CH_FRONT, CH_STAY;
+
     private static void crystal(ModConfigSpec.Builder b) {
         b.comment("Crystal Hollow (plan Dec 21): an amethyst crawler forest under big End Wastes and Obsidian Wastes islands: the Choir Tree, giant",
                 "leaning crystals, Chime Nests in calcite pods and the Chime Crawlers that tend the amethyst. Crystals ignore dragon life.").push("crystalHollow");
@@ -536,6 +539,25 @@ public final class UnderConfig {
         C_CHOIR_RANGE = b.comment("The Choir Tree's trunk rings this far.").defineInRange("choirHushRange", 16, 0, 64);
         C_CHOIR_COOLDOWN = b.comment("Ticks before the Choir Tree's trunk rings again.").defineInRange("choirHushCooldown", 1200, 0, 72000);
         C_CHOIR_MIN = b.comment("An Amethyst Block column at least this tall rings as the Choir Tree's trunk.").defineInRange("choirTrunkMin", 8, 2, 64);
+        CH_SHARE = b.comment("Share of a hollow's giant crystals that must ring at once to wake the Choir Tree.").defineInRange("choirShare", 0.75, 0.0, 1.0);
+        CH_LEAST = b.comment("A hollow with fewer giant crystals left than this never wakes its Choir Tree.").defineInRange("choirLeast", 3, 1, 48);
+        CH_HOLD = b.comment("Ticks a giant crystal goes on ringing (and glowing) once touched or shot.").defineInRange("choirHold", 1200, 20, 72000);
+        CH_BEAT = b.comment("Ticks from one crystal's note to the next in the Choir Tree's song.").defineInRange("choirBeat", 9, 1, 200);
+        CH_REST = b.comment("Ticks the Choir Tree rests after a song.").defineInRange("choirRest", 24000, 0, 1000000);
+        CH_SLEEP = b.comment("Ticks the song puts the hollow's Chime Crawlers to sleep (a blow wakes one), and its nests let a broken cache go by.").defineInRange("choirSleep", 1200, 0, 72000);
+        CH_BUDS = b.comment("New amethyst buds a song grows on bare crystal (every bud already on the crystals and the tree opens into a cluster).").defineInRange("choirBuds", 32, 0, 512);
+        CH_MURMUR = b.comment("Chance a second, with a player in the hollow, that a crystal hums by itself and its neighbour answers.").defineInRange("choirMurmur", 0.06, 0.0, 1.0);
+        CH_MURMUR_GLOW = b.comment("How bright the light of such a hum is, as a share of a crystal that was touched.").defineInRange("choirMurmurGlow", 0.55, 0.0, 1.0);
+        CH_WAVE_SPEED = b.comment("Blocks a tick the light runs through a crystal.").defineInRange("choirWaveSpeed", 0.7, 0.05, 10.0);
+        CH_WAVE_LENGTH = b.comment("Length of the bright front, blocks.").defineInRange("choirWaveLength", 6.0, 0.5, 32.0);
+        CH_FRONT = b.comment("Brightness of the front.").defineInRange("choirFrontGlow", 0.8, 0.0, 1.0);
+        CH_STAY = b.comment("Brightness of a crystal while it rings.").defineInRange("choirHoldGlow", 0.42, 0.0, 1.0);
+        CH_LEAST_BLOCKS = b.comment("A giant crystal dug down to fewer blocks than this has lost its voice.").defineInRange("choirLeastBlocks", 4, 1, 1000);
+        CH_OPENING = b.comment("Ticks the buds take to open after a song (the crystals glow on for twice as long).").defineInRange("choirOpening", 60, 1, 1200);
+        CH_ANSWER = b.comment("Ticks before a crystal's neighbour answers its hum (up to twice as many).").defineInRange("choirAnswer", 13, 1, 200);
+        CH_SEEN = b.comment("Blocks away a ringing crystal's light is seen.").defineInRange("choirSeenFrom", 72, 8, 256);
+        CH_FADE = b.comment("Ticks a ringing crystal's glow takes to fade at the end.").defineInRange("choirFade", 40, 1, 1200);
+        CH_SONG_GLOW = b.comment("How bright the crystals and the tree are in the song, as a multiple of a crystal that was touched.").defineInRange("choirSongGlow", 1.5, 0.0, 4.0);
         C_CHIME_RANGE = b.comment("A hurt Chime Crawler wakes every Chime Crawler within this many blocks against its attacker.").defineInRange("chimeRange", 12, 0, 48);
         C_TEND_INTERVAL = b.comment("Ticks between a crawler growing a bud on the same Amethyst Block it stands on or climbs.").defineInRange("tendInterval", 1200, 20, 72000);
         C_NEST_CAP = b.comment("Chime Crawlers a nest keeps (those within nestRange count).").defineInRange("nestCap", 4, 0, 16);
@@ -586,6 +608,25 @@ public final class UnderConfig {
     public static int choirHushRange() { return get(C_CHOIR_RANGE, 16); }
     public static int choirHushCooldown() { return get(C_CHOIR_COOLDOWN, 1200); }
     public static int choirTrunkMin() { return get(C_CHOIR_MIN, 8); }
+    public static double choirShare() { return get(CH_SHARE, 0.75); }
+    public static int choirLeast() { return get(CH_LEAST, 3); }
+    public static int choirHold() { return get(CH_HOLD, 1200); }
+    public static int choirBeat() { return get(CH_BEAT, 9); }
+    public static int choirRest() { return get(CH_REST, 24000); }
+    public static int choirSleep() { return get(CH_SLEEP, 1200); }
+    public static int choirBuds() { return get(CH_BUDS, 32); }
+    public static double choirMurmur() { return get(CH_MURMUR, 0.06); }
+    public static double choirMurmurGlow() { return get(CH_MURMUR_GLOW, 0.55); }
+    public static double choirWaveSpeed() { return get(CH_WAVE_SPEED, 0.7); }
+    public static double choirWaveLength() { return get(CH_WAVE_LENGTH, 6.0); }
+    public static double choirFrontGlow() { return get(CH_FRONT, 0.8); }
+    public static double choirHoldGlow() { return get(CH_STAY, 0.42); }
+    public static int choirLeastBlocks() { return get(CH_LEAST_BLOCKS, 4); }
+    public static int choirOpening() { return get(CH_OPENING, 60); }
+    public static int choirAnswer() { return get(CH_ANSWER, 13); }
+    public static int choirSeenFrom() { return get(CH_SEEN, 72); }
+    public static int choirFade() { return get(CH_FADE, 40); }
+    public static double choirSongGlow() { return get(CH_SONG_GLOW, 1.5); }
     public static int chimeRange() { return get(C_CHIME_RANGE, 12); }
     public static int tendInterval() { return get(C_TEND_INTERVAL, 1200); }
     public static int nestCap() { return get(C_NEST_CAP, 4); }

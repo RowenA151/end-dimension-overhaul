@@ -10,6 +10,8 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.under.HeartHollows;
+import io.github.rowena151.endoverhaul.under.AmethystHush;
+import io.github.rowena151.endoverhaul.under.CrystalChoir;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
@@ -65,13 +67,14 @@ final class CaveFixTour {
                     Minecraft.getInstance().options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
-        for (String part : List.of("heart", "lantern", "crystal", "grotto", "breach", "dun", "trap", "fight")) {
+        for (String part : List.of("heart", "lantern", "crystal", "choir", "grotto", "breach", "dun", "trap", "fight")) {
             String p = "cvf-" + part;
             if (onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
                 case "heart" -> cave(sink, UnderBiomes.HEART_HOLLOW, part);
                 case "lantern" -> cave(sink, UnderBiomes.LANTERN_HOLLOW, part);
                 case "crystal" -> cave(sink, UnderBiomes.CRYSTAL_HOLLOW, part);
+                case "choir" -> cave(sink, UnderBiomes.CRYSTAL_HOLLOW, part);
                 case "grotto" -> cave(sink, UnderBiomes.WEEPING_GROTTO, part);
                 case "breach" -> breach(sink);
                 case "dun" -> arenas(sink, onlys);
@@ -357,6 +360,22 @@ final class CaveFixTour {
                         break;
                     }
                 });
+            }
+            case "choir" -> {
+                // the crystals ringing one after another, then the tree's song, from one spot
+                sink.add(p + "-still", List.of(), 100, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s != null && !chamberWide(s, 0.7, 0.6, 0.35, 7)) chamberWide(s, 0.8, 0.35, 0.25, 0);
+                });
+                for (int i = 0; i < 4; i++) {
+                    int k = i;
+                    sink.add(p + "-ring" + i, List.of(), 12, () -> {
+                        var h = CrystalChoir.at(end, player().blockPosition());
+                        for (int v = k; h != null && v < h.size(); v += 4)
+                            EndOverhaul.LOGGER.info("TOUR cvf choir voice {} of {}: {}, singing {}", v, h.size(), AmethystHush.ring(end, h.middle(v)), h.singing());
+                    });
+                }
+                for (int i = 0; i < 6; i++) sink.add(p + "-song" + i, List.of(), i < 4 ? 28 : 60, () -> {});
             }
             case "heart" -> {
                 sink.add(p + "-cradle", List.of(), 160, () -> {

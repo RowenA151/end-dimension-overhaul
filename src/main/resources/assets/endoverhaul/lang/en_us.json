@@ -1925,6 +1925,8 @@
   "advancements.endoverhaul.the_chains_come_off.description": "Use a Threshold Key on the chained gate to the Eyrie",
   "advancements.endoverhaul.under_the_islands.title": "Under the Islands",
   "advancements.endoverhaul.under_the_islands.description": "Find a way down to the deep layer",
+  "advancements.endoverhaul.choir.title": "In Good Voice",
+  "advancements.endoverhaul.choir.description": "Ring most of a Crystal Hollow's giant crystals within a minute and hear the Choir Tree sing",
   "advancements.endoverhaul.every_dark_room.title": "Every Dark Room",
   "advancements.endoverhaul.every_dark_room.description": "Stand in a Weeping Grotto, a Lantern Hollow, a Crystal Hollow, a Heart Hollow and a Deep Breach",
   "biome.endoverhaul.hushed_shoals": "Hushed Shoals",
@@ -1948,13 +1950,13 @@
   "entity.endoverhaul.chime_crawler": "Chime Crawler",
   "item.endoverhaul.chime_crawler_spawn_egg": "Chime Crawler Spawn Egg",
   "tooltip.endoverhaul.chime_crawler_spawn_egg": "An amethyst-plated crawler of the Crystal Hollows; ring the amethyst to hush it",
-  "info.endoverhaul.chime_crawler_spawn_egg": "A pack hunter grown over with amethyst. Two bite while the rest circle. When one rings its crystals, leave the ring of motes, hit it hard or ring amethyst yourself before it bursts. Hurt one and all within 12 blocks turn on you. It never steps into light of 10 or more. Climbing an Amethyst Block, it grows buds there.\n\nRight-click an Amethyst Block to ring it and every one within 8 blocks freezes for 3 seconds; then use another block, as that one rests for 10. It drops String and sometimes an Amethyst Shard.",
+  "info.endoverhaul.chime_crawler_spawn_egg": "A pack hunter grown over with amethyst. Two bite while the rest circle. When one glints and the ground shivers round it, step back, hit it hard or ring amethyst yourself before it bursts. Hurt one and all within 12 blocks turn on you. It never steps into light of 10 or more. Climbing an Amethyst Block, it grows buds there.\n\nRight-click an Amethyst Block to ring it and every one within 8 blocks freezes for 3 seconds; then use another block, as that one rests for 10. It drops String and sometimes an Amethyst Shard.",
   "block.endoverhaul.chime_nest": "Chime Nest",
   "tooltip.endoverhaul.chime_nest": "Feed it 2 Amethyst Shards to breed a Chime Crawler in the dark",
   "info.endoverhaul.chime_nest": "White webbing round lilac eggs, grown through with amethyst, in the Crystal Hollows. Two Amethyst Shards make it lay after 5 minutes, and a Chime Crawler hatches onto a dark face 2 minutes later. It keeps up to 4 within 24 blocks.\n\nThey stay hostile, but in a dark pen of Amethyst Blocks ringed with light they grow you amethyst. Silk Touch moves the nest.",
   "biome.endoverhaul.crystal_hollow": "Crystal Hollow",
   "guide.endoverhaul.title.crystal_hollow": "Crystal Hollows",
-  "info.endoverhaul.crystal_hollow": "A chamber of amethyst under the End Wastes, Obsidian Wastes and Crystal Shelf. Giant amethyst stands over its way in, the Chime Vent. In the middle stands the Choir Tree, hung with crystal.\n\nChime Crawlers live here: light the place, or ring the amethyst to hush them. A cache sits at the tree's foot, but breaking it hatches every nest near.",
+  "info.endoverhaul.crystal_hollow": "A chamber of amethyst under the End Wastes, Obsidian Wastes and Crystal Shelf. Giant amethyst stands over its way in, the Chime Vent. In the middle stands the Choir Tree, hung with crystal.\n\nChime Crawlers live here: light the place, or ring the amethyst to hush them. A cache sits at the tree's foot, but breaking it hatches every nest near.\n\nEach giant crystal has its own note and glows while it rings. Touch it, or shoot the ones out of reach. When most of them ring at once the tree sings: the crawlers sleep for a minute, the cache opens in peace, every bud on the crystals and the tree becomes a cluster, and new buds grow. Then it rests for a day.",
   "fieldguide.entity.endoverhaul.chime_crawler.description": "A crystal-backed crawler of the Crystal Hollows. The pack bites and circles, and one rings its crystals into a burst. It grows amethyst buds where it walks. Bright light keeps it off, and ringing amethyst freezes it.",
   "block.endoverhaul.breathing_slate": "Breathing Slate",
   "tooltip.endoverhaul.breathing_slate": "Exhales a draft: hold jump over it to rise (placed, only in the Deep Breach or the deep layer)",
@@ -2424,5 +2426,6 @@
   "subtitles.endoverhaul.entity.knucklebone.clack": "Knucklebone knocks on its house",
   "subtitles.endoverhaul.entity.knucklebone.windup": "Knucklebone opens its claw",
   "subtitles.endoverhaul.entity.knucklebone.pinch": "Knucklebone's claw snaps shut",
-  "subtitles.endoverhaul.entity.knucklebone.move": "Knucklebone moves house"
+  "subtitles.endoverhaul.entity.knucklebone.move": "Knucklebone moves house",
+  "subtitles.endoverhaul.block.crystal.note": "A great crystal rings"
 }

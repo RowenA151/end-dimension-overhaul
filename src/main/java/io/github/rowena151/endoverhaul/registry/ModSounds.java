@@ -538,6 +538,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_WITHER = reg("block.chorus.wither");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_PICK = reg("block.chorus.pick");
     public static final DeferredHolder<SoundEvent, SoundEvent> CRYSTAL_HUM = reg("block.crystal.hum");
+    /** One struck note, always the same height, so its pitch can carry a tune (under/CrystalChoir). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRYSTAL_NOTE = reg("block.crystal.note");
     public static final DeferredHolder<SoundEvent, SoundEvent> HOARD_CRYSTAL_FORM = reg("block.hoard_crystal.form");
     public static final DeferredHolder<SoundEvent, SoundEvent> ENDER_RELAY_CLOSE = reg("block.ender_relay.close");
     public static final DeferredHolder<SoundEvent, SoundEvent> ENDER_RELAY_OPEN = reg("block.ender_relay.open");

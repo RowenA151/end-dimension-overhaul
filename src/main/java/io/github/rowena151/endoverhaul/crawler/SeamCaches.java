@@ -155,7 +155,8 @@ public final class SeamCaches {
             if (CrawlerSacBlock.hatch(level, p.immutable()) != null) n++;
         }
         // a Crystal Hollow's Choir Tree cache rings the tree: its Chime Nests hatch too (plan Dec 21)
-        n += io.github.rowena151.endoverhaul.under.ChimeNestBlock.alarm(level, pos, io.github.rowena151.endoverhaul.config.UnderConfig.choirHushRange());
+        // unless the tree has just sung them to sleep
+        if (!io.github.rowena151.endoverhaul.under.CrystalChoir.quiet(level, pos)) n += io.github.rowena151.endoverhaul.under.ChimeNestBlock.alarm(level, pos, io.github.rowena151.endoverhaul.config.UnderConfig.choirHushRange());
         return n;
     }
 }
