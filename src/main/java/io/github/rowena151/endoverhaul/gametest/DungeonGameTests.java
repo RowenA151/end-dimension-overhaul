@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.DungeonKeys;
 import io.github.rowena151.endoverhaul.dungeon.DungeonThemes;
@@ -111,6 +112,8 @@ public class DungeonGameTests {
             h.assertTrue(core.run().canStart(java.util.UUID.randomUUID(), later), "another player was held by the fighter's cooldown");
             TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
             h.assertTrue(vault.owes(p.getUUID()), "the vault does not owe the fighter");
+            h.assertBlockProperty(CORE, TrialCoreBlock.STATE, TrialCoreBlock.CoreState.CLEARED);
+            h.assertTrue(vault.look(p.getUUID(), now) == TrialPose.VaultLook.OWED, "the vault does not look open to the fighter it owes");
             p.setData(ModDungeons.FIRST_KEY_GIVEN.get(), Boolean.FALSE);
             h.assertTrue(vault.open(p), "the vault did not open for the fighter");
             AABB around = new AABB(h.absolutePos(VAULT)).inflate(3);
@@ -118,6 +121,18 @@ public class DungeonGameTests {
             h.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(ModItems.TRIAL_KEY.get())), "the first clear paid no Threshold Key: " + drops);
             h.assertTrue(p.getData(ModDungeons.FIRST_KEY_GIVEN.get()), "the first-clear key is not remembered");
             h.assertFalse(vault.open(p), "the vault opened twice for one clear");
+            // Both blocks look done to the fighter, and to nobody else once the core has rested.
+            h.assertTrue(core.look(p.getUUID(), later) == TrialPose.CoreLook.DONE && vault.look(p.getUUID(), later) == TrialPose.VaultLook.EMPTIED,
+                    "the spent dungeon looks " + core.look(p.getUUID(), later) + " / " + vault.look(p.getUUID(), later) + " to its fighter");
+            h.assertTrue(vault.look(java.util.UUID.randomUUID(), later) == TrialPose.VaultLook.LOCKED, "the vault looks emptied to a stranger");
+            // What a client gets: the same look, without the wave's creatures.
+            var sent = core.getUpdateTag(h.getLevel().registryAccess());
+            TrialCoreBlockEntity client = new TrialCoreBlockEntity(core.getBlockPos(), core.getBlockState());
+            client.loadWithComponents(sent, h.getLevel().registryAccess());
+            h.assertTrue(client.look(p.getUUID(), later) == TrialPose.CoreLook.DONE && !sent.contains("mobs"), "a client is told " + sent);
+            TrialVaultBlockEntity clientVault = new TrialVaultBlockEntity(vault.getBlockPos(), vault.getBlockState());
+            clientVault.loadWithComponents(vault.getUpdateTag(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+            h.assertTrue(clientVault.look(p.getUUID(), later) == TrialPose.VaultLook.EMPTIED, "a client is not told the vault was emptied");
             for (ItemEntity i : drops) i.discard();
             h.getLevel().getServer().getPlayerList().remove(p);
         });

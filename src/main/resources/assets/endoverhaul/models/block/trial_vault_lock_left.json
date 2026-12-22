@@ -1,0 +1,33 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "t": "endoverhaul:block/trial_glow",
+  "particle": "endoverhaul:block/polished_void_slate"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    5.5,
+    -1.06
+   ],
+   "to": [
+    5,
+    7.5,
+    -1
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      9.625,
+      2.125,
+      9.75,
+      2.375
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

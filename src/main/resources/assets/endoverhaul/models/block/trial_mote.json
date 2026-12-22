@@ -1,0 +1,83 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "t": "endoverhaul:block/trial_glow",
+  "particle": "endoverhaul:block/polished_void_slate"
+ },
+ "elements": [
+  {
+   "from": [
+    7.4,
+    7.4,
+    7.4
+   ],
+   "to": [
+    8.6,
+    8.6,
+    8.6
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      14.625,
+      0.0,
+      14.775,
+      0.15
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      15.0,
+      0.0,
+      15.15,
+      0.15
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    },
+    "north": {
+     "uv": [
+      15.375,
+      0.0,
+      15.525,
+      0.15
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      15.75,
+      0.0,
+      15.9,
+      0.15
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    },
+    "east": {
+     "uv": [
+      0.0,
+      1.125,
+      0.15,
+      1.275
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      0.375,
+      1.125,
+      0.525,
+      1.275
+     ],
+     "texture": "#t",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}
