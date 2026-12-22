@@ -1,0 +1,93 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "endoverhaul:block/duskcap_lit",
+    "cap": "endoverhaul:block/duskcap_lit",
+    "gills": "endoverhaul:block/duskcap_gills_lit",
+    "spots": "endoverhaul:block/duskcap_spots_small_lit"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gills",
+          "cullface": "down",
+          "neoforge_data": {
+            "block_light": 13,
+            "sky_light": 13
+          }
+        },
+        "up": {
+          "texture": "#cap",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#cap",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#cap",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#cap",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#cap",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#spots",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#spots",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#spots",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#spots",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#spots",
+          "cullface": "east"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "shade": false
+    }
+  ]
+}

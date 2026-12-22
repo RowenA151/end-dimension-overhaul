@@ -36,6 +36,13 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
     /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_MOTE = PARTICLES.register("swarm_mote", () -> new SimpleParticleType(false));
+    /** Dust on the open land's wind (Dec 22): it streams the way it is pushed and fades. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_DUST = PARTICLES.register("wind_dust", () -> new SimpleParticleType(false));
+    /** The same over dark ground: ash off the Obsidian Wastes. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_ASH = PARTICLES.register("wind_ash", () -> new SimpleParticleType(false));
+    /** Dust a Dragon Storm's wind carries off the ground, and the sparks of its lightning (client/StormGround). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_DUST = PARTICLES.register("storm_dust", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_SPARK = PARTICLES.register("storm_spark", () -> new SimpleParticleType(true));
     /** A Void Tear dripping from Weeping Stone (gallery finding 18, Dec 21: they dripped water blue). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TEAR_DRIP = PARTICLES.register("tear_drip", () -> new SimpleParticleType(false));
     /** The dragon's attack breath in the palette (abyss cyan to pale), drawn like vanilla's magenta dragon breath (polish Dec 21). */
@@ -46,6 +53,9 @@ public final class ModWeather {
     /** Spiral Breath's lanes, drawn whole on the client (gallery round, Dec 21). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.BreathBandParticle>> BREATH_BAND = PARTICLES.register("breath_band",
             io.github.rowena151.endoverhaul.dragon.BreathBandParticle::type);
+
+    /** The void at work: vanilla's reversed portal mote, but bright enough for the End's dark (client/VoidSpark). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_SPARK = PARTICLES.register("void_spark", () -> new SimpleParticleType(false));
 
     /** Any attack's warning: a filling disc, ring, lane or beam drawn whole on the client (telegraph/Telegraph). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.telegraph.TelegraphParticle>> TELEGRAPH = PARTICLES.register("telegraph",

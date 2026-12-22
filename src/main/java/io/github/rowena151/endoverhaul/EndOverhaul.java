@@ -85,6 +85,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModSwingline.register(modBus); // change plan 2026-12-21: the Swingline grapple
         io.github.rowena151.endoverhaul.registry.ModWeather.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModGrowth.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
         io.github.rowena151.endoverhaul.mite.EndermitePearlLoot.register(modBus);
         io.github.rowena151.endoverhaul.compat.Trinkets.construct();
@@ -114,6 +115,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModDungeons.register(modBus); // change plan Dec 21: repeatable dungeons
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
+        io.github.rowena151.endoverhaul.alive.Minds.register(modBus);
         io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.register();
         io.github.rowena151.endoverhaul.shellless.ShulkerAim.register();
         io.github.rowena151.endoverhaul.sound.VoidEcho.register();

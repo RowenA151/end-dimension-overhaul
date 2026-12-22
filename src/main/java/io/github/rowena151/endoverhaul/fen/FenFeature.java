@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.fen;
 
+import io.github.rowena151.endoverhaul.chorus.FenWillow;
 import io.github.rowena151.endoverhaul.config.FenConfig;
 import io.github.rowena151.endoverhaul.config.TerrainShapeConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -43,7 +45,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  */
 public class FenFeature extends Feature<NoneFeatureConfiguration> {
     private static final long BASIN_SALT = 0x3A9C2E71F0B5D846L, MOSS_SALT = 0x51D7A0E3C9248B6FL, DITHER_SALT = 0x0C3B9E5A7D2F1846L,
-            CARPET_SALT = 0x7F4E1A2B9C6D3058L, BLOOM_SALT = 0x1B5C8D2E7A9F3064L, POOL_SALT = 0x6A2D9F1C4E7B5038L;
+            CARPET_SALT = 0x7F4E1A2B9C6D3058L, BLOOM_SALT = 0x1B5C8D2E7A9F3064L, POOL_SALT = 0x6A2D9F1C4E7B5038L, WILLOW_SALT = 0x4D83B1F6E20C9A75L;
 
     /** Hollows carved and pools made so far, alive and dead (the smoke test logs them). */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(6);
@@ -159,12 +161,45 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             boolean built = Rookery.build(level, seed, cx, cz, hollow, aliveHere);
             if (built) prime(level, cx, cz);
         }
-        pool(level, seed, cx, cz, hollow, aliveHere);
+        List<BlockPos> pools = pool(level, seed, cx, cz, hollow, aliveHere);
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         for (BlockPos b : blooms)
             if (level.getBlockState(b).isAir() && level.getBlockState(b.below()).is(ModBloom.BREATH_MOSS.get()) && bud.canSurvive(level, b)) level.setBlock(b, bud, 2);
         prime(level, cx, cz);
+        willows(level, l, seed, cx, cz, hollow, pools, aliveHere); // after the heights are read, so later passes still find the ground under a crown
         return true;
+    }
+
+    /** Willows stooping over the chunk's pools, and now and then one alone in a hollow. Each keeps inside the chunk. */
+    private static void willows(WorldGenLevel level, ClusterLattice l, long seed, int cx, int cz, int[] hollow, List<BlockPos> pools, boolean alive) {
+        if (level.getChunk(cx, cz).hasAnyStructureReferences()) return;
+        RandomSource r = RandomSource.create(seed ^ WILLOW_SALT ^ (cx * 341873128712L + cz * 132897987541L));
+        int lo = FenWillow.REACH, hi = 15 - FenWillow.REACH;
+        for (BlockPos c : pools) {
+            if (r.nextDouble() >= FenConfig.willowChance()) continue;
+            for (int t = 0; t < 12; t++) {
+                Direction from = Direction.from2DDataValue(r.nextInt(4));
+                int x = c.getX() + from.getStepX() * (4 + r.nextInt(2)) + (from.getStepX() == 0 ? r.nextInt(3) - 1 : 0);
+                int z = c.getZ() + from.getStepZ() * (4 + r.nextInt(2)) + (from.getStepZ() == 0 ? r.nextInt(3) - 1 : 0);
+                if (willow(level, l, cx, cz, x, z, r, from.getOpposite(), alive)) break;
+            }
+        }
+        if (r.nextDouble() >= FenConfig.willowStray()) return;
+        for (int t = 0; t < 6; t++) {
+            int dx = lo + r.nextInt(hi - lo + 1), dz = lo + r.nextInt(hi - lo + 1);
+            if (hollow[dx * 16 + dz] > 0 && willow(level, l, cx, cz, (cx << 4) + dx, (cz << 4) + dz, r, Direction.from2DDataValue(r.nextInt(4)), alive)) return;
+        }
+    }
+
+    /** One willow on dry fen ground at (x, z), if it fits in the chunk and clear of a Rookery Stack. */
+    private static boolean willow(WorldGenLevel level, ClusterLattice l, int cx, int cz, int x, int z, RandomSource r, Direction toward, boolean alive) {
+        int dx = x - (cx << 4), dz = z - (cz << 4), lo = FenWillow.REACH, hi = 15 - FenWillow.REACH;
+        if (dx < lo || dx > hi || dz < lo || dz > hi || Rookery.near(l, cx, cz, x, z)) return false;
+        BlockPos ground = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, z);
+        while (ground.getY() > level.getMinBuildHeight() + 4 && !level.getBlockState(ground).isSolid() && level.getBlockState(ground).getFluidState().isEmpty()) ground = ground.below(); // a carpet, a bud, ash
+        BlockState g = level.getBlockState(ground);
+        if (!g.is(Blocks.END_STONE) && !g.is(ModBloom.BREATH_MOSS.get()) && !g.is(ModFen.ASHEN_MOSS.get())) return false;
+        return FenWillow.grow(level, ground.above(), r, toward, alive);
     }
 
     /**
@@ -177,12 +212,12 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         return GroundMath.unit(seed ^ BLOOM_SALT, x, y, z) < FenConfig.bloomChance() ? ModBloom.BREATHBLOOM.get().defaultBlockState() : null;
     }
 
-    /** One tear pool in the chunk's deepest hollow, wet over Fen Silt where the fen is generated alive, dry and cracked where not. */
-    private static void pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, boolean alive) {
+    /** Up to {@code terracePools} tear pools (their middles are returned, y meaningless), the first in the chunk's deepest hollow, wet over Fen Silt where the fen is generated alive, dry and cracked where not. */
+    private static List<BlockPos> pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, boolean alive) {
         // Pools come before structures (lakes step); none in a chunk a structure reaches (as TearPoolFeature).
-        if (level.getChunk(cx, cz).hasAnyStructureReferences()) return;
+        if (level.getChunk(cx, cz).hasAnyStructureReferences()) return List.of();
         RandomSource r = RandomSource.create(seed ^ POOL_SALT ^ (cx * 341873128712L + cz * 132897987541L));
-        if (r.nextDouble() >= FenConfig.poolChance()) return;
+        if (r.nextDouble() >= FenConfig.poolChance()) return List.of();
         int depth = FenConfig.poolDepth(), minHollow = FenConfig.poolMinHollow();
         // First at the chunk's deepest hollow column (its floor is flattest there), then at random spots.
         int deep = -1;
@@ -190,8 +225,8 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             for (int dz = 4; dz < 12; dz++) if (deep < 0 || hollow[dx * 16 + dz] > hollow[deep]) deep = dx * 16 + dz;
         // Up to terracePools pools, each on a terrace no other pool here took (a ring of pools down the hollow).
         java.util.Set<Integer> taken = new java.util.HashSet<>();
-        int made = 0;
-        for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made < FenConfig.terracePools(); t++) {
+        List<BlockPos> made = new ArrayList<>();
+        for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made.size() < FenConfig.terracePools(); t++) {
             int dx = t == 0 ? deep / 16 : 4 + r.nextInt(8), dz = t == 0 ? deep % 16 : 4 + r.nextInt(8);
             if (hollow[dx * 16 + dz] < Math.max(1, minHollow) || taken.contains(hollow[dx * 16 + dz])) continue;
             if (Rookery.near(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(seed), cx, cz, (cx << 4) + dx, (cz << 4) + dz)) continue; // not under the Stack
@@ -203,8 +238,9 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             lineWithSilt(level, centre, radius, alive);
             STATS.incrementAndGet(alive ? POOLS_ALIVE : POOLS_DEAD);
             taken.add(hollow[dx * 16 + dz]);
-            made++;
+            made.add(centre);
         }
+        return made;
     }
 
     /**

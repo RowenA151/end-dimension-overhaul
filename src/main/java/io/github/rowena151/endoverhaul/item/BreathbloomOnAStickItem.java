@@ -11,8 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /**
- * Breathbloom on a Stick: held by the rider of a tamed Elder Wyrm, it steers it (without one the Wyrm goes where it
- * likes); used, it spurs a short burst of speed and wears the stick (Carrot on a Stick logic). Spent, it is a fishing rod.
+ * Breathbloom on a Stick: used by the rider of a tamed Elder Wyrm (which steers bare-handed), it spurs a short burst of speed and wears the stick (Carrot on a Stick logic). Spent, it is a fishing rod.
  */
 public class BreathbloomOnAStickItem extends TooltipItem {
     public BreathbloomOnAStickItem(Properties props) {

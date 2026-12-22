@@ -31,7 +31,7 @@ public final class BreathDeck {
     public record Params(double spacing, int maxCells, double cycle, double curve, double spiral, double eye, double eyeFade, double rimFade, double calm,
             double swirlCore) {
         // Slow (three days rim to centre), an even inward speed, no clear eye (it read as a black hole from below).
-        public static final Params DEFAULT = new Params(56, 80000, 72000, 1.0, 0.35, 0, 140, 110, 0.25, 220);
+        public static final Params DEFAULT = new Params(56, 80000, 72000, 1.0, 0.35, 0, 30, 110, 0.25, 220);
     }
 
     /** How many storm cells hang over a domain of this radius. */
@@ -88,6 +88,18 @@ public final class BreathDeck {
     public static double life(long seed, int index, double time, Params p) {
         double turns = turns(mix(seed, index), time, p);
         return turns - Math.floor(turns);
+    }
+
+    /**
+     * 0..1: how much of cell {@code index} is kept {@code r} from the centre so that the deck there is at most {@code most}
+     * times as crowded as the domain's mean. Every cell runs in to the centre, so without this they crowd to ten and more
+     * times the mean over the Eyrie, where the drawn boxes ran out a hundred blocks from the eye: a storm's sky was a
+     * patch overhead. The ones left out thin away one by one as they come in, the same ones for every player.
+     */
+    public static double uncrowd(long seed, int index, double r, double radius, double most) {
+        double crowd = radius / (2 * Math.max(1, r)); // cells per ring are even in r, a ring's area grows with it
+        if (crowd <= most) return 1;
+        return clamp((most / crowd * 1.08 - unit(mix(seed, index), 6)) / 0.08);
     }
 
     /**

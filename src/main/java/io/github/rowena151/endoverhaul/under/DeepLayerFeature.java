@@ -106,6 +106,14 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
 
     private static final java.util.concurrent.ConcurrentHashMap<Long, MossPatches> MOSS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** The undersides' own patches: never the tops' shapes seen again from below. */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, MossPatches> KEEL_MOSS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static MossPatches keelMoss(long seed) {
+        if (KEEL_MOSS.size() > 8) KEEL_MOSS.clear();
+        return KEEL_MOSS.computeIfAbsent(seed, k -> new MossPatches(k ^ 0x4B45454CL, UnderConfig.keelMossCover(), UnderConfig.abyssMossPatchScale()));
+    }
+
     private static MossPatches moss(long seed) {
         if (MOSS.size() > 8) MOSS.clear();
         return MOSS.computeIfAbsent(seed, k -> new MossPatches(k, UnderConfig.abyssMossCover(), UnderConfig.abyssMossPatchScale(), UnderConfig.sprayMossCover()));
@@ -117,7 +125,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
      * stacks, and a slate needle or two on the tops. Writes only this chunk's columns (a needle keeps a block inside it).
      */
     private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, RandomSource r) {
-        MossPatches patches = moss(l.seed());
+        MossPatches patches = moss(l.seed()), keel = keelMoss(l.seed());
         BlockState mossState = ModUnder.ABYSS_MOSS.get().defaultBlockState();
         double reach = UnderConfig.sprayMossReach();
         List<int[]> holes = new ArrayList<>();
@@ -176,6 +184,13 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                         break;
                     }
                 BlockPos below = m.below();
+                // moss creeps over the keel in patches, and up the drip spikes in them: from below its glow draws the shape
+                if (keel.mossed(x, z, 0)) {
+                    int climb = tip ? 1 + r.nextInt(UnderConfig.keelMossClimb()) : 1;
+                    for (int y = bottom; y < Math.min(top, bottom + climb); y++)
+                        if (slateOnly(level.getBlockState(n.set(x, y, z)))) level.setBlock(n, mossState, Block.UPDATE_CLIENTS);
+                    any = true;
+                }
                 if (tip) {
                     if (r.nextDouble() < rod) {
                         level.setBlock(below, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN), Block.UPDATE_CLIENTS);
@@ -264,12 +279,15 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         if (y1 <= y0) return false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
+        int dome = UnderConfig.spoutCrownDome();
         for (int dx = -rad; dx <= rad; dx++)
             for (int dz = -rad; dz <= rad; dz++) {
                 if (dx * dx + dz * dz > rad * rad + rad) continue;
-                for (int y = y0; y <= y1; y++)
+                // the crown swells: highest over the middle
+                int top = y1 + (int) Math.round(dome * (1 - Math.sqrt(dx * dx + dz * dz) / (rad + 0.5)));
+                for (int y = y0; y <= top; y++)
                     if (level.getBlockState(m.set(cx + dx, y, cz + dz)).isAir()) {
-                        level.setBlock(m, spout, Block.UPDATE_CLIENTS);
+                        level.setBlock(m, spout.setValue(TearspoutBlock.CROWN, y == top), Block.UPDATE_CLIENTS);
                         any = true;
                     }
             }

@@ -65,6 +65,18 @@ public final class VaulterLeap {
         return Math.max(vy, -glide);
     }
 
+    /**
+     * One tick of steering a glide: the sideways speed turned a {@code share} of the way to the heading {@code yaw}
+     * (radians), as fast as it was. Pointed straight back the way it came, it turns by its right.
+     */
+    public static double[] steer(double vx, double vz, double yaw, double share) {
+        double speed = Math.hypot(vx, vz);
+        if (speed < 1.0E-6 || share <= 0) return new double[] {vx, vz};
+        double going = Math.atan2(-vx, vz), left = Math.IEEEremainder(yaw - going, 2 * Math.PI);
+        double now = going + left * Math.min(1.0, share);
+        return new double[] {-Math.sin(now) * speed, Math.cos(now) * speed};
+    }
+
     /** The flight of a launch over level ground, its forward speed kept at {@code drag} a tick. */
     public static Flight flight(double up, double forward, double drag, double glide) {
         return flight(up, forward, drag, glide, 1.0);

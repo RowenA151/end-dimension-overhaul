@@ -75,7 +75,7 @@ island's seed, inside one chunk only, like the islands themselves.
 - **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
   `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
   to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.
-- **Sound**: thin high wind over all four (`ambient.sky.loop`) and each biome's own additions; a piece of music for each biome and
+- **Sound**: each biome's own wind and far-off sounds, one mood sound for all four (`ambient.sky.mood`); a piece of music for each biome and
   one they share, high strings and far cries ([Sound and music](16-sound.md)).
 - **Advancements**: Where Dragons Go (enter the sky), All the Sky (all four biomes), The Nest Was Not Empty (break a guarded
   egg), A Star That Stays (lock a Fixed Star).
@@ -156,8 +156,8 @@ islands overhead neither thin the ground's spawns nor get any (the sky has its o
 (`mixin/ChunkGenSpawnBiomeMixin`), not the sky biome at the build top.
 
 ## Hiding it: the Starveil (`client/Starveil`, `mixin/LevelRendererSkyCullMixin`)
-- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (vanilla renderer; optional mixin), and a faint
-  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Sodium/Embeddium, or `veilCull`
+- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (optional mixins, one for the vanilla renderer and one for Sodium), and a faint
+  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Embeddium, or `veilCull`
   off) the terrain fog turns round under the veil and ends short of `biomeBottom` overhead (never nearer than
   `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
   tour under `-PwithIris`).
