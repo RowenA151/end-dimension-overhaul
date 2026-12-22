@@ -467,6 +467,7 @@ public class MobUsesGameTests {
         wild.discard();
         w.setTended(w.blockPosition());
         WyrmShadow s = wild(h, ModWyrms.WYRM_SHADOW.get(), new Vec3(2.5, 4, 2.5));
+        s.setPersistenceRequired(); // a wild one goes at once when the only players about are other tests', far off
         s.castBy(w);
         Player p = h.makeMockPlayer(GameType.SURVIVAL);
         s.setTarget(p);
@@ -495,6 +496,7 @@ public class MobUsesGameTests {
         Wyrm w = h.spawn(ModWyrms.WYRM.get(), new Vec3(2.5, 3, 2.5));
         w.setNoAi(true);
         WyrmShadow s = wild(h, ModWyrms.WYRM_SHADOW.get(), new Vec3(2.5, 4, 2.5));
+        s.setPersistenceRequired(); // a wild one goes at once when the only players about are other tests', far off
         s.castBy(w);
         h.succeedWhen(() -> {
             h.assertTrue(((io.github.rowena151.endoverhaul.mixin.PhantomAnchorAccessor) s).endoverhaul$anchor().equals(w.blockPosition().above(6)), "it circles somewhere else");
