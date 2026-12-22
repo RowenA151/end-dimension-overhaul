@@ -116,6 +116,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-jaws-".startsWith(o))) jaws(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
@@ -312,7 +313,29 @@ final class FilmTour {
         else m.setTarget(prey);
     }
 
-    /** The Aberrant's blink-strike (scripts/film.sh blink), three times. */
+    /** A Wyrm's lit jaws as it breathes in (scripts/film.sh jaws), from beside, then from above and ahead. It hangs still. */
+    private static void jaws(ServerLevel end, VisualPassTour.Sink sink) {
+        Mob[] m = new Mob[1];
+        String[] from = {END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 1) + " 0 0", END + "tp @s " + (X + 3) + " " + (Y + 3.5) + " " + (Z + 1) + " 60 40"};
+        sink.add("film-jaws-set", List.of("tick rate 20", from[0]), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-jaws-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2, Z + 2.5);
+            m[0] = bring(end, "endoverhaul:wyrm", ",NoAI:1b,NoGravity:1b", X - 0.5, Z + 2.5, -90);
+            m[0].moveTo(X - 0.5, Y + 1.5, Z + 2.5, -90, 0);
+            roll("jaws");
+        });
+        for (int i = 0; i < 2; i++) sink.add("film-jaws-" + i, List.of(from[i]), 60, () -> ((io.github.rowena151.endoverhaul.entity.Wyrm) m[0]).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "rear"));
+        sink.add("film-jaws-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** The Aberrant's blink-strike (scripts/film.sh blink), three times, and its shriek. */
     private static void blink(ServerLevel end, VisualPassTour.Sink sink) {
         Mob[] m = new Mob[2];
         sink.add("film-blink-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 6.5) + " 0 6"), 30, () -> {
@@ -330,6 +353,12 @@ final class FilmTour {
             var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
             a.moveTo(X - 3.5, Y, Z + 2.5, -90, 0);
             a.beginBlink(m[0]); // on its own it blinks only at players
+        });
+        // then its shriek, from as near as a player would stand
+        sink.add("film-blink-shriek", List.of(END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 1.5) + " 0 0"), 110, () -> {
+            var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
+            a.moveTo(X + 0.5, Y, Z + 2.5, 180, 0);
+            a.beginShriek();
         });
         sink.add("film-blink-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
