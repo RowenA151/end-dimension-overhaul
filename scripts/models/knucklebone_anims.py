@@ -8,7 +8,7 @@ ground stays put. Drawn in (`hidden`), the house stands flat on the ground and t
 Directions in the JSON: +X pitches a bone nose-down, +Y turns it to the creature's right, +Z leans it to its right (bone x is geo x negated).
 
 Clips: idle, idle_look, idle_sift (idles), walk, run, hide > hidden, come_out (state), pinch_windup, pinch, pinch_miss,
-clack, move, hurt (actions), death.
+clack, move, hurt, greet, drum, look_up, trade (actions), death.
 """
 import math
 
@@ -155,7 +155,7 @@ def tucked(f, down):
         out[f"claw_{s}"] = ((0, sx * 40 * f, 0), (0, 0, 0), (1, 1, 1))
         out[f"stalk_{s}"] = ((78 * f, 0, 0), (0, 0, 0), (1, 1 - 0.3 * f, 1))
         out[f"antenna_{s}"] = ((26 * f, sx * 34 * f, 0), (0, 0, 0), (1 - 0.8 * f,) * 3)
-    out["tail"] = ((0, 0, 0), (0, 0, 0), (1 - 0.35 * f,) * 3)
+    out["tail"] = ((0, 0, 0), (0, 0, -1.5 * f), (1 - 0.65 * f,) * 3)  # curled up small, or its tip shows through the back
     for w in ("way_knuckle", "way_block", "way_skull"):  # shut in, it pulls the dark in after it: only bone shows
         out[w] = ((0, 0, 0), (0, 0, 1.6 * seg(min(f, down), 0.9, 1.0)), (1, 1, 1))
     return out
@@ -312,6 +312,96 @@ def death(t):
 
 
 clips["death"] = table_clip(L, 50, death, "hold")
+
+# ------------------------------------------------------------------ company
+# Greeting (1.9 s): up on its toes, the great claw held high and swept from side to side, snapping twice; the small one answers.
+L = 1.9
+g = env(L, 0.16, 0.2)
+sweep = lambda t: math.sin(TAU * (t - 0.3) / 0.7) * g(t)
+snap = lambda t: bump(0.62, 0.09)(t) + bump(1.3, 0.09)(t)
+clips["greet"] = standing(L, plus(base(L), {
+    "body": {"position": lambda t: [0, 1.0 * g(t), 0], "rotation": lambda t: [-12 * g(t), 4 * sweep(t), 0]},
+    "shell": {"position": lambda t: [0, 0.9 * g(t), 0], "rotation": lambda t: [-5 * g(t), 0, 4 * sweep(t - 0.08)]},
+    "arm_r": {"rotation": lambda t: [-46 * g(t), 16 * g(t) + 22 * sweep(t), 0]},
+    "claw_r": {"rotation": lambda t: [-34 * g(t), 12 * sweep(t), 0]},
+    "finger_r": {"rotation": lambda t: [-36 * g(t) * (1 - min(1, snap(t))), 0, 0]},
+    "arm_l": {"rotation": lambda t: [-22 * g(t) - 10 * sweep(t), -14 * g(t), 0]},
+    "stalk_l": {"rotation": lambda t: [-12 * g(t), 0, 8 * sweep(t)]}, "stalk_r": {"rotation": lambda t: [-12 * g(t), 0, 8 * sweep(t)]},
+}), 76, loop=False)
+
+# Drumming (2 s): it reaches back and knocks on its own house: two slow, three quick. The house rings under each.
+L = 2.0
+e = env(L, 0.12, 0.14)
+BEATS = (0.36, 0.76, 1.12, 1.32, 1.52)
+beat = lambda t: sum(bump(b, 0.085)(t) for b in BEATS)
+ring = lambda t: sum((1 if i % 2 else -1) * bump(b + 0.06, 0.07)(t) for i, b in enumerate(BEATS))
+clips["drum"] = standing(L, plus(base(L), {
+    "body": {"position": lambda t: [0, -0.5 * beat(t) * e(t), 0], "rotation": lambda t: [-8 * e(t) + 4 * beat(t), 7 * e(t), 0]},
+    "shell": {"position": lambda t: [0, 0.35 * abs(ring(t)), 0], "rotation": lambda t: [0, 0, 3.5 * ring(t)]},
+    "arm_r": {"rotation": lambda t: [-40 * e(t), 30 * e(t) + 26 * beat(t), 0]},
+    "claw_r": {"rotation": lambda t: [-30 * e(t), 24 * beat(t), 0]},
+    "stalk_l": {"rotation": lambda t: [-10 * e(t) + 12 * beat(t), 0, 0]}, "stalk_r": {"rotation": lambda t: [-10 * e(t) + 12 * beat(t), 0, 0]},
+}), 100, loop=False)
+
+# Something huge goes over (2 s): it sinks under the rim of its house, both eyes turned straight up after it.
+L = 2.0
+e = env(L, 0.1, 0.16)
+clips["look_up"] = standing(L, plus(base(L), {
+    "body": {"position": lambda t: [0, -0.7 * e(t), 0.8 * e(t)], "rotation": lambda t: [-15 * e(t), 10 * math.sin(TAU * (t - 0.5) / 3) * e(t), 0]},
+    "shell": {"position": lambda t: [0, -0.9 * e(t), 0], "rotation": lambda t: [-9 * e(t), 0, 0]},
+    "stalk_l": {"rotation": lambda t: [-34 * e(t), 0, -8 * e(t)]}, "stalk_r": {"rotation": lambda t: [-34 * e(t), 0, 8 * e(t)]},
+    "arm_r": {"rotation": lambda t: [6 * e(t), 24 * e(t), 0]}, "arm_l": {"rotation": lambda t: [6 * e(t), -24 * e(t), 0]},
+}), 80, loop=False)
+
+# Trading houses (4.6 s), played by two that face each other TRADE_GAP apart at the same time: each walks out of its house, passes the
+# other on its right, turns before the other's house and backs in. Drawn in, each shrinks to nothing and comes up again in its own
+# house, where Knucklebone has it: they look alike, both are shut by then, and nothing of it shows.
+L = 4.6
+TRADE_GAP = 38.4                            # model pixels between the two: 2.4 blocks, CrabCompany.GAP
+PIVOT = -1.0                                # the body turns about this z
+DOCK = -(TRADE_GAP + 2 * PIVOT)             # where the body stands once it is in the other's place
+
+
+def trade(t):
+    u = seg(t, 0.72, 2.4)
+    side = lambda v: 10.0 * math.sin(math.pi * v) ** 2
+    start, far = -OUT, DOCK + OUT
+    out, back = seg(t, 0.3, 0.95), seg(t, 2.72, 3.5)
+    draw = seg(t, 3.55, 4.05)
+    z = start * out + (far - start) * u + (DOCK - far) * back - IN_Z * draw
+    ds = (side(min(1, u + 0.01)) - side(max(0, u - 0.01))) / 0.02
+    turn = math.degrees(math.atan2(ds, abs(far - start))) + 180 * seg(t, 2.3, 2.85)
+    going = bump(0.62, 0.33)(t) + seg(t, 0.95, 1.2) * (1 - seg(t, 2.2, 2.45)) + 0.7 * bump(2.67, 0.3)(t) + bump(3.3, 0.33)(t)
+    going = min(1, going)
+    step = math.sin(TAU * t / 0.24) * going
+    bare = out * (1 - back)
+    down = seg(t, 0.0, 0.28)
+    ov = tucked(draw, down)
+    r, _, sc = ov["body"]
+    gone = 1 - seg(t, 4.1, 4.2) * (1 - seg(t, 4.3, 4.4)) * 0.999
+    home = t > 4.25
+    if home:
+        turn, z = 0, IN_Z
+    ov["body"] = ((0, turn, 2.0 * step), (-side(u), -0.5 * bare + 0.3 * abs(step) - 0.2 * draw, z), tuple(v * gone for v in sc))
+    legs = {}
+    for i, s in LEG_IDS:
+        sx = 1 if s == "l" else -1
+        k = step * (1 if (i + (s == "r")) % 2 else -1)
+        legs[f"leg_{i}_{s}"] = ((0, 15 * k, sx * 12 * max(0, k) + sx * 3 * bare), (0, 0, 0), (1, 1, 1))
+    glance = bump(1.7, 0.4)(t)               # as they pass, each looks the other over
+    feel = bump(2.85, 0.14)(t) + bump(3.1, 0.12)(t)
+    for s, sx in SIDES:
+        legs[f"stalk_{s}"] = ((-12 * bare + 8 * math.sin(TAU * t / 0.7 + sx) * bare, 0, 16 * glance), (0, 0, 0), (1, 1, 1))
+        legs[f"antenna_{s}"] = ((16 * math.sin(TAU * t / 0.3 + sx) * bare, 0, 0), (0, 0, 0), (1, 1, 1))
+    legs["arm_l"] = ((-14 * bare - 20 * glance + 22 * feel, 0, 0), (0, 0, 0), (1, 1, 1))
+    legs["arm_r"] = ((-10 * bare, 10 * bare, 0), (0, 0, 0), (1, 1, 1))
+    legs["tail"] = ((0, 14 * math.sin(TAU * t / 0.8) * bare, 0), (0, 0, 0), (1, 1, 1))
+    legs["tail_2"] = ((6 * bare, 18 * math.sin(TAU * t / 0.8 - 0.9) * bare, 0), (0, 0, 0), (1, 1, 1))
+    settle = bump(3.98, 0.08)(t) - 0.6 * bump(4.12, 0.08)(t)
+    return summed(summed(ov, legs), one("shell", (0, 0, 5 * settle), (0, 0.4 * abs(settle), 0)))
+
+
+clips["trade"] = table_clip(L, 138, trade, "hold")
 
 write(M, clips)
 print("walk %.3f blocks/s, run %.3f" % (speed_bps(WALK[0], WALK[2], WALK[1]), speed_bps(RUN[0], RUN[2], RUN[1])))

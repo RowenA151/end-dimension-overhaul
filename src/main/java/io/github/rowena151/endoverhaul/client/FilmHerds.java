@@ -50,6 +50,10 @@ final class FilmHerds {
         meet(end, onlys, "remember", "endoverhaul:custodian", "", "endoverhaul:peeled", "", 6, 300, sink);
         meet(end, onlys, "shell", "endoverhaul:shellless_shulker", "", "minecraft:shulker", "", 5, 300, sink);
         meet(end, onlys, "orbs", "endoverhaul:chorus_moth", "", "endoverhaul:breath_grazer", "", 7, 260, sink);
+        meet(end, onlys, "prod", "endoverhaul:seam_crawler", "", "endoverhaul:knucklebone", "", 5, 260, sink);
+        if (wanted(onlys, "film-crabs-")) crabs(end, sink);
+        if (wanted(onlys, "film-rasps-")) rasps(end, sink);
+        if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
         if (wanted(onlys, "film-pov-vaulter-")) pov(end, "vaulter", "endoverhaul:vaulter", 2, null, sink);
         if (wanted(onlys, "film-pov-moth-")) pov(end, "moth", "endoverhaul:chorus_moth", 4, "minecraft:lantern", sink);
     }
@@ -367,6 +371,89 @@ final class FilmHerds {
     }
 
     private static net.minecraft.world.entity.Mob other;
+
+    /** Two Knucklebones greet and trade houses; they knock as the breath goes by; and a dragon goes over. */
+    private static void crabs(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabs-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.boneshoals.Knucklebone> two = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 0.3) + " " + (z - 3) + " 0 12"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.4, z + 1);
+            two.clear();
+            for (int i = 0; i < 2; i++) {
+                var k = (io.github.rowena151.endoverhaul.boneshoals.Knucklebone) FilmTour.bring(end, "endoverhaul:knucklebone", ",House:" + i * 2 + "b", x - 1.5 + i * 4, z + 1, i == 0 ? -90 : 90);
+                k.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
+                two.add(k);
+            }
+        });
+        sink.add(n + "trade", List.of(), 330, () -> {
+            FilmTour.roll("crabs");
+            say("crabs", two.get(0).company().meetToTrade(two.get(1)));
+        });
+        sink.add(n + "drum", List.of(), 80, () -> {
+            two.get(0).company().breathPasses(5);
+            two.get(1).company().breathPasses(14);
+        });
+        sink.add(n + "dragon", List.of(), 130, () -> {
+            Entity d = EntityType.ENDER_DRAGON.create(end);
+            d.moveTo(x + 0.5, y + 22, z + 4, 90, 0);
+            ((net.minecraft.world.entity.Mob) d).setNoAi(true);
+            end.addFreshEntity(d);
+        });
+        sink.add(n + "gone", List.of(), 5, () -> FilmTour.strikeDragons(end));
+        end(n, sink);
+    }
+
+    /** Two Rasps show off, play tag, and doze side by side. */
+    private static void rasps(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-rasps-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.rasp.Rasp> two = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 2.6) + " " + (z - 7) + " 0 12"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.2, z + 1);
+            two.clear();
+            for (int i = 0; i < 2; i++) {
+                var r = (io.github.rowena151.endoverhaul.rasp.Rasp) FilmTour.bring(end, "endoverhaul:rasp", "", x - 1.2 + i * 3, z + 1 + i, 0);
+                r.cling(new Vec3(x - 1.2 + i * 3, y + 1, z + 1 + i), new Vec3(0, -4, 0));
+                two.add(r);
+            }
+        });
+        sink.add(n + "show", List.of(), 170, () -> {
+            FilmTour.roll("rasps");
+            say("rasps", two.get(0).company().show(two.get(1)));
+        });
+        sink.add(n + "chase", List.of(), 260, () -> FilmTour.follow(two.get(1)));
+        sink.add(n + "nap", List.of(), 260, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.2, z + 1);
+            for (int i = 0; i < 2; i++) {
+                two.get(i).company().stop();
+                two.get(i).cling(new Vec3(x - 1 + i * 2.5, y + 1, z + 1), new Vec3(0, -4, 0));
+            }
+            say("nap", two.get(0).company().nap(two.get(1)));
+        });
+        end(n, sink);
+    }
+
+    /** A Rasp along for the ride on a Skyray. */
+    private static void raspRide(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-raspride-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 11) + " " + (z - 4) + " 0 30"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 260, () -> {
+            var ray = io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(),
+                    io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, new Vec3(x, y + 5, z + 3), 3).get(0);
+            ray.addTag("film");
+            ray.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(1.35);
+            FilmTour.fixed = null;
+            var r = (io.github.rowena151.endoverhaul.rasp.Rasp) FilmTour.bring(end, "endoverhaul:rasp", "", x, z + 3, 0);
+            r.board(ray);
+            FilmTour.follow(r);
+            FilmTour.roll("raspride");
+        });
+        end(n, sink);
+    }
 
     /** Tear Frogs round a pool: one croaks and the others answer; then somebody comes. */
     private static void frogs(ServerLevel end, VisualPassTour.Sink sink) {

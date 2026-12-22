@@ -88,6 +88,10 @@ What it has that the others don't: height instead of ground, a floor that is sof
   - **It grooms dragons**: up to two (`groomers`) glide to a perched Veilwing and scrape the loose skin from its back. Each second is worth
     `groomHelp` 40 ticks of the dragon's own rubbing, so it leaves its skin even if scared off early, and one groomed for a whole
     moult's worth always leaves a Dragon Scale with it (`groomedShedChance` 1; else half the time).
+  - **With its own kind** (`rasp/RaspCompany`): two on one face go nose to nose and show off, push-up for push-up with the throat flag out, until one bolts and the other is after
+    it: tag, `tags` 4 catches, round where it began. Now and then one lies down beside another and both doze, tails curled round (`napTicks` 700); a scare wakes both.
+    When a dragon goes over it lays its head on one side to watch. Now and then one leaps onto a passing Skyray (`rideRange` 24) and rides on its back,
+    fans half open, until there is a hold in reach to glide to after `rideTicks` 500. Films: `scripts/film.sh rasps raspride`.
   - **It keeps your wings**: fed one Dragon Slough it is your friend; bare-handed you lift it onto your back, where it mends the Elytra you wear
     (chest or a Curios back slot), a point each `mendTicks` 30, `mealMends` 120 points a slough, `mealMax` 480 ahead. Feed it in the air by
     using slough. It comes with you through portals and log-outs, and lets go if you die. Crouch and look straight up and it climbs off.
