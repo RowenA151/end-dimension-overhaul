@@ -31,6 +31,9 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      # The account runs about 20 jobs at once, shared with every branch's checks and the merge train: a full run on a
+      # branch takes two of them for longer rather than four; on main (the check before a zip) it takes all four.
+      max-parallel: ${{ github.ref == 'refs/heads/main' && 4 || 2 }}
       matrix:
         seeds: ${{ inputs.seeds != '' && fromJSON(format('[{0}]', toJSON(inputs.seeds))) || fromJSON('["1 9001", "20261214 -42", "4 31337", "77 123456789"]') }}
     steps:

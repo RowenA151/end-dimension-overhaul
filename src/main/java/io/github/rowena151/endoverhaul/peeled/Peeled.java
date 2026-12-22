@@ -1,7 +1,11 @@
 package io.github.rowena151.endoverhaul.peeled;
 
 import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -15,7 +19,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -63,7 +66,8 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
             state.setControllerSpeed(nominal > 0 ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 1.8F) : 1F);
             return state.setAndContinue(pose);
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "provoked", "attack", "stretch_glimpse", "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "provoked", "swipe_windup", "swipe", "backhand_windup", "backhand", "swipe_miss",
+                "whip_windup", "whip", "whip_miss", "stretch_glimpse", "hurt"));
     }
 
     /** Dead, on a lead, running at what provoked it, walking, or standing. */
@@ -91,18 +95,12 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
     }
 
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        boolean hit = super.doHurtTarget(target);
-        if (hit) playAction("attack");
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && isAlive() && !WindUp.of(this)) playAction("hurt");
         return hit;
     }
 
-    @Override
-    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        boolean hit = super.hurt(source, amount);
-        if (hit && isAlive()) playAction("hurt");
-        return hit;
-    }
     public Peeled(EntityType<? extends Peeled> type, Level level) {
         super(type, level);
         xpReward = io.github.rowena151.endoverhaul.config.FirstConfig.peeledXp(); // peeledDrops.xp (an Enderman gives 5)
@@ -117,7 +115,10 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
         // An Enderman's goals without the stare, the block taking and the Endermite hunting.
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new LookBackGoal());
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
+        goalSelector.addGoal(2, new SwingGoal(this, 1.0,
+                Swing.of(MobCombatConfig.PEELED_RIGHT, "swipe_windup", "swipe", "swipe_miss", 3, ModSounds.PEELED_WINDUP, ModSounds.PEELED_SWIPE).then(1),
+                Swing.of(MobCombatConfig.PEELED_LEFT, "backhand_windup", "backhand", "swipe_miss", 3, null, ModSounds.PEELED_SWIPE).asFollowUp(),
+                Swing.of(MobCombatConfig.PEELED_WHIP, "whip_windup", "whip", "whip_miss", 3, ModSounds.PEELED_STRETCH, ModSounds.PEELED_WHIP).marked()));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8, 0.0F));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -249,7 +250,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
         // At most once a second: vanilla may ask again and again in one tick.
         if (tickCount - lastGlimpse >= 20) {
             lastGlimpse = tickCount;
-            playAction("stretch_glimpse");
+            if (!WindUp.of(this)) playAction("stretch_glimpse");
         }
         return false;
     }

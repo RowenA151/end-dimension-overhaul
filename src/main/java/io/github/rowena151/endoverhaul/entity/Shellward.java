@@ -1,7 +1,12 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import java.util.EnumSet;
@@ -26,7 +31,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -138,7 +142,8 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new GlareGoal());
-        goalSelector.addGoal(2, new AwakeGoal(new MeleeAttackGoal(this, 1.1, true)));
+        goalSelector.addGoal(2, new AwakeGoal(new SwingGoal(this, 1.1,
+                Swing.of(MobCombatConfig.SHELLWARD_BASH, "bash_windup", "bash", "bash_miss", 3, ModSounds.SHELLWARD_REAR, ModSounds.SHELLWARD_LUNGE))));
         goalSelector.addGoal(3, new AwakeGoal(new MoveTowardsRestrictionGoal(this, 0.9)));
         goalSelector.addGoal(4, new AwakeGoal(new GoHomeGoal()));
         goalSelector.addGoal(7, new AwakeGoal(new LookAtPlayerGoal(this, Player.class, 10.0F)));
@@ -188,17 +193,14 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         boolean shut = !isOpen() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         if (shut) dealt *= (float) EndOverhaulConfig.shellwardShutDamage();
         boolean hit = super.hurt(source, dealt);
-        if (hit && isAlive()) playAction(isOpen() ? "hurt_open" : "hurt_shut");
+        if (hit && isAlive() && !WindUp.of(this)) playAction(isOpen() ? "hurt_open" : "hurt_shut");
         return hit;
     }
 
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
-        if (hit) {
-            playAction("bash");
-            playSound(ModSounds.SHELLWARD_BASH.get(), 1.0F, 1.0F);
-        }
+        if (hit) playSound(ModSounds.SHELLWARD_BASH.get(), 1.0F, 1.0F);
         return hit;
     }
 
@@ -244,7 +246,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     }
 
     /** An awake guard's goal: nothing runs while it stands shut at its post. */
-    private class AwakeGoal extends Goal {
+    private class AwakeGoal extends Goal implements WindUp {
         private final Goal inner;
         /** Runs through a Glare too (target goals); movement goals wait while it charges. */
         private final boolean duringGlare;
@@ -257,6 +259,16 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
 
         AwakeGoal(Goal inner) {
             this(inner, false);
+        }
+
+        @Override
+        public boolean windingUp() {
+            return inner instanceof WindUp w && w.windingUp();
+        }
+
+        @Override
+        public boolean isInterruptable() {
+            return inner.isInterruptable();
         }
 
         private boolean free() {
@@ -305,7 +317,8 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             LivingEntity t = getTarget();
             if (!isAwake() || t == null || !t.isAlive() || glareCooldown > 0 || !validTarget(t)) return false;
             double d = distanceTo(t);
-            return d > EndOverhaulConfig.shellwardGlareMin() && d <= EndOverhaulConfig.shellwardGlareRange() && hasLineOfSight(t);
+            return d > EndOverhaulConfig.shellwardGlareMin() && d <= EndOverhaulConfig.shellwardGlareRange() && hasLineOfSight(t)
+                    && AttackTurns.claim(Shellward.this, t, EndOverhaulConfig.shellwardGlareWindup()); // one after another, not all at once
         }
 
         @Override
@@ -324,6 +337,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
 
         @Override
         public void stop() {
+            if (aim != null) AttackTurns.release(Shellward.this, aim);
             glareWindup = -1;
             entityData.set(DATA_CHARGING, false);
             aim = null;
@@ -551,7 +565,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (tickCount - openAt < CLOSE_TICKS) return state.setAndContinue(CLOSE);
             return software.bernie.geckolib.animation.PlayState.STOP;
         }));
-        controllers.add(Anims.actions(this, MODEL, "bash", "fire", "hurt_shut", "hurt_open"));
+        controllers.add(Anims.actions(this, MODEL, "bash", "bash_windup", "bash_miss", "fire", "hurt_shut", "hurt_open"));
     }
 
     @Override

@@ -175,19 +175,60 @@ for f, (side, fb) in FEET.items():
                "rotation": add(lambda t: [40 * air(t), 0, 0])}
 clips["leap"] = fresh(L, mods, loop=False, steps=66)
 
-# Bite: the lid snaps open (a quick wind-up back), the body lunges and the lid slams shut on it, then a wobble.
-L = 0.55
-op = lambda t: ease(t / 0.1) * (1 - ease((t - 0.15) / 0.05))
-lunge = lambda t: bump(0.18, 0.1)(t)
-wob = jiggle_once(lambda t: 2 * lunge(t), L, 5.0, 0.25)
+# The bite, in two halves (combat/SwingGoal): it leans back on its hind feet, stretched tall, lid gaping and trembling...
+L = 2.4
+hold = lambda t: ease(t / 0.2) * (1 - ease((t - 1.9) / 0.5))
+trem = lambda t: hold(t) * math.sin(TAU * t / 0.12)
+
+
+def gape(op, lunge, wob, trem):
+    mods = {
+        "body": {"position": add(lambda t: [0, 0.6 * op(t), 1.8 * op(t) - 4.6 * lunge(t)]),
+                 "rotation": add(lambda t: [-22 * op(t) + 16 * lunge(t), 0, 1.5 * trem(t)]),
+                 "scale": mul(lambda t: [1 - 0.08 * op(t) + 0.06 * lunge(t), 1 + 0.2 * op(t) - 0.2 * lunge(t) + 0.07 * wob(t), 1 - 0.06 * op(t) + 0.32 * lunge(t)])},
+        "dome": {"rotation": add(lambda t: [-78 * op(t) + 3 * trem(t) + 9 * lunge(t) + 6 * wob(t), 0, 0])},
+        "tail": {"rotation": add(lambda t: [18 * op(t) - 16 * lunge(t), 22 * trem(t), 0])},
+    }
+    for f, (side, fb) in FEET.items():
+        if fb < 0:
+            mods[f] = {"position": add(lambda t: [0, 1.6 * op(t), 0.6 * op(t) - 2.0 * lunge(t)]), "rotation": add(lambda t: [-30 * op(t), 0, 0])}
+    return mods
+
+
+clips["bite_windup"] = fresh(L, gape(hold, lambda t: 0.0, lambda t: 0.0, trem), loop=False, steps=96)
+# ...then lunges and the lid slams shut on you (0.15 s in), and wobbles back.
+L = 0.65
+lunge = lambda t: ease((t - 0.03) / 0.11) * (1 - ease((t - 0.2) / 0.3))
+clips["bite"] = fresh(L, gape(lambda t: 1 - ease((t - 0.07) / 0.08), lunge, jiggle_once(lambda t: 2 * lunge(t), L, 5.0, 0.25), lambda t: 0.0), loop=False, steps=48)
+
+# Before a leap: it squashes down flat as a coin, lid shut, feet drawn in, shivering harder and harder.
+L = 2.2
+hold = lambda t: ease(t / 0.3) * (1 - ease((t - 1.8) / 0.4))
+trem = lambda t: hold(t) * math.sin(TAU * t / 0.1) * min(1, t / 0.5)
 mods = {
-    "body": {"position": add(lambda t: [0, 0.8 * op(t), 1.4 * op(t) - 3.4 * lunge(t)]),
-             "rotation": add(lambda t: [-14 * op(t) + 14 * lunge(t), 0, 0]),
-             "scale": mul(lambda t: [1 - 0.08 * lunge(t), 1 + 0.14 * op(t) - 0.14 * lunge(t) + 0.06 * wob(t), 1 + 0.24 * lunge(t)])},
-    "dome": {"rotation": add(lambda t: [-68 * op(t) + 8 * lunge(t) + 5 * wob(t), 0, 0])},
-    "tail": {"rotation": add(lambda t: [-10 * lunge(t), 0, 0])},
+    "body": {"scale": mul(lambda t: [1 + 0.3 * hold(t) + 0.03 * trem(t), 1 - 0.46 * hold(t), 1 + 0.26 * hold(t) - 0.03 * trem(t)]),
+             "position": add(lambda t: [0.25 * trem(t), -0.5 * hold(t), 0.9 * hold(t)]), "rotation": add(lambda t: [6 * hold(t), 0, 0])},
+    "dome": {"rotation": add(lambda t: [7 * hold(t) + 3 * trem(t), 0, 0])},
+    "tail": {"rotation": add(lambda t: [24 * hold(t), 16 * trem(t), 0])},
 }
-clips["bite"] = fresh(L, mods, loop=False, steps=33)
+for f, (side, fb) in FEET.items():
+    mods[f] = {"position": add(lambda t, side=side, fb=fb: [0.7 * side * hold(t), 0, 0.5 * fb * hold(t)])}
+clips["leap_windup"] = fresh(L, mods, loop=False, steps=100)
+
+# Splat: down on its face with nothing under it, it runs flat like dropped jelly, lies there dazed, and gathers itself.
+L = 1.1
+flat = lambda t: ease(t / 0.07) * (1 - ease((t - 0.7) / 0.35))
+wob = jiggle_once(lambda t: -4 * flat(t), L, 3.0, 0.2)
+mods = {
+    "body": {"scale": mul(lambda t: [1 + 0.42 * flat(t) - 0.05 * wob(t), 1 - 0.6 * flat(t) + 0.1 * wob(t), 1 + 0.42 * flat(t) - 0.05 * wob(t)]),
+             "position": add(lambda t: [0, -0.6 * flat(t), 0]), "rotation": add(lambda t: [5 * flat(t), 5 * flat(t) * sn(0.7, t), 0])},
+    "dome": {"rotation": add(lambda t: [-26 * bump(0.12, 0.1)(t) - 9 * flat(t) + 6 * wob(t), 14 * flat(t) * sn(0.7, t), 0])},
+    "tail": {"rotation": add(lambda t: [8 * flat(t), 0, 0])},
+}
+for f, (side, fb) in FEET.items():
+    mods[f] = {"position": add(lambda t, side=side, fb=fb: [1.5 * side * flat(t), 0, 1.3 * fb * flat(t)]),
+               "rotation": add(lambda t, side=side, fb=fb: [-22 * fb * flat(t), 0, 26 * side * flat(t)])}
+clips["splat"] = fresh(L, mods, loop=False, steps=66)
 
 # Emerge: just shed, it squeezes up out of where its shell was, narrow and wriggling, pops free to full size with a
 # wobble, and lifts its lid to look round.
