@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.travel;
 
 import io.github.rowena151.endoverhaul.block.ThresholdFrameBlock;
 import io.github.rowena151.endoverhaul.registry.ModBlocks;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -9,7 +10,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -114,7 +114,7 @@ public record PortalFrame(BlockPos corner, int size) {
                 level.setBlock(o, portalState(), Block.UPDATE_CLIENTS);
                 changed = true;
             }
-        if (changed) level.playSound(null, corner, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.0F, threshold() ? 1.2F : 1.0F);
+        if (changed) level.playSound(null, corner, ModSounds.THRESHOLD_FRAME_LIGHT.get(), SoundSource.BLOCKS, 1.0F, threshold() ? 1.2F : 1.0F);
         return changed;
     }
 

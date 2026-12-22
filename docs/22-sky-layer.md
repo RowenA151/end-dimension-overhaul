@@ -88,13 +88,12 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 
 | Most near a player | High Roost | Halo | Wyrm Cradle | Shoals |
 |---|---|---|---|---|
-| Sky Dragons | 3 | 2 | 2 | 2 |
+| Veilwings (`sky_dragon`) | 3 | 2 | 2 | 2 |
 | Wyrms | 5 | 4 | 8 | 4 |
 | Elder Wyrms (rare) | 1 | 0 | 1 | 0 |
 
-- **Sky Dragon** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
-  on the wild dragon's rig, with a storm-blue hide and stars in its wings (`scripts/dragon-age-textures.py`,
-  `glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
+- **Veilwing** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
+  with its own model (`scripts/models/sky_dragon.py`), a storm-blue hide and stars in its wings (`glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
   - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
     into its turns, then moves to the next one near the player.
   - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),

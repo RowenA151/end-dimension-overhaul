@@ -1,8 +1,8 @@
 package io.github.rowena151.endoverhaul.chorus;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -59,8 +59,8 @@ public final class ChorusHarvest {
         if (n > 0) Block.popResourceFromFace(level, pos, face == null ? net.minecraft.core.Direction.UP : face, fruit(s, n));
         BlockState reset = s.setValue(ChorusFlowerBlock.AGE, Math.min(ChorusFlowerBlock.DEAD_AGE - 1, EndOverhaulConfig.harvestResetAge()));
         level.setBlock(pos, reset, Block.UPDATE_ALL);
-        level.playSound(null, pos, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, 0.6F);
-        level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 0.6F, 1.4F);
+        level.playSound(null, pos, ModSounds.CHORUS_PICK.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.CHORUS_GROW.get(), SoundSource.BLOCKS, 0.6F, 1.4F);
         level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(reset));
         return true;
     }
