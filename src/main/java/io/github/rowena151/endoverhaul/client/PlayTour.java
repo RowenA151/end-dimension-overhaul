@@ -71,6 +71,10 @@ final class PlayTour {
     private static float heading;
     private static boolean forward, jump, left, right;
     private static Vec3 lastPos = Vec3.ZERO;
+    /** Where the bot last died, until it has been put back there. */
+    private static Vec3 fell;
+    /** Where a fight is fought from: the bot stays within a few steps of it. */
+    private static volatile Vec3 home;
     private static String lastDragon = "", lastMusic = "";
     private static float lastDragonHealth;
 
@@ -91,11 +95,14 @@ final class PlayTour {
             String scene = only.substring(5);
             switch (scene) {
                 case "arrive" -> scene(sink, scene, () -> stand(ax - 5.5, az - 7.5), 2400, Bot.WANDER);
-                case "fight" -> {
-                    scene(sink, scene, () -> stand(perch[0] - 34.5, perch[1] - 34.5), 6000, Bot.FIGHT);
-                }
-                case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 2400, Bot.WANDER);
-                default -> scene(sink, scene, () -> biome(scene), 2400, Bot.WANDER);
+                // the dragon's three phases: its towers standing, its towers down, and down to its last quarter
+                case "fight", "fight2", "fight3" -> scene(sink, scene, () -> {
+                    arena(perch);
+                    if (!scene.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
+                    if (scene.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
+                }, 3600, Bot.FIGHT);
+                case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
+                default -> scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
             }
         }
         sink.add("play-done", List.of(), 40, PlayTour::cut);
@@ -149,6 +156,40 @@ final class PlayTour {
             }
         EndOverhaul.LOGGER.warn("PLAY no land near {} {}", x, z);
         player().teleportTo(end, x, 120, z, 0, 0);
+    }
+
+    private static <T extends Entity> List<T> near(Class<T> type, int[] perch) {
+        return end.getEntitiesOfClass(type, new net.minecraft.world.phys.AABB(perch[0] - 200, -64, perch[1] - 200, perch[0] + 200, 400, perch[1] + 200));
+    }
+
+    /** On the flattest open ground 26 to 62 blocks from the perch, where most of the tower crystals can be seen: a spot a player would pick to fight from. */
+    private static void arena(int[] perch) {
+        for (int cx = (perch[0] - 80) >> 4; cx <= (perch[0] + 80) >> 4; cx++) for (int cz = (perch[1] - 80) >> 4; cz <= (perch[1] + 80) >> 4; cz++) end.getChunk(cx, cz);
+        List<EndCrystal> crystals = near(EndCrystal.class, perch);
+        Vec3 best = null;
+        double bestScore = -1.0E9;
+        for (int r = 26; r <= 62; r += 6)
+            for (int k = 0; k < 36; k++) {
+                int x = perch[0] + (int) (Math.cos(k * Math.PI / 18) * r), z = perch[1] + (int) (Math.sin(k * Math.PI / 18) * r);
+                int y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z);
+                if (y < 40) continue;
+                double rough = 0;
+                for (int dx = -12; dx <= 12; dx += 3)
+                    for (int dz = -12; dz <= 12; dz += 3) rough += Math.min(8, Math.abs(SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz) - y));
+                Vec3 eye = new Vec3(x + 0.5, y + 1.62, z + 0.5);
+                int seen = 0;
+                for (EndCrystal c : crystals)
+                    if (end.clip(new ClipContext(eye, c.position().add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS) seen++;
+                double score = seen * 12 - rough;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new Vec3(x + 0.5, y, z + 0.5);
+                }
+            }
+        if (best == null) best = new Vec3(perch[0] + 0.5, 120, perch[1] + 0.5);
+        home = best;
+        player().teleportTo(end, best.x, best.y, best.z, 0, 0);
+        EndOverhaul.LOGGER.info("PLAY fight ground at {} (score {}, {} crystals)", best, bestScore, crystals.size());
     }
 
     /** On the floor of the nearest {@code name} biome to the main domain. */
@@ -276,9 +317,17 @@ final class PlayTour {
         if (mc.screen != null) mc.setScreen(null);
         ticks++;
         if (me.isDeadOrDying()) {
-            note("DEAD", "respawning where it fell");
-            Vec3 at = me.position();
-            me.respawn();
+            if (fell == null) {
+                note("DEAD", String.format("at %.0f %.0f %.0f", me.getX(), me.getY(), me.getZ()));
+                fell = me.position();
+                me.respawn();
+            }
+            return;
+        }
+        if (fell != null) {
+            // the server has a new player for it now: back to where it died, to carry on
+            Vec3 at = fell;
+            fell = null;
             server.execute(() -> stand(at.x, at.z));
             return;
         }
@@ -381,27 +430,49 @@ final class PlayTour {
             swing(mc, me, part);
             return;
         }
+        if (home != null && me.position().distanceTo(home) > 14) {
+            heading = yawTo(me, home);
+            headingTicks = 30;
+        }
         // Sidesteps the way it is going, turning back at a ledge.
         if (headingTicks-- <= 0) turn(me, 60 + me.getRandom().nextFloat() * 90, 50);
         Entity target = crystal != null ? crystal : dragon != null && dragon.distanceTo(me) < 90 ? dragon : null;
         if (target == null) {
             mc.options.keyUse.setDown(false);
-            if (dragon != null && me.distanceTo(dragon) > 60) heading = yawTo(me, dragon.position());
             walk(mc, me, heading);
             aim(me, heading, 0, 0.2F);
             return;
         }
         me.getInventory().selected = 1;
         Vec3 at = target.getBoundingBox().getCenter();
-        double flat = at.subtract(me.getEyePosition()).horizontalDistance();
-        double flight = flat / 2.8;
-        if (target == dragon) at = at.add(dragon.getDeltaMovement().scale(flight));
-        look(me, at.add(0, 0.025 * flight * flight, 0), 0.6F);
+        if (target == dragon) at = at.add(dragon.position().subtract(dragon.xo, dragon.yo, dragon.zo).scale(at.distanceTo(me.getEyePosition()) / 2.7));
+        aim(me, yawTo(me, at), arc(at.subtract(me.getEyePosition())), 0.6F);
         walk(mc, me, heading);
         if (me.getUseItem().getItem() instanceof BowItem && ++drawTicks > 22) {
             mc.options.keyUse.setDown(false);
             drawTicks = 0;
         } else mc.options.keyUse.setDown(true);
+    }
+
+    /** The flattest pitch that drops a fully drawn arrow on a point {@code to} away (3 blocks a tick, 1% drag, 0.05 gravity). */
+    private static float arc(Vec3 to) {
+        double flat = to.horizontalDistance(), bestMiss = Double.MAX_VALUE;
+        float best = 0;
+        for (float pitch = 60; pitch >= -89; pitch -= 0.5F) {
+            double vx = 3 * Math.cos(Math.toRadians(pitch)), vy = -3 * Math.sin(Math.toRadians(pitch)), x = 0, y = 0;
+            for (int t = 0; t < 80 && x + vx < flat; t++) {
+                x += vx;
+                y += vy;
+                vx *= 0.99;
+                vy = vy * 0.99 - 0.05;
+            }
+            double miss = Math.abs(y + vy * (flat - x) / Math.max(0.01, vx) - to.y);
+            if (miss < bestMiss - 0.3) {
+                bestMiss = miss;
+                best = pitch;
+            }
+        }
+        return best;
     }
 
     private static boolean sees(Minecraft mc, LocalPlayer me, Vec3 at) {
@@ -434,6 +505,7 @@ final class PlayTour {
         double r = Math.toRadians(yaw);
         for (double d = 1; d <= 3; d++) {
             BlockPos p = BlockPos.containing(me.getX() - Math.sin(r) * d, me.getY() + 1.1, me.getZ() + Math.cos(r) * d);
+            if (d <= 2 && !mc.level.getBlockState(p).getCollisionShape(mc.level, p).isEmpty()) return false; // a wall it can't jump
             boolean floor = false;
             for (int y = 0; y <= EDGE + 1 && !floor; y++) {
                 var st = mc.level.getBlockState(p.below(y));
