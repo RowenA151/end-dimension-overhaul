@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "endoverhaul:block/void_slate_top_2",
+    "side": "endoverhaul:block/void_slate_2"
+  }
+}
