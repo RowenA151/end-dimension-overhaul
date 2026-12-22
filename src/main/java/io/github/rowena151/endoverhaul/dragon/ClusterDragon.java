@@ -22,7 +22,7 @@ import java.util.List;
 import software.bernie.geckolib.animation.RawAnimation;
 
 /**
- * One cluster's dragon: vanilla's sounds and attacks with the mod's own model (GeckoLib), flying around its own perch
+ * One cluster's dragon: vanilla's attacks with the mod's own model (GeckoLib) and voice, flying around its own perch
  * instead of the End's origin. It belongs to a lattice cell and reports its death to {@link ClusterFights}, which owns
  * the fight around it. Its animations follow the synced fight phase; one-shots (hurt, a shed scale, the resummon) are
  * triggered from the server.
@@ -451,7 +451,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         addFighter(attacker);
         endPatrol();
         strafe(attacker);
-        if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.75F);
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 8.0F, 1.0F);
     }
 
     /** Its attacks' Breath Strafe: vanilla's strafe and fireball at {@code p}, with the strafe telegraph. */
@@ -766,7 +766,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 windupFloor = getY();
                 phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
                 entityData.set(WINDUP, true);
-                if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 1.25F);
+                if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, 1.15F);
             }
         }
         // a charge that has ended (or never wound up) lets the next one wind up again
@@ -826,7 +826,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      *  the first tick of a new line growls, so the fireball is never a surprise. */
     public void aimingFireball(int charge, boolean newLine) {
         if (!(level() instanceof ServerLevel server)) return;
-        if (newLine && !isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 1.6F);
+        if (newLine && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 4.0F, 1.3F);
         if (charge % 3 == 0)
             server.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), head.getX(), head.getY(0.5), head.getZ(), 6, 0.4, 0.3, 0.4, 0.005);
     }
@@ -851,7 +851,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         aloneTicks = 0;
         if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
             waking = WAKE_TICKS;
-            playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 0.7F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, 0.9F);
         }
     }
 
@@ -1017,7 +1017,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
                 if (getRandom().nextDouble() < EndOverhaulConfig.dragonPerchRoarChance()) {
                     playAction("perch_roar");
-                    if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 0.8F);
+                    if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 3.0F, 0.95F);
                 }
                 return;
             }
@@ -1079,7 +1079,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (weather != io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH) hushHits = 0;
         boolean storm = weather == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM;
         boolean hush = weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH;
-        if (storm && was != weather && !isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 6.0F, 0.6F);
+        if (storm && was != weather && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 6.0F, 0.9F);
         double r = EndOverhaulConfig.dragonWakeRadius();
         boolean near = !level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new AABB(o).inflate(r, 128, r),
                 p -> p.isAlive() && !p.isSpectator()).isEmpty();
@@ -1663,7 +1663,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (!arrivalSeen && tickCount % 10 == 0 && level() instanceof ServerLevel server && seenFrom(server)) {
             arrivalSeen = true;
             planArrival(); // with the land as it is now
-            if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.8F);
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 8.0F, 1.0F);
         }
         BlockPos o = getFightOrigin();
         if (arrivalSeen && DragonGlide.reached(getX(), getZ(), o.getX() + 0.5, o.getZ() + 0.5, arrivalBearing, 0.1)) {
@@ -1876,7 +1876,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         setDeltaMovement(back.x, -0.1, back.z);
         playAction("hurt");
         if (!isSilent()) {
-            playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_HURT, 6.0F, 0.6F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get(), 6.0F, 0.85F);
             playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
         }
         if (level() instanceof ServerLevel server) {
@@ -1975,7 +1975,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         entityData.set(BOUND, true);
         holdBound();
         playAction("hurt");
-        if (!isSilent()) playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.5F);
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 8.0F, 0.8F);
     }
 
     private void holdBound() {
@@ -2093,5 +2093,29 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         } else if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) {
             getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
         }
+    }
+
+    // ---- its own voice (scripts/mob-sounds.py), not vanilla's; the growl between is swapped in DragonVoiceMixin ----
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        // The last blow only: the long death roar comes as it falls (DragonDeathRoarMixin).
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get();
+    }
+
+    @Override
+    public void onFlap() {
+        if (level().isClientSide && !isSilent())
+            level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), getSoundSource(), 5.0F, 0.9F + random.nextFloat() * 0.2F, false);
     }
 }

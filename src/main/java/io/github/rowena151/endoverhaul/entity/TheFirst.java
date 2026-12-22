@@ -179,6 +179,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MournGoal());
         goalSelector.addGoal(1, new WatchGoal());
+        goalSelector.addGoal(2, new LeaveFieldGoal());
         goalSelector.addGoal(3, new PilgrimGoal());
         goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
@@ -367,12 +368,12 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         // shortest way; it keeps out of one.
         if (tickCount % EndOverhaulConfig.pinstoneFirstCheckTicks() == 0 && level() instanceof ServerLevel psl) {
             BlockPos pin = io.github.rowena151.endoverhaul.pinstone.Pinstone.nearest(psl, getX(), getY() + getBbHeight() * 0.5, getZ());
-            inPinField = pin != null;
-            if (pin != null) leavePinField(pin);
+            fieldPin = pin;
+            if (pin != null && leavingField) leavePinField(pin); // only while leaving is what it does: never a mourner's or a fighter's feet
         }
         if (pilgrim() && level() instanceof ServerLevel psl && pilgrimTick(psl)) return;
         // At rest it now and then slips briefly out of phase.
-        if (!inPinField && !mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
+        if (fieldPin == null && !mourning() && getNavigation().isDone() && random.nextInt(240) == 0) playAction("flicker");
         if (mourning > 0 && --mourning == 0) {
             mournAt = null;
             entityData.set(MOURNING, false);
@@ -450,11 +451,42 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         return false;
     }
 
-    /** Whether it stood in a Pinstone field at its last check. */
-    private boolean inPinField;
+    /** The Pinstone whose field it stood in at its last check, or null. */
+    @Nullable
+    private BlockPos fieldPin;
+    /** Whether {@link LeaveFieldGoal} has its feet now. */
+    private boolean leavingField;
 
     public boolean inPinField() {
-        return inPinField;
+        return fieldPin != null;
+    }
+
+    /** Whether it is walking out of a Pinstone field now, not mourning, watching or fighting in it. */
+    public boolean leavingPinField() {
+        return leavingField;
+    }
+
+    /** Holds its feet while it leaves a Pinstone field, so a stroll or a chore started on the way can't turn it back in. */
+    private final class LeaveFieldGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        LeaveFieldGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return fieldPin != null;
+        }
+
+        @Override
+        public void start() {
+            leavingField = true;
+            leavePinField(fieldPin); // each check after this sets the way out anew
+        }
+
+        @Override
+        public void stop() {
+            leavingField = false;
+        }
     }
 
     /** Walks straight away from the Pinstone block at {@code pin} to just past its field. */
@@ -693,7 +725,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         if (fading() > 0 || !isAlive()) return;
         entityData.set(FADING, Math.max(1, EndOverhaulConfig.visitFadeTicks()));
         getNavigation().stop();
-        playSound(net.minecraft.sounds.SoundEvents.SCULK_CATALYST_BLOOM, 0.8F, 0.6F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_FADE.get(), 0.8F, 1.0F);
     }
 
     /** A visitor's own tick; true when it is fading (nothing else runs). */
@@ -723,7 +755,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         sl.addFreshEntity(shard);
         if (net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this)) sculkPatch(sl, blockPosition());
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_SOUL, getX(), getY() + 1.5, getZ(), 20, 0.3, 0.9, 0.3, 0.02);
-        sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_BREAK, getSoundSource(), 0.7F, 0.5F);
+        sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_GONE.get(), getSoundSource(), 0.8F, 1.0F);
         discard();
     }
 
@@ -757,7 +789,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     @Override
     public float getVoicePitch() {
-        return 0.45F + (random.nextFloat() - 0.5F) * 0.1F;
+        return 1.0F + (random.nextFloat() - 0.5F) * 0.12F;
     }
 
     @Override
@@ -1046,5 +1078,10 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_STEP.get(), 0.5F, 1.0F);
     }
 }

@@ -1769,6 +1769,10 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - Kept: per-player looks and the colour code. Core: open on a turning cyan crystal (ready), brighter, spinning fast with wave lamps (fighting; lilac when keyed), shuttered with a gold seal (done), shuttered and dark (failed). Vault: shut with a cyan lock, open on a gold crystal, open and dark. Lights are plain full-bright pixels. Light levels are vanilla-like (core running 12, ready and done 6, failed 3 (so a quiet arena stays free of stray spawns round it), vault 10/5). The clock is on the action bar and the wait in Jade.
 - Config `dungeons.trialShaftHeight` and `trialSpillLength` are gone.
 
+## Rowen, 2026-12-22: the Trial Core and Trial Vault, the middle ground
+- "Those spawners and vaults are good", but wanted a "middle ground between this and the last" (the plain blocks above and the first, grand redesign).
+- Still one vanilla-sized cage each, with 16x pixels. Back from the first version: real depth (posts, bars and slabs with the windows set back, lamps standing on the core's corners, a raised lid and two hinged doors on the vault), the crystal's glass shell, and a small soft halo round lamps and crystal. Still gone: claws, pedestal, light column, light spill, floating motes. Light levels: core 14 running, 8 ready, 7 done, 3 failed; vault 12/5.
+
 ## Rowen, 2026-12-22: no villages in the End
 - "Get rid of these end villages. This is ridiculous." PR 410's house shells, streets, street and door lamps and the ground raised to carry them are gone, and so is the older worked chorus patch (`firstWells.cropPatch`). Standing rule in docs/THEME.md: no villages, houses or streets in the End.
 - What stays: the Void Well and its Heart, the First who live by it, offerings, travel, the Waymast, cairns, ruin fragments, small markers and the worn footpaths. The First still plant their own chorus over time (`first/Cairns.tend`).

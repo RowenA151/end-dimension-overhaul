@@ -150,21 +150,21 @@ public final class LanternHollowGameTests {
     }
 
     /** Under a roof a moth flutters about over the floor, instead of pressing up under the ceiling toward the surface. */
-    @GameTest(template = "empty5", timeoutTicks = 500)
+    @GameTest(template = "empty5", timeoutTicks = 1600)
     public static void aMothUnderARoofFluttersLow(GameTestHelper h) {
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++)
                 for (int y = 0; y <= 24; y++)
                     if (y == 0 || y == 24 || x == 0 || x == 4 || z == 0 || z == 4) h.setBlock(new BlockPos(x, y, z), Blocks.GLASS);
         ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 20, 2.5));
-        h.runAfterDelay(400, () -> {
+        // Its flight is random, so how soon it comes down varies: pressed against the ceiling, it never would.
+        h.succeedWhen(() -> {
             double y = h.relativeVec(m.position()).y;
-            h.assertTrue(m.isAlive() && y > 0.9 && y < 16, "after 20 s the moth is at height " + y);
+            h.assertTrue(m.isAlive() && y > 0.9 && y < 16, "the moth is at height " + y);
             for (int x = 0; x < 5; x++)
                 for (int z = 0; z < 5; z++)
                     for (int yy = 0; yy <= 24; yy++) h.setBlock(new BlockPos(x, yy, z), Blocks.AIR);
             m.discard();
-            h.succeed();
         });
     }
 

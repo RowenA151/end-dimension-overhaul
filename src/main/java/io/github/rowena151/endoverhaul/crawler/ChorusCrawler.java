@@ -21,7 +21,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -371,7 +370,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         load = Math.min(EndOverhaulConfig.crawlerFeedsToFill(), load + gain);
         if (stable) stableFeeds = Math.min(load, stableFeeds + gain);
         if (load >= EndOverhaulConfig.crawlerFeedsToFill()) entityData.set(DATA_FULL, true);
-        level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.NEUTRAL, 0.3F, 1.6F);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_GATHER.get(), SoundSource.NEUTRAL, 0.5F, 1.0F);
         return true;
     }
 
@@ -497,7 +496,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             int need = EndOverhaulConfig.crawlerFeedTicks();
             crack(sl, target, chewTicks * 10 / Math.max(1, need));
             if ((tickCount + getId()) % 8 == 0) chewBits(sl, target);
-            if ((tickCount + getId()) % 24 == 0) sl.playSound(null, target, SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.15F, 1.8F);
+            if ((tickCount + getId()) % 24 == 0) sl.playSound(null, target, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_NIBBLE.get(), SoundSource.NEUTRAL, 0.4F, 1.0F);
             if (chewTicks >= need) {
                 crack(sl, null, -1);
                 feed(sl, target);
@@ -592,7 +591,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         boolean done = hive.weave(level, pos, workRate());
         if (done) {
             crack(level, null, -1);
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.6F, 1.3F);
+            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_WEAVE.get(), SoundSource.NEUTRAL, 0.6F, 1.0F);
             return true;
         }
         crack(level, pos, hive.weaveProgress(pos) * 10 / Math.max(1, EndOverhaulConfig.crawlerWeaveTicks()));
@@ -921,7 +920,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     @Override
     public float getVoicePitch() {
-        return 1.4F + (random.nextFloat() - 0.5F) * 0.2F;
+        return 1.0F + (random.nextFloat() - 0.5F) * 0.2F;
     }
 
     @Override

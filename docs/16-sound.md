@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Added 2026-12-14._
 
-Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every new sound starts from a vanilla one so it feels like it belongs. Every sound has a subtitle, as vanilla does.
+Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own: nothing the mod adds may borrow a vanilla creature's sound (Rowen, 2026-12-22). Blocks and signature moments may still start from a vanilla sound. Every sound has a subtitle, as vanilla does.
 
 ## Zones
 
@@ -28,7 +28,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 | Rift Gate cracking | Anvil-like stress at each crack stage | Anvil |
 | Breath tide | The domain wind rises with the moon | Wind, breath |
 | Destabilised creature | A shiver and a thin, cold exhale | Strider, glass |
-| The First | Speech forward: the source of the Enderman's reversed voice. Limbs arriving before the body have their own soft whoosh | Enderman sounds reversed and re-pitched |
+| The First | Speech forward: the source of the Enderman's reversed voice. Limbs arriving before the body have their own soft whoosh | Made from code: one throat, two voices a fifth apart |
 | Well Heart shriek | A muffled warden-like pulse | Sculk shrieker |
 | Offering accepted / refused | A deep swallow / a soft surfacing splash | Bubble column, water |
 | Goat horn in End air | Each variant plays longer and lower, with a void echo | Goat horns |
@@ -40,11 +40,11 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Nothing loud outside the Roost and the fight. The End should make players turn their volume up, not down.
 - Ambient creatures fade in with their sounds and fade out the same way, in keeping with the ethereal rule.
 - The Eye above the Lattice has no sound.
-- Until M3 every sound is a layered, re-pitched vanilla sound; original recordings and the music tracks come with each later milestone.
+- A new sound sits beside vanilla's: its loudest tenth of a second matches the same kind of vanilla sound (`db` in `scripts/mob-sounds.py`).
 
 ## Built (2026-12-15 polish pass)
 
-- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`), each a re-pitched vanilla sound (one sound per event, so a pack can replace it; mobs with their own voice pitch keep it unchanged): Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash), Chorus Crawler (chitter, phase hop), Seam Crawler (click, step, the drop onto prey).
+- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`; the sounds themselves were replaced on 2026-12-22, below): Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash), Chorus Crawler (chitter, phase hop), Seam Crawler (click, step, the drop onto prey).
 - Rift Gate place, Tether recall (reel-in snap) and a Tether going dull have their own events.
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.
@@ -57,4 +57,27 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Each zone has its own mood sound, the Margin, Shelf and Kelp Forest a low bed, richer additions and a few ambient particles; the Wastes stay near silent. The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
 - Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`).
 - `scripts/t19-sounds.py` writes these into sounds.json and lang, checking every vanilla event it names.
-- The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (breeze air, a pulse, a puffer-fish pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
+- The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (a sigh, a pulse, a pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
+
+## Built (2026-12-22): every creature has its own sounds
+
+Rowen: "Everything needs custom effects." Until now every creature event was a re-pitched vanilla sound. All of them are now the mod's own, made from code with no recordings and no vanilla audio in them, so there is no licence to track.
+
+- `scripts/mob-sounds.py` holds one short recipe per event (length, takes, loudness, subtitle); `scripts/sound_synth.py` is the engine. `python3 scripts/mob-sounds.py [creature ...]` renders `assets/endoverhaul/sounds/entity/<creature>/<event><take>.ogg` and writes sounds.json and the subtitles. To change a sound, edit its recipe and rerun; never edit the ogg.
+- Two to six takes per event, mono so they place in the world.
+- What each family is made of:
+
+| Family | Heard as |
+| --- | --- |
+| Crawlers | Dry chitin ticks and rasps. Chorus: woody and hollow, spores puffing. Seam: stone clicks, near silent before the pounce. Chime: thin glass. Chainbound: a rattling iron chain |
+| The First, Hollow, Peeled, Aberrant | One throat, at four stages: soft backward vowels; breath with no voice; a raw mutter and scream; two voices out of step |
+| Dragons and Wyrms | Deep chest growls. The dragon is the largest, the Sky Dragon higher with storm wind in it, the Young Dragon a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
+| Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
+| Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
+| End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
+| Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
+| Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |
+
+- Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.
+- Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
+- `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
