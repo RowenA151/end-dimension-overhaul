@@ -103,6 +103,7 @@ public final class LookConfig {
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
     public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
+    public static final Num GLOW_SLAB = d("glow", "custodianSlab", 1.1, 0.0, 6.0, "How brightly the seams of a Custodian's slab shine when it is about to fall (past 1 is brighter still).");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
     // ---- the dragon's ground marks (server) ----

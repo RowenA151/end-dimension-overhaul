@@ -71,7 +71,7 @@ final class FxTour {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
                 if (actor != null && actor.isAlive() && fake != null) {
                     if (actor.getTarget() != fake) actor.setTarget(fake);
-                    if (WindUp.of(actor) && ++wound == stopAt) {
+                    if ((WindUp.of(actor) || actor instanceof io.github.rowena151.endoverhaul.custodian.Custodian c && (c.isSwinging() || wound > 0)) && ++wound == stopAt) {
                         EndOverhaul.LOGGER.info("TOUR fx {} stopped {} ticks into its attack", actor.getType(), wound);
                         e.getServer().tickRateManager().setFrozen(true);
                         actor = null;
@@ -220,7 +220,7 @@ final class FxTour {
     private static void mobs(List<String> onlys, VisualPassTour.Sink sink) {
         for (Mobbed m : List.of(new Mobbed("peeled", new Vec3(0, 0, 3.2), 4, 16, 27), new Mobbed("seam_crawler", new Vec3(0, 0, 4.5), 10, 16, 24),
                 new Mobbed("shellless_shulker", new Vec3(0, 0, 3.5), 8, 13, 20), new Mobbed("tear_cube", new Vec3(0, 0, 5), 15, 24, 34),
-                new Mobbed("wyrm", new Vec3(0, 4, 6), 13, 18, 23))) {
+                new Mobbed("wyrm", new Vec3(0, 4, 6), 13, 18, 23), new Mobbed("custodian", new Vec3(0, 0, 2.6), 10, 15, 21))) {
             String n = "fx-mob-" + m.id().replace('_', '-');
             if (onlys.stream().noneMatch(o -> n.startsWith(o) || o.startsWith(n))) continue;
             int[] stops = {m.early(), m.late(), m.hit()};
