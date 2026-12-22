@@ -100,6 +100,10 @@ public final class PostReplant {
 
     /** Plants a post on bare End stone in the chunk, clear of anyone standing near; null if no spot was found. */
     public static BlockPos plant(ServerLevel end, ChunkPos chunk) {
+        // A newly made chunk's own post is entered in the points of interest a little after the chunk is there, late on a busy
+        // server: a dragon flying over it in between would plant a second (Dec 22, seed 1). So ask the blocks as well.
+        for (var section : end.getChunk(chunk.x, chunk.z).getSections())
+            if (!section.hasOnlyAir() && section.maybeHas(b -> b.is(ModDomain.CHAIN_POST.get())) && holds(section)) return null;
         // Every column, in a random order: a chunk at an island's edge may have only a few spots of ground.
         int start = end.random.nextInt(256), step = 1 + 2 * end.random.nextInt(128); // odd step: visits all 256
         for (int i = 0; i < 256; i++) {
@@ -117,6 +121,12 @@ public final class PostReplant {
             return pos;
         }
         return null;
+    }
+
+    /** Whether a post really stands in the section (a palette keeps blocks that are gone). */
+    private static boolean holds(net.minecraft.world.level.chunk.LevelChunkSection section) {
+        for (int i = 0; i < 4096; i++) if (section.getBlockState(i & 15, i >> 8, i >> 4 & 15).is(ModDomain.CHAIN_POST.get())) return true;
+        return false;
     }
 
     private static boolean natural(ServerLevel end, BlockPos ground) {
