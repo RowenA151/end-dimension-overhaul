@@ -42,6 +42,11 @@ public interface LifeEnv extends LifeRules.Where {
     /** Whether this is the End (Breath Moss outside a fen follows life only there). */
     boolean end();
 
+    /** Where a change of life here comes from, for the front it crosses the land in; null: none, the change is scattered. */
+    default LifeFront front(ServerLevel level, BlockPos at) {
+        return null;
+    }
+
     /** Minutes a whole chunk's catch-up takes: a new chunk's, a dying one's, a reviving one's (config; tests go faster). */
     default double minutes(boolean fresh, boolean dying) {
         return fresh ? LifeCatchupConfig.newChunkMinutes() : dying ? LifeCatchupConfig.dieMinutes() : LifeCatchupConfig.reviveMinutes();
@@ -113,6 +118,18 @@ public interface LifeEnv extends LifeRules.Where {
                 h = mix(h, Math.round(Domains.strength(entry, now) / step));
             }
             return h;
+        }
+
+        @Override
+        public LifeFront front(ServerLevel level, BlockPos at) {
+            BlockPos heart = Destabilisation.heartOver(level, Vec3.atCenterOf(at));
+            if (heart != null) return new LifeFront(heart.getX() + 0.5, heart.getZ() + 0.5, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.heartRadius());
+            ClusterLattice l = EndLattice.get(level.getServer());
+            double e = l.settings().endScale(), x = at.getX() / e, z = at.getZ() / e;
+            Domain d = Domains.nearestEdge(l, x, z);
+            // Past a domain's reach (a clutch or Heart Hollow out in the Wastes) no dragon is the cause.
+            if (d == null || d.distance(x, z) > d.radius() * 1.1) return null;
+            return new LifeFront(d.centerX() * e, d.centerZ() * e, d.radius() * e);
         }
 
         @Override

@@ -36,12 +36,19 @@ final class LifeTour {
                 "gamerule randomTickSpeed 0", "endoverhaul life pace 0.1"), 40, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
         views(sink, at, "life-1-alive-", 300);
         sink.add("life-2-slain", List.of("endoverhaul domain set " + d.cell().i() + " " + d.cell().j() + " abandoned"), 20, null);
-        views(sink, at, "life-3-dying-", 240);
+        front(sink, at, "life-3-dying-");
         views(sink, at, "life-4-dead-", 1200);
         sink.add("life-5-return", List.of("endoverhaul domain set " + d.cell().i() + " " + d.cell().j() + " active"), 20, null);
-        views(sink, at, "life-6-reviving-", 300);
+        front(sink, at, "life-6-reviving-");
         views(sink, at, "life-7-revived-", 1500);
         sink.add("life-restore", List.of("endoverhaul life pace 1", "gamerule randomTickSpeed 3"), 10, null);
+    }
+
+    /** The front crossing the fen: the same view from above every five seconds, then one from the ground. */
+    private static void front(VisualPassTour.Sink sink, int[] at, String p) {
+        int x = at[0], y = at[1], z = at[2];
+        for (int i = 1; i <= 6; i++) sink.add(p + "front-" + i, List.of(tp(x - 24.5, y + 22, z - 24.5, x, y, z)), 100, null);
+        sink.add(p + "fen-low", List.of(tp(x + 9.5, y + 4, z + 9.5, x - 4, y, z - 4)), 20, null);
     }
 
     /** Two views of the fen (from above, in the hollow), the first after {@code wait} ticks. Grove withering is covered by
