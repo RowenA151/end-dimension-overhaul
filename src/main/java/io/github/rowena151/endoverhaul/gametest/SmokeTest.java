@@ -3798,6 +3798,7 @@ public final class SmokeTest {
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Stray doorways (Rowen, 2026-12-22): about one cave in eight holds one, whole and open, and its hall can be walked from end to end", () -> StrayHallSmoke.check(end, l)));
         add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
+        add.accept(new Check("teleport landings (Rowen, Dec 22): a found biome or structure puts you well inside it, at its own height, on ground", () -> LandingSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
@@ -3812,6 +3813,7 @@ public final class SmokeTest {
         int pass = 0;
         String only = System.getProperty("endoverhaul.smokeOnly", "");
         // the world-gen benchmark (perf pass) runs only when asked for: -PsmokeOnly=benchmark
+        if (only.contains("Overworld landings")) add.accept(new Check("Overworld landings (only when asked for)", () -> LandingSmoke.overworld(ow)));
         if (only.contains("benchmark")) add.accept(new Check("world-gen benchmark (logged only)", () -> WorldgenBenchmark.run(end, l)));
         if (!only.isEmpty()) checks.removeIf(c -> java.util.Arrays.stream(only.split("\\|")).noneMatch(c.name()::contains));
         if (checks.isEmpty()) {

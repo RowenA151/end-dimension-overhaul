@@ -73,6 +73,6 @@ final class LocateMigrations {
             case FLYWAY -> "Skyray flyway, running " + (k.axis() == 0 ? way > 0 ? "east" : "west" : way > 0 ? "south" : "north");
         };
         return new Locate.Found(name, (int) r.length() + (k.kind().closed() ? " blocks round" : " blocks to its next waypoint"), null, pos, true,
-                Math.sqrt(pos.distSqr(from)), "/execute in minecraft:the_end run tp @s " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+                Math.sqrt(pos.distSqr(from)), "/endoverhaul locate goto end air " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
     }
 }

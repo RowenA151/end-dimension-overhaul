@@ -130,6 +130,8 @@ public final class LookConfig {
     public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
+    public static final Num GLOW_FLARE = d("glow", "keeperFlare", 2.0, 0.0, 6.0, "How brightly the Threshold Keeper's chain, or its Eye, burns as it winds up a blow.");
+    public static final Num DRAGON_FLARE = d("glow", "skyDragonFlare", 0.6, 0.0, 6.0, "How much a Sky Dragon's glow gains as it draws breath or rears to stoop.");
     public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 

@@ -1,0 +1,19 @@
+{
+"title": "2. The Egg",
+"dur": 54.917,
+"clips": [{"id": "l02a", "at": 0.0, "from": 0.0, "len": 3.75}, {"id": "l02b", "at": 3.75, "from": 0.0, "len": 5.5833}, {"id": "l02a", "at": 9.3333, "from": 11.5, "len": 3.0}, {"id": "l02b", "at": 12.3333, "from": 5.625, "len": 9.75}, {"id": "l02a", "at": 22.0833, "from": 32.0, "len": 10.25}, {"id": "l02b", "at": 32.3333, "from": 15.4167, "len": 22.5833}],
+"beds": [["sfx/abyss.mp3", 0, 54.917, -1, 2, 3]],
+"music": [["margin_they_remember.flac", 0, 45, 1, 3, 4], ["sky_high_roost.flac", 43.5, 54.917, -1, 3, 3]],
+"titles": [[51.0, 54.8, "WHAT HAPPENED HERE", "2. The Egg"]],
+"vo_verb": -11,
+"fade": [0.05, 1.2],
+"vo": [["l02_0", 0.7], ["l02_1", 4.0], ["l02_2", 12.7], ["l02_3", 20.6], ["l02_4", 22.6], ["l02_5", 38.2], ["l02_6", 45.6]],
+"say": [
+[0.7, "It is warm."],
+[4.0, "Near it our hands stop arriving early."],
+[12.7, "Nine steps to the next well."],
+[20.6, "Nine."],
+[22.6, "The far stones come in."],
+[38.2, "We put the egg up high."],
+[45.6, "What laid this?"]]
+}
