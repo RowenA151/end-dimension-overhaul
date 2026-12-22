@@ -97,7 +97,7 @@ public final class EndZones {
     public record Inverted(int scale, double coverInner, double coverOuter, double coverRamp, double innerLimit, double innerRamp, double clearRamp,
             double coverDomain, double domainBand) {
         // Dec 21 (biomes anywhere): one cover everywhere and no inner limit, so a patch may lie anywhere past the Eyrie's clearing
-        public static final Inverted DEFAULT = new Inverted(288, 0.07, 0.07, 900, 0, 0.05, 96, 0.07, 0.35);
+        public static final Inverted DEFAULT = new Inverted(288, 0.12, 0.12, 900, 0, 0.05, 96, 0.12, 0.35);
         public static final Inverted NONE = new Inverted(288, 0, 0, 900, 0, 0.05, 96, 0, 0.35);
 
         /** The 1.0.0 placement, before the domain-inner allowance (rare inside domains). */

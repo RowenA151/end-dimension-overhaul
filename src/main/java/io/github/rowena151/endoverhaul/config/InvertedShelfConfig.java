@@ -18,19 +18,19 @@ public final class InvertedShelfConfig {
     static final int VINE_MAX_DEFAULT = 9, VINE_MIN_DEFAULT = 2, VINE_AGE_MIN_DEFAULT = 14, VINE_AGE_MAX_DEFAULT = 21, MOTE_RANGE_DEFAULT = 24;
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue BIOME_FLOOR, BIOME_ABOVE, CLUSTER_MIN_RADIUS, PRISMS_MIN, PRISMS_MAX, PRISM_MIN_LEN, PRISM_MAX_LEN, VINES_PER, VINE_REACH, CHANDELIER_CELL, SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
+    private static ModConfigSpec.IntValue BIOME_FLOOR, BIOME_ABOVE, CRYSTAL_CELL, STUBS, STUB_LEN, GUARD_VINE, CLUSTER_MIN_RADIUS, PRISMS_MIN, PRISMS_MAX, PRISM_MIN_LEN, PRISM_MAX_LEN, VINES_PER, VINE_REACH, CHANDELIER_CELL, SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
     private static ModConfigSpec.DoubleValue COVER_INNER, COVER_OUTER, COVER_RAMP, INNER_LIMIT, INNER_RAMP, CLEAR_RAMP, COVER_DOMAIN, DOMAIN_BAND, EDGE_RAMP, MIN_R, FULL_R, RIM_F, BASE_MAX, BASE_STEP,
             SPIRE_CHANCE, SPIRE_MIN_R, SPIRE_MAX_R, SPIRE_MIN_LEN, SPIRE_MAX_LEN, TIER_H, SHELF_CHANCE, SHELF_OUT, SHELF_THICK, FLOOR,
-            THICK_EXP, THIN_DEPTH, JAG_SHARE, THIN_SPIRE, FADE_RADIUS, REACH_UP, SHELF_TAPER,
-            CLUSTER_CHANCE, VINE_QUIET, VINE_ALIVE, BERRY, ROD_QUIET, ROD_ALIVE, MOTES, DUST, SLATE_GAP;
+            THICK_EXP, THIN_DEPTH, JAG_SHARE, THIN_SPIRE, FADE_RADIUS, REACH_UP, SHELF_TAPER, INNER_F,
+            VINE_QUIET, VINE_ALIVE, BERRY, ROD_QUIET, ROD_ALIVE, MOTES, DUST, SLATE_GAP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         EndZones.Inverted p = EndZones.Inverted.DEFAULT;
         InvertedShelf.Settings t = InvertedShelf.Settings.DEFAULT;
-        b.comment("Inverted Shelf (docs/11, 1.0.0): rare noise patches from a domain's outer rim out into the deep Wastes. The big islands there",
-                "keep a plain End Stone top, but their undersides hang far down in flat, downward-facing terraces with a range of stepped spires",
-                "and jutting shelves under them. Alive (living dragons near), Driftvine and End Rod lanterns hang thick and motes fall upward",
+        b.comment("Inverted Shelf (docs/11, 1.0.0): rare noise patches from a domain's outer rim out into the deep Wastes. The islands there",
+                "keep a plain End Stone top, but their undersides are a second land upside down: rolling ground with stepped spires and jutting",
+                "shelves, thinning to a bare lip at the island's edge, under Upfall Clusters set close enough that you can walk all of it. Alive (living dragons near), Driftvine and End Rod lanterns hang thick and motes fall upward",
                 "toward the rock; quiet, the stone is bare and a slow dust drifts up. Placement changes seam existing worlds.").push("invertedShelf");
         SCALE = b.comment("Rough size of an Inverted Shelf patch, End blocks (the patch noise's grid).").defineInRange("patchScale", p.scale(), 16, 4096);
         COVER_INNER = b.comment("Share of the eligible land in patches at a domain's edge.").defineInRange("coverInner", p.coverInner(), 0.0, 0.95);
@@ -54,8 +54,10 @@ public final class InvertedShelfConfig {
         MIN_R = b.comment("Islands smaller than this (radius, blocks) hang nothing.").defineInRange("minIslandRadius", t.minRadius(), 0.0, 500.0);
         FULL_R = b.comment("Islands this big or bigger (radius, blocks) hang fully; between, the range grows with the island.").defineInRange("fullIslandRadius", t.fullRadius(), 1.0, 500.0);
         RIM_F = b.comment("Island height (vanilla island-height units, 80 a full plateau) where hanging starts; the thin rim hangs nothing.").defineInRange("rimHeight", t.rimF(), 8.5, 79.0);
-        BASE_MAX = b.comment("Deepest the terraced underside hangs below the vanilla bottom, blocks.").defineInRange("undersideDepth", t.baseMax(), 0.0, 60.0);
-        BASE_STEP = b.comment("Height of one downward terrace of the underside, blocks.").defineInRange("terraceHeight", t.baseStep(), 1.0, 16.0);
+        INNER_F = b.comment("Island height past which the range hangs fully; from rimHeight in to here it grows from nothing, so the spires shrink and go",
+                "toward an island's edge and leave a bare lip to walk (and flip) round.").defineInRange("fullHeight", t.innerF(), 9.0, 80.0);
+        BASE_MAX = b.comment("Deepest the rolling underside hangs below the vanilla bottom, blocks.").defineInRange("undersideDepth", t.baseMax(), 0.0, 60.0);
+        BASE_STEP = b.comment("Height of one downward step of the underside, blocks (1: a flipped player can walk it).").defineInRange("terraceHeight", t.baseStep(), 1.0, 16.0);
         JAG_SCALE = b.comment("Size of the patches where the underside hangs deeper or shallower, blocks.").defineInRange("undersideJagScale", t.baseJagScale(), 2, 1024);
         CELL = b.comment("Grid, blocks, that may hold one hanging spire per cell.").defineInRange("spireCell", t.spireCell(), 4, 128);
         SPIRE_CHANCE = b.comment("Chance per cell of a spire.").defineInRange("spireChance", t.spireChance(), 0.0, 1.0);
@@ -95,8 +97,11 @@ public final class InvertedShelfConfig {
                 "Lowest block y it claims under a hanging range (the deep layer's biomes own what lies below).").defineInRange("biomeFloor", -14, -64, 120);
         BIOME_ABOVE = b.comment("Blocks below the island's underside top (where the hanging rock meets the island) the biome starts, so the island's own top keeps its biome.")
                 .defineInRange("biomeBelowIsland", 2, 0, 64);
-        CLUSTER_CHANCE = b.comment("Chance an underside block grows an Upfall Cluster (a flip field; gravity.clusterField*), grown with at least vinesPerCluster Driftvine near.")
-                .defineInRange("upfallClusterChance", 0.006, 0.0, 1.0);
+        CRYSTAL_CELL = b.comment("Grid, blocks, that holds one Upfall Cluster per cell on the undersides (a flip field; gravity.clusterField*), so the fields join",
+                "and the whole ceiling can be walked, out past the island's edge.").defineInRange("crystalCell", 12, 4, 256);
+        STUBS = b.comment("Most short Upfall Crystal prisms grown round each Upfall Cluster, so every one stands in a small crystal patch.").defineInRange("crystalStubs", 4, 0, 16);
+        STUB_LEN = b.comment("Longest of those short prisms, blocks.").defineInRange("crystalStubLength", 4, 1, 16);
+        GUARD_VINE = b.comment("Blocks below an Upfall Cluster its guaranteed Driftvine reach.").defineInRange("guardVineLength", 8, 1, 31);
         VINES_PER = b.comment("Driftvine grown within vineReach of every Upfall Cluster and chandelier (a break never leaves you without one to grab).").defineInRange("vinesPerCluster", 2, 0, 16);
         VINE_REACH = b.comment("Blocks round a cluster its guaranteed Driftvine hang within.").defineInRange("vineReach", 4, 1, 8);
         CHANDELIER_CELL = b.comment("Grid, blocks, that may hold one Upfall Chandelier (its centre is the deepest underside near the cell's pick).").defineInRange("chandelierCell", 96, 32, 1024);
@@ -137,14 +142,17 @@ public final class InvertedShelfConfig {
                 v(SPIRE_CHANCE, d.spireChance()), sMin, Math.max(sMin, v(SPIRE_MAX_R, d.spireMaxR())), lMin, Math.max(lMin, v(SPIRE_MAX_LEN, d.spireMaxLen())),
                 v(TIER_H, d.tierHeight()), v(SHELF_CHANCE, d.shelfChance()), i(SHELF_EVERY, d.shelfEvery()), v(SHELF_OUT, d.shelfOut()),
                 v(SHELF_THICK, d.shelfThick()), v(FLOOR, d.floor()), v(THICK_EXP, d.thickExp()), v(THIN_DEPTH, d.thinDepth()), v(JAG_SHARE, d.jagShare()),
-                v(THIN_SPIRE, d.thinSpire()), v(FADE_RADIUS, d.fadeRadius()), v(REACH_UP, d.reachUp()), v(SHELF_TAPER, d.shelfTaper()));
+                v(THIN_SPIRE, d.thinSpire()), v(FADE_RADIUS, d.fadeRadius()), v(REACH_UP, d.reachUp()), v(SHELF_TAPER, d.shelfTaper()), v(INNER_F, d.innerF()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) shapeCache = c;
         return c;
     }
 
     public static int biomeFloor() { return i(BIOME_FLOOR, -14); }
     public static int biomeBelowIsland() { return i(BIOME_ABOVE, 2); }
-    public static double upfallClusterChance() { return v(CLUSTER_CHANCE, 0.006); }
+    public static int crystalCell() { return i(CRYSTAL_CELL, 12); }
+    public static int crystalStubs() { return i(STUBS, 4); }
+    public static int crystalStubLength() { return i(STUB_LEN, 4); }
+    public static int guardVineLength() { return i(GUARD_VINE, 8); }
     public static int vinesPerCluster() { return i(VINES_PER, 2); }
     public static int vineReach() { return i(VINE_REACH, 4); }
     public static int chandelierCell() { return i(CHANDELIER_CELL, 96); }
