@@ -1,0 +1,95 @@
+package io.github.rowena151.endoverhaul.terrain;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+/** The open biomes' shapes (Dec 22): wind stacks, ribbon curls, cracks and gusts. */
+class OpenLandTest {
+    @Test
+    void aStackStandsUnbrokenAndFitsItsChunk() {
+        for (int i = 0; i < 400; i++) {
+            int h = 4 + i % 24;
+            WindStack s = new WindStack(i * 7919L, h, i * 0.1);
+            assertTrue(s.reach() < 15, "reach " + s.reach());
+            assertFalse(s.rock(0, h, 0));
+            int reach = (int) Math.ceil(s.reach());
+            for (int k = 0; k < h; k++) {
+                boolean joined = false;
+                for (int x = -reach - 2; x <= reach + 2; x++)
+                    for (int z = -reach - 2; z <= reach + 2; z++) {
+                        if (!s.rock(x, k, z)) continue;
+                        assertTrue(Math.hypot(x, z) <= s.reach() + 0.5, "past its reach at " + x + "," + z);
+                        if (k == 0 || s.rock(x, k - 1, z)) joined = true;
+                    }
+                assertTrue(joined, "layer " + k + " of " + h + " hangs loose, stack " + i);
+            }
+        }
+    }
+
+    @Test
+    void aStacksCapIsWiderThanItsWaistAndLeansDownwind() {
+        WindStack s = new WindStack(42, 16, 0); // the wind blows along +x
+        double waist = 99;
+        for (int k = 0; k < 13; k++) waist = Math.min(waist, s.radius(k));
+        assertTrue(waist < s.radius(14) - 0.8);
+        int down = 0, up = 0;
+        for (int i = 0; i < 200; i++) {
+            WindStack t = new WindStack(i, 16, 0);
+            for (int x = 1; x < 9; x++) {
+                if (t.rock(x, 14, 0)) down++;
+                if (t.rock(-x, 14, 0)) up++;
+            }
+        }
+        assertTrue(down > up * 1.3, down + " downwind, " + up + " upwind");
+    }
+
+    @Test
+    void curlsStandOnlyOnTheWindwardEdge() {
+        RibbonCurl c = new RibbonCurl(5, 8, 55, 0.5);
+        int some = 0, n = 0;
+        for (int x = 0; x < 4000; x += 3) {
+            assertEquals(0, c.height(x, 70, -0.5, 12));
+            assertEquals(0, c.height(x, 70, 0, 12));
+            double h = c.height(x, 70, 1, 12);
+            assertTrue(h >= 0 && h <= 8);
+            n++;
+            if (h > 0) some++;
+        }
+        assertTrue(some > n * 0.25 && some < n * 0.8, some + " of " + n);
+    }
+
+    @Test
+    void theWalkSweepsUpIntoACurl() {
+        for (double h = 1; h <= 14; h += 0.5) {
+            assertEquals(h, RibbonCurl.rise(h, 0), 1e-9);
+            assertEquals(0, RibbonCurl.rise(h, RibbonCurl.reach(h)), 1e-9);
+            for (double in = 0; in < 20; in += 0.5) assertTrue(RibbonCurl.rise(h, in) >= RibbonCurl.rise(h, in + 0.5));
+            assertTrue(RibbonCurl.rise(h, RibbonCurl.reach(h) - 1) < 1, "a step at its foot");
+        }
+    }
+
+    @Test
+    void cracksAreThinAndEverywhere() {
+        Cracks c = new Cracks(9, 24, 1.3);
+        int hit = 0;
+        for (int x = 0; x < 400; x++)
+            for (int z = 0; z < 400; z++) if (c.at(x, z)) hit++;
+        double share = hit / 160000.0;
+        assertTrue(share > 0.02 && share < 0.16, "share " + share);
+    }
+
+    @Test
+    void gustsComeAndGo() {
+        double lo = 1, hi = 0;
+        for (int t = 0; t < 12000; t += 20) {
+            double g = Gusts.strength(1000, -400, t, 0.4, 1.1, 420), next = Gusts.strength(1000, -400, t + 1, 0.4, 1.1, 420);
+            assertTrue(g >= 0 && g <= 1 && Math.abs(g - next) < 0.05, "jumps from " + g + " to " + next);
+            lo = Math.min(lo, g);
+            hi = Math.max(hi, g);
+        }
+        assertTrue(lo < 0.05 && hi > 0.8, lo + ".." + hi);
+    }
+}

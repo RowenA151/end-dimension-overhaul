@@ -53,7 +53,9 @@ public final class LifeLayer {
         LivingEntity living = e instanceof LivingEntity l ? l : null;
         // wrapped so a float keeps millisecond steps on long-lived mobs (the state restarts its springs at the wrap)
         LifeInput in = new LifeInput(((e.tickCount % 24000) + pt) / 20F, e.getUUID().hashCode(), yaw, fwd, side, (float) vy, headYaw, headPitch,
-                living == null || !living.isDeadOrDying(), living != null && living.hurtTime > 0, e.onGround());
+                living == null || !living.isDeadOrDying(), living != null && living.hurtTime > 0, e.onGround(),
+                e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING ? LifeInput.DOZING
+                        : e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT ? LifeInput.ALERT : LifeInput.PLAIN);
         Map<String, float[]> offsets = on ? life.update(in, (float) EndOverhaulConfig.animLifeStrength()) : life.updateSpins(in);
         for (Map.Entry<String, float[]> en : offsets.entrySet()) {
             float[] o = en.getValue();

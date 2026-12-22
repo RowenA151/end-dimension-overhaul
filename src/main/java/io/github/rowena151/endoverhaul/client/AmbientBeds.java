@@ -61,6 +61,7 @@ public final class AmbientBeds {
             float floor = (float) EndOverhaulConfig.lifeLoopFloor();
             v *= floor + (1 - floor) * (float) DomainSync.clientLife(mc.level.dimension(), mc.player.getX(), mc.player.getZ());
         }
+        if (id.equals(ModSounds.AMBIENT_RIBBONS_LOOP.getId())) v *= OpenAir.bedSwell(); // the wind there rises and falls with its gusts
         return v;
     }
 }
