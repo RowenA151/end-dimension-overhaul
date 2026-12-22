@@ -25,7 +25,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The storm banks that drift through the sky layer ({@link SkyBanks}, docs/22), in the look of the storm deck over a
- * dragon's domain ({@link BreathSky} makes their boxes and lends its layer). Unlike the deck, which is worked out again
+ * dragon's domain ({@link StormBoxes} makes their boxes, {@link BreathSky} lends its layer). Unlike the deck, which is worked out again
  * several times a second, a bank keeps its shape for its whole life: its boxes are sent to the graphics card once and
  * only moved, and are made again (at most {@link #BAKES} banks a frame) when the eye has gone far enough round it that
  * they would be drawn in the wrong order. Only from over the Starveil; drawn after its sheet, which lies under them.
@@ -54,6 +54,8 @@ public final class SkyStorms {
         }
     }
 
+    /** Makes the banks' boxes, on the render thread. */
+    private static final StormBoxes BOXES = new StormBoxes();
     private static final Map<Long, Baked> BAKED = new HashMap<>();
     /** Banks made or made again in one frame, at most, the nearest first: coming up through the veil never makes them all at once. */
     private static final int BAKES = 2;
@@ -213,7 +215,7 @@ public final class SkyStorms {
             BAKED.put(b.shape(), m);
         }
         long start = System.nanoTime();
-        float[] boxes = BreathSky.bankBoxes(b, x, y, z, limit, fast);
+        float[] boxes = BOXES.bankBoxes(b, x, y, z, limit, fast);
         m.x = x;
         m.y = y;
         m.z = z;

@@ -44,11 +44,16 @@ final class LocateMigrations {
     private static List<Locate.Found> find(MigrationMap map, BlockPos from) {
         List<Locate.Found> out = new ArrayList<>();
         int range = map.params().flywayCell();
-        for (int axis = 0; axis < 3; axis++) {
+        for (int axis = 0; axis < 5; axis++) {
             int which = axis;
             // A flyway bends, so the nearest by a rough look is not always nearest: plan the few that may be.
-            map.near(from.getX(), from.getZ(), axis < 2 ? range : range / 2).stream()
-                    .filter(k -> which == 2 ? k.kind() == MigrationMap.Kind.ROUND : k.kind() == MigrationMap.Kind.FLYWAY && k.axis() == which)
+            (axis == 4 ? map.nearDeep(from.getX(), from.getZ(), range / 2) : map.near(from.getX(), from.getZ(), axis < 2 ? range : range / 2)).stream()
+                    .filter(k -> switch (which) {
+                        case 2 -> k.kind() == MigrationMap.Kind.ROUND;
+                        case 3 -> k.kind() == MigrationMap.Kind.CLIMB;
+                        case 4 -> k.kind() == MigrationMap.Kind.UNDERTOW;
+                        default -> k.kind() == MigrationMap.Kind.FLYWAY && k.axis() == which;
+                    })
                     .sorted(Comparator.comparingDouble(k -> map.rough(k, from.getX(), from.getZ()))).limit(axis < 2 ? 3 : 12)
                     .map(k -> found(map, k, from)).filter(java.util.Objects::nonNull).min(Comparator.comparingDouble(Locate.Found::distance)).ifPresent(out::add);
         }
@@ -61,8 +66,13 @@ final class LocateMigrations {
         double[] at = r.point(r.near(from.getX(), from.getY(), from.getZ()).along());
         BlockPos pos = BlockPos.containing(at[0], at[1], at[2]);
         int way = map.direction(k.axis(), k.line());
-        String name = k.kind() == MigrationMap.Kind.ROUND ? "Moonfish round" : "Skyray flyway, running " + (k.axis() == 0 ? way > 0 ? "east" : "west" : way > 0 ? "south" : "north");
-        return new Locate.Found(name, (int) r.length() + (k.kind() == MigrationMap.Kind.ROUND ? " blocks round" : " blocks to its next waypoint"), null, pos, true,
+        String name = switch (k.kind()) {
+            case ROUND -> "Moonfish round";
+            case CLIMB -> "Skylance climb, up to a flyway";
+            case UNDERTOW -> "Gloamfish undertow, in the deep void";
+            case FLYWAY -> "Skyray flyway, running " + (k.axis() == 0 ? way > 0 ? "east" : "west" : way > 0 ? "south" : "north");
+        };
+        return new Locate.Found(name, (int) r.length() + (k.kind().closed() ? " blocks round" : " blocks to its next waypoint"), null, pos, true,
                 Math.sqrt(pos.distSqr(from)), "/execute in minecraft:the_end run tp @s " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
     }
 }

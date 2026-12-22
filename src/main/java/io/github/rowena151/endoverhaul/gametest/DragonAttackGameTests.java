@@ -268,8 +268,11 @@ public final class DragonAttackGameTests {
         });
     }
 
-    /** Badly hurt, its Talon Rake turns and comes a second time, across the first. */
-    @GameTest(template = "empty27", timeoutTicks = 200)
+    /**
+     * Badly hurt, its Talon Rake turns and comes a second time, across the first. In a batch of its own: a test that
+     * succeeds clears every entity on its plot, and this dragon flies out over the plots beside its own.
+     */
+    @GameTest(template = "empty27", timeoutTicks = 200, batch = "dragon_rake")
     public static void aHurtDragonRakesTwice(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(1.5, 5, 13.5));
         d.setHealth(d.getMaxHealth() * 0.5F);

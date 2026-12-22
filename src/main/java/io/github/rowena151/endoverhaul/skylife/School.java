@@ -174,8 +174,7 @@ final class School {
             double ahead = n.along() - here;
             if (leg.closed()) ahead -= Math.rint(ahead);
             // Its point ahead of them by the depth of the skein behind it, so they fly in its midst and see it.
-            double lead = species == Skyfish.Species.SKYRAY ? 14 : 5;
-            fast = Mth.clamp(glider.getKnownMovement().dot(heading) + (ahead * leg.length() + lead) * 0.08, pace * 0.6, SkyFlyersConfig.escortSpeed());
+            fast = Mth.clamp(glider.getKnownMovement().dot(heading) + (ahead * leg.length() + species.lead) * 0.08, pace * 0.6, SkyFlyersConfig.escortSpeed());
             off = glider.position().subtract(Migrations.vec(leg.point(n.along())));
             if (off.length() > 5) off = off.normalize().scale(5);
         }
@@ -234,6 +233,11 @@ final class School {
         heading = heading.scale(-1);
     }
 
+    /** Whether {@code p} is one to swim with: gliding, or for Gloamfish in the air at all. */
+    private boolean aloft(ServerPlayer p) {
+        return p.isFallFlying() || species == Skyfish.Species.GLOAMFISH && Slipstream.falling(p);
+    }
+
     /** Whether a glider is where this school swims: in its patch, or by its route. */
     private boolean reaches(ServerPlayer p) {
         if (track == null) return home.out(p.position()) <= 1.2;
@@ -255,7 +259,7 @@ final class School {
         double best = (double) range * range;
         for (ServerPlayer p : level.players()) {
             double d = p.position().distanceToSqr(point);
-            if (d < best && p.isFallFlying() && !p.isSpectator() && reaches(p)) {
+            if (d < best && aloft(p) && !p.isSpectator() && reaches(p)) {
                 glider = p;
                 best = d;
             }
