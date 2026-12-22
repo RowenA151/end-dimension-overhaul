@@ -60,10 +60,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * climbs back out. The First catch it above ground. It may drop a Small Shelf Crystal Bud.
  *
  * <p>Fed an Amethyst Shard it finds ore (Rowen 2026-12-22: worth taking somewhere else): it feels for the nearest ore buried
- * round it, in any dimension, goes to stand over it, digs in there and throws up bits of that ore.
+ * round it, in any dimension, goes to stand over it, points at it, digs in there and throws up bits of that ore.
  */
 public class Shardmole extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> BURROWED = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
+    /** It stands over an ore, pointing at it. */
+    private static final EntityDataAccessor<Boolean> POINTS = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
     /** Ticks dug in with nothing near (server). */
     private int calm;
 
@@ -81,6 +83,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(BURROWED, false);
+        b.define(POINTS, false);
     }
 
     @Override
@@ -105,6 +108,8 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     @Nullable
     private BlockPos ore;
     private int walkLeft, pointLeft;
+    /** Ticks it has stood pointing at the ore (server). */
+    private int stood;
     /** Blocks from the ore at which it forgets it. */
     private static final int FORGETS = 48;
     /** Ticks it is still chewing the shard, before it sets out (server). */
@@ -115,6 +120,11 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     @Nullable
     public BlockPos ore() {
         return ore;
+    }
+
+    /** Standing still over an ore with its nose to it, before it digs in. */
+    public boolean stancing() {
+        return entityData.get(POINTS);
     }
 
     /** Dug in over an ore, throwing up bits of it. */
@@ -174,6 +184,13 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
 
     /** On its way to the ore, then dug in over it, every tick (server). Runs here, since dug in it has no goals. */
     private void prospect() {
+        int before = stood;
+        goAfterOre();
+        if (stood == before) stood = 0; // on its way again, dug in, or done
+        if (stancing() != stood > 0) entityData.set(POINTS, stood > 0);
+    }
+
+    private void goAfterOre() {
         if (ore == null) return;
         if (ore.distSqr(blockPosition()) > FORGETS * FORGETS || !level().isLoaded(ore)) { // carried off, or in another world
             ore = null;
@@ -215,6 +232,10 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             return;
         }
         getNavigation().stop();
+        if (stood < MobUsesConfig.oreStanceTicks()) {
+            stood++;
+            return;
+        }
         setBurrowed(true);
         pointLeft = MobUsesConfig.orePointTicks();
     }
@@ -369,6 +390,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
 
     private static final String MODEL = "shardmole";
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk");
+    private static final RawAnimation POINT = Anims.loop(MODEL, "point");
     private static final RawAnimation RUN = Anims.loop(MODEL, "run");
     /** Digging in: dig_in once, then the burrowed loop (only the crystals above the ground, twitching now and then). */
     private static final RawAnimation DIG = RawAnimation.begin().thenPlay(Anims.name(MODEL, "dig_in")).thenLoop(Anims.name(MODEL, "burrowed"));
@@ -397,7 +419,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
                     : a == RUN ? Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F) : 1F);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
-        controllers.add(Anims.moods(this, MODEL, false, Shardmole::burrowed));
+        controllers.add(Anims.moods(this, MODEL, false, m -> m.burrowed() || m.stancing()));
         controllers.add(Anims.actions(this, MODEL, "hurt", "idle_eat", "idle_shake"));
     }
 
@@ -416,6 +438,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             emergeUntil = tickCount + DIG_OUT_TICKS;
         }
         if (tickCount < emergeUntil) return DIG_OUT;
+        if (stancing()) return POINT;
         if (speed <= 0.05) {
             running = false;
             return null;
