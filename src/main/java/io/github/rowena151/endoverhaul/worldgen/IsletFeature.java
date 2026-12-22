@@ -49,7 +49,7 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
             double flow = BladeFan.flow(level.getSeed(), o.getX(), o.getZ(), OpenLandConfig.flowScale());
             int back = (int) Math.floor(REACH - lump.extent);
             if (back > 0) {
-                trail(level, r, o, flow, lump.extent - back);
+                trail(level, r, o, flow, lump.edge(Math.cos(flow), Math.sin(flow)) - back);
                 o = o.offset(-(int) Math.round(Math.cos(flow) * back), 0, -(int) Math.round(Math.sin(flow) * back));
                 Rubble.make(roll, 0, 0, o.getX(), o.getZ(), o.getY(), shape, lump);
             }

@@ -179,4 +179,17 @@ class OpenLandTest {
             }
         }
     }
+
+    @Test
+    void anIsletsEdgeLiesWhereItsRockEnds() {
+        for (int i = 0; i < 300; i++) {
+            Rubble.Lump l = new Rubble.Lump();
+            Rubble.make(i * 7919L, 0, 0, 0, 0, 0, io.github.rowena151.endoverhaul.config.OpenLandConfig.islet(), l);
+            double a = i * 0.37, ux = Math.cos(a), uz = Math.sin(a), edge = l.edge(ux, uz);
+            assertTrue(edge > 1 && edge <= Math.ceil(l.extent), "edge " + edge + " of " + l.extent);
+            boolean rock = false;
+            for (int k = 0; k < l.n; k++) rock |= Rubble.span(l, k, (int) Math.round(ux * edge), (int) Math.round(uz * edge), new double[3]);
+            assertTrue(rock, "no rock at the edge of islet " + i);
+        }
+    }
 }
