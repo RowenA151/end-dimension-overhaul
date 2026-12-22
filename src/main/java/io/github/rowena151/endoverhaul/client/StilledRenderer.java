@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.stilled.Stilled;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -17,6 +18,7 @@ public class StilledRenderer extends GeoEntityRenderer<Stilled> {
         super(ctx, new NamedGeoModel<>("stilled"));
         shadowRadius = 0.45F;
         addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its eyes
+        addRenderLayer(new GlowLayer<>(this, LookConfig.CITY_GLOW::get));
     }
 
     @Override
