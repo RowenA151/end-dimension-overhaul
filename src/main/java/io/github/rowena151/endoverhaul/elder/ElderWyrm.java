@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.elder;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.anim.MotionCalls;
+import io.github.rowena151.endoverhaul.anim.motion.SerpentMotion;
 import io.github.rowena151.endoverhaul.config.ElderWyrmSafetyConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.RidingConfig;
@@ -15,6 +17,7 @@ import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import io.github.rowena151.endoverhaul.registry.ModMaterials;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,7 +64,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -76,13 +78,17 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final String MODEL = "elder_wyrm";
-    private static final RawAnimation HOVER = Anims.loop(MODEL, "hover"), RIDDEN = Anims.loop(MODEL, "ridden"), GLIDE = Anims.loop(MODEL, "glide"),
-            RISE = Anims.loop(MODEL, "rise"), DESCEND = Anims.loop(MODEL, "descend"), SLITHER = Anims.loop(MODEL, "slither"),
-            COIL = Anims.loop(MODEL, "coil"), DEATH = Anims.hold(MODEL, "death"),
-            /** Touching down: the landing, then the coil. */
-            LAND = RawAnimation.begin().thenPlay(Anims.name(MODEL, "land")).thenLoop(Anims.name(MODEL, "coil"));
-    /** The idles a still Elder Wyrm plays now and then. */
-    public static final String[] IDLES = {"look_around", "shake"};
+    /** Its links and how it swims, and what it does of its own accord while it hangs about ({@link SerpentMotion}): all of it slower than a young one's. */
+    public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(20, 0.3125F, 5.6F, 24, 0.9F, 4.5F, 1,
+            List.of("look_around", "look_around", "stretch", "preen", "rub", "nod", "nod", "shake", "tail_flick", "yawn"), 8);
+    /** The one-shots the server can trigger, and those its client adds. */
+    private static final String[] ACTIONS = {"eat", "refuse", "tame", "hurt", "hum", "peer"};
+    private static final List<String> CALLS = List.of("eat", "refuse", "tame", "hurt", "flinch_left", "flinch_right", "hum", "peer", "carry");
+
+    static {
+        // so a test finds a clip missing from the file
+        SerpentMotion.names(NATURE, CALLS).forEach(n -> Anims.name(MODEL, n));
+    }
 
     /** Whether the breath here holds it up (a living domain or a Heart's zone): set by the server, synced. */
     private static final EntityDataAccessor<Boolean> DATA_AIRWORTHY = SynchedEntityData.defineId(ElderWyrm.class, EntityDataSerializers.BOOLEAN);
@@ -107,11 +113,14 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** Coral Dust eaten in breath toward its taming. */
     private int trust;
-    private int boostLeft, shedTicks = -1;
-    /** Client: grounded last tick, and when it touched down (for the landing clip). */
-    private boolean wasGrounded = true;
-    private int landedAt = Integer.MIN_VALUE / 2;
-    @Nullable private RawAnimation groundPose;
+    private int boostLeft, stirLeft, shedTicks = -1;
+    /** Client: one-shots not yet drawn. */
+    private final MotionCalls calls = new MotionCalls();
+    /** Client: ticks it has lain still on the ground, been moving, and had nothing under it; whether it is down there and coiled, and when it last uncoiled. */
+    private int still, stirred, aloft, wokeAt = Integer.MIN_VALUE / 2;
+    private boolean down, curled;
+    /** Ticks on the ground before it lies down (come upon there, it already has), and its clip's to uncoil. */
+    private static final int SETTLES = 15, WAKES = 62;
     /** Server: the controls it moves by now (flying or walking), swapped when the breath under it comes or goes. */
     @Nullable private PathNavigation flyNav, walkNav;
     private final MoveControl flyControl, walkControl;
@@ -123,7 +132,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     public ElderWyrm(EntityType<? extends ElderWyrm> type, Level level) {
         super(type, level);
-        flyControl = new FlyingMoveControl(this, 10, true);
+        flyControl = new FlyingMoveControl(this, 10, false);
         walkControl = new MoveControl(this);
         moveControl = flyControl;
         var health = getAttribute(Attributes.MAX_HEALTH);
@@ -331,7 +340,22 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         navigation.stop();
         moveControl = fly ? flyControl : walkControl;
         navigation = fly ? flyNav(level()) : walkNav();
-        if (!fly) setZza(0);
+        if (!fly) {
+            setZza(0);
+            setNoGravity(false); // its flight's control turns gravity off, and it would hang there for good
+        }
+    }
+
+    /** Vanilla keeps the order on the server and tells clients only of the pose: here they are one, so a client knows that it rests. */
+    @Override
+    public void setOrderedToSit(boolean sit) {
+        super.setOrderedToSit(sit);
+        setInSittingPose(sit);
+    }
+
+    @Override
+    public boolean isOrderedToSit() {
+        return level().isClientSide ? isInSittingPose() : super.isOrderedToSit();
     }
 
     // ---- riding ----
@@ -489,17 +513,17 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
-        // On the saddle plate behind its neck (scripts/models/elder_wyrm.py prints SADDLE), turned with its body; lower
-        // when it is down on the ground (the same test basePose uses to pick a grounded clip).
+        // On the saddle plate behind its neck (scripts/models/elder_wyrm.py), turned with its body; lower when it is
+        // down on the ground.
         boolean grounded = !flying() && onGround();
         return new Vec3(0.0, grounded ? SADDLE_Y_GROUND : SADDLE_Y, SADDLE_Z).yRot(-yBodyRot * Mth.DEG_TO_RAD);
     }
 
     /**
-     * The saddle plate's top in blocks, in flight (its clips hang it 3 px up) and on the ground (sunk 3.6 px), and how
-     * far forward of its middle it lies (scripts/models/elder_wyrm.py prints the rest values).
+     * The saddle's top in blocks (14.3 px in scripts/models/elder_wyrm.py), then on the ground, where its spine
+     * lies 4 px lower, and how far forward of its middle it is.
      */
-    static final double SADDLE_Y = 1.08, SADDLE_Y_GROUND = 0.67, SADDLE_Z = 0.5;
+    static final double SADDLE_Y = 0.89, SADDLE_Y_GROUND = 0.64, SADDLE_Z = 0.5;
 
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction callback) {
@@ -637,7 +661,17 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
                 return !flyMode && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F) {
+            @Override
+            public boolean canUse() {
+                return flyMode && super.canUse(); // coiled, it lifts its head to them instead (stir)
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return flyMode && super.canContinueToUse();
+            }
+        });
     }
 
     @Override
@@ -650,10 +684,16 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         Mounts.keepRidersSoft(this);
         resetFallDistance();
         if (level().isClientSide) {
-            boolean grounded = !flying() && onGround();
-            if (grounded && !wasGrounded) landedAt = tickCount;
-            if (grounded != wasGrounded) groundPose = null;
-            wasGrounded = grounded;
+            calls.tick();
+            double dx = getX() - xo, dz = getZ() - zo;
+            // a client is told whether something stands on the ground only as it moves: one come upon at rest is looked at
+            aloft = onGround() || !level().noCollision(this, getBoundingBox().move(0, -0.1, 0)) ? 0 : aloft + 1;
+            down = !flying() && aloft < (down ? 5 : 1); // a step down is no flight
+            still = !down || isVehicle() || dx * dx + dz * dz > 2.0E-4 ? 0 : still + 1;
+            stirred = still > 0 ? 0 : stirred + 1;
+            boolean lies = down && !isVehicle() && (curled ? stirred < 5 : still > (isOrderedToSit() ? 3 : SETTLES) || still > 0 && tickCount < 10);
+            if (curled && !lies) wokeAt = tickCount;
+            curled = lies;
         } else {
             if (boostLeft > 0 && getControllingPassenger() == null) boostLeft--;
             lessons.tick();
@@ -667,15 +707,22 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         useControls(flying());
         if (!flyMode && isOrderedToSit()) navigation.stop();
         if (entityData.get(DATA_BOOST) != boostLeft && boostLeft == 0) entityData.set(DATA_BOOST, 0);
-        // A still one plays its idles now and then: looks about, shakes out its frills.
-        if (!isVehicle() && navigation.isDone() && getDeltaMovement().lengthSqr() < 0.004 && random.nextDouble() < EndOverhaulConfig.elderWyrmIdleChance())
-            playAction(IDLES[random.nextInt(IDLES.length)]);
+        if (stirLeft > 0) stirLeft--;
+        else if (!flyMode && onGround() && !isVehicle() && navigation.isDone() && tickCount % 10 == 0) stir();
         // Nourished and awake, it sheds a scale now and then, like any Wyrm.
         if (shedTicks < 0) shedTicks = nextShed();
         if (tickCount % 20 == 0 && breathHolds(sl, position()) && (shedTicks -= 20) <= 0) {
             shed(sl);
             shedTicks = nextShed();
         }
+    }
+
+    /** Coiled, it lifts its head to see who comes near, and then lets a while go by. */
+    private void stir() {
+        double r = io.github.rowena151.endoverhaul.config.MobLifeConfig.wakeRange();
+        if (level().getNearestPlayer(getX(), getY(), getZ(), r, e -> !e.isSpectator() && !((Player) e).isDiscrete()) == null) return;
+        playAction("peer");
+        stirLeft = 160 + random.nextInt(240);
     }
 
     private int nextShed() {
@@ -758,37 +805,32 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(Anims.gaitController(this, "base", 8, state -> {
-            RawAnimation pose = basePose();
-            state.setControllerSpeed(pose == GLIDE ? Anims.gait(this, 3.0, 0.6F, 1.6F) : pose == SLITHER ? Anims.gait(this, 1.6, 0.1F, 1.8F) : 1.0F);
-            return state.setAndContinue(pose);
-        }));
-        controllers.add(Anims.actions(this, MODEL, "eat", "refuse", "tame", "hurt", "look_around", "shake"));
+        controllers.add(MotionCalls.carrier(this, MODEL, move -> {
+            if (curled || !move.equals("peer")) calls.add(move, random.nextBoolean());
+        }, ACTIONS));
+    }
+
+    /** Client: the one-shots its next frame lays over what it is doing. */
+    public java.util.Queue<String> motionCalls() {
+        return calls.waiting();
     }
 
     /**
-     * Dead; on the ground (outside the breath, or told to rest): slithering when it moves, else coiled (after a landing
-     * if it touched down just now); in the air: climbing, sinking, gliding, or hovering (its ridden pose with a rider).
+     * What it is doing, for its body to show (client): on the ground (outside the breath, or told to rest) it slithers
+     * or lies coiled; in the air it swims, whichever way it goes.
      */
-    private RawAnimation basePose() {
-        if (isDeadOrDying()) return DEATH;
-        String tour = Anims.tourPose(this);
-        if (tour != null) return Anims.loopOrHold(MODEL, tour);
-        double dx = getX() - xo, dz = getZ() - zo, dy = getY() - yo;
-        double speed = Math.sqrt(dx * dx + dz * dz);
-        if (!flying() && onGround()) {
-            if (speed > 0.015 || isVehicle()) {
-                groundPose = null;
-                return SLITHER;
-            }
-            if (groundPose == null) groundPose = tickCount - landedAt < 30 ? LAND : COIL;
-            return groundPose;
-        }
-        groundPose = null;
-        if (dy > 0.06) return RISE;
-        if (dy < -0.06) return DESCEND;
-        if (speed > 0.04) return GLIDE;
-        return isVehicle() ? RIDDEN : HOVER;
+    public SerpentMotion.Stance stance() {
+        if (isDeadOrDying()) return SerpentMotion.Stance.DEATH;
+        if (curled) return SerpentMotion.Stance.CURL;
+        if (tickCount - wokeAt < WAKES && !isVehicle()) return SerpentMotion.Stance.WAKE;
+        return down ? SerpentMotion.Stance.SLITHER : SerpentMotion.Stance.SWIM;
+    }
+
+    /** What its body shows this frame (client). */
+    public SerpentMotion.Now motion(float partial) {
+        double x = getX() - xo, z = getZ() - zo;
+        return new SerpentMotion.Now((tickCount % 96000 + partial) / 20F, getId() * 31 + 7, stance(), Mth.rotLerp(partial, yBodyRotO, yBodyRot),
+                (float) Math.sqrt(x * x + z * z) * 20, (float) (getY() - yo) * 20, isVehicle(), (deathTime + partial) / 20F, Anims.tourPose(this));
     }
 
     private void playAction(String anim) {
@@ -831,7 +873,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Trust", trust);
-        // Entity saves NoGravity from isNoGravity(), which is true whenever it flies: keep only the real flag, or one
+        // Entity saves NoGravity from isNoGravity(), which is true whenever it flies: keep only the flag itself, or one
         // saved in flight would float forever after a load, even outside the breath.
         if (super.isNoGravity()) tag.putBoolean("NoGravity", true);
         else tag.remove("NoGravity");
@@ -882,13 +924,26 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         return 0.6F;
     }
 
+    /** Its box is its shoulders' only; its tail and head reach far out of it. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(6);
+    }
+
+    /** It hums with its whole throat, not only its voice. */
+    @Override
+    public void playAmbientSound() {
+        super.playAmbientSound();
+        if (flying()) playAction("hum");
+    }
+
     @Override
     public int getAmbientSoundInterval() {
         return 480;
     }
 
     /** Ticks it lies dying: long enough for its death clip, not vanilla's one second. */
-    private static final int DEATH_TICKS = 60;
+    private static final int DEATH_TICKS = 78;
     private final io.github.rowena151.endoverhaul.entity.DyingFall dying = new io.github.rowena151.endoverhaul.entity.DyingFall();
 
     @Override

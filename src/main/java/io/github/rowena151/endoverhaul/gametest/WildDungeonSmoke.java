@@ -56,14 +56,13 @@ public final class WildDungeonSmoke {
             }
             // the fight ring is open: its waves stand there
             BlockPos c = core.getBlockPos();
-            BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
             int r = (int) DungeonConfig.spawnRadiusMax(), open = 0, all = 0;
             for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++) {
                     double d = Math.hypot(dx, dz);
                     if (d > r || d < 3) continue;
                     all++;
-                    if (end.getBlockState(m.set(c.getX() + dx, c.getY() + 1, c.getZ() + dz)).isAir() && !end.getBlockState(m.set(c.getX() + dx, c.getY() - 1, c.getZ() + dz)).isAir()) open++;
+                    if (DungeonGameTests.floorAt(end, c.below(), dx, dz) != Integer.MIN_VALUE) open++;
                 }
             require(open >= all * 0.8, "only " + open + " of " + all + " columns of the fight ring are open in " + at);
             EndOverhaul.LOGGER.info("SMOKE wild dungeon {} ({} blocks out, own ground {}): ring {} of {} open", at, (int) s.distance(ox, oz), s.home(), open, all);

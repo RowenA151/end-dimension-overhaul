@@ -31,6 +31,7 @@ ${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i
 // ---- Of the Origin ----
 beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and they answer offerings dropped at the well.', 'Each has a role. It shows in what they carry, and it changes what they will do for you.'], [
  ['Health','20 hearts'],
+ ['Left alone','They look up when a dragon goes over, and greet one another. They still know a Hollow, and greet it too.'],
  ['Prey','They hunt Scutters, Chorus Moths and Shardmoles.'],
  ['Their own','One that turns Aberrant is mourned first, then hunted.'],
  ['Drops','A Sculk Catalyst one time in ten. The well becomes less for it.']]),
@@ -46,16 +47,19 @@ ${tb(['Role','You know it by','What it does for you'],[
 <p>If the Wellkeeper dies or turns, the well is quiet for a day. Another of them takes up the role a well needs most.</p>`},
 beast('hollow', 'The Hollow', 'Drifting across the Wastes', ['One of the First that lost its well, coming apart as it goes. Left alone it fades, and if you are there to see it, it leaves an Echo Shard.', 'Give it a Bottled Void Mote and it steadies. Lead it to a well and it is one of the First again.'], [
  ['Health','10 hearts'],
+ ['Left alone','It starts at a noise, looks up when a dragon goes over, and still greets the First.'],
  ['Drops','Nothing, if you kill it']]),
 beast('void-mote', 'Void Mote', 'Near wells, tears and Void Froglights', ['A small bright core in a turning lattice. It drifts, and it goes into a glass bottle.', 'A Bottled Void Mote is a gift the First understand. It pays a Wayfinder, steadies a Hollow, points at First Liquid when you shake it, and burns in a Respawn Anchor.'], [
  ['Light','They gather round a Void Froglight and stay a while.']]),
 beast('onlooker', 'The Onlooker', 'High over most islands; in flocks up in the sky biomes', ['A great eye that keeps your experience. Crouch and hold its gaze for three seconds to pay levels in. Stand and hold it to take them back, from this one or any other.', 'Die in its sight and your whole XP bar goes to the bank. If it is staring past you, turn round.'], [
  ['Health','10 hearts'],
  ['It keeps','Up to 50 levels, yours alone'],
+ ['Left alone','It starts at a noise or a stranger, looks up when a dragon goes over, and greets another Onlooker beside it.'],
  ['Pay one','It stays near for a day and turns Endermen away.'],
  ['Hit one','It blinks 16 blocks off and spills some of the stray XP it has drunk.']]),
 beast('peeled', 'The Peeled', 'Deep in the Wastes, rarely in a domain, and now and then among Overworld Endermen', ['An Enderman unwinding toward what the First are. It minds its own business until you hold its eyes. Then it freezes, looks back, and comes for you.', 'Put it on a lead instead and take it to a Void Well. It steps in, the well runs over for five minutes, and one of the First steps out.'], [
  ['Health','15 hearts'],
+ ['Left alone','It starts at a noise or a stranger, and looks up when a dragon goes over.'],
  ['Hide your gaze','Wear a Carved Pumpkin or a Dragon Head.'],
  ['A supercharged well','Fills up to six bottles without emptying.'],
  ['Drops','A Sculk Sensor half the time, rarely an Echo Shard']]),
@@ -160,7 +164,7 @@ beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin
  ['Shedding','Well fed, it sheds Wyrm Scales: one makes a Phantom Membrane, four make leather. One you raised from an egg sheds twice as often, and at once for Breath Gel.'],
  ['One you tend','It comes down and circles you when you have been gone a while.'],
  ['Drops','1 or 2 Wyrm Scales and up to 2 Bones']]),
-beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with antler horns, a beard and a saddle plate behind its neck. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
+beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with branching antlers, a mane, a beard and a sail along its back. The scales across its shoulders have grown into a saddle. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
  ['Health','30 hearts'],
  ['Where it flies','In breath, or anywhere up in the sky biomes. Elsewhere it settles and slithers.'],
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],
@@ -232,10 +236,12 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
  ['Drops','0 to 2 String, and a Chain one time in five']]),
 beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
+ ['Left alone','Asleep it knocks about in its box, peeks out and turns over, and it stirs at a noise. Awake, it greets its Keeper.'],
  ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and now and then a Cracked Shulker Shell']]),
 beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
  ['Slam','It lifts its fists for a second and drags the dust in toward its feet. Be five blocks away when they come down.'],
  ['Glare','Put a pillar between you before it fires.'],
+ ['Left alone','Awake with nobody to fight, it starts at a noise or a stranger, and looks up when a dragon goes over.'],
  ['Helpers','Hurt the Keeper and every Chainbound Crawler near it attacks. When it dies the Shellwards break.'],
  ['Drops','2 to 6 Chains and 4 to 10 End Stone']]),
 beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal Shelf', ['When a domain dies its shulkers shed their shells. What gets out walks, runs, leaps and bites.', 'It has no bullet and no armour.'], [
@@ -245,6 +251,7 @@ beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal
 beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
  ['Health','40 hearts'],
  ['Pinning or Pinstone','Stops the blink, and its plates never open.'],
+ ['Left alone','It starts at a noise and looks up when a dragon goes over. In the rare case that it meets a Peeled, it salutes.'],
  ['Its death','Opens the top vault.'],
  ['When the domain dies','It comes loose, and walks out as a Peeled.']]),
 beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [

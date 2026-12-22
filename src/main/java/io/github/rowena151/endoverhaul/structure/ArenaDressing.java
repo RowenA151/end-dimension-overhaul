@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.chorus.ChorusPithBlock;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.dungeon.ArenaGround;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
 import io.github.rowena151.endoverhaul.patchbiome.DuskcapBlock;
@@ -49,6 +50,7 @@ final class ArenaDressing {
     private final double back, bx, bz;
     private final double open = DungeonConfig.spawnRadiusMax() + 0.4;
     private final double lit;
+    private final ArenaGround.Lay lay;
 
     ArenaDressing(DungeonIslandPiece piece, ArenaStyle style, boolean alive, int gateX, int gateZ) {
         this.p = piece;
@@ -61,6 +63,8 @@ final class ArenaDressing {
         this.bx = Math.cos(back);
         this.bz = Math.sin(back);
         this.lit = DungeonConfig.arenaLights(alive);
+        int[] v = DungeonIslandPiece.vaultSpot(gateX, gateZ);
+        this.lay = new ArenaGround.Lay(bx, bz, v[0], v[1], gateX, gateZ, DungeonConfig.arenaRelief(), piece::rand);
     }
 
     // ---------------------------------------------------------------- stone
@@ -161,6 +165,29 @@ final class ArenaDressing {
             // a ring of cyan lamps in the floor, as though the sea still shone up through it
             case DROWNED_CURTAIN -> Math.abs(d - 7) < 0.5 && Math.abs(Math.sin(t * 4)) < 0.075 ? glow() : null;
             case UPTURNED -> d > 3.6 && Math.abs(d - 7) >= 0.5 ? (p.patches(x, z, 3.5, 1701) < 0.4 ? b(Blocks.PURPUR_BLOCK) : b(ModShelf.SUSPENDED_END_STONE.get())) : null;
+            default -> null;
+        };
+    }
+
+    /** How far the floor stands over or under the core's own at (x, z) ({@link ArenaGround}). */
+    int lie(int x, int z) {
+        return ArenaGround.at(style, x, z, lay);
+    }
+
+    /** What the floor is laid in where it is sunk or raised by {@code h}, or null for what it is elsewhere. */
+    BlockState lieAt(int x, int z, int h) {
+        double u = p.rand2(x, z, 4100);
+        return switch (style) {
+            case DROWNED_CISTERN -> h < -1 ? u < 0.05 * lit ? glow() : u < 0.45 ? b(ModUnder.WEEPING_STONE.get()) : b(ModEndStone.MOSSY_END_STONE_BRICKS.get()) : b(ModGround.VOID_SLATE_BRICKS.get());
+            case DROWNED_CURTAIN -> h < -1 ? u < 0.04 * lit ? glow() : b(ModWorldgen.TENDRIL_MAT.get()) : null;
+            case CHAIN_FORGE -> h == 1 ? b(Blocks.OBSIDIAN) : b(ModGround.POLISHED_VOID_SLATE.get());
+            case CHIME_WARREN -> h > 1 && u < 0.6 ? b(Blocks.AMETHYST_BLOCK) : b(Blocks.CALCITE);
+            case FALLEN_SPIRE -> h < -1 ? u < 0.4 ? b(ModCities.CRUMBLED_PURPUR.get()) : b(ModEndStone.END_COBBLESTONE.get()) : b(ModEndStone.CRACKED_END_STONE_BRICKS.get());
+            case LANTERN_CRYPT -> h == -1 ? b(ModEndStone.CHISELED_END_STONE_BRICKS.get()) : b(ModChorus.PLAIN_LITTER_SET.block().get());
+            case LONG_ROAD -> h < -1 ? u < 0.5 ? b(ModEndStone.MOSSY_END_COBBLESTONE.get()) : b(ModGround.CHORUS_LOAM.get()) : null;
+            case SPOREHALL -> u < 0.12 * lit && h > 1 ? b(ModTearPond.PALE_FROGLIGHT.get()) : b(Blocks.MYCELIUM);
+            case UPTURNED -> h < 0 ? h < -2 ? b(ModGravity.UPFALL_CRYSTAL.get()) : b(Blocks.END_STONE) : b(ModShelf.SUSPENDED_END_STONE.get());
+            case WAYFARER -> h < -1 ? b(ModEndStone.END_COBBLESTONE.get()) : null;
             default -> null;
         };
     }

@@ -71,12 +71,29 @@ class Serpent(Stage):
     def whiskers(self, p, u, amp=9.0, cycles=1, back=0.0, lift=0.0, off=0.0):
         """They drift in a wave of their own, swept `back` along its cheeks."""
         for sx, s in SIDES:
-            for k in range(3):
-                n = "whisker_" + s + ("" if k == 0 else "_%d" % (k + 1))
-                if n not in self.rig.bones:
-                    continue
-                a = amp * (0.7 + 0.5 * k)
-                p.rot(n, a * 0.6 * wave(u * cycles, 0.17 * k + off + 0.1 * sx) + lift / (k + 1), (-back / (1 + 0.8 * k) + a * 0.5 * wave(u * cycles, 0.2 * k + 0.3 + off)) * sx, 0)
+            for stem, late in (("whisker_", 0.0), ("barbel_", 0.13)):  # the Elder Wyrm has a second pair
+                for k in range(3):
+                    n = stem + s + ("" if k == 0 else "_%d" % (k + 1))
+                    if n not in self.rig.bones:
+                        continue
+                    a, at = amp * (0.7 + 0.5 * k), off + late
+                    p.rot(n, a * 0.6 * wave(u * cycles, 0.17 * k + at + 0.1 * sx) + lift / (k + 1), (-back / (1 + 0.8 * k) + a * 0.5 * wave(u * cycles, 0.2 * k + 0.3 + at)) * sx, 0)
+        return p
+
+    def mane(self, p, u, amp=5.0, cycles=1, lift=0.0, out=0.0):
+        """Its locks and beard stirring, each length after the one before; `lift` streams them back, `out` stands them off its neck."""
+        for i in range(1, self.necks + 1):
+            for sx, s in SIDES:
+                for k in range(3):
+                    n = "mane_%s_%d%s" % (s, i, "" if k == 0 else "_%d" % (k + 1))
+                    if n in self.rig.bones:
+                        a = amp * (0.6 + 0.4 * k)
+                        p.rot(n, lift / (1 + k) + a * wave(u * cycles, 0.16 * k + 0.11 * i + 0.07 * sx), (out / (1 + k) + 0.6 * a * wave(u * cycles, 0.18 * k + 0.13 * i + 0.3)) * sx, 0)
+        for k in range(3):
+            n = "beard" if k == 0 else "beard_%d" % (k + 1)
+            if n in self.rig.bones:
+                a = amp * (0.7 + 0.4 * k)
+                p.rot(n, lift * 0.8 / (1 + k) + a * wave(u * cycles, 0.17 * k + 0.2), 0.7 * a * wave(u * cycles, 0.2 * k + 0.45), 0)
         return p
 
     def frills(self, p, out=0.0, up=0.0):
