@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endoverhaul:block/void_tendril"
+    "layer0": "endoverhaul:item/void_tendril"
   }
 }

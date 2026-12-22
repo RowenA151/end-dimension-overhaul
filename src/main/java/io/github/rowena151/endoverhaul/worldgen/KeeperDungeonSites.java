@@ -20,7 +20,7 @@ public final class KeeperDungeonSites {
     /** Search radius round the placement chunk for ground, in chunks (pieces must stay within reach of the start chunk). */
     public static final int SEARCH = 4;
     /** Footprint sample points (piece-local x, z): shaft, corridor, hall corners and middle, reward room. */
-    public static final int[][] SAMPLES = {{11, 2}, {11, 10}, {1, 15}, {21, 15}, {11, 23}, {1, 31}, {21, 31}, {6, 39}, {16, 39}};
+    public static final int[][] SAMPLES = {{11, 2}, {11, 10}, {1, 5}, {1, 11}, {1, 15}, {21, 15}, {11, 23}, {1, 31}, {21, 31}, {6, 39}, {16, 39}};
     /** The piece's box round its origin, piece-local: x 0..22, z -2..40. */
     public static final int MIN_X = 0, MAX_X = 22, MIN_Z = -2, MAX_Z = 40;
 

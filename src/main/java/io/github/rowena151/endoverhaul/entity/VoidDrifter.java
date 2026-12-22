@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.entity;
 import io.github.rowena151.endoverhaul.config.GravityConfig;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.mount.RidingLessons;
 import io.github.rowena151.endoverhaul.registry.ModDrifters;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import javax.annotation.Nullable;
@@ -88,8 +89,6 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_TURNING = SynchedEntityData.defineId(VoidDrifter.class, EntityDataSerializers.VECTOR3);
     /** How far below the surface each kind floats: the large one rides high enough to keep a rider's feet dry. */
     private static final double LARGE_DRAFT = 0.35, SMALL_DRAFT = 1.2;
-    /** The share of its motion LivingEntity.aiStep leaves a creature whose rider is this client. */
-    private static final double CLIENT_DRAG = 0.98;
     /** How far up a Drifter under the surface looks for it. */
     private static final int SURFACE_SEARCH = 48;
     /** Blocks a tick: how fast a Drifter settles onto its float line, and how fast one pushed under bobs back up. */
@@ -188,6 +187,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (level() instanceof ServerLevel sl) {
             tearVines(sl);
             if (tickCount % 5 == 0) takeAboard();
+            lessons.tick();
         }
         if (level().isClientSide && fed() > 0 && random.nextFloat() < 0.04F * fed()) {
             // Its core brightens as it fills: a soft white spark from its middle for each pip.
@@ -391,7 +391,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         }
         // Vanilla drags everything a client drives by 2% a tick, up and down too, before it gets here. Undone: that halved
         // the height of every ridden leap, which no server-side test could see (the "ride" tour measures it for real).
-        if (level().isClientSide) setDeltaMovement(getDeltaMovement().scale(1.0 / CLIENT_DRAG));
+        io.github.rowena151.endoverhaul.mount.Mounts.undoClientDrag(this);
         steer(input);
     }
 
@@ -521,6 +521,39 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** In the air from a leap or a drop (the controlling side knows; for tests). */
     public boolean gliding() {
         return leaping && getDeltaMovement().y < 0;
+    }
+
+    /** Client: in the air from a leap, a glide or a drop. */
+    public boolean inAir() {
+        return inAir;
+    }
+
+    /** Server: its rider has let go of a full jump bar since they got on. */
+    private boolean fullLeap;
+    private final RidingLessons lessons = new RidingLessons(this, java.util.List.of(
+            new RidingLessons.Step("saddle", p -> isLarge() && !io.github.rowena151.endoverhaul.mount.Mounts.steers(this) && RidingLessons.pushing(p), null, 0),
+            new RidingLessons.Step("drifter.ashore", p -> RidingLessons.jumping(p) && fed() <= 0 && onLand(), null, 0),
+            new RidingLessons.Step("drifter.glide", p -> aloft() && sinkingUnderRider(), p -> aloft() && sinkingUnderRider() && Math.abs(p.getXRot()) > 25.0F, 15),
+            new RidingLessons.Step("go", p -> getControllingPassenger() == p && !aloft(), RidingLessons::forward, 20, RidingLessons.FORWARD),
+            new RidingLessons.Step("drifter.leap", p -> getControllingPassenger() == p && !aloft() && !onLand(), p -> fullLeap, 1, RidingLessons.JUMP),
+            new RidingLessons.Step("drifter.sprint", p -> getControllingPassenger() == p && !aloft() && !onLand(),
+                    p -> p.isSprinting() && RidingLessons.forward(p), 20, RidingLessons.SPRINT)));
+
+    private boolean aloft() {
+        return airborne;
+    }
+
+    private boolean sinkingUnderRider() {
+        return lessons.sinking();
+    }
+
+    private boolean onLand() {
+        return Double.isNaN(tearsSurface()) && groundBelow(getX(), getZ());
+    }
+
+    /** What it teaches its rider (tests). */
+    public RidingLessons lessons() {
+        return lessons;
     }
 
     /** Creeping, it gets over a single block, ridden or not. */
@@ -904,6 +937,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public void handleStartJump(int jumpPower) {
         boolean tears = !Double.isNaN(tearsSurface());
+        if (tears && DrifterLeap.charge(jumpPower) >= 1.0) fullLeap = true;
         // A full-charge breach, or a hop off dry ground, spends a Fed pip (the same rule steer() follows on the rider's client).
         if (!tears && onGround() && fed() > 0) {
             setFed(fed() - 1);
@@ -919,7 +953,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             double surface = tearsSurface();
             double y = Double.isNaN(surface) ? getY() + 0.5 : surface + 0.1;
             int burst = Math.round(60 * charge);
-            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), y, getZ(), burst, getBbWidth() * 0.4, 0.2, getBbWidth() * 0.4, 0.25);
+            sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), y, getZ(), burst, getBbWidth() * 0.4, 0.2, getBbWidth() * 0.4, 0.25);
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, getX(), y, getZ(), burst / 2, getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0.08);
         }
     }
@@ -929,7 +963,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         airborne = false;
         sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), getSoundSource(), 1.2F, 0.9F);
         triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "splash");
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), surface + 0.1, getZ(), 50, getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.2);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), surface + 0.1, getZ(), 50, getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.2);
     }
 
     @Override
@@ -940,6 +974,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
         super.removePassenger(passenger);
+        fullLeap = false;
         if (!level().isClientSide && (leaping || airborne || Double.isNaN(tearsSurface()) && !groundBelow(getX(), getZ())) && passenger instanceof LivingEntity l && EndOverhaulConfig.drifterDismountSlowFall() > 0) {
             l.resetFallDistance();
             l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,

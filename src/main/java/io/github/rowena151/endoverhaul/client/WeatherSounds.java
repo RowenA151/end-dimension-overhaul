@@ -17,7 +17,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * Domain weather's sounds (T19), from what {@link WeatherClient} shows: a Dragon Storm's low bed with far rumbles, the
  * Hush's soft onset (then nothing, which the Hush already does), Ember Fall's crackle and a Mote Swarm's chimes. All
- * quiet and all re-pitched vanilla sounds (sounds.json), faded with the weather.
+ * quiet and made from recordings (scripts/world-sounds.py), faded with the weather.
  */
 public final class WeatherSounds {
     private WeatherSounds() {}
