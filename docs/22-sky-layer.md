@@ -250,6 +250,18 @@ Wyrm in a wave is provoked by the core (a calm one has a target and does nothing
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, eggs and urns.
 
+## Ruins in the Shoals
+`skylayer/SkyRuins`, config `skyLayer.ruins`; `/endoverhaul locate skyruin`. A chain of islets has a ruin a few stepping stones
+off its largest one by `ruinChance` (0.3, where there is room: about one every 420 blocks), never in a Roost or a Halo.
+- **Torn Tower**: three storeys of an End City tower on the ground it tore loose with, each slid a block off the one under it,
+  its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to a chest with a city's treasure on the open top
+  floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way.
+- **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
+  clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
+  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there. Only on islets high enough for three links.
+Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
+the islet to each chest and urn and back. Tour: `skyx-ruins`.
+
 ## Not built yet
 The Starward Observatory dungeon, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.

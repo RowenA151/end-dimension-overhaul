@@ -1,9 +1,6 @@
 package io.github.rowena151.endoverhaul.skylayer;
 
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes.Mat;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -104,25 +101,17 @@ public final class SkyAerie {
     public record AerieShape(Aerie a) implements SkyShapes.Shape {
         @Override
         public void fill(int x0, int z0, SkyShapes.Sink sink) {
-            Built b = built(a);
-            int[] blocks = b.chunks.get(key(x0 >> 4, z0 >> 4));
-            if (blocks == null) return;
-            for (int v : blocks) sink.set(x0 + (v & 15), a.base() + LOW + (v >> 8 & 255), z0 + (v >> 4 & 15), MATS[v >> 16]);
+            built(a).blocks.fill(x0, z0, sink);
         }
     }
 
     // ---- the volume ----
 
-    private static final Mat[] MATS = Mat.values();
     /** The volume's half width, and its lowest and highest block over the base. */
-    private static final int R = 44, LOW = -84, HIGH = 24, W = 2 * R + 1;
+    private static final int R = 44, LOW = -84, HIGH = 24;
 
-    private static long key(int cx, int cz) {
-        return (long) cx << 32 ^ cz & 0xFFFFFFFFL;
-    }
-
-    /** A finished Aerie: per chunk, its blocks packed as x, z (4 bits each), y over {@link #LOW} (8) and material. */
-    private record Built(Map<Long, int[]> chunks, int[] core, int[] vault) {}
+    /** A finished Aerie: its blocks, and where its core and vault stand in the world. */
+    private record Built(SkyVolume.Packed blocks, int[] core, int[] vault) {}
 
     private static final ConcurrentHashMap<Aerie, Built> BUILT = new ConcurrentHashMap<>();
 
@@ -140,8 +129,7 @@ public final class SkyAerie {
         private final Aerie a;
         private final long s;
         private final double ux, uz;
-        /** Material ordinal + 1 of every block, 0 for air. */
-        private final byte[] vol = new byte[W * W * (HIGH - LOW + 1)];
+        private final SkyVolume vol = new SkyVolume(R, LOW, HIGH);
         private int[] core, vault;
 
         Work(Aerie a) {
@@ -157,42 +145,17 @@ public final class SkyAerie {
                 case CLAW_CROWN -> clawCrown();
                 case HANGING_RIBCAGE -> hangingRibcage();
             }
-            Map<Long, int[]> out = new HashMap<>();
-            Map<Long, Integer> sizes = new HashMap<>();
-            for (int x = -R; x <= R; x++)
-                for (int z = -R; z <= R; z++)
-                    for (int h = LOW; h <= HIGH; h++) {
-                        int m = vol[at(x, h, z)];
-                        if (m == 0) continue;
-                        int wx = a.x() + x, wz = a.z() + z;
-                        long k = key(wx >> 4, wz >> 4);
-                        int n = sizes.merge(k, 1, Integer::sum);
-                        int[] list = out.computeIfAbsent(k, q -> new int[256]);
-                        if (n > list.length) out.put(k, list = Arrays.copyOf(list, list.length * 2));
-                        list[n - 1] = wx & 15 | (wz & 15) << 4 | (h - LOW) << 8 | (m - 1) << 16;
-                    }
-            out.replaceAll((k, list) -> Arrays.copyOf(list, sizes.get(k)));
-            return new Built(Map.copyOf(out), core, vault);
+            return new Built(vol.pack(a.x(), a.z(), a.base()), core, vault);
         }
 
         // ---- laying blocks ----
 
-        private static int at(int x, int h, int z) {
-            return ((x + R) * W + z + R) * (HIGH - LOW + 1) + h - LOW;
-        }
-
-        private static boolean in(int x, int h, int z) {
-            return Math.abs(x) <= R && Math.abs(z) <= R && h >= LOW && h <= HIGH;
-        }
-
-        /** The material at column (x, z) of the world grid, offsets from the middle; null for air. */
         private Mat get(int x, int h, int z) {
-            int m = in(x, h, z) ? vol[at(x, h, z)] : 0;
-            return m == 0 ? null : MATS[m - 1];
+            return vol.get(x, h, z);
         }
 
         private void set(int x, int h, int z, Mat m) {
-            if (in(x, h, z)) vol[at(x, h, z)] = (byte) (m == null ? 0 : m.ordinal() + 1);
+            vol.set(x, h, z, m);
         }
 
         private int gx(double al, double ac) {

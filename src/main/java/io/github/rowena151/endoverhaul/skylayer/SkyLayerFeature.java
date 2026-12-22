@@ -29,6 +29,10 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
 
     private static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> URN_LOOT = ResourceKey.create(
             net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/elder_aerie"));
+    private static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> MOORING_LOOT = ResourceKey.create(
+            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/slipped_mooring"));
+    private static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> TOWER_LOOT = ResourceKey.create(
+            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("chests/torn_tower"));
 
     /** Cost counters for the smoke test's report: [chunks, nanos, chunks with a shape, nanos in those, blocks set]. */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(5);
@@ -68,6 +72,10 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 p.set(x, y, z);
                 boolean vine = m == SkyShapes.Mat.VINE || m == SkyShapes.Mat.VINE_RIPE || m == SkyShapes.Mat.VINE_TIP;
                 if (vine && !level.isEmptyBlock(p)) return; // a vine never cuts into the island under it
+                if (m == SkyShapes.Mat.SHULKER) {
+                    shulker(level, p);
+                    return;
+                }
                 level.setBlock(p, state(m), 2);
                 // world gen places a block without its onPlace, which starts an egg's clock: a fresh egg starts it on its first tick
                 if (m == SkyShapes.Mat.WYRM_EGG)
@@ -78,6 +86,8 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                     core.setWild(); // like the other dungeons with no gate home, it pays no Threshold Keys
                 }
                 if (m == SkyShapes.Mat.URN) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), URN_LOOT);
+                if (m == SkyShapes.Mat.RUIN_URN) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), MOORING_LOOT);
+                if (state(m).is(Blocks.CHEST)) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), TOWER_LOOT);
                 any[0] = true;
                 n[0]++;
             });
@@ -93,9 +103,22 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         return any[0];
     }
 
+    /** A shulker clinging to the floor under {@code p}, as in the cities; it stays there. */
+    private static void shulker(WorldGenLevel level, BlockPos p) {
+        net.minecraft.world.entity.monster.Shulker s = net.minecraft.world.entity.EntityType.SHULKER.create(level.getLevel());
+        if (s == null) return;
+        s.setPersistenceRequired();
+        s.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+        level.addFreshEntity(s);
+    }
+
     private static BlockState vault(Direction face) {
         return io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get().defaultBlockState()
                 .setValue(io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock.FACING, face);
+    }
+
+    private static BlockState chest(Direction face) {
+        return Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, face);
     }
 
     /** The block for each sky material. */
@@ -139,6 +162,18 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case TRIAL_VAULT_WEST -> vault(Direction.WEST);
             case URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
             case CHAIN -> Blocks.CHAIN.defaultBlockState();
+            case RUIN_URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
+            case PURPUR -> Blocks.PURPUR_BLOCK.defaultBlockState();
+            case CRUMBLED_PURPUR -> io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get().defaultBlockState();
+            case PURPUR_PILLAR -> Blocks.PURPUR_PILLAR.defaultBlockState();
+            case PURPUR_SLAB -> Blocks.PURPUR_SLAB.defaultBlockState();
+            case MAGENTA_GLASS -> Blocks.MAGENTA_STAINED_GLASS.defaultBlockState();
+            case CRACKED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
+            case CITY_CHEST_NORTH -> chest(Direction.NORTH);
+            case CITY_CHEST_EAST -> chest(Direction.EAST);
+            case CITY_CHEST_SOUTH -> chest(Direction.SOUTH);
+            case CITY_CHEST_WEST -> chest(Direction.WEST);
+            case SHULKER -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);

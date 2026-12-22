@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyRuins;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
@@ -72,7 +73,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds", "aerie")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds", "aerie", "ruins")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -92,6 +93,7 @@ final class SkyLayerTour {
                 case "forms" -> forms(sink);
                 case "deeds" -> deeds(sink);
                 case "aerie" -> aerie(sink);
+                case "ruins" -> ruins(sink);
                 default -> {}
             }
         }
@@ -158,6 +160,40 @@ final class SkyLayerTour {
                 eye(v[0] + 0.5 + (c[0] - v[0]) * 0.25, v[1] + 1.6, v[2] + 0.5 + (c[2] - v[2]) * 0.25, c[0] + 0.5, c[1] + 2, c[2] + 0.5);
             });
         }
+    }
+
+    /** The Torn Tower and the Slipped Mooring nearest the first Eyrie: from their islet, from the far side, from over and under, and from where the loot is. */
+    private static void ruins(VisualPassTour.Sink sink) {
+        for (SkyRuins.Kind kind : SkyRuins.Kind.values()) {
+            boolean tower = kind == SkyRuins.Kind.TORN_TOWER;
+            String n = "skyx-ruins-" + (tower ? "tower" : "mooring");
+            var at = new java.util.concurrent.atomic.AtomicReference<SkyRuins.Ruin>();
+            sink.add(n, List.of(), 520, () -> {
+                List<SkyRuins.Ruin> all = new java.util.ArrayList<>();
+                for (int i = -14; i <= 14; i++) for (int j = -14; j <= 14; j++) if (SkyRuins.ruin(lat, p, i, j) != null) all.add(SkyRuins.ruin(lat, p, i, j));
+                at.set(all.stream().filter(r -> r.kind() == kind).min(java.util.Comparator.comparingDouble(r -> Math.hypot(r.x(), r.z()))).orElseThrow());
+                load(at.get().x(), at.get().z(), 90);
+                see(at.get(), 26, 8, 10, 0, tower ? 7 : -6, 0);
+            });
+            sink.add(n + "-side", List.of(), 160, () -> see(at.get(), 4, tower ? 12 : -14, 34, 0, tower ? 7 : -16, 0));
+            sink.add(n + "-back", List.of(), 160, () -> see(at.get(), -26, tower ? 14 : -20, -18, 0, tower ? 8 : -18, 0));
+            sink.add(n + "-over", List.of(), 160, () -> see(at.get(), 10, tower ? 26 : 13, -9, 0, tower ? 13 : 0, 0));
+            sink.add(n + "-in", List.of(), 160, () -> {
+                if (tower) see(at.get(), 2, 2.7, 0, -3, 3.5, 1);
+                else see(at.get(), 7, 3, 7, 0, -4, 0);
+            });
+            sink.add(n + "-end", List.of(), 160, () -> {
+                if (tower) see(at.get(), -4, 18, 0, 4, 15, 0);
+                else see(at.get(), 9, -(at.get().links() - 1) * 8 + 2, 8, 0, -(at.get().links() - 1) * 8 - 4, 0);
+            });
+            sink.add(n + "-far", List.of(), 160, () -> see(at.get(), 60, 10, 50, 0, 0, 0));
+        }
+    }
+
+    /** Stands the eye {@code al} toward its islet from a ruin's middle, {@code h} over its ground and {@code ac} across, looking at the second such spot. */
+    private static void see(SkyRuins.Ruin r, double al, double h, double ac, double al2, double h2, double ac2) {
+        double c = Math.cos(r.toward()), s = Math.sin(r.toward());
+        eye(r.x() + 0.5 + al * c - ac * s, r.ground() + h, r.z() + 0.5 + al * s + ac * c, r.x() + 0.5 + al2 * c - ac2 * s, r.ground() + h2, r.z() + 0.5 + al2 * s + ac2 * c);
     }
 
     /** Stands the eye {@code al} toward the main crag from the Aerie's middle, {@code h} over its base and {@code ac} across, looking at the second such spot. */
