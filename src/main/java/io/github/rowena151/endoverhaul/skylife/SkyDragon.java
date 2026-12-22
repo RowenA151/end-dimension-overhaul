@@ -263,6 +263,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             nextIsland(server);
             soar();
         }
+        // saved with its catch in its jaws: it goes on carrying it
+        if (isVehicle() && mode() != FEEDING) setMode(FEEDING, SkyLifeConfig.carryTicks());
         modeTicks++;
         if (freeTicks > 0 && --freeTicks == 0) noPhysics = false;
         switch (mode()) {
@@ -291,13 +293,30 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             nextIsland(server);
             soar();
         }
-        // Never out where nothing ticks (it would hang there, frozen, at the edge of sight): back round the nearest player.
-        if (modeTicks % 20 == 0 && !server.isPositionEntityTicking(BlockPos.containing(position().add(heading().scale(32))))
-                && server.getNearestPlayer(this, SkyLifeConfig.despawnDistance()) instanceof Player p) {
-            keepTo(BlockPos.containing(p.getX(), Mth.clamp(p.getY(), floor(), ceiling()), p.getZ()), 0);
-            circle = SkyLifeConfig.circleMin();
-        }
+        turnBack(server);
         circle(Vec3.atBottomCenterOf(island), circle, height, SkyLifeConfig.speed());
+    }
+
+    /**
+     * Never out where nothing ticks (it would hang there, frozen, at the edge of sight): when that lies ahead it makes for
+     * a circle round the nearest player. Whether it did.
+     */
+    private boolean turnBack(ServerLevel server) {
+        if (modeTicks % 10 != 0 || server.isPositionEntityTicking(BlockPos.containing(position().add(heading().scale(32))))
+                || !(server.getNearestPlayer(this, SkyLifeConfig.despawnDistance()) instanceof Player p)) return false;
+        keepTo(BlockPos.containing(p.getX(), Mth.clamp(p.getY(), floor(), ceiling()), p.getZ()), 0);
+        circle = SkyLifeConfig.circleMin();
+        return true;
+    }
+
+    /** Leaves a chase or a partner at the edge of what ticks. */
+    private boolean calledBack(ServerLevel server) {
+        if (!turnBack(server)) return false;
+        prey = null;
+        partner = null;
+        soar();
+        circle = SkyLifeConfig.circleMin();
+        return true;
     }
 
     private static boolean seen(Entity e) {
@@ -545,9 +564,13 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
                 swallow(server, caught);
                 nextIsland(server);
                 soar();
-            } else circle(Vec3.atBottomCenterOf(island), circle, height, SkyLifeConfig.speed());
+            } else {
+                turnBack(server);
+                circle(Vec3.atBottomCenterOf(island), circle, height, SkyLifeConfig.speed());
+            }
             return;
         }
+        if (calledBack(server)) return;
         if (prey == null || !isPrey(prey) || modeTicks >= modeLength || horizontalCollision || prey.getY() < floor()) {
             leaveOff(server);
             return;
@@ -598,7 +621,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     protected void positionRider(Entity rider, MoveFunction move) {
         Vec3 at = mouth();
         move.accept(rider, at.x, at.y - rider.getBbHeight() * 0.5, at.z);
-        rider.setYRot(getYRot() + 90); // held crosswise
+        rider.setYRot(getYRot()); // CatchLayer turns it crosswise
         rider.setYBodyRot(rider.getYRot());
         rider.setYHeadRot(rider.getYRot());
     }
@@ -614,8 +637,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     /** Falls in beside another dragon that is circling near, if one is. Public for tests. */
     public boolean pairUp(ServerLevel server) {
-        SkyDragon o = server.getEntitiesOfClass(SkyDragon.class, getBoundingBox().inflate(SkyLifeConfig.pairRange()),
-                d -> d != this && d.isAlive() && d.mode() == SOARING && d.partner == null).stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        var near = server.getEntitiesOfClass(SkyDragon.class, getBoundingBox().inflate(SkyLifeConfig.pairRange()), d -> d != this && d.isAlive());
+        SkyDragon o = near.stream().filter(d -> d.mode() == SOARING && d.partner == null && near.stream().noneMatch(q -> q.partner == d)).min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (o == null) return false;
         partner = o;
         o.modeLength = Math.max(o.modeLength, o.modeTicks + SkyLifeConfig.pairTicks());
@@ -633,6 +656,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             soar();
             return;
         }
+        if (calledBack(server)) return;
         if (modeTicks == 100) o.playAction("roar"); // it is answered
         Vec3 h = o.heading(), side = new Vec3(-h.z, 0, h.x).normalize();
         double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.7;
@@ -736,6 +760,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (hurt && !level().isClientSide && isAlive()) {
             playAction("hurt");
             if (source.getEntity() instanceof LivingEntity by) hunt(by);
+            if (mode() == ASLEEP) setMode(PERCHED, 20); // nothing sleeps through that
         }
         return hurt;
     }

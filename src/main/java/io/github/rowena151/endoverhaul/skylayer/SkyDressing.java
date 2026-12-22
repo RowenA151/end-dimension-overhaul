@@ -214,14 +214,17 @@ public final class SkyDressing {
     /** What a large islet is shaped like, past its low back: seen from far off, no two of a chain look alike. */
     public enum Form { PLAIN, ARCH, NEEDLES, CLEFT }
 
-    /** The form of islet {@code r}: an arch may stand over anything, needles over all but a pool, a cleft only where nothing grows. */
+    /**
+     * The form of islet {@code r}: an arch may stand over anything but a pool with a crystal on its bank, needles over all
+     * but a pool, a cleft only where nothing grows. Chorus comes first: where a form would leave it no room, there is none.
+     */
     public static Form form(Params p, SkyLayout.Rock r) {
         if (r.cradle() || r.radius() < 6) return Form.PLAIN;
         double u = unit(r.seed() + 401);
-        if (u < p.arches()) return Form.ARCH;
         Growth g = growth(p, r);
+        if (u < p.arches()) return g == Growth.POOL && r.extra() > 0 || g == Growth.CHORUS && !room(r, Form.ARCH) ? Form.PLAIN : Form.ARCH;
         if (g == Growth.POOL) return Form.PLAIN;
-        if (u < p.arches() + p.needles()) return Form.NEEDLES;
+        if (u < p.arches() + p.needles()) return g == Growth.CHORUS && !room(r, Form.NEEDLES) ? Form.PLAIN : Form.NEEDLES;
         return g == Growth.NONE && unit(r.seed() + 402) < p.clefts() ? Form.CLEFT : Form.PLAIN;
     }
 
@@ -266,10 +269,11 @@ public final class SkyDressing {
         double side = unit(r.seed() + 310) * Math.PI * 2 + Math.PI;
         int n = 2 + (int) (unit(r.seed() + 431) * 2);
         for (int k = 0; k < n; k++) {
-            double a = side + (k - (n - 1) / 2.0) * 0.95, d = r.radius() * (0.42 + 0.16 * unit(r.seed() + 432 + k));
+            double a = side + (k - (n - 1) / 2.0) * 0.95, d = r.radius() * (0.5 + 0.12 * unit(r.seed() + 432 + k));
             double x = r.x() + Math.cos(a) * d, z = r.z() + Math.sin(a) * d, lx = 0.16 * Math.cos(a), lz = 0.16 * Math.sin(a);
             int foot = land.applyAsInt((int) Math.round(x), (int) Math.round(z)), tall = (k == 0 ? 10 : 5) + (int) (unit(r.seed() + 436 + k) * 5);
-            for (int y = 0; y <= tall; y++) lump(x0, z0, sink, r.seed() + k, x + lx * y, foot + y, z + lz * y, 2.7 * Math.pow(1 - y / (tall + 1.0), 0.85), 0.68);
+            double wide = Math.min(2.7, d - 1.1); // its foot stays off the crystal in the middle
+            for (int y = 0; y <= tall; y++) lump(x0, z0, sink, r.seed() + k, x + lx * y, foot + y, z + lz * y, wide * Math.pow(1 - y / (tall + 1.0), 0.85), 0.68);
             put(x0, z0, sink, (int) Math.round(x + lx * tall), foot + tall + 1, (int) Math.round(z + lz * tall), Mat.END_ROD);
         }
     }
@@ -318,6 +322,11 @@ public final class SkyDressing {
     }
 
     private static final int[][] SIDES = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+
+    private static boolean room(SkyLayout.Rock r, Form form) {
+        for (Stalk s : chorus(r)) if (clear(r, form, s)) return true;
+        return false;
+    }
 
     /** Whether stalk {@code s} stands clear of what shapes islet {@code r}: an arch or needles take the other side. */
     static boolean clear(SkyLayout.Rock r, Form form, Stalk s) {

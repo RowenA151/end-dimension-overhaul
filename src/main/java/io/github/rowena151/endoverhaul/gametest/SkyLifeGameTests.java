@@ -123,6 +123,7 @@ public final class SkyLifeGameTests {
     /** It takes a skyfish out of the air, carries it off and eats it; one with a name it never touches. */
     @GameTest(template = "empty5", batch = "sky_dragon7")
     public static void aSkyDragonFeedsOnSkyfish(GameTestHelper h) {
+        TestChunks.force(h, 128); // it turns back from the edge of what ticks
         SkyDragon d = dragon(h, 40);
         var type = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get();
         var fish = type.create(h.getLevel());
@@ -143,13 +144,66 @@ public final class SkyLifeGameTests {
         h.succeed();
     }
 
+    /** Saved with its catch in its jaws, it eats it after all; hurt while it carries one, it lets go. */
+    @GameTest(template = "empty5", batch = "sky_dragon9")
+    public static void aSkyDragonNeverKeepsItsCatch(GameTestHelper h) {
+        TestChunks.force(h, 128); // it turns back from the edge of what ticks
+        SkyDragon d = dragon(h, 40);
+        var type = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get();
+        var fish = type.create(h.getLevel());
+        fish.moveTo(d.position());
+        h.getLevel().addFreshEntity(fish);
+        try {
+            d.soar();
+            h.assertTrue(fish.startRiding(d, true) && d.mode() == SkyDragon.SOARING, "it takes no fish");
+            h.assertTrue(fly(d, SkyLifeConfig.carryTicks() + 5, fish::isRemoved) && d.mode() == SkyDragon.SOARING, "it carries it for ever (mode " + d.mode() + ")");
+            var other = type.create(h.getLevel());
+            other.moveTo(d.position());
+            h.getLevel().addFreshEntity(other);
+            other.startRiding(d, true);
+            fly(d, 2, () -> false);
+            Cow cow = EntityType.COW.create(h.getLevel());
+            cow.moveTo(h.absoluteVec(new Vec3(2.5, 30, 2.5)));
+            d.hurt(h.getLevel().damageSources().mobAttack(cow), 1);
+            fly(d, 2, () -> false);
+            boolean free = !other.isPassenger() && !other.isRemoved();
+            other.discard();
+            h.assertTrue(free, "it hunts with its mouth full");
+        } finally {
+            fish.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "sky_dragon10")
+    public static void aSleepingSkyDragonWakesWhenHurt(GameTestHelper h) {
+        SkyDragon d = dragon(h, 40);
+        try {
+            fly(d, 1, () -> false);
+            d.curlUp();
+            fly(d, 5, () -> false);
+            h.assertTrue(d.mode() == SkyDragon.ASLEEP, "it does not sleep (mode " + d.mode() + ")");
+            d.hurt(h.getLevel().damageSources().generic(), 1);
+            h.assertTrue(d.mode() == SkyDragon.PERCHED, "it sleeps through a wound (mode " + d.mode() + ")");
+        } finally {
+            d.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "sky_dragon8")
     public static void twoSkyDragonsFlyTogether(GameTestHelper h) {
+        TestChunks.force(h, 160); // it turns back from the edge of what ticks
         SkyDragon a = dragon(h, 40), b = dragon(h, 60);
         try {
             a.soar(); // the first to circle, the other yet to choose
             h.assertTrue(b.pairUp(h.getLevel()) && b.mode() == SkyDragon.WINGING, "it finds no partner");
             h.assertFalse(a.pairUp(h.getLevel()), "it falls in beside the one that follows it");
+            SkyDragon third = dragon(h, 50);
+            boolean joins = third.pairUp(h.getLevel());
+            third.discard();
+            h.assertFalse(joins, "a third falls in with a pair");
             double near = 0;
             for (int i = 0; i < 500; i++) {
                 fly(a, 1, () -> false);
