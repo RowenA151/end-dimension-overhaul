@@ -57,7 +57,7 @@ public final class PuffwispSpawner {
     public static Puffwisp trySpawnNear(ServerLevel level, ServerPlayer p) {
         int range = EndOverhaulConfig.puffwispSpawnRange();
         AABB box = new AABB(p.getX() - range, level.getMinBuildHeight(), p.getZ() - range, p.getX() + range, level.getMaxBuildHeight(), p.getZ() + range);
-        if (level.getEntitiesOfClass(Puffwisp.class, box).size() >= EndOverhaulConfig.puffwispSpawnCap()) return null;
+        if (level.getEntitiesOfClass(Puffwisp.class, box, w -> w.skyHome() == null).size() >= EndOverhaulConfig.puffwispSpawnCap()) return null;
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);

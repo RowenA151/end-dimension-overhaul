@@ -25,6 +25,23 @@ def hexc(h, a=255):
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
 
 
+def where(face, x, y, w, h):
+    """Where texel (x, y) of a cube's face lies on the cube: (right to left, bottom to top, front to back), each 0 to 1.
+    The creature's left is +x in these files. Lets a paint function run a pattern the same way on every face."""
+    u, v = (x + 0.5) / w, (y + 0.5) / h
+    if face == 'east':
+        return 0.0, 1 - v, 1 - u
+    if face == 'west':
+        return 1.0, 1 - v, u
+    if face == 'up':
+        return u, 1.0, 1 - v
+    if face == 'down':
+        return u, 0.0, v
+    if face == 'north':
+        return u, 1 - v, 0.0
+    return 1 - u, 1 - v, 1.0
+
+
 class Material:
     """How a cube's faces are painted.
 

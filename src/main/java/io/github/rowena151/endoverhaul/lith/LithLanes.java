@@ -47,6 +47,12 @@ public final class LithLanes extends SavedData {
         /** The live entity standing for this lane, if any (not saved). */
         @Nullable
         public UUID entity;
+        /** A sky wanderer's loop (docs/22); null for a lane between two shores. Then a, b and home are the loop's middle. */
+        @Nullable
+        public LithRoute route;
+        /** The sky square a wanderer belongs to (LithLanes#cellKey). */
+        public long cell;
+        private double reach;
 
         Lane(int id, Vec3 a, Vec3 b, Vec3 home, LithVariant variant, float health) {
             this.id = id;
@@ -58,7 +64,17 @@ public final class LithLanes extends SavedData {
         }
 
         public double length() {
-            return a.distanceTo(b);
+            return route != null ? route.length() : a.distanceTo(b);
+        }
+
+        /** Whether its Lith wanders the sky on a loop instead of ferrying between two shores. */
+        public boolean wanders() {
+            return route != null;
+        }
+
+        /** How far its Lith goes from its home, sideways. */
+        public double reach() {
+            return route != null ? reach : length() / 2;
         }
 
         public boolean alive() {
@@ -66,7 +82,9 @@ public final class LithLanes extends SavedData {
         }
 
         public Vec3 point(double along) {
-            return a.lerp(b, along);
+            if (route == null) return a.lerp(b, along);
+            double[] p = route.point(along);
+            return new Vec3(p[0], p[1], p[2]);
         }
 
         /**
@@ -150,11 +168,37 @@ public final class LithLanes extends SavedData {
         return false;
     }
 
+    /** A sky wanderer's lane on {@code route}, for the sky square {@code cell}. */
+    public Lane addWanderer(LithRoute route, long cell, LithVariant variant, float health, long now) {
+        Vec3 mid = Vec3.ZERO;
+        for (double[] p : route.points()) mid = mid.add(p[0], p[1], p[2]);
+        mid = mid.scale(1.0 / route.points().length);
+        Lane l = add(mid, mid, variant, health, now);
+        l.route = route;
+        l.cell = cell;
+        l.reach = route.reach(mid.x, mid.z);
+        return l;
+    }
+
+    public static long cellKey(int i, int j) {
+        return (long) i << 32 ^ j & 0xFFFFFFFFL;
+    }
+
+    /** Sky squares whose loop was worked out since the server started, found or not (not saved). */
+    final java.util.Set<Long> looked = new java.util.HashSet<>();
+
+    /** The wanderer of sky square {@code cell}; null if none is known. */
+    @Nullable
+    public Lane wanderer(long cell) {
+        for (Lane l : lanes.values()) if (l.wanders() && l.cell == cell) return l;
+        return null;
+    }
+
     public List<Lane> near(double x, double z, double range) {
         List<Lane> out = new ArrayList<>();
         for (Lane l : lanes.values()) {
             double dx = l.home.x - x, dz = l.home.z - z;
-            double r = range + l.length() / 2;
+            double r = range + l.reach();
             if (dx * dx + dz * dz <= r * r) out.add(l);
         }
         return out;
@@ -164,7 +208,7 @@ public final class LithLanes extends SavedData {
     public int countInCell(double x, double z, int cell) {
         int cx = Math.floorDiv((int) Math.floor(x), cell), cz = Math.floorDiv((int) Math.floor(z), cell), n = 0;
         for (Lane l : lanes.values())
-            if (Math.floorDiv((int) Math.floor(l.home.x), cell) == cx && Math.floorDiv((int) Math.floor(l.home.z), cell) == cz) n++;
+            if (!l.wanders() && Math.floorDiv((int) Math.floor(l.home.x), cell) == cx && Math.floorDiv((int) Math.floor(l.home.z), cell) == cz) n++;
         return n;
     }
 
@@ -184,7 +228,29 @@ public final class LithLanes extends SavedData {
         return new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
     }
 
-    static LithLanes load(CompoundTag tag, HolderLookup.Provider p) {
+    /** A loop is saved in 64ths of a block. */
+    private static final double GRAIN = 64;
+
+    private static int[] points(LithRoute r) {
+        int[] out = new int[r.points().length * 3];
+        for (int i = 0; i < out.length; i++) out[i] = (int) Math.round(r.points()[i / 3][i % 3] * GRAIN);
+        return out;
+    }
+
+    private static int[] stops(LithRoute r) {
+        return r.stops().stream().flatMapToInt(s -> java.util.stream.IntStream.of(s.at(), (int) Math.round(s.x() * GRAIN), (int) Math.round(s.y() * GRAIN),
+                (int) Math.round(s.z() * GRAIN))).toArray();
+    }
+
+    private static LithRoute route(int[] pts, int[] stops) {
+        double[][] p = new double[pts.length / 3][3];
+        for (int i = 0; i < p.length * 3; i++) p[i / 3][i % 3] = pts[i] / GRAIN;
+        List<LithRoute.Stop> s = new ArrayList<>();
+        for (int i = 0; i + 3 < stops.length; i += 4) s.add(new LithRoute.Stop(stops[i], stops[i + 1] / GRAIN, stops[i + 2] / GRAIN, stops[i + 3] / GRAIN));
+        return new LithRoute(p, s);
+    }
+
+    public static LithLanes load(CompoundTag tag, HolderLookup.Provider p) {
         LithLanes s = new LithLanes();
         s.nextId = Math.max(1, tag.getInt("next"));
         for (Tag t : tag.getList("lanes", Tag.TAG_COMPOUND)) {
@@ -200,6 +266,11 @@ public final class LithLanes extends SavedData {
             l.mooringB = c.getLong("mooringB");
             if (c.contains("calledToB")) l.calledToB = c.getBoolean("calledToB");
             l.placed = c.getBoolean("placed");
+            if (c.contains("route")) {
+                l.route = route(c.getIntArray("route"), c.getIntArray("stops"));
+                l.cell = c.getLong("cell");
+                l.reach = l.route.reach(l.home.x, l.home.z);
+            }
             s.lanes.put(l.id, l);
             s.nextId = Math.max(s.nextId, l.id + 1);
         }
@@ -230,6 +301,11 @@ public final class LithLanes extends SavedData {
             c.putLong("mooringB", l.mooringB);
             if (l.calledToB != null) c.putBoolean("calledToB", l.calledToB);
             if (l.placed) c.putBoolean("placed", true);
+            if (l.route != null) {
+                c.putIntArray("route", points(l.route));
+                c.putIntArray("stops", stops(l.route));
+                c.putLong("cell", l.cell);
+            }
             list.add(c);
         }
         tag.put("lanes", list);

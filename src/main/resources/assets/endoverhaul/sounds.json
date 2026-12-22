@@ -2116,6 +2116,72 @@
     ],
     "subtitle": "subtitles.endoverhaul.entity.puffwisp.pulse"
   },
+  "entity.skyray.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "volume": 0.18,
+        "pitch": 1.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.skyray.ambient"
+  },
+  "entity.skyray.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.hurt",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.9
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.skyray.hurt"
+  },
+  "entity.skyray.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.death",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.skyray.death"
+  },
+  "entity.moonfish.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.bubble_pop",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.ambient"
+  },
+  "entity.moonfish.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_out",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.8
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.hurt"
+  },
+  "entity.moonfish.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_up",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 2.0
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.death"
+  },
   "entity.scutter.ambient": {
     "sounds": [
       {

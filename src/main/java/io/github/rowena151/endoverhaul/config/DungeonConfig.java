@@ -19,7 +19,7 @@ public final class DungeonConfig {
             SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
             DRESS_HEIGHT, RENDER_DISTANCE;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
-            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, SHAFT, SPILL;
+            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -115,10 +115,6 @@ public final class DungeonConfig {
         BEAM_SHOW = b.comment("Ticks a pushing beam stays drawn, bright, after it fires (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
         RENDER_DISTANCE = b.comment("Blocks away a Trial Core's and Trial Vault's moving, glowing parts are drawn (client side; past it only their stone shows).")
                 .defineInRange("trialRenderDistance", 96, 16, 256);
-        SHAFT = b.comment("Height (blocks) of the column of light over a Trial Core while a trial runs; about two thirds of it while one waits (client side; 0: none).")
-                .defineInRange("trialShaftHeight", 4.0, 0.0, 32.0);
-        SPILL = b.comment("How far (blocks) light spills out of a Trial Vault that owes you an opening (client side; 0: none).")
-                .defineInRange("trialSpillLength", 1.6, 0.0, 8.0);
         b.pop();
     }
 
@@ -172,8 +168,6 @@ public final class DungeonConfig {
     public static double arenaWear() { return get(WEAR, 0.22); }
     public static double arenaRubble() { return get(RUBBLE, 0.12); }
     public static int trialRenderDistance() { return get(RENDER_DISTANCE, 96); }
-    public static double trialShaftHeight() { return get(SHAFT, 4.0); }
-    public static double trialSpillLength() { return get(SPILL, 1.6); }
     public static double arenaBrokenPillars() { return get(BROKEN_PILLARS, 0.35); }
 
     public static boolean arenaDressing() { return get(DRESS, true); }
