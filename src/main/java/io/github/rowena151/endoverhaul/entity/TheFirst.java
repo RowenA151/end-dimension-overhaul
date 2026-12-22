@@ -725,7 +725,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         if (fading() > 0 || !isAlive()) return;
         entityData.set(FADING, Math.max(1, EndOverhaulConfig.visitFadeTicks()));
         getNavigation().stop();
-        playSound(net.minecraft.sounds.SoundEvents.SCULK_CATALYST_BLOOM, 0.8F, 0.6F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_FADE.get(), 0.8F, 1.0F);
     }
 
     /** A visitor's own tick; true when it is fading (nothing else runs). */
@@ -755,7 +755,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         sl.addFreshEntity(shard);
         if (net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this)) sculkPatch(sl, blockPosition());
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_SOUL, getX(), getY() + 1.5, getZ(), 20, 0.3, 0.9, 0.3, 0.02);
-        sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_BREAK, getSoundSource(), 0.7F, 0.5F);
+        sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_GONE.get(), getSoundSource(), 0.8F, 1.0F);
         discard();
     }
 
@@ -789,7 +789,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     @Override
     public float getVoicePitch() {
-        return 0.45F + (random.nextFloat() - 0.5F) * 0.1F;
+        return 1.0F + (random.nextFloat() - 0.5F) * 0.12F;
     }
 
     @Override
@@ -1078,5 +1078,10 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_STEP.get(), 0.5F, 1.0F);
     }
 }

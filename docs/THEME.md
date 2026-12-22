@@ -63,6 +63,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
 - **Every number is a config value.**
+- **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
+  subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
@@ -99,5 +101,5 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
 
 ## For reviewers
 Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; whole-biome ground
-cover; red/orange in new art; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
+cover; red/orange in new art; a creature borrowing a vanilla sound; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.
