@@ -304,12 +304,18 @@ public final class DragonBones {
             double jc = jaw(ta) + 0.8, jw = 0.7 * (1 - (c - jc) / 2.4);
             if (i > 0 && c > jc && c < jc + 1.9 && Math.abs(a - ta - 1.1) < jw && Math.abs(b - tb + 0.5) < Math.max(0.45, jw)) return Y;
         }
-        // the dropped jaw: two bars that meet at the chin
+        // the chin has sprung open along its seam, wide enough to walk through onto the tongue bone
+        double tongue = 4.4 - 0.78 * Math.abs(a - 8.2); // over the palate's edge, and down again into the brain case's hollow
+        if (a > 18 && a < 24 && b < 1.5 && c >= tongue && c < 2) return CUT;
+        // the dropped jaw: two bars that all but meet at the chin
         if (a > 1 && a < 23.5) {
             double jb = lerp(5.4, 1.7, Math.max(0, (a - 3) / 20)), jc = jaw(a);
             boolean chin = a > 20.5 && b < jb + 0.9 && Math.abs(c - jc) < 1.1;
             if (chin || Math.abs(b - jb) < 1.05 && Math.abs(c - jc) < 1.25 + 0.5 * Math.max(0, 1 - Math.abs(a - 5) / 4)) return X;
         }
+        // the tongue bone: from the ground between the jaws up into the gap in the palate, the way in
+        if (a > 5 && a < 21 && b < 1.5 && c < tongue && c > tongue - 1.25) return X;
+        if (a > 6 && a < 13.5 && b < 1.6 && c >= tongue && c < 6.3) return CUT;
         // hinge posts, and the cheekbones that run forward from them under the eyes
         if (Math.abs(a - 2.2) < 1.3 && Math.abs(b - 5.4) < 1.2 && c > -0.6 && c < 5) return Y;
         if (a > 1.5 && a < 14 && Math.abs(b - lerp(6.3, 4.6, (a - 1.5) / 12.5)) < 0.85 && Math.abs(c - 4.3) < 0.9) return X;

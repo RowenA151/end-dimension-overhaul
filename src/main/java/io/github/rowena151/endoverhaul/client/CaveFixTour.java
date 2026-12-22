@@ -494,10 +494,16 @@ final class CaveFixTour {
 
     /** The Hollow Pith's traps as a fighter in its arena sees them. */
     private static void traps(VisualPassTour.Sink sink) {
+        // The core first: the client only knows of a block's drawing once it has built its piece of land, which it does on sight.
+        sink.add("cvf-trap-core", List.of(), 320, () -> {
+            server.tickRateManager().setFrozen(false);
+            BlockPos c = core(ArenaStyle.HOLLOW_PITH);
+            if (c != null) view(Vec3.atCenterOf(c), 10, 3, 5, 45);
+        });
         String[] shots = {"blink", "blink-wind", "beam-warn", "beam-fire"};
         for (int i = 0; i < shots.length; i++) {
             int k = i;
-            sink.add("cvf-trap-" + shots[k] + "-start", List.of(), k == 0 ? 320 : 60, () -> {
+            sink.add("cvf-trap-" + shots[k] + "-start", List.of(), 60, () -> {
                 server.tickRateManager().setFrozen(false);
                 player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
                 BlockPos c = core(ArenaStyle.HOLLOW_PITH);

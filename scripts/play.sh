@@ -7,7 +7,10 @@
 # Also aerie and observatory: the sky's two dungeons, their Trial Cores started as the bot comes in.
 # undercroft (under an End City), stray (a cave's stray doorway, its hall and fight), breakcore and breakvault (an arena's Core or Vault mined),
 # cocoon (a moth fed until it is an Elytra), skyglide (an elytra among the sky's packs and giants), shelfglide (in an Inverted Shelf's pull),
-# torntower and mooring (on foot from the islet to a Starward Shoals ruin's loot and back).
+# torntower and mooring (on foot from the islet to a Starward Shoals ruin's loot and back),
+# moult (through the Great Skin to its urns, then a Rasp fed and flown with), boneshoals (up into the fallen dragon's skull, its breath, a
+# Knucklebone), waters (a swim with each water creature), cliffglide (the wind lift along a cliff, no rockets), cityaltar (an End City on foot
+# to its roof), journey (a new player's road: the arrival court, a dragon, the sky).
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.

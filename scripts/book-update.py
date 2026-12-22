@@ -9,16 +9,17 @@ import json, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 A = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'endoverhaul')
 BOOK = os.path.join(ROOT, 'book', 'creatures')
+SHARES = {'puffwisp_giant': 'puffwisp'}  # a body of its own on another creature's clips and skin
 
 with tempfile.TemporaryDirectory() as tmp:
     src, dst = os.path.join(tmp, 'src'), os.path.join(tmp, 'dst')
     os.makedirs(dst)
     for m in sys.argv[1:]:
-        d = os.path.join(src, m.replace('_', '-'))
+        d, own = os.path.join(src, m.replace('_', '-')), SHARES.get(m, m)
         os.makedirs(d)
         shutil.copy(os.path.join(A, 'geo', m + '.geo.json'), d)
-        shutil.copy(os.path.join(A, 'animations', m + '.animation.json'), d)
-        tex = os.path.join(A, 'textures', 'entity', m + '.png')
+        shutil.copy(os.path.join(A, 'animations', own + '.animation.json'), d)
+        tex = os.path.join(A, 'textures', 'entity', own + '.png')
         if not os.path.exists(tex): tex = os.path.join(A, 'textures', 'entity', m + '_violet.png')  # the Tear Frog's base
         shutil.copy(tex, os.path.join(d, m + '.png'))
     subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'book-creatures.py'), src, dst], check=True)

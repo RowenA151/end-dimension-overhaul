@@ -83,7 +83,8 @@ What it has that the others don't: height instead of ground, a floor that is sof
 - **The Rasp** (`rasp/`, config `rasp`): the Moult's own creature, a flat lizard with a rough tongue and folding side fans.
   - It clings to any face, up to `cap` 8 of them round a player, runs over it and round its corners (`Holds`), and glides from
     needle to needle on a course checked for rock first. It has no pathfinding: a hold is the block under its belly, and one that loses it opens its fans and circles down.
-  - A player within `waryRange` 5 sends it off, and the others near it (`alarmRange` 6). Sneak, or hold Dragon Slough, and it stays.
+  - A player within `waryRange` 5 sends it off, and the others near it (`alarmRange` 6). Sneak and it stays; hold Dragon Slough
+    and one within `temptRange` 12 glides down to a hold within reach of you (`temptClose` 3).
   - **It grooms dragons**: up to two (`groomers`) glide to a perched Veilwing and scrape the loose skin from its back. Each second is worth
     `groomHelp` 40 ticks of the dragon's own rubbing, so it leaves its skin even if scared off early, and one groomed for a whole
     moult's worth always leaves a Dragon Scale with it (`groomedShedChance` 1; else half the time).

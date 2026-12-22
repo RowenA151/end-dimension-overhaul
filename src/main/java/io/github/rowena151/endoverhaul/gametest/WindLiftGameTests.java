@@ -32,12 +32,17 @@ public class WindLiftGameTests {
 
     @GameTest(template = "empty5")
     public static void windLiftOnlyCarriesAGliderSoFast(GameTestHelper h) {
-        Vec3 v = new Vec3(0.8, -0.5, 0.3);
-        for (int i = 0; i < 100; i++) v = WindLift.lifted(v, 1);
-        h.assertTrue(v.x == 0.8 && v.z == 0.3, "the wind changed the glider's way");
+        Vec3 v = new Vec3(0.8, -0.5, 0.3), look = new Vec3(0, 0, 1);
+        for (int i = 0; i < 100; i++) v = WindLift.lifted(v, look, 1);
+        h.assertTrue(v.x == 0.8 && v.z == 0.3, "the wind changed the way of a glider at speed");
         h.assertTrue(Math.abs(v.y - OpenLandConfig.liftClimb()) < 1e-9, "climbs at " + v.y);
-        Vec3 fast = new Vec3(0, 1.2, 0);
-        h.assertTrue(WindLift.lifted(fast, 1).equals(fast), "a rocket's climb was slowed");
+        Vec3 fast = new Vec3(0, 1.2, 1);
+        h.assertTrue(WindLift.lifted(fast, look, 1).equals(fast), "a rocket's climb was slowed");
+        Vec3 slow = new Vec3(0, 0.3, 0); // held up, with nothing to fall for: the wind carries it on, the way it looks
+        for (int i = 0; i < 100; i++) slow = WindLift.lifted(slow, look, 1).multiply(0.99, 1, 0.99);
+        h.assertTrue(slow.x == 0 && slow.z > OpenLandConfig.liftCarry() * 0.95 && slow.z <= OpenLandConfig.liftCarry(), "a glider held up goes at " + slow.z);
+        Vec3 up = new Vec3(0, OpenLandConfig.liftClimb() * 1.2, 0.3); // nose up: more speed would only be more climb
+        h.assertTrue(WindLift.lifted(up, look, 1).equals(up), "a glider past the fastest climb was carried on");
         h.assertTrue(WindLift.felt(100, 100) == 1 && WindLift.felt(100 + OpenLandConfig.liftReach(), 100) == 0 && WindLift.felt(70, 100) == 0, "felt too far off");
         h.succeed();
     }

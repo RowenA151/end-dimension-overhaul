@@ -69,6 +69,12 @@
     "endoverhaul:duskcap": {
       "chance": 0.85
     },
+    "endoverhaul:duskcap_stem": {
+      "chance": 0.65
+    },
+    "endoverhaul:duskcap_sprouts": {
+      "chance": 0.65
+    },
     "endoverhaul:tendril_mat": {
       "chance": 0.85
     },

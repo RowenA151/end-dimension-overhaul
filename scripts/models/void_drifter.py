@@ -20,6 +20,7 @@ import math
 
 from animlib import TAU, Base, add, base_of, bump, env, fresh, mul, over, sn, write
 from clipends import pin, report
+from followers import follow
 import posekit as pk
 from posekit import arrive, pos, rot, scl, settle, ss, sst, window
 
@@ -580,6 +581,29 @@ def main():
              "leap": leap(), "leap_fall": leap_fall(), "stranded": stranded(), "love": love(), "splash": splash(),
              "drift_roll": drift_roll(base), "drift_yawn": drift_yawn(base), "drift_filaments": drift_filaments(base), "drift_dip": drift_dip(base), **moods(main_idle)}
     write(M, clips)
+    follow(M, loose_parts(), rest="drift")
+
+
+def loose_parts():
+    """What the parts of void_drifter_details.py do in every clip, read off the parts they hang from (followers.py)."""
+    rules = {}
+    for side, s in (("left", 1), ("right", -1)):
+        for k in range(3):  # gills: pumped by the jaw, blown back when the head rears, a ripple of their own
+            rules["gill_%s_%d" % (side, k + 1)] = lambda p, s=s, k=k: [
+                0.5 * p.trail("head", 0.12)[0] + 4 * p.wave(0.5, 0.9 * k), s * (-7 - 0.9 * p("jaw", 0.06 + 0.05 * k)[0] - 5 * p.wave(0.5, 0.7 * k + s)) + 0.9 * p.trail("body_1", 0.15)[1],
+                s * (0.35 * p("jaw", 0.1)[0] + 5 * p.wave(0.25, 1.1 * k + 0.5 * s)) + 0.5 * p.trail("root", 0.15)[2]]
+        rules["feeler_%s_a" % side] = lambda p, s=s: [6 * p.wave(0.25, s) - 0.5 * p("jaw", 0.08)[0] + 1.1 * p.trail("head", 0.15)[0] + 0.8 * p.trail("root", 0.15)[0],
+                                                      s * 5 * p.wave(0.25, 1.4) + 1.2 * p.trail("head", 0.16)[1], 0]
+        rules["feeler_%s_b" % side] = lambda p, s=s: [10 * p.wave(0.25, s - 1.1) + 1.7 * p.trail("head", 0.27)[0] + 1.2 * p.trail("root", 0.27)[0],
+                                                      s * 9 * p.wave(0.25, 0.3) + 1.8 * p.trail("head", 0.28)[1], 0]
+        for i in range(1, 5):  # a hem whips after its fin: as the fin goes up its back edge hangs down, and over again
+            rules["hem_%s_%d" % (side, i)] = lambda p, s=s, i=i: [
+                -s * 1.1 * p.trail("fin_%s_%d" % ("left" if s > 0 else "right", i), 0.13)[2] + 6 * p.wave(0.5, -0.9 * i + s),
+                0.5 * p.trail("body_%d" % i, 0.12)[1], 0]
+        rules["fan_hem_%s" % side] = lambda p, s=s: [1.4 * p.trail("tail_fan", 0.12)[0] + 7 * p.wave(0.5, 1.2 * s), 1.3 * p.trail("tail_fan", 0.14)[1] + s * 3 * p.wave(0.25), 0]
+    rules["comb_head"] = lambda p: [5 * p.wave(0.25, 0.6) - 0.7 * p("head", 0.05)[0] - 0.4 * p("jaw", 0.05)[0], 0, 0.8 * p.trail("head", 0.1)[1]]
+    rules["comb_tail"] = lambda p: [6 * p.wave(0.25, 2.0) + 0.8 * p.trail("body_4", 0.12)[0], 0, 1.2 * p.trail("body_4", 0.12)[1]]
+    return rules
 
 
 if __name__ == "__main__":
