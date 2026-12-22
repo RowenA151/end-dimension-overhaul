@@ -64,15 +64,15 @@ public final class Upfall {
         /** The fields that may reach it soon, and where, when and at which {@link #changes} they were looked up. */
         List<Field> near = List.of();
         Vec3 lookedAt;
+        Level lookedIn;
         long lookedWhen;
         int lookedChanges;
         /** Its height a tick ago, for how fast it rises (a player's own motion never reaches the server). */
         double lastY = Double.NaN;
         long lastWhen;
         double rise;
-        /** The game time its guarded fall began and ends (0: none), and whether the Slow Falling it has is ours. */
-        long guardFrom, guardUntil;
-        boolean ourSlow;
+        /** The game time its guarded fall began and ends (0: none), and when the Slow Falling we gave it runs out (0: none of ours). */
+        long guardFrom, guardUntil, slowUntil;
     }
 
     private static final Map<Entity, State> STATES = new WeakHashMap<>();
@@ -85,6 +85,8 @@ public final class Upfall {
         NeoForge.EVENT_BUS.addListener(Upfall::onTick);
         NeoForge.EVENT_BUS.addListener(Upfall::onSize);
         NeoForge.EVENT_BUS.addListener(Upfall::onFall);
+        // a respawned player keeps its entity id, and would find the dead one's state
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone e) -> STATES.remove(e.getOriginal()));
     }
 
     private static boolean testServer(Level level) {
@@ -152,10 +154,11 @@ public final class Upfall {
     private static boolean held(ServerLevel level, Entity ent, State st) {
         Vec3 at = ent.position();
         long now = level.getGameTime();
-        if (st.lookedAt == null || st.lookedChanges != changes || now - st.lookedWhen >= GravityConfig.searchTicks()
+        if (st.lookedAt == null || st.lookedIn != level || st.lookedChanges != changes || now - st.lookedWhen >= GravityConfig.searchTicks()
                 || at.distanceToSqr(st.lookedAt) > (LOOK_SLACK - 4) * (LOOK_SLACK - 4)) {
             st.near = look(level, at, LOOK_SLACK);
             st.lookedAt = at;
+            st.lookedIn = level;
             st.lookedWhen = now;
             st.lookedChanges = changes;
         }
@@ -190,9 +193,8 @@ public final class Upfall {
         if (!holdsField(level, p, s)) return;
         Field f = field(level, p, s);
         int ticks = GravityConfig.breakSlowFall();
-        if (ticks <= 0) return;
         Vec3 from = Vec3.atCenterOf(p), to = from.add(f.way().getStepX() * f.length(), f.way().getStepY() * f.length(), f.way().getStepZ() * f.length());
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(f.radius()), e -> e.isAlive() && f.holds(e.position(), true)))
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(Math.max(f.radius(), f.behind())), e -> e.isAlive() && f.holds(e.position(), true)))
             soften(level, e, ticks);
     }
 
@@ -246,9 +248,9 @@ public final class Upfall {
             lifted(ent);
             for (Entity r : ent.getIndirectPassengers()) lifted(r);
         }
-        double aim = FlipMath.aim(flip, st.rise, GravityConfig.riseSpeed(), crystal ? 1 : GravityConfig.fallBrake());
-        ease(ent, aim);
-        for (Entity r : ent.getIndirectPassengers()) ease(r, aim);
+        int ticks = flip ? FlipMath.easeTicks(st.rise, GravityConfig.riseSpeed(), GravityConfig.easeTicks()) : GravityConfig.easeTicks();
+        ease(ent, flip, ticks);
+        for (Entity r : ent.getIndirectPassengers()) ease(r, flip, ticks);
         if (st.guardUntil > 0 && !flip) land(ent, st, now);
     }
 
@@ -273,13 +275,20 @@ public final class Upfall {
      * than {@code gravity.guardFallCap} blocks) until it next lands, for {@code gravity.guardTicks} at most.
      */
     static void soften(ServerLevel level, Entity e, int ticks) {
-        if (!(e instanceof LivingEntity le) || ticks <= 0) return;
+        if (!(e instanceof LivingEntity le)) return;
         State st = STATES.computeIfAbsent(e, k -> new State());
         long now = level.getGameTime();
-        if (!le.hasEffect(MobEffects.SLOW_FALLING)) st.ourSlow = true;
         st.guardFrom = now;
         st.guardUntil = now + Math.max(1, GravityConfig.guardTicks());
+        if (ticks <= 0) return;
+        if (!le.hasEffect(MobEffects.SLOW_FALLING) || ours(le, st, now)) st.slowUntil = now + ticks;
         le.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, true));
+    }
+
+    /** Whether the Slow Falling {@code le} has is what we gave it, not a potion that lasts longer. */
+    private static boolean ours(LivingEntity le, State st, long now) {
+        MobEffectInstance has = le.getEffect(MobEffects.SLOW_FALLING);
+        return has != null && st.slowUntil > 0 && has.getAmplifier() == 0 && !has.isInfiniteDuration() && now + has.getDuration() <= st.slowUntil + 20;
     }
 
     /** Ends a guarded fall once {@code e} is down (or it ran out): what is left of our Slow Falling goes with it, so nobody walks off floating. */
@@ -288,16 +297,25 @@ public final class Upfall {
         boolean down = now - st.guardFrom > 10 && !flipped(e) && (e.onGround() || e.isInWater());
         if (!down && now < st.guardUntil) return;
         st.guardUntil = 0;
-        if (down && st.ourSlow && e instanceof LivingEntity le) le.removeEffect(MobEffects.SLOW_FALLING);
-        st.ourSlow = false;
+        if (down && e instanceof LivingEntity le && ours(le, st, now)) le.removeEffect(MobEffects.SLOW_FALLING);
+        st.slowUntil = 0;
     }
 
     private static void onFall(LivingFallEvent e) {
+        if (e.getEntity().level().isClientSide) return;
         // landing on a ceiling: the cap in onTick is a tick behind a fast fall
         if (flipped(e.getEntity())) e.setDistance(Math.min(e.getDistance(), (float) GravityConfig.ceilingFallCap()));
         State st = STATES.get(e.getEntity());
         if (st != null && st.guardUntil > 0 && e.getEntity().level().getGameTime() <= st.guardUntil)
             e.setDistance(Math.min(e.getDistance(), (float) GravityConfig.guardFallCap()));
+    }
+
+    /** One tick of {@code e}'s own motion, on the side that moves it (a player's client): a field lifts only so fast, and catches a fast faller. */
+    public static void steady(LivingEntity e) {
+        if (!e.isControlledByLocalInstance() || !flipped(e) || !hasModifier(e)) return;
+        Vec3 v = e.getDeltaMovement();
+        double y = FlipMath.speed(v.y, GravityConfig.riseSpeed(), GravityConfig.fallBrake());
+        if (y != v.y) e.setDeltaMovement(v.x, y, v.z);
     }
 
     private static boolean hasPlayer(Entity vehicle) {
@@ -314,12 +332,12 @@ public final class Upfall {
         return false;
     }
 
-    /** One step of the modifier toward {@code aim}; the fall so far is forgotten when the flip turns over. */
-    private static void ease(Entity e, double aim) {
+    /** One step of the modifier toward flipped or not; the fall so far is forgotten when the flip turns over. */
+    private static void ease(Entity e, boolean flip, int ticks) {
         if (!(e instanceof LivingEntity le) || !(le.getAttribute(Attributes.GRAVITY) instanceof AttributeInstance g)) return;
         AttributeModifier had = g.getModifier(MODIFIER);
         double now = had == null ? 0.0 : had.amount();
-        double next = FlipMath.ease(now, aim, GravityConfig.easeTicks());
+        double next = FlipMath.ease(now, flip, ticks);
         if (next == now) return;
         boolean was = le.getGravity() < 0;
         g.removeModifier(MODIFIER);

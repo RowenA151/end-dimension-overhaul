@@ -10,9 +10,6 @@ public final class FlipMath {
     /** The gravity modifier (ADD_MULTIPLIED_TOTAL) at full flip: gravity times (1 + this) = gravity reversed. */
     public static final double FULL = -2.0;
 
-    /** The modifier while an entity rises as fast as a field lets it: next to no gravity, still turned over. */
-    public static final double COAST = -1.1;
-
     /**
      * How far along a field a point lies: (dx, dy, dz) from the crystal's block centre, (fx, fy, fz) the unit way the
      * crystal points. 0 at the crystal, positive in front of it, negative behind it.
@@ -32,19 +29,28 @@ public final class FlipMath {
     }
 
     /**
-     * What the modifier aims for: 0 out of a field, {@link #FULL} in one, {@link #COAST} once rising at {@code cap} blocks a
-     * tick (0: no cap). Someone falling in half as fast again as that is pulled up {@code brake} times as hard, so that a
-     * field catches a long drop before they run out of its far end, and a mere bob at its top is left alone.
+     * One tick of an entity's upward speed while its gravity is flipped: never over {@code cap} blocks a tick (0: no cap), and
+     * a fall faster than half of {@link #fast} loses {@code brake} of its speed, so that a field stops a long drop before the
+     * faller runs out of its far end. Run by whichever side moves the entity: a player's own client.
      */
-    public static double aim(boolean flipped, double rise, double cap, double brake) {
-        if (!flipped) return 0.0;
-        if (cap > 0 && rise > cap) return COAST;
-        return cap > 0 && rise < -1.5 * cap ? -1.0 - Math.max(1.0, brake) : FULL;
+    public static double speed(double up, double cap, double brake) {
+        if (cap > 0 && up > cap) return cap;
+        return up < -0.5 * fast(cap) ? up * (1 - brake) : up;
     }
 
-    /** One tick of easing the modifier toward {@code target} (see {@link #aim}); a full turn, or a full brake, takes {@code easeTicks}. */
-    public static double ease(double now, double target, int easeTicks) {
-        double step = Math.max(Math.abs(FULL), Math.max(Math.abs(now), Math.abs(target))) / Math.max(1, easeTicks);
+    /** What counts as fast in a field whose lift is capped at {@code cap}. */
+    private static double fast(double cap) {
+        return cap > 0 ? cap : 0.9;
+    }
+
+    /** The ticks gravity takes to turn over: {@code easeTicks}, but a quarter of it for someone falling in fast. */
+    public static int easeTicks(double up, double cap, int easeTicks) {
+        return up < -fast(cap) ? Math.max(1, easeTicks / 4) : easeTicks;
+    }
+
+    /** One tick of easing the modifier toward {@link #FULL} ({@code flipped}) or 0; a full turn takes {@code easeTicks}. */
+    public static double ease(double now, boolean flipped, int easeTicks) {
+        double step = Math.abs(FULL) / Math.max(1, easeTicks), target = flipped ? FULL : 0.0;
         double d = target - now;
         if (Math.abs(d) <= step) return target;
         return now + Math.copySign(step, d);

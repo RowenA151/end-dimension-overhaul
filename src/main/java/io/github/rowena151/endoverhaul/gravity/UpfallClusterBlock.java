@@ -129,7 +129,7 @@ public class UpfallClusterBlock extends TooltipBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
-        if (!level.isClientSide && !old.is(this)) Upfall.changed();
+        if (!level.isClientSide && old != state) Upfall.changed();
     }
 
     @Override

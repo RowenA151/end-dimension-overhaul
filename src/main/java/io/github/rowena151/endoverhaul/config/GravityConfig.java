@@ -35,16 +35,16 @@ public final class GravityConfig {
                 .defineInRange("ceilingReach", 8.0, 0.0, 32.0);
         RISE = b.comment("Fastest a field lifts you, blocks a tick (0: no limit). With no ceiling over a field you bob at its top instead of being flung.")
                 .defineInRange("riseSpeed", 0.9, 0.0, 4.0);
-        BRAKE = b.comment("How many times as hard a field pulls on someone falling into it at over 1.5 times riseSpeed, so it catches a long drop (1: no extra pull).")
-                .defineInRange("fallBrake", 5.0, 1.0, 10.0);
+        BRAKE = b.comment("Share of their speed someone falling fast into a field loses each tick, so it catches a long drop (0: none).")
+                .defineInRange("fallBrake", 0.4, 0.0, 0.95);
         MOTES = b.comment("Rising motes drawn in a crystal's field each time it glitters (client).").defineInRange("fieldMotes", 3, 0, 32);
         PLACED_ANYWHERE = b.comment("Whether a placed Upfall Cluster's field works outside the End (grown ones work only in the End).").define("placedWorksAnywhere", true);
         QUIET_SCALE = b.comment("Share of a grown cluster's field size where no dragon gives life (quiet).").defineInRange("quietFieldShare", 0.85, 0.0, 1.0);
         EASE = b.comment("Ticks gravity takes to turn over at a field's edge (no snap).").defineInRange("easeTicks", 8, 1, 200);
         ROLL = b.comment("Ticks the camera takes to roll over when your gravity flips (client).").defineInRange("cameraRollTicks", 6, 1, 200);
         CHECK = b.comment("Most ticks between two looks for the crystals round you (whether you are in a field is checked every tick).").defineInRange("searchTicks", 20, 1, 200);
-        BREAK_SLOW = b.comment("Ticks of Slow Falling given to everything in a field when the cluster holding it breaks.").defineInRange("breakSlowFall", 300, 0, 6000);
-        LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge); it ends when you land.").defineInRange("leaveSlowFall", 240, 0, 6000);
+        BREAK_SLOW = b.comment("Ticks of Slow Falling given to everything in a field when the cluster holding it breaks (0: only the guarded fall).").defineInRange("breakSlowFall", 300, 0, 6000);
+        LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge); it ends when you land (0: only the guarded fall).").defineInRange("leaveSlowFall", 240, 0, 6000);
         FLIP_FALL_CAP = b.comment("Most fall distance counted while gravity is flipped, blocks (a slip upward never kills).").defineInRange("ceilingFallCap", 3.0, 0.0, 256.0);
         GUARD = b.comment("Longest a guarded fall lasts after leaving a field, ticks (it ends when you land).").defineInRange("guardTicks", 1200, 1, 72000);
         GUARD_CAP = b.comment("Most blocks a guarded fall counts for when you land, however far you fell (3 or less: no damage).").defineInRange("guardFallCap", 4.0, 0.0, 256.0);
@@ -86,7 +86,7 @@ public final class GravityConfig {
     public static double beamFieldWidth() { return d(BEAM_R, 2.5); }
     public static double ceilingReach() { return d(CEILING_REACH, 8.0); }
     public static double riseSpeed() { return d(RISE, 0.9); }
-    public static double fallBrake() { return d(BRAKE, 5.0); }
+    public static double fallBrake() { return d(BRAKE, 0.4); }
     public static int fieldMotes() { return i(MOTES, 3); }
     public static int guardTicks() { return i(GUARD, 1200); }
     public static double guardFallCap() { return d(GUARD_CAP, 4.0); }
