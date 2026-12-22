@@ -27,18 +27,22 @@ final class ChainRear extends Particle {
     private final int owner;
     private int target, since;
     private float share, shareO, want;
+    /** Game time it last ticked: the engine can drop its particles (a resource reload) without a word to them. */
+    private long ticked;
 
     private ChainRear(ClientLevel level, double x, double y, double z, ChainRearParticle p) {
         super(level, x, y, z);
         owner = p.owner();
         hasPhysics = false;
+        ticked = level.getGameTime();
         hear(p);
     }
 
     /** News of a crystal's wind-up: a new chain for the engine to show, or null if it already has one. */
     static Particle of(ClientLevel level, double x, double y, double z, ChainRearParticle p) {
+        SHOWN.values().removeIf(o -> o.level != level || !o.isAlive() || level.getGameTime() - o.ticked > LOST);
         ChainRear c = SHOWN.get(p.owner());
-        if (c != null && c.isAlive() && c.level == level) {
+        if (c != null) {
             c.hear(p);
             return null;
         }
@@ -55,6 +59,7 @@ final class ChainRear extends Particle {
 
     @Override
     public void tick() {
+        ticked = level.getGameTime();
         shareO = share;
         if (++since > LOST) want = 0;
         share = want > 0 ? want : share - 1F / SLACK;

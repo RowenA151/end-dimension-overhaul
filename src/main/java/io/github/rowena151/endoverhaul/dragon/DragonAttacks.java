@@ -1076,6 +1076,7 @@ public final class DragonAttacks {
         double r = rad(TH_RADIUS.get());
         Vec3 c = d.position();
         if (held < coil) {
+            flare = 0;
             if (held % 4 == 0) send(level, ABYSS, c.x, c.y + 1, c.z, 6, 2, 1, 2, 0.0);
             return;
         }
