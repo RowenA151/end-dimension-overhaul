@@ -612,14 +612,29 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             for (int n = 1; n < best; n++) {
                 int x = Mth.floor(getX() + dx * n), z = Mth.floor(getZ() + dz * n), y = getBlockY();
                 if (!level().getBlockState(p.set(x, y + 1, z)).getCollisionShape(level(), p).isEmpty()) break; // too high to creep over
-                boolean drop = true;
-                for (int down = 0; down <= 4 && drop; down++) drop = level().getBlockState(p.set(x, y - down, z)).getCollisionShape(level(), p).isEmpty();
-                if (!drop) continue;
+                if (!wayDown(p, x, y, z)) continue;
+                // Wide enough for its body, not a hole it would creep over: open on to the far side of it, and to both sides.
+                double half = getBbWidth() * 0.5;
+                boolean wide = true;
+                for (int k = 1; k <= Mth.ceil(getBbWidth()) && wide; k++) wide = wayDown(p, Mth.floor(getX() + dx * (n + k)), y, Mth.floor(getZ() + dz * (n + k)));
+                for (int side = -1; side <= 1 && wide; side += 2)
+                    wide = wayDown(p, Mth.floor(getX() + dx * (n + half) - dz * half * side), y, Mth.floor(getZ() + dz * (n + half) + dx * half * side));
+                if (!wide) continue;
                 best = n;
                 yaw = to;
             }
         }
         return yaw;
+    }
+
+    /** Whether a column at height {@code y} drops away more than 4 blocks, or has tears to settle into. */
+    private boolean wayDown(BlockPos.MutableBlockPos p, int x, int y, int z) {
+        for (int down = 0; down <= 4; down++) {
+            var st = level().getBlockState(p.set(x, y - down, z));
+            if (isTears(st.getFluidState())) return true;
+            if (!st.getCollisionShape(level(), p).isEmpty()) return false;
+        }
+        return true;
     }
 
     // ---- vines (Rowen 2026-12-22) ----
@@ -653,7 +668,14 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     @Override
     protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) {
-        return carries(this) ? getPassengers().size() < SEATS : super.canAddPassenger(passenger);
+        if (!carries(this)) return super.canAddPassenger(passenger);
+        return getPassengers().size() < SEATS && (passenger instanceof Player || !hasCreature()); // one seat is always a player's
+    }
+
+    /** Whether a creature (not a player) already sits on it. */
+    private boolean hasCreature() {
+        for (net.minecraft.world.entity.Entity e : getPassengers()) if (!(e instanceof Player)) return true;
+        return false;
     }
 
     /** Whether {@code m} fits on a Drifter's back. */
@@ -672,7 +694,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
 
     /** Server: like a boat, a Drifter someone keeps and nobody is steering picks up a peaceful creature that walks into it. */
     private void takeAboard() {
-        if (!carries(this) || !isPersistenceRequired() || getPassengers().size() >= SEATS || getControllingPassenger() instanceof Player) return;
+        if (!carries(this) || !isPersistenceRequired() || hasCreature() || getPassengers().size() >= SEATS || getControllingPassenger() instanceof Player) return;
         for (Mob m : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(0.2, 0.0, 0.2), m -> fits(m) && !m.isLeashed()
                 && !(m instanceof net.minecraft.world.entity.monster.Enemy) && !(m instanceof net.minecraft.world.entity.animal.WaterAnimal)
                 && !(m instanceof net.minecraft.world.entity.animal.frog.Frog)))
@@ -760,7 +782,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         }
         if (carries(this) && getPassengers().size() < SEATS && !player.isSecondaryUseActive()) {
             // A creature the player leads goes on first; the next click is the player's own.
-            Mob led = ledBy(player);
+            Mob led = hasCreature() ? null : ledBy(player);
             if (!level().isClientSide) {
                 setPersistenceRequired();
                 if (led == null || !led.startRiding(this)) player.startRiding(this);
@@ -791,6 +813,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         yBodyRot = yHeadRot = getYRot();
         driftYaw = getYRot();
         steering.tickBoost();
+        if (!isControlledByLocalInstance()) {
+            // Another side flies it now: nothing of an earlier flight of our own (a riderless fall, a rider who got off) stays on.
+            leaping = beached = false;
+            pendingLeap = 0;
+            fallTicks = 0;
+            finGlide = 0;
+        }
         super.tickRidden(player, input);
     }
 

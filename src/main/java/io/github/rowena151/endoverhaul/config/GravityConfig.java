@@ -52,7 +52,7 @@ public final class GravityConfig {
                 .defineInRange("drifterMaxFed", 3, 0, 16);
         GRAZE_TICKS = b.comment("Least ticks between two Driftvine berries a Void Drifter grazes.").defineInRange("drifterGrazeTicks", 200, 1, 72000);
         GRAZE_REACH = b.comment("Blocks round a Void Drifter's body within which it grazes ripe Driftvine.").defineInRange("drifterGrazeReach", 2.0, 0.0, 16.0);
-        FED_LEAP = b.comment("A full-charge breach that spends a Fed pip launches this much harder (1.1 is about 20 blocks higher), and glides at its top.")
+        FED_LEAP = b.comment("A full-charge breach that spends a Fed pip launches this much harder (1.1 is about 25 blocks higher), and glides at its top.")
                 .defineInRange("drifterFedLeapScale", 1.1, 1.0, 3.0);
         LAND_LEAP = b.comment("Upward speed of a fed Drifter's leap off dry ground (spends a pip; 1.3 clears about 21 blocks at leapGravity 0.04).")
                 .defineInRange("drifterLandLeapPower", 1.3, 0.0, 6.0);

@@ -127,6 +127,8 @@ public class DrifterGameTests {
                 for (int y = west ? 1 : 6; y <= 8 && rim; y++)
                     h.setBlock(new BlockPos(x, y, z), west ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.END_STONE);
             }
+        for (int x = -7; x <= -2; x++) for (int z = 0; z < 5; z++) for (int y = 1; y <= 8; y++) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+        h.setBlock(new BlockPos(2, 5, 3), net.minecraft.world.level.block.Blocks.AIR); // a hole too small for it, nearer than the edge
         VoidDrifter d = drifter(h, true, 6.0);
         d.setNoAi(true);
         d.setYRot(0.0F); // facing the wall
@@ -196,6 +198,9 @@ public class DrifterGameTests {
         a.interactOn(d, InteractionHand.MAIN_HAND);
         h.assertTrue(pig.getVehicle() == d && a.getVehicle() == null, "the led pig was not put on its back");
         h.assertTrue(d.getControllingPassenger() == null, "a pig steers it");
+        var second = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(2, 4, 2));
+        h.assertFalse(second.startRiding(d), "two pigs fill both seats and lock the player out");
+        second.discard();
         a.interactOn(d, InteractionHand.MAIN_HAND);
         h.assertTrue(a.getVehicle() == d && d.getControllingPassenger() == a, "a player cannot steer with a pig aboard");
         b.setShiftKeyDown(true);
