@@ -34,6 +34,7 @@ public final class DragonPoser {
     private final ResourceLocation animations;
     private final DragonMotion.Nature nature;
     private final float trunk;
+    private final List<MotionRig.Feel> feel;
     /** What {@link #rig} and {@link #clips} were read from: a resource reload brings another. */
     private BakedAnimations loaded;
     private BakedGeoModel shape;
@@ -42,10 +43,16 @@ public final class DragonPoser {
     private final Map<String, MotionClip> clips = new HashMap<>();
 
     public DragonPoser(String model, ResourceLocation animations, DragonMotion.Nature nature, float trunk) {
+        this(model, animations, nature, trunk, 1);
+    }
+
+    /** {@code quick}: how many times faster than a grown dragon's its loose parts answer. */
+    public DragonPoser(String model, ResourceLocation animations, DragonMotion.Nature nature, float trunk, float quick) {
         this.model = model;
         this.animations = animations;
         this.nature = nature;
         this.trunk = trunk;
+        feel = DragonMotion.feel(quick);
     }
 
     /** Poses {@code dragon} for this frame, first laying on the one-shots in {@code calls} (emptied). */
@@ -86,7 +93,7 @@ public final class DragonPoser {
         file.animations().forEach((name, a) -> {
             if (name.startsWith(prefix)) clips.put(name.substring(prefix.length()), clip(name.substring(prefix.length()), a));
         });
-        rig = new MotionRig(names, trunk, DragonMotion.FEEL);
+        rig = new MotionRig(names, trunk, feel);
         loaded = file;
         shape = body;
     }

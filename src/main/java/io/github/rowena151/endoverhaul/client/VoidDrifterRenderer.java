@@ -11,7 +11,7 @@ import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** The Void Drifter's final model (GeckoLib), translucent so the void shows through; the large kind is three times the size. */
-public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> {
+public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> implements QuickCubes<VoidDrifter> {
     public VoidDrifterRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("void_drifter", "void_drifter", true) {
             @Override

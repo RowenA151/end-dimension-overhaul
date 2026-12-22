@@ -15,8 +15,8 @@ public final class OpenLandConfig {
     private static ModConfigSpec.DoubleValue ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR,
             CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
-            LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, FIN, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
-    private static ModConfigSpec.IntValue FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
+            LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
+    private static ModConfigSpec.IntValue TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
             CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
 
     static void define(ModConfigSpec.Builder b) {
@@ -28,6 +28,14 @@ public final class OpenLandConfig {
         ISLET_ROOT = b.comment("Share of islets that trail a long root underneath.").defineInRange("rootShare", 0.25, 0.0, 1.0);
         ISLET_ROOT_DEPTH = b.comment("Depth of that root over the islet's radius.").defineInRange("rootDepth", 2.3, 1.0, 5.0);
         ISLET_TIP = b.comment("Share of an islet's depth, from the bottom, that is Void Slate (obsidian over the Obsidian Wastes).").defineInRange("darkTip", 0.45, 0.0, 1.0);
+        SPLIT = b.comment("Share of the Obsidian Wastes' islets that have burst in two, glowing glass on the broken faces.").defineInRange("splitShare", 0.35, 0.0, 1.0);
+        SPLIT_MIN = b.comment("Smallest burst islet's radius, blocks.").defineInRange("splitMinRadius", 4.5, 2.5, 6.5);
+        SPLIT_MAX = b.comment("Largest burst islet's radius, blocks.").defineInRange("splitMaxRadius", 6.5, 2.5, 6.5);
+        SPLIT_GAP = b.comment("Blocks between a burst islet's halves at its middle; wider above, narrower below.").defineInRange("splitGap", 4.5, 1.0, 5.0);
+        SPLIT_GLOW = b.comment("Crying obsidian's share of the middle of the broken faces (a third of it elsewhere, and in splinters).").defineInRange("splitGlow", 0.75, 0.0, 1.0);
+        SPLIT_HOARD = b.comment("Share of the middle of the broken faces that is Hoard Crystal.").defineInRange("splitHoard", 0.03, 0.0, 1.0);
+        TRAIL = b.comment("Share of the Obsidian Wastes' other islets with a trail of glass splinters flung off them, a jump apart.").defineInRange("trailShare", 0.6, 0.0, 1.0);
+        TRAIL_MOST = b.comment("Most splinters in a trail.").defineInRange("trailMost", 4, 0, 8);
         b.pop();
         b.comment("Wind-worn stacks of End Stone (terrain.rough.spire* sets how many and how tall), and the wind that cut them.").push("stacks");
         WIND = b.comment("The way the End's wind blows, degrees (0: +x, 90: +z). The stacks' caps and the worn ground behind them point downwind.").defineInRange("windDegrees", 25, 0, 359);
@@ -127,6 +135,15 @@ public final class OpenLandConfig {
     public static Rubble.Shape isletShard() { return new Rubble.Shape(get(ISLET_MIN, 2.5), get(ISLET_MAX, 5.5), 2, 0.5, 0.45, 0.2, 0.45, 1.0, 1.0, 0.7); }
     /** An islet trailing a long root. */
     public static Rubble.Shape isletRoot() { return new Rubble.Shape(get(ISLET_MIN, 2.5), get(ISLET_MAX, 5.5), 2, 0.4, 0.08, 0.35, get(ISLET_ROOT_DEPTH, 2.3), 1.3, 1.5, 0.7); }
+
+    /** An islet of the Obsidian Wastes before it burst: chunkier than the others. */
+    public static Rubble.Shape isletSplit() { return new Rubble.Shape(get(SPLIT_MIN, 4.5), get(SPLIT_MAX, 6.5), 1, 0.35, 0.1, 0.45, 1.2, 1.1, 1.3, 0.7); }
+    public static double isletSplitShare() { return get(SPLIT, 0.35); }
+    public static double isletSplitGap() { return get(SPLIT_GAP, 4.5); }
+    public static double isletSplitGlow() { return get(SPLIT_GLOW, 0.75); }
+    public static double isletSplitHoard() { return get(SPLIT_HOARD, 0.03); }
+    public static double isletTrailShare() { return get(TRAIL, 0.6); }
+    public static int isletTrailMost() { return get(TRAIL_MOST, 4); }
 
     public static int windDegrees() { return get(WIND, 25); }
     public static double stackFieldCover() { return get(STACK_COVER, 0.3); }

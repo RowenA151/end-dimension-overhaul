@@ -12,7 +12,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Stilled's model (GeckoLib, scripts/models/stilled.py). A freed one wears none of its irons once they have fallen ({@link CastOff}); the block shows only while it carries one. */
-public class StilledRenderer extends GeoEntityRenderer<Stilled> {
+public class StilledRenderer extends GeoEntityRenderer<Stilled> implements QuickCubes<Stilled> {
     public StilledRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("stilled"));
         shadowRadius = 0.45F;

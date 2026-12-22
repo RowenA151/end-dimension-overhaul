@@ -9,7 +9,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * the pale dome of its head and a scrap of shell still stuck to it. It walks, leaps, bites and squeezes out of its
  * shell by its own animations.
  */
-public class ShelllessRenderer extends GeoEntityRenderer<ShelllessShulker> {
+public class ShelllessRenderer extends GeoEntityRenderer<ShelllessShulker> implements QuickCubes<ShelllessShulker> {
     public ShelllessRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("shellless_shulker"));
         shadowRadius = 0.3F;

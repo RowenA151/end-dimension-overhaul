@@ -7,7 +7,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.util.Color;
 
 /** The Hollow's final model (GeckoLib), translucent and thinning as it fades unless a mote has steadied it. */
-public class HollowRenderer extends GeoEntityRenderer<Hollow> {
+public class HollowRenderer extends GeoEntityRenderer<Hollow> implements QuickCubes<Hollow> {
     public HollowRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("hollow", "hollow", true));
         shadowRadius = 0.0F;

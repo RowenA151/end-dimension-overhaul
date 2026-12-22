@@ -56,7 +56,7 @@ public final class MotionSounds {
             Map.entry("ingestor", new Beat(ModSounds.INGESTOR_STEP::get, 0.4F, true, 8, 0.2F, "leg_front_left", "leg_front_right")),
             Map.entry("cluster_dragon", new Beat(ModSounds.CLUSTER_DRAGON_FLAP::get, 5.0F, false, 22, 0, "wing_arm_left")),
             Map.entry("sky_dragon", new Beat(ModSounds.SKY_DRAGON_FLAP::get, 3.0F, false, 22, 54, "wing_arm_left")),
-            Map.entry("young_dragon", new Beat(ModSounds.YOUNG_DRAGON_FLAP::get, 0.8F, false, 22, 30, "wing_arm_left")),
+            Map.entry("young_dragon", new Beat(ModSounds.YOUNG_DRAGON_FLAP::get, 0.8F, false, 22, 13, "wing_arm_left")),
             Map.entry("wyrm_shadow", new Beat(ModSounds.WYRM_SHADOW_FLAP::get, 1.0F, false, 14, 0, "skirt_left_2")));
 
     /** By the very object: entities are equal by their number alone, which one that comes back, or another world's, has again. */

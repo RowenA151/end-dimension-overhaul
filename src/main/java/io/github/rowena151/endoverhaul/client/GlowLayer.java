@@ -101,13 +101,19 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
             s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
         }
-        s += flares;
-        RenderType glow = RenderType.eyes(own != null ? own : glowOf(getTextureResource(animatable)));
-        // it is added to what is there: strength past 1 is drawn as further passes
-        for (; s > 0.01F; s -= 1.0F) {
-            int c = Math.round(255 * Math.min(1.0F, s));
-            getRenderer().reRender(model, pose, buffers, animatable, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, overlay,
-                    0xFF000000 | c << 16 | c << 8 | c);
+        s = PackGlow.strength(s + flares);
+        ResourceLocation texture = own != null ? own : glowOf(getTextureResource(animatable));
+        RenderType glow = RenderType.eyes(texture);
+        QuickCubes.onlyLit(texture);
+        try {
+            // it is added to what is there: strength past 1 is drawn as further passes
+            for (; s > 0.01F; s -= 1.0F) {
+                int c = Math.round(255 * Math.min(1.0F, s));
+                getRenderer().reRender(model, pose, buffers, animatable, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, overlay,
+                        0xFF000000 | c << 16 | c << 8 | c);
+            }
+        } finally {
+            QuickCubes.everySide();
         }
     }
 }

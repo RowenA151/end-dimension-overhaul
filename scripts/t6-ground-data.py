@@ -141,11 +141,7 @@ with open(f'{A}/textures/block/breath_moss.png.mcmeta', 'w') as f:
     f.write(json.dumps({'animation': {'interpolate': True, 'frametime': 30, 'frames': [0, 1, 2, 1]}}, indent=2) + '\n')
 shaped('breath_moss_carpet', ['##'], {'#': n('breath_moss')}, n('breath_moss_carpet'), 3, 'carpet')
 
-# ---- Void Slate
-model('void_slate', 'minecraft:block/cube_column', {'end': f'{NS}:block/void_slate_top', 'side': f'{NS}:block/void_slate'})
-model('void_slate_horizontal', 'minecraft:block/cube_column_horizontal', {'end': f'{NS}:block/void_slate_top', 'side': f'{NS}:block/void_slate'})
-state('void_slate', {'axis=x': {'model': n('block/void_slate_horizontal'), 'x': 90, 'y': 90}, 'axis=y': {'model': n('block/void_slate')},
-                     'axis=z': {'model': n('block/void_slate_horizontal'), 'x': 90}})
+# ---- Void Slate (its models and blockstate: block-texture-pass.py)
 item('void_slate')
 loot('void_slate', silk='cobbled_void_slate')
 SLATE = [('cobbled_void_slate', 'cobbled_void_slate'), ('polished_void_slate', 'polished_void_slate'),

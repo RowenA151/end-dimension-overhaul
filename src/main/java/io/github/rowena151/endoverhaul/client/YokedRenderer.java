@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Yoked's model (GeckoLib, scripts/models/yoked.py): its irons and the dragons' purpur while it has them, then sacks for what it carries. */
-public class YokedRenderer extends GeoEntityRenderer<Yoked> {
+public class YokedRenderer extends GeoEntityRenderer<Yoked> implements QuickCubes<Yoked> {
     private static final String[] IRONS = {"muzzle", "shackle_a_left", "shackle_a_right", "shackle_b_left", "shackle_b_right"}, LOAD = {"load", "goods_left", "goods_right"};
 
     public YokedRenderer(EntityRendererProvider.Context ctx) {
