@@ -88,12 +88,17 @@ public final class AbyssSky {
 
     /** The End's fog from a biome fog colour (vanilla: 0.15 of it). */
     public static Vec3 fogScale(Vec3 fog) {
-        return fog.scale(LookConfig.endSky() ? LookConfig.FOG_SCALE.get() : 0.15);
+        return fog.scale(LookConfig.endSky() ? Mth.lerp(EndLight.open(), LookConfig.FOG_SCALE_CAVE.get(), LookConfig.FOG_SCALE.get()) : 0.15);
     }
 
     private static boolean applies(Camera camera) {
         var level = Minecraft.getInstance().level;
         return LookConfig.endSky() && level != null && level.dimension() == Level.END && camera.getFluidInCamera() == FogType.NONE;
+    }
+
+    /** The life at the camera as last eased, 0..1. */
+    static float life() {
+        return Float.isNaN(life) ? 0 : life;
     }
 
     /** The life at the camera (0 quiet .. 1 a living domain), eased over {@code look.endSky.easeSeconds}. */
@@ -138,12 +143,13 @@ public final class AbyssSky {
 
     /** Gives {@code s} this frame's sky, so it can paint with it ({@link FarLand#air}); where the sky isn't ours, the fog's one colour. */
     static void colours(ShaderInstance s) {
-        float[] f = RenderSystem.getShaderFogColor(), c = drawn != null ? drawn : new float[] {f[0], f[1], f[2], f[0], f[1], f[2], 1, 0.5F, 0, 0};
+        float[] f = RenderSystem.getShaderFogColor(), c = drawn != null ? drawn : new float[] {f[0], f[1], f[2], f[0], f[1], f[2], 1, 0.5F, 0, 0, 0, 0.9F};
         s.safeGetUniform("SkyColor").set(c[0], c[1], c[2]);
         s.safeGetUniform("HazeColor").set(c[3], c[4], c[5]);
         s.safeGetUniform("Haze").set(c[6], c[7]);
         s.safeGetUniform("Darken").set(c[8]);
         s.safeGetUniform("Grain").set(c[9]);
+        s.safeGetUniform("Glow").set(c[10], c[11]);
     }
 
     /** Draws the sky; false leaves it to vanilla (config off). */
@@ -169,7 +175,8 @@ public final class AbyssSky {
         RenderSystem.disableCull();
         Matrix4f pose = new Matrix4f(modelView);
         RenderSystem.disableBlend();
-        drawn = new float[] {s[0], s[1], s[2], fr, fg, fb, horizon, up, dark, grain};
+        drawn = new float[] {s[0], s[1], s[2], fr, fg, fb, horizon, up, dark, grain,
+                (float) LookConfig.SIDE_GLOW.get() * EndLight.open() * (1 - deep), (float) Math.toRadians(LookConfig.SIDE_GLOW_UP.get())};
         if (shader != null) {
             colours(shader);
             if (box == null) box = buildBox();
