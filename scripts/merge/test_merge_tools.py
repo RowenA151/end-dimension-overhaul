@@ -46,6 +46,15 @@ class Json(unittest.TestCase):
     def test_same_key_edited_twice_is_a_conflict(self):
         self.clash({'a': 1}, {'a': 2}, {'a': 3})
 
+    def test_only_the_clash_gets_markers(self):
+        code, out = drive('json', dump({'a': 1, 'b': 1}), dump({'a': 2, 'b': 1, 'c': 1}), dump({'a': 3, 'b': 1, 'd': 1}))
+        self.assertEqual(1, code)
+        self.assertEqual(1, out.count('<<<<<<<'))
+        self.assertIn('  "b": 1,\n  "d": 1,\n  "c": 1\n}\n', out)
+
+    def test_a_missing_last_newline_is_no_conflict(self):
+        self.assertEqual((0, dump({'a': 1, 'b': 2})), drive('json', dump({'a': 1}), dump({'a': 1, 'b': 2}).strip(), dump({'a': 1})))
+
     def test_deleted_here_edited_there_is_a_conflict(self):
         self.clash({'a': 1, 'b': 1}, {'b': 1}, {'a': 3, 'b': 1})
 
@@ -95,6 +104,14 @@ class Append(unittest.TestCase):
 
     def test_adding_beside_an_edited_line_is_a_conflict(self):
         self.assertEqual(1, drive('append', 'a\nn = 1\nb\n', 'a\nn = 2\nb\n', 'a\nn = 1\nm = 1\nb\n')[0])
+
+    def test_an_addition_both_have_comes_out_once(self):
+        self.assertEqual((0, 'a\nx\ny\nb\n'), drive('append', 'a\nb\n', 'a\nx\nb\n', 'a\nx\ny\nb\n'))
+        self.assertEqual((0, 'a\nx\ny\nb\n'), drive('append', 'a\nb\n', 'a\nx\ny\nb\n', 'a\ny\nb\n'))
+
+    def test_two_versions_of_one_addition_are_a_conflict(self):
+        long = 'a line long enough that it is no chance twin\n'
+        self.assertEqual(1, drive('append', 'a\nb\n', 'a\n' + long + 'x\nb\n', 'a\ny\n' + long + 'b\n')[0])
 
     def test_edits_apart_merge(self):
         base = ''.join(f'{i}\n' for i in range(20))
