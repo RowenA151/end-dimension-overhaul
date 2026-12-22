@@ -919,7 +919,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             double surface = tearsSurface();
             double y = Double.isNaN(surface) ? getY() + 0.5 : surface + 0.1;
             int burst = Math.round(60 * charge);
-            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), y, getZ(), burst, getBbWidth() * 0.4, 0.2, getBbWidth() * 0.4, 0.25);
+            sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), y, getZ(), burst, getBbWidth() * 0.4, 0.2, getBbWidth() * 0.4, 0.25);
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, getX(), y, getZ(), burst / 2, getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0.08);
         }
     }
@@ -929,7 +929,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         airborne = false;
         sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_SPLASH.get(), getSoundSource(), 1.2F, 0.9F);
         triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "splash");
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), surface + 0.1, getZ(), 50, getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.2);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), surface + 0.1, getZ(), 50, getBbWidth() * 0.5, 0.1, getBbWidth() * 0.5, 0.2);
     }
 
     @Override

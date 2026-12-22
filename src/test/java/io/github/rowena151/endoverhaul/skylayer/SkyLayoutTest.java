@@ -314,7 +314,8 @@ class SkyLayoutTest {
     /** The same over many worlds, for what goes wrong only on a rare island. */
     @Test
     void chorusVinesAndCrystalsHoldInEveryWorld() {
-        int chorus = 0, halos = 0, gapped = 0;
+        int chorus = 0, grown = 0, halos = 0, gapped = 0;
+        Map<SkyDressing.Form, Integer> forms = new EnumMap<>(SkyDressing.Form.class);
         for (long seed : new long[] {7919, 15838, 79190, 5, 77}) {
             ClusterLattice l = lattice(seed);
             SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(0, 0));
@@ -322,14 +323,20 @@ class SkyLayoutTest {
             for (int i = 20; i < 60; i++)
                 for (int j = 20; j < 60; j++)
                     for (SkyLayout.Rock k : SkyLayout.shoals(l, P, i, j))
-                        if (SkyDressing.growth(P.dressing(), k) == SkyDressing.Growth.CHORUS) {
-                            chorus++;
+                        if (k.radius() >= 6) {
+                            boolean grows = SkyDressing.growth(P.dressing(), k) == SkyDressing.Growth.CHORUS;
+                            if (grows) chorus++;
+                            forms.merge(SkyDressing.form(P.dressing(), k), 1, Integer::sum);
                             // the islet alone: where another has grown through it, the feature clears what no longer holds
                             Map<List<Integer>, SkyShapes.Mat> w = new java.util.HashMap<>();
                             for (int cx = -2; cx <= 2; cx++)
                                 for (int cz = -2; cz <= 2; cz++)
                                     new SkyShapes.RockShape(k, P.dressing()).fill(((k.x() >> 4) + cx) << 4, ((k.z() >> 4) + cz) << 4, (x, y, z, m) -> w.put(List.of(x, y, z), m));
-                            held(w, k.x(), k.z(), 1);
+                            var n = held(w, k.x(), k.z(), 1);
+                            if (grows && n.containsKey(SkyShapes.Mat.CHORUS)) grown++;
+                            w.forEach((at, m) -> {
+                                if (m == SkyShapes.Mat.DRIFT_CRYSTAL) assertFalse(w.containsKey(List.of(at.get(0), at.get(1) + 1, at.get(2))), "a crystal under rock at " + at);
+                            });
                         }
             for (int i = -8; i <= 8; i++)
                 for (int j = -8; j <= 8; j++) {
@@ -341,6 +348,9 @@ class SkyLayoutTest {
                 }
         }
         assertTrue(chorus > 300 && halos > 40, chorus + " chorus islets and " + halos + " Halos looked at");
+        assertTrue(grown > chorus * 0.97, "chorus stands on " + grown + " of " + chorus + " islets it should");
+        for (SkyDressing.Form f : SkyDressing.Form.values()) assertTrue(forms.getOrDefault(f, 0) > 40, "every form is met: " + forms);
+        System.out.println("islet forms: " + forms);
         assertTrue(gapped > halos * 0.9, "Halos with crystals to leap by: " + gapped + " of " + halos);
     }
 

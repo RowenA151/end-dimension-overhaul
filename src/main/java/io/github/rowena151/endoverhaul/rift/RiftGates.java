@@ -16,7 +16,6 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -261,7 +260,7 @@ public final class RiftGates {
         ItemStack t = looseStack(r.value(), tuning);
         if (!player.getInventory().add(t)) Block.popResource(level, pos.above(), t);
         level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_RECALL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.05);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.05);
         say(player, "recalled");
     }
 
@@ -346,8 +345,9 @@ public final class RiftGates {
         syncChains(level, pos, ref.get().pair());
         level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 0.8F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
         say(player, "dragon_opened");
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.GATE_UNCHAINED);
         return true;
     }
 
@@ -379,6 +379,7 @@ public final class RiftGates {
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElseThrow();
         halfPos(server, p, 1 - ref.get().side(), out).ifPresent(other -> syncChains(out[0], other, ref.get().pair()));
         say(player, "unlocked");
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.GATE_UNCHAINED);
     }
 
     // ---- travel ----
@@ -415,7 +416,7 @@ public final class RiftGates {
         }
         ServerLevel dest = out[0];
         Vec3 arrive = besideGate(dest, other.get());
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 0.5, mob.getZ(), 20, 0.3, 0.5, 0.3, 0.05);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), mob.getX(), mob.getY() + 0.5, mob.getZ(), 20, 0.3, 0.5, 0.3, 0.05);
         mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown());
         Entity moved = mob.level() == dest ? mob : mob.changeDimension(new DimensionTransition(dest, arrive, Vec3.ZERO, mob.getYRot(), mob.getXRot(),
                 DimensionTransition.DO_NOTHING));
@@ -463,7 +464,7 @@ public final class RiftGates {
         }
 
         level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_TRAVEL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         // The crossing's residue can leave an Endermite at the half left behind, more often the more it is cracked.
         io.github.rowena151.endoverhaul.mite.Endermites.residue(level, player.blockPosition(),
                 io.github.rowena151.endoverhaul.mite.Endermites.gateChance(n.crackStage(pair.half(ref.get().side()).moves())));
@@ -486,7 +487,7 @@ public final class RiftGates {
             if (moved instanceof Leashable lm) lm.setLeashedTo(player, true);
         }
         dest.playSound(null, other.get(), io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_ARRIVE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        dest.sendParticles(ParticleTypes.REVERSE_PORTAL, arrive.x, arrive.y + 1, arrive.z, 40, 0.4, 0.8, 0.4, 0.05);
+        dest.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), arrive.x, arrive.y + 1, arrive.z, 40, 0.4, 0.8, 0.4, 0.05);
         RiftRegistry.edit(server, net -> {
             net.noteTravel(ref.get().pair(), ref.get().side());
             return null;

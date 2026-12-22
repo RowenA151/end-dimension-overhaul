@@ -18,14 +18,9 @@ public final class SkyLifeConfig {
             ESCORT_RADIUS, WARY, AGGRO, BREATH_EVERY, STOOP_EVERY, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
-    private static ModConfigSpec.IntValue MUSIC_MIN, MUSIC_MAX, GUARD_RANGE, GUARDS;
-    private static ModConfigSpec.DoubleValue BROOD_DRAW;
-
-    /** The sky's music, in the {@code sound} section beside the other zones'. */
-    static void defineMusic(ModConfigSpec.Builder b) {
-        MUSIC_MIN = b.comment("Fewest ticks between plays of the sky biomes' music.").defineInRange("skyMusicMinDelay", 6000, 0, 720000);
-        MUSIC_MAX = b.comment("Most ticks between plays of the sky biomes' music.").defineInRange("skyMusicMaxDelay", 18000, 0, 720000);
-    }
+    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
+    private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
+    private static ModConfigSpec.DoubleValue BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
@@ -89,6 +84,16 @@ public final class SkyLifeConfig {
         GUARD_RANGE = b.comment("A player who breaks a wild Wyrm Egg in the sky is set upon by the Wyrms within this many blocks.").defineInRange("eggGuardRange", 32, 0, 128);
         GUARDS = b.comment("Most Wyrms that turn on them for one egg, the nearest first (0: none do).").defineInRange("eggGuards", 4, 0, 64);
         BROOD_DRAW = b.comment("Chance that a Wyrm in the sky with a brood rock near makes its next drift round it.").defineInRange("broodDrawChance", 0.4, 0.0, 1.0);
+        FEED = b.comment("Chance that a sky dragon done with a circle goes after a skyfish, if a school is in reach.").defineInRange("dragonFeedChance", 0.35, 0.0, 1.0);
+        FEED_RANGE = b.comment("How far off it sees one, blocks.").defineInRange("dragonFeedRange", 80, 0, 256);
+        FEED_TICKS = b.comment("Ticks before it gives a skyfish up.").defineInRange("dragonFeedTicks", 260, 20, 72000);
+        CARRY = b.comment("Ticks it carries a catch in its jaws before it eats it.").defineInRange("dragonCarryTicks", 140, 0, 72000);
+        PAIR = b.comment("Chance that a sky dragon done with a circle falls in beside another that is near.").defineInRange("dragonPairChance", 0.35, 0.0, 1.0);
+        PAIR_RANGE = b.comment("How near that other must be, blocks.").defineInRange("dragonPairRange", 96, 8, 512);
+        PAIR_TICKS = b.comment("Ticks two sky dragons fly together.").defineInRange("dragonPairTicks", 640, 20, 72000);
+        SLEEP = b.comment("Chance that a sky dragon come down to perch curls up and sleeps there.").defineInRange("dragonSleepChance", 0.4, 0.0, 1.0);
+        SLEEP_TICKS = b.comment("Ticks it sleeps, if nobody wakes it.").defineInRange("dragonSleepTicks", 1600, 20, 72000);
+        WYRM_CHASE = b.comment("Chance that a Wyrm in the sky with a skyfish near spends its next drift chasing it.").defineInRange("wyrmChaseChance", 0.3, 0.0, 1.0);
         DESPAWN = b.comment("A wild sky dragon with no player this near is gone, blocks.").defineInRange("dragonDespawnDistance", 208, 32, 1024);
         b.pop();
     }
@@ -163,10 +168,18 @@ public final class SkyLifeConfig {
     public static int stoopTicks() { return i(STOOP_MAX, 80); }
     public static int breathDistance() { return i(BREATH_MIN, 14); }
     public static int killCooldown() { return i(COOLDOWN, 12000); }
-    public static int musicMinDelay() { return i(MUSIC_MIN, 6000); }
-    public static int musicMaxDelay() { return Math.max(musicMinDelay(), i(MUSIC_MAX, 18000)); }
     public static int eggGuardRange() { return i(GUARD_RANGE, 32); }
     public static int eggGuards() { return i(GUARDS, 4); }
     public static double broodDrawChance() { return d(BROOD_DRAW, 0.4); }
+    public static double feedChance() { return d(FEED, 0.35); }
+    public static int feedRange() { return i(FEED_RANGE, 80); }
+    public static int feedTicks() { return i(FEED_TICKS, 260); }
+    public static int carryTicks() { return i(CARRY, 140); }
+    public static double pairChance() { return d(PAIR, 0.35); }
+    public static int pairRange() { return i(PAIR_RANGE, 96); }
+    public static int pairTicks() { return i(PAIR_TICKS, 640); }
+    public static double sleepChance() { return d(SLEEP, 0.4); }
+    public static int sleepTicks() { return i(SLEEP_TICKS, 1600); }
+    public static double wyrmChaseChance() { return d(WYRM_CHASE, 0.3); }
     public static double nestChance() { return d(NEST_CHANCE, 0.35); }
 }
