@@ -324,7 +324,7 @@ final class SpireForm {
 
     /**
      * The crown: a horn of purpur twisted with two dark slate grooves, bulging over the tower on a ring of corbels and
-     * leaning as it tapers to an obsidian tip, glowing froglight eyes in it. Variant 1 carries a taller needle, variant 2
+     * leaning as it tapers to an obsidian tip, glowing cyan eyes in it. Variant 1 carries a taller needle, variant 2
      * is snapped, its tip hanging above the stump.
      */
     static void crown(SpireCanvas b) {
@@ -358,7 +358,7 @@ final class SpireForm {
         for (double a : new double[] {270, 20, 160}) {
             double[] c = hornAxis(b, HORN0 + 2);
             int[] p = ray(a, hornR(HORN0 + 2) - .2, (int) Math.round(c[0]), (int) Math.round(c[1]));
-            horn.put(net.minecraft.core.BlockPos.asLong(p[0], HORN0 + 2, p[1]), froglight());
+            horn.put(net.minecraft.core.BlockPos.asLong(p[0], HORN0 + 2, p[1]), eye());
         }
         // Smooth the taper: an edge block with nothing above it becomes a stair of its own stone, rising to the axis.
         for (var e : new java.util.ArrayList<>(horn.entrySet())) {
