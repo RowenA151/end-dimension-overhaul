@@ -50,6 +50,7 @@ MOBS = {
     'peeled': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
     'custodian': None,
     'stilled': None,
+    'wick': None,
     'shellless_shulker': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
     'tear_cube': ([E + 'end_wastes'], [E + 'void_kelp_forest']),
     'scutter': None,

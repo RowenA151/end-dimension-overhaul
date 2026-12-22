@@ -4,14 +4,13 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.GaitController;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
+import io.github.rowena151.endoverhaul.city.CityFolk;
 import io.github.rowena151.endoverhaul.city.EndCities;
 import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.StilledConfig;
-import io.github.rowena151.endoverhaul.domain.DomainRegistry;
-import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
@@ -96,7 +95,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     /** Ticks into {@code lift} at which its hands have the block, how long the clip is, and the same for {@code lay}. */
     private static final int LIFT_AT = 10, LIFT_TICKS = 28, LAY_AT = 14, LAY_TICKS = 36;
     private static final int FREED_TICKS = 120, DEATH_TICKS = 52, CRACKS = 3, CRACK_TICKS = 60;
-    private static final long UNKNOWN = Long.MAX_VALUE;
+    private static final long UNKNOWN = CityFolk.NOBODY;
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -267,9 +266,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             if (sl.dimension() != Level.END || home == null) return true;
             domainKey = EndCities.domainKey(sl.getSeed(), home.getX() + 0.5, home.getZ() + 0.5);
         }
-        if (domainKey == EndCities.NO_DOMAIN) return false;
-        DomainRegistry.Entry e = DomainRegistry.get(sl.getServer()).peek(domainKey);
-        return e == null || e.state() == DomainState.ACTIVE;
+        return CityFolk.dragonHolds(sl, domainKey);
     }
 
     /** Its dragon is dead: the irons fall off it. */
