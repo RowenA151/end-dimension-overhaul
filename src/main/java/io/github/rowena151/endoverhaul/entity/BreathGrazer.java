@@ -1268,6 +1268,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, true));
         AnimationController<BreathGrazer> action = new AnimationController<>(this, ACTION, 3, state -> PlayState.STOP);
         for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed", "exhale", "gulp", "rally"})
             action.triggerableAnim(a, Anims.once(MODEL, a));
