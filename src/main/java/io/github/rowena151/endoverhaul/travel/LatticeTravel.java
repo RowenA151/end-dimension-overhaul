@@ -149,15 +149,15 @@ public final class LatticeTravel {
         }
         LatticeTrip next = trip.next(now, flown, total);
         if (t > 0) {
-            // A passing well looked at, then a jump: the trip turns aside to it from here, its flight timed afresh (w5 B).
-            int[] w = LatticeRoad.divert(p, next, now, LatticeRoad.passing(p, next, now.x(), now.z()), parking(trip.slot()).y);
+            // A passing well or a Fixed Star looked at, then a jump: the trip turns aside to it from here, its flight timed afresh (w5 B).
+            LatticeRoad.Aside w = LatticeRoad.divert(p, next, now, LatticeRoad.passing(p, next, now.x(), now.z()), parking(trip.slot()).y);
             if (w != null) {
-                int legTicks = EndOverhaulConfig.latticeFlight().ticks(Math.hypot(w[0] + 0.5 - now.x(), w[1] + 0.5 - now.z()));
-                next = next.diverted(now, w[0], w[1], flown, legTicks);
+                int legTicks = EndOverhaulConfig.latticeFlight().ticks(Math.hypot(w.x() + 0.5 - now.x(), w.z() + 0.5 - now.z()));
+                next = next.diverted(now, w.x(), w.z(), flown, legTicks);
                 p.playNotifySound(ModSounds.LATTICE_TURN.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
-                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.lattice.diverted")
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable(w.star() ? "message.endoverhaul.lattice.diverted_star" : "message.endoverhaul.lattice.diverted")
                         .withStyle(net.minecraft.ChatFormatting.DARK_AQUA), true);
-                EndOverhaul.LOGGER.debug("{} turned aside in the Lattice to the well at {} {}", p.getGameProfile().getName(), w[0], w[1]);
+                EndOverhaul.LOGGER.debug("{} turned aside in the Lattice to the {} at {} {}", p.getGameProfile().getName(), w.star() ? "Fixed Star" : "well", w.x(), w.z());
             }
         }
         p.setData(ModLattice.TRIP, next);
@@ -176,7 +176,9 @@ public final class LatticeTravel {
         io.github.rowena151.endoverhaul.first.WellSink.rest(p); // not straight back into the well they came up beside
         // A First-sight trip crouched out of goes back where it began (the Overworld too); friends land in a ring.
         if (home && io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.home(p)) return;
-        land = io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.landing(p, end, land);
+        // At a Fixed Star all come out on the one spot: a step off its narrow ring is the land far below.
+        if (io.github.rowena151.endoverhaul.skylayer.KnownStars.landingOf(p.server, x, z) == null)
+            land = io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.landing(p, end, land);
         p.changeDimension(new DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO, p.getYRot(), 0, entity -> entity.setPortalCooldown()));
         io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.arrived(p);
     }
@@ -261,7 +263,8 @@ public final class LatticeTravel {
         LatticeView v = new LatticeView(s.x(), s.z(), s.entryX(), s.entryZ(), true, aimed.x(), aimed.z(), gates, EndOverhaulConfig.latticeSky(),
                 wells, g.signs(), g.place(), g.toWell(), LatticeRoad.canDivert(trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook(),
                 // A gate's figure shows its true links (1 + links stars); a well or a bare place keeps its seeded figure.
-                g.toWell() ? -1 : io.github.rowena151.endoverhaul.sky.SkySync.linksAt(aimed.x() + 0.5, aimed.z() + 0.5));
+                g.toWell() ? -1 : io.github.rowena151.endoverhaul.sky.SkySync.linksAt(aimed.x() + 0.5, aimed.z() + 0.5),
+                LatticeRoad.stars(p, trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.starLook());
         LatticeView last = SENT.get(p);
         // Resent now and then even when still, so a client that came back from a reconnect or a dimension hop gets its sky.
         if (v.same(last) && p.tickCount % 40 != 0) return;

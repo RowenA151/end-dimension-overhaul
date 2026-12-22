@@ -91,6 +91,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private String ground;
     /** Whether this is a free-standing arena's core, whose vault pays no Threshold Keys ({@code dungeons.wildPaysKeys}). */
     private boolean wild;
+    /** How far from the core creatures come in where its room is smaller than an arena, or 0 ({@code dungeons.spawnRadiusMax}). */
+    private int reach;
 
     public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
@@ -209,6 +211,21 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public void setWild() {
         wild = true;
         setChanged();
+    }
+
+    /** World gen: this core stands in a room only this far across from it, so its creatures come in no farther. */
+    public void setReach(int blocks) {
+        reach = blocks;
+        setChanged();
+    }
+
+    /** The nearest and farthest from the core a creature comes in. */
+    private int spawnMin() {
+        return Math.min(DungeonConfig.spawnRadiusMin(), spawnMax());
+    }
+
+    private int spawnMax() {
+        return reach > 0 ? Math.min(reach, DungeonConfig.spawnRadiusMax()) : DungeonConfig.spawnRadiusMax();
     }
 
     /** Whether a clear here may pay Threshold Keys. */
@@ -463,7 +480,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             }
             int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor() * (run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0));
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
-                double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), DungeonConfig.spawnRadiusMin(), DungeonConfig.spawnRadiusMax());
+                double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
                 BlockPos at = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]));
                 if (at == null) at = spawnSpot(sl);
                 // One after another within a squad, so a wave is heard and seen coming.
@@ -596,7 +613,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     /** A standing spot in the arena ring round the core, or just over the core. */
     private BlockPos spawnSpot(ServerLevel sl) {
-        int min = DungeonConfig.spawnRadiusMin(), max = DungeonConfig.spawnRadiusMax();
+        int min = spawnMin(), max = spawnMax();
         for (int tries = 0; tries < 16; tries++) {
             double a = sl.random.nextDouble() * Math.PI * 2, r = min + sl.random.nextDouble() * (max - min);
             BlockPos p = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(a) * r), worldPosition.getZ() + (int) Math.round(Math.sin(a) * r));
@@ -797,6 +814,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.putBoolean("cleared", cleared);
         if (ground != null) tag.putString("ground", ground);
         tag.putBoolean("wild", wild);
+        tag.putInt("reach", reach);
         tag.putLong("nextWaveAt", nextWaveAt);
         tag.putLong("lastFighterSeen", lastFighterSeen);
         ListTag f = new ListTag();
@@ -836,6 +854,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         ground = tag.contains("ground") ? tag.getString("ground") : null;
         wild = tag.getBoolean("wild");
+        reach = tag.getInt("reach");
         TrialRun.Phase phase;
         try {
             phase = TrialRun.Phase.valueOf(tag.getString("phase"));

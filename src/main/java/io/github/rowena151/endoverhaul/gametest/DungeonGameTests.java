@@ -45,7 +45,7 @@ public class DungeonGameTests {
 
     @GameTest(template = "empty5")
     public static void theThemeTableLoadsWithHooksForLaterBiomes(GameTestHelper h) {
-        h.assertTrue(DungeonThemes.all().size() >= 23, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
+        h.assertTrue(DungeonThemes.all().size() >= 25, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
         for (String id : new String[] {"hollow_pith_alive", "hollow_pith_quiet", "shulker_hive_spire", "sunken_reliquary", "chain_forge_alive", "fallen_spire_quiet",
                 "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned", "elder_aerie_alive", "elder_aerie_quiet"})
             h.assertTrue(DungeonThemes.byId("endoverhaul:" + id).isPresent(), "no theme " + id);
@@ -468,6 +468,54 @@ public class DungeonGameTests {
         for (Entity e : core.liveMobs()) e.discard();
         core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
         for (ServerPlayer q : players) h.getLevel().getServer().getPlayerList().remove(q);
+    }
+
+    /** A city undercroft's core: its waves come from the city's own themes and stand within its reach, the Stilled among them fight, and the vault pays. */
+    @GameTest(template = "empty27", batch = "dungeon_undercroft", timeoutTicks = 1200)
+    public static void aCityUndercroftsWavesFitItsHall(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = false; // the core sends its creatures at no one they can't hurt
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4));
+        TrialCoreBlockEntity core = core(h);
+        int reach = io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.REACH;
+        core.setGround(io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.GROUND);
+        core.setReach(reach);
+        core.setWild();
+        TrialCoreBlockEntity again = new TrialCoreBlockEntity(core.getBlockPos(), core.getBlockState());
+        again.loadWithComponents(core.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        h.assertTrue(again.saveWithoutMetadata(h.getLevel().registryAccess()).getInt("reach") == reach, "the core's reach is not saved");
+        for (double u = 0.05; u < 1; u += 0.3) {
+            String id = core.pickTheme(h.getLevel(), u).id();
+            h.assertTrue(id.startsWith("endoverhaul:city_undercroft_"), "an undercroft's core picks " + id);
+        }
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:city_undercroft_alive").orElseThrow()), "no run");
+        int[] stilled = {0};
+        java.util.Set<java.util.UUID> sought = new java.util.HashSet<>();
+        h.onEachTick(() -> {
+            if (core.run().phase() != TrialRun.Phase.ACTIVE) return;
+            for (var a : core.arrivals()) {
+                double d = Math.sqrt(a.at().distToCenterSqr(Vec3.atCenterOf(core.getBlockPos())));
+                h.assertTrue(d <= reach + 1.5, a.entity() + " comes in " + d + " blocks from the core");
+            }
+            core.arriveNow(h.getLevel());
+            for (Entity e : core.liveMobs())
+                if (e instanceof io.github.rowena151.endoverhaul.stilled.Stilled s) {
+                    stilled[0]++;
+                    h.assertTrue(s.isFree(), "a trial's Stilled is still in irons");
+                    if (s.getTarget() == p) sought.add(s.getUUID()); // it lets go again: a mock player always says it is creative
+                    h.assertTrue(s.tickCount < 40 || sought.contains(s.getUUID()), "a trial's Stilled does not go for the fighter");
+                    if (s.tickCount < 60) return; // let it be seen fighting first
+                }
+            killWave(core);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(core.run().phase() == TrialRun.Phase.RESTING, "the run is " + core.run().phase() + " at wave " + (core.run().wave() + 1));
+            h.assertTrue(stilled[0] > 0, "no Stilled came");
+            TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+            h.assertTrue(vault.owes(p.getUUID()), "the vault owes nothing");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
     }
 
     /** Every theme's last wave has one leader, tougher and bigger than its kind; when it falls the rest lose heart. */
