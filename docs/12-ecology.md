@@ -147,7 +147,7 @@ Every number below is in the STARTUP config section `smallLife` (`config/SmallLi
 - Tests: `SmallLifeGameTests` (fed Scutter's meal and refill, the moss haul, frogs and small Drifters, the mite pearl, bottling a tiny cube, the froglight lure and gathering, the Ingestor seeds and Fen Ash recipes); `FrogCrawlerGameTests` now allows a pearl from an eaten mite.
 
 ## Worth taking along (2026-12-22, Rowen: "maybe worth taking out of that biome and introducing into a different environment")
-Config `mobUses`; tests `MobUsesGameTests`; film `scripts/film.sh uses meet-nose`.
+Config `mobUses`; tests `MobUsesGameTests`; films `scripts/film.sh uses meet-nose led`.
 
 | Creature | At home | Taken somewhere else |
 |---|---|---|
@@ -157,6 +157,10 @@ Config `mobUses`; tests `MobUsesGameTests`; film `scripts/film.sh uses meet-nose
 | Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sea`, `_nether`, `_overworld`) |
 | Tear Frog | Endermites, tiny Tear Cubes, small Drifters | Silverfish (experience), the smallest Magma Cubes (a Void Froglight) |
 | Shellless Shulker | hunts, sheds nothing | a Shulker Shell used on it makes it a Shulker again, to stay |
+| Skyray, Moonfish, Skylance | a school carries a glider in the sky biomes | a Lead holds one (`skyfishTakeLeads`). It swims by its holder, and where it is let go it makes a patch of air (`skyfishKeptPatch`, 12) over the spot. Three of a kind there carry gliders as any school does: a launch place over a base. Still no flight that follows you |
+| Deepwisp | throws swimmers out of the Hanging Waters | a small one (`deepwispBucketSize`, 1.1) fits in a Water Bucket: a way up out of a pool, or a moat that stings |
+| Seam Crawler | String | sprawled after a missed pounce, Shears take a Cobweb off it, once per `crawlerWebTicks` (6000) |
+| Chime Crawler | grows buds on Amethyst Blocks | the same on any Amethyst Block it walks: name one and it is a slow amethyst farm |
 | Bellfish, Tideray, Reedlance | the Hanging Waters | a Water Bucket catches them. Air by a monument, a tow anywhere, and a kept Reedlance leaves the small fish it strikes |
 
 A creature that was led on a lead, or rode in a boat or minecart, is kept from then on (`mobUses.keepLed`, `alive/Keeping`); before, most were gone once

@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.waterkin;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
@@ -170,6 +171,27 @@ public class Deepwisp extends WaterKin {
         setYRot(getYRot() + 0.3F);
         yBodyRot = yHeadRot = getYRot();
         setXRot(0);
+    }
+
+    /** Only a small one fits. */
+    @Nullable
+    @Override
+    protected net.minecraft.world.item.Item bucket() {
+        return getScale() <= MobUsesConfig.wispBucketSize() + 1e-4 ? super.bucket() : null;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void saveToBucketTag(net.minecraft.world.item.ItemStack stack) {
+        super.saveToBucketTag(stack);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA, stack, t -> t.putDouble("Size", getScale()));
+    }
+
+    @Override
+    public void loadFromBucketTag(net.minecraft.nbt.CompoundTag tag) {
+        super.loadFromBucketTag(tag);
+        var size = getAttribute(Attributes.SCALE);
+        if (size != null && tag.contains("Size")) size.setBaseValue(tag.getDouble("Size"));
     }
 
     /** No two the same size. */

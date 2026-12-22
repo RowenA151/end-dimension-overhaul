@@ -33,7 +33,7 @@ public final class TabSort {
     public enum Kind { BLOCK, SPAWN_EGG, FOOD, OTHER }
 
     /** Items, block or not, that go in a set tab whatever their kind. */
-    static final Set<String> CREATURES = Set.of("void_drifter_bucket", "tideray_bucket", "bellfish_bucket", "reedlance_bucket", "bottled_void_mote", "wyrm_egg", "crawler_sac", "chime_nest", "bound_cocoon", "chorus_nest", "chorus_hive", "brewer_cage");
+    static final Set<String> CREATURES = Set.of("void_drifter_bucket", "tideray_bucket", "bellfish_bucket", "reedlance_bucket", "deepwisp_bucket", "bottled_void_mote", "wyrm_egg", "crawler_sac", "chime_nest", "bound_cocoon", "chorus_nest", "chorus_hive", "brewer_cage");
     static final Set<String> TOOLS = Set.of("end_guide", "rift_gate", "rift_tether", "broken_rift_gate", "severed_tether", "tuning_fork",
             "draconic_compass", "drifting_ender_eye", "amethyst_spyglass", "swingline", "dragonwing_elytra", "ender_bundle", "chorus_fruit_on_a_stick",
             "breathbloom_on_a_stick", "gravity_crystal", "chorus_saddle", "tether_lead", "trial_key", "second_skin", "music_disc_lattice", "void_tears_bucket");

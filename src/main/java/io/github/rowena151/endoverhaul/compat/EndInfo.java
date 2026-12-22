@@ -170,6 +170,7 @@ public final class EndInfo {
             "tideray_bucket",
             "bellfish_bucket",
             "reedlance_bucket",
+            "deepwisp_bucket",
             "void_drifter_spawn_egg",
             "void_tendril",
             "well_heart",
