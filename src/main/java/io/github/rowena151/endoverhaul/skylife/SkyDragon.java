@@ -59,15 +59,19 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     /** Its clips are the wild dragon's. */
     public static final String MODEL = "wild_dragon";
     private static final RawAnimation FLY = Anims.loop(MODEL, "fly"), LAZY = Anims.loop(MODEL, "fly_lazy"), GLIDE = Anims.loop(MODEL, "glide"),
-            SOAR = Anims.loop(MODEL, "soar"), HOVER = Anims.loop(MODEL, "hover"), CHARGE = Anims.loop(MODEL, "charge"), DEATH = Anims.hold(MODEL, "death");
+            SOAR = Anims.loop(MODEL, "soar"), HOVER = Anims.loop(MODEL, "hover"), CHARGE = Anims.loop(MODEL, "charge"), DEATH = Anims.hold(MODEL, "death"), CURLED = Anims.loop(MODEL, "rest_curled");
     private static final Anims.Idles PERCH = Anims.idles(MODEL, "perch_idle", "perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep",
             "perch_sniff", "perch_scratch", "perch_shake");
 
     /** What it is doing (synced). */
-    public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5;
+    public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5, FEEDING = 6, WINGING = 7, ASLEEP = 8;
 
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.FLOAT);
+
+    /** What it feeds on. */
+    public static final net.minecraft.tags.TagKey<EntityType<?>> PREY = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
+            io.github.rowena151.endoverhaul.EndOverhaul.id("sky_prey"));
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -75,12 +79,15 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     private BlockPos island = BlockPos.ZERO;
     private int islandRadius = -1;
     private double circle, height;
-    private boolean clockwise;
+    private boolean clockwise, drowsy;
     private int modeTicks, modeLength, climbTicks, levelTicks, freeTicks, stuckTicks, angerTicks, sinceStoop, sinceBreath;
     @Nullable private Vec3 perch;
     private Vec3 lastAt = Vec3.ZERO;
     @Nullable private LivingEntity quarry;
     @Nullable private Player watched;
+    /** The skyfish it is after or has in its jaws, and the dragon it flies beside. */
+    @Nullable private LivingEntity prey;
+    @Nullable private SkyDragon partner;
 
     public SkyDragon(EntityType<? extends SkyDragon> type, Level level) {
         super(type, level);
@@ -123,8 +130,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         return entityData.get(MODE);
     }
 
+    /** Sitting on its perch, awake or asleep. */
     public boolean isPerched() {
-        return mode() == PERCHED;
+        return mode() == PERCHED || mode() == ASLEEP;
     }
 
     /** Whether it is after whoever hurt it (both sides). */
@@ -194,7 +202,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         keepTo(new BlockPos(n[0], n[1], n[2]), n[3]);
     }
 
-    private void soar() {
+    /** Sets off on a fresh circle round its island. Public for tests. */
+    public void soar() {
         circle = SkyLifeConfig.circleMin() + random.nextDouble() * (SkyLifeConfig.circleMax() - SkyLifeConfig.circleMin());
         height = SkyLifeConfig.heightMin() + random.nextDouble() * (SkyLifeConfig.heightMax() - SkyLifeConfig.heightMin());
         clockwise = random.nextBoolean();
@@ -254,12 +263,16 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             nextIsland(server);
             soar();
         }
+        // saved with its catch in its jaws: it goes on carrying it
+        if (isVehicle() && mode() != FEEDING) setMode(FEEDING, SkyLifeConfig.carryTicks());
         modeTicks++;
         if (freeTicks > 0 && --freeTicks == 0) noPhysics = false;
         switch (mode()) {
             case ESCORTING -> escort(server);
             case LANDING -> land(server);
-            case PERCHED -> perched(server);
+            case PERCHED, ASLEEP -> perched(server);
+            case FEEDING -> feed(server);
+            case WINGING -> wing(server);
             case HUNTING, STOOPING -> hunt(server);
             default -> glide(server);
         }
@@ -268,6 +281,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     private void glide(ServerLevel server) {
         if (modeTicks >= modeLength) {
+            if (random.nextDouble() < SkyLifeConfig.feedChance() && goFeed(server)) return;
+            if (random.nextDouble() < SkyLifeConfig.pairChance() && pairUp(server)) return;
             double roll = random.nextDouble();
             if (roll < SkyLifeConfig.perchChance() && comeDown(server)) return;
             if (roll >= 1 - SkyLifeConfig.escortChance() && server.getNearestPlayer(getX(), getY(), getZ(), SkyLifeConfig.escortRange(), SkyDragon::seen) instanceof Player p
@@ -278,13 +293,30 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             nextIsland(server);
             soar();
         }
-        // Never out where nothing ticks (it would hang there, frozen, at the edge of sight): back round the nearest player.
-        if (modeTicks % 20 == 0 && !server.isPositionEntityTicking(BlockPos.containing(position().add(heading().scale(32))))
-                && server.getNearestPlayer(this, SkyLifeConfig.despawnDistance()) instanceof Player p) {
-            keepTo(BlockPos.containing(p.getX(), Mth.clamp(p.getY(), floor(), ceiling()), p.getZ()), 0);
-            circle = SkyLifeConfig.circleMin();
-        }
+        turnBack(server);
         circle(Vec3.atBottomCenterOf(island), circle, height, SkyLifeConfig.speed());
+    }
+
+    /**
+     * Never out where nothing ticks (it would hang there, frozen, at the edge of sight): when that lies ahead it makes for
+     * a circle round the nearest player. Whether it did.
+     */
+    private boolean turnBack(ServerLevel server) {
+        if (modeTicks % 10 != 0 || server.isPositionEntityTicking(BlockPos.containing(position().add(heading().scale(32))))
+                || !(server.getNearestPlayer(this, SkyLifeConfig.despawnDistance()) instanceof Player p)) return false;
+        keepTo(BlockPos.containing(p.getX(), Mth.clamp(p.getY(), floor(), ceiling()), p.getZ()), 0);
+        circle = SkyLifeConfig.circleMin();
+        return true;
+    }
+
+    /** Leaves a chase or a partner at the edge of what ticks. */
+    private boolean calledBack(ServerLevel server) {
+        if (!turnBack(server)) return false;
+        prey = null;
+        partner = null;
+        soar();
+        circle = SkyLifeConfig.circleMin();
+        return true;
     }
 
     private static boolean seen(Entity e) {
@@ -457,6 +489,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         setDeltaMovement(Vec3.ZERO);
         noPhysics = false;
         setMode(PERCHED, between(SkyLifeConfig.perchMin(), SkyLifeConfig.perchMax()));
+        drowsy = random.nextDouble() < SkyLifeConfig.sleepChance();
+        playAction("land");
     }
 
     private void perched(ServerLevel server) {
@@ -465,15 +499,31 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (distanceToSqr(perch) > 0.01) moveTo(perch.x, perch.y, perch.z, getYRot(), 0);
         Player near = SkyLifeConfig.waryDistance() <= 0 || modeTicks % 10 != 0 ? null
                 : server.getNearestPlayer(getX(), getY(), getZ(), getBbWidth() / 2 + SkyLifeConfig.waryDistance(), SkyDragon::seen);
-        if (near == null && modeTicks < modeLength) return;
+        if (near == null && modeTicks < modeLength) {
+            // it looks about a while before it curls up
+            if (drowsy && mode() == PERCHED && modeTicks > 100) curlUp();
+            return;
+        }
+        if (mode() == ASLEEP) { // it wakes and lifts its head before it goes; a player come near it goes to look over from there
+            setMode(PERCHED, near == null ? 80 : 20);
+            if (near != null && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 3.0F, 0.8F);
+            return;
+        }
         rise(server);
         if (near != null) lookOver(near);
+    }
+
+    /** Curls up asleep where it sits. Public for the tour. */
+    public void curlUp() {
+        drowsy = false;
+        setMode(ASLEEP, SkyLifeConfig.sleepTicks());
     }
 
     /** Leaves its perch, now and then with a scale shed on it. Public for tests. */
     public void rise(ServerLevel server) {
         if (isPerched() && random.nextDouble() < SkyLifeConfig.shedChance()) shed(server);
         perch = null;
+        playAction("takeoff");
         setDeltaMovement(0, 0.4, 0);
         noPhysics = true; // clear of the nest's lip
         freeTicks = 30;
@@ -489,6 +539,134 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         server.addFreshEntity(item);
     }
 
+    // ---- its prey ----
+
+    /** Goes after a skyfish ({@code endoverhaul:sky_prey}) in reach, if it sees one. Public for tests. */
+    public boolean goFeed(ServerLevel server) {
+        double r = SkyLifeConfig.feedRange();
+        LivingEntity found = null;
+        for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), this::isPrey))
+            if ((found == null || distanceToSqr(e) < distanceToSqr(found)) && hasLineOfSight(e)) found = e;
+        if (found == null) return false;
+        prey = found;
+        setMode(FEEDING, SkyLifeConfig.feedTicks());
+        return true;
+    }
+
+    private boolean isPrey(LivingEntity e) {
+        return e.isAlive() && e.getType().is(PREY) && !e.isPassenger() && !e.hasCustomName() && !(e instanceof Mob m && m.isPersistenceRequired());
+    }
+
+    /** Down on the school in one long stoop; a catch it carries off in its jaws and eats on the wing. One pass: what gets away, gets away. */
+    private void feed(ServerLevel server) {
+        if (getFirstPassenger() instanceof LivingEntity caught) {
+            if (modeTicks >= modeLength) {
+                swallow(server, caught);
+                nextIsland(server);
+                soar();
+            } else {
+                turnBack(server);
+                circle(Vec3.atBottomCenterOf(island), circle, height, SkyLifeConfig.speed());
+            }
+            return;
+        }
+        if (calledBack(server)) return;
+        if (prey == null || !isPrey(prey) || modeTicks >= modeLength || horizontalCollision || prey.getY() < floor()) {
+            leaveOff(server);
+            return;
+        }
+        Vec3 to = prey.position().subtract(mouth());
+        if (to.lengthSqr() < 9) {
+            if (!prey.startRiding(this, true)) {
+                leaveOff(server);
+                return;
+            }
+            prey = null;
+            climbTicks = 20;
+            setMode(FEEDING, SkyLifeConfig.carryTicks());
+            playAction("spit"); // its jaws snap to
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_EAT.get(), 3.0F, 0.6F);
+            return;
+        }
+        boolean close = to.lengthSqr() < 40 * 40;
+        steer(to.normalize().scale(close ? SkyLifeConfig.stoopSpeed() : SkyLifeConfig.huntSpeed()), close ? 0.14 : 0.08, to.lengthSqr() > 20 * 20);
+    }
+
+    private void leaveOff(ServerLevel server) {
+        prey = null;
+        climbTicks = 20;
+        nextIsland(server);
+        soar();
+    }
+
+    private void swallow(ServerLevel server, LivingEntity caught) {
+        Vec3 at = caught.position();
+        caught.stopRiding();
+        caught.discard();
+        server.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 10, 0.4, 0.3, 0.4, 0.03);
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_EAT.get(), 3.0F, 0.7F);
+    }
+
+    /** Where its jaws are in flight. */
+    private Vec3 mouth() {
+        return position().add(Vec3.directionFromRotation(0, getYRot()).scale(getBbWidth() * 0.9)).add(0, getBbHeight() * 0.45, 0);
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity e) {
+        return getPassengers().isEmpty() && e.getType().is(PREY);
+    }
+
+    @Override
+    protected void positionRider(Entity rider, MoveFunction move) {
+        Vec3 at = mouth();
+        move.accept(rider, at.x, at.y - rider.getBbHeight() * 0.5, at.z);
+        rider.setYRot(getYRot()); // CatchLayer turns it crosswise
+        rider.setYBodyRot(rider.getYRot());
+        rider.setYHeadRot(rider.getYRot());
+    }
+
+    /** A catch steers nothing. */
+    @Nullable
+    @Override
+    public LivingEntity getControllingPassenger() {
+        return null;
+    }
+
+    // ---- two together ----
+
+    /** Falls in beside another dragon that is circling near, if one is. Public for tests. */
+    public boolean pairUp(ServerLevel server) {
+        var near = server.getEntitiesOfClass(SkyDragon.class, getBoundingBox().inflate(SkyLifeConfig.pairRange()), d -> d != this && d.isAlive());
+        SkyDragon o = near.stream().filter(d -> d.mode() == SOARING && d.partner == null && near.stream().noneMatch(q -> q.partner == d)).min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (o == null) return false;
+        partner = o;
+        o.modeLength = Math.max(o.modeLength, o.modeTicks + SkyLifeConfig.pairTicks());
+        setMode(WINGING, SkyLifeConfig.pairTicks());
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.2F);
+        return true;
+    }
+
+    /** Off the other's shoulder, a little over it, now on one side and now, crossing over it, on the other. */
+    private void wing(ServerLevel server) {
+        SkyDragon o = partner;
+        if (o == null || o.isRemoved() || !o.isAlive() || o.mode() != SOARING || modeTicks >= modeLength || distanceToSqr(o) > Mth.square(SkyLifeConfig.pairRange() * 1.5)) {
+            partner = null;
+            nextIsland(server);
+            soar();
+            return;
+        }
+        if (calledBack(server)) return;
+        if (modeTicks == 100) o.playAction("roar"); // it is answered
+        Vec3 h = o.heading(), side = new Vec3(-h.z, 0, h.x).normalize();
+        double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.7;
+        Vec3 at = o.position().add(side.scale(across * gap)).add(h.scale(-getBbWidth() * 0.6)).add(0, 1.5 + (1 - Math.abs(across)) * getBbHeight() * 1.6, 0);
+        Vec3 to = at.subtract(position());
+        double speed = Mth.clamp(SkyLifeConfig.speed() + (to.length() - 4) * 0.02, SkyLifeConfig.speed() * 0.7, SkyLifeConfig.huntSpeed());
+        // ahead of its place as much as toward it, so it flies with the other, not at it
+        steer(to.scale(0.12).add(h.scale(0.8)).normalize().scale(speed), 0.08, true);
+    }
+
     // ---- the hunt ----
 
     /** Turns on {@code by} for {@code skyLife.dragonAngerTicks}. Public for tests. */
@@ -496,6 +674,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (SkyLifeConfig.angerTicks() <= 0 || !fairGame(by)) return;
         if (isPerched() && level() instanceof ServerLevel server) rise(server);
         boolean fresh = quarry != by;
+        ejectPassengers(); // it lets a catch go
+        prey = null;
+        partner = null;
         quarry = by;
         watched = null;
         angerTicks = SkyLifeConfig.angerTicks();
@@ -579,6 +760,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (hurt && !level().isClientSide && isAlive()) {
             playAction("hurt");
             if (source.getEntity() instanceof LivingEntity by) hunt(by);
+            if (mode() == ASLEEP) setMode(PERCHED, 20); // nothing sleeps through that
         }
         return hurt;
     }
@@ -631,7 +813,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return isPerched() || random.nextInt(3) > 0 ? isPerched() ? null : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get() : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get();
+        return mode() == ASLEEP || isPerched() || random.nextInt(3) > 0 ? null : io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get();
     }
 
     @Override
@@ -731,9 +913,11 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         String tour = Anims.tourPose(this);
         if (tour != null) return Anims.loopOrHold(MODEL, tour);
         if (isDeadOrDying()) return DEATH;
+        if (mode() == ASLEEP) return CURLED;
         if (isPerched()) return PERCH.pick(this);
-        if (mode() == STOOPING) return CHARGE;
-        double dy = getY() - yo, speed = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getZ() - zo));
+        double dy = getY() - yo;
+        if (mode() == STOOPING || mode() == FEEDING && !isVehicle() && dy < -0.15) return CHARGE;
+        double speed = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getZ() - zo));
         if (dy > 0.12 || mode() == HUNTING) return FLY;
         if (speed < 0.12) return HOVER;
         // long spells on still wings, now and then a few slow beats
@@ -751,7 +935,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 12, state -> state.setAndContinue(basePose())));
-        controllers.add(Anims.actions(this, MODEL, "hurt", "roar", "spit"));
+        controllers.add(Anims.actions(this, MODEL, "hurt", "roar", "spit", "land", "takeoff"));
     }
 
     @Override

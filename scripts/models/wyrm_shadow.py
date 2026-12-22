@@ -17,7 +17,7 @@ import json
 import math
 import os
 
-from animlib import ROOT, TAU, add, base_of, bump, env, fresh, load, over, write
+from animlib import ROOT, TAU, add, base_of, bump, closing, env, fresh, load, over, write
 
 M = "wyrm_shadow"
 BODY = ["body_%d" % i for i in range(1, 6)]
@@ -164,6 +164,23 @@ def bite():
     return clip(L, b, loop=False)
 
 
+def flare():
+    """Before a swoop it stops dead in the air and hangs there: reared upright, belly to its prey, every panel spread
+    wide and high and trembling, the jaw gaping, the tail lashing. Held until it swoops (WyrmShadow stops it)."""
+    L = 3.0
+    up = lambda t: math.sin(min(1.0, t / 0.35) * math.pi / 2) ** 2
+    b = {"root": {"rotation": lambda t: [-46 * up(t), 0, 0], "position": lambda t: [0, 1.5 * up(t) + 0.4 * math.sin(TAU * t / 1.0) * up(t), 0]},
+         "head": {"rotation": lambda t: [40 * up(t), 0, 5 * up(t) * math.sin(TAU * t / 0.5)]},
+         "jaw": {"rotation": lambda t: [(30 + 5 * math.sin(TAU * t / 0.25)) * up(t), 0, 0]},
+         "tail_1": {"rotation": lambda t: [18 * up(t), 14 * up(t) * math.sin(TAU * t / 0.75), 0]},
+         "tail_2": {"rotation": lambda t: [12 * up(t), 24 * up(t) * math.sin(TAU * t / 0.75 - 1.0), 0]}}
+    for i in range(N):
+        a = lambda t, i=i: up(t) * (30 - 3 * i + 3.0 * math.sin(TAU * t / 0.2 - 0.9 * i))
+        for side in ("left", "right"):
+            b["skirt_%s_%d" % (side, i + 1)] = {"rotation": lambda t, a=a, side=side: skirt(side, 0, a(t))}
+    return clip(L, b, loop="hold")
+
+
 def main():
     # "circle" (one clip, always banked left) is replaced by circle_left / circle_right
     data = load(M)
@@ -173,7 +190,7 @@ def main():
     write(M, {"glide": glide()})  # first: the variations are built over the glide on disk
     write(M, {"circle_left": circle_left(), "circle_right": circle_right(), "swoop": swoop(),
               "climb": climb(), "glide_ripple": glide_ripple(), "glide_roll": glide_roll(), "glide_snap": glide_snap(),
-              "glide_soar": glide_soar(), "bite": bite()})
+              "glide_soar": glide_soar(), "bite": bite(), "flare": flare(), "death": closing(M, "death", 0.5, 1.2)})
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """T19 sound pass: writes the new sound events into assets/endoverhaul/sounds.json and their subtitles into
 lang/en_us.json. Every event is one re-pitched vanilla sound (docs/16), so nothing here adds audio files; a resource
-pack can replace any event on its own. Ambient pools (additions) keep several vanilla sounds, as the older ones do.
+pack can replace any event on its own. Weather and the biomes' sounds are scripts/world-sounds.py's.
 
 Run from the repository root: python3 scripts/t19-sounds.py [path/to/vanilla/sounds.json]
 With a vanilla sounds.json (from the asset index), every referenced vanilla event is checked to exist.
@@ -75,58 +75,6 @@ def main():
         new[key] = one(vanilla, pitch, volume, sub)
         if not key.endswith(".step"):
             subs[sub] = text
-
-    # Weather (T14's kinds): a storm bed and rumbles, the Hush's onset, embers, the swarm's chimes.
-    new["weather.storm.loop"] = one("ambient.basalt_deltas.loop", 0.6, 0.5)
-    mob("weather.storm.rumble", "entity.lightning_bolt.thunder", 0.5, "Storm rumbles over the Roost", 0.25)
-    mob("weather.hush.onset", "ambient.underwater.enter", 0.6, "The End hushes", 0.6)
-    mob("weather.ember.crackle", "block.campfire.crackle", 1.3, "Embers crackle", 0.5)
-    mob("weather.swarm.chime", "block.amethyst_block.chime", 1.7, "Motes chime", 0.4)
-
-    # Zone beds (docs/16): each biome its own mood, loops where a zone has a bed, richer additions.
-    new["ambient.domain.mood"] = one("ambient.warped_forest.mood", 0.7, 0.6, "subtitles.endoverhaul.ambient.mood")
-    new["ambient.margin.mood"] = one("ambient.soul_sand_valley.mood", 0.6, 0.6, "subtitles.endoverhaul.ambient.mood")
-    new["ambient.wastes.mood"] = one("ambient.cave", 0.5, 0.5, "subtitles.endoverhaul.ambient.mood")
-    new["ambient.shelf.mood"] = one("ambient.basalt_deltas.mood", 0.8, 0.5, "subtitles.endoverhaul.ambient.mood")
-    new["ambient.kelp.mood"] = one("ambient.underwater.loop.additions.rare", 0.6, 0.6, "subtitles.endoverhaul.ambient.mood")
-    subs["subtitles.endoverhaul.ambient.mood"] = "Something stirs in the void"
-    new["ambient.margin.loop"] = one("ambient.crimson_forest.loop", 0.5, 0.25)
-    new["ambient.shelf.loop"] = one("ambient.warped_forest.loop", 0.8, 0.25)
-    new["ambient.kelp.loop"] = one("ambient.underwater.loop", 0.7, 0.3)
-    sounds["ambient.domain.additions"]["sounds"] = [
-        ev("endoverhaul:entity.cluster_dragon.flap", 0.6, 0.15, 3),
-        {"name": "minecraft:block/chain/break1", "volume": 0.06, "pitch": 0.5, "weight": 1},
-        ev("block.chorus_flower.grow", 0.6, 0.12, 1),
-        ev("entity.breeze.idle_air", 0.5, 0.1, 2),
-    ]
-    sounds["ambient.margin.additions"]["sounds"] = [
-        ev("endoverhaul:entity.cluster_dragon.flap", 0.6, 0.12, 2),
-        ev("block.sculk.spread", 0.5, 0.15, 2),
-        ev("block.sculk_sensor.clicking", 0.6, 0.08, 1),
-    ]
-    sounds["ambient.margin.additions"]["subtitle"] = "subtitles.endoverhaul.ambient.margin"
-    subs["subtitles.endoverhaul.ambient.margin"] = "Sculk creeps; wings far off"
-    sounds["ambient.wastes.additions"]["sounds"] = [
-        ev("endoverhaul:entity.the_first.ambient", 0.5, 0.12, 3),
-        ev("block.amethyst_block.chime", 0.3, 0.1, 1),
-    ]
-    sounds["ambient.shelf.additions"]["sounds"] = [
-        ev("block.amethyst_block.resonate", 0.6, 0.35, 2),
-        ev("block.amethyst_block.chime", 0.5, 0.9, 2),
-        ev("block.beacon.ambient", 1.5, 0.2, 1),
-    ]
-    sounds["ambient.kelp.additions"]["sounds"] = [
-        ev("ambient.underwater.loop.additions", 0.5, 0.3, 3),
-        ev("block.bubble_column.upwards_ambient", 0.6, 0.2, 1),
-    ]
-    # The Enhanced Grove (the Eyrie's own island): played by the server (sound/EyrieAmbience) on top of the grove's.
-    new["ambient.eyrie.additions"] = {"sounds": [
-        ev("endoverhaul:entity.cluster_dragon.growl", 0.6, 0.08, 1),
-        ev("endoverhaul:entity.cluster_dragon.flap", 0.7, 0.25, 3),
-        ev("block.amethyst_block.resonate", 0.5, 0.3, 2),
-        ev("block.chain.step", 0.5, 0.2, 1),
-    ], "subtitle": "subtitles.endoverhaul.ambient.eyrie"}
-    subs["subtitles.endoverhaul.ambient.eyrie"] = "The Eyrie stirs"
 
     # The First's sculk (T19): a Wellkeeper answering a shrieker; a catalyst fed at the well.
     mob("block.sculk_catalyst.well_bloom", "block.sculk_catalyst.bloom", 0.7, "Sculk drinks the well's XP", 1.5)

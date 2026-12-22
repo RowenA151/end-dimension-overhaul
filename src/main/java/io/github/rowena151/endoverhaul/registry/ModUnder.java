@@ -33,7 +33,7 @@ public final class ModUnder {
 
     public static final DeferredBlock<TearspoutBlock> TEARSPOUT = BLOCKS.register("tearspout",
             () -> new TearspoutBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).replaceable().noCollission().noLootTable()
-                    .lightLevel(s -> 7).randomTicks().pushReaction(PushReaction.DESTROY).noOcclusion().strength(-1.0F, 3600000.0F)));
+                    .lightLevel(TearspoutBlock::light).randomTicks().pushReaction(PushReaction.DESTROY).noOcclusion().strength(-1.0F, 3600000.0F)));
     public static final DeferredBlock<AbyssMossBlock> ABYSS_MOSS = BLOCKS.register("abyss_moss",
             () -> new AbyssMossBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(0.6F).sound(SoundType.MOSS)
                     .randomTicks().lightLevel(AbyssMossBlock::light).pushReaction(PushReaction.DESTROY)));

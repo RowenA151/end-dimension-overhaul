@@ -39,7 +39,11 @@ public final class SkyRoutes {
         return null;
     }
 
-    private record Land(double x, double z, int radius) {}
+    /** An island to call at; {@code top} is the height of its open ground, or {@link Integer#MIN_VALUE} where that is not one height. */
+    private record Land(double x, double z, int radius, int top) {}
+
+    /** Farthest a landing may lie from an islet's top: more is an arch's back, a needle's tip or a stone adrift by it. */
+    static final int LANDING_OFF = 3;
 
     /** A place beside an island for a Lith to wait: its spot (back flush with the ground beside it), and where a rider steps off. */
     private record Berth(double x, double y, double z, double ox, double oz, double lx, double ly, double lz) {}
@@ -91,14 +95,14 @@ public final class SkyRoutes {
         int sc = sky.shoalCell(), cc = sky.cradleCell();
         for (int i = Math.floorDiv((int) cx - range, sc); i <= Math.floorDiv((int) cx + range, sc); i++)
             for (int j = Math.floorDiv((int) cz - range, sc); j <= Math.floorDiv((int) cz + range, sc); j++)
-                for (SkyLayout.Rock k : SkyLayout.shoals(lattice, sky, i, j)) if (k.radius() >= 5) out.add(new Land(k.x(), k.z(), k.radius()));
+                for (SkyLayout.Rock k : SkyLayout.shoals(lattice, sky, i, j)) if (k.radius() >= 5) out.add(new Land(k.x(), k.z(), k.radius(), k.top()));
         for (int i = Math.floorDiv((int) cx - range, cc); i <= Math.floorDiv((int) cx + range, cc); i++)
             for (int j = Math.floorDiv((int) cz - range, cc); j <= Math.floorDiv((int) cz + range, cc); j++) {
                 SkyLayout.Rock k = SkyLayout.cradleRock(lattice, sky, i, j);
-                if (k != null) out.add(new Land(k.x(), k.z(), k.radius()));
+                if (k != null) out.add(new Land(k.x(), k.z(), k.radius(), Integer.MIN_VALUE));
             }
         SkyLayout.Roost roost = roostNear(lattice, sky, cx, cz, range);
-        if (roost != null) for (SkyLayout.Crag c : roost.crags()) if (!c.main()) out.add(new Land(c.x(), c.z(), c.radius()));
+        if (roost != null) for (SkyLayout.Crag c : roost.crags()) if (!c.main()) out.add(new Land(c.x(), c.z(), c.radius(), Integer.MIN_VALUE));
         return out;
     }
 
@@ -124,7 +128,7 @@ public final class SkyRoutes {
                 edge = d;
                 ground = top;
             }
-            if (edge < 3) continue;
+            if (edge < 3 || l.top != Integer.MIN_VALUE && Math.abs(ground - l.top) > LANDING_OFF) continue;
             double y = ground + 1 - BODY;
             // The spot: as near the rim as the whole body fits, its back flush with the ground there.
             for (double d = edge + 2.5; d <= edge + 4.5; d += 0.5) {
@@ -132,7 +136,7 @@ public final class SkyRoutes {
                 if (!solid.open(x, z, 2.9, y - 0.5, y + BODY + 2.5)) continue;
                 double step = edge - 1;
                 int foot = solid.top(l.x + dx * step, l.z + dz * step);
-                if (foot == Integer.MIN_VALUE || Math.abs(foot - ground) > 1 || !solid.open(l.x + dx * step, l.z + dz * step, 0, foot + 1, foot + 2)) break;
+                if (foot == Integer.MIN_VALUE || Math.abs(foot - ground) > 1 || l.top != Integer.MIN_VALUE && Math.abs(foot - l.top) > LANDING_OFF || !solid.open(l.x + dx * step, l.z + dz * step, 0, foot + 1, foot + 2)) break;
                 return new Berth(x, y, z, dx, dz, Math.floor(l.x + dx * step) + 0.5, foot + 1, Math.floor(l.z + dz * step) + 0.5);
             }
         }

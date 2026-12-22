@@ -46,6 +46,8 @@ def rec(name, at=0.0, dur=None, pitch=1.0, back=False, fade=(0.008, 0.06)):
     if dur is not None and (at + dur) * SR > len(x) + 0.03 * SR:
         raise ValueError(f"{name}: asked for {at:.2f} to {at + dur:.2f} s of {len(x) / SR:.2f} s")
     x = x[n_of(at) if at else 0 : None if dur is None else n_of(at) + n_of(dur)]
+    if np.abs(x).max() < 0.035 * np.abs(recording(name)).max():
+        raise ValueError(f"{name}: only room noise at {at:.2f} s, and evening out its level would play it loud")
     if back:
         x = x[::-1]
     if np.isscalar(pitch):
@@ -76,5 +78,60 @@ def soften(x, cut):
     return np.fft.irfft(f, len(x))
 
 
+def cry(name, at, dur, k=1.0, lift=1.2, fall=0.75, **kw):
+    """A stretch of voice that jumps up and falls away: a hurt or a call."""
+    return rec(name, at, dur, [(0, 0.92 * k), (0.2, lift * k), (1, fall * k)], **kw)
+
+
 def shape(x, pts):
     return x * curve(pts, len(x))
+
+
+@lru_cache(maxsize=None)
+def onsets(name):
+    """Where each separate hit in a recording starts (s): a step, a knock, a click."""
+    x = np.abs(recording(name))
+    h = n_of(0.005)
+    e = x[: len(x) // h * h].reshape(-1, h).max(axis=1)
+    out = []
+    for i in range(len(e)):
+        before = e[max(0, i - 8) : i]
+        if e[i] > 0.16 * e.max() and (len(before) == 0 or e[i] > 2.2 * before.mean()) and (not out or i - out[-1] > 14):
+            out.append(i)
+    return [max(0, i * h / SR - 0.006) for i in out]
+
+
+def hit(name, i, dur=0.25, pitch=1.0, fade=(0.002, 0.08)):
+    """The i-th separate hit of a recording (it wraps round), so a step or a knock never lands on the gap between two."""
+    at = onsets(name)
+    start = at[i % len(at)]
+    return rec(name, start, min(dur, len(recording(name)) / SR - start), pitch, fade=fade)
+
+
+def hits(R, name, count, gap, dur=0.12, pitch=1.0, slow=1.0, spread=0.08):
+    """Several hits one after the other, never quite even: legs, clicks, shards."""
+    parts, t = [], 0.0
+    for _ in range(count):
+        parts.append((hit(name, int(R.integers(1000)), dur, pitch * R.uniform(1 - spread, 1 + spread)), t, R.uniform(0.5, 1)))
+        t += gap * R.uniform(0.65, 1.35)
+        gap *= slow
+    return unit(sum_(parts))
+
+
+def sum_(parts):
+    out = np.zeros(max(len(s) + int(t * SR) for s, t, _ in parts))
+    for s, t, g in parts:
+        out[int(t * SR) : int(t * SR) + len(s)] += s * g
+    return out
+
+
+def prompt(x, by=0.06):
+    """A hurt sound answers the blow at once: if it only swells to its full level later, its start is lifted to meet it."""
+    level = np.sqrt(np.convolve(x ** 2, np.ones(n_of(0.01)) / n_of(0.01), "same"))
+    full, early = 0.75 * level.max(), level[: n_of(by)].max()
+    if early >= full:
+        return x
+    loud = max(int(np.argmax(level >= full)), n_of(by) + 1)
+    lift = min(3.5, full / max(early, 1e-6))
+    gain = np.interp(np.arange(len(x)), [0, n_of(by), loud], [lift, lift, 1])
+    return x * gain

@@ -8,6 +8,8 @@
     "lean": 0.12,
     "crystal_share": 0.4,
     "budding_on_top": 2,
-    "crying": 0.1
+    "crying": 0.1,
+    "headroom": 8,
+    "spout_clear": 4
   }
 }

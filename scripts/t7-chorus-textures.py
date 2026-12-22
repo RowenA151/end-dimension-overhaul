@@ -42,20 +42,6 @@ def save(im, d, name):
     im.save(os.path.join(d, name + '.png'))
 
 
-def litter_block(litter, stops, seed):
-    """A packed full block: a dark base of the type's colour with three litter layers scattered over it."""
-    r = random.Random(seed)
-    out = Image.new('RGBA', (16, 16), (*ramp(stops, 0.18), 255))
-    base = out.load()
-    for x in range(16):
-        for y in range(16):
-            base[x, y] = (*ramp(stops, 0.12 + r.random() * 0.14), 255)
-    for k in range(3):
-        layer = litter.rotate(90 * k)
-        out.alpha_composite(layer)
-    return out
-
-
 def litter_bricks(stops, seed):
     """Pressed litter bricks: four courses, staggered, mortar in the type's darkest tone, speckled faces."""
     r = random.Random(seed)
@@ -91,10 +77,8 @@ def main():
         if os.path.exists(os.path.join(BLOCK, 'grove_sprout_3d.png')):
             save(remap(os.path.join(BLOCK, 'grove_sprout_3d.png'), stops, 0.9), BLOCK, name + '_grove_sprout_3d')
         save(remap(litter, stops), BLOCK, name + '_chorus_litter')
-    # The litter palette.
+    # The litter bricks (the litter blocks are drawn by block-texture-pass.py).
     for i, (prefix, stops) in enumerate((('', PLAIN), ('stable_', STABLE), ('unstable_', UNSTABLE))):
-        lit = Image.open(os.path.join(BLOCK, prefix + 'chorus_litter.png')).convert('RGBA')
-        save(litter_block(lit, stops, 70 + i), BLOCK, prefix + 'chorus_litter_block')
         save(litter_bricks(stops, 90 + i), BLOCK, prefix + 'chorus_litter_bricks')
     # Pith Joint and Driftvine straight from the mock-ups.
     for n in ('pith_joint', 'pith_joint_top', 'driftvine', 'driftvine_tip', 'driftvine_berries', 'driftvine_berries_glow'):

@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.MigrationConfig;
+import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
 import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
@@ -20,14 +21,21 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * The currents of the migration routes (docs/22), so a player can find one, see which way it runs and stay in it: long pale
- * streaks of wind that slide along it, thin as threads, a loose bundle of them on a flyway and a few on a Moonfish round.
+ * The currents of the migration routes (docs/22). Through a First-sight glass the whole of each shows: long pale
+ * streaks of wind that slide along it, thin as threads, a loose bundle of them on a flyway and a few on a Moonfish round. By eye there is only
+ * a small puff of wind here and there, close by, too few to tell where the route goes (Rowen 2026-12-22).
  */
 public final class MigrationView {
     private MigrationView() {}
 
     /** Blocks between the points a streak is drawn through, a streak's own length, and the gap to the next on its thread. */
     private static final double STEP = 4, STREAK = 26, EVERY = 68;
+
+    /** Blocks of route that share a puff's place, its life in ticks, how many places have one at a time, and its length. */
+    private static final double PLACE = 9, LIFE = 44, SHARE = 0.4, PUFF = 5;
+
+    /** For the screenshot tour: draws as First-sight sees it. */
+    static boolean sightForTour;
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(MigrationView::render);
@@ -40,11 +48,15 @@ public final class MigrationView {
         Minecraft mc = Minecraft.getInstance();
         var routes = Migrations.client.routes();
         double strength = MigrationConfig.streaks();
-        if (routes.isEmpty() || strength <= 0 || !MigrationConfig.on() || mc.level == null || mc.level.dimension() != Level.END) return;
+        if (routes.isEmpty() || strength <= 0 || mc.player == null || !MigrationConfig.on() || mc.level == null || mc.level.dimension() != Level.END) return;
         Vec3 cam = e.getCamera().getPosition();
         double now = mc.level.getGameTime() % 1_000_000L + e.getPartialTick().getGameTimeDeltaPartialTick(false);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (Migrations.Shown s : routes) draw(b, s, cam, now, strength);
+        boolean sight = sightForTour || RareVoidEnchants.firstSight(mc.player);
+        for (Migrations.Shown s : routes) {
+            if (sight) draw(b, s, cam, now, strength);
+            else puffs(b, s, cam, now, strength);
+        }
         var mesh = b.build();
         if (mesh == null) return;
         RenderSystem.enableBlend();
@@ -57,6 +69,43 @@ public final class MigrationView {
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
+    }
+
+    /** What the eye sees of a route: single small puffs that slide a little way along it and are gone. */
+    private static void puffs(BufferBuilder b, Migrations.Shown s, Vec3 cam, double now, double strength) {
+        MigrationRoute r = s.route();
+        double range = MigrationConfig.puffRange(), len = r.length();
+        MigrationRoute.Near n = r.near(cam.x, cam.y, cam.z);
+        if (range <= 0 || n.distance() > range) return;
+        MigrationConfig.Lane lane = MigrationConfig.lane(s.kind());
+        double wide = Math.max(2, lane.radius() * 0.75), flow = Math.max(lane.pushMax(), lane.pace()) * 0.35, mid = n.along() * len;
+        for (long place = (long) Math.floor((mid - range) / PLACE); place <= (mid + range) / PLACE; place++) {
+            long of = r.closed() ? Math.floorMod(place, (long) Math.ceil(len / PLACE)) : place;
+            double age = now / LIFE + chance(of, 0, 1);
+            long turn = (long) Math.floor(age);
+            if (chance(of, turn, 2) >= SHARE) continue;
+            age -= turn;
+            double head = (of + chance(of, turn, 3)) * PLACE + age * LIFE * flow, a = chance(of, turn, 4) * Math.PI * 2, out = wide * (0.3 + 0.7 * chance(of, turn, 5));
+            double[] was = null;
+            float wasA = 0;
+            for (int i = 0; i <= 5; i++) {
+                double at = head - PUFF * (1 - i / 5.0);
+                if (!r.closed() && (at < 0 || at > len)) continue;
+                double[] c = r.point(at / len), h = r.heading(at / len);
+                double flat = Math.max(1e-4, Math.hypot(h[0], h[2])), curl = a + i * 0.12, across = Math.cos(curl) * out;
+                double[] p = {c[0] - h[2] / flat * across - cam.x, c[1] + Math.sin(curl) * out * 0.6 - cam.y, c[2] + h[0] / flat * across - cam.z};
+                double off = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+                float q = (float) (Math.sin(Math.PI * i / 5) * Math.sin(Math.PI * age) * strength * 0.8 * Mth.clamp((range - off) / 6, 0, 1) * Mth.clamp((off - 1.5) / 3, 0, 1));
+                if (was != null && q + wasA > 0.01) band(b, was, p, wasA, q, s.kind() == MigrationMap.Kind.FLYWAY);
+                was = p;
+                wasA = q;
+            }
+        }
+    }
+
+    /** A fixed roll from 0 to 1. */
+    private static double chance(long a, long b, int c) {
+        return (Mth.murmurHash3Mixer((int) (a * 73856093L ^ b * 19349663L ^ c * 83492791L)) >>> 8) / (double) (1 << 24);
     }
 
     private static void draw(BufferBuilder b, Migrations.Shown s, Vec3 cam, double now, double strength) {
