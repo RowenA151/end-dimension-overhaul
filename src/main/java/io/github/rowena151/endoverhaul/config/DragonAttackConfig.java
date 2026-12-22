@@ -119,6 +119,7 @@ public final class DragonAttackConfig {
     public static final Num STORM_SPREAD = d("stormCall", "spread", 8.0, 0.0, 64.0, "Spots past one per fighter fall within this of a fighter.");
     public static final Num STORM_CD = t("stormCall", "cooldown", 400, 0, 12000, "Ticks before it is picked again.");
     public static final Num SWEEP_T_TELE = t("towerSweep", "telegraphTicks", 40, 1, 400, "Banking to line up and a shriek, while the wind off its wings strips chips from the band of tower it will sweep.");
+    public static final Num SWEEP_T_LOCK = t("towerSweep", "lockTicks", 20, 0, 400, "The band it will sweep follows a climber on their way up (led, on a lift) until this many ticks before the sweep.");
     public static final Num SWEEP_T_DAMAGE = d("towerSweep", "damage", 14.0, 0.0, 100.0, "Damage to a climber in the band.");
     public static final Num SWEEP_T_PUSH = d("towerSweep", "pushIntoTower", 0.6, 0.0, 4.0, "The hit pushes the climber this hard into the tower, never off it.");
     public static final Num SWEEP_T_BAND = d("towerSweep", "band", 3.0, 1.0, 16.0, "Height of the band it sweeps.");
