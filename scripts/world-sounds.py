@@ -438,7 +438,7 @@ def _(R, v):  # the wind is drawn in and shut off
 
 @sound("weather.ember.crackle", -33, 6, "Embers crackle")
 def _(R, v):
-    return shape(highpass(rec("fire_camp", 0.4 + 0.75 * v, 0.7, 1.0), 300), [(0, 1), (0.6, 0.7), (1, 0)])
+    return shape(highpass(rec("fire_camp", 0.4 + 0.75 * v, 0.7, 1.25), 700), [(0, 1), (0.6, 0.7), (1, 0)])
 
 
 @sound("weather.swarm.chime", -38, 6, "Motes chime")
