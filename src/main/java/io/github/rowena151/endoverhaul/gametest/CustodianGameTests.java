@@ -117,29 +117,6 @@ public class CustodianGameTests {
         });
     }
 
-    /** Below half its health it blinks, is gone again, and only then stands open. */
-    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 300)
-    public static void badlyHurtItBlinksTwiceBeforeItOpens(GameTestHelper h) {
-        floor(h);
-        Custodian c = custodian(h, AT);
-        c.setHealth(c.getMaxHealth() * 0.3F);
-        ServerPlayer p = player(h);
-        p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 4));
-        aim(h, p, c, false);
-        Vec3[] last = {c.position()};
-        int[] jumps = {0};
-        boolean[] over = {false};
-        h.onEachTick(() -> {
-            if (over[0]) return;
-            if (c.position().distanceTo(last[0]) > 1.0) jumps[0]++;
-            last[0] = c.position();
-            if (c.phase() != Custodian.Phase.OPEN) return;
-            over[0] = true;
-            h.assertTrue(jumps[0] == 2, "badly hurt, it blinked " + jumps[0] + " times before it opened");
-            done(h, p, c);
-        });
-    }
-
     /** Its slab is raised before it falls: whoever steps out of reach in time is not hit. */
     @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 200)
     public static void aStepBackSlipsItsSlab(GameTestHelper h) {

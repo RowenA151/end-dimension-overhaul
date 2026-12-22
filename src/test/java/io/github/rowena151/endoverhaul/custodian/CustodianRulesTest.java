@@ -25,14 +25,6 @@ class CustodianRulesTest {
     }
 
     @Test
-    void badlyHurtItFeintsOncePerBlink() {
-        assertFalse(CustodianRules.feints(0.8, 0.5, false), "hale");
-        assertTrue(CustodianRules.feints(0.3, 0.5, false));
-        assertFalse(CustodianRules.feints(0.3, 0.5, true), "it has feinted already");
-        assertFalse(CustodianRules.feints(0.3, 0, false), "turned off");
-    }
-
-    @Test
     void watchedOrPinnedItWalksSlowly() {
         assertEquals(0.35, CustodianRules.speedShare(true, false, 0.35), 1e-9);
         assertEquals(0.35, CustodianRules.speedShare(false, true, 0.35), 1e-9);

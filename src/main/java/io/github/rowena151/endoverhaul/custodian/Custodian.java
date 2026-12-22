@@ -98,11 +98,10 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     @Nullable
     private UUID angeredBy;
     private int windupLeft, openLeft, attackCooldown, reachCheck;
-    /** Ticks until its raised slab lands (-1: it is not raised), on whom, and whether this blink has had its feint. */
+    /** Ticks until its raised slab lands (-1: it is not raised), and on whom. */
     private int swingLeft = -1;
     @Nullable
     private LivingEntity swingAt;
-    private boolean feinted;
     private long lastBlink = -100000;
     private boolean reachable = true;
     /** Players its co-op health counts this fight: those on its floors when it turned on someone, and anyone who hurt it. */
@@ -383,11 +382,6 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
                 if (--windupLeft <= 0) {
                     if (blinkTo(sl, t)) {
                         lastBlink = now;
-                        if (CustodianRules.feints(getHealth() / getMaxHealth(), EndOverhaulConfig.custodianFeintBelow(), feinted)) {
-                            feinted = true; // there and gone again: look at it now, or it comes at you from the other side
-                            windupLeft = EndOverhaulConfig.custodianFeintWindup();
-                            return;
-                        }
                         openLeft = EndOverhaulConfig.custodianOpenTicks();
                         setPhase(Phase.OPEN);
                     } else {
@@ -412,7 +406,6 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
                 if (CustodianRules.mayBlink(true, watched, pinned, now - lastBlink, EndOverhaulConfig.custodianBlinkCooldown(), d,
                         EndOverhaulConfig.custodianBlinkMinDistance())) {
                     windupLeft = EndOverhaulConfig.custodianBlinkWindup();
-                    feinted = false;
                     getNavigation().stop();
                     setPhase(Phase.WINDUP);
                     if (windupLeft <= 0) fight(sl, watched, pinned);

@@ -106,6 +106,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
@@ -210,6 +211,28 @@ final class FilmTour {
         if (!m.isAlive() || m.getTarget() != null) return;
         if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(prey); // it hunts no one who left it alone
         else m.setTarget(prey);
+    }
+
+    /** A Sky Dragon hunting a villager who never moves (scripts/film.sh skydragon): its breaths, its rearing up and its stoop. */
+    private static void stoop(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-skydragon-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 14.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-skydragon-roll", List.of("tick rate 10"), 10, () -> {
+            Mob prey = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 0.5, 180);
+            var d = (io.github.rowena151.endoverhaul.skylife.SkyDragon) bring(end, "endoverhaul:sky_dragon", "", X + 0.5, Z + 28.5, 180);
+            d.moveTo(X + 0.5, Y + 14, Z + 28.5, 180, 0);
+            d.keepTo(new BlockPos(X, Y, Z), 0);
+            d.hunt(prey);
+            fixed = new Vec3(X + 0.5, Y + 4, Z + 0.5);
+        });
+        sink.add("film-skydragon-hunt", List.of(), 420, () -> roll("skydragon"));
+        sink.add("film-skydragon-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
     }
 
     /** Tear Cubes together (scripts/film.sh cubes): they gather and join, drink a pool of tears and a block of water, and burst. */
