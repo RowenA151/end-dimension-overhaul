@@ -68,6 +68,18 @@ public final class Tending {
         return s.is(CUTS) && level.getBlockState(pos.below()).is(s.getBlock()) && !level.getBlockState(pos.below(2)).is(s.getBlock());
     }
 
+    /** Where a Crawler can stand to cut the stalk at {@code pos}, the nearest to {@code from}: open ground beside its lowest block; null if there is none. */
+    @Nullable
+    public static BlockPos besideStalk(BlockGetter level, BlockPos pos, Vec3 from) {
+        BlockPos best = null;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos q = pos.below().relative(d);
+            if (level.getBlockState(q).isAir() && !level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()
+                    && (best == null || q.distToCenterSqr(from) < best.distToCenterSqr(from))) best = q;
+        }
+        return best;
+    }
+
     public static boolean isStabilised(BlockState s) {
         return s.is(ModChorus.STABILISED_CHORUS_PLANT.get()) || s.is(ModChorus.STABILISED_CHORUS_FLOWER.get());
     }

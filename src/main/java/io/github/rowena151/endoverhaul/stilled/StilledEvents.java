@@ -4,10 +4,12 @@ import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.StilledConfig;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Explosion;
@@ -66,25 +68,46 @@ public final class StilledEvents {
                 || x.getBlockInteraction() != Explosion.BlockInteraction.DESTROY && x.getBlockInteraction() != Explosion.BlockInteraction.DESTROY_WITH_DECAY) return;
         List<Stilled> near = sl.getEntitiesOfClass(Stilled.class, new AABB(BlockPos.containing(x.center())).inflate(r + StilledConfig.homeRadius() + 16), s -> s.isAlive() && s.isFree() && EventHooks.canEntityGrief(sl, s));
         if (near.isEmpty()) return;
-        Map<BlockPos, BlockState> taken = new LinkedHashMap<>();
+        Map<BlockPos, Taken> taken = new LinkedHashMap<>();
+        Map<Stilled, Integer> each = new HashMap<>();
         List<BlockPos> blown = new ArrayList<>(e.getAffectedBlocks());
         blown.sort(Comparator.comparingInt(BlockPos::getY));
         for (BlockPos p : blown) {
             BlockState state = sl.getBlockState(p);
             if (!buildsBack(sl, p, state)) continue;
             Stilled best = null;
-            for (Stilled s : near) if (s.rebuilds(p) && (best == null || s.home().distSqr(p) < best.home().distSqr(p))) best = s;
+            for (Stilled s : near) if (s.rebuilds(p, each.getOrDefault(s, 0)) && (best == null || s.home().distSqr(p) < best.home().distSqr(p))) best = s;
             if (best == null) continue;
-            best.gather(p, state);
-            taken.put(p.immutable(), state);
+            each.merge(best, 1, Integer::sum);
+            taken.put(p.immutable(), new Taken(state, best));
         }
         e.getAffectedBlocks().removeAll(taken.keySet());
-        for (BlockPos p : taken.keySet()) sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        // They go once the blast is over: until then they still shelter whoever stands behind them.
+        if (!taken.isEmpty()) sl.getServer().tell(new TickTask(sl.getServer().getTickCount(), () -> take(sl, taken)));
     }
 
-    /** Plain building blocks and ground: nothing that holds things, burns off, is one half of a pair, or only hangs on something else. */
+    /** A block of a blast, and who gathers it. */
+    private record Taken(BlockState state, Stilled by) {}
+
+    private static void take(ServerLevel level, Map<BlockPos, Taken> taken) {
+        taken.entrySet().removeIf(t -> !level.isLoaded(t.getKey()) || level.getBlockState(t.getKey()) != t.getValue().state());
+        // All of them at once and only then a word to what stands round them, or one would drop as the next goes from under it.
+        BlockState air = Blocks.AIR.defaultBlockState();
+        taken.forEach((p, t) -> {
+            if (t.by().isAlive() && !t.by().isRemoved()) t.by().gather(p, t.state());
+            else Block.dropResources(t.state(), level, p); // the blast was the end of it
+            level.setBlock(p, air, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        });
+        for (BlockPos p : taken.keySet()) {
+            level.blockUpdated(p, Blocks.AIR);
+            air.updateNeighbourShapes(level, p, Block.UPDATE_ALL);
+        }
+    }
+
+    /** Plain building blocks and ground: nothing that holds things, burns off, is one half of a pair, or needs something to stand or hang on (it could not stand high over the world). */
     private static boolean buildsBack(ServerLevel level, BlockPos p, BlockState s) {
         return !s.isAir() && s.getFluidState().isEmpty() && !s.hasBlockEntity() && s.blocksMotion() && s.getDestroySpeed(level, p) >= 0 && !s.is(Stilled.LEAVES)
+                && s.canSurvive(level, p.atY(level.getMaxBuildHeight() + 8))
                 && !s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && !s.hasProperty(BlockStateProperties.BED_PART) && !s.hasProperty(BlockStateProperties.EXTENDED);
     }
 }

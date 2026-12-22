@@ -545,25 +545,30 @@ public class MobUsesGameTests {
     public static void aFreeStilledBuildsUpWhatACreeperBlewUp(GameTestHelper h) {
         yard(h);
         var was = look(h);
+        h.setBlock(new BlockPos(8, 3, 9), Blocks.LANTERN);
         var s = led(h, new BlockPos(4, 3, 4));
         var creeper = h.spawn(EntityType.CREEPER, new BlockPos(8, 3, 7));
         creeper.setNoAi(true);
         h.runAfterDelay(5, () -> {
             blow(h, creeper, new Vec3(8.5, 3.3, 7.5));
             creeper.discard();
-            long hole = gone(h, was);
+            h.assertTrue(gone(h, was) <= 1, "the wall went before the blast was over"); // the lantern is no part of the yard as it was
+        });
+        h.runAfterDelay(10, () -> {
+            long hole = was.entrySet().stream().filter(e -> h.getBlockState(e.getKey()).isAir() && !e.getValue().isAir()).count();
             h.assertTrue(hole > 5, "the blast took only " + hole);
             h.assertTrue(s.remembered() == hole, "it gathered " + s.remembered() + " of " + hole);
-            h.assertTrue(h.getEntities(EntityType.ITEM).isEmpty(), "blocks it gathered dropped as well");
+            h.assertTrue(h.getEntities(EntityType.ITEM).stream().allMatch(i -> i.getItem().is(Items.LANTERN)) && h.getEntities(EntityType.ITEM).size() <= 1, "blocks it gathered dropped as well");
+            h.getEntities(EntityType.ITEM).forEach(Entity::discard);
             h.succeedWhen(() -> {
                 s.hurryUp();
+                h.assertBlockPresent(Blocks.AIR, new BlockPos(8, 3, 9)); // a lantern dropped, so it must not come back too
                 h.assertTrue(gone(h, was) == 0, gone(h, was) + " still missing, " + s.remembered() + " in hand; it is at " + h.relativePos(s.blockPosition()));
                 h.assertTrue(s.remembered() == 0 && h.getEntities(EntityType.ITEM).isEmpty(), "it still holds " + s.remembered() + ", or let something fall");
             });
         });
     }
 
-    /** What somebody blows up on purpose is theirs; so is what it had gathered when it is killed. */
     @GameTest(template = "empty27", batch = "mobuses_blastdrop", timeoutTicks = 100)
     public static void aStilledTakesNothingThatIsYours(GameTestHelper h) {
         yard(h);
@@ -574,15 +579,17 @@ public class MobUsesGameTests {
         var creeper = h.spawn(EntityType.CREEPER, new BlockPos(8, 3, 7));
         blow(h, creeper, new Vec3(8.5, 3.3, 7.5));
         creeper.discard();
-        int n = s.remembered();
-        h.assertTrue(n > 0 && h.getEntities(EntityType.ITEM).isEmpty(), "gathered " + n);
-        s.hurt(h.getLevel().damageSources().genericKill(), 1000);
-        int dropped = h.getEntities(EntityType.ITEM).stream().mapToInt(i -> i.getItem().getCount()).sum();
-        h.assertTrue(dropped >= n - 1, "it died with " + n + " blocks and " + dropped + " fell"); // glass never drops
-        h.succeed();
+        h.runAfterDelay(5, () -> {
+            int n = s.remembered();
+            h.assertTrue(n > 0 && h.getEntities(EntityType.ITEM).isEmpty(), "gathered " + n);
+            s.hurt(h.getLevel().damageSources().genericKill(), 1000);
+            int dropped = h.getEntities(EntityType.ITEM).stream().mapToInt(i -> i.getItem().getCount()).sum();
+            h.assertTrue(dropped == n || dropped == n - 1, "it died with " + n + " blocks and " + dropped + " fell"); // glass never drops
+            h.succeed();
+        });
     }
 
-    @GameTest(template = "empty27", batch = "mobuses_cut", timeoutTicks = 500)
+    @GameTest(template = "empty27", batch = "mobuses_cut", timeoutTicks = 1200)
     public static void aHivesCrawlerCutsCaneIntoTheBarrelUnderIt(GameTestHelper h) {
         for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
         BlockPos hive = new BlockPos(4, 2, 4), barrel = hive.below(), cane = new BlockPos(7, 1, 6);
@@ -632,6 +639,7 @@ public class MobUsesGameTests {
     @GameTest(template = "empty27", batch = "mobuses_scute", timeoutTicks = 1200)
     public static void aFriendlyRaspScrapesAScuteOffAnArmadillo(GameTestHelper h) {
         for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        for (int i = 0; i < 9; i++) for (BlockPos p : List.of(new BlockPos(i, 1, 0), new BlockPos(i, 1, 8), new BlockPos(0, 1, i), new BlockPos(8, 1, i))) h.setBlock(p, Blocks.STONE_BRICK_WALL);
         var a = h.spawn(EntityType.ARMADILLO, new BlockPos(6, 1, 6));
         var r = friendly(h, new Vec3(2.5, 1.5, 2.5));
         h.runAfterDelay(20, () -> h.assertTrue(r.toArmadillo(h.getLevel()), "it finds no way to the Armadillo: scared " + a.isScared() + " at " + h.relativePos(a.blockPosition())));

@@ -761,6 +761,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
         @Override
         public void stop() {
+            if (target != null && chewTicks == 0 && ticks > 200 && level() instanceof ServerLevel here && Tending.cuttable(here, target) && hiveBlockEntity() instanceof ChorusHiveBlockEntity h) h.outOfReach(target);
             target = null;
             entityData.set(DATA_FEEDING, false);
             if (level() instanceof ServerLevel sl) crack(sl, null, -1);
@@ -781,7 +782,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             if (distanceToSqr(c) > 2.2 * 2.2) {
                 entityData.set(DATA_FEEDING, false);
                 crack(sl, null, -1);
-                BlockPos side = spotBy(sl, canFeedOn(sl.getBlockState(target)) ? target : target.below()); // a stalk it bites off from the ground
+                BlockPos side = canFeedOn(sl.getBlockState(target)) ? spotBy(sl, target) : Tending.besideStalk(sl, target, position()); // a stalk it bites off from the ground
+                if (side == null) ticks += 20; // walled in: not for long
                 if (side != null) moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
                 return;
             }

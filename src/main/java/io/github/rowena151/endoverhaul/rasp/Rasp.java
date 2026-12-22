@@ -286,7 +286,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         }
         if (company.busy()) return;
         if (modeTicks % 20 == 0 && tempter(server) instanceof Player p && toFood(server, p)) return;
-        if (friend() != null && modeTicks > 10 && tarnished(server, under(belly(), face()))) {
+        if (friend() != null && modeTicks > 10 && calm() && tarnished(server, under(belly(), face()))) {
             setMode(SCRAPING);
             return;
         }
@@ -296,8 +296,8 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         if (tempter(server) != null) return; // it waits for what they hold
         if (random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
         if (friend() == null && !hasCustomName() && random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return; // one of yours stays about
-        if (friend() != null && (toCopper(server) || toArmadillo(server))) return;
         if (strayed() && leap(server, false)) return;
+        if (friend() != null && (toCopper(server) || toArmadillo(server))) return;
         if (random.nextDouble() < RaspConfig.runShare()) {
             run(alongAny(face()), 2 + random.nextInt(5));
         } else leap(server, false);
@@ -326,7 +326,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         if (r <= 0) return false;
         BlockPos here = under(belly(), face());
         for (Direction d : Direction.allShuffled(random)) {
-            if (d.getAxis() == face().getAxis() || !tarnished(server, here.relative(d)) || !holds(level(), middleOf(here.relative(d), face()), face())) continue;
+            if (d.getAxis() == face().getAxis() || !tarnished(server, here.relative(d)) || !atHome(Vec3.atCenterOf(here.relative(d))) || !holds(level(), middleOf(here.relative(d), face()), face())) continue;
             Vec3 way = Vec3.atLowerCornerOf(d.getNormal());
             run(way, middleOf(here.relative(d), face()).subtract(belly()).dot(way));
             return true;
@@ -367,7 +367,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     /** Off to an Armadillo that isn't rolled up, to scrape a scute off it as a Brush does. Public for tests. */
     public boolean toArmadillo(ServerLevel server) {
         if (MobUsesConfig.raspScuteTicks() <= 0 || server.getGameTime() < scuteAt) return false;
-        for (Armadillo a : server.getEntitiesOfClass(Armadillo.class, getBoundingBox().inflate(16), a -> a.isAlive() && !a.isBaby() && !a.isScared() && atHome(a.position())))
+        for (Armadillo a : server.getEntitiesOfClass(Armadillo.class, getBoundingBox().inflate(MobUsesConfig.raspArmadillo()), a -> a.isAlive() && !a.isBaby() && !a.isScared() && atHome(a.position())))
             if (server.getEntitiesOfClass(Rasp.class, a.getBoundingBox().inflate(16), o -> o != this && (o.host() == a || o.toHost == a)).isEmpty() && glideTo(lyingOn(a), null, a)) return true;
         return false;
     }
@@ -639,7 +639,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         entityData.set(HOST, host.getId());
         triggerAnim(Anims.ACTION, "land");
         playSound(ModSounds.RASP_LAND.get(), 0.5F, getVoicePitch());
-        if (host instanceof Player) letGo = 0;
+        if (host instanceof Player) {
+            letGo = 0;
+            home = null;
+        }
     }
 
     // ---- dragons ----

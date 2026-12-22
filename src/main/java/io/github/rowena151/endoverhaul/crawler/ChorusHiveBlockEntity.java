@@ -135,8 +135,10 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         if (!c.cut().isEmpty()) {
             stow(c.cut());
             c.carry(ItemStack.EMPTY);
-        } else if (c.isFull()) deposit(c.stableLoad());
-        c.emptyLoad();
+        } else if (c.isFull()) {
+            deposit(c.stableLoad());
+            c.emptyLoad();
+        }
         c.stopRiding();
         c.ejectPassengers();
         CompoundTag tag = new CompoundTag();
@@ -178,24 +180,33 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     /** Stalks in reach, as of the last look. */
     private final List<BlockPos> stalks = new ArrayList<>();
     private long lastStalkScan = -100000L;
+    /** Stalks a Crawler could not get to, and until when they are left alone. */
+    private final Map<BlockPos, Long> outOfReach = new HashMap<>();
 
     /** A stalk within {@code crawler.tendRange} of this crafted hive to cut, or null. Each is given out once a look, so two Crawlers don't go for the same. */
     @Nullable
     public BlockPos stalk(ServerLevel level) {
-        int every = MobUsesConfig.hiveCutTicks(), r = EndOverhaulConfig.crawlerTendRange();
+        int every = MobUsesConfig.hiveCutTicks(), r = EndOverhaulConfig.crawlerTendRange(), h = MobUsesConfig.hiveCutHeight();
         if (natural() || every <= 0) return null;
         long now = level.getGameTime();
         if (now - lastStalkScan >= every) {
             lastStalkScan = now;
             stalks.clear();
+            outOfReach.values().removeIf(until -> until <= now);
             if (level.hasChunksAt(worldPosition.offset(-r, 0, -r), worldPosition.offset(r, 0, r)))
-                for (BlockPos q : BlockPos.betweenClosed(worldPosition.offset(-r, -4, -r), worldPosition.offset(r, 4, r))) if (Tending.cuttable(level, q)) stalks.add(q.immutable());
+                for (BlockPos q : BlockPos.betweenClosed(worldPosition.offset(-r, -h, -r), worldPosition.offset(r, h, r)))
+                    if (Tending.cuttable(level, q) && !outOfReach.containsKey(q) && Tending.besideStalk(level, q, worldPosition.getCenter()) != null) stalks.add(q.immutable());
         }
         while (!stalks.isEmpty()) {
             BlockPos p = stalks.remove(level.random.nextInt(stalks.size()));
             if (level.isLoaded(p) && Tending.cuttable(level, p)) return p;
         }
         return null;
+    }
+
+    /** A Crawler gave up on the stalk at {@code pos}: none tries it for a minute. */
+    public void outOfReach(BlockPos pos) {
+        if (level != null) outOfReach.put(pos.immutable(), level.getGameTime() + 1200);
     }
 
     /** What one of its Crawlers cut goes into a container that touches the hive (the one under it first), or falls by the hive. Public for tests. */
