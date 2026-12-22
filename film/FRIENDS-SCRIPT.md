@@ -14,6 +14,19 @@ The first version had four people trading wry one-liners while nothing happened.
 Lengths follow the story (Rowen: between 30 seconds and 5 minutes): the pen 40 s on its own, trailer 1 about 2:30, 2 about 4:00, 3 about 1:30, 4 about 3:00.
 Names only when somebody shouts or tells somebody off. A separate reader went through the draft cold; its cuts are in.
 
+## Voices
+
+ElevenLabs flow `8Ckmhx20ukSy6QELtDup`, model `eleven_v4`, one take per speaker with the lines split by `[long pause]`, cut with `audio/friends-cut.py`. Write short names as "Hob!", never in capitals: the model spells those out.
+
+| Who | Voice id |
+|---|---|
+| Corrie | `HBDoL4wkcalemIO0nUAu` |
+| Hob | `rpKisl23v6G33rPqgJBc` |
+| Bett | `YMn3eabQ9ed5ysJ8Btcg` |
+| Tuck (pitched up 9%) | `Ui0Q64wzShXAKGp2LDv2` |
+| Hob's mam | `o3VmAbShcfeiya1jsTgE` |
+| Wren | `xn3hYurOKUjCFRGaVW0b` |
+
 ## 1 Nettlecombe
 
 ### 1a The pen. Dusk, a fenced field at the edge of the village

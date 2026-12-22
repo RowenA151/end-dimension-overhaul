@@ -27,7 +27,7 @@ def halves(a, l):
     if not q: return [(a, d, t)]
     k = min(q, key=lambda v: abs(v - len(t)/2)); f = d*k/len(t); return [(a, f - .25, t[:k].strip()), (a + f, d - f, t[k:])]
 said = [h for a, l in said for h in halves(a, l)]
-for i, (a, d, t) in enumerate(said): b = a + d + .25; b = min(b, said[i+1][0] - .02) if i+1 < len(said) else b; ass += f"Dialogue: 0,{T(a)},{T(b)},F,,0,0,0,,{{\\fad(80,120)}}{t}\n"
+for i, (a, d, t) in enumerate(said): b = a + d + .25; b = min(b, max(said[i+1][0] - .02, a + d)) if i+1 < len(said) else b; ass += f"Dialogue: 0,{T(a)},{T(b)},F,,0,0,0,,{{\\fad(80,120)}}{t}\n"
 for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []) for a, b, t in VL[n]]: ass += f'Dialogue: 0,{T(a+.25)},{T(b+.4)},C,,0,0,0,,{{\\fad(180,260)}}{t}\n'
 for a, b, t, *u in M.get('titles', []):
     ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
