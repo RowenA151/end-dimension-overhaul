@@ -27,6 +27,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  */
 public final class SmokeTest {
     private static volatile boolean failed;
+    /** The checks all ran and the result is in the log. A run that dies before that has failed too (Dec 22: out of memory, and CI showed it as passed). */
+    private static volatile boolean finished;
 
     private SmokeTest() {}
 
@@ -34,11 +36,15 @@ public final class SmokeTest {
         if (!Boolean.getBoolean("endoverhaul.smokeTest")) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
-            if (failed) {
-                EndOverhaul.LOGGER.error("SMOKE TEST FAILED");
+            if (failed || !finished) {
+                EndOverhaul.LOGGER.error(finished ? "SMOKE TEST FAILED" : "SMOKE TEST FAILED: the server stopped before the checks were done");
                 Runtime.getRuntime().halt(1);
             }
         });
+        // a server that dies without a proper stop
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (failed || !finished) Runtime.getRuntime().halt(1);
+        }, "smoke-exit"));
     }
 
     private record Check(String name, Runnable body) {}
@@ -3913,6 +3919,7 @@ public final class SmokeTest {
         }
         EndOverhaul.LOGGER.info("SMOKE pinstone: {} blocks placed by world gen in this run", io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
         EndOverhaul.LOGGER.info("SMOKE RESULT: {}/{} passed (seed {})", pass, checks.size(), ow.getSeed());
+        finished = true;
         EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(true), end.getChunkSource().chunkMap.size());
         logHistogram(25);
         server.halt(false);

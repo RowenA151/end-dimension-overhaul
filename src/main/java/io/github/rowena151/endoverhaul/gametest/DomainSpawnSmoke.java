@@ -72,7 +72,7 @@ final class DomainSpawnSmoke {
         var out = new java.util.ArrayList<BlockPos>();
         for (int k = 0; k < 64 && out.size() < max; k++) {
             double a = k * Math.PI * 2 / 64 + 0.07;
-            for (double r = 120; r < rad * 0.85 && out.size() < max; r += 40) {
+            for (double r = 120; r < rad * 0.85 && out.size() < max; r += SPOT_STEP) {
                 int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
                 if (BreathZoneLife.refused(end, x + 0.5, z + 0.5) || Domains.at(end, x + 0.5, z + 0.5) == null) continue;
                 end.getChunk(x >> 4, z >> 4);
@@ -83,6 +83,9 @@ final class DomainSpawnSmoke {
         }
         return out;
     }
+
+    /** Blocks between two spots of a ray. Close together, so the 240 spots lie on few rays: at 40 blocks they brought in up to 37,000 chunks. */
+    private static final int SPOT_STEP = 20;
 
     /** Blocks down from the surface a spot is looked for (deeper is a cave, not the island's top). */
     static final int SPOT_DEPTH = 40;
