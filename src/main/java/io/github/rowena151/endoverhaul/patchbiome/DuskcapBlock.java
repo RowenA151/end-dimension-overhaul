@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.patchbiome;
 
+import io.github.rowena151.endoverhaul.config.DuskcapConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModGrowth;
 import net.minecraft.core.BlockPos;
@@ -52,35 +53,49 @@ public class DuskcapBlock extends Block {
     }
 
     /**
-     * Lit caps bounce (change plan Dec 20, Duskcap Forest): no fall damage, and the fall turns back up
-     * ({@code duskcapForest.capBounceFactor}); crouch to land. A dim cap (a dead forest) is a plain block.
+     * Caps bounce (change plan Dec 20, Duskcap Forest): the fall turns back up ({@link #bounce}); crouch to land. A lit
+     * cap takes the whole fall. A dim one (a dead forest) is stiffer: a lower bounce, and it takes only part of the fall
+     * ({@code duskcapForest.dimCapFallDamage}).
      */
     @Override
     public void fallOn(net.minecraft.world.level.Level level, BlockState state, BlockPos pos, net.minecraft.world.entity.Entity entity, float fall) {
-        if (bouncy(state) && !entity.isSuppressingBounce()) {
-            entity.causeFallDamage(fall, 0.0F, level.damageSources().fall());
-            // what lands knocks the spores loose: more of them, and a deeper thump, the harder it fell
-            int n = (int) (Math.min(fall, 10) * io.github.rowena151.endoverhaul.config.GrowthConfig.bounceSpores());
-            if (n > 0 && level instanceof ServerLevel sl) {
-                sl.sendParticles(ModGrowth.mote(ModGrowth.LILAC), entity.getX(), pos.getY() + 1.1, entity.getZ(), n, 0.7, 0.1, 0.7, 0.05);
-                sl.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.DUSKCAP.getFallSound(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.1F - 0.05F * Math.min(fall, 10));
-            }
+        if (bounce(state) <= 0 || entity.isSuppressingBounce()) {
+            super.fallOn(level, state, pos, entity, fall);
+            return;
         }
-        else super.fallOn(level, state, pos, entity, fall);
+        entity.causeFallDamage(fall, state.getValue(LIT) ? 0.0F : (float) DuskcapConfig.dimCapFallDamage(), level.damageSources().fall());
+        if (level instanceof ServerLevel sl) thump(sl, state, pos, entity, fall);
+    }
+
+    /** What lands knocks the spores loose: more of them, and a deeper thump, the harder it fell; a dim cap has none to give. */
+    static void thump(ServerLevel level, BlockState state, BlockPos pos, net.minecraft.world.entity.Entity entity, float fall) {
+        boolean lit = state.getValue(LIT);
+        int n = (int) (Math.min(fall, 10) * io.github.rowena151.endoverhaul.config.GrowthConfig.bounceSpores());
+        if (n <= 0) return;
+        if (lit) level.sendParticles(ModGrowth.mote(ModGrowth.LILAC), entity.getX(), pos.getY() + 1.1, entity.getZ(), n, 0.7, 0.1, 0.7, 0.05);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.DUSKCAP.getFallSound(), net.minecraft.sounds.SoundSource.BLOCKS, lit ? 1.0F : 0.7F, (lit ? 1.1F : 0.9F) - 0.05F * Math.min(fall, 10));
     }
 
     @Override
     public void updateEntityAfterFallOn(net.minecraft.world.level.BlockGetter level, net.minecraft.world.entity.Entity entity) {
         net.minecraft.world.phys.Vec3 v = entity.getDeltaMovement();
-        if (!bouncy(level.getBlockState(entity.getOnPosLegacy())) || entity.isSuppressingBounce() || v.y >= -io.github.rowena151.endoverhaul.config.DuskcapConfig.capBounceMinSpeed()) {
+        double back = bounce(level.getBlockState(entity.getOnPosLegacy()));
+        if (back > 0 && v.y < 0 && !entity.isSuppressingBounce() && entity instanceof net.minecraft.world.entity.LivingEntity glider && glider.isFallFlying()) {
+            // Still in the air, on both sides, or the landing would fold the wings.
+            entity.setDeltaMovement(CapGlide.thrown(v, back));
+            entity.setOnGround(false);
+            return;
+        }
+        if (back <= 0 || entity.isSuppressingBounce() || v.y >= -DuskcapConfig.capBounceMinSpeed()) {
             super.updateEntityAfterFallOn(level, entity);
             return;
         }
-        entity.setDeltaMovement(v.x, -v.y * io.github.rowena151.endoverhaul.config.DuskcapConfig.capBounceFactor(), v.z);
+        entity.setDeltaMovement(v.x, -v.y * back, v.z);
     }
 
-    /** Whether this cap bounces: a Duskcap, lit, with bouncing on. Public for game tests. */
-    public static boolean bouncy(BlockState state) {
-        return state.getBlock() instanceof DuskcapBlock && state.getValue(LIT) && io.github.rowena151.endoverhaul.config.DuskcapConfig.capBounce();
+    /** The share of a fall's speed this cap gives back upward: the most when lit, less when dim, 0 for anything else. Public for game tests. */
+    public static double bounce(BlockState state) {
+        if (!(state.getBlock() instanceof DuskcapBlock) || !DuskcapConfig.capBounce()) return 0;
+        return state.getValue(LIT) ? DuskcapConfig.capBounceFactor() : DuskcapConfig.dimCapBounceFactor();
     }
 }

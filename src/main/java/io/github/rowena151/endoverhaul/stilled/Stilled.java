@@ -4,14 +4,13 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.GaitController;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
+import io.github.rowena151.endoverhaul.city.CityFolk;
 import io.github.rowena151.endoverhaul.city.EndCities;
 import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.StilledConfig;
-import io.github.rowena151.endoverhaul.domain.DomainRegistry;
-import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -73,7 +72,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>
  * It pays no one any mind. Break a city block near it and it remembers, and in a while comes to put it back. Strike it
  * and it, and every other within {@code stilled.rouseRange}, puts its load down and turns on you: a shove, and a slam of
- * both chained fists that marks the ground first. It never follows far out of its rooms.
+ * both chained fists, hauled up overhead first, that cracks the floor where it falls. It never follows far out of its rooms.
  * <p>
  * The day its domain's dragon dies its irons fall off. It stands up straight, looks at its hands, then at the sky. A
  * free one owes nobody anything, but it can be led; wherever you let it off its lead it stays, and makes any crumbled
@@ -96,8 +95,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     private static final double WORK_PACE = 0.6;
     /** Ticks into {@code lift} at which its hands have the block, how long the clip is, and the same for {@code lay}. */
     private static final int LIFT_AT = 10, LIFT_TICKS = 28, LAY_AT = 14, LAY_TICKS = 36;
-    private static final int FREED_TICKS = 120, DEATH_TICKS = 52;
-    private static final long UNKNOWN = Long.MAX_VALUE;
+    private static final int FREED_TICKS = 120, DEATH_TICKS = 52, CRACKS = 3, CRACK_TICKS = 60;
+    private static final long UNKNOWN = CityFolk.NOBODY;
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -120,6 +119,9 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     private boolean settled;
     private boolean wasLed;
     private int freedLeft;
+    /** The floor its last slam cracked, and for how much longer. */
+    private final BlockPos[] cracked = new BlockPos[CRACKS];
+    private int cracksLeft;
     private long restUntil;
 
     public Stilled(EntityType<? extends Stilled> type, Level level) {
@@ -153,7 +155,18 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         goalSelector.addGoal(1, new FreedGoal());
         goalSelector.addGoal(2, new SwingGoal(this, 1.0,
                 Swing.of(MobCombatConfig.STILLED_SHOVE, "shove_windup", "shove", "shove_miss", 3, ModSounds.STILLED_WINDUP, ModSounds.STILLED_SHOVE),
-                Swing.of(MobCombatConfig.STILLED_SLAM, "slam_windup", "slam", "slam_miss", 4, ModSounds.STILLED_HAUL, ModSounds.STILLED_SLAM).marked()));
+                Swing.of(MobCombatConfig.STILLED_SLAM, "slam_windup", "slam", "slam_miss", 4, ModSounds.STILLED_HAUL, ModSounds.STILLED_SLAM).marked()) {
+            /** Nothing is drawn on the ground: the fists going up say it, and the grit that sifts off them. */
+            @Override
+            protected void mark(Swing s, int left) {
+                if (s.line()) grit(left);
+            }
+
+            @Override
+            protected void cameDown(Swing s) {
+                if (s.line()) crack();
+            }
+        });
         goalSelector.addGoal(4, new WorkGoal());
         goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, WORK_PACE));
         goalSelector.addGoal(7, new RandomStrollGoal(this, WORK_PACE, 160));
@@ -232,6 +245,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (freedLeft > 0) freedLeft--;
+        if (cracksLeft > 0 && --cracksLeft == 0) healCracks(sl);
         led();
         LivingEntity t = getTarget();
         if (t != null && (!t.isAlive() || t.isRemoved() || t.level() != sl || !canAttack(t) || !isWithinRestrictionInAnger(t.blockPosition()))) setTarget(null);
@@ -261,9 +275,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             if (sl.dimension() != Level.END || home == null) return true;
             domainKey = EndCities.domainKey(sl.getSeed(), home.getX() + 0.5, home.getZ() + 0.5);
         }
-        if (domainKey == EndCities.NO_DOMAIN) return false;
-        DomainRegistry.Entry e = DomainRegistry.get(sl.getServer()).peek(domainKey);
-        return e == null || e.state() == DomainState.ACTIVE;
+        return CityFolk.dragonHolds(sl, domainKey);
     }
 
     /** Its dragon is dead: the irons fall off it. */
@@ -356,6 +368,47 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     private void dust(Vec3 at) {
         if (level() instanceof ServerLevel sl)
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PURPUR_BLOCK.defaultBlockState()), at.x, at.y, at.z, 14, 0.25, 0.25, 0.25, 0.05);
+    }
+
+    /** Purpur dust and flakes of stone off its fists and chains while they are overhead, more as they are about to fall. */
+    private void grit(int left) {
+        if (!(level() instanceof ServerLevel sl) || tickCount % 2 != 0 || left > MobCombatConfig.STILLED_SLAM.get().windup() - 6) return;
+        Vec3 up = position().add(0, getBbHeight() + 0.7, 0);
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PURPUR_BLOCK.defaultBlockState()), up.x, up.y, up.z, left < 10 ? 5 : 2, 0.4, 0.15, 0.4, 0);
+    }
+
+    /** Where its fists come down the floor breaks up: chips fly, and cracks stay in it for a moment. Nothing is broken. */
+    private void crack() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        Vec3 dir = Vec3.directionFromRotation(0, yBodyRot);
+        for (int i = 0; i < CRACKS; i++) {
+            BlockPos at = BlockPos.containing(position().add(dir.scale(0.9 + 0.9 * i)).add(0, -0.3, 0));
+            BlockState floor = sl.getBlockState(at);
+            if (floor.isAir() || floor.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) continue;
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 22 - 7 * i, 0.35, 0.1, 0.35, 0.18);
+            sl.destroyBlockProgress(crackId(i), at, 6 - 2 * i);
+            cracked[i] = at;
+        }
+        cracksLeft = CRACK_TICKS;
+    }
+
+    /** Break-progress ids are entity ids; below zero none is anyone's. */
+    private int crackId(int i) {
+        return -(getId() * CRACKS + i) - 2;
+    }
+
+    private void healCracks(ServerLevel sl) {
+        for (int i = 0; i < CRACKS; i++) {
+            if (cracked[i] != null) sl.destroyBlockProgress(crackId(i), cracked[i], -1);
+            cracked[i] = null;
+        }
+        cracksLeft = 0;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (cracksLeft > 0 && level() instanceof ServerLevel sl) healCracks(sl);
+        super.remove(reason);
     }
 
     @Override

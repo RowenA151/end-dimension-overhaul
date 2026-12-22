@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.prey;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -129,6 +130,11 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         if (r) setDeltaMovement(Vec3.ZERO);
     }
 
+    /** Asleep on its perch. */
+    public boolean sleeping() {
+        return getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING;
+    }
+
     /** Off its perch and up, away from {@code from}. */
     public void takeFright(Vec3 from) {
         setResting(false);
@@ -201,10 +207,15 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(perch) && hit.getDirection() != net.minecraft.core.Direction.DOWN;
     }
 
+    /** Whether another moth sits on {@code perch}. */
+    private boolean taken(BlockPos perch) {
+        return !level().getEntitiesOfClass(ChorusMoth.class, new net.minecraft.world.phys.AABB(perch.above()), m -> m != this && m.resting()).isEmpty();
+    }
+
     /** The perch it would settle on from here: the nearest it can fly to, or null. Public for tests. */
     @Nullable
     public BlockPos perchInReach() {
-        return perchNear(level(), blockPosition(), this::reaches);
+        return perchNear(level(), blockPosition(), p -> reaches(p) && !taken(p));
     }
 
     /**
@@ -262,6 +273,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
         @Override
         public void stop() {
+            if (sleeping()) setPose(net.minecraft.world.entity.Pose.STANDING);
             setResting(false);
         }
 
@@ -269,6 +281,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         public void tick() {
             if (resting()) {
                 rest--;
+                sleep();
                 setDeltaMovement(Vec3.ZERO);
                 if (spot.distanceToSqr(position()) > 0.01) setPos(spot);
                 return;
@@ -276,11 +289,48 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
             ticks--;
             moveControl.setWantedPosition(spot.x, spot.y, spot.z, 1.0);
             if (spot.distanceToSqr(position()) < 0.3) {
+                if (taken(perch)) { // another was there first
+                    ticks = 0;
+                    return;
+                }
                 setPos(spot);
                 int lo = EndOverhaulConfig.mothPerchMin(), hi = Math.max(lo, EndOverhaulConfig.mothPerchMax());
                 rest = lo + random.nextInt(hi - lo + 1);
                 setResting(true);
                 pollinate(perch);
+                var mind = io.github.rowena151.endoverhaul.alive.Minds.of(ChorusMoth.this);
+                sleepIn = mind != null && !mind.disturbed()
+                        && (mind.nodsOff() || random.nextDouble() < MobLifeConfig.mothDozeChance() * (company() ? 2 : 1)) ? NOD : 0;
+            }
+        }
+
+        /** Ticks it sits before it nods off, and how long it sits on once it has slept its fill. */
+        private static final int NOD = 70, WAKING = 25;
+        private int sleepIn;
+
+        private boolean company() {
+            return !level().getEntitiesOfClass(ChorusMoth.class, getBoundingBox().inflate(8), m -> m != ChorusMoth.this && m.sleeping()).isEmpty();
+        }
+
+        /** Nods off on its perch; a noise or somebody coming sends it up. */
+        private void sleep() {
+            var mind = io.github.rowena151.endoverhaul.alive.Minds.of(ChorusMoth.this);
+            if (sleepIn > 0) {
+                rest = Math.max(rest, 2);
+                if (mind == null || mind.disturbed()) sleepIn = 0;
+                else if ((sleepIn -= 2) <= 0) {
+                    int most = MobLifeConfig.mothDozeTicks();
+                    rest = WAKING + (most / 3 + random.nextInt(most * 2 / 3 + 1)) / 2; // a goal ticks every other tick
+                    setPose(io.github.rowena151.endoverhaul.alive.Mind.DOZING);
+                }
+            } else if (sleeping()) {
+                boolean woken = mind == null || mind.disturbed();
+                if (!woken && rest > WAKING) return;
+                setPose(net.minecraft.world.entity.Pose.STANDING);
+                if (woken) {
+                    rest = ticks = 0;
+                    takeFright(mind != null && mind.disturbance() != null ? mind.disturbance() : position().add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5));
+                } else triggerAnim(Anims.MOOD, "wake");
             }
         }
     }
