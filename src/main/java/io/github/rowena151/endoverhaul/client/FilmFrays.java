@@ -1,10 +1,12 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.fray.Frays;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -22,36 +24,40 @@ final class FilmFrays {
     private static final int X = FilmTour.X, Y = FilmTour.Y, Z = FilmTour.Z;
     private static final String STURDY = ",Health:300f,attributes:[{id:\"minecraft:generic.max_health\",base:300}]", YOU = ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]";
 
-    /** @param roll puts the creatures there  @param act what "you" do, {@code beat} ticks later  @param ticks how long it films from there */
-    private record Scene(String name, double dist, double eye, Consumer<Mob[]> roll, int beat, Consumer<Mob[]> act, int ticks) {}
+    /** @param roll puts the creatures there  @param when from {@code beat} ticks later it waits for this (40 ticks at most)  @param act then "you" do this  @param ticks how long it films from there */
+    private record Scene(String name, double dist, double eye, Consumer<Mob[]> roll, int beat, Predicate<Mob[]> when, Consumer<Mob[]> act, int ticks) {
+        Scene(String name, double dist, double eye, Consumer<Mob[]> roll, int beat, Consumer<Mob[]> act, int ticks) {
+            this(name, dist, eye, roll, beat, m -> true, act, ticks);
+        }
+    }
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         List<Scene> scenes = List.of(
                 // A bullet on its way to you finds the Crawler behind you.
                 new Scene("bullet", 9, 2.2, m -> {
                     m[0] = FilmTour.bring(end, "minecraft:shulker", STURDY, X + 5.5, Z + 2.5, 0);
-                    m[1] = FilmTour.bring(end, "endoverhaul:seam_crawler", STURDY, X - 3.5, Z + 2.5, -90);
-                    m[2] = FilmTour.bring(end, "minecraft:villager", YOU, X + 0.5, Z + 2.5, -90);
-                    m[1].setTarget(m[2]);
+                    m[1] = FilmTour.bring(end, "endoverhaul:seam_crawler", STURDY, X - 1.5, Z + 2.5, -90);
+                    m[2] = FilmTour.bring(end, "minecraft:villager", YOU, X + 0.8, Z + 2.5, -90);
                 }, 6, m -> {
-                    m[2].moveTo(X + 0.5, Y, Z + 6.5, 180, 0);
+                    m[2].moveTo(X + 0.8, Y, Z + 7.5, 180, 0);
                     ShulkerBullet b = new ShulkerBullet(end, (Shulker) m[0], m[1], Direction.Axis.Y);
                     b.moveTo(m[0].getX() - 1.2, Y + 0.6, m[0].getZ(), 0, 0);
                     end.addFreshEntity(b);
                 }, 560),
                 // A Peeled's blow at you, and you step out from in front of a Stilled.
                 new Scene("dodge", 8, 1.9, m -> {
-                    m[0] = FilmTour.bring(end, "endoverhaul:peeled", STURDY, X - 1.8, Z + 2.5, -90);
-                    m[1] = FilmTour.bring(end, "endoverhaul:stilled", STURDY.replace(",Health", ",Domain:1L,Health"), X + 1.9, Z + 2.5, 90);
-                    m[2] = FilmTour.bring(end, "minecraft:villager", YOU, X + 0.7, Z + 2.5, 90);
+                    m[0] = FilmTour.bring(end, "endoverhaul:peeled", STURDY, X - 1.9, Z + 2.5, -90);
+                    m[1] = FilmTour.bring(end, "endoverhaul:stilled", STURDY.replace(",Health", ",Domain:1L,Health"), X + 0.6, Z + 2.5, 90);
+                    m[2] = FilmTour.bring(end, "minecraft:villager", YOU, X - 0.6, Z + 2.5, 90);
                     m[0].setTarget(m[2]);
-                }, 12, m -> m[2].moveTo(X + 0.7, Y, Z + 5.5, 180, 0), 420),
-                // A Shellless Shulker knocked into an Aberrant.
-                new Scene("bowl", 8, 1.9, m -> {
+                }, 2, m -> m[0].goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof SwingGoal s && s.committed()),
+                        m -> m[2].moveTo(X - 0.6, Y, Z + 7.5, 180, 0), 420),
+                // A Shellless Shulker knocked into a Peeled.
+                new Scene("bowl", 9, 1.9, m -> {
                     m[0] = FilmTour.bring(end, "endoverhaul:shellless_shulker", STURDY, X - 2.5, Z + 2.5, -90);
-                    m[1] = FilmTour.bring(end, "endoverhaul:seam_crawler", STURDY, X + 1.2, Z + 2.5, 90);
+                    m[1] = FilmTour.bring(end, "endoverhaul:peeled", STURDY, X + 0.6, Z + 2.5, 90);
                     m[2] = FilmTour.bring(end, "minecraft:villager", YOU, X - 4.5, Z + 2.5, -90);
-                }, 14, m -> {
+                }, 5, m -> {
                     m[2].swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                     m[0].hurt(end.damageSources().generic(), 1);
                     m[0].knockback(1.5, -1, 0);
@@ -80,7 +86,15 @@ final class FilmFrays {
             if (m[1] instanceof SeamCrawler c) c.setPounceCooldown(s.beat() + 40);
             FilmTour.roll("fray-" + s.name());
         });
-        sink.add(n + "act", List.of(), s.ticks(), () -> s.act().accept(m));
+        boolean[] done = {false};
+        for (int i = 0; i <= 40; i++) {
+            boolean last = i == 40;
+            sink.add(n + "act" + i, List.of(), last ? s.ticks() : 1, () -> {
+                if (done[0] || !last && !s.when().test(m)) return;
+                done[0] = true;
+                s.act().accept(m);
+            });
+        }
         FilmHerds.end(n, sink);
     }
 }
