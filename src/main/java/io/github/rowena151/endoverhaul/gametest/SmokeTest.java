@@ -704,6 +704,9 @@ public final class SmokeTest {
                 if (bs.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) urns++;
             }
             require(urns == 4, urns + " urns round the Keeper's vault at " + v);
+            for (BlockPos q : BlockPos.betweenClosed(hallPost.offset(-9, 0, -7), hallPost.offset(9, 7, 7)))
+                require(!end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.CALCITE) && !end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
+                        && !end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SMOOTH_BASALT), "a geode has grown into the Keeper's hall at " + q);
             // The binders' cell off the corridor: its two urns, and a way in from the corridor.
             BlockPos o = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2);
             for (BlockPos q : new BlockPos[] {o.offset(3, 1, 6), o.offset(3, 1, 10)})
