@@ -106,6 +106,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     /** Client: one-shots not yet drawn. */
     private final java.util.ArrayDeque<String> calls = new java.util.ArrayDeque<>();
+    /** Client: ticks {@link #calls} has waited to be drawn. */
+    private int waiting;
     /** Client: the attack pose of the last tick. */
     private int poseWas;
 
@@ -113,7 +115,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return calls;
     }
 
-    /** Client: does {@code move} over what it is doing (kept only while it is drawn often enough to use them up). */
+    /** Client: does {@code move} over what it is doing (forgotten if it is not drawn within a few ticks). */
     private void call(String move) {
         while (calls.size() >= 6) calls.poll();
         calls.add(move);
@@ -142,8 +144,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return DragonMotion.Stance.BREATH;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return DragonMotion.Stance.ROAR;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return DragonMotion.Stance.CHARGE;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return DragonMotion.Stance.DEATH;
-        return DragonMotion.Stance.FLY;
+        return DragonMotion.Stance.FLY; // DYING too: on its last health it still has to fly home, and falls when that is gone
     }
 
     /** What its body shows this frame (client). */
@@ -795,6 +796,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 else if (posed == DragonAttacks.POSE_BREATH) call("breath_air");
             }
             poseWas = posed;
+            waiting = calls.isEmpty() ? 0 : waiting + 1;
+            if (waiting > 5) calls.clear(); // nobody was looking
             bank = flyingPose() && !isDeadOrDying() ? DragonFlight.bank(bank, net.minecraft.util.Mth.wrapDegrees(
                     (float) (getLatencyPos(5, 1.0F)[0] - getLatencyPos(10, 1.0F)[0]))) : 0;
             rollScaleO = rollScale;
@@ -2040,7 +2043,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             hover.endoverhaul$setTargetLocation(new Vec3(getX(), getY() - io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerDrop(), getZ()));
         Vec3 back = heading.lengthSqr() > 1.0E-6 ? heading.normalize().scale(-0.4) : Vec3.ZERO;
         setDeltaMovement(back.x, -0.1, back.z);
-        playAction("hurt");
+        playAction(isWild() ? "hurt" : "stagger_air");
         if (!isSilent()) {
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get(), 6.0F, 0.85F);
             playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 3.0F, 0.5F);

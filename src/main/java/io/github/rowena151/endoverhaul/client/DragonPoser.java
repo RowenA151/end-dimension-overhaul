@@ -30,19 +30,6 @@ import software.bernie.geckolib.animation.state.BoneSnapshot;
 public final class DragonPoser {
     private static final DataTicket<DragonMotion> MOTION = new DataTicket<>("endoverhaul_dragon_motion", DragonMotion.class);
 
-    /** Where in the body each looseness sits (bone name prefixes, first match): shared by every dragon on this skeleton. */
-    public static final List<MotionRig.Feel> FEEL = List.of(
-            new MotionRig.Feel("neck_1", 0.13F, 0, 1), new MotionRig.Feel("neck_2", 0.14F, 9, 0.75F), new MotionRig.Feel("neck_3", 0.155F, 8.5F, 0.7F),
-            new MotionRig.Feel("neck_4", 0.17F, 8, 0.7F), new MotionRig.Feel("head", 0.18F, 8, 0.65F), new MotionRig.Feel("jaw", 0.09F, 0, 1),
-            new MotionRig.Feel("brow", 0.08F, 0, 1), new MotionRig.Feel("lip", 0.08F, 0, 1), new MotionRig.Feel("eye", 0.05F, 0, 1),
-            new MotionRig.Feel("tongue", 0.12F, 3.2F, 0.35F), new MotionRig.Feel("throat", 0.16F, 4, 0.4F), new MotionRig.Feel("frill", 0.10F, 4.2F, 0.38F),
-            new MotionRig.Feel("wing_arm", 0.17F, 0, 1), new MotionRig.Feel("wing_fore", 0.19F, 6.5F, 0.7F), new MotionRig.Feel("wing_tip", 0.21F, 5, 0.6F),
-            new MotionRig.Feel("finger", 0.23F, 4.6F, 0.55F), new MotionRig.Feel("thumb", 0.2F, 5, 0.4F), new MotionRig.Feel("web", 0.21F, 6, 0.42F),
-            new MotionRig.Feel("tail_1", 0.17F, 5.5F, 0.7F), new MotionRig.Feel("tail_2", 0.19F, 5, 0.65F), new MotionRig.Feel("tail_3", 0.21F, 4.4F, 0.6F),
-            new MotionRig.Feel("tail_4", 0.23F, 3.9F, 0.58F), new MotionRig.Feel("tail_5", 0.26F, 3.4F, 0.55F), new MotionRig.Feel("tail_6", 0.29F, 3.0F, 0.52F),
-            new MotionRig.Feel("tail_7", 0.32F, 2.7F, 0.5F), new MotionRig.Feel("tail", 0.35F, 2.4F, 0.48F), new MotionRig.Feel("mace", 0.35F, 2.4F, 0.45F),
-            new MotionRig.Feel("spine", 0.14F, 5, 0.36F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
-
     private final String model;
     private final ResourceLocation animations;
     private final DragonMotion.Nature nature;
@@ -99,7 +86,7 @@ public final class DragonPoser {
         file.animations().forEach((name, a) -> {
             if (name.startsWith(prefix)) clips.put(name.substring(prefix.length()), clip(name.substring(prefix.length()), a));
         });
-        rig = new MotionRig(names, trunk, FEEL);
+        rig = new MotionRig(names, trunk, DragonMotion.FEEL);
         loaded = file;
         shape = body;
     }

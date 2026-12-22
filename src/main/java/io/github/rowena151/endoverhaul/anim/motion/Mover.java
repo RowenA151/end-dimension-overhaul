@@ -64,7 +64,12 @@ public final class Mover {
         } else if (changed) {
             for (int i = 0; i < n; i++) {
                 float d = base[i] - pose[i];
-                if (i % 9 < 3) d -= TURN * Math.round(d / TURN);
+                if (i % 9 < 3) {
+                    float whole = TURN * Math.round(d / TURN); // the short way round, and its spring with it
+                    d -= whole;
+                    base[i] -= whole;
+                    spring[i] -= whole;
+                }
                 off[i] = d;
                 offSpeed[i] = baseSpeed[i];
             }

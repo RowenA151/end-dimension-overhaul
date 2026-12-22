@@ -46,12 +46,27 @@ public final class DragonMotion {
         }
     }
 
+    /** Where in the body each looseness sits (bone name prefixes, first match): shared by every dragon on this skeleton. */
+    public static final List<MotionRig.Feel> FEEL = List.of(
+            new MotionRig.Feel("neck_1", 0.13F, 0, 1), new MotionRig.Feel("neck_2", 0.14F, 9, 0.75F), new MotionRig.Feel("neck_3", 0.155F, 8.5F, 0.7F),
+            new MotionRig.Feel("neck_4", 0.17F, 8, 0.7F), new MotionRig.Feel("head", 0.18F, 8, 0.65F), new MotionRig.Feel("jaw", 0.09F, 0, 1),
+            new MotionRig.Feel("brow", 0.08F, 0, 1), new MotionRig.Feel("lip", 0.08F, 0, 1), new MotionRig.Feel("eye", 0.05F, 0, 1),
+            new MotionRig.Feel("tongue", 0.12F, 3.2F, 0.35F), new MotionRig.Feel("throat", 0.16F, 4, 0.4F), new MotionRig.Feel("frill", 0.10F, 4.2F, 0.38F),
+            new MotionRig.Feel("wing_arm", 0.17F, 0, 1), new MotionRig.Feel("wing_fore", 0.19F, 6.5F, 0.7F), new MotionRig.Feel("wing_tip", 0.21F, 5, 0.6F),
+            new MotionRig.Feel("finger", 0.23F, 4.6F, 0.55F), new MotionRig.Feel("thumb", 0.2F, 5, 0.4F), new MotionRig.Feel("web", 0.21F, 6, 0.42F),
+            new MotionRig.Feel("tail_1", 0.17F, 5.5F, 0.7F), new MotionRig.Feel("tail_2", 0.19F, 5, 0.65F), new MotionRig.Feel("tail_3", 0.21F, 4.4F, 0.6F),
+            new MotionRig.Feel("tail_4", 0.23F, 3.9F, 0.58F), new MotionRig.Feel("tail_5", 0.26F, 3.4F, 0.55F), new MotionRig.Feel("tail_6", 0.29F, 3.0F, 0.52F),
+            new MotionRig.Feel("tail_7", 0.32F, 2.7F, 0.5F), new MotionRig.Feel("tail", 0.35F, 2.4F, 0.48F), new MotionRig.Feel("mace", 0.35F, 2.4F, 0.45F),
+            new MotionRig.Feel("spine", 0.14F, 5, 0.36F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
+
     private final Function<String, MotionClip> clips;
     private final Nature nature;
     private final MotionRig rig;
     private final Mover mover;
     private final Wingbeat wings = new Wingbeat();
     private final List<Overlay> overlays = new ArrayList<>();
+    /** Seconds in a stance, for one that began unseen. */
+    private static final float SETTLED = 60;
     private float last = Float.NaN;
     private Stance stance;
     private String shown = "";
@@ -112,13 +127,14 @@ public final class DragonMotion {
         float dt = Float.isNaN(last) ? 0 : now.time - last;
         if (dt == 0 && !Float.isNaN(last)) return;
         boolean fresh = Float.isNaN(last) || dt < 0 || dt > 2;
+        float gone = Float.isNaN(last) ? 0 : Math.max(0, dt); // its clocks run on while nobody looks
         last = now.time;
         mover.begin(fresh ? -1 : dt);
         dt = fresh ? 0 : Math.min(dt, 0.6F);
 
         if (now.stance != stance) entered(now, fresh);
-        in += dt;
-        at += dt;
+        in += gone;
+        at += gone;
         follow(now, dt, fresh);
 
         if (now.held != null) {
@@ -136,7 +152,7 @@ public final class DragonMotion {
     private void entered(Now now, boolean fresh) {
         Stance was = stance;
         stance = now.stance;
-        in = 0;
+        in = fresh ? SETTLED : 0; // come upon already doing it: not just lying down, or landing
         habitAt = -1;
         // what it was about to do of its own accord, it leaves
         if (was != null) for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
@@ -179,6 +195,11 @@ public final class DragonMotion {
     private void loop(String name, float t, float weight) {
         MotionClip c = clips.apply(name);
         if (c != null) c.addLoop(t, weight, mover.pose());
+    }
+
+    private void lean(String name, float weight) {
+        MotionClip c = clips.apply(name);
+        if (c != null) c.lay(0, weight, mover.pose());
     }
 
     private void once(String name, float t) {
@@ -257,8 +278,8 @@ public final class DragonMotion {
     private void over(Now now, float dt) {
         float[] pose = mover.pose();
         if (now.airborne && now.stance != Stance.DEATH && now.stance != Stance.REBORN) {
-            loop(bank < 0 ? "bank_left" : "bank_right", 0, Math.abs(bank));
-            loop(lift > 0 ? "climb" : "sink", 0, Math.abs(lift) * (1 - dive));
+            lean(bank < 0 ? "bank_left" : "bank_right", Math.abs(bank));
+            lean(lift > 0 ? "climb" : "sink", Math.abs(lift) * (1 - dive));
         }
         boolean alive = now.stance != Stance.DEATH;
         hold("gather", alive && now.airborne && now.gather > 0.02F, dt, 5);
@@ -272,7 +293,7 @@ public final class DragonMotion {
             if (o.held) {
                 float w = o.clip.name().equals("gather") ? o.weight * Math.min(1, now.gather * 1.15F) : o.weight;
                 if (!o.wanted && o.weight < 0.004F) overlays.remove(i);
-                else o.clip.addLoop(o.t, w, pose);
+                else o.clip.layLoop(o.t, w, pose);
                 continue;
             }
             // a breath goes on into its held loop
@@ -283,7 +304,7 @@ public final class DragonMotion {
                 overlays.remove(i);
                 continue;
             }
-            o.clip.add(o.t, o.weight * tail * o.strength, pose);
+            o.clip.lay(o.t, o.weight * tail * o.strength, pose);
         }
     }
 

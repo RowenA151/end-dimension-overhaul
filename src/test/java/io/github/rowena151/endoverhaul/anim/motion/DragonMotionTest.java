@@ -53,7 +53,7 @@ class DragonMotionTest {
             String name = e.getKey().substring(e.getKey().lastIndexOf('.') + 1);
             CLIPS.put(name, new MotionClip(name, clip.get("animation_length").getAsFloat(), tracks));
         }
-        rig = new MotionRig(BONES, 0.13F, List.of(new MotionRig.Feel("tail", 0.3F, 3, 0.5F), new MotionRig.Feel("head", 0.18F, 8, 0.65F)));
+        rig = new MotionRig(BONES, 0.13F, DragonMotion.FEEL);
     }
 
     private static Now now(float t, Stance s) {
@@ -67,25 +67,51 @@ class DragonMotionTest {
 
     @Test
     void nothingSnapsWhenItChangesItsMind() {
-        float dt = 1 / 60F;
-        int body = BONES.indexOf("body") * 9, head = BONES.indexOf("head") * 9, leg = BONES.indexOf("hindleg_upper_left") * 9, arm = BONES.indexOf("wing_arm_left") * 9;
+        float dt = 1 / 120F;
         for (Stance from : Stance.values()) for (Stance to : Stance.values()) {
             if (from == to || from == Stance.DEATH || from == Stance.REBORN || to == Stance.REBORN) continue;
             DragonMotion d = dragon();
             float t = 0;
             for (; t < 5; t += dt) d.update(now(t, from));
-            float[] last = d.pose().clone();
-            for (float end = t + 1; t < end; t += dt) {
+            float[] a = d.pose().clone();
+            d.update(now(t, from));
+            t += dt;
+            float[] b = d.pose().clone();
+            for (int f = 0; f < 6; f++, t += dt) {
                 d.update(now(t, to));
-                float[] p = d.pose();
-                for (int b : new int[] {body, head, leg, arm}) for (int i = b; i < b + 3; i++) {
-                    float step = Math.abs(p[i] - last[i]);
-                    // 1/60 s: even a wing thrown open for takeoff turns under 30 degrees
-                    assertTrue(step < 0.52F, from + " to " + to + ": " + BONES.get(b / 9) + " jumps " + Math.toDegrees(step) + " degrees in a frame");
+                float[] c = d.pose().clone();
+                for (int i = 0; i < c.length; i++) {
+                    // how much its speed changes in one frame, in degrees (or pixels, or hundredths of its size) a frame
+                    float jolt = Math.abs(i % 9 < 3 ? (float) Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI) : c[i] - 2 * b[i] + a[i]) * (i % 9 < 3 ? 57.3F : i % 9 < 6 ? 1 : 100);
+                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12), from + " to " + to + ": " + BONES.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
                 }
-                last = p.clone();
+                a = b;
+                b = c;
             }
         }
+    }
+
+    @Test
+    void nothingTurnsInsideOut() {
+        for (Stance s : new Stance[] {Stance.PERCH, Stance.REST, Stance.WAKE, Stance.FLY, Stance.BREATH, Stance.WARN}) {
+            DragonMotion d = dragon();
+            for (float t = 0; t < 12; t += 0.02F) {
+                if (Math.round(t * 50) % 25 == 0) for (String c : List.of("hurt", "flinch_left", "flinch_right")) d.call(c);
+                d.update(now(t, s));
+                float[] p = d.pose();
+                for (int i = 0; i < p.length; i++) if (i % 9 > 5) assertTrue(1 + p[i] > 0, s + ": " + BONES.get(i / 9) + " is " + (1 + p[i]) + " of its size");
+            }
+        }
+    }
+
+    @Test
+    void whatItBeganUnseenIsDone() {
+        DragonMotion d = dragon();
+        d.update(now(1, Stance.PERCH));
+        d.update(now(90, Stance.REST));
+        float[] asleep = new float[rig.size() * 9];
+        CLIPS.get("rest_curled").addLoop(0, 1, asleep);
+        assertArrayEquals(asleep, d.pose(), 1e-4F);
     }
 
     @Test
