@@ -76,7 +76,7 @@ public final class SkyLayout {
     public record Link(Crag a, Crag b, long seed) {}
 
     /** A Roost: its Eyrie, footprint radius, crags, windward angle (radians) and Elder Perch nest (x, y, z). */
-    public record Roost(int x, int z, int radius, List<Crag> crags, List<Link> links, double wind, int[] nest, List<int[]> thermals, int scalePiles) {}
+    public record Roost(int x, int z, int radius, List<Crag> crags, List<Link> links, double wind, int[] nest, List<int[]> thermals, int scalePiles, int glassMin, int glassMax) {}
 
     private static final ConcurrentHashMap<Long, Roost> ROOSTS = new ConcurrentHashMap<>();
 
@@ -153,7 +153,7 @@ public final class SkyLayout {
             int tx = g.x() + (int) Math.round(Math.cos(a) * (g.radius() + 3)), tz = g.z() + (int) Math.round(Math.sin(a) * (g.radius() + 3));
             thermals.add(new int[] {tx, tz, g.top() + 4});
         }
-        return new Roost(cx, cz, fr, List.copyOf(crags), List.copyOf(links), wind, nest, List.copyOf(thermals), p.nestScalePiles());
+        return new Roost(cx, cz, fr, List.copyOf(crags), List.copyOf(links), wind, nest, List.copyOf(thermals), p.nestScalePiles(), p.glassMin(), p.glassMax());
     }
 
     /** The Roost whose footprint holds End (x, z), or null. */

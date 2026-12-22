@@ -91,7 +91,7 @@ public final class ThermalView {
             }
             // the streaks: each climbs its own line up the column, winding slowly, bright at its head
             int n = SkyConfig.thermalStreaks();
-            float thin = Math.max(0.055F, d * 0.0011F);
+            float thin = Math.max(0.035F, d * 0.0011F);
             for (int k = 0; k < n; k++) {
                 float r1 = rnd(k, 1), r2 = rnd(k, 2), r3 = rnd(k, 3);
                 float len = 5 + 9 * r1, run = tall + len;

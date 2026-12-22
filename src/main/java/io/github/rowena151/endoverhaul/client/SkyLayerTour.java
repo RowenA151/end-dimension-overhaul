@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import io.github.rowena151.endoverhaul.registry.ModSky;
 import java.util.List;
 import net.minecraft.client.CameraType;
@@ -167,8 +168,15 @@ final class SkyLayerTour {
         sink.add("skyx-thermal-foot", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 34, SkyConfig.thermalBottom() + 16, t[1] + Math.sin(a) * 34, t[0], SkyConfig.thermalBottom() + 8, t[1]));
         sink.add("skyx-thermal-ground", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 70, 110, t[1] + Math.sin(a) * 70, t[0], SkyConfig.thermalBottom() + 10, t[1]));
         sink.add("skyx-thermal-near", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 14, t[2] - 12, t[1] + Math.sin(a) * 14, t[0], t[2] - 8, t[1]));
+        // as it looks while the dragon fights (told to the client by hand: no fight is staged)
+        sink.add("skyx-thermal-fight", List.of(), 60, () -> {
+            var v = ThermalSync.client;
+            ThermalSync.client = new ThermalSync.View(v.columns(), true);
+            eye(t[0] + Math.cos(a) * 40, t[2] - 30, t[1] + Math.sin(a) * 40, t[0], t[2] - 30, t[1]);
+        });
         // riding one, as the gallery's shot: a player in survival whose sky is open
         sink.add("skyx-thermal-ride", List.of("gamemode survival @s", "advancement grant @s only minecraft:end/kill_dragon", "effect give @s minecraft:resistance infinite 4 true"), 72, () -> {
+            ThermalSync.client = new ThermalSync.View(ThermalSync.client.columns(), false);
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
             double b = a + Math.PI + 0.6;
             eye(t[0] + 0.5, t[2] - 44, t[1] + 0.5, t[0] + 0.5 + Math.cos(b) * 10, t[2] - 42, t[1] + 0.5 + Math.sin(b) * 10);

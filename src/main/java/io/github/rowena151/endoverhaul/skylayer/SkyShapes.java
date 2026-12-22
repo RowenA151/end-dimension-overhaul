@@ -153,7 +153,7 @@ public final class SkyShapes {
                 double off = Math.abs(Math.IEEEremainder(a - roost.wind(), Math.PI * 2));
                 if (off < 1.1) {
                     long h = SkyLayout.hash(c.seed(), x, z, 0x57A6);
-                    int want = 4 + (int) (SkyLayout.unit(c.seed() >>> 3) * 9);
+                    int want = roost.glassMin() + (int) (SkyLayout.unit(SkyLayout.mix(c.seed() + 3)) * (roost.glassMax() - roost.glassMin() + 1));
                     // about `want` clusters over the arc's area
                     double area = Math.PI * c.radius() * c.radius() * 0.2 * (2.2 / (2 * Math.PI));
                     double share = want / Math.max(1, area);
@@ -414,7 +414,7 @@ public final class SkyShapes {
                         long bh = SkyLayout.hash(h.seed(), x, z, 0x6A95 + k);
                         if (g > 0.42 && !atSpoke) {
                             // the gaps: the ring's broken pieces still drift where it was
-                            if (SkyLayout.unit(bh) < 0.07) sink.set(x, y + (int) (SkyLayout.unit(SkyLayout.mix(bh)) * 5) - 2, z, SkyLayout.unit(bh >>> 5) < 0.5 ? Mat.END_STONE : Mat.VOID_SLATE);
+                            if (SkyLayout.unit(bh) < 0.07) sink.set(x, y + (int) (SkyLayout.unit(SkyLayout.mix(bh)) * 5) - 2, z, SkyLayout.unit(SkyLayout.mix(bh + 5)) < 0.5 ? Mat.END_STONE : Mat.VOID_SLATE);
                             continue;
                         }
                         sink.set(x, y, z, Mat.END_STONE);
@@ -422,8 +422,8 @@ public final class SkyShapes {
                         double mid = 1 - Math.abs(d - radius[k]) / (width[k] / 2);
                         int under = (int) Math.round(mid * (1.5 + 2.5 * noise(h.seed() + k, d / 3.0, a * radius[k] / 5.0)));
                         for (int q = 1; q <= under; q++) sink.set(x, y - q, z, Mat.VOID_SLATE);
-                        // here and there an End Rod stands on the ring's top, a lamp along the way round
-                        if (mid > 0.5 && !atSpoke && SkyLayout.unit(bh >>> 9) < 0.006) sink.set(x, y + 1, z, Mat.END_ROD);
+                        // End Rods stand here and there on the ring, lamps enough to light the way round
+                        if (mid > 0.5 && !atSpoke && SkyLayout.unit(SkyLayout.mix(bh + 9)) < 0.05) sink.set(x, y + 1, z, Mat.END_ROD);
                     }
                     // the spoke: a one-block path from the inner ring to the platform under the star
                     double along = dx * Math.cos(sp) + dz * Math.sin(sp), across = -dx * Math.sin(sp) + dz * Math.cos(sp);
@@ -505,16 +505,16 @@ public final class SkyShapes {
                         Mat m = y > floor - 2 ? Mat.END_STONE : y <= bottom + 2 || noise(r.seed() + 9, (x + z) / 4.0, y / 2.0) > 0.62 ? Mat.VOID_SLATE : Mat.END_STONE;
                         sink.set(x, y, z, m);
                     }
-                    if (t < 0.5 || t < 0.62 && SkyLayout.unit(cell >>> 7) < 0.6) sink.set(x, floor, z, Mat.BREATH_MOSS);
+                    if (t < 0.5 || t < 0.62 && SkyLayout.unit(SkyLayout.mix(cell + 7)) < 0.6) sink.set(x, floor, z, Mat.BREATH_MOSS);
                     // the lip: a woven ring stepping up outward, its crest ragged
                     if (t > 0.64 && t <= 0.98) {
-                        sink.set(x, floor + 1, z, SkyLayout.unit(cell >>> 5) < 0.2 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
-                        if (t > 0.78 && t < 0.94) sink.set(x, floor + 2, z, SkyLayout.unit(cell >>> 11) < 0.35 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
+                        sink.set(x, floor + 1, z, SkyLayout.unit(SkyLayout.mix(cell + 5)) < 0.2 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
+                        if (t > 0.78 && t < 0.94) sink.set(x, floor + 2, z, SkyLayout.unit(SkyLayout.mix(cell + 11)) < 0.35 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
                         if (t > 0.8 && t < 0.92 && noise(r.seed() + 13, x / 2.0, z / 2.0) > 0.72) sink.set(x, floor + 3, z, Mat.OBSIDIAN);
                     }
                 }
             // the tusks, tallest at the back of the nest
-            int n = 6 + (int) (SkyLayout.unit(r.seed() >>> 3) * 3);
+            int n = 6 + (int) (SkyLayout.unit(SkyLayout.mix(r.seed() + 3)) * 3);
             double back = SkyLayout.unit(r.seed()) * 6.283;
             for (int k = 0; k < n; k++) {
                 double a = back + (k + 0.3 * SkyLayout.unit(SkyLayout.mix(r.seed() + 30 + k))) * Math.PI * 2 / n;
@@ -533,9 +533,9 @@ public final class SkyShapes {
             // pebbles drifting round it
             for (int k = 0; k < 3; k++) {
                 long h = SkyLayout.mix(r.seed() + 101 + k);
-                double a = SkyLayout.unit(h) * 6.283, dist = R + 3 + SkyLayout.unit(h >>> 9) * 5;
+                double a = SkyLayout.unit(h) * 6.283, dist = R + 3 + SkyLayout.unit(SkyLayout.mix(h + 9)) * 5;
                 int px = r.x() + (int) Math.round(Math.cos(a) * dist), pz = r.z() + (int) Math.round(Math.sin(a) * dist);
-                int py = r.top() - 6 + (int) (SkyLayout.unit(h >>> 17) * 10), pr = 1 + (int) (SkyLayout.unit(h >>> 23) * 2);
+                int py = r.top() - 6 + (int) (SkyLayout.unit(SkyLayout.mix(h + 17)) * 10), pr = 1 + (int) (SkyLayout.unit(SkyLayout.mix(h + 23)) * 2);
                 for (int x = Math.max(x0, px - pr); x <= Math.min(x0 + 15, px + pr); x++)
                     for (int z = Math.max(z0, pz - pr); z <= Math.min(z0 + 15, pz + pr); z++) {
                         int q = Math.abs(x - px) + Math.abs(z - pz);
