@@ -166,7 +166,10 @@ public class WaypostPiece extends BuildPiece {
         exterior(plan);
         // The rod toward the nearest First well, jutting from the band under the lantern.
         int[] p = pointer();
-        if (p != null) for (int d = 3; d <= 4; d++) set(p[0] * d, top - 1, p[1] * d, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.getNearest(p[0], 0, p[1])));
+        // Over the upper door the hood stands where the rod would start, and carries that door's lantern: start past it.
+        int[] up = plan.upperDoor();
+        boolean hood = p != null && p[0] == up[0] && p[1] == up[1] && plan.upperSill() + 4 == top - 1;
+        if (p != null) for (int d = hood ? 4 : 3; d <= 4; d++) set(p[0] * d, top - 1, p[1] * d, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.getNearest(p[0], 0, p[1])));
     }
 
     private static final int[][] SIDES = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};

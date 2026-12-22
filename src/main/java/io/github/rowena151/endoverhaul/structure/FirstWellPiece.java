@@ -172,12 +172,13 @@ public class FirstWellPiece extends BuildPiece {
         Layout plan = layout();
         // Lived-in ground (2026-12-18): a lone well read as a ruin with a few stones; small
         // markers and worn footpaths out to everything make it a place the First come back to.
+        // The ground first, then what stands on it: a ruin's arch overhangs, and a path under it would find the arch, not the ground.
+        if (EndOverhaulConfig.wellPaths()) walkPaths(plan, this::pave);
+        sculk(plan.cairns());
         for (int[] f : plan.fragments()) fragment(f[2], f[0], f[1], f[3] == 1, f[4], plan.cairns());
         for (int[] m : plan.markers()) marker(m[0], m[1], m[2]);
         for (int[] c : plan.columns()) column(c[0], c[1]);
         if (plan.vault() != null) niche(plan.vault());
-        if (EndOverhaulConfig.wellPaths()) walkPaths(plan, this::pave);
-        sculk(plan.cairns());
         for (int[] t : plan.tears()) tear(t[0], t[1], t[2] == 1);
         if (age == FirstWellSites.Age.BORDER) rubble();
         if (plan.mast() != null) mast(plan.mast()[0], plan.mast()[1]);
@@ -478,6 +479,16 @@ public class FirstWellPiece extends BuildPiece {
         return false;
     }
 
+    /**
+     * The way along (dx, dz) a fragment leans or lies from (x, z): {@code first}, unless its blocks {@code from}..{@code to}
+     * out that way fall in two chunks, then the other. Its height is read once, at one column, and a chunk can't read
+     * its neighbour's: a part over the seam would be missing.
+     */
+    private int way(int x, int z, int dx, int dz, int from, int to, int first) {
+        BlockPos a = at(x + dx * from * first, 0, z + dz * from * first), b = at(x + dx * to * first, 0, z + dz * to * first);
+        return a.getX() >> 4 == b.getX() >> 4 && a.getZ() >> 4 == b.getZ() >> 4 ? first : -first;
+    }
+
     /** How far fragment {@code i}'s fallen pillar lies from its base: seeded, but stopping short of any starter cairn. */
     private int pillarLength(int i, int x, int z, int dx, int dz, List<int[]> cairns) {
         int len = 2 + (int) (rand(640 + i) * 2);
@@ -510,7 +521,7 @@ public class FirstWellPiece extends BuildPiece {
      * stump, and stones fallen between them. A ruin's piece on its own, never part of a wall.
      */
     private void arch(int x, int z, int dx, int dz, int i) {
-        int side = rand(600 + i) < 0.5 ? 1 : -1;
+        int side = way(x, z, dx, dz, 1, ARCH, rand(600 + i) < 0.5 ? 1 : -1);
         BlockState bricks = Blocks.END_STONE_BRICKS.defaultBlockState(), cracked = ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
         Direction in = Direction.fromDelta(-dx * side, 0, -dz * side);
         int px = x + dx * ARCH * side, pz = z + dz * ARCH * side, top = surface(px, pz);
@@ -542,6 +553,9 @@ public class FirstWellPiece extends BuildPiece {
                 if (top < -100) return;
                 set(x, top + 1, z, Blocks.PURPUR_PILLAR.defaultBlockState());
                 set(x, top + 2, z, io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR_PILLAR.get().defaultBlockState());
+                int w = way(x, z, dx, dz, 0, 3, 1);
+                dx *= w;
+                dz *= w;
                 int len = pillarLength(i, x, z, dx, dz, cairns);
                 for (int k = 1; k <= len; k++) {
                     int t = surface(x + dx * k, z + dz * k);
@@ -554,8 +568,9 @@ public class FirstWellPiece extends BuildPiece {
                 if (top < -100) return;
                 set(x, top + 1, z, Blocks.OBSIDIAN.defaultBlockState());
                 set(x, top + 2, z, Blocks.CRYING_OBSIDIAN.defaultBlockState());
-                set(x + dx, top + 2, z + dz, Blocks.OBSIDIAN.defaultBlockState());
-                set(x + dx, top + 3, z + dz, Blocks.OBSIDIAN.defaultBlockState());
+                int w = way(x, z, dx, dz, 0, 1, 1);
+                set(x + dx * w, top + 2, z + dz * w, Blocks.OBSIDIAN.defaultBlockState());
+                set(x + dx * w, top + 3, z + dz * w, Blocks.OBSIDIAN.defaultBlockState());
             }
             default -> { // a patch of old paving, half buried, with a slab or two
                 for (int px = -1; px <= 1; px++)
@@ -694,8 +709,17 @@ public class FirstWellPiece extends BuildPiece {
         int x = f[0], z = f[1], dx = f[3] == 1 ? 0 : 1, dz = f[3] == 1 ? 1 : 0;
         switch (f[2]) {
             case 0 -> { for (int k = -ARCH; k <= ARCH; k++) out.add(new int[] {x + dx * k, z + dz * k}); }
-            case 1 -> { for (int k = 0; k <= pillarLength(f[4], x, z, dx, dz, cairns); k++) out.add(new int[] {x + dx * k, z + dz * k}); }
-            case 2 -> { out.add(new int[] {x, z}); out.add(new int[] {x + dx, z + dz}); }
+            case 1 -> {
+                int w = way(x, z, dx, dz, 0, 3, 1);
+                dx *= w;
+                dz *= w;
+                for (int k = 0; k <= pillarLength(f[4], x, z, dx, dz, cairns); k++) out.add(new int[] {x + dx * k, z + dz * k});
+            }
+            case 2 -> {
+                int w = way(x, z, dx, dz, 0, 1, 1);
+                out.add(new int[] {x, z});
+                out.add(new int[] {x + dx * w, z + dz * w});
+            }
             default -> { for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {x + px, z + pz}); }
         }
         return out;
