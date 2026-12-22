@@ -28,17 +28,20 @@ final class StrayDressing {
 
     /** After a platform's floor, rock and pillars stand; {@code c} is the middle of its floor. */
     static void dress(ServerLevel level, BlockPos c, StrayLayout.Room r, boolean arena, StraySkin skin, long seed) {
+        int reach = r.r() + 3;
+        int[][] lies = new int[2 * reach + 1][2 * reach + 1];
+        if (arena) for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) lies[x + reach][z + reach] = StrayGround.at(skin.lie, x, z, r.r(), StrayHallConfig.relief(), seed);
         for (int x = -r.r() - 3; x <= r.r() + 3; x++)
             for (int z = -r.r() - 3; z <= r.r() + 3; z++) {
                 double d = Math.hypot(x, z), roll = StrayHallBuilder.hash(seed, x, 101, z);
-                int lie = arena ? StrayGround.at(skin.lie, x, z, r.r(), StrayHallConfig.relief(), seed) : 0;
+                int lie = lies[x + reach][z + reach];
                 BlockPos floor = c.offset(x, lie, z);
                 if (level.getBlockState(floor).isAir()) continue;
                 boolean open = !nearDoor(x, z, r.r()) && level.getBlockState(floor.above()).isAir(), rim = open && d > r.r() - 2.5;
                 switch (skin) {
                     case GROTTO -> {
-                        if (lie == -3) level.setBlock(floor.above(), tears(), QUIET); // every column beside it stands as high, or holds tears too
-                        else if (!arena && open && pool(x, z, r.r(), seed)) level.setBlock(floor, tears(), QUIET);
+                        if (lie < -1 && deepest(lies, x + reach, z + reach)) level.setBlock(floor.above(), tears(), QUIET); // over the lamps down there
+                        else if (!arena && pool(x, z, r.r(), seed)) level.setBlock(floor, tears(), QUIET);
                     }
                     case CRYSTAL -> {
                         if (rim && roll < 0.22) crystal(level, floor, roll < 0.05 ? 3 : roll < 0.1 ? 2 : 0, StrayHallBuilder.hash(seed, x, 102, z));
@@ -52,10 +55,9 @@ final class StrayDressing {
                         for (int i = 1; i <= n; i++) level.setBlock(root.below(i), ModChorusWood.CHORUS_FENCE.get().defaultBlockState(), QUIET);
                     }
                     case HEART -> {
-                        // the vessels ran out from the middle, along the walls of its chambers and down through the rock
-                        boolean vessel = Math.abs(Math.abs(x) - Math.abs(z)) == 0 && d > 3 || arena && lie == -1 && roll < 0.3;
-                        if (!vessel || !open) continue;
-                        level.setBlock(floor, vein(Math.abs(x) > Math.abs(z) || Math.abs(x) == Math.abs(z) && (x & 1) == 0 ? Direction.Axis.X : Direction.Axis.Z), QUIET);
+                        // the vessels ran out from the middle along the walls between its chambers, and hang torn from the rock's edge
+                        if (Math.min(Math.abs(x), Math.abs(z)) > 0 || d < 3 || !level.getBlockState(floor.above()).isAir()) continue;
+                        level.setBlock(floor, vein(z == 0 ? Direction.Axis.X : Direction.Axis.Z), QUIET);
                         BlockPos root = under(level, floor);
                         for (int i = 1; i <= 2 + (int) (roll * 9); i++) level.setBlock(root.below(i), vein(Direction.Axis.Y), QUIET);
                     }
@@ -81,11 +83,19 @@ final class StrayDressing {
         return Math.abs(x) <= 3 && Math.abs(z) > r - 6 || Math.abs(z) <= 3 && Math.abs(x) > r - 6;
     }
 
-    /** Whether a small platform's puddle lies here: one deep, on one of its diagonals between the lamp and the pillar. */
+    /** Whether a small platform's puddle lies here: one deep, round one of its lamps, off the ways between the doors. */
     private static boolean pool(int x, int z, int r, long seed) {
         int i = (int) (StrayHallBuilder.hash(seed, 5, 104, 5) * 4);
-        double t = (i + 0.5) * Math.PI / 2, d = r * 0.3;
-        return Math.hypot(x - Math.cos(t) * d, z - Math.sin(t) * d) < 1.3;
+        double t = (i + 0.5) * Math.PI / 2, d = r * 0.55;
+        int px = (int) Math.round(Math.cos(t) * d), pz = (int) Math.round(Math.sin(t) * d);
+        return Math.abs(x - px) <= 1 && Math.abs(z - pz) <= 1 && (x != px || z != pz) && Math.hypot(x, z) < r - 1.2 && Math.min(Math.abs(x), Math.abs(z)) > 1;
+    }
+
+    /** Whether nothing near lies lower, so that tears one deep over this column stand still: every column beside it is higher, or the same pool. */
+    private static boolean deepest(int[][] lies, int i, int j) {
+        for (int a = Math.max(0, i - 6); a <= Math.min(lies.length - 1, i + 6); a++)
+            for (int b = Math.max(0, j - 6); b <= Math.min(lies.length - 1, j + 6); b++) if (lies[a][b] < lies[i][j]) return false;
+        return true;
     }
 
     /** The lowest block of the rock that hangs under a floor block. */
