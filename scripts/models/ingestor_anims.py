@@ -7,7 +7,7 @@ Personality: enormous, slow and content, an elephant made of jelly. Everything i
 wobbles after: a footfall sends a squash up the sac and a slop through the brew, the lips and buds flapping last. It
 breathes slowly, swallows with its whole body, and when it walks (rarely: it stays where it grew) it lumbers, three
 feet always down, its weight rolling over the planted ones. Its face is on the front of the sac: two hooded eyes that
-squash shut (eyes()) and a gauge whose needle jumps with every jolt (gauge()).
+squash shut (eyes()) and a bud that throbs with every jolt (throb()).
 
 Usage: python3 scripts/models/ingestor_anims.py
 """
@@ -78,9 +78,9 @@ def eyes(p, shut=0.0, wide=0.0):
         pos(p, "lid_" + side, 0, -2.0 * shut + 1.0 * wide, 0)
 
 
-def gauge(p, deg):
-    """The needle, degrees from upright (+ toward the full mark, on its left)."""
-    rot(p, "gauge_needle", 0, 0, deg)
+def throb(p, k):
+    """The breath bud on its front: k +60 swells it with a jolt of breath, -60 shrinks it as the breath goes out."""
+    scl(p, "breath_bud", 1 + 0.005 * k, 1 + 0.005 * k, 1 + 0.008 * k)
 
 
 # ---------------------------------------------------------------- standing
@@ -101,7 +101,7 @@ def breathe(t, L):
     buds(p, t, L)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, 9 * math.sin(TAU * t / L + s), 0, s * (4 + 9 * b_late))
-    gauge(p, 14 + 20 * b_late + 3 * math.sin(TAU * t / L * 7))
+    throb(p, 14 + 20 * b_late + 3 * math.sin(TAU * t / L * 7))
     return p
 
 
@@ -155,7 +155,7 @@ def idle_gulp(t):
         rot(p, arm, 0, 0, s * (14 * draw + 6 * sh))
     buds(p, t, IL, 1 + 2 * abs(sh))
     eyes(p, 0.9 * window(t, 2.6, 2.9, 3.5, 4.0) + 0.35 * window(t, 4.0, 4.4, 5.6, 6.2))
-    gauge(p, 45 * slump + 25 * sh)
+    throb(p, 45 * slump + 25 * sh)
     return p
 
 
@@ -172,7 +172,7 @@ def idle_stamp(t):
     pos(p, "body", 1.0 * shift, -0.6 * max(0.0, hit), 0.5 * shift)
     lips(p, 0.05, 10 * settle(t, 3.45, 1.0, 3.0, 4.0), t)
     buds(p, t, IL, 1 + 3 * abs(settle(t, 3.5, 1.0, 3.0, 4.0)))
-    gauge(p, 40 * hit)
+    throb(p, 40 * hit)
     return p
 
 
@@ -189,7 +189,7 @@ def idle_yawn(t):
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, -10 * g, 0, s * 20 * g)
     eyes(p, 0.9 * window(t, 1.6, 2.6, 4.5, 4.9))
-    gauge(p, 30 * smack - 25 * g)
+    throb(p, 30 * smack - 25 * g)
     return p
 
 
@@ -249,7 +249,7 @@ def walk(t):
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, 0, 0, s * (4 + 6 * dip2))
     churn(p, t, T, 0.8)
-    gauge(p, 26 * math.sin(TAU * t / T * 4 - 0.6))
+    throb(p, 26 * math.sin(TAU * t / T * 4 - 0.6))
     return p
 
 
@@ -268,7 +268,7 @@ def cultivate(t):
     rot(p, "culture", 0, 40 * math.sin(TAU * t / L), 0)
     lips(p, 0.15 + 0.12 * math.sin(TAU * t / (L / 2) - 1.0), 4 * pulse, t)
     buds(p, t, L / 2, 1.6)
-    gauge(p, 25 + 22 * pulse)
+    throb(p, 25 + 22 * pulse)
     return p
 
 
@@ -286,7 +286,7 @@ def feed(t):
     rot(p, "bud_right", -16 * rise + 10 * wob, 0, 0)
     rot(p, "bud_left", -14 * rise - 8 * wob, 0, 0)
     eyes(p, 0.8 * sw, 0.7 * rise)
-    gauge(p, 50 * sw + 25 * wob)
+    throb(p, 50 * sw + 25 * wob)
     return p
 
 
@@ -300,7 +300,7 @@ def give(t):
     pos(p, "mouth", 0, 1.6 * up, 0)
     pos(p, "culture", 0, 4.0 * up, 0)
     eyes(p, 0.7 * heave)
-    gauge(p, -30 * up)
+    throb(p, -30 * up)
     return p
 
 
@@ -317,7 +317,7 @@ def pour(t):
     rot(p, "liquid", -8 * tip + 6 * back, 0, 0)
     pos(p, "liquid", 0, -5.5 * sst(0.4, 1.1, t) * (1 - sst(1.1, 1.6, t)), -1.5 * tip)
     lips(p, 1.0 * tip, 4 * back, t)
-    gauge(p, -45 * tip + 30 * back)
+    throb(p, -45 * tip + 30 * back)
     return p
 
 
@@ -328,7 +328,7 @@ def hurt(t):
     sac(p, 0.17 * h, -9 * h, 4 * h, 14 * settle(t, 0.05, 1.0, 3.0, 6.0), 0, 0)
     lips(p, 0.75 * max(0.0, h))
     eyes(p, 0.85 * max(0.0, 1 - t / 0.3) ** 0.5 if t < 0.3 else 0.0)
-    gauge(p, 60 * h)
+    throb(p, 60 * h)
     return p
 
 
@@ -349,7 +349,7 @@ def death(t):
     for nm in ("arm_right", "arm_left", "bud_right", "bud_left"):
         rot(p, nm, 30 * sst(0.8, 2.2, t), 0, 0)
     eyes(p, sst(1.2, 2.2, t))
-    gauge(p, -60 * sst(0.4, 2.4, t))
+    throb(p, -60 * sst(0.4, 2.4, t))
     return p
 
 
@@ -413,7 +413,7 @@ def asleep(t, L=DL):
     rot(p, "arm_right", 10 + 3 * late, 0, -(30 + 6 * late))
     rot(p, "arm_left", 14 + 3 * b, 0, 34 + 6 * math.sin(TAU * t / L - 1.3))
     eyes(p, 1.0)
-    gauge(p, -48 + 12 * late)
+    throb(p, -48 + 12 * late)
     return p
 
 
@@ -441,7 +441,7 @@ def doze_in(t):
     rot(p, "bud_left", -10 * yawn + 20 * flop, 0, -16 * bump)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, 0, 0, s * (24 * yawn + 20 * bump + 26 * flop))
-    gauge(p, 40 * bump + 40 * flop)
+    throb(p, 40 * bump + 40 * flop)
     return p
 
 
@@ -466,7 +466,7 @@ def wake(t):
         rot(p, b, -16 * start - 12 * reach, 0, 22 * window(t - 0.06, 1.1, 1.2, 1.3, 1.5) * math.sin(TAU * (t - d) / 0.2))
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, 0, 0, s * (26 * reach + 14 * start + 10 * sh * math.sin(TAU * (t - 0.07) / 0.2)))
-    gauge(p, 45 * start + 30 * reach + 25 * sh * math.sin(TAU * t / 0.2))
+    throb(p, 45 * start + 30 * reach + 25 * sh * math.sin(TAU * t / 0.2))
     return p
 
 
@@ -483,7 +483,7 @@ def perk(t):
     rot(p, "bud_left", -22 * ss(0.02, 0.09, t) * (1 - sst(0.38, 0.6, t)), 0, 12 * k)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, -8 * k, 0, s * 26 * k)
-    gauge(p, 42 * k)
+    throb(p, 42 * k)
     return p
 
 
@@ -504,7 +504,7 @@ def look_up(t):
     rot(p, "bud_left", -24 * e, 0, -20 * lag)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, -14 * e, 0, s * 14 * e)
-    gauge(p, 25 * track)
+    throb(p, 25 * track)
     return p
 
 
@@ -527,7 +527,7 @@ def cower(t):
     rot(p, "arm_right", 0, 0, -26 + 4 * shake(1.1))
     rot(p, "arm_left", 0, 0, 26 + 4 * shake(2.3))
     eyes(p, 0.62 + 0.06 * heave)
-    gauge(p, -30 + 14 * shake(0.4))
+    throb(p, -30 + 14 * shake(0.4))
     return p
 
 
@@ -547,7 +547,7 @@ def greet(t):
     rot(p, "bud_left", -16 * back + 30 * late + 18 * nod, 0, -16 * settle(t, 0.64, 1.0, 3.0, 4.0) * out)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, -20 * bow, 0, s * (30 * window(t, 0.45, 0.62, 0.8, 1.05) - 10 * bow))
-    gauge(p, 40 * bow - 25 * back + 20 * nod)
+    throb(p, 40 * bow - 25 * back + 20 * nod)
     return p
 
 
@@ -584,7 +584,7 @@ def play(t):
         rot(p, b, 20 * wob + 14 * up, 0, s * 26 * settle(t, 0.6, 1.0, 2.2, 1.5) * out)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         rot(p, arm, -12 * up, 0, s * (38 * up - 22 * wob))
-    gauge(p, 45 * up - 45 * wob)
+    throb(p, 45 * up - 45 * wob)
     return p
 
 
@@ -670,7 +670,7 @@ def shrink_pose(t):
     p = merge(but(REST, CORNERS))
     planted(p)
     tr = lambda ph=0.0, hz=11.0: math.sin(TAU * hz * t + ph)
-    # it feels it coming: up on its toes, stiff, staring, the needle hard against the top
+    # it feels it coming: up on its toes, stiff, staring, the swell hard against the top
     stiff = arrive(t, 0.02, 0.16, 0.25, 4.0, 9.0) * (1 - ss(0.42, 0.52, t))
     sac(p, -0.13 * stiff, -5 * stiff, 0.8 * tr() * stiff, 1.6 * tr(1.3) * stiff, 0, 2.0 * stiff)
     lips(p, -0.30 * stiff)
@@ -721,10 +721,10 @@ def shrink_pose(t):
     pos(p, "body", 0.8 * shake * tr(0.0, 12), 0, 0.5 * shake * tr(1.7, 12))
     rot(p, "body", 0, 0, 1.6 * shake * tr(0.9, 12))
     rot(p, "mouth", 0, 0, 3 * shake * tr(2.4, 12))
-    needle = 58 * ss(0.05, 0.28, t) + 4 * tr() * stiff
+    swell = 58 * ss(0.05, 0.28, t) + 4 * tr() * stiff
     for i, h in enumerate(BLOWS):
-        needle -= 16 * ss(h, h + 0.12, t)
-    rot(p, "gauge_needle", 0, 0, needle - 66 * sst(1.6, 2.5, t) + 14 * settle(t, 0.28, 1.0, 5, 8))
+        swell -= 16 * ss(h, h + 0.12, t)
+    throb(p, swell - 66 * sst(1.6, 2.5, t) + 14 * settle(t, 0.28, 1.0, 5, 8))
     return p, air
 
 
@@ -831,7 +831,7 @@ def grow_pose(t):
     lips(p, -0.12 * proud + 0.62 * burp, 17 * window(t, 1.5, 1.56, 1.66, 1.84), t * 2.2)
     pos(p, "mouth", 0, 1.6 * proud + 2.0 * burp, 0)
     eyes(p, 0, 0.9 * window(t, 1.5, 1.56, 1.7, 1.85))
-    gauge(p, 46 * window(t, 0.1, 0.24, 0.5, 0.9) + 34 * ring(0.05, 4.2) + 30 * burp)
+    throb(p, 46 * window(t, 0.1, 0.24, 0.5, 0.9) + 34 * ring(0.05, 4.2) + 30 * burp)
     return p, pitch, 7.0 * 4 * u * (1 - u) * 1.0
 
 
@@ -907,7 +907,7 @@ def pour_pose(t, squeeze=True):
     eyes(p, 0.0, 0.9 * window(t, 0.0, 0.12, 0.5, 0.7))
     lid = 0.35 * window(t, 0.2, 0.3, 0.7, 0.85) + 0.5 * sq * hold + 0.25 * hold + 0.85 * window(t, 2.1, 2.16, 2.26, 2.4) + 0.8 * wipe
     eyes(p, clamp(lid, 0, 0.95))
-    gauge(p, 30 * back - 60 * gone + 28 * over)
+    throb(p, 30 * back - 60 * gone + 28 * over)
     # legs: rocked back the front ones reach; tipped, the front ones buckle and the back ones go up on their toes
     for n, (x, z) in LEGS.items():
         if z < 0:

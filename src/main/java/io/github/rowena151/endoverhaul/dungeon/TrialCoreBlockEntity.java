@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -70,6 +71,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Client only: how long the server's runs last. */
     private int runTicks;
     private final List<UUID> mobs = new ArrayList<>();
+    /** How each wave creature is getting on toward the fighters (not saved: after a reload each gets its full time again). */
+    private final Map<UUID, Approach> approaches = new HashMap<>();
     private final List<Arrival> arrivals = new ArrayList<>();
     /** The last tick the wave's arrivals were looked after (not saved: a gap means the arena was unloaded). */
     private long arriving;
@@ -389,7 +392,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         for (Entity e : sl.getEntitiesOfClass(Entity.class, new AABB(worldPosition).inflate(leash), this::ours))
             if (!gone.contains(e)) gone.add(e);
         for (Entity e : gone) {
-            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
             e.discard();
         }
         mobs.clear();
@@ -546,7 +549,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             return;
         }
         if (a.lead()) lead = e.getUUID();
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
+        sl.sendParticles(ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
         sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, a.lead() ? 0.6F : 1.0F);
         aim(e, fighters);
     }
@@ -605,16 +608,59 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Drops the fallen from the wave, brings strays back into the arena and keeps every creature on a fighter. */
     private void keepMobs(ServerLevel sl, List<ServerPlayer> fighters) {
         int leash = DungeonConfig.leashRadius();
+        if (fighters.isEmpty()) approaches.clear(); // nobody to come closer to
         mobs.removeIf(id -> {
             Entity e = sl.getEntity(id);
             if (e == null || !e.isAlive()) return true;
-            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash) {
-                BlockPos at = spawnSpot(sl);
-                e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            }
+            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash || !fighters.isEmpty() && stuck(e, fighters, sl.getGameTime())) fetch(sl, e);
             aim(e, fighters);
             return false;
         });
+        approaches.keySet().retainAll(mobs);
+    }
+
+    /** @param nearest the closest it has come to a fighter since {@code since}, when it last got closer or a blow last fell; @param seen when it last had one in sight */
+    private record Approach(double nearest, long since, long seen) {}
+
+    /**
+     * Whether {@code e} has long neither fought nor come any closer to a fighter, out of sight of them all: behind a wall,
+     * in a pit, lost. One that has them in sight (kited, stared at, missing its shots) gets {@link #IN_SIGHT} times as long.
+     */
+    private boolean stuck(Entity e, List<ServerPlayer> fighters, long now) {
+        int limit = DungeonConfig.stuckTicks();
+        if (limit <= 0) return false;
+        double d = Double.MAX_VALUE;
+        boolean sees = false;
+        for (ServerPlayer p : fighters) {
+            d = Math.min(d, p.distanceTo(e));
+            sees |= e instanceof Mob m && m.getSensing().hasLineOfSight(p);
+        }
+        Approach a = approaches.get(e.getUUID());
+        if (a == null || d < a.nearest() - 1) a = new Approach(d, now, now);
+        else if (sees) a = new Approach(a.nearest(), a.since(), now);
+        approaches.put(e.getUUID(), a);
+        return now - a.seen() >= limit || now - a.since() >= (long) limit * IN_SIGHT;
+    }
+
+    private static final int IN_SIGHT = 4;
+
+    /** Brings a wave creature back into the arena, beside the core. */
+    private void fetch(ServerLevel sl, Entity e) {
+        approaches.remove(e.getUUID());
+        BlockPos at = spawnSpot(sl);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+        e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        if (e instanceof Mob m) m.getNavigation().stop();
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
+        sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+    }
+
+    /** The core {@code e} fights for while its run is on, or null. */
+    private static TrialCoreBlockEntity coreOf(Entity e) {
+        if (!(e.level() instanceof ServerLevel sl) || !e.getPersistentData().contains(CORE_KEY)) return null;
+        BlockPos at = BlockPos.of(e.getPersistentData().getLong(CORE_KEY));
+        return sl.isLoaded(at) && sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE
+                && core.mobs.contains(e.getUUID()) ? core : null;
     }
 
     private static void aim(Entity e, List<ServerPlayer> fighters) {
@@ -660,11 +706,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
      * Standing in the arena alone (or AFK) earns nothing.
      */
     public static void creatureHurt(Entity victim, Entity attacker) {
-        if (!(attacker instanceof ServerPlayer p) || !(victim.level() instanceof ServerLevel sl) || !victim.getTags().contains(MOB_TAG)) return;
-        if (!victim.getPersistentData().contains(CORE_KEY)) return;
-        BlockPos at = BlockPos.of(victim.getPersistentData().getLong(CORE_KEY));
-        if (sl.isLoaded(at) && sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE
-                && core.mobs.contains(victim.getUUID())) {
+        if (!(attacker instanceof ServerPlayer p) || !victim.getTags().contains(MOB_TAG)) return;
+        TrialCoreBlockEntity core = coreOf(victim);
+        if (core != null) {
+            core.approaches.remove(victim.getUUID());
             core.run.join(p.getUUID());
             core.setChanged();
         }
@@ -682,6 +727,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public static void creatureStrikes(LivingIncomingDamageEvent e) {
         Entity by = e.getSource().getEntity();
         if (by == null || !(e.getEntity() instanceof ServerPlayer) || !by.getPersistentData().contains(WAVE_KEY)) return;
+        TrialCoreBlockEntity core = coreOf(by);
+        if (core != null) core.approaches.remove(by.getUUID());
         e.setAmount((float) (e.getAmount() * (1 + DungeonConfig.waveDamageStep() * by.getPersistentData().getInt(WAVE_KEY))));
         float kept = (float) (1 - DungeonConfig.armorPierce());
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> less * kept);

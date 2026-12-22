@@ -4,9 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.brewer.Ingestor;
+import io.github.rowena151.endoverhaul.config.LookConfig;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -16,12 +21,19 @@ import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
 /**
  * The End Brewer's and the Ingestor's final models (GeckoLib). The glass is translucent; the liquid bone is painted pale
- * and drawn tinted with the potion it brews or the culture it grows. An Ingestor's seed floats in its sac.
+ * and drawn tinted with the potion it brews or the culture it grows, a little lit from inside. An Ingestor's seed floats in
+ * its sac. Small glints (scripts/models/brewer_glow.py) shine on both; as one turns into the other its brew fills with
+ * breath light, and it goes pale at the moment the models are swapped ({@link io.github.rowena151.endoverhaul.brewer.ChangeGlow}).
  */
 public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T> {
+    /** The brew's colour when it is full of dragon's breath: abyss cyan, paled by the light in it. */
+    private static final int BREATH = 0xFF7FF5E4;
+
     private EndBrewerRenderer(EntityRendererProvider.Context ctx, String model, float shadow) {
         super(ctx, new NamedGeoModel<>(model, model, true));
         shadowRadius = shadow;
+        // its glints: they shine up as it changes shape
+        addRenderLayer(new GlowLayer<T>(this, LookConfig.BREWER_GLOW::get).brighter((b, pt) -> 1 + b.changeLit(pt)));
     }
 
     public static EndBrewerRenderer<EndBrewer> brewer(EntityRendererProvider.Context ctx) {
@@ -77,13 +89,34 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
         if (brewer instanceof Ingestor i && i.pourTo() instanceof net.minecraft.world.phys.Vec3 to) PourStream.draw(i, to, partialTick, pose, buffers, light);
     }
 
+    /** The light its brew stands in: a little of its own, more while it brews (a slow simmer), all of it as it changes shape. */
+    private int brewLight(T brewer, float partialTick, float lit, int light) {
+        boolean busy = brewer.state() == EndBrewer.BREWING;
+        float own = busy ? LookConfig.BREW_LIGHT_BUSY.f() + 1.5F * Mth.sin((brewer.tickCount + partialTick) * 0.25F) : LookConfig.BREW_LIGHT.f();
+        int block = Math.max(LightTexture.block(light), Math.round(Mth.clamp(Mth.lerp(lit, own, 15), 0, 15)));
+        return LightTexture.pack(block, LightTexture.sky(light));
+    }
+
+    /** Pale as it turns into the other: it covers the swap. */
+    @Override
+    public int getPackedOverlay(T brewer, float u, float partialTick) {
+        return super.getPackedOverlay(brewer, Math.max(u, LookConfig.CHANGE_FLASH.f() * brewer.changeFlash(partialTick)), partialTick);
+    }
+
     @Override
     public void renderRecursively(PoseStack pose, T brewer, GeoBone bone, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
             boolean isReRender, float partialTick, int light, int overlay, int colour) {
         if ("liquid".equals(bone.getName())) {
             // Tint the liquid (and the bubbles or swirls in it) with what it brews or grows; the bones below inherit it.
-            int rgb = brewer.liquidColor();
-            colour = net.minecraft.util.FastColor.ARGB32.multiply(colour, 0xFF000000 | rgb);
+            float lit = brewer.changeLit(partialTick);
+            int rgb = FastColor.ARGB32.lerp(lit, 0xFF000000 | brewer.liquidColor(), BREATH);
+            colour = FastColor.ARGB32.multiply(colour, rgb);
+            if (!isReRender) light = brewLight(brewer, partialTick, lit, light);
+        }
+        // The bud on an Ingestor's front shines with what its sac holds: faint when empty.
+        if (isReRender && "breath_bud".equals(bone.getName()) && brewer instanceof Ingestor i) {
+            float full = Math.max(brewer.changeLit(partialTick), Mth.clamp((float) i.stock() / Math.max(1, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ingestorStock()), 0, 1));
+            colour = FastColor.ARGB32.multiply(colour, FastColor.ARGB32.lerp(full, 0xFF404040, 0xFFFFFFFF));
         }
         super.renderRecursively(pose, brewer, bone, renderType, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }
