@@ -63,7 +63,8 @@ island's seed, inside one chunk only, like the islands themselves.
 - **High Roost**: the marks of its dragons. Fans of Scorched End Stone on the crags (`scorchPerCrag` 2), veins of Hoard Crystal in
   their undersides (`hoardVeinsPerCrag` 3: the reason to look under one), the bones of a dragon's meal on some
   (`preyBonesChance` 0.45), Driftvines hanging from the keels to climb and pick (`driftvineChance` 0.03, up to `driftvineLength` 9).
-- **Halo**: a natural Drift Crystal on either brink of each gap in its rings (`haloCrystalsPerRing` 6 at most), so a player can leap
+- **Halo**: a natural Drift Crystal on either brink of the gaps in its rings, wherever there is ring enough to stand on
+  (`haloCrystalsPerRing` 10 at most), so a player can leap
   the gaps; Shelf Crystal spires with a cluster at the tip hang under the rings (`haloSpireChance` 0.05).
 - **Wyrm Cradle**: 2-4 **cots** round each brood rock (`cotsMin/Max`): small stones with a ringed, moss-lined hollow and a rib
   curling over it, each a nook a Wyrm curls up in (`WyrmNook`); Breathblooms on the brood rock's moss (`breathbloomChance` 0.12).
@@ -71,7 +72,7 @@ island's seed, inside one chunk only, like the islands themselves.
   Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next.
 - **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
   `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
-  to it (`broodDrawChance` 0.4). Eggs a player set down, and tended Wyrms, stay out of it.
+  to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.
 - **Sound**: thin high wind over all four (`ambient.sky.loop`) and each biome's own additions; the sky's music (`music.end.sky`,
   `scripts/music-synth.py sky`; `sound.skyMusicMinDelay/MaxDelay`): high strings and far cries.
 - **Advancements**: Where Dragons Go (enter the sky), All the Sky (all four biomes), The Nest Was Not Empty (break a guarded

@@ -454,7 +454,7 @@ public final class SkyLayout {
             for (int j = Math.floorDiv(z0 - p.haloRadius(), hc); j <= Math.floorDiv(z1 + p.haloRadius(), hc); j++) {
                 Halo h = halo(lattice, p, i, j);
                 if (h == null) continue;
-                int reach = 52;
+                int reach = HALO_REACH;
                 if (h.x() + reach < x0 || h.x() - reach > x1 || h.z() + reach < z0 || h.z() - reach > z1) continue;
                 out.add(new SkyShapes.HaloShape(h, p.dressing()));
             }
@@ -468,6 +468,9 @@ public final class SkyLayout {
                 for (Rock r : shoals(lattice, p, i, j)) addRock(out, r, p, x0, z0);
         return out;
     }
+
+    /** How far a Halo's outermost ring can reach from its star, blocks. */
+    static final int HALO_REACH = 58;
 
     private static void addRock(List<SkyShapes.Shape> out, Rock r, Params p, int x0, int z0) {
         if (r == null) return;

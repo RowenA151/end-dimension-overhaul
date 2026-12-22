@@ -14,10 +14,10 @@ import java.util.List;
 public final class SkyDressing {
     private SkyDressing() {}
 
-    /** Every number here (config {@code skyLayer.dressing}). */
-    public record Params(int scorchFans, int hoardVeins, double preyBones, double vines, int vineLength, int haloCrystals, double haloSpires,
+    /** Every number here (config {@code skyLayer.dressing}; the vines' berries and floor are {@code driftvineGenBerries} and the sky's own bottom). */
+    public record Params(int scorchFans, int hoardVeins, double preyBones, double vines, int vineLength, double vineBerries, int vineFloor, int haloCrystals, double haloSpires,
             int cotsMin, int cotsMax, double cradleBlooms, double chorusShare, double poolShare, double sporePuffs) {
-        public static final Params DEFAULT = new Params(2, 3, 0.45, 0.03, 9, 6, 0.05, 2, 4, 0.12, 0.45, 0.3, 0.3);
+        public static final Params DEFAULT = new Params(2, 3, 0.45, 0.03, 9, 0.3, 304, 10, 0.05, 2, 4, 0.12, 0.45, 0.3, 0.3);
     }
 
     private static double unit(long h) {
@@ -29,13 +29,13 @@ public final class SkyDressing {
         return x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
     }
 
-    /** Now and then a Driftvine hangs from an island's underside, its lowest block at {@code bottom}. */
+    /** Now and then a Driftvine hangs from an island's underside, its lowest block at {@code bottom}; never out of the sky's band. */
     static void vine(Params p, long seed, int x, int z, int bottom, double share, Sink sink) {
         long h = SkyLayout.hash(seed, x, z, 0xD21F);
         if (SkyLayout.unit(h) >= share || p.vineLength() < 1) return;
-        int n = 1 + (int) (unit(h + 1) * p.vineLength());
+        int n = Math.min(1 + (int) (unit(h + 1) * p.vineLength()), bottom - p.vineFloor());
         for (int k = 1; k <= n; k++) {
-            boolean ripe = unit(h + 10 + k) < 0.15;
+            boolean ripe = unit(h + 10 + k) < p.vineBerries();
             sink.set(x, bottom - k, z, k == n ? Mat.VINE_TIP : ripe ? Mat.VINE_RIPE : Mat.VINE);
         }
     }
@@ -112,21 +112,27 @@ public final class SkyDressing {
         return !atSpoke && SkyShapes.wobble(SkyLayout.mix(h.seed() + 60 + k), a) > 0.42;
     }
 
-    /** The natural Drift Crystals of ring {@code k} (mean radius {@code r}), {x, y, z} each: one on either brink of its gaps, so a player can leap them. */
+    /** The natural Drift Crystals of ring {@code k} (mean radius {@code r}), {x, y, z} each: one on either brink of a gap, where the ring is whole enough to stand on, so a player can leap it. The most a ring carries is spent gap by gap. */
     public static List<int[]> brinks(Params p, SkyLayout.Halo h, int k, double r) {
         List<int[]> out = new ArrayList<>();
         int n = 360;
         double step = Math.PI * 2 / n, back = 2.5 / r;
-        for (int i = 0; i < n && out.size() < p.haloCrystals(); i++) {
-            double a = i * step - Math.PI, b = a + step;
-            boolean ga = gap(h, k, a), gb = gap(h, k, b);
-            if (ga == gb) continue;
-            double at = Math.IEEEremainder(ga ? b + back : a - back, Math.PI * 2);
-            if (gap(h, k, at) || k == 0 && Math.abs(Math.IEEEremainder(at - SkyShapes.spoke(h), Math.PI * 2)) < 0.2) continue;
-            int x = h.x() + (int) Math.round(Math.cos(at) * r), z = h.z() + (int) Math.round(Math.sin(at) * r);
-            out.add(new int[] {x, h.y() + SkyShapes.tilt(h, k, Math.atan2(z - h.z(), x - h.x())) + 1, z});
+        for (int i = 0; i < n && out.size() + 2 <= p.haloCrystals(); i++) {
+            double a = i * step - Math.PI;
+            if (gap(h, k, a) || !gap(h, k, a + step)) continue;
+            int wide = 1;
+            while (wide < n && gap(h, k, a + (wide + 1) * step)) wide++;
+            brink(out, h, k, r, a - back);
+            brink(out, h, k, r, a + (wide + 1) * step + back);
         }
         return out;
+    }
+
+    /** Adds a crystal at bearing {@code at}, unless the ring is broken there too or the spoke lands there. */
+    private static void brink(List<int[]> out, SkyLayout.Halo h, int k, double r, double at) {
+        if (gap(h, k, at) || k == 0 && Math.abs(Math.IEEEremainder(at - SkyShapes.spoke(h), Math.PI * 2)) < 0.2) return;
+        int x = h.x() + (int) Math.round(Math.cos(at) * r), z = h.z() + (int) Math.round(Math.sin(at) * r);
+        out.add(new int[] {x, h.y() + SkyShapes.tilt(h, k, Math.atan2(z - h.z(), x - h.x())) + 1, z});
     }
 
     /** The ring's Drift Crystals, and the Shelf Crystal that has grown up in their fields. */
@@ -222,7 +228,10 @@ public final class SkyDressing {
             // a stalk joins only what stands in its own chunk, so it and its arms keep off the chunk's edge
             int x = inside(r.x() + (int) Math.round(Math.cos(a) * d)), z = inside(r.z() + (int) Math.round(Math.sin(a) * d));
             boolean crowded = false;
-            for (Stalk s : out) crowded |= Math.abs(s.x() - x) < 3 && Math.abs(s.z() - z) < 3;
+            for (Stalk s : out) {
+                int dx = Math.abs(s.x() - x), dz = Math.abs(s.z() - z);
+                crowded |= dx < 3 && dz < 3 || dx == 0 && dz < 4 || dz == 0 && dx < 4; // on one line, arms must not meet
+            }
             if (crowded || Math.abs(x - r.x()) < 2 && Math.abs(z - r.z()) < 2) continue; // off the crystal in the middle
             int[] arms = new int[4];
             int first = (int) (unit(r.seed() + 340 + k) * 4);
@@ -240,13 +249,16 @@ public final class SkyDressing {
 
     private static final int[][] SIDES = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
 
-    /** Writes a stalk standing on {@code ground}: a trunk, then arms out from its top, each climbing to a flower. */
-    static void stalk(Stalk s, int ground, int x0, int z0, Sink sink) {
+    /** Writes a stalk standing on {@code land}: a trunk, then arms out from its top, each climbing to a flower. */
+    static void stalk(Stalk s, java.util.function.IntBinaryOperator land, int x0, int z0, Sink sink) {
         if (!in(s.x(), s.z(), x0, z0)) return;
-        for (int y = 1; y <= s.tall(); y++) sink.set(s.x(), ground + y, s.z(), Mat.CHORUS);
+        int ground = land.applyAsInt(s.x(), s.z()), tall = s.tall();
+        // an arm that starts on the ground breaks (chorus may not stand and lean at once): the trunk grows until each hangs free
+        for (int i = 0; i < 4; i++) if (s.arms()[i] > 0) tall = Math.max(tall, land.applyAsInt(s.x() + SIDES[i][0], s.z() + SIDES[i][1]) + 2 - ground);
+        for (int y = 1; y <= tall; y++) sink.set(s.x(), ground + y, s.z(), Mat.CHORUS);
         for (int i = 0; i < 4; i++) {
             if (s.arms()[i] == 0) continue;
-            int x = s.x() + SIDES[i][0], z = s.z() + SIDES[i][1], y = ground + s.tall();
+            int x = s.x() + SIDES[i][0], z = s.z() + SIDES[i][1], y = ground + tall;
             for (int k = 0; k < s.arms()[i]; k++) sink.set(x, y + k, z, Mat.CHORUS);
             sink.set(x, y + s.arms()[i], z, Mat.CHORUS_FLOWER);
         }

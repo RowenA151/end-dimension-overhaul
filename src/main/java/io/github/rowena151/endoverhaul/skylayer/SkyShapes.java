@@ -414,8 +414,8 @@ public final class SkyShapes {
             for (int k = 1; k < rings; k++) radius[k] = radius[k - 1] + 9 + SkyLayout.unit(SkyLayout.mix(h.seed() + 40 + k)) * 6;
             for (int k = 0; k < rings; k++) width[k] = 1.6 + SkyLayout.unit(SkyLayout.mix(h.seed() + 50 + k)) * 1.2;
             double sp = spoke(h);
-            for (int x = Math.max(x0, h.x() - 52); x <= Math.min(x0 + 15, h.x() + 52); x++)
-                for (int z = Math.max(z0, h.z() - 52); z <= Math.min(z0 + 15, h.z() + 52); z++) {
+            for (int x = Math.max(x0, h.x() - SkyLayout.HALO_REACH); x <= Math.min(x0 + 15, h.x() + SkyLayout.HALO_REACH); x++)
+                for (int z = Math.max(z0, h.z() - SkyLayout.HALO_REACH); z <= Math.min(z0 + 15, h.z() + SkyLayout.HALO_REACH); z++) {
                     double dx = x - h.x(), dz = z - h.z(), d = Math.sqrt(dx * dx + dz * dz), a = Math.atan2(dz, dx);
                     for (int k = 0; k < rings; k++) {
                         if (Math.abs(d - radius[k]) > width[k] / 2) continue;
@@ -497,7 +497,7 @@ public final class SkyShapes {
             if (growth == SkyDressing.Growth.CHORUS)
                 for (SkyDressing.Stalk s : SkyDressing.chorus(r)) {
                     double t = spread(s.x(), s.z(), 0.24);
-                    if (t <= 0.9) SkyDressing.stalk(s, isletTop(s.x(), s.z(), t), x0, z0, sink);
+                    if (t <= 0.9) SkyDressing.stalk(s, (x, z) -> isletTop(x, z, spread(x, z, 0.24)), x0, z0, sink);
                 }
             if (growth == SkyDressing.Growth.SPORE_PUFF && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), isletTop(r.x(), r.z(), 0) + 1, r.z(), Mat.SPORE_PUFF);
             if (r.extra() > 0) {

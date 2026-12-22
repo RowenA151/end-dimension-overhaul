@@ -220,7 +220,10 @@ class SkyLayoutTest {
 
     /** Everything that hangs, stands or is poured on an island is held where it is, and a stalk keeps to its chunk. Returns how much of each there is. */
     private static Map<SkyShapes.Mat, Integer> held(ClusterLattice l, int cx, int cz, int r) {
-        Map<List<Integer>, SkyShapes.Mat> w = world(l, cx, cz, r + 1); // a chunk more all round, so an island at the edge is seen whole
+        return held(world(l, cx, cz, r + 1), cx, cz, r); // a chunk more all round, so an island at the edge is seen whole
+    }
+
+    private static Map<SkyShapes.Mat, Integer> held(Map<List<Integer>, SkyShapes.Mat> w, int cx, int cz, int r) {
         Map<SkyShapes.Mat, Integer> count = new EnumMap<>(SkyShapes.Mat.class);
         w.forEach((at, m) -> {
             if (Math.abs((at.get(0) >> 4) - (cx >> 4)) > r || Math.abs((at.get(2) >> 4) - (cz >> 4)) > r) return;
@@ -235,6 +238,9 @@ class SkyLayoutTest {
             if (m == SkyShapes.Mat.CHORUS_FLOWER) assertSame(SkyShapes.Mat.CHORUS, down, "a flower on nothing at " + at);
             if (m == SkyShapes.Mat.CHORUS) {
                 assertTrue(Math.floorMod(x, 16) >= 0 && (down == SkyShapes.Mat.CHORUS || down == SkyShapes.Mat.END_STONE || down == null), "chorus in " + down + " at " + at);
+                if (up != null && down != null) // vanilla's rule (ChorusPlantBlock.canSurvive): a piece held above and below breaks with chorus beside it
+                    for (int[] s : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                        assertTrue(w.get(List.of(x + s[0], y, z + s[1])) != SkyShapes.Mat.CHORUS, "chorus that breaks on its first update at " + at);
                 if (down == null) { // an arm: its trunk is beside it, in the same chunk, with open air over it
                     boolean arm = false;
                     for (int[] s : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
@@ -303,6 +309,39 @@ class SkyLayoutTest {
                 }
         for (SkyDressing.Growth g : SkyDressing.Growth.values()) assertTrue(grown.getOrDefault(g, 0) > 10, "growth on the Shoals " + grown);
         assertTrue(open.getOrDefault(SkyShapes.Mat.CHORUS_FLOWER, 0) > 20 && open.getOrDefault(SkyShapes.Mat.TEARS, 0) > 100, "chorus and pools " + open);
+    }
+
+    /** The same over many worlds, for what goes wrong only on a rare island. */
+    @Test
+    void chorusVinesAndCrystalsHoldInEveryWorld() {
+        int chorus = 0, halos = 0, gapped = 0;
+        for (long seed : new long[] {7919, 15838, 79190, 5, 77}) {
+            ClusterLattice l = lattice(seed);
+            SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(0, 0));
+            held(l, r.x(), r.z(), r.radius() / 16 + 2);
+            for (int i = 20; i < 60; i++)
+                for (int j = 20; j < 60; j++)
+                    for (SkyLayout.Rock k : SkyLayout.shoals(l, P, i, j))
+                        if (SkyDressing.growth(P.dressing(), k) == SkyDressing.Growth.CHORUS) {
+                            chorus++;
+                            // the islet alone: where another has grown through it, the feature clears what no longer holds
+                            Map<List<Integer>, SkyShapes.Mat> w = new java.util.HashMap<>();
+                            for (int cx = -2; cx <= 2; cx++)
+                                for (int cz = -2; cz <= 2; cz++)
+                                    new SkyShapes.RockShape(k, P.dressing()).fill(((k.x() >> 4) + cx) << 4, ((k.z() >> 4) + cz) << 4, (x, y, z, m) -> w.put(List.of(x, y, z), m));
+                            held(w, k.x(), k.z(), 1);
+                        }
+            for (int i = -8; i <= 8; i++)
+                for (int j = -8; j <= 8; j++) {
+                    SkyLayout.Halo h = SkyLayout.halo(l, P, i, j);
+                    if (h == null) continue;
+                    halos++;
+                    var n = held(l, h.x(), h.z(), 4);
+                    if (n.getOrDefault(SkyShapes.Mat.DRIFT_CRYSTAL, 0) >= 4) gapped++;
+                }
+        }
+        assertTrue(chorus > 300 && halos > 40, chorus + " chorus islets and " + halos + " Halos looked at");
+        assertTrue(gapped > halos * 0.9, "Halos with crystals to leap by: " + gapped + " of " + halos);
     }
 
     @Test

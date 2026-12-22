@@ -18,7 +18,7 @@ final class SkyDressingConfig {
         BONES = b.comment("High Roost: chance a crag that is not the main one carries the bones of a dragon's meal.").defineInRange("preyBonesChance", D.preyBones(), 0.0, 1.0);
         VINES = b.comment("Chance a Driftvine hangs from a block of a crag's underside (twice that under brood rocks and islets).").defineInRange("driftvineChance", D.vines(), 0.0, 0.5);
         VINE_LENGTH = b.comment("Longest such Driftvine, blocks.").defineInRange("driftvineLength", D.vineLength(), 0, 24);
-        CRYSTALS = b.comment("The Halo: most natural Drift Crystals on one ring, on the brinks of its gaps.").defineInRange("haloCrystalsPerRing", D.haloCrystals(), 0, 32);
+        CRYSTALS = b.comment("The Halo: most natural Drift Crystals on one ring, two to a gap, on its brinks.").defineInRange("haloCrystalsPerRing", D.haloCrystals(), 0, 32);
         SPIRES = b.comment("The Halo: chance a Shelf Crystal spire hangs from a block of a ring's underside.").defineInRange("haloSpireChance", D.haloSpires(), 0.0, 1.0);
         COTS_MIN = b.comment("The Wyrm Cradle: fewest cots (small stones with a hollow Wyrms rest in) round a brood rock.").defineInRange("cotsMin", D.cotsMin(), 0, 12);
         COTS_MAX = b.comment("The Wyrm Cradle: most cots round a brood rock.").defineInRange("cotsMax", D.cotsMax(), 0, 12);
@@ -45,9 +45,9 @@ final class SkyDressingConfig {
         }
     }
 
-    static SkyDressing.Params params() {
+    static SkyDressing.Params params(int skyBottom) {
         int cots = i(COTS_MIN, D.cotsMin());
-        return new SkyDressing.Params(i(SCORCH, D.scorchFans()), i(HOARD, D.hoardVeins()), d(BONES, D.preyBones()), d(VINES, D.vines()), i(VINE_LENGTH, D.vineLength()),
+        return new SkyDressing.Params(i(SCORCH, D.scorchFans()), i(HOARD, D.hoardVeins()), d(BONES, D.preyBones()), d(VINES, D.vines()), i(VINE_LENGTH, D.vineLength()), EndOverhaulConfig.driftvineGenBerries(), skyBottom,
                 i(CRYSTALS, D.haloCrystals()), d(SPIRES, D.haloSpires()), cots, Math.max(cots, i(COTS_MAX, D.cotsMax())), d(BLOOMS, D.cradleBlooms()),
                 d(CHORUS, D.chorusShare()), d(POOLS, D.poolShare()), d(PUFFS, D.sporePuffs()));
     }

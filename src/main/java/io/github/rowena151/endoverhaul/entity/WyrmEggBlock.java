@@ -97,13 +97,13 @@ public class WyrmEggBlock extends Block {
         return super.playerWillDestroy(level, pos, state, player);
     }
 
-    /** Sets the nearest grown, wild Wyrms on {@code thief}, at most {@code skyLife.eggGuards}; returns how many. Public for tests. */
+    /** Sets the nearest grown, wild Wyrms on {@code thief}, at most {@code skyLife.eggGuards} (none in Peaceful, nor a Wyrm someone named or leashed); returns how many. Public for tests. */
     public static int guard(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.Player thief) {
-        if (thief.isSpectator() || thief.getAbilities().instabuild) return 0;
+        if (thief.isSpectator() || thief.getAbilities().instabuild || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return 0;
         double range = io.github.rowena151.endoverhaul.config.SkyLifeConfig.eggGuardRange();
         Vec3 at = Vec3.atCenterOf(pos);
         List<Wyrm> near = level.getEntitiesOfClass(Wyrm.class, new net.minecraft.world.phys.AABB(pos).inflate(range),
-                w -> w.isAlive() && !w.isTended() && !w.isHatchling() && !w.isFalling() && w.distanceToSqr(at) <= range * range);
+                w -> w.isAlive() && !w.isTended() && !w.isHatchling() && !w.isFalling() && !w.isLeashed() && !w.hasCustomName() && w.distanceToSqr(at) <= range * range);
         near.sort(java.util.Comparator.comparingDouble(w -> w.distanceToSqr(at)));
         int n = Math.min(near.size(), io.github.rowena151.endoverhaul.config.SkyLifeConfig.eggGuards());
         for (int i = 0; i < n; i++) near.get(i).provoke(thief);

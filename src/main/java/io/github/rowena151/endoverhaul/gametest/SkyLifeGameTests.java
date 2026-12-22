@@ -183,12 +183,13 @@ public final class SkyLifeGameTests {
         thief.moveTo(egg.getX() + 0.5, egg.getY(), egg.getZ() + 0.5);
         java.util.List<io.github.rowena151.endoverhaul.entity.Wyrm> wyrms = new java.util.ArrayList<>();
         try {
-            for (int i = 0; i < SkyLifeConfig.eggGuards() + 3; i++) {
+            for (int i = 0; i < SkyLifeConfig.eggGuards() + 4; i++) {
                 var w = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get().create(level);
                 w.moveTo(egg.getX() + 0.5, egg.getY() + 1 + i, egg.getZ() + 0.5);
                 w.setNoAi(true);
                 if (i == 0) w.setTended(egg);
                 if (i == 1) w.setHatchling(true, egg);
+                if (i == 2) w.setCustomName(net.minecraft.network.chat.Component.literal("Kept"));
                 level.addFreshEntity(w);
                 wyrms.add(w);
             }
@@ -197,10 +198,10 @@ public final class SkyLifeGameTests {
             int roused = 0;
             for (int i = 0; i < wyrms.size(); i++) {
                 boolean up = wyrms.get(i).state() != io.github.rowena151.endoverhaul.entity.Wyrm.STATE_CALM;
-                h.assertFalse(up && i < 2, i == 0 ? "a tended Wyrm turned on a player" : "a hatchling fights");
+                h.assertFalse(up && i < 3, i == 0 ? "a tended Wyrm turned on a player" : i == 1 ? "a hatchling fights" : "a named Wyrm turned on a player");
                 if (up) roused++;
             }
-            h.assertTrue(roused == n && !wyrms.get(2).isTended() && wyrms.get(2).state() != 0 && wyrms.get(wyrms.size() - 1).state() == 0, "not the nearest: " + roused);
+            h.assertTrue(roused == n && wyrms.get(3).state() != 0 && wyrms.get(wyrms.size() - 1).state() == 0, "not the nearest: " + roused);
             var maker = h.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
             maker.getAbilities().instabuild = true; // a mock player keeps the default abilities
             h.assertTrue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.guard(level, egg, maker) == 0, "they turn on a player in creative");

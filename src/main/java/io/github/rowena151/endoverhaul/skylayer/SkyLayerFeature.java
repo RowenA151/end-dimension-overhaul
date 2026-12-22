@@ -61,14 +61,22 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         for (SkyShapes.Shape s : shapes)
             s.fill(x0, z0, (x, y, z, m) -> {
                 if (y < bottom || y > top || x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) return;
-                level.setBlock(p.set(x, y, z), state(m), 2);
+                p.set(x, y, z);
+                boolean vine = m == SkyShapes.Mat.VINE || m == SkyShapes.Mat.VINE_RIPE || m == SkyShapes.Mat.VINE_TIP;
+                if (vine && !level.isEmptyBlock(p)) return; // a vine never cuts into the island under it
+                level.setBlock(p, state(m), 2);
                 // world gen places a block without its onPlace, which starts an egg's clock: a fresh egg starts it on its first tick
                 if (m == SkyShapes.Mat.WYRM_EGG)
                     level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), 0);
-                if (m == SkyShapes.Mat.CHORUS) chorus.add(p.immutable());
+                if (m == SkyShapes.Mat.CHORUS || m == SkyShapes.Mat.CHORUS_FLOWER) chorus.add(p.immutable());
                 any[0] = true;
                 n[0]++;
             });
+        // where two islands have grown through each other, a cut stalk goes: foot first, so what stood on it goes too
+        for (BlockPos at : chorus) {
+            BlockState s = level.getBlockState(at);
+            if ((s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER)) && !s.canSurvive(level, at)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        }
         // a stalk stands inside this chunk whole, so joining its pieces reads no neighbour that is still to be made
         for (BlockPos at : chorus)
             if (level.getBlockState(at).is(Blocks.CHORUS_PLANT))
