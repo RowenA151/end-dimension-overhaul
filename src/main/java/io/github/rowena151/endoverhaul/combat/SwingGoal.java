@@ -84,6 +84,13 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         return phase == Phase.WINDUP || phase == Phase.STRIKE;
     }
 
+    /** The clips its attacks play, for the test that each one is there. */
+    public java.util.Set<String> clips() {
+        java.util.Set<String> all = new java.util.TreeSet<>();
+        for (Swing s : swings) java.util.stream.Stream.of(s.windupClip(), s.strikeClip(), s.missClip()).filter(java.util.Objects::nonNull).forEach(all::add);
+        return all;
+    }
+
     /** Is it stumbling or getting its breath after a blow? */
     public boolean recovering() {
         return phase == Phase.RECOVER;
@@ -198,8 +205,8 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
             hold();
             return;
         }
-        float ahead = gap > ring + 0.4 ? 0.7F : gap < ring - 0.4 ? -0.8F : 0;
-        mob.getMoveControl().strafe(ahead, 0.5F * side);
+        float pace = (float) MobCombatConfig.prowlSpeed(), ahead = gap > ring + 0.4 ? pace * 1.4F : gap < ring - 0.4 ? -pace * 1.6F : 0;
+        mob.getMoveControl().strafe(ahead, pace * side);
     }
 
     private void endProwl() {
@@ -281,7 +288,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         boolean hit = maySwing() && fair(t) && gap(mob, t) <= b.reach() && rise(mob, t) <= MobCombatConfig.rise() && inArc(t) && mob.getSensing().hasLineOfSight(t);
         if (hit) {
             boolean shield = t.isDamageSourceBlocked(mob.damageSources().mobAttack(mob));
-            blow(t, b.damage());
+            blow(mob, t, b.damage());
             hit = !shield; // the shield takes it, and it staggers
         }
         long at = mob.level().getGameTime();
@@ -306,8 +313,8 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     /** Called once each attack is over: did it land? */
     protected void missedOrHit(boolean hit) {}
 
-    /** Its own melee hit, {@code scale} times as strong. */
-    private void blow(LivingEntity t, double scale) {
+    /** {@code mob}'s own melee hit, {@code scale} times as strong. */
+    public static void blow(PathfinderMob mob, LivingEntity t, double scale) {
         AttributeInstance a = mob.getAttribute(Attributes.ATTACK_DAMAGE);
         if (a != null && scale != 1) a.addOrUpdateTransientModifier(new AttributeModifier(SCALE, scale - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         try {

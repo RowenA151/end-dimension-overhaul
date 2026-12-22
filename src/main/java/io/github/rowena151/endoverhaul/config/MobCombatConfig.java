@@ -85,7 +85,7 @@ public final class MobCombatConfig {
     public static final BlowSpec FIRST_STRIKE = blow("firstStrike", "The First, against an Aberrant or prey: the long arm raised, then brought down (its wind-up is part of the blow's clip).", 0, 1.2, 0, 12, 12, 8, 1.0, 0.6);
 
     private static ModConfigSpec.IntValue EASY, NORMAL, HARD, GAP;
-    private static ModConfigSpec.DoubleValue RING, BREATHER, ARC, RISE;
+    private static ModConfigSpec.DoubleValue PROWL, LEAP_BOUNCE, RING, BREATHER, ARC, RISE;
     private static ModConfigSpec.IntValue LEAP_WINDUP, LEAP_LOCK, LEAP_COOLDOWN, LEAP_MISS;
     private static ModConfigSpec.DoubleValue LEAP_MIN, LEAP_MAX, LEAP_LIFT;
 
@@ -97,6 +97,7 @@ public final class MobCombatConfig {
         HARD = b.comment("On Hard.").defineInRange("attackersHard", 3, 1, 64);
         GAP = b.comment("Ticks at least between the starts, and between the blows, of two attacks on the same target. Under 11, vanilla's moment of safety after a hit swallows the second blow.").defineInRange("attackGap", 11, 0, 200);
         RING = b.comment("Blocks from the target the waiting ones prowl at.").defineInRange("ringRadius", 3.2, 0.5, 16.0);
+        PROWL = b.comment("How fast it sidesteps round the target as it waits, times its walking speed.").defineInRange("prowlSpeed", 0.5, 0.0, 2.0);
         BREATHER = b.comment("Blocks one keeps off between its own blows when no one else is at it.").defineInRange("breatherRadius", 1.4, 0.0, 16.0);
         ARC = b.comment("Width in degrees of the arc in front of an attacker its blows hit.").defineInRange("strikeArc", 110.0, 1.0, 360.0);
         RISE = b.comment("Blocks above or below it a blow still reaches.").defineInRange("strikeRise", 0.8, 0.0, 8.0);
@@ -107,6 +108,7 @@ public final class MobCombatConfig {
         LEAP_WINDUP = b.comment("Ticks it squashes down before it springs.").defineInRange("windup", 12, 1, MOST_WINDUP);
         LEAP_LOCK = b.comment("Ticks before the spring at which it stops following you.").defineInRange("lock", 5, 0, 100);
         LEAP_LIFT = b.comment("Upward speed of the spring, blocks per tick.").defineInRange("lift", 0.4, 0.1, 1.5);
+        LEAP_BOUNCE = b.comment("How hard it bounces back off you after one that lands, blocks per tick.").defineInRange("bounce", 0.35, 0.0, 2.0);
         LEAP_COOLDOWN = b.comment("Ticks between leaps.").defineInRange("cooldown", 60, 0, 6000);
         LEAP_MISS = b.comment("Ticks it lies splatted after one that misses.").defineInRange("missTicks", 20, 0, 200);
         b.pop();
@@ -140,6 +142,8 @@ public final class MobCombatConfig {
 
     public static int gap() { return i(GAP, 11); }
     public static double ringRadius() { return d(RING, 3.2); }
+    public static double prowlSpeed() { return d(PROWL, 0.5); }
+    public static double leapBounce() { return d(LEAP_BOUNCE, 0.35); }
     public static double breather() { return d(BREATHER, 1.4); }
     public static double arc() { return d(ARC, 110.0); }
     public static double rise() { return d(RISE, 0.8); }

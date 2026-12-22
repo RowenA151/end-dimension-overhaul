@@ -235,6 +235,27 @@ public final class MobCombatGameTests {
         });
     }
 
+    /** Every pose of every blow is a clip its creature can play: one left out warns no one, and nothing else tells. */
+    @GameTest(template = "empty27", batch = "mobfights")
+    public static void everyBlowHasItsClips(GameTestHelper h) {
+        room(h);
+        List<EntityType<? extends Mob>> types = List.of(ModCaves.SEAM_CRAWLER.get(), ModUnder.CHIME_CRAWLER.get(), ModKeeperCompanions.CHAINBOUND_CRAWLER.get(),
+                ModShellless.SHELLLESS.get(), ModPeeled.PEELED.get(), ModKeeperCompanions.SHELLWARD.get());
+        for (EntityType<? extends Mob> type : types) {
+            Mob m = spawn(h, type, 7.5, 7.5);
+            var manager = ((software.bernie.geckolib.animatable.GeoEntity) m).getAnimatableInstanceCache().getManagerForId(m.getId());
+            java.util.Set<String> clips = new java.util.TreeSet<>(m.goalSelector.getAvailableGoals().stream().map(g -> g.getGoal())
+                    .filter(SwingGoal.class::isInstance).findFirst().map(g -> ((SwingGoal) g).clips()).orElse(java.util.Set.of()));
+            if (type == ModKeeperCompanions.SHELLWARD.get()) clips.addAll(List.of("bash_windup", "bash", "bash_miss")); // its goal is wrapped
+            if (type == ModShellless.SHELLLESS.get()) clips.addAll(List.of("leap_windup", "leap", "splat"));
+            if (type == ModCaves.SEAM_CRAWLER.get()) clips.addAll(List.of("pounce_windup", "leap", "sprawl", "drop_windup"));
+            h.assertTrue(clips.size() >= 3, type + " has only the clips " + clips);
+            for (String c : clips) h.assertTrue(manager.getAnimationControllers().get(io.github.rowena151.endoverhaul.anim.Anims.ACTION).tryTriggerAnimation(c), type + " can't play " + c);
+            m.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", batch = "mobfights")
     public static void anAberrantHasNoVanillaHitOnTouch(GameTestHelper h) {
         Aberrant a = spawn(h, ModAberrant.ABERRANT.get(), 5.5, 5.5);

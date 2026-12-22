@@ -567,7 +567,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (tickCount - openAt < CLOSE_TICKS) return state.setAndContinue(CLOSE);
             return software.bernie.geckolib.animation.PlayState.STOP;
         }));
-        controllers.add(Anims.actions(this, MODEL, "bash", "fire", "hurt_shut", "hurt_open"));
+        controllers.add(Anims.actions(this, MODEL, "bash", "bash_windup", "bash_miss", "fire", "hurt_shut", "hurt_open"));
     }
 
     @Override

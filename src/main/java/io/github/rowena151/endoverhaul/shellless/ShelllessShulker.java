@@ -199,8 +199,8 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             playSound(sound("bite").get(), 1.0F, 1.0F);
             // it bounces off, as jelly does
             Vec3 off = position().subtract(t.position()).multiply(1, 0, 1);
-            off = off.lengthSqr() < 1.0E-4 ? Vec3.ZERO : off.normalize().scale(0.35);
-            setDeltaMovement(off.x, 0.28, off.z);
+            off = off.lengthSqr() < 1.0E-4 ? Vec3.ZERO : off.normalize().scale(MobCombatConfig.leapBounce());
+            setDeltaMovement(off.x, 0.8 * MobCombatConfig.leapBounce(), off.z);
             hasImpulse = true;
         }
 
@@ -501,7 +501,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
                 if (--gape > 0) return;
                 cooldown = MobCombatConfig.SHELLLESS_BITE.get().cooldown();
                 if (prey == null) return;
-                if (biteable(prey) && isWithinMeleeAttackRange(prey) && getSensing().hasLineOfSight(prey)) doHurtTarget(prey);
+                if (biteable(prey) && isWithinMeleeAttackRange(prey) && getSensing().hasLineOfSight(prey)) SwingGoal.blow(ShelllessShulker.this, prey, MobCombatConfig.SHELLLESS_BITE.get().damage());
                 AttackTurns.release(ShelllessShulker.this, prey);
                 prey = null;
                 return;
