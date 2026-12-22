@@ -45,14 +45,14 @@ public final class QuarryConfig {
         STEP = b.comment("Height of each terrace's face, in blocks.").defineInRange("stepHeight", 3, 2, 5);
         MAST = b.comment("Height of the lift frame's mast on the rim, in blocks.").defineInRange("mastHeight", 8, 4, 12);
         BOOM = b.comment("How far the lift frame's boom reaches in over the pit, in blocks.").defineInRange("boomReach", 5, 3, 8);
-        LEFT = b.comment("Length of the finished pillar left on its rollers on the rim, in blocks (0: none).").defineInRange("leftStoneLength", 9, 0, 13);
+        LEFT = b.comment("Length of the finished pillar left on its rollers on the rim, in blocks (0 to 3: none; an even length builds one longer).").defineInRange("leftStoneLength", 9, 0, 13);
         STACKS = b.comment("Most stacks of cut obsidian left on the terraces and the rim.").defineInRange("stacks", 5, 0, 12);
         RUBBLE = b.comment("Most heaps of Fragment Rubble (breaks into what the First left: fragments, a bottle of XP) on the terraces.")
                 .defineInRange("rubble", 2, 0, 8);
         SCULK = b.comment("Radius of the sculk scar on the pit's floor where the First worked, in blocks (0: none).").defineInRange("sculkRadius", 3, 0, 6);
         SPOIL = b.comment("Share of the rim's ground strewn with spoil (loose obsidian and void slate chips) round the pit.")
                 .defineInRange("spoilShare", 0.18, 0.0, 1.0);
-        LIFT_PAD = b.comment("Chance a quarry has a dormant Lift Pad set in its floor under the lift frame's chains (feed it XP to ride out, or mine it and take it home).")
+        LIFT_PAD = b.comment("Chance a quarry has a dormant Lift Pad set in its floor beside the lift's slung block (feed it XP to ride out, or mine it and take it home).")
                 .defineInRange("liftPadChance", 0.25, 0.0, 1.0);
         GUARD = b.comment("Whether one Peeled (persistent) stands in each quarry when it generates.").define("guard", true);
         PEELED_RANGE = b.comment("Blocks round a quarry within which natural Peeled spawns roll at peeledFactor times their usual chance.")

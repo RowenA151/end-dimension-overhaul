@@ -52,4 +52,19 @@ class CausewayWaymarksTest {
             assertTrue(along > 0.6, "a span turned " + Math.toDegrees(Math.acos(along)) + " degrees off its link");
         }
     }
+
+    @Test
+    void neighbouringSpansShareTheGapBetweenThem() {
+        // each span keeps to its own half of the way to the next, so both must hold the same distance
+        List<WellCauseways.Span> spans = grid().spans(0, 0, 1023, 1023, 5);
+        int pairs = 0;
+        for (var a : spans)
+            for (var b : spans) {
+                double d = Math.hypot(a.stone().x() - b.stone().x(), a.stone().z() - b.stone().z());
+                if (b.k() != a.k() + 1 || Math.abs(a.ahead() - d) > 1e-9) continue;
+                assertEquals(d, b.back(), 1e-9);
+                pairs++;
+            }
+        assertTrue(pairs > spans.size() / 2, "only " + pairs + " neighbouring pairs of " + spans.size() + " spans");
+    }
 }

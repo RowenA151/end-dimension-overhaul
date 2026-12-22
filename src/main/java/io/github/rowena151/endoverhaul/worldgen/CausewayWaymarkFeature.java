@@ -30,6 +30,8 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
     static final int REACH = 14;
     /** The road's half width, and where its purpur kerb begins: the kerb is what shows the way on End Stone from afar. */
     private static final double HALF = 2.5, KERB = 1.5;
+    /** Half the least gap left between two spans, in blocks. */
+    private static final double GAP = 2;
 
     public CausewayWaymarkFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -66,12 +68,14 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
         boolean any = false;
         for (int way = -1; way <= 1; way += 2) {
             int over = (int) Math.round((0.5 + 0.5 * roll.of(2, way)) * MarginConfig.causewayRoadOverhang()), out = 0;
+            // its own half of the way to the next stone and no more, so two spans never meet, whichever chunk comes first
+            int cap = (int) Math.max(0, Math.min(REACH - 2, (way < 0 ? s.back() : s.ahead()) / 2 - GAP));
             // where the ground stops along the middle of the road, this way
-            for (int t = 0; t <= REACH; t++) {
+            for (int t = 0; t <= cap; t++) {
                 int x = cx + (int) Math.round(s.ux() * t * way), z = cz + (int) Math.round(s.uz() * t * way);
                 if (Math.abs(top(level, x, z) - (long) cy) <= 2) out = t;
             }
-            int end = Math.min(REACH - 2, out + over);
+            int end = Math.min(cap, out + over);
             for (int dx = -REACH; dx <= REACH; dx++)
                 for (int dz = -REACH; dz <= REACH; dz++) {
                     double along = (dx * s.ux() + dz * s.uz()) * way, side = Math.abs(-dx * s.uz() + dz * s.ux());
@@ -95,7 +99,7 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
                 }
             // a kerb stone or two still standing by the road
             for (int n = 0; n < 2; n++) {
-                double t = 2 + roll.of(7 + n, way) * Math.max(1, out - 3), w = n == 0 ? 3.4 : -3.4;
+                double t = Math.min(cap, 2 + roll.of(7 + n, way) * Math.max(1, out - 3)), w = n == 0 ? 3.4 : -3.4;
                 int x = cx + (int) Math.round(s.ux() * t * way - s.uz() * w), z = cz + (int) Math.round(s.uz() * t * way + s.ux() * w);
                 int y = top(level, x, z);
                 if (y != Integer.MIN_VALUE && Math.abs(y - cy) <= 1 && roll.of(9 + n, way) < 0.7)

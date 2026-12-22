@@ -91,7 +91,7 @@ public class QuarryGameTests {
             for (BlockPos q : BlockPos.betweenClosed(b.minX(), o.getY() + 2, b.minZ(), b.maxX(), o.getY() + 3, b.maxZ()))
                 if (level.getBlockState(q).is(Blocks.OBSIDIAN) && level.getBlockState(q.atY(o.getY() + 1)).isAir()) left++;
             h.assertTrue(left >= 12, "the stone left on the rim is only " + left + " blocks");
-            // Dec 21: a seeded share of quarries keep a dormant Lift Pad under the chains
+            // Dec 21: a seeded share of quarries keep a dormant Lift Pad beside the slung block
             int pads = 0;
             for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
                 if (level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD.get())) pads++;

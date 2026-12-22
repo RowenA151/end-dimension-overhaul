@@ -75,7 +75,7 @@ public class ObsidianQuarryPiece extends BuildPiece {
         return at(v.x(), -l.maxDepth + 1, v.z());
     }
 
-    /** Whether this quarry keeps a dormant Lift Pad in its floor under the lift frame's chains ({@code quarry.liftPadChance}, seeded). */
+    /** Whether this quarry keeps a dormant Lift Pad in its floor beside the lift's slung block ({@code quarry.liftPadChance}, seeded). */
     public boolean hasLiftPad() {
         return rand(4200) < QuarryConfig.liftPadChance();
     }

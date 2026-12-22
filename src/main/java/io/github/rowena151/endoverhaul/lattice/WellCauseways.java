@@ -263,8 +263,9 @@ public final class WellCauseways {
     /**
      * One piece of the First's road over a causeway: the stone it crosses, the way the road runs there (unit
      * {@code ux, uz}, from the stone before toward the one after), its number along the link and whether a milestone stands by it.
+     * {@code back} and {@code ahead} are the blocks to the stone (or well) before and after it: a span keeps to its own half of each.
      */
-    public record Span(Stone stone, double ux, double uz, int k, boolean milestone) {}
+    public record Span(Stone stone, double ux, double uz, int k, boolean milestone, double back, double ahead) {}
 
     /**
      * The spans of road whose stone's centre lies in the box [x0, x1] x [z0, z1] (End blocks): one for each stone of a
@@ -287,7 +288,8 @@ public final class WellCauseways {
                         double fx = k == 0 ? l.ax() : st.get(k - 1).x(), fz = k == 0 ? l.az() : st.get(k - 1).z();
                         double tx = k == st.size() - 1 ? l.bx() : st.get(k + 1).x(), tz = k == st.size() - 1 ? l.bz() : st.get(k + 1).z();
                         double len = Math.max(1e-6, Math.hypot(tx - fx, tz - fz));
-                        out.add(new Span(s, (tx - fx) / len, (tz - fz) / len, k, every > 0 && k % every == every - 1));
+                        out.add(new Span(s, (tx - fx) / len, (tz - fz) / len, k, every > 0 && k % every == every - 1,
+                                Math.hypot(s.x() - fx, s.z() - fz), Math.hypot(tx - s.x(), tz - s.z())));
                     }
                 }
         return out;
