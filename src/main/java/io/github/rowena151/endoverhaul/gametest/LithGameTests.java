@@ -290,9 +290,10 @@ public class LithGameTests {
             mooringAt(level, far, true);
             level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, q);
-            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.ICE.defaultBlockState()); // the frost on a lake is no rock
             h.assertTrue("blocked".equals(said), "with a rock in the way: " + said);
             said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, r);
+            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             h.assertTrue("woken".equals(said), "no Lith grew: " + said);
             lane = lanes.all().stream().filter(l -> l.mooringA == m.asLong()).findFirst().orElse(null);
             h.assertTrue(lane != null && lane.mooringB == far.asLong() && lane.placed && lane.variant == LithVariant.SHELF, "its lane is wrong");
@@ -300,6 +301,8 @@ public class LithGameTests {
             h.assertTrue("taken".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, far, p)), "a second Lith grew at the same Mooring");
             lith = LithManager.spawn(level, lane, level.getGameTime(), false);
             h.assertTrue(lith != null && lith.growth() < 0.4F, "it did not start small");
+            double back = lith.getY() + lith.getBbHeight(), shore = lane.shore(false, 2).y;
+            h.assertTrue(Math.abs(back - shore) < 0.05, "a small one's back is " + (shore - back) + " under the shore");
             for (int i = 0; i < 5 && lith.growth() < 1; i++) {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DRAGON_BREATH));
                 p.interactOn(lith, InteractionHand.MAIN_HAND);

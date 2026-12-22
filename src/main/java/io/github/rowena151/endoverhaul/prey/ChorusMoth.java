@@ -343,11 +343,12 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
                 }
                 setPos(spot);
                 int lo = EndOverhaulConfig.mothPerchMin(), hi = Math.max(lo, EndOverhaulConfig.mothPerchMax());
-                rest = lo + random.nextInt(hi - lo + 1);
+                boolean work = tends(level(), level().getBlockState(perch)); // on to the next crop soon, and no nap till the field is done
+                rest = work ? io.github.rowena151.endoverhaul.config.MobUsesConfig.mothCropRest() / 2 : lo + random.nextInt(hi - lo + 1);
                 setResting(true);
                 pollinate(perch);
                 var mind = io.github.rowena151.endoverhaul.alive.Minds.of(ChorusMoth.this);
-                sleepIn = mind != null && !mind.disturbed()
+                sleepIn = !work && mind != null && !mind.disturbed()
                         && (mind.nodsOff() || random.nextDouble() < MobLifeConfig.mothDozeChance() * (company() ? 2 : 1)) ? NOD : 0;
             }
         }

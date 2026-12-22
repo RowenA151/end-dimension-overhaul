@@ -1474,6 +1474,64 @@ const SHADOW_MORE = [
   cues:[...[[.95,1],[2,.85],[6.3,1.05]].map(([a, p]) => [a, X => X.snd('wyrm_shadow/flare',.9,p)]),...[[1.9,1],[4,1.06],[7.1,.96]].map(([a, p]) => [a, X => X.snd('wyrm_shadow/swoop',1,p)]),
     [2.6,X => { X.snd('wyrm_shadow/hurt'); X.shake(1); X.S[0].jolt(1.2); X.emit('crit', X.hd, {n:16, sp:3, v:[0,1.2,-.6], size:.2, life:.5, g:5}); X.emit('large_smoke', X.d, {n:10, r:.4, sp:1.8, v:[0,.5,-.6], size:.45, life:.9, col:'#2a2340', add:false, op:.6}); }],[3.9,X => X.snd('wyrm_shadow/flap',.8)],[4.78,X => X.snd('wyrm_shadow/bite',.6,1.1)],[5.3,X => X.snd('wyrm_shadow/flap',.8,1.05)],
     [7.8,X => { X.snd('wyrm_shadow/death'); X.shake(1.2); X.emit('crit', X.hd, {n:20, sp:3.2, v:[0,1.2,-.4], size:.22, life:.6, g:5}); }],[8.95,X => X.emit('poof', V3(-1.9,.15,1.5), {n:10, flat:true, v:[0,.2,0], sp:1.6, r:.5, size:.35, life:.6, col:'#d8dcb4', add:false, op:.5})],[9.6,X => X.emit('poof', X.d.clone().add(V3(.3,.2,-.6)), {n:18, r:.8, sp:.5, v:[0,.5,0], size:.45, life:.9, col:'#efeaf6', add:false, op:.8})],[12.8,X => X.snd('wyrm_shadow/ambient',.7,.95)]]},
+// ---- into a bottle held up at it, and out of sight with what is in it; with nobody to hunt it goes home to its Wyrm; those of a tended Wyrm go for whatever hunts you (entity/WyrmShadow) ----
+{dur:25.6, uses:X => [X.P, X.W, ...X.S], slow:[[2.55,2.85,.35],[17.05,17.25,.4]],
+  set(X){
+    const it = n => { const g = window.WK.itemModel(n, .034); X.s.add(g); g.traverse(m => { m.castShadow = true; }); g.visible = false; return g; }; X.bt = it('glass-bottle'); X.pt = it('potion-invisibility'); X.Zc = X.mob('seam-crawler', {s:1.05});
+    X.G0 = [[-.5,-7,7,-15],[.4,-2.2,5,-9.8],[1,-.5,4.2,-7.6],[1.75,.1,3.8,-6.3],[2.15,.1,3.1,-3.8],[2.75,0,2.1,.5],[4,0,2,3]];
+    X.G1 = [[2.6,9,7,-14],[4.4,4.5,5.6,-9.5],[5.6,.8,4.8,-7.6],[6.5,.2,4.4,-6],[7,.1,3.1,-2.7],[7.5,.4,2.9,1.2],[8.2,1.7,3.7,5],[9.4,-2.2,4.8,8.6],[10.4,-7,6,6]];
+    X.HOME = [[9.2,-6.6,2.8,6.6],[10.2,-4.6,3.4,3.8],[11.2,-2.4,3.8,.4],[12,-.6,4.2,-2.4],...WR(12.7, 16, [2.6,-4.6], 2.6, 1.25, 3, 2.7, 4.6, 5.2)];
+    // the two that guard: from their Wyrm to the one that hunts him, three bites between them, and round him after
+    X.R3 = [[[15.2,-5,5.2,-3.4],[16,-1.6,5.4,-4.6],[16.6,.4,3.7,-1.8],[17.1,-1.55,.95,2.75],[17.6,-4.4,2,5.4],[18.3,-6.8,4.2,4],[19,-5.4,5.2,-.6],[19.7,-3,4.2,-2.4],[20.35,-1.45,.95,2.5],[20.9,-.6,2.2,5.2],[21.6,1.6,3.5,5.6],...WR(22.4, 27, [.3,2], .75, -1.15, 3.4, 3, 3.7, 4.3)],
+      [[15.2,-8,5.6,-1],[16.2,-3.6,6.2,-4],[17.2,1.6,5.4,-4.4],[17.8,2.6,3.6,-1.4],[18.25,-1.4,1,2.8],[18.8,-4,2.3,5.2],[19.6,-6.2,4.6,3.6],[20.6,-5.2,5.4,-1.4],[21.6,-1.6,5.2,-2.4],...WR(22.4, 27, [.3,2], -2.3, -1.15, 3.6, 3.2, 4.4, 4.9)]];
+    X.PR = [[14.9,-3.6,0,8.4],[16.3,.3,0,3.4],[16.6,.6,0,2.9],[18.7,.6,0,2.9],[19.1,-.1,0,2.8],[19.6,-.1,0,2.8],[20,.5,0,2.7],[26,.5,0,2.7]];
+  },
+  upd(t, X){
+    const P = X.P, S = P.parts, [A, B] = X.S, W = X.W, Z = X.Zc, k = t < 9.2 ? 0 : t < 14.9 ? 1 : 2, bot = 2.75, dr = 5.3, gone = 6.35, H = [17.1,18.25,19.2,20.35]; if (X.pk !== k || t < .06){ X.pk = k; P.ty = P.gy = P.yw = undefined; P.ph = 0; }
+    SP.start(P, t, X); X.mem.visible = false; X.sw2.visible = k === 2; X.haze.material.opacity = .85; A.hurt(0); B.hurt(0); W.hurt(0); X.bt.visible = X.pt.visible = false; Z.g.visible = k === 2 && t < 22.4; W.g.visible = k > 0; P.g.visible = k === 2 || k === 0 && t < gone;
+    if (k === 0){
+      // ---- he holds a bottle up at it; it goes in. He drinks, and the other finds nobody there
+      const face = t < 3.2 ? A.p0 || V3(0,4,-7) : t > 4.5 ? B.p0 || V3(0,4,-7) : V3(-.6,1.4,-3); DR.go(P, X, [[0,0,0,1.1],[6.4,0,0,1.1],[7,1,0,1.6],[9.4,3.4,0,4.6]], t, {face}); P.look(t < 2.9 ? A.p0 || face : t < 4.9 ? V3(P.g.position.x-.2,1.2,P.g.position.z-1) : B.p0 || face);
+      const up = seg(t,.7,1.3)*(1-seg(t,3.05,3.5)), hold = seg(t,3.05,3.5)*(1-seg(t,4.7,5)), dk = seg(t,dr-.35,dr-.1); S.right_arm.rotation.x += -2.45*up - 1.15*hold - 1.55*dk - (t > dr ? Math.abs(Math.sin(t*13))*.1 : 0); S.right_arm.rotation.y = -.45*dk; if (dk > 0) S.head.rotation.x = S.hat.rotation.x = lerp(S.head.rotation.x, -.25, dk);
+      const vis = P.g.visible; P.g.visible = true; P.g.updateMatrixWorld(true); const h = S.right_arm.localToWorld(V3(.03,-.72,.12)), jolt = t > bot ? Math.exp(-(t-bot)*7)*Math.sin((t-bot)*30)*.07 : 0; P.g.visible = vis; X.hand = h.clone(); const full = t > bot && t < gone, m = full ? X.pt : X.bt; m.visible = t < 9.2; m.position.copy(h).add(V3(0,.1+jolt,0)); m.rotation.set(-.9*dk*(t < gone ? 1 : 0), P.g.rotation.y+1.35, 0, 'YXZ');
+      const off = h.clone().add(V3(0,.15,0)).sub(V3(0,2.1,.5)).multiplyScalar(seg(t,1.75,bot)); A.g.visible = t < bot+.1; A.seq2([[0,'glide'],[.85,'flare'],[1.75,'swoop']], t, .16); swim(A, X.G0, Math.min(t, bot), {amp:.15*(1-seg(t,.7,1)), w:5, wave:.9, off}); A.g.scale.setScalar(A.g.visible ? 1-.85*seg(t,bot-.05,bot+.1) : 1);
+      B.g.visible = t > 2.7; B.seq2([[0,'circle_right'],[5.4,'flare'],[6.45,'swoop'],[7.35,'glide_ripple'],[8.6,'circle_right']], t, .2); swim(B, X.G1, t, {amp:t > 5.4 && t < 7.3 ? .04 : .16, w:5, wave:.9}); if (t > 7.4) SP.look(B, V3(0,1,1), .8*(1-seg(t,8.4,8.9)));
+      if (t > gone) X.pour('inv', 5, n => X.emit('effect', P.g.position.clone().add(V3((Math.random()-.5)*.5,.4+Math.random()*1.2,(Math.random()-.5)*.5)), {n, r:.1, v:[0,.4,0], sp:.1, size:.14, life:.8, col:'#f6f6f6', add:false, op:.55}));
+      X.d = A.g.visible ? A.p0 || V3() : h.clone(); X.d2 = B.p0 || V3(3,5,-8);
+    } else {
+      A.g.scale.setScalar(1); const WK = k === 1 ? {id:'hm3', K:[[8,2.9,2.7,-5.2],[12,2.6,2.9,-4.7],[16,2.4,2.8,-4.4]], st:[[8,'IDLE']], calls:[[10.6,'look_around',.8],[13,'tail_flick']]} : {id:'gd3', K:[[14,-5.8,3.1,-1],[27,-5.4,3.3,-.6]], st:[[14,'IDLE']], calls:[[15.1,'anger'],[22.6,'stretch']]}; SM.go(W, t, WK); SM.look(W, k === 1 ? (A.p0 || V3(0,3,0)) : (t < 21 ? Z.g.position : P.g.position.clone().add(V3(0,1.5,0))), .8);
+      if (k === 1){ B.g.visible = false; A.g.visible = true; A.seq2([[9,'glide'],[11,'glide_ripple'],[12.7,'circle_right']], t, .3); swim(A, X.HOME, t, {amp:.17, w:5, wave:.9}); X.d = A.p0 || V3(); X.d2 = X.d; }
+      else {
+        // ---- it hunts him; they hunt it
+        const [a, b, c, d] = H; X.S.forEach((s, i) => { s.g.visible = true; s.seq2(i ? [[15,'glide'],[17.2,'flare'],[17.75,'swoop'],[b-.08,'bite'],[18.7,'climb'],[21.6,'circle_left']] : [[15,'glide'],[16.1,'flare'],[16.55,'swoop'],[a-.08,'bite'],[17.6,'climb'],[19.3,'flare'],[19.75,'swoop'],[d-.08,'bite'],[20.9,'climb'],[22.4,'circle_left']], t, .16); const dv = i ? t > 17.6 && t < 18.5 : t > 16.4 && t < 17.3 || t > 19.6 && t < 20.6; swim(s, X.R3[i], t, {amp:dv ? .04 : .16, w:5, wave:.9}); });
+        const zk = [[14.9,-7.6,0,10.6],[16.2,-3.2,0,4.8],[16.75,-2,0,3.4],[a,-1.9,0,3.2],[a+.4,-2.5,0,3.9],[b,-2.1,0,3.5],[b+.4,-2.7,0,3.5],[18.75,-2.1,0,3.3],[c,-1.75,0,3.1],[c+.4,-2.3,0,3.4],[26,-2.3,0,3.4]]; Z.path(zk, Math.min(t, a)); if (t > a){ const p = Z.g.position; p.copy(DR.pth(zk, t)); const at = t < b-.4 ? A.p0 : t < 18.7 ? B.p0 : P.g.position; const y = at ? Math.atan2(at.x-p.x, at.z-p.z) : 0; X.zy = X.dt && X.zy !== undefined ? X.zy + DR.ang(y-X.zy)*(1-Math.exp(-X.dt*7)) : y; if (t > d) X.zy = X.zd ?? X.zy; else X.zd = X.zy; Z.face(X.zy); } else X.zy = Z.g.rotation.y;
+        Z.seq2([[14.9,'walk',1.25],[16.75,'pounce_windup',1.5],[a,'hurt'],[a+.42,'bite_windup',2.2],[b,'hurt'],[b+.4,'walk',1.1],[18.8,'pounce_windup',2],[c,'hurt'],[c+.4,'bite_windup',2],[d,'hurt'],[d+.25,'death']], t, .1); Z.hurt(H.some(h => t > h && t < h+.35) ? 1 : 0); if (t > d+.3) Z.g.position.y = -.24*seg(t,d+.4,d+.75);
+        DR.go(P, X, X.PR, t, {face:t < 22 ? Z.g.position.clone() : V3(-3,0,-2), back:t > 19.5 && t < 20.1}); P.look(t < 15.9 ? V3(3,2,-3) : t < 17.05 ? Z.g.position.clone().add(V3(0,.5,0)) : t < 17.7 ? A.p0 || V3() : t < 18.7 ? (B.p0 || V3()) : t < 20.9 ? Z.g.position.clone().add(V3(0,.5,0)) : A.p0 || V3());
+        const rs = seg(t,16.5,16.8)*(1-seg(t,21.2,21.8)); S.right_arm.rotation.x -= .45*rs + .7*seg(t,18.85,19.05)*(1-seg(t,19.08,19.14)); P.swing(t, c-.1, 1.25); if (t > 23 && t < 24.8) S.left_arm.rotation.x -= 2.2*seg(t,23,23.4)*(1-seg(t,24.3,24.8));
+        X.d = (t < 17.9 || t > 19.4 && t < 21.4 ? A.p0 : B.p0) || V3(); X.d2 = B.p0 || V3(); X.zc = Z.g.position.clone().add(V3(0,.45,0));
+      }
+    }
+    X.pc = P.g.position.clone().add(V3(0,1.2,0)); X.w = W.p0 || V3(3,3,-5); X.hd = A.ready ? A.wpos('head') : X.d;
+  },
+  shots:[
+    [0, {on:X => X.pc.clone().lerp(X.d,.42), at:(X,t,u) => V3(3.7 - u*.3, 1.25, 2.9), fov:56, fov2:50, follow:9, hand:1.6, dof:.4}],
+    [1.95, {on:X => X.hand.clone().lerp(X.d,.45), at:(X,t,u) => V3(2.5 - u*.2, 1.5, 1.5), fov:58, fov2:48, follow:12, hand:1.8, dof:.4}],
+    [3.3, {on:X => X.hand.clone().add(V3(0,.12,0)), at:(X,t,u) => V3(-.75 + u*.1, 1.6, -.75), fov:44, fov2:38, follow:8, focus:X => X.hand, dof:.9}],
+    [4.7, {on:X => X.pc.clone().add(V3(0,.2,0)).lerp(X.d2, .12), at:(X,t,u) => V3(2.3 - u*.2, 1.35, -1.3 - u*.1), fov:52, fov2:48, follow:6, focus:X => X.pc, dof:.5}],
+    [6.75, {on:X => X.d2.clone().lerp(X.pc,.3), at:(X,t,u) => V3(-3.4, 1.1, 3.6 + u*.4), fov:58, fov2:54, follow:9, hand:1.8, dof:.3}],
+    [9.2, {on:X => X.d.clone().lerp(X.w,.25), at:(X,t,u) => V3(-3.4 + u*.6, 1.7, 11 - u*1.4), fov:54, fov2:44, follow:9, hand:1.6, dof:.3}],
+    [12.1, {on:X => X.w.clone().lerp(X.d,.35).add(V3(0,.2,0)), at:(X,t,u) => V3(-1.6 + u*.4, 1.2, 1.4), fov:56, fov2:50, follow:6, dof:.3}],
+    [14.9, {on:X => X.pc.clone().lerp(X.zc,.5), at:(X,t,u) => V3(3.4 - u*.2, 1.2, 6.6 - u*.4), fov:54, fov2:48, follow:7, hand:1.6, dof:.3}],
+    [16.5, {on:X => X.zc.clone().lerp(X.d,.35).add(V3(.3,0,0)), at:(X,t,u) => V3(-.2 + u*.3, .8, 6.7), fov:60, fov2:52, follow:11, hand:2, dof:.4}],
+    [18.6, {on:X => X.pc.clone().lerp(X.zc,.6), at:(X,t,u) => V3(-.4 - u*.4, .95, -.9), fov:58, fov2:54, follow:8, hand:1.6, dof:.4}],
+    [20.0, {on:X => X.zc.clone().lerp(X.d,.25), at:(X,t,u) => V3(-1 - u*.2, .75, 6.9 - u*.3), fov:56, fov2:50, follow:10, hand:2, dof:.4}],
+    [21.7, {on:X => X.pc.clone().add(V3(0,1.3,0)), at:(X,t,u) => V3(-3.4 + u*.7, .8, 7.4), fov:62, fov2:58, follow:5, dof:.2}]],
+  caps:[[.3,'Hold up a Glass Bottle as one swoops,'],[2.85,'and it goes in: a Potion of Invisibility.'],[5.9,''],[9.4,'With nobody to hunt, it goes home.'],[12.3,'Follow one, and you find its Wyrm.'],[15.1,'Tend a Wyrm, and its shadows guard people.'],[17.3,'What hunts you, they hunt.'],[21,''],[22.4,'They never touch you.'],[25,'']],
+  cues:[[.85,X => X.snd('wyrm_shadow/flare',.9)],[1.75,X => X.snd('wyrm_shadow/swoop')],[2.76,X => { X.snd('wyrm_shadow/ambient',.7,1.5); X.shake(.5); X.emit('large_smoke', X.hand.clone().add(V3(0,.2,0)), {n:16, r:.5, sp:.6, v:[0,.2,-.2], size:.4, life:.8, col:'#2a2340', add:false, op:.6}); }],[3.9,X => X.snd('wyrm_shadow/ambient',.5,.9)],[5.4,X => X.snd('wyrm_shadow/flare',.8,1.05)],...[5.3,5.65,6.0].map(a => [a, X => X.snd('end_brewer/drink',.5,1.25)]),
+    [6.35,X => X.emit('effect', X.pc.clone().add(V3(0,-.2,0)), {n:16, r:.5, v:[0,.5,0], sp:.4, size:.18, life:.9, col:'#f6f6f6', add:false, op:.7})],[6.45,X => X.snd('wyrm_shadow/swoop',.9,1.06)],[7.7,X => X.snd('wyrm_shadow/ambient',.8,1.12)],[8.6,X => X.snd('wyrm_shadow/flap',.7)],[10.4,X => X.snd('wyrm_shadow/flap',.6)],[12.4,X => X.snd('wyrm/ambient',.8)],[13.8,X => X.snd('wyrm_shadow/ambient',.6,1.05)],
+    ...[15,15.25,15.5,15.75,16,16.25,16.5].map((a, i) => [a, X => X.snd('seam_crawler/step',.7,1+.05*(i%3))]),[15.2,X => X.snd('wyrm/ambient',.8,1.1)],[16.55,X => X.snd('wyrm_shadow/swoop',1,.96)],[16.78,X => X.snd('seam_crawler/windup',.8)],[17.75,X => X.snd('wyrm_shadow/swoop',1,1.05)],[19.75,X => X.snd('wyrm_shadow/swoop',1,1)],
+    ...[17.1,18.25,19.2,20.35].map((a, i) => [a, X => { if (i !== 2) X.snd('wyrm_shadow/bite',.9,1+.04*i); X.snd(i === 3 ? 'seam_crawler/death' : 'seam_crawler/hurt',.9); X.shake(.7); X.emit('crit', X.zc, {n:12, sp:3.2, v:[-.6,1.5,.4], size:.2, life:.5, g:5}); if (i !== 2) X.emit('large_smoke', X.zc, {n:7, r:.4, sp:1.4, v:[0,.5,0], size:.4, life:.8, col:'#2a2340', add:false, op:.5}); }]),
+    [22.4,X => X.emit('poof', V3(-2.3,.4,3.4), {n:14, r:.4, v:[0,.5,0], sp:.8, size:.4, life:.8, col:'#e6e2f0', add:false, op:.7})],[22.8,X => X.snd('wyrm_shadow/flap',.7)],[23.6,X => X.snd('wyrm_shadow/ambient',.7,1.05)],[24.6,X => X.snd('wyrm/murmur',.6)]]},
 ];
 // ---------- end of the Wyrm Shadow's chapters ----------
 // ---------- Wyrm Shadow: circles in the dark, stoops, bites; a cat sees it off ----------

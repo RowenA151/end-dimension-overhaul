@@ -92,6 +92,9 @@ public class MobUsesGameTests {
                 h.assertTrue(Math.hypot(m.getX() - at.x, m.getZ() - at.z) < 1, "dug in at " + m.position() + ", the ore is at " + at);
                 h.assertTrue(m.smell() == null, "it would show the same ore again");
                 h.setBlock(ore, Blocks.STONE);
+                h.setBlock(ore.north(), Blocks.IRON_ORE);
+                h.assertTrue(m.smell() == null, "the first ore dug up, it would show the rest of its vein");
+                h.setBlock(ore.north(), Blocks.STONE);
                 dug[0] = true;
             }
             h.assertTrue(m.ore() == null, "it still points at ore that is gone");

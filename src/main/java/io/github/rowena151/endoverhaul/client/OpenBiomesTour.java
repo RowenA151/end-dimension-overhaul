@@ -68,6 +68,24 @@ final class OpenBiomesTour {
                         sink.add(s + "-fin-near", List.of(view(end, fin.x() + 0.5, fin.y() + 6, fin.z() + 0.5, 17, -2, across + 140)), 120, null);
                     }
                 }
+                if (b[1] == EndZones.Zone.OBSIDIAN) { // the widest sheet of melted glass near by, from two sides
+                    int[] sheet = null;
+                    int most = 0;
+                    for (int gx = at[0] - 64; gx <= at[0] + 64; gx += 3) for (int gz = at[2] - 64; gz <= at[2] + 64; gz += 3) {
+                        int gy = SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, gx, gz) - 1, glass = 0;
+                        for (BlockPos q : BlockPos.betweenClosed(gx - 5, gy - 1, gz - 5, gx + 5, gy + 1, gz + 5)) {
+                            var st = end.getBlockState(q);
+                            if ((st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) && end.getBlockState(q.above()).isAir()) glass++;
+                        }
+                        if (glass <= most) continue;
+                        most = glass;
+                        sheet = new int[] {gx, gy, gz};
+                    }
+                    if (sheet != null) {
+                        sink.add(s + "-glass", List.of(view(end, sheet[0] + 0.5, sheet[1] + 1, sheet[2] + 0.5, 13, 5, 160)), 320, null);
+                        sink.add(s + "-glass-low", List.of(view(end, sheet[0] + 0.5, sheet[1] + 1, sheet[2] + 0.5, 9, 2.2, 290)), 120, null);
+                    }
+                }
                 if (b[1] == EndZones.Zone.OBSIDIAN) { // a burst islet, from off and from inside the break; and a trail of splinters
                     int[] burst = find(end, at, 130, (cx, cy, cz) -> {
                         for (int cd = 0; cd < 14; cd++) {
@@ -190,10 +208,11 @@ final class OpenBiomesTour {
     /** The wanted column nearest {@code p} within {@code range}, generating the land as it goes, or null. */
     private static int[] find(ServerLevel end, int[] p, int range, Want want) {
         int[] best = null;
+        int pz = p[p.length - 1]; // p is x, z or x, y, z
         double bd = Double.MAX_VALUE;
         for (int x = p[0] - range; x <= p[0] + range; x++)
-            for (int z = p[1] - range; z <= p[1] + range; z++) {
-                double d = Math.hypot(x - p[0], z - p[1]);
+            for (int z = pz - range; z <= pz + range; z++) {
+                double d = Math.hypot(x - p[0], z - pz);
                 if (d >= bd) continue;
                 end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
                 int y = SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, x, z), to = y < 40 ? Integer.MIN_VALUE : want.at(x, y, z);
