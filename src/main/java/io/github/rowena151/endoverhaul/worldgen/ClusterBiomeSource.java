@@ -122,6 +122,39 @@ public class ClusterBiomeSource extends BiomeSource {
                 verticalList.stream().map(Vertical::biome)).distinct();
     }
 
+    /**
+     * As vanilla's, which looks at heights 64 blocks apart and so steps over nearly every cave biome's room
+     * ({@code /locate biome} found about one in twenty): those are looked up by where they were planned.
+     */
+    @Override
+    public com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, Holder<Biome>> findClosestBiome3d(net.minecraft.core.BlockPos pos, int radius, int horizontalStep, int verticalStep,
+            java.util.function.Predicate<Holder<Biome>> wanted, Climate.Sampler sampler, net.minecraft.world.level.LevelReader level) {
+        var lattice = EndLattice.activeOrNull();
+        com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, Holder<Biome>> best = null;
+        java.util.Set<Holder<Biome>> caves = new java.util.HashSet<>();
+        if (lattice != null) {
+            var sites = CaveBiomeDensity.sites(lattice);
+            double least = radius;
+            for (int k = 0; k < sites.kinds().size(); k++) {
+                Holder<Biome> biome = vertical.get(sites.kinds().get(k).id());
+                if (biome == null || !wanted.test(biome)) continue;
+                caves.add(biome);
+                var s = sites.nearest(k, pos.getX(), pos.getZ(), (int) least);
+                if (s == null) continue;
+                least = Math.hypot(s.x() - pos.getX(), s.z() - pos.getZ());
+                best = com.mojang.datafixers.util.Pair.of(new net.minecraft.core.BlockPos(s.x(), s.floor() + 2, s.z()), biome);
+            }
+        }
+        if (!caves.isEmpty() && possibleBiomes().stream().filter(wanted).allMatch(caves::contains)) return best;
+        var other = super.findClosestBiome3d(pos, radius, horizontalStep, verticalStep, b -> wanted.test(b) && !caves.contains(b), sampler, level);
+        if (best == null || other == null) return best == null ? other : best;
+        return flat(other.getFirst(), pos) < flat(best.getFirst(), pos) ? other : best;
+    }
+
+    private static double flat(net.minecraft.core.BlockPos a, net.minecraft.core.BlockPos b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
     @Override
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
         var lattice = EndLattice.activeOrNull();
