@@ -78,7 +78,7 @@ final class SkyVolume {
                 if (rise[i] == 0) continue;
                 int up = Integer.signum(rise[i]), far = Math.abs(rise[i]);
                 // a hollow keeps a lip of level floor along a wall or an edge
-                for (int j : new int[] {i - 1, i + 1, i - n, i + n}) far = Math.min(far, free[j] ? Math.max(0, rise[j] * up) + 1 : up > 0 ? 1 : 0);
+                for (int j : new int[] {i - 1, i + 1, i - n, i + n}) far = Math.min(far, free[j] && rise[j] * up >= 0 ? Math.abs(rise[j]) + 1 : up > 0 && !free[j] ? 1 : 0);
                 if (far == Math.abs(rise[i])) continue;
                 rise[i] = far * up;
                 eased = true;
