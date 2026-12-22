@@ -20,13 +20,13 @@ public final class DragonMoodConfig {
     }
 
     public static final DragonAttackConfig.Num WATCH = n("watchRadius", 48, 0, 256, true,
-            "A calm dragon on its perch notices a player within this many blocks of it (0: never). It only watches: an attack or a step onto its perch still starts the fight.");
+            "A calm dragon on its perch notices a player it can see within this many blocks (0: never). It only watches: an attack or a step onto its perch still starts the fight.");
     public static final DragonAttackConfig.Num SNEAK = n("sneakShare", 0.5, 0, 1, false, "Share of watchRadius at which it notices a player who sneaks.");
     public static final DragonAttackConfig.Num WARN = n("warnRadius", 16, 0, 128, true,
             "A player this near a calm dragon's perch is warned off: it stands over them and growls (0: never). Inside eyrie.trespassRadius it attacks.");
     public static final DragonAttackConfig.Num WARN_EVERY = n("warnEveryTicks", 100, 20, 2400, true, "Ticks between two of its warning growls.");
     public static final DragonAttackConfig.Num NOTICE = n("noticeTicks", 200, 0, 12000, true,
-            "Noticing someone, a sleeping dragon gets up and watches them this long; if they do no harm it lies down again, its eyes on them.");
+            "Noticing someone, a sleeping dragon gets up and watches them this long; if they do no harm it lies down again.");
     public static final DragonAttackConfig.Num FORGET = n("forgetTicks", 600, 0, 72000, true, "Ticks with no one near before it would get up for the next one.");
     public static final DragonAttackConfig.Num GLANCE_RANGE = n("glanceRange", 32, 0, 128, true, "Blocks within which other creatures catch its eye (0: only players do).");
     public static final DragonAttackConfig.Num GLANCE_MIN = n("glanceMinTicks", 40, 5, 2400, true, "Fewest ticks a dragon looks at one thing.");

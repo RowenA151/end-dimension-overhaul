@@ -38,12 +38,27 @@ public final class Gaze {
         var random = self.getRandom();
         int lo = DragonMoodConfig.GLANCE_MIN.i(), hi = Math.max(lo, DragonMoodConfig.GLANCE_MAX.i());
         left = lo + random.nextInt(hi - lo + 1);
-        Player p = range <= 0 ? null : self.level().getNearestPlayer(self.getX(), self.getY(), self.getZ(), range, e -> e.isAlive() && !e.isSpectator());
+        Player p = noticed(self, range);
         if (p != null && random.nextDouble() < DragonMoodConfig.GLANCE_PLAYER.get()) return at = p;
-        double r = Math.min(range, DragonMoodConfig.GLANCE_RANGE.get());
+        double r = range > 0 ? Math.min(range, DragonMoodConfig.GLANCE_RANGE.get()) : DragonMoodConfig.GLANCE_RANGE.get();
         List<LivingEntity> others = r <= 0 ? List.of() : self.level().getEntitiesOfClass(LivingEntity.class, self.getBoundingBox().inflate(r),
                 e -> e != self && !(e instanceof Player) && e.isAlive() && !e.isInvisible() && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand));
-        return at = others.isEmpty() || random.nextInt(3) == 0 ? null : others.get(random.nextInt(others.size()));
+        LivingEntity other = others.isEmpty() || random.nextInt(3) == 0 ? null : others.get(random.nextInt(others.size()));
+        return at = other != null && self.hasLineOfSight(other) ? other : null;
+    }
+
+    /** The nearest player within {@code range} whom {@code self} sees; one who sneaks, only within {@code dragonMood.sneakShare} of it. */
+    @Nullable
+    public static Player noticed(LivingEntity self, double range) {
+        Player best = null;
+        double nearest = Double.MAX_VALUE;
+        if (range > 0) for (Player p : self.level().players()) {
+            double d = p.distanceTo(self), r = p.isShiftKeyDown() ? range * DragonMoodConfig.SNEAK.get() : range;
+            if (d > r || d >= nearest || !p.isAlive() || p.isSpectator() || !self.hasLineOfSight(p)) continue;
+            best = p;
+            nearest = d;
+        }
+        return best;
     }
 
     /** Looks at {@code e} from now on, until the next glance is due. */

@@ -224,7 +224,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (tickCount % 5 == 0) lookForPlayers();
         if (tickCount % 10 == 0) {
             // curious about everything; fleeing it looks where it goes
-            net.minecraft.world.entity.Entity at = mode == FLEE_MODE ? gaze.fix(null) : gaze.glance(this, YoungDragonConfig.watchDistance(), 10);
+            net.minecraft.world.entity.Entity at = mode == FLEE_MODE || YoungDragonConfig.watchDistance() <= 0 ? gaze.fix(null) : gaze.glance(this, YoungDragonConfig.watchDistance(), 10);
             entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
         }
         switch (mode) {

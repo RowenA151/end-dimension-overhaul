@@ -14,17 +14,16 @@ public enum DragonMood {
     FIGHTING;
 
     /**
-     * @param near    blocks to the nearest player (negative: none), {@code sneaking} or not
+     * @param near    blocks to the nearest player it has noticed (negative: none)
      * @param curled  lying curled up on its perch; {@code perched}: on its perch, up or curled
      * @param deep    so deep asleep (a Hush) that no one near stirs it
      */
-    public static DragonMood of(boolean calm, boolean perched, boolean curled, boolean deep, double near, boolean sneaking,
-                                double watch, double sneakShare, double warn) {
+    public static DragonMood of(boolean calm, boolean perched, boolean curled, boolean deep, double near, double warn) {
         if (!calm) return FIGHTING;
         if (!perched) return ALERT;
         if (deep) return curled ? ASLEEP : ALERT;
-        if (near >= 0 && near <= warn && near <= (sneaking ? watch * sneakShare : watch)) return WARN;
+        if (near >= 0 && near <= warn) return WARN;
         if (!curled) return ALERT;
-        return near >= 0 && near <= (sneaking ? watch * sneakShare : watch) ? REST_WATCH : ASLEEP;
+        return near >= 0 ? REST_WATCH : ASLEEP;
     }
 }

@@ -184,17 +184,18 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         byte playing = (byte) (now == null ? -1 : now.ordinal());
         if (entityData.get(PLAYING) != playing) entityData.set(PLAYING, playing);
         if (tickCount % LOOK_EVERY == 0) lookAround(server);
+        // vanilla's scan breathes on anyone within 20 blocks once it has run a second: a calm dragon only looks at them
+        if (calm() && getPhaseManager().getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
     }
 
     /** Server: takes in who is near. Public for tests, which hold its other ticks. */
     public void lookAround(ServerLevel server) {
         long time = server.getGameTime();
-        double watch = io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), sneak = io.github.rowena151.endoverhaul.config.DragonMoodConfig.SNEAK.get();
-        var near = watch <= 0 ? null : server.getNearestPlayer(getX(), getY(), getZ(), watch, e -> e.isAlive() && !e.isSpectator());
+        var near = Gaze.noticed(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get());
         boolean calm = calm(), curled = entityData.get(RESTING);
         boolean perched = getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING;
         DragonMood mood = DragonMood.of(calm, perched, curled, weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH,
-                near == null ? -1 : near.distanceTo(this), near != null && near.isShiftKeyDown(), watch, sneak, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN.get());
+                near == null ? -1 : near.distanceTo(this), io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN.get());
         if (mood == DragonMood.WARN || mood == DragonMood.REST_WATCH) {
             // someone new: it gets up for a look at them; whoever comes close it stands over for as long as they stay
             boolean fresh = time - companyAt > io.github.rowena151.endoverhaul.config.DragonMoodConfig.FORGET.i();
@@ -827,6 +828,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             if (tickCount % 20 == 0) restCycle();
             if (!isNoAi()) flightTick();
             if (!isNoAi() && level() instanceof ServerLevel server) moodTick(server);
+            yHeadRot = getYRot(); // vanilla's takeoff and fireball read where its head points
         }
         // its body is drawn at the heading it had a moment ago, and a dragon's heading points out behind it
         if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, mood() == DragonMood.REST_WATCH ? Gaze.NOTHING : entityData.get(WATCHING), // curled up it has no clip yet with its head up
@@ -1143,6 +1145,13 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase<?> phase) {
         long now = level().getGameTime();
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
+            if (now < stirUntil && (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM || calmTurnAt != 0 && now >= calmTurnAt)) {
+                // its flight is due, or a storm calls it up, whoever it is standing over
+                stirUntil = 0;
+                calmTurnAt = Math.max(1, now);
+                calmGetUp(phases);
+                return;
+            }
             if (now < stirUntil) {
                 // Up and about on its perch (the client plays its perch idles); now and then a roar at the sky.
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);

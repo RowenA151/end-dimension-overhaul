@@ -182,10 +182,10 @@ public final class EyrieGameTests {
      */
     @GameTest(template = "empty5", batch = "dragon_temper", timeoutTicks = 100)
     public static void aCalmDragonNoticesAVisitorAndWarnsThemOff(GameTestHelper h) {
-        ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 2, 2));
+        ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 70, 2));
         d.setNoAi(true);
         d.setPersistenceRequired();
-        d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0)); // no one is on its perch
+        d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0)); // no one is on its perch; high up, away from other tests' players
         var p = h.makeMockServerPlayerInLevel();
         p.setShiftKeyDown(true);
         p.moveTo(d.getX() + 40, d.getY(), d.getZ());
@@ -204,5 +204,29 @@ public final class EyrieGameTests {
         p.discard();
         d.discard();
         h.succeed();
+    }
+
+    /** A calm dragon that has had its look at someone standing 18 blocks off lies down again: vanilla's scan would breathe on them. */
+    @GameTest(template = "empty5", batch = "dragon_temper", timeoutTicks = 200)
+    public static void aCalmDragonLeavesAVisitorWhoKeepsOffAlone(GameTestHelper h) {
+        ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 70, 2));
+        d.setPersistenceRequired();
+        d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0));
+        var p = h.makeMockServerPlayerInLevel();
+        p.getAbilities().instabuild = false;
+        p.getAbilities().invulnerable = false;
+        p.setNoGravity(true);
+        p.moveTo(d.getX() + 18, d.getY() + 2, d.getZ());
+        d.neverStirForTests();
+        d.restNow();
+        h.runAfterDelay(45, () -> d.stirNow(20)); // once its sit has begun
+        h.onEachTick(() -> h.assertTrue(d.calm() && d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.SITTING_SCANNING,
+                "it turned on them: " + d.getPhaseManager().getCurrentPhase().getPhase()));
+        h.runAfterDelay(150, () -> {
+            h.assertTrue(d.isResting(), "it did not lie down again");
+            p.discard();
+            d.discard();
+            h.succeed();
+        });
     }
 }
