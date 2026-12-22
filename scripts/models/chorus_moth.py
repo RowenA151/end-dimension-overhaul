@@ -89,11 +89,11 @@ def feather(f, x, y, w, h, rng):
         return NONE
     mid = abs(x - (w - 1) / 2) < 0.6
     if mid:
-        return (80, 64, 98, 255)
+        return (112, 92, 136, 255)
     if y % 2 == 1:
         return NONE
     edge = abs(x - (w - 1) / 2) / (w / 2)
-    return mix((176, 160, 196, 255), (122, 104, 146, 255), edge) if rng.random() > 0.08 else NONE
+    return mix((206, 192, 224, 255), (158, 140, 184, 255), edge) if rng.random() > 0.08 else NONE
 
 
 FUZZ = Material(hexc('e7dff0'), var=16, blot=6, edge=0.15, specks=((hexc('c9b6dd'), 0.2),))
@@ -103,8 +103,62 @@ CREST = Material(hexc('b9a6d0'), var=12, edge=0.1, fn=ragged(hexc('b9a6d0'), 0.3
 ABDO = Material(hexc('ddd2ea'), var=12, blot=6, edge=0.15, specks=((hexc('bfaed6'), 0.15),))
 RING = Material(hexc('8f78aa'), var=8, edge=0.1)
 TUFT = Material(hexc('cbbadf'), edge=0, fn=ragged(hexc('cbbadf'), 0.4))
-EYE = Material(hexc('e6b8ff'), var=6, edge=0.25, glow=(230, 184, 255, 255),
-               fn=lambda f, x, y, w, h, r: (250, 230, 255, 255) if (x + y) % 3 == 0 else None)
+# Compound eyes: a dark lower rim, violet facets and one bright glint at the top front corner (the glow follows them).
+EYE_ROWS = ((214, 160, 250), (186, 122, 232), (92, 52, 134))
+
+
+def eye_tone(f, x, y, w, h):
+    if f == 'down':
+        return EYE_ROWS[2], 0
+    if f == 'up':
+        return EYE_ROWS[0], 150
+    front = (x == w - 1) if f == 'east' else x == 0 if f == 'west' else f == 'north' and True
+    if y == 0 and front:
+        return (255, 246, 255), 255
+    k = min(2, y * 3 // h)
+    return EYE_ROWS[k], (190, 130, 0)[k]
+
+
+def eye_fn(f, x, y, w, h, rng):
+    return (*eye_tone(f, x, y, w, h)[0], 255)
+
+
+def eye_glow(f, x, y, w, h):
+    c, a = eye_tone(f, x, y, w, h)
+    return (*c, a) if a else None
+
+
+def face_fn(f, x, y, w, h, rng):
+    """The head's fur: a dusky mask down the middle of the face with a pale brow either side; dusk underneath."""
+    if f != 'north':
+        return None
+    mid = abs(x - (w - 1) / 2)
+    n = rng.uniform(-6, 6)
+    if y == 0:
+        c = (244, 238, 250)
+    elif mid < 1.2:
+        c = (128, 108, 154) if y < h - 1 else (104, 86, 130)
+    elif y == h - 1:
+        c = (178, 162, 200)
+    else:
+        c = (236, 228, 244) if y == 1 else (214, 202, 228)
+    return (c[0] + n, c[1] + n, c[2] + n, 255)
+
+
+def ruff_fn(f, x, y, w, h, rng):
+    """The ruff: long pale fur hanging in points, dusky at the roots."""
+    if f in ('up', 'down'):
+        return None
+    if y == h - 1 and x % 2:
+        return NONE
+    c = mix((196, 180, 216), (250, 245, 253), (y + 0.5) / h)
+    n = rng.uniform(-6, 6)
+    return (c[0] + n, c[1] + n, c[2] + n, 255)
+
+
+EYE = Material(hexc('e6b8ff'), fn=eye_fn, glow_fn=eye_glow)
+FACE = Material(hexc('e7dff0'), var=10, blot=4, edge=0.12, bottom=0.72, fn=face_fn)
+RUFF = Material(hexc('efe8f6'), var=8, edge=0.0, bottom=0.75, fn=ruff_fn)
 DARK = Material(hexc('4a3a5c'), var=8, edge=0.2)
 LEG = Material(hexc('6c5a80'), var=8, edge=0.15, stripes=(hexc('d8cce6'), 3, 'v'))
 FEATHER = Material(hexc('9b8aae'), var=0, edge=0, fn=feather)
@@ -121,6 +175,10 @@ body.box((0, 3.6, -0.4), (3.2, 3.0, 3.4), FUZZ)                  # the thorax
 body.box((0, 3.6, -0.4), (3.2, 3.0, 3.4), FUZZ_SHELL, inflate=0.35)  # its fur, ragged
 body.box((0, 5.25, -1.5), (3.4, 0.5, 1.4), COLLAR)               # the collar behind the head
 body.box((0, 5.3, 0.4), (1.8, 0.6, 1.2), CREST)                  # the dorsal crest
+body.box((0, 3.0, -2.05), (3.0, 1.9, 0.7), RUFF)                 # the ruff under its chin
+body.box((0, 1.96, -0.3), (2.2, 0.5, 2.4), CREST)                 # darker fur between the legs
+for sx in (1, -1):
+    body.box((sx * 1.75, 3.7, -0.3), (0.5, 2.0, 2.3), COLLAR)    # rounded flanks, under the wings' roots
 
 # The abdomen: three ringed segments in a chain (it pumps, curls and trails), ending in a tuft.
 a1 = m.bone('abdomen_1', body, pivot=(0, 3.6, 1.2))
@@ -134,11 +192,12 @@ a3.box((0, 3.05, 5.8), (1.7, 1.6, 1.7), ABDO)
 a3.box((0, 3.1, 6.9), (1.2, 1.0, 0.6), TUFT)
 
 head = m.bone('head', body, pivot=(0, 3.9, -2.0))
-head.box((0, 3.8, -2.8), (2.6, 2.4, 1.6), FUZZ)
+head.box((0, 3.8, -2.8), (2.6, 2.4, 1.6), FACE)
+head.box((0, 3.1, -3.7), (1.1, 0.8, 0.5), FUZZ)  # the muzzle, the palps either side
 head.box((0, 4.75, -3.55), (1.6, 0.6, 0.4), COLLAR)  # the tuft between the antennae
 for sx in (1, -1):
-    head.box((sx * 1.35, 3.85, -2.95), (0.8, 1.3, 1.3), EYE)
-    head.box((sx * 0.5, 2.95, -3.75), (0.45, 0.9, 0.5), CREST)  # palps
+    head.box((sx * 1.35, 3.85, -3.0), (0.8, 1.3, 1.3), EYE)
+    head.box((sx * 0.8, 2.95, -3.75), (0.45, 1.0, 0.5), CREST)  # palps
 # The proboscis: coiled under the head at rest, it unrolls to sip from the flower.
 pr = m.bone('proboscis', head, pivot=(0, 2.9, -3.4), rotation=(100, 0, 0))
 pr.box((0, 2.9, -4.1), (0.3, 0.3, 1.4), DARK)

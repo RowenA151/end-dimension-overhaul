@@ -80,6 +80,22 @@ public final class CaveShapes {
             return best;
         }
 
+        /** Whether the crystal's middle line runs through block (bx, by, bz). */
+        private boolean threads(int bx, int by, int bz) {
+            double from = 0, to = length;
+            double[] at = {x - bx, y - by, z - bz}, way = {ux, uy, uz};
+            for (int i = 0; i < 3; i++) {
+                if (Math.abs(way[i]) < 1e-9) {
+                    if (at[i] < 0 || at[i] >= 1) return false;
+                    continue;
+                }
+                double a = -at[i] / way[i], b = (1 - at[i]) / way[i];
+                from = Math.max(from, Math.min(a, b));
+                to = Math.min(to, Math.max(a, b));
+            }
+            return from <= to;
+        }
+
         /** Visits the blocks of the crystal, and of a skin {@code grow} thick round it, in the chunk at ({@code x0}, {@code z0}). {@code d} is past the radius where a block is skin. */
         public void visit(double grow, int x0, int z0, Visitor v) {
             double r = radius + grow + 1, ex = x + ux * length, ey = y + uy * length, ez = z + uz * length;
@@ -89,8 +105,10 @@ public final class CaveShapes {
                 for (int bz = za; bz <= zb; bz++)
                     for (int by = (int) Math.floor(Math.min(y, ey) - r); by <= Math.ceil(Math.max(y, ey) + r); by++) {
                         double[] m = measure(bx + 0.5, by + 0.5, bz + 0.5);
-                        if (m[1] < 0 || m[1] > length || m[0] > Math.max(0.5, radiusAt(m[1])) + grow) continue;
-                        v.at(bx, by, bz, m[1] / length, m[0] - Math.max(0.5, radiusAt(m[1])));
+                        double past = m[0] - Math.max(0.5, radiusAt(m[1]));
+                        if (threads(bx, by, bz)) past = Math.min(past, 0); // a slim leaning crystal never breaks up
+                        else if (m[1] < 0 || m[1] > length || past > grow) continue;
+                        v.at(bx, by, bz, Math.max(0, Math.min(1, m[1] / length)), past);
                     }
         }
     }

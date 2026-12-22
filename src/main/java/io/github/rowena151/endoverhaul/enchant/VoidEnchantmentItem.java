@@ -1,12 +1,12 @@
 package io.github.rowena151.endoverhaul.enchant;
 
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -61,8 +61,7 @@ public class VoidEnchantmentItem extends Item {
         }
         if (level.isClientSide) return InteractionResultHolder.success(self);
         self.consume(1, player);
-        level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 0.6F);
-        level.playSound(null, player.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.8F, 1.4F);
+        level.playSound(null, player.blockPosition(), ModSounds.ALTAR_BIND.get(), SoundSource.PLAYERS, 1.0F, 1.1F);
         if (level instanceof ServerLevel sl)
             sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1.0, player.getZ(), 30, 0.4, 0.6, 0.4, 0.05);
         player.displayClientMessage(Component.translatable(r.key(), Enchantment.getFullname(e, VoidEnchanting.ceiling(e))), true);

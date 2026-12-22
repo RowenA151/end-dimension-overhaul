@@ -1,5 +1,5 @@
 // Scenes for the dragon area: WK.SC.<id> = () => ({scene, labels, cam, update, film, picks, ...}) using the kit in window.WK.
-// Domains and the Eyrie Dragon. Films use the mod's own cluster-dragon GeckoLib model and its animations.
+// Domains and the Eyrie Sovereign. Films use the mod's own cluster-dragon GeckoLib model and its animations.
 {
 const W = window.WK;
 const {TH, C, V3, bx, VB, island, lights, atmos, kf, ss, person, burst, showBurst, clock, beamMesh, beamBetween, rng, hn, itemModel, pickScene, lab, blk, tiledBox} = W;

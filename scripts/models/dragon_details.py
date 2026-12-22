@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""The faces and small parts of the Eyrie Dragon, the Wyrm and the Wyrm's shadow (2026-12-22), laid over their hand-made
-models with detail_kit: eyes that can shut (bones eye_left and eye_right, squashed by the life layer's blink and by the
-sleeping clips), a tongue, fangs, a shaped muzzle, brows, cheek spines and chin barbs. The designs are the same; these
-are the parts that were blank boxes up close.
+"""The Eyrie Sovereign's (cluster_dragon) crown, spiked shoulders and tail mace, and the faces and small parts of it, the
+Wyrm and the Wyrm's shadow (2026-12-22), laid over their hand-made models with detail_kit: eyes that can shut (bones
+eye_left and eye_right, squashed by the life layer's blink and by the sleeping clips), a tongue, fangs, a shaped muzzle,
+brows, cheek spines and chin barbs.
 
 Usage (repo root): python3 scripts/models/dragon_details.py && python3 scripts/dragon-age-textures.py && python3 scripts/glow-textures.py
 Geo pixels, front toward -z, +x the creature's left. A cube's +X rotation tips its front down and its rear up; +Y swings
 the rear of a cube on the left outward.
 """
 from detail_kit import Details, eye, flat
+from dragon_rig import horn as horn_chain
 from mobgen import Material
 
 
@@ -55,6 +56,32 @@ def eyrie_dragon():
     chin = d.bone("chin", "jaw", (0, 69, -104))
     for z, h in ((-107.0, 3.8), (-102.5, 3.0), (-98.5, 2.2)):
         chin.cube((-0.8, 68.6 - h, z), (1.6, h, 1.8), bone_, rotation=(24, 0, 0), pivot=(0, 68.6, z + 0.9))
+    # the crown: tall tines standing up and out round the back of the skull, over the old swept horns
+    for sx in (-1, 1):
+        horn_chain(face, (3.6 * sx, 87, -79), [(13, 3.4, 62, 26), (11, 2.6, 78, 22), (8, 1.8, 98, 16)], bone_, sx)
+        horn_chain(face, (6.6 * sx, 85, -77), [(12, 3.0, 40, 48), (10, 2.3, 58, 44), (7, 1.6, 80, 36)], bone_, sx)
+        horn_chain(face, (8.2 * sx, 81, -76), [(9, 2.6, 12, 58), (7, 1.8, 30, 50)], bone_, sx)
+    # pauldrons: three great spikes on each shoulder
+    armour = d.bone("pauldrons", "chest", (0, 58, -26))
+    for sx in (-1, 1):
+        armour.cube((13.2 if sx > 0 else -21.2, 58.4, -33.5), (8, 4, 14), plate, rotation=(0, 0, -14 * sx), pivot=(17 * sx, 60, -26))
+        for z, l, w in ((-32, 13, 4.0), (-26.5, 17, 4.6), (-21, 12, 3.8)):
+            horn_chain(armour, (17.5 * sx, 61, z), [(l * 0.6, w, 48, 46), (l * 0.5, w * 0.65, 62, 40)], purpur, sx)
+    # the mace: a knot of obsidian hide on the tail (it swallows the old fin's blade) under purpur bands, spiked all round
+    knot = flat((44, 30, 62), var=7, edge=0.3, seed=7)
+    band = flat((104, 70, 116), var=8, edge=0.25, seed=8)
+    mace = d.bone("mace", "tail_fin", (0, 47, 111))
+    mace.cube((-7, 40.5, 112), (14, 13, 17), knot)
+    mace.cube((-8.4, 43, 114.5), (16.8, 8, 10), band)
+    mace.cube((-5, 39, 114.5), (10, 16, 10), band)
+    mace.cube((-4.5, 43, 127), (9, 8, 5), band)
+    for sx in (-1, 1):
+        for z in (115, 121):
+            horn_chain(mace, (7.6 * sx, 47, z), [(7, 3.6, 4, 62), (5, 2.2, 4, 56)], purpur, sx)
+        for dy, a in ((6, 34), (-6, -34)):
+            horn_chain(mace, (4.6 * sx, 47 + dy, 124), [(8, 3.2, a, 30), (5, 2.0, a, 26)], purpur, sx)
+    for z, l in ((115, 8), (121, 10)):
+        horn_chain(mace, (0, 54, z), [(l, 3.4, 62, 0), (l * 0.6, 2.2, 66, 0)], purpur)
     t = d.bone("tongue", "jaw", (0, 74.3, -88))
     t.cube((-2.0, 74.1, -99), (4.0, 0.9, 12), tongue)
     tip = d.bone("tongue_tip", "tongue", (0, 74.4, -99))
