@@ -95,7 +95,7 @@ final class SpireForm {
                     if (y == top) {
                         double k = b.at(x, y, z, 41);
                         if (k < .3) m = m.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || m.is(io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get())
-                                ? crumbledSlab(false) : slateBrickSlab(false);
+                                ? crumbledSlab(false) : m.is(slateBricks().getBlock()) || m.is(cobbledSlate().getBlock()) ? slateBrickSlab(false) : esbSlab(false);
                         else if (k > .86) m = crying();
                     }
                     b.put(m, x, y, z);
@@ -188,7 +188,7 @@ final class SpireForm {
     }
 
     /**
-     * The door toward the portal: a deep pointed arch cut through the battered wall, framed by slate jambs proud of it
+     * The door toward the portal: a deep pointed arch cut through the battered wall, framed by pale jambs proud of it
      * with crying obsidian set in them and a sloping hood.
      */
     static void door(SpireCanvas b) {
@@ -203,16 +203,16 @@ final class SpireForm {
         b.put(polishedSlate(), 0, 3, -4);
         b.put(polishedSlate(), 0, 3, -5);
         for (int x : new int[] {-2, 2}) {
-            for (int y = 3; y <= 7; y++) b.put(y == 5 ? crying() : y == 3 ? slateBricks() : polishedSlate(), x, y, -6);
+            for (int y = 3; y <= 7; y++) b.put(y == 5 ? crying() : y == 3 ? slateBricks() : y == 7 ? carvedBricks() : esb(), x, y, -6);
             b.put(polishedSlateStairs(x < 0 ? Direction.EAST : Direction.WEST, true), x / 2, 7, -6);
         }
         b.put(crying(), 0, 8, -6);
         b.put(polishedSlateSlab(true), 0, 7, -6);
         for (int x = -3; x <= 3; x++) {
             int y = 8 + (x == 0 ? 1 : 0) - (Math.abs(x) == 3 ? 1 : 0);
-            if (x != 0) b.put(polishedSlateStairs(Direction.SOUTH, false), x, y, -6);
+            if (x != 0) b.put(esbStairs(Direction.SOUTH, false), x, y, -6);
         }
-        b.put(polishedSlateStairs(Direction.SOUTH, false), 0, 9, -6);
+        b.put(esbStairs(Direction.SOUTH, false), 0, 9, -6);
         b.put(rod(Direction.DOWN), 0, 6, -6);
     }
 

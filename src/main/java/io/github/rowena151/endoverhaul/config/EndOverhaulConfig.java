@@ -1986,6 +1986,9 @@ public final class EndOverhaulConfig {
         PILLAR_GAP = b.comment("Degrees of the pillar ring left open toward the Eyrie centre, where the Spire and its bridge look at the perch.").defineInRange("pillarGapDegrees", 80.0, 0.0, 180.0);
         NEST_SHARDS = b.comment("Fallen pillar shards lying round the nest.").defineInRange("pillarShards", 4, 0, 16);
         NEST_PILES = b.comment("Shed-scale piles on Worn End Stone round the nest.").defineInRange("scalePiles", 7, 0, 32);
+        NEST_RIBS = b.comment("Great ribs standing round the nest's hollow, curling in over it (0: none).").defineInRange("nestRibs", 9, 0, 16);
+        NEST_SPOILS = b.comment("Things in the hoard the dragon has heaped against the back of its hollow: Hoard Crystals, urns, pieces of the cities (0: none).")
+                .defineInRange("nestSpoils", 11, 0, 24);
         NEST_CRADLES = b.comment("Crystal cradle alcoves cut into the nest's terraces.").defineInRange("cradleAlcoves", 4, 0, 12);
         NEST_TERRACE = b.comment("Blocks of rise between the ledges of the nest hill's shelves (world gen).").defineInRange("terraceStep", 3, 1, 8);
         var md = io.github.rowena151.endoverhaul.dragon.NestMassif.Params.DEFAULT;
@@ -3806,7 +3809,7 @@ public final class EndOverhaulConfig {
     public static double rodPuffwispRoostRadius() { return safeD(ROD_PUFF_RADIUS, 3.0); }
     public static double rodPuffwispRoostHeight() { return safeD(ROD_PUFF_HEIGHT, 4.0); }
 
-    private static final ModConfigSpec.IntValue NEST_RADIUS, NEST_SHARDS, NEST_PILES, NEST_CRADLES, NEST_TERRACE, SPIRE_OFFSET, SPIRE_DEBRIS, SPIRE_CHORUS_MARGIN, GROVE_RADIUS, GROVE_NESTS,
+    private static final ModConfigSpec.IntValue NEST_RIBS, NEST_SPOILS, NEST_RADIUS, NEST_SHARDS, NEST_PILES, NEST_CRADLES, NEST_TERRACE, SPIRE_OFFSET, SPIRE_DEBRIS, SPIRE_CHORUS_MARGIN, GROVE_RADIUS, GROVE_NESTS,
             SIT_MIN, SIT_MAX, FLIGHT_MIN, FLIGHT_MAX, CALM_AFTER, TRESPASS;
     private static final ModConfigSpec.DoubleValue PILLAR_GAP, GROVE_FACTOR, GROVE_GRAZERS;
     private static final ModConfigSpec.BooleanValue SPIRE, AT_REST;
@@ -3832,6 +3835,8 @@ public final class EndOverhaulConfig {
     public static double pillarGapDegrees() { return safeD(PILLAR_GAP, 80.0); }
     public static int nestPillarShards() { return safe(NEST_SHARDS, 4); }
     public static int nestScalePiles() { return safe(NEST_PILES, 7); }
+    public static int nestRibs() { return safe(NEST_RIBS, 9); }
+    public static int nestSpoils() { return safe(NEST_SPOILS, 11); }
     public static int nestCradleAlcoves() { return safe(NEST_CRADLES, 4); }
     public static int nestTerraceStep() { return safe(NEST_TERRACE, 3); }
     private static final ModConfigSpec.DoubleValue M_STRETCH, M_LOBES, M_GENTLE, M_FLANK, M_SKIRT_W, M_SKIRT_SKEW, M_CLIFF, M_CLIFF_W, M_PEAK_H, M_PEAK_D, M_PEAK_S, M_SHOULDER_DROP,
