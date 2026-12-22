@@ -117,6 +117,29 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return pose != DragonAttacks.POSE_NONE && pose != DragonAttacks.POSE_SETTLE;
     }
 
+    /** How far it has gathered itself for a blow, in {@link #GATHER_STEPS}ths (synced): its glow swells with it. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> GATHERED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+    private static final int GATHER_STEPS = 10;
+    /** Client: the same, eased. */
+    private float gathered, gatheredO;
+
+    /** How far it has gathered itself for a blow, 0 to 1 (client, eased). */
+    public float gathered(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, gatheredO, gathered);
+    }
+
+    private void gatherTick() {
+        if (level().isClientSide) {
+            gatheredO = gathered;
+            gathered += (entityData.get(GATHERED) / (float) GATHER_STEPS - gathered) * 0.35F;
+            return;
+        }
+        double k = isDeadOrDying() ? 0 : windupLeft > 0 ? 1.0 - windupLeft / (double) Math.max(windupLeft, EndOverhaulConfig.dragonChargeWindup()) : attacks.gathering();
+        byte step = (byte) Math.round(k * GATHER_STEPS);
+        if (entityData.get(GATHERED) != step) entityData.set(GATHERED, step);
+    }
+
     void setAttackPose(int pose) {
         if (entityData.get(ATTACK_POSE) != pose) entityData.set(ATTACK_POSE, pose);
     }
@@ -239,6 +262,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(STAGGERED, false);
         builder.define(BOUND, false);
         builder.define(ATTACK_POSE, 0);
+        builder.define(GATHERED, (byte) 0);
     }
 
     @Override
@@ -698,6 +722,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (level() instanceof ServerLevel server && dragonDeathTime == 0 && tickCount % EndOverhaulConfig.xpTrailInterval() == 0) trailXp(server);
         if (!level().isClientSide && dragonDeathTime == 0) lastBlowTick();
         bodyTick();
+        gatherTick();
         if (level().isClientSide) {
             if (resting && !entityData.get(RESTING)) wakeTicks = WAKE_TICKS;
             else if (wakeTicks > 0) wakeTicks--;
@@ -755,9 +780,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 // rears up off the perch as it winds up: hover straight above where it is (no sideways steering)
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
                     hover.endoverhaul$setTargetLocation(new net.minecraft.world.phys.Vec3(getX(), windupFloor + WINDUP_RISE, getZ()));
-                // the Lane Charge's lane on the ground for the wind-up's last laneCharge.laneTicks
-                if (windupLeft <= io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i() && windupLeft % 3 == 0
-                        && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget);
+                // the wind it will fly on, along the ground it will cross, for the wind-up's last laneCharge.laneTicks
+                if (windupLeft <= io.github.rowena151.endoverhaul.config.DragonAttackConfig.LANE_TICKS.i() && windupLeft % 2 == 0
+                        && level() instanceof ServerLevel laneLevel) attacks.lane(laneLevel, windupTarget, 1.0 - windupLeft / (double) windup);
                 if (windupLeft % 7 == 0 && level() instanceof ServerLevel server)
                     server.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), head.getX(), head.getY(0.5), head.getZ(), 12, 0.6, 0.4, 0.6, 0.01);
                 if (--windupLeft == 0) {
@@ -2048,7 +2073,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return;
         }
         holdBound();
-        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft); // Anchor + Thrash
+        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft, bindLeft); // Anchor + Thrash
         if (bindLeft % 4 == 0 && level() instanceof ServerLevel server)
             server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.4F), head.getX(), head.getY(0.5), head.getZ(), 4, 0.5, 0.3, 0.5, 0.0);
         if (--bindLeft == 0) {
