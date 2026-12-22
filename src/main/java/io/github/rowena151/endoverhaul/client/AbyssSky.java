@@ -293,9 +293,9 @@ public final class AbyssSky {
         starsGold = gold;
     }
 
-    private static final float R = 100F;
+    private static final float R = 100F, BOX = 50F;
 
-    /** The six faces round the eye that the shader is drawn on. */
+    /** The six faces round the eye that the shader is drawn on, near enough that no far plane cuts a corner off. */
     private static VertexBuffer buildBox() {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         int[][] round = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
@@ -303,9 +303,9 @@ public final class AbyssSky {
             for (int side = -1; side <= 1; side += 2)
                 for (int[] c : round) {
                     float[] p = new float[3];
-                    p[axis] = side * R;
-                    p[(axis + 1) % 3] = c[0] * R;
-                    p[(axis + 2) % 3] = c[1] * R;
+                    p[axis] = side * BOX;
+                    p[(axis + 1) % 3] = c[0] * BOX;
+                    p[(axis + 2) % 3] = c[1] * BOX;
                     b.addVertex(p[0], p[1], p[2]);
                 }
         VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.STATIC);
@@ -317,6 +317,8 @@ public final class AbyssSky {
 
     /** The fallback sphere's rows from nadir to zenith (even, so one lies on the horizon) and its columns. */
     private static final int ROWS = 36, COLUMNS = 32;
+    /** How high over the horizon the haze is at its own strength, radians (the shader's GRAIN_UP). */
+    private static final float HAZE_IN = 0.245F;
 
     private static void sphere(BufferBuilder b, Matrix4f pose, float[] s, float fr, float fg, float fb, float horizon, float up, float dark) {
         for (int i = 0; i < ROWS; i++)
@@ -333,7 +335,7 @@ public final class AbyssSky {
             float dark) {
         float elev = (row / (float) ROWS - 0.5F) * Mth.PI, turn = column * Mth.TWO_PI / COLUMNS;
         float y = Mth.sin(elev), h = Mth.cos(elev), shade = 1 - dark * Math.max(0, y);
-        float t = elev <= 0 ? 1 : horizon * (1 - smooth(Mth.clamp(elev / up, 0, 1)));
+        float t = Mth.lerp(smooth(Mth.clamp(elev / HAZE_IN, 0, 1)), 1, horizon) * (1 - smooth(Mth.clamp(elev / up, 0, 1)));
         b.addVertex(pose, Mth.cos(turn) * h * R, y * R, Mth.sin(turn) * h * R)
                 .setColor(Mth.lerp(t, s[0] * shade, fr), Mth.lerp(t, s[1] * shade, fg), Mth.lerp(t, s[2] * shade, fb), 1.0F);
     }
