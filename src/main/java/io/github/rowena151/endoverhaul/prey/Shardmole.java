@@ -115,7 +115,9 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     /** Ticks it is still chewing the shard, before it sets out (server). */
     private int chews;
     private static final int CHEWS = 50;
-    private final Deque<BlockPos> shown = new ArrayDeque<>();
+    private record Shown(BlockPos at, Block ore) {}
+
+    private final Deque<Shown> shown = new ArrayDeque<>();
 
     @Nullable
     public BlockPos ore() {
@@ -159,10 +161,10 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         walkLeft = MobUsesConfig.oreWalkTicks();
         pointLeft = 0;
         if (shown.size() >= REMEMBERS) shown.removeFirst();
-        shown.addLast(ore);
+        shown.addLast(new Shown(ore, level().getBlockState(ore).getBlock()));
     }
 
-    /** The nearest ore it hasn't shown lately with no side open to the air (those anybody can see); null for none. Public for tests. */
+    /** The nearest ore of a vein it hasn't shown lately with no side open to the air (those anybody can see); null for none. Public for tests. */
     @Nullable
     public BlockPos smell() {
         int r = MobUsesConfig.oreRange(), down = MobUsesConfig.oreDepth();
@@ -170,11 +172,18 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         double near = Double.MAX_VALUE;
         for (BlockPos p : BlockPos.betweenClosed(me.offset(-r, -down, -r), me.offset(r, -1, r))) {
             double d = p.distSqr(me);
-            if (d >= near || !level().isLoaded(p) || !level().getBlockState(p).is(FINDS) || shown.contains(p) || !buried(p)) continue;
+            if (d >= near || !level().isLoaded(p) || !level().getBlockState(p).is(FINDS) || told(p) || !buried(p)) continue;
             near = d;
             best = p.immutable();
         }
         return best;
+    }
+
+    /** Whether it has lately shown this ore, or another of the same kind right by it: that is one vein, and the digger is there already. */
+    private boolean told(BlockPos p) {
+        int vein = MobUsesConfig.oreVein();
+        for (Shown q : shown) if (q.at.equals(p) || q.at.distSqr(p) <= vein * vein && level().getBlockState(p).is(q.ore)) return true;
+        return false;
     }
 
     private boolean buried(BlockPos p) {
@@ -224,7 +233,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         if (!over && walkLeft-- > 0) {
             // to the ground over (or, in a cave, under) it: as near as its legs will take it
             if (dx * dx + dz * dz < 4 && getNavigation().isDone()) getMoveControl().setWantedPosition(ore.getX() + 0.5, getY(), ore.getZ() + 0.5, 1.2); // a path ends a block short
-            else if (walkLeft % 20 == 0) getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(ore.getX(), getY(), ore.getZ()), 0), 1.5);
+            else if (walkLeft % 20 == 19) getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(ore.getX(), getY(), ore.getZ()), 0), 1.5);
             return;
         }
         if (!over || !canDig()) { // it can't get there, or there is no ground to dig in

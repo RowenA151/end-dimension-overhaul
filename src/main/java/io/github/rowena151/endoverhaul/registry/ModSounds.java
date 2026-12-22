@@ -336,6 +336,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FILL = reg("block.marrow_bone.fill");
     public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FED = reg("item.dragon_marrow.fed");
     public static final DeferredHolder<SoundEvent, SoundEvent> HANGING_WATERS_POUR = reg("block.hanging_waters.pour");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_POUR = reg("block.void_tears.pour");
 
     // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_LOOP = reg("ambient.wastes.loop");

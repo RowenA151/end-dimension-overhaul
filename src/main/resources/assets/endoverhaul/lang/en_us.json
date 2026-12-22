@@ -537,10 +537,11 @@
   "message.endoverhaul.lith.dying": "The Lith is crumbling",
   "message.endoverhaul.lith.no_mooring": "That Lodestone is no Lith Mooring (it needs Worn End Stone on all four sides)",
   "message.endoverhaul.lith.not_yours": "Someone else built that Mooring",
-  "message.endoverhaul.lith.no_shore": "No open drop beside that Mooring for a Lith to dock",
+  "message.endoverhaul.lith.no_shore": "No open water or drop beside that Mooring for a Lith to dock",
   "message.endoverhaul.lith.too_far": "That Mooring is too far from where this Lith lives",
   "message.endoverhaul.lith.bad_gap": "That Mooring is too near, too far or too high for this Lith",
   "message.endoverhaul.lith.blocked": "Something stands in the way to that Mooring",
+  "message.endoverhaul.lith.blocked_at": "%s stands in the way, %s blocks from here",
   "message.endoverhaul.lith.taken": "Another Lith already docks there",
   "message.endoverhaul.lith.alone": "No other free Mooring in reach: build a second one across the gap",
   "message.endoverhaul.lith.woken": "Something stirs in the stone: a Lith is growing here",
@@ -1949,7 +1950,7 @@
   "info.endoverhaul.hushed_shoals": "Stretches of the deep layer that sculk has taken: it covers the shoals above and below, and no moss glows. Seam Crawlers walk here in the open.\n\nSensors listen and shriekers scream, but no Warden ever answers. Catalysts grow here too.",
   "biome.endoverhaul.weeping_grotto": "Weeping Grotto",
   "guide.endoverhaul.title.weeping_grotto": "Weeping Grottos",
-  "info.endoverhaul.weeping_grotto": "Under islands of the Wastes, Breath Fen, Void Kelp Forest, Crystal Shelf and First Margin. A hooked horn of dark slate stands over a sinkhole that drops into a dim chamber, its floor stepping down in still pools of Void Tears. Tears sealed on slate never carry you home, so wade in. Tear Frogs live here. Behind the lowest pool a sealed Cistern holds tears, froglights and food.",
+  "info.endoverhaul.weeping_grotto": "Under islands of the Wastes, Breath Fen, Void Kelp Forest, Crystal Shelf and First Margin. Void Tears pour from the tip of a hooked slate horn down a sinkhole into a dim chamber, and run from pool to pool down its steps. Step into the fall: it carries you up, and lets you down softly if you crouch. Tears sealed on slate never carry you home. Tear Cubes come up in the pools, the drip buds tiny ones off them, and the Tear Frogs eat those and leave Void Froglights. Behind the lowest fall a sealed Cistern holds tears, froglights and food.",
   "block.endoverhaul.moth_roost": "Moth Roost",
   "tooltip.endoverhaul.moth_roost": "A home for Chorus Moths; shear it when caked with dust, calmed by smoke or a bright light below",
   "tooltip.endoverhaul.nest.moths": "Moths: %s / %s",
@@ -2445,5 +2446,6 @@
   "subtitles.endoverhaul.entity.knucklebone.windup": "Knucklebone opens its claw",
   "subtitles.endoverhaul.entity.knucklebone.pinch": "Knucklebone's claw snaps shut",
   "subtitles.endoverhaul.entity.knucklebone.move": "Knucklebone moves house",
-  "subtitles.endoverhaul.block.crystal.note": "A great crystal rings"
+  "subtitles.endoverhaul.block.crystal.note": "A great crystal rings",
+  "subtitles.endoverhaul.block.void_tears.pour": "Tears fall"
 }
