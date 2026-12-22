@@ -118,6 +118,10 @@ public final class SkyLifeGameTests {
             h.assertTrue(fly(d, 400, () -> d.mode() == SkyDragon.REARING), "it never reared up (mode " + d.mode() + ")");
             h.assertTrue(fly(d, SkyLifeConfig.rearTicks() + 1, () -> d.mode() == SkyDragon.STOOPING), "it never stooped");
             cow.setHealth(cow.getMaxHealth());
+            var other = EntityType.PIG.create(h.getLevel());
+            other.moveTo(cow.position());
+            d.hurt(h.getLevel().damageSources().mobAttack(other), 1);
+            h.assertTrue(d.quarry() == cow, "it changed its quarry with its stoop marked on another");
             cow.moveTo(cow.getX() + SkyLifeConfig.stoopReach() + 1.5, cow.getY(), cow.getZ());
             h.assertTrue(fly(d, SkyLifeConfig.stoopTicks() + 2, () -> d.mode() != SkyDragon.STOOPING), "its stoop never ends");
             h.assertTrue(cow.getHealth() == cow.getMaxHealth(), "it struck one who had left the circle");

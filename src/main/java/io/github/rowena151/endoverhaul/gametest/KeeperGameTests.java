@@ -52,7 +52,9 @@ public final class KeeperGameTests {
                 h.assertFalse(hauled[0], "it hauled before its wind-up was over");
                 if (aside && wound[0] == all - lock + 3) pig.moveTo(pig.getX() + 2.5, pig.getY(), pig.getZ()); // once the lane is laid
             }
-            if (pig.getDeltaMovement().horizontalDistance() > 0.5) hauled[0] = true;
+            double v = pig.getDeltaMovement().horizontalDistance();
+            h.assertTrue(v < io.github.rowena151.endoverhaul.config.KeeperCombatConfig.pullStrength() + 0.1, "it hauled twice: " + v);
+            if (v > 0.5) hauled[0] = true;
         });
         h.succeedWhen(() -> {
             h.assertTrue(wound[0] >= all - 1 && !k.isWindingUp(), "its pull wound up for " + wound[0] + " ticks");
@@ -60,17 +62,37 @@ public final class KeeperGameTests {
         });
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 300)
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
     public static void theChainHaulsInWhoeverStaysInItsLane(GameTestHelper h) {
         pull(h, false);
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 300)
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
     public static void aStepAsideSlipsTheChain(GameTestHelper h) {
         pull(h, true);
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 300)
+    /** A pull cut short by its phase change never lands, whichever tick it is cut on. */
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
+    public static void aPullCutShortNeverLands(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        Pig pig = hall(h, k, 10);
+        k.setCooldowns(10000, 10000, 10000);
+        int[] wound = {0}, cut = {0};
+        h.onEachTick(() -> {
+            if (cut[0] > 0) cut[0]++;
+            else if (k.isWindingUp() && ++wound[0] == 5) {
+                k.setHealth(k.getMaxHealth() * 0.61F);
+                k.hurt(h.getLevel().damageSources().generic(), k.getMaxHealth() * 0.1F);
+                h.assertFalse(k.isWindingUp(), "its phase change left it winding up");
+                cut[0] = 1;
+            }
+            h.assertTrue(pig.getDeltaMovement().horizontalDistance() < 0.3, "a pull cut short still hauled");
+        });
+        h.succeedWhen(() -> h.assertTrue(cut[0] > 15, "it was never cut short"));
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
     public static void itsFistIsDrawnBackBeforeItLands(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
         Pig pig = hall(h, k, 2);
@@ -85,7 +107,7 @@ public final class KeeperGameTests {
     }
 
     /** After its sweep it is open: it neither walks nor strikes until its Eye shuts. */
-    @GameTest(template = "empty27", timeoutTicks = 300)
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
     public static void openItStandsAndTakesIt(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
         Pig pig = hall(h, k, 2);

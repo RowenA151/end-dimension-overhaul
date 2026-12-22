@@ -20,6 +20,7 @@ class KeeperRulesTest {
         assertFalse(KeeperRules.inLane(1.5, 10, 0, 0, 0, 1, 12, 1.2), "beside it");
         assertFalse(KeeperRules.inLane(0, 13, 0, 0, 0, 1, 12, 1.2), "past its end");
         assertFalse(KeeperRules.inLane(0, -1, 0, 0, 0, 1, 12, 1.2), "behind the Keeper");
+        assertFalse(KeeperRules.inLane(0, 0, 0, 0, 0, 0, 12, 1.2), "no lane laid yet");
     }
 
     @Test

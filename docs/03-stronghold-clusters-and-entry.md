@@ -28,7 +28,7 @@ The Keeper's fight (decided 2026-12-14) has three phases.
 
 - **Waking.** It stands dormant at its post until a player comes within 8 blocks or strikes it. The waking blow glances off. It rises for two seconds, invulnerable, and only then shows its boss bar, to players in the hall.
 - **Guard.** Slow heavy melee (its fist is drawn back 8 ticks before it lands, on whoever is still in reach), the chain pull at range, and the sweep, marked as a circle that fills, after which the Eye is exposed: until it shuts, the Keeper stands still and does nothing. The pull runs a gold line to its target, then lays its lane down for the last 9 ticks: step out of it, or put a pillar between you.
-- **Unbound (below 60%).** It sheds its chains. The sweep comes twice, the second quicker, before the opening. A pull that catches is followed straight by the sweep. It gains the Chain Slam: a circle fills on the floor, then everyone standing inside is hurt and thrown up. Jump or step out.
+- **Unbound (below 60%).** It sheds its chains. The sweep comes twice, the second quicker, before the opening. Every second pull that catches is followed straight by the sweep. It gains the Chain Slam: a circle fills on the floor, then everyone standing inside is hurt and thrown up. Jump or step out.
 - **Bared Eye (below 25%).** It moves faster and its openings last half again as long. It gains the Eye's Glare: a line of light grows toward a target at range and burns them only if they are still in sight when it lands. The hall's 2×2 pillars are the cover.
 
 One move at a time, with a rest between that shortens by phase (`restGuard` 30, `restUnbound` 24, `restBared` 16 ticks).

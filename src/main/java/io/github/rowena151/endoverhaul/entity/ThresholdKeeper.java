@@ -68,6 +68,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
     /** Ticks left of the chain pull's wind-up and of a drawn-back fist (-1: neither), and before any chain move may start. */
     private int pullWindup = -1, punchWindup = -1, rest;
+    /** The tick from which its fist may be drawn back again, and whether its last catch was followed by a sweep. */
+    private int nextPunch;
+    private boolean follows;
     @javax.annotation.Nullable
     private LivingEntity punching;
     /** The players who have attacked it: only they see its bar. */
@@ -130,7 +133,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         goalSelector.addGoal(2, new FightingGoal(new MeleeAttackGoal(this, 0.9, true) {
             @Override
             protected void checkAndPerformAttack(LivingEntity target) {
-                if (!canPerformAttack(target)) return;
+                if (punchWindup >= 0 || tickCount < nextPunch || !canPerformAttack(target)) return;
                 resetAttackCooldown();
                 punch(target);
             }
@@ -361,6 +364,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     private void punch(LivingEntity target) {
         punching = target;
         punchWindup = KeeperCombatConfig.punchWindup();
+        nextPunch = tickCount + punchWindup + KeeperCombatConfig.punchRest() + 6; // room for a chain move between two blows
         play("punch");
         if (punchWindup == 0) land();
     }
@@ -486,7 +490,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.4, getZ(), 8, 0.5, 0.8, 0.5, 0.05);
         }
         if (punchWindup > 0 && canAct() && --punchWindup == 0) land();
-        if (rest > 0 && !isWindingUp()) rest--;
+        if (rest > 0 && !isWindingUp() && vulnerable <= 0) rest--; // its rest comes after its opening
         if (pullCooldown > 0) pullCooldown--;
         if (sweepCooldown > 0) sweepCooldown--;
         if (slamCooldown > 0) slamCooldown--;
@@ -660,7 +664,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /**
      * Chain pull: at pullMinRange to pullMaxRange blocks (config) it draws back and a gold line runs to its target; the
      * chain flies and its lane stays put for the last {@code pullLock} ticks, then whoever is still in it is hauled in.
-     * Step aside or put a pillar between you. Unbound, its sweep follows close on a chain that caught.
+     * Step aside or put a pillar between you. Unbound, every second chain that catches is followed close by its sweep.
      */
     private class PullGoal extends Goal {
         private LivingEntity aim;
@@ -688,6 +692,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         public void start() {
             aim = getTarget();
             pullWindup = KeeperCombatConfig.pullWindup();
+            dir = Vec3.ZERO;
+            length = 0;
             getNavigation().stop();
             play("chain_pull");
             int follow = pullWindup - KeeperCombatConfig.pullLock();
@@ -708,6 +714,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void tick() {
+            if (pullWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
             getNavigation().stop();
             int lock = KeeperCombatConfig.pullLock();
             if (pullWindup > lock) getLookControl().setLookAt(aim, 30.0F, 30.0F);
@@ -730,7 +737,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             double pull = KeeperCombatConfig.pullStrength();
             aim.push(in.x * pull, KeeperCombatConfig.pullLift(), in.z * pull);
             aim.hurtMarked = true;
-            if (phase >= UNBOUND) {
+            follows = phase >= UNBOUND && !follows; // every second catch, so that being caught is no way to call for an opening
+            if (follows) {
                 rest = Math.min(rest, 10); // hauled in, it has a moment to run before the sweep that follows
                 sweepCooldown = 0;
             }
@@ -789,6 +797,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void tick() {
+            if (sweepWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
             getNavigation().stop();
             if (--sweepWindup >= 0) return;
             level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4); // the golem's swing
@@ -857,6 +866,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void tick() {
+            if (slamWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
             getNavigation().stop();
             double r = EndOverhaulConfig.keeperSlamRadius();
             if (--slamWindup >= 0) return;
@@ -922,6 +932,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
         @Override
         public void tick() {
+            if (glareWindup < 0) return; // landed or broken off: a goal still ticks once before it is stopped
             getNavigation().stop();
             getLookControl().setLookAt(aim, 30.0F, 30.0F);
             if (--glareWindup >= 0) return;
