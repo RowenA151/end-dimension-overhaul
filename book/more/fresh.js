@@ -1,8 +1,9 @@
-// Fresh Moves and Fresh Animations on the trailers' players and vanilla mobs. Used only by the local film renderer
-// (scripts/book-film-trailer.js), which loads this file into the page and hands the unpacked packs over as window.FRESH.
-// The packs' own files never go into this repository, the book or anything published:
-//   Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), https://modrinth.com/resourcepack/tras-fresh-player
-//   Fresh Animations by FreshLX (videos allowed with credit, no redistribution), https://modrinth.com/resourcepack/fresh-animations
+// Fresh Moves on the trailers' players, live in the book, and Fresh Animations on their vanilla mobs, in films only.
+//   Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), https://modrinth.com/resourcepack/tras-fresh-player: its player is in
+//   packs/fresh-moves/player.js, which sets window.FRESH.
+//   Fresh Animations by FreshLX (videos allowed with credit, no redistribution), https://modrinth.com/resourcepack/fresh-animations:
+//   its files never go into this repository, the book or anything published. scripts/book-film-trailer.js hands them over from the
+//   unpacked pack as window.FRESH.
 //
 //   await FRESHRIG.load()          decodes the packs' textures; call it before a trailer is mounted
 //   F = FRESHRIG(jem, mat, q)      F.parts[name]: a group per vanilla part, in the game's own model space

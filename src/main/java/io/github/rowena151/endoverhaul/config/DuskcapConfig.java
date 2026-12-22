@@ -13,7 +13,7 @@ public final class DuskcapConfig {
     private static ModConfigSpec.BooleanValue BOUNCE, ELDER;
     private static ModConfigSpec.IntValue ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H, ELDER_CAP, ELDER_BRACKETS, BRACKET_MIN, BRACKET_MAX, GROVE_GIANTS, GROVE_SPACING,
             GROVE_MIN_H, GROVE_MAX_H, PUFFS_MIN, PUFFS_MAX, PUFF_LIFT_AMP, PUFF_LIFT_TICKS, PUFF_FALL_TICKS, PUFF_REGROW, PUFF_GEL;
-    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, DIM_FACTOR, DIM_DAMAGE, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
+    private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, DIM_FACTOR, DIM_DAMAGE, GLIDE_LIFT, GLIDE_MIN, GLIDE_BACK, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
 
     private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER;
     private static ModConfigSpec.DoubleValue VEIL;
@@ -28,6 +28,10 @@ public final class DuskcapConfig {
         BOUNCE_FACTOR = b.comment("Share of the falling speed a lit cap gives back upward (slime blocks give 1.0).").defineInRange("capBounceFactor", 0.85, 0.0, 1.0);
         DIM_FACTOR = b.comment("The same for a dim cap, in a forest with no living dragon (0: a dim cap is a plain block).").defineInRange("dimCapBounceFactor", 0.55, 0.0, 1.0);
         DIM_DAMAGE = b.comment("Share of the fall damage a dim cap that bounces still lets through (a lit cap lets none).").defineInRange("dimCapFallDamage", 0.5, 0.0, 1.0);
+        GLIDE_LIFT = b.comment("Gliding into a cap on an Elytra throws you up, still gliding: by at least this share of your whole speed, times the cap's bounce factor.")
+                .defineInRange("glideBounceLift", 0.8, 0.0, 1.0);
+        GLIDE_MIN = b.comment("Least upward speed (blocks a tick, times the cap's bounce factor) a glider is thrown with.").defineInRange("glideBounceMin", 0.9, 0.0, 2.0);
+        GLIDE_BACK = b.comment("Share of a glider's way it is turned back with off a wall of cap; over a cap's low steps it skips on instead.").defineInRange("glideBounceBack", 0.5, 0.0, 1.0);
         BOUNCE_MIN = b.comment("Least falling speed (blocks a tick) a cap bounces back; slower landings just land.").defineInRange("capBounceMinSpeed", 0.2, 0.0, 4.0);
         ELDER = b.comment("Whether each Duskcap patch grows an Elder Duskcap: a giant with a radius-10 cap, bracket caps up its stem and an urn on top.")
                 .define("elder", true);
@@ -77,6 +81,9 @@ public final class DuskcapConfig {
     public static double capBounceFactor() { return get(BOUNCE_FACTOR, 0.85); }
     public static double dimCapBounceFactor() { return get(DIM_FACTOR, 0.55); }
     public static double dimCapFallDamage() { return get(DIM_DAMAGE, 0.5); }
+    public static double glideBounceLift() { return get(GLIDE_LIFT, 0.8); }
+    public static double glideBounceMin() { return get(GLIDE_MIN, 0.9); }
+    public static double glideBounceBack() { return get(GLIDE_BACK, 0.5); }
     public static double capBounceMinSpeed() { return get(BOUNCE_MIN, 0.2); }
     public static boolean elder() { return get(ELDER, true); }
     public static int elderSpacing() { return get(ELDER_SPACING, 4); }
