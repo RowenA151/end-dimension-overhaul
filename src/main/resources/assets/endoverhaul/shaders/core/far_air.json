@@ -13,6 +13,7 @@
         { "name": "Haze", "type": "float", "count": 2, "values": [ 1.0, 0.5 ] },
         { "name": "Darken", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Grain", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Glow", "type": "float", "count": 2, "values": [ 0.0, 0.9 ] },
         { "name": "Air", "type": "float", "count": 3, "values": [ 0.0, 1024.0, 2.0 ] },
         { "name": "Strength", "type": "float", "count": 1, "values": [ 1.0 ] }
     ]

@@ -24,6 +24,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * What a rider sees and hears on the End's mounts (Rowen 2026-12-22): the third-person camera eases back to fit the
@@ -57,6 +58,17 @@ public final class RidingClient {
         // It eases out as you settle on its back; off it, it snaps home, so it never swings through what you land by.
         cameraBack = want <= from ? 0.0F : cameraBack + ((float) want - from - cameraBack) * (1.0F - (float) Math.exp(-3.0F * dt));
         if (cameraBack > 0.0F) e.setDistance(from + cameraBack);
+    }
+
+    /**
+     * Looking up from a Void Drifter's back in third person (a swoop, a climb to the water's top) would swing the camera
+     * under its long body, which then hides rider and sky: the camera follows a rising look only part of the way.
+     */
+    @SubscribeEvent
+    static void angles(ViewportEvent.ComputeCameraAngles e) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || e.getPitch() >= 0 || !e.getCamera().isDetached() || e.getCamera().getEntity() != p || !(p.getVehicle() instanceof VoidDrifter)) return;
+        if (!Minecraft.getInstance().options.getCameraType().isMirrored()) e.setPitch((float) (e.getPitch() * RidingConfig.drifterCameraRise()));
     }
 
     /** Blocks {@code mount} moved in its last tick, rise and fall included. */

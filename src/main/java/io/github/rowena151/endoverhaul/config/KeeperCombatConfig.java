@@ -27,8 +27,8 @@ public final class KeeperCombatConfig {
         XP = b.comment("XP the Keeper drops.").defineInRange("xp", 120, 0, 100000);
         PULL = b.comment("Horizontal strength of the chain pull's yank.").defineInRange("pullStrength", 1.6, 0.0, 8.0);
         PULL_WINDUP = b.comment("Ticks from its arm going back to the chain's haul. Its clip throws at 11 and hauls at 20.").defineInRange("pullWindup", 20, 2, 200);
-        PULL_LOCK = b.comment("The chain's lane stays where it is for the last this many ticks of the wind-up: step out of it.").defineInRange("pullLock", 9, 0, 200);
-        PULL_WIDTH = b.comment("How wide the chain's lane is, blocks.").defineInRange("pullWidth", 2.0, 0.5, 16.0);
+        PULL_LOCK = b.comment("The chain is thrown this many ticks before it hauls, and stays where it was thrown: step aside.").defineInRange("pullLock", 9, 0, 200);
+        PULL_WIDTH = b.comment("How near the thrown chain still catches: blocks across, over its whole length.").defineInRange("pullWidth", 2.0, 0.5, 16.0);
         PUNCH_WINDUP = b.comment("Ticks its fist is drawn back before a melee blow lands, on whoever is still in reach.").defineInRange("punchWindup", 8, 0, 100);
         PUNCH_REST = b.comment("Ticks after a blow, landed or not, before any chain move may start.").defineInRange("punchRest", 6, 0, 200);
         REST_GUARD = b.comment("Ticks between two of its chain moves (pull, sweep, slam, glare) while it guards.").defineInRange("restGuard", 30, 0, 1200);
