@@ -731,6 +731,14 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 // In the sky (docs/22) it needs no land under it: off through the open air, up there to stay (a tended one round its home).
                 Vec3 from = homed ? Vec3.atCenterOf(home).add(0, 6, 0) : position();
                 double lo = homed ? 0 : 6, far = homed ? io.github.rowena151.endoverhaul.config.WyrmConfig.homeRange() : io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyReach();
+                // it plays at hunting: after a skyfish, which gets away
+                if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmChaseChance()) {
+                    var fish = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.skylife.Skyfish.class, getBoundingBox().inflate(far), f -> f.isAlive() && !f.isPassenger() && hasLineOfSight(f));
+                    if (!fish.isEmpty()) {
+                        Vec3 t = fish.get(random.nextInt(fish.size())).position();
+                        if (sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(Wyrm.this, getBoundingBox().move(t.subtract(position())))) return t;
+                    }
+                }
                 // the brood draws them: now and then the next drift is round the nearest brood rock
                 if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.broodDrawChance()) {
                     int[] brood = io.github.rowena151.endoverhaul.skylayer.SkyLayout.broodNear(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(sl.getSeed()),

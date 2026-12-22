@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -105,8 +104,9 @@ public class VoidAltarBlock extends BaseEntityBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(SPENT) || random.nextInt(3) != 0) return;
-        level.addParticle(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.8,
-                pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.03, 0);
+        for (int i = io.github.rowena151.endoverhaul.config.LookConfig.SPARK_AMBIENT.i(); i > 0; i--)
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 1.0 + random.nextDouble() * 0.3,
+                    pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.03, 0);
         // A mote in the crystal's colour rises from it now and then.
         if (random.nextInt(2) == 0 && level.getBlockEntity(pos) instanceof VoidAltarBlockEntity altar) {
             int c = altar.crystalColour();
