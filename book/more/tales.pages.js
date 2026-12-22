@@ -37,7 +37,7 @@ lore: [
 <p><b>The country above.</b> The dragons had a world of their own up there, wet and full of life. Through the hole one of them made, all of it came down into the End. Nearly everything that grazes, hunts or swims here came with it. What did not fit is still up there: the sky layer.</p>
 <p><b>What went under.</b> The old islands could not carry a second land. The oldest sank with their wells still lit, and four hundred and twelve of the First would not leave them. Sculk grows where a First fades, so it lies thick down there.</p>
 <p><b>The last work.</b> Ground that held still was an illness to the First. Their wells soured into Void Tears and they began to set. Before they finished they built the purpur cities, heavy and square. Then they forgot themselves, and the dragons kept what was left. Those are the Endermen.</p>
-<p><b>The way out.</b> Some of them got as far as the Deep Dark and built the Ancient Cities, each round a great door. It did not open.</p>
+<p><b>The way out.</b> Some of them got as far as the Deep Dark and built the Ancient Cities, each round a great door that points somewhere further on. Nobody knows if anyone got through.</p>
 <p><b>The builders.</b> Much later people came down from the Overworld, followed the Eyes, drew maps, set a guard, and left.</p>`),
   reel('lore_history', 'The same, as a film', 'Five ages in a minute and a half.'),
   page('Reading a ruin', `<p>Look at the shapes and you know who built it.</p>${tb(['Built by','Shapes','Stone and light'],[
