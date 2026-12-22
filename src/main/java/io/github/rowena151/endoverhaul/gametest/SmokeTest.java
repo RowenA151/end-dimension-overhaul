@@ -1977,7 +1977,14 @@ public final class SmokeTest {
                     int rooms = 0;
                     for (var piece : start.getPieces()) if (piece.createTag(ctx).getString("Template").matches(".*(base|second|third)_floor.*")) rooms++;
                     EndOverhaul.LOGGER.info("SMOKE {} Stilled in the {} rooms of the {} City at {}: {}", stilled.size(), rooms, alive ? "Domain" : "Decaying", at, stilled.stream().map(s -> s.blockPosition().toShortString()).toList());
-                    require(stilled.size() <= rooms, stilled.size() + " Stilled in " + rooms + " rooms");
+                    var wicks = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.wick.Wick.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
+                    EndOverhaul.LOGGER.info("SMOKE {} Wicks in the {} City: {}", wicks.size(), alive ? "Domain" : "Decaying", wicks.stream().map(w -> w.blockPosition().toShortString()).toList());
+                    require(stilled.size() + wicks.size() <= rooms, stilled.size() + " Stilled and " + wicks.size() + " Wicks in " + rooms + " rooms");
+                    for (var w : wicks) {
+                        require(w.isOpen() != alive && w.isPersistenceRequired(), "the Wick at " + w.blockPosition() + " is " + (w.isOpen() ? "open" : "caged") + ", or may despawn");
+                        require(!alive || w.domainKey() == c.cell().key(), "the Wick at " + w.blockPosition() + " is kept by " + w.domainKey() + ", not by its city's domain");
+                        require(end.noCollision(w), "the Wick at " + w.blockPosition() + " stands in a block");
+                    }
                     for (var s : stilled) {
                         require(s.isFree() != alive && s.isPersistenceRequired() && s.blockPosition().equals(s.home()), "the Stilled at " + s.blockPosition() + " is " + (s.isFree() ? "free" : "held") + ", or off its place, or may despawn");
                         require(!alive || s.domainKey() == c.cell().key(), "the Stilled at " + s.blockPosition() + " is held by " + s.domainKey() + ", not by its city's domain");
@@ -2033,6 +2040,8 @@ public final class SmokeTest {
             pool.clear();
             try {
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5)) == 5, "the domain's Relay refused");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) > 0 && io.github.rowena151.endoverhaul.relay.RelayView.fillOf(p1) == 0,
+                        "the domain's other Relays do not show what is in the shared store");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 5 && p2.getMainHandItem().is(net.minecraft.world.item.Items.DIAMOND),
                         "a second player at another Relay in the domain did not get the diamonds");
                 p2.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
@@ -2043,11 +2052,13 @@ public final class SmokeTest {
                 require(pool.total() == cap, "the domain store holds " + pool.total() + ", not its cap " + cap);
                 var extra = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, extra) == 0 && extra.getCount() == 1, "a full domain store took more");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) == io.github.rowena151.endoverhaul.relay.RelayFill.FULL, "a full domain store does not look full");
                 pool.clear();
                 // Out in the Wastes a Relay is personal.
                 Cluster beyond = l.cluster(spawn.cell().i() + 2, spawn.cell().j() + 1);
                 BlockPos w = new BlockPos((c.centerX() + beyond.centerX()) / 2 * e, 80, (c.centerZ() + beyond.centerZ()) / 2 * e);
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.scopeAt(end, w).scope() == io.github.rowena151.endoverhaul.relay.EnderRelays.Scope.PERSONAL, "a Wastes Relay is not personal");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, w) == io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity.OWN, "a Wastes Relay shows a shared store");
                 io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, w, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3));
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p2) == 0, "another player took from a personal Relay");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p1) == 3, "the owner could not take back their emeralds");
@@ -2062,6 +2073,7 @@ public final class SmokeTest {
                         "a deposit in a fallen domain went to the common pool");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 7 && p2.getMainHandItem().is(net.minecraft.world.item.Items.GOLD_INGOT),
                         "the fallen domain's Relay did not give back what was left in common");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) == io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity.OWN, "an emptied fallen store still shows as shared");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 2, "after the common pool emptied, the player's own did not answer");
             } finally {
                 pool.clear();

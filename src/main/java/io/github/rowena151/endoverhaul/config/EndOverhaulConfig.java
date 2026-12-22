@@ -159,7 +159,8 @@ public final class EndOverhaulConfig {
     // w6 ticket C: seam mouths, sealed caches and the crawlers that answer them
     private static final ModConfigSpec.DoubleValue CAVES_MOUTH_CHANCE, CAVES_MOUTH_RUBBLE, CAVES_MOUTH_LIP, CAVES_CACHE_SHARE;
     private static final ModConfigSpec.IntValue CAVES_MOUTH_MIN, CAVES_MOUTH_MAX, CAVES_MOUTH_CLEAR, CAVES_CACHE_SACS_MIN, CAVES_CACHE_SACS_MAX, CAVES_CACHE_SAC_REACH,
-            CRAWLER_ALARM_RANGE, CRAWLER_SAC_STRING_MIN, CRAWLER_SAC_STRING_MAX;
+            CRAWLER_ALARM_RANGE, CRAWLER_SAC_STRING_MIN, CRAWLER_SAC_STRING_MAX, CRAWLER_SAC_SHEAR_MIN, CRAWLER_SAC_SHEAR_MAX, CRAWLER_SAC_BURN;
+    private static final ModConfigSpec.DoubleValue CRAWLER_SAC_REGROW;
     private static final ModConfigSpec.IntValue CRAWLER_LIGHT, CRAWLER_INTERVAL, CRAWLER_RANGE, CRAWLER_TRIES, CRAWLER_CAP, CRAWLER_DEPTH, CRAWLER_BURST,
             CRAWLER_FREEZE, CRAWLER_SAFE_FALL, CRAWLER_GROW, CRAWLER_HATCH_RANGE, CRAWLER_HATCH_CAP, CRAWLER_FLEE_RANGE;
     private static final ModConfigSpec.DoubleValue CRAWLER_HEALTH, CRAWLER_DAMAGE, CRAWLER_SPEED, CRAWLER_DROP_REACH, CRAWLER_HATCH_CHANCE, CRAWLER_HATCHLING_HEALTH,
@@ -787,7 +788,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("postClink", 0.04, 0.0, 1.0);
         POST_RENDER_DISTANCE = b.comment("Chain Posts' chains and heart crystal are drawn within this many blocks (client side).")
                 .defineInRange("postRenderDistance", 96, 16, 256);
-        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them, Fast draws fewer.")
+        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them (not with Distant Horizons, which turns it Off by itself: use this), Fast draws fewer.")
                 .define("deck", true);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
         DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 80000, 0, 400000);
@@ -1641,6 +1642,10 @@ public final class EndOverhaulConfig {
                 "needs a dark face and stays under hatchCap and spawnCap, so a lit approach is the counterplay). 0 turns the alarm off.").defineInRange("alarmRange", 8, 0, 32);
         CRAWLER_SAC_STRING_MIN = b.comment("Fewest string a Crawler Sac drops when broken without Silk Touch.").defineInRange("sacStringMin", 1, 0, 64);
         CRAWLER_SAC_STRING_MAX = b.comment("Most string a Crawler Sac drops when broken without Silk Touch.").defineInRange("sacStringMax", 3, 0, 64);
+        CRAWLER_SAC_SHEAR_MIN = b.comment("Fewest string shears cut from a full Crawler Sac (3 eggs); the sac stays and grows new eggs.").defineInRange("sacShearMin", 2, 0, 64);
+        CRAWLER_SAC_SHEAR_MAX = b.comment("Most string shears cut from a full Crawler Sac.").defineInRange("sacShearMax", 4, 0, 64);
+        CRAWLER_SAC_REGROW = b.comment("Chance on each random tick (about every 68 s) that a Crawler Sac with eggs missing grows one back.").defineInRange("sacRegrowChance", 0.2, 0.0, 1.0);
+        CRAWLER_SAC_BURN = b.comment("Ticks the hatchlings that fire drives out of a Crawler Sac burn for.").defineInRange("sacBurnTicks", 60, 0, 1200);
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
         MITE_GATE = b.comment("Chance a Rift Gate crossing leaves an Endermite where the traveller left.").defineInRange("gateChance", 0.04, 0.0, 1.0);
@@ -2136,6 +2141,7 @@ public final class EndOverhaulConfig {
         MOUNT_SADDLE_REQUIRED = b.comment("Whether a Void Drifter or a Vaulter needs a Chorus Saddle to be steered (without one a rider can sit on it but not steer). Off: anyone may steer one, and a saddle only makes it handle better.").define("saddleRequired", false);
         MOUNT_SADDLE_SPEED = b.comment("Speed of a saddled mount, as a multiple of its unsaddled speed.").defineInRange("saddleSpeedMultiplier", 1.15, 0.1, 4.0);
         MOUNT_SADDLE_TURN = b.comment("Turn rate of a saddled mount, as a multiple of its unsaddled turn rate.").defineInRange("saddleTurnMultiplier", 1.5, 0.1, 4.0);
+        MOUNT_SADDLE_CONTROL = b.comment("How much more closely a saddled Void Drifter answers its rider: sideways and back in the water, and every way in the air.").defineInRange("saddleControlMultiplier", 1.7, 1.0, 4.0);
         MOUNT_TURN_EASE = b.comment("Share of the angle left to the rider's heading a mount turns through each tick (capped by its turn rate), so a turn eases out rather than stopping dead.").defineInRange("turnEase", 0.35, 0.01, 1.0);
         MOUNT_DRIFTER_TURN = b.comment("Most degrees a ridden Void Drifter turns in a tick, unsaddled.").defineInRange("drifterTurnDegrees", 12.0, 1.0, 180.0);
         MOUNT_VAULTER_TURN = b.comment("Most degrees a ridden Vaulter turns in a tick, unsaddled.").defineInRange("vaulterTurnDegrees", 15.0, 1.0, 180.0);
@@ -2274,6 +2280,7 @@ public final class EndOverhaulConfig {
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         StilledConfig.define(b); // 2026-12-22: stilled
+        WickConfig.define(b); // 2026-12-22: wick
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
@@ -3413,6 +3420,10 @@ public final class EndOverhaulConfig {
     public static int crawlerAlarmRange() { return safe(CRAWLER_ALARM_RANGE, 8); }
     public static int crawlerSacStringMin() { return safe(CRAWLER_SAC_STRING_MIN, 1); }
     public static int crawlerSacStringMax() { return safe(CRAWLER_SAC_STRING_MAX, 3); }
+    public static int crawlerSacShearMin() { return safe(CRAWLER_SAC_SHEAR_MIN, 2); }
+    public static int crawlerSacShearMax() { return Math.max(crawlerSacShearMin(), safe(CRAWLER_SAC_SHEAR_MAX, 4)); }
+    public static double crawlerSacRegrowChance() { return safeD(CRAWLER_SAC_REGROW, 0.2); }
+    public static int crawlerSacBurnTicks() { return safe(CRAWLER_SAC_BURN, 60); }
     public static int pondInterval() { return safe(POND_INTERVAL, 200); }
     public static int pondRange() { return safe(POND_RANGE, 48); }
     public static int pondTries() { return safe(POND_TRIES, 8); }
@@ -3944,13 +3955,14 @@ public final class EndOverhaulConfig {
     // ---- mounts, tetherLead (T17) ----
 
     private static final ModConfigSpec.BooleanValue MOUNT_SADDLE_REQUIRED;
-    private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
+    private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_SADDLE_CONTROL, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
             TETHER_FOLLOW, TETHER_BREAK;
     private static final ModConfigSpec.IntValue MOUNT_DRIFTER_DISMOUNT_FALL, TETHER_RADIUS, TETHER_TRIES, TETHER_WATER_RADIUS;
 
     public static boolean saddleRequired() { return safeB(MOUNT_SADDLE_REQUIRED, false); }
     public static double saddleSpeedMultiplier() { return safeD(MOUNT_SADDLE_SPEED, 1.15); }
     public static double saddleTurnMultiplier() { return safeD(MOUNT_SADDLE_TURN, 1.5); }
+    public static double saddleControlMultiplier() { return safeD(MOUNT_SADDLE_CONTROL, 1.7); }
     public static double mountTurnEase() { return safeD(MOUNT_TURN_EASE, 0.35); }
     public static double drifterTurnDegrees() { return safeD(MOUNT_DRIFTER_TURN, 12.0); }
     public static double vaulterTurnDegrees() { return safeD(MOUNT_VAULTER_TURN, 15.0); }

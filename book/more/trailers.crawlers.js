@@ -188,7 +188,7 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     X.put(-2,6,-4,'chime_nest'); X.put(-1,6,-4,'amethyst_block'); X.put(-3,6,-4,'amethyst_block'); X.put(-2,5,-4,'amethyst_block'); // on a bracket in the back wall
     X.bud = ['small_amethyst_bud','medium_amethyst_bud','large_amethyst_bud','amethyst_cluster'].map(b => { const m = X.blk(b, -3.3, .5, -1.5, {ry:.4}); return m; });
     X.B = X.mob('chime-crawler', {s:1.1}); X.D = [1,.94,1.02].map(s => X.mob('chime-crawler', {s})); X.P = X.player(); X.P.hold('sword', .05);
-    X.glow = X.lamp(V3(), '#c98aff', .4, 7); X.rings = [0,1,2].map(() => X.ring('#e2b0ff')); X.warn = X.ring('#d9a0ff', .55); X.warn2 = X.ring('#c88cff', .3); X.boom = X.ring('#ffffff'); X.boom2 = X.ring('#d9a0ff'); [X.boom, X.boom2].forEach(m => { m.geometry = new TH.RingGeometry(.8, 1, 64); });
+    X.glow = X.lamp(V3(), '#c98aff', .4, 7);
     X.lamp(V3(-7,2.6,-1), '#b06cff', .7, 9); X.lamp(V3(7,3,1), '#8f7dff', .6, 9); X.lamp(V3(-2.4,4.2,-1.6), '#c09aff', .7, 7);
     X.shaft(V3(2.6,11,4.4), V3(.4,-.4,.6), 3.6, '#d9c4ff', .1);
     // the pack goes round in darts and stops, each on its own beat
@@ -233,11 +233,9 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     // ---- the note made visible: sparks drawn into the crystals, motes shaken up off the floor, then the wave
     const h1 = cl((t-11.42)/1.5)*(t < 12.92 ? 1 : 0), h2 = cl((t-16.95)/1.5)*(t < 18.42 ? 1 : 0), k = Math.max(h1, h2), bp = B.g.position;
     B.g.updateMatrixWorld(true); X.eyes = B.g.localToWorld(V3(0,.38,.66)); X.cr = B.g.localToWorld(V3(0,1.0,-.5)); X.glow.position.copy(X.cr); if (t < 3.6) X.glow.position.set(-3.3,1.1,-1.1); X.glow.intensity = t < 3.6 ? .35 + .8*Math.exp(-(t-gt)*4)*(st ? 1 : 0) : .2 + k*1.1*(.8 + .2*Math.sin(t*(30+k*40)));
-    X.rings.forEach(r => r.visible = false);
     if (k > .02) X.pour('gather', 34, n => X.emit('end_rod', X.cr, {n, r:1.3, shell:true, v:[0,0,0], sp:-1.9, size:.13, life:.6, col:'#e2b0ff'}));
-    X.warn.visible = X.warn2.visible = false;
     if (k > .02) X.pour('mo', 40, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283, r = .5+Math.random()*(.8+k*1.6); X.emit('end_rod', V3(bp.x+Math.cos(a)*r, .15, bp.z+Math.sin(a)*r), {n:1, r:0, v:[-Math.cos(a)*r*.9,1.3,-Math.sin(a)*r*.9], sp:.1, size:.12, life:.7, col:'#e2b0ff'}); } });
-    X.boom.visible = X.boom2.visible = false; const wv = (t-12.92)/.45;
+    const wv = (t-12.92)/.45;
     if (wv > 0 && wv < 1) X.pour('wave', 420, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283, r = .5+wv*3.4; X.emit('end_rod', V3(bp.x+Math.cos(a)*r, .15+Math.random()*.7, bp.z+Math.sin(a)*r), {n:1, r:.1, v:[Math.cos(a)*3,.9,Math.sin(a)*3], sp:.5, size:.17, life:.5, g:2, col:j%3 ? '#d9a0ff' : '#ffffff'}); } });
     X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.b = low(B,.5);
   },
@@ -273,11 +271,11 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
   dur:26,
   set(X){
     X.nest = new TH.Group(); X.nest.position.set(-.6,1.55,-4.1); X.blk('chime_nest', 0, 0, 0, {g:X.nest}); X.s.add(X.nest); X.nest.visible = false; X.ngl = X.lamp(V3(-.6,1.6,-3.0), '#c98aff', 0, 6); X.day = X.lamp(V3(1,3.4,3), '#d8c8ff', 0, 13);
-    X.ama = X.blk('amethyst_block', 1.2, .5, 1.9); X.ama.visible = false; X.sh = drop(X, 'amethyst'); X.st = drop(X, 'string'); X.bell = [0,1,2].map(() => X.ring('#e6c8ff'));
+    X.ama = X.blk('amethyst_block', 1.2, .5, 1.9); X.ama.visible = false; X.sh = drop(X, 'amethyst'); X.st = drop(X, 'string');
     X.gift = window.WK.itemModel('amethyst', .03); X.gift.position.set(0,-.64,.16); X.gift.rotation.set(Math.PI/2,Math.PI/2,0); X.P.parts.left_arm.add(X.gift); X.gift.visible = false;
   },
   upd(t, X){
-    const B = X.B, P = X.P, [D, E, F] = X.D, hit = 10.55, thaw = 13.6, still = t > hit && t < thaw; X.bud.forEach((m, i) => { m.visible = i === 3; m.scale.setScalar(1); m.position.y = .5; }); [...X.rings, X.warn, X.warn2, X.boom, X.boom2].forEach(m => m.visible = false); X.glow.intensity = .2; X.day.intensity = 1.0;
+    const B = X.B, P = X.P, [D, E, F] = X.D, hit = 10.55, thaw = 13.6, still = t > hit && t < thaw; X.bud.forEach((m, i) => { m.visible = i === 3; m.scale.setScalar(1); m.position.y = .5; }); X.glow.intensity = .2; X.day.intensity = 1.0;
     X.nest.visible = X.ama.visible = true;
     // ---- two shards into the nest; it hums, and a grown one climbs out
     const fed = [2.0,2.7].filter(q => t > q).length, k = seg(t,2.0,2.4)*.5 + seg(t,2.7,3.1)*.5, big = seg(t,3.6,4.7)*(t < 4.75 ? 1 : 0), w = Math.sin(t*21)*.06*big; X.nest.scale.set(1+w,1-w*.7,1+w); X.ngl.intensity = .3 + k*.7 + big*.9 - seg(t,4.75,5.4)*1.1; X.gift.visible = t < 2.7;
@@ -306,7 +304,7 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     // ---- at rest: one asleep, one at the crystal, one spinning on the wall
     if (t > 20.4){ E.g.visible = true; E.hurt(0); E.at(V3(-4.1,0,-2.4), -.9); E.seq2([[20,'idle_taste'],[23,'idle_groom']], t, .2); D.g.visible = true; D.onWall = true; D.g.position.set(-3.3,2.5,-4.47); D.orient(V3(0,0,1), V3(.3,1,0)); D.seq2([[20,'spin']], t, .2); B.g.visible = true; B.g.position.set(-1.3,0,-2.6); B.g.rotation.y = .7; F.g.visible = false; }
     // ---- the note that hushes them: a wave over the floor, and the block goes dull
-    X.bell.forEach(m => m.visible = false); const bw = (t-hit)/1.0;
+    const bw = (t-hit)/1.0;
     if (bw > 0 && bw < 1) X.pour('bell', 200*(1-bw)+60, n => { for (let j=0;j<n;j++){ const a = Math.random()*6.283, r = .5+(1-(1-bw)*(1-bw))*6; X.emit('end_rod', V3(1.2+Math.cos(a)*r, .2+Math.random()*.8, 1.9+Math.sin(a)*r), {n:1, r:.1, v:[Math.cos(a)*1.6,.4,Math.sin(a)*1.6], sp:.2, size:.14, life:.6, col:'#e6c8ff'}); } });
     X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.b = low(B,.4); if (t > 20.4) X.ngl.intensity = .25; X.ee = low(E,.4); B.g.updateMatrixWorld(true); X.glow.position.copy(low(B,1));
   },

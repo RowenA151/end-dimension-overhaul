@@ -1404,6 +1404,7 @@ public final class ClientTour {
         if (has(onlys, "fx")) FxTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // effects as a fighter sees them
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
         if (has(onlys, "mounts")) MountRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // real keys on a Vaulter and an Elder Wyrm
+        if (has(onlys, "clip")) DrifterRideTour.clip(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the same ride as a short film
         if (has(onlys, "ride")) DrifterRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a real ridden Drifter: leap height, glide, creep
         if (has(onlys, "music")) MusicTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: which piece plays where
         if (has(onlys, "ambience")) AmbienceTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: what each biome sounds like

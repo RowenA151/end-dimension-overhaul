@@ -165,7 +165,7 @@ const CH = [
   page('What you can ride', `${pic('g-ride-drifter', 'Void Drifters at rest under the Inverted Shelf')}${tb(['',''],[
     ['Void Drifter','Swims the tears and leaps from them. Hold jump to charge the leap. Feed it Tendril Pods.'],
     ['The Vaulter','A looping climber. Tame one and it goes where you look. A Chorus Saddle makes it quicker and sharper to turn.'],
-    ['Elder Wyrm','Flies through a dragon’s breath without harm. Steer with a Breathbloom on a Stick.'],
+    ['Elder Wyrm','Flies through a dragon’s breath without harm. Steer it bare-handed. A Breathbloom on a Stick gives a burst of speed.'],
     ['The Lith','You do not steer it. Get on, and see where it goes.']], 'facts')}${who(['Void Drifter','The Vaulter','Elder Wyrm','The Lith'])}`),
   one('gravity_set'),
   reel('entry_gravity', 'One jump, five gravities', 'The same sprint and jump each time.', 'cases'),

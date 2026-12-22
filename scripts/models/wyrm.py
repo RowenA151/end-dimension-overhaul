@@ -2,7 +2,7 @@
 """The Wyrm's generated clips (animation pass; T10's clips moved here from grazer_wyrm_anims.py and reworked).
 
 Usage: python3 scripts/models/wyrm.py
-Kept as they are (not written here): burst, shed, fall, hurt, death (shed only gets its knuckles, see knuckled_kept).
+Kept as they are (not written here): burst, shed, fall, hurt (shed only gets its knuckles, see knuckled_kept).
 Every clip below is (re)written each run.
 Conventions (animation JSON): +X pitches a bone nose-down (a bone pointing back lifts its tip, a leg swings back), +Y
 turns it to the creature's right, +Z lifts its right side; positions in model pixels, the head toward -z. A right cheek
@@ -16,7 +16,8 @@ lands in a ground hollow and coils down to rest, and wakes with a stretch and a 
 import copy
 import math
 
-from animlib import TAU, add, base_of, bump, closing, env, fresh, load, mul, over, sn, write
+import serpent_death
+from animlib import TAU, add, base_of, bump, env, fresh, load, mul, over, sn, write
 
 M = "wyrm"
 BODY = ["body_%d" % i for i in range(1, 8)] + ["tail_tip"]
@@ -463,8 +464,20 @@ def knuckled_kept(name):
     return c
 
 
+def death():
+    """See serpent_death: a shudder, over on its side, limp. The legs fold and let go, frills and whiskers sink."""
+    b, limp, shudder = serpent_death.fall(BODY, ["neck"], axis=8, flank=3.6, droop=4, curve=70)
+    for leg, foot, ph in LEGS:
+        b[leg] = {"rotation": lambda t, ph=ph: [20 + 34 * limp(t) + 26 * shudder(t, TAU * ph), 0, 0]}
+        b[foot] = {"rotation": lambda t, ph=ph: [-10 + 34 * limp(t, 0.1) + 14 * shudder(t, TAU * ph + 1), 0, 0]}
+    for side, sx in (("right", 1), ("left", -1)):
+        b["cheek_frill_" + side] = {"rotation": lambda t, sx=sx: [0, sx * (-30 * abs(shudder(t, 0)) + 14 * limp(t)), 0]}
+        b["whisker_" + side] = {"rotation": lambda t, sx=sx: [24 * limp(t, 0.3), 12 * shudder(t, 1), sx * 10 * shudder(t, 2)]}
+    return clip(2.4, lids(b, lambda t: (t - 0.9) / 0.7), loop="hold")
+
+
 def main():
-    write(M, {"shed": knuckled_kept("shed"), "death": closing(M, "death", 0.8, 1.6), "hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
+    write(M, {"shed": knuckled_kept("shed"), "death": death(), "hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
               "curl": curl(), "coil": coil(), "wake": wake(),
               "look_around": look_around(), "stretch": stretch(), "preen": preen(), "tail_flick": tail_flick(),
               "scratch": scratch(), "shake": shake(), "anger": anger(), "bite": bite(), "rear": rear(), "lunge": lunge(), "reel": reel()})
