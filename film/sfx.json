@@ -188,5 +188,20 @@
 0,
 0,
 5
-]
+],
+"fx/step_grass": [["sfx/steps_grass.mp3", 24, 1.3299999999999998, 0.45], ["sfx/steps_grass.mp3", 24, 2.0100000000000002, 0.45], ["sfx/steps_grass.mp3", 24, 2.73, 0.45], ["sfx/steps_grass.mp3", 24, 3.46, 0.45], ["sfx/steps_grass.mp3", 24, 4.18, 0.45], ["sfx/steps_grass.mp3", 24, 4.93, 0.45], ["sfx/steps_grass.mp3", 24, 5.38, 0.45], ["sfx/steps_grass.mp3", 24, 6.08, 0.45], ["sfx/steps_grass.mp3", 24, 6.71, 0.45], ["sfx/steps_grass.mp3", 24, 7.55, 0.45], ["sfx/steps_grass.mp3", 24, 8.83, 0.45]],
+"fx/eye_hum": ["sfx/eye_hum.mp3", 6, 0, 6],
+"fx/anvil": [["sfx/forge.mp3", -13, 17.45, 1.0], ["sfx/forge.mp3", -13, 19.57, 1.0], ["sfx/forge.mp3", -13, 21.619999999999997, 1.0], ["sfx/forge.mp3", -13, 23.65, 1.0]],
+"fx/hook": ["sfx/chain_snap.mp3", -20, 0, 0.35],
+"fx/fuse": ["sfx/fuse.mp3", 12, 0, 2],
+"fx/flock": ["sfx/flock.mp3", 14, 2.3, 9.5],
+"fx/ewe": ["sfx/ewe.mp3", 14, 0, 1.6],
+"fx/chew": ["sfx/ewe.mp3", 16, 2.4, 7],
+"fx/tap": [["sfx/tap.mp3", -2, 1.3, 0.38], ["sfx/tap.mp3", -2, 2.1, 0.38], ["sfx/tap.mp3", -2, 3.38, 0.38], ["sfx/tap.mp3", -2, 4.3, 0.38], ["sfx/tap.mp3", -2, 4.88, 0.38]],
+"fx/coins": ["sfx/coins.mp3", 0, 0, 3.6],
+"fx/tin_push": ["sfx/tin.mp3", 14, 0.35, 1.3],
+"fx/tin_lid": ["sfx/tin.mp3", -4, 4.0, 0.55],
+"fx/cloth": ["sfx/cloth.mp3", 0, 0, 0.6],
+"fx/bolt": ["sfx/bolt.mp3", 0, 0.72, 0.8],
+"fx/rip": ["sfx/rip.mp3", 2, 0, 1.4]
 }
