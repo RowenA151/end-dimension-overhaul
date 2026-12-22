@@ -38,16 +38,17 @@ public final class SkyRuins {
     public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, int links, int shulkers, int urns, long seed) {
         /** Where the way in stands, {x, y, z}: the ground on the side of its islet. */
         public int[] door() {
-            return new int[] {x + (int) Math.round(Math.cos(toward) * 7), ground, z + (int) Math.round(Math.sin(toward) * 7)};
+            int d = kind == Kind.SLIPPED_MOORING ? 9 : 7; // out past the mooring's leaning post
+            return new int[] {x + (int) Math.round(Math.cos(toward) * d), ground, z + (int) Math.round(Math.sin(toward) * d)};
         }
     }
 
     // ---- where ----
 
-    /** The lowest a mooring's chain may hang: over the storm sea's highest swell. */
-    private static final int CHAIN_FLOOR = 313, LINK_PITCH = 8;
-    /** Nothing of a ruin reaches this high inside a domain, where the Wyrm Cradle's rocks hang. */
-    private static final int CRADLE_KEEL = 384;
+    /** A mooring's chain hangs no lower than this over the sky biomes' foot, clear of the storm sea's highest swell. */
+    private static final int CHAIN_CLEAR = 9, LINK_PITCH = 8;
+    /** Inside a domain a ruin's top stays this far under the Wyrm Cradle's rocks. */
+    private static final int CRADLE_CLEAR = 8;
     private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     private static final ConcurrentHashMap<Long, Ruin> SITES = new ConcurrentHashMap<>();
 
@@ -71,7 +72,7 @@ public final class SkyRuins {
         SkyLayout.Rock by = null;
         for (SkyLayout.Rock r : SkyLayout.shoals(lattice, p, i, j)) if (by == null || r.radius() > by.radius()) by = r;
         if (by == null) return null;
-        int links = Math.min(6, 1 + Math.floorDiv(by.top() - 6 - CHAIN_FLOOR, LINK_PITCH));
+        int links = Math.min(6, 1 + Math.floorDiv(by.top() - 6 - p.biomeBottom() - CHAIN_CLEAR, LINK_PITCH));
         double tower = q.tornTower(), mooring = links < 3 ? 0 : q.slippedMooring();
         if (tower + mooring <= 0) return null;
         Kind kind = SkyLayout.unit(SkyLayout.mix(h + 1)) * (tower + mooring) < tower ? Kind.TORN_TOWER : Kind.SLIPPED_MOORING;
@@ -87,7 +88,7 @@ public final class SkyRuins {
             // inside its own cell, so no two ruins ever meet
             if (x - kind.reach < i * cell || x + kind.reach >= (i + 1) * cell || z - kind.reach < j * cell || z + kind.reach >= (j + 1) * cell) continue;
             if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null) continue;
-            if (by.top() + kind.tall >= CRADLE_KEEL && SkyLayout.inDomain(lattice, x, z)) continue;
+            if (by.top() + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
             for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < kind.reach + o.radius() * 1.24 + 2) continue next;
             return new Ruin(kind, x, z, by.top(), Math.atan2(by.z() - z, by.x() - x), off, links, q.shulkers(), q.urns(), SkyLayout.mix(h + 3));
         }

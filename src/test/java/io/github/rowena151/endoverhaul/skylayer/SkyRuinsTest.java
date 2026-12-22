@@ -67,6 +67,25 @@ class SkyRuinsTest {
         assertTrue(towers > ruins * 0.3 && towers < ruins * 0.85, towers + " towers of " + ruins);
     }
 
+    /** Where {@code locate skyruin} sends a player: nothing at their feet or head, ground at most a step below. */
+    @Test
+    void theWayInIsClear() {
+        int ruins = 0;
+        for (long seed : new long[] {20261214L, 104729})
+            for (int i = -14; i <= 14; i++)
+                for (int j = -14; j <= 14; j++) {
+                    ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+                    SkyRuins.Ruin r = SkyRuins.ruin(l, P, i, j);
+                    if (r == null) continue;
+                    ruins++;
+                    SkyWalk land = world(l, r, largest(l, i, j)).land;
+                    int[] d = r.door();
+                    assertTrue(!land.solid(d[0], d[1] + 1, d[2]) && !land.solid(d[0], d[1] + 2, d[2]), "the way in is walled up at " + r);
+                    assertTrue(land.solid(d[0], d[1], d[2]) || land.solid(d[0], d[1] - 1, d[2]), "no ground at the way in to " + r);
+                }
+        assertTrue(ruins > 100, ruins + " ruins");
+    }
+
     @Test
     void whatIsInThemCanBeReachedFromTheirIsletAndLeft() {
         for (World w : some()) {

@@ -74,14 +74,18 @@ final class LocateSky {
         ClusterLattice lattice = EndLattice.get(src.getServer());
         SkyLayout.Params p = SkyConfig.layout();
         BlockPos origin = Locate.originIn(src, Dim.END);
-        // the nearest few thousand blocks hold dozens, so the search never needs to be as wide as the reach allows
+        // ring by ring, and no further out than it takes to know the nearest ones
         int n = count < 0 ? LocateConfig.defaultCount() : count, cells = Math.min(40, reach.blocks() / p.shoalCell() + 1);
         int ci = Math.floorDiv(origin.getX(), p.shoalCell()), cj = Math.floorDiv(origin.getZ(), p.shoalCell());
         List<Found> found = new ArrayList<>();
         if (SkyConfig.islands())
-            for (int i = ci - cells; i <= ci + cells; i++)
-                for (int j = cj - cells; j <= cj + cells; j++) {
-                    SkyRuins.Ruin r = SkyRuins.ruin(lattice, p, i, j);
+            for (int ring = 0; ring <= cells; ring++) {
+                double sure = (ring - 1) * (double) p.shoalCell(); // every ruin nearer than this has been seen
+                if (found.stream().filter(f -> f.distance() <= sure).count() >= n) break;
+                for (int k = 0; k < (2 * ring + 1) * (2 * ring + 1); k++) {
+                    int di = k % (2 * ring + 1) - ring, dj = k / (2 * ring + 1) - ring;
+                    if (Math.max(Math.abs(di), Math.abs(dj)) != ring) continue;
+                    SkyRuins.Ruin r = SkyRuins.ruin(lattice, p, ci + di, cj + dj);
                     if (r == null) continue;
                     double dist = Math.hypot(r.x() - origin.getX(), r.z() - origin.getZ());
                     if (dist > reach.blocks()) continue;
@@ -89,6 +93,7 @@ final class LocateSky {
                     found.add(new Found(r.kind() == SkyRuins.Kind.TORN_TOWER ? "Torn Tower" : "Slipped Mooring", "Its ground is at y " + d[1], null, new BlockPos(d[0], d[1] + 1, d[2]), true, dist,
                             "/execute in minecraft:the_end run tp @s " + d[0] + " " + (d[1] + 1) + " " + d[2]));
                 }
+            }
         return send(src, "Nearest ruins in the End's sky", origin, reach, found, "/endoverhaul locate skyruin", n);
     }
 
