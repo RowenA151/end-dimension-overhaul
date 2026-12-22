@@ -52,6 +52,8 @@ final class DomainSkyTour {
             BlockPos hit = Roost.ground(end, x - 14, z);
             if (hit != null) DomainWeather.warnOf(end, hit, end.getGameTime());
         };
+        // There first: the stops after it stand on the ground, which has to be loaded to be found.
+        sink.add("dsky-storm-near", List.of("gamemode spectator @s", END + "tp @s " + x + " 140 " + z), 100, null);
         sink.add("dsky-storm-go", List.of("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamemode spectator @s", "time set 18000",
                 "effect clear @s", "endoverhaul weather " + c.cell().i() + " " + c.cell().j() + " dragon_storm 900", at + "-12"), 500, null);
         for (int i = 1; i <= 3; i++) sink.add("dsky-storm-wind-" + i, List.of(at + "4"), 37, null);

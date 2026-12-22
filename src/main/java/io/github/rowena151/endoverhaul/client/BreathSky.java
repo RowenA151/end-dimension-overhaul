@@ -112,35 +112,33 @@ public final class BreathSky {
     }
 
     private static StormBreak.Sky shownSky = StormBreak.Sky.WHOLE;
-    private static long skyOf = Long.MIN_VALUE;
+    /** How the storm stood when the phase it is in began, and that phase; null: no domain in view. */
+    private static StormBreak.Sky phaseFrom = StormBreak.Sky.WHOLE;
+    private static DomainSync.Storm phaseOf;
+    private static long skyOf;
 
     /**
-     * Follows the storm's hole once a tick: straight to where it stands when a domain first comes into view, otherwise at
-     * most over {@link #SKY_EASE} ticks, so a dragon raised while the storm still breaks turns it round without a jump.
+     * Follows the storm's hole once a tick: where it stands by the clock for a domain that just came into view, and on from
+     * where it was seen to stand when its dragon dies or rises while it is still gathering or breaking.
      */
     private static void tickSky() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || DomainSync.clientLayerRadius <= 0) {
             shownSky = StormBreak.Sky.WHOLE;
-            skyOf = Long.MIN_VALUE;
+            phaseOf = null;
             return;
         }
         DomainSync.Storm s = DomainSync.clientStorm;
-        StormBreak.Sky want = StormBreak.sky(s.phase(), mc.level.getGameTime() - s.since(), DomainSkyConfig.params());
         long of = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
-        if (of != skyOf) shownSky = want;
-        else {
-            double step = 1.0 / SKY_EASE;
-            // A whole storm has no scraps to speak of: as the hole opens, take the ones it leaves.
-            double from = shownSky.whole() ? want.scraps() : shownSky.scraps();
-            double to = want.whole() ? from : want.scraps();
-            double hole = shownSky.hole() + Mth.clamp(want.hole() - shownSky.hole(), -step, step);
-            shownSky = hole <= 0 ? StormBreak.Sky.WHOLE : new StormBreak.Sky(hole, from + Mth.clamp(to - from, -step, step));
-        }
+        double elapsed = mc.level.getGameTime() - s.since();
+        if (phaseOf == null || of != skyOf) {
+            // A storm that has only begun to gather had no scraps in view to start from.
+            phaseFrom = s.phase() == StormBreak.Phase.GATHERING ? new StormBreak.Sky(1, 0) : StormBreak.Sky.WHOLE;
+        } else if (!s.equals(phaseOf)) phaseFrom = shownSky;
+        phaseOf = s;
         skyOf = of;
+        shownSky = StormBreak.sky(s.phase(), elapsed, DomainSkyConfig.params(), phaseFrom);
     }
-
-    private static final double SKY_EASE = 200;
 
     /**
      * The player's own Clouds setting (off below 4 chunks, as vanilla's). Not {@code Options.getCloudsType()}: an Iris

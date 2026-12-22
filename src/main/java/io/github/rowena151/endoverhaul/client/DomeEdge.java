@@ -46,7 +46,7 @@ public final class DomeEdge {
         if (mc.level == null || mc.level.dimension() != Level.END || radius <= 0) return;
         float strength = (float) EndOverhaulConfig.domeStrength();
         // The dome stands as long as the storm does at the rim: it goes when the hole a dragon's death tears reaches it.
-        strength *= (float) StormBreak.at(BreathSky.sky(), radius, radius, DomainSkyConfig.params());
+        strength *= (float) StormBreak.standing(BreathSky.sky(), radius, radius, DomainSkyConfig.params());
         if (strength <= 0.01F) return;
         var cam = e.getCamera().getPosition();
         double cx = DomainSync.clientLayerX, cz = DomainSync.clientLayerZ;

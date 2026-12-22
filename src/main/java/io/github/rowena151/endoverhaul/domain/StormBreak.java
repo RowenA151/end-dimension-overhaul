@@ -60,6 +60,21 @@ public final class StormBreak {
         };
     }
 
+    /**
+     * The storm {@code elapsed} ticks into {@code phase}, for someone who saw it stand at {@code from} when the phase began:
+     * a dragon raised while the storm still broke closes the hole from where it was, and one killed while it gathered opens
+     * it again from there. The scraps come and go over the first quarter of the phase, never at once.
+     */
+    public static Sky sky(Phase phase, double elapsed, Params p, Sky from) {
+        Sky s = sky(phase, elapsed, p);
+        if (from.whole() || phase == Phase.WHOLE) return s;
+        int ticks = phase == Phase.BREAKING ? p.breakTicks() : p.gatherTicks();
+        if (ticks <= 0) return s;
+        double hole = phase == Phase.BREAKING ? from.hole() + (1 - from.hole()) * s.hole() : from.hole() * s.hole();
+        double in = clamp(Math.max(0, elapsed) / (ticks * 0.25));
+        return hole <= 0 ? Sky.WHOLE : new Sky(hole, from.scraps() + (s.scraps() - from.scraps()) * in);
+    }
+
     /** Whether a dead dragon's storm still shows anything {@code elapsed} ticks after its death. */
     public static boolean shows(double elapsed, Params p) {
         return elapsed < Math.max(p.breakTicks(), p.scraps() > 0 ? p.fadeTicks() : 0);
@@ -73,10 +88,14 @@ public final class StormBreak {
 
     /** 0..1: how much of the storm stands {@code dist} blocks from the domain's centre. */
     public static double at(Sky s, double dist, double radius, Params p) {
+        return s.whole() ? 1 : s.scraps() + (1 - s.scraps()) * standing(s, dist, radius, p);
+    }
+
+    /** 0..1: {@link #at} without the scraps: 0 where the hole has passed. */
+    public static double standing(Sky s, double dist, double radius, Params p) {
         if (s.whole()) return 1;
         double edge = Math.max(1, p.edge()), t = clamp((dist - edgeAt(s, radius, p)) / edge + 0.5);
-        double out = t * t * (3 - 2 * t);
-        return s.scraps() + (1 - s.scraps()) * out;
+        return t * t * (3 - 2 * t);
     }
 
     /** 0..1: how near {@code dist} is to the hole's edge as it tears open or closes: the torn edge flickers with lightning. */

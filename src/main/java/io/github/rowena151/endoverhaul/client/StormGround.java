@@ -123,7 +123,7 @@ public final class StormGround {
         }
         BlockState ground = level.getBlockState(at.below());
         if (ground.isAir()) return;
-        for (int i = 0; i < 24; i++) {
+        for (int i = 0, most = (int) (24 * share(Minecraft.getInstance())); i < most; i++) {
             double a = r.nextDouble() * Math.PI * 2, v = 0.1 + r.nextDouble() * 0.2;
             puff(level, ground, at.below(), x + Math.cos(a), y, z + Math.sin(a), Math.cos(a) * v, 0.05 + r.nextDouble() * 0.15, Math.sin(a) * v);
         }
@@ -138,7 +138,7 @@ public final class StormGround {
         }
         double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ(), spiral = EndOverhaulConfig.deckParams().spiral();
         wind = storm * (float) StormWind.gust(px - s.x(), pz - s.z(), now);
-        int most = DomainSkyConfig.stormDust();
+        int most = (int) Math.round(DomainSkyConfig.stormDust() * share(mc));
         for (int i = 0; i < most; i++) {
             double x = px + (r.nextDouble() * 2 - 1) * DUST_RANGE, z = pz + (r.nextDouble() * 2 - 1) * DUST_RANGE;
             double gust = storm * StormWind.gust(x - s.x(), z - s.z(), now);
@@ -152,6 +152,15 @@ public final class StormGround {
             double v = DomainSkyConfig.stormWindSpeed() * (0.45 + 0.55 * gust) * (0.75 + 0.5 * r.nextDouble());
             puff(level, ground, under, x, gy + 0.1 + r.nextDouble() * r.nextDouble() * 3, z, to[0] * v, 0.02 + 0.03 * r.nextDouble(), to[1] * v);
         }
+    }
+
+    /** The share of the dust the Particles setting leaves (the sparks, a strike's warning, always show). */
+    private static double share(Minecraft mc) {
+        return switch (mc.options.particles().get()) {
+            case ALL -> 1;
+            case DECREASED -> 0.5;
+            case MINIMAL -> 0;
+        };
     }
 
     /** One streak of dust in the ground's own colour, paled. */

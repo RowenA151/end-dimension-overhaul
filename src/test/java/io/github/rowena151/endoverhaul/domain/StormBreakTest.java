@@ -74,4 +74,39 @@ class StormBreakTest {
         assertTrue(StormBreak.sky(Phase.GATHERING, 0, p).whole());
         assertFalse(StormBreak.shows(0, p));
     }
+
+    /** Raised mid-break or killed mid-gather, the storm turns round where it stands: no jump, no step the wrong way. */
+    @Test
+    void aTurnedStormGoesOnFromWhereItStood() {
+        Sky broken = StormBreak.sky(Phase.BREAKING, P.breakTicks() * 0.4, P);
+        Sky last = broken;
+        for (int t = 0; t <= P.gatherTicks(); t += 20) {
+            Sky s = StormBreak.sky(Phase.GATHERING, t, P, broken);
+            assertTrue(s.hole() <= last.hole() + 1.0E-9 && last.hole() - s.hole() < 0.02, "closing jumped at " + t);
+            last = s;
+        }
+        assertTrue(last.whole());
+        Sky half = StormBreak.sky(Phase.GATHERING, P.gatherTicks() * 0.5, P);
+        last = half;
+        for (int t = 0; t <= P.breakTicks(); t += 20) {
+            Sky s = StormBreak.sky(Phase.BREAKING, t, P, half);
+            assertTrue(s.hole() >= last.hole() - 1.0E-9 && s.hole() - last.hole() < 0.02, "opening jumped at " + t);
+            last = s;
+        }
+        assertEquals(1, last.hole(), 1.0E-9);
+    }
+
+    @Test
+    void scrapsGatherSlowlyInAClearSky() {
+        Sky clear = new Sky(1, 0);
+        assertEquals(0, StormBreak.sky(Phase.GATHERING, 0, P, clear).scraps(), 1.0E-9);
+        assertTrue(StormBreak.sky(Phase.GATHERING, 20, P, clear).scraps() < 0.02);
+        assertEquals(P.scraps(), StormBreak.sky(Phase.GATHERING, P.gatherTicks() * 0.5, P, clear).scraps(), 1.0E-9);
+    }
+
+    @Test
+    void theDomeGoesWhenTheHoleReachesTheRim() {
+        assertEquals(0, StormBreak.standing(StormBreak.sky(Phase.BREAKING, P.breakTicks(), P), R, R, P), 1.0E-9);
+        assertEquals(1, StormBreak.standing(StormBreak.sky(Phase.BREAKING, 0, P), R, R, P), 1.0E-9);
+    }
 }
