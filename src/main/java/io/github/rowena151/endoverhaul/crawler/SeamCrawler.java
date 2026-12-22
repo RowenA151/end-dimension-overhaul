@@ -96,9 +96,9 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         return lightShy() && isBright(level(), pos);
     }
 
-    /** Whether light keeps it away (a Seam Crawler's nature; the Keeper's Chainbound Crawlers are past it). */
+    /** Whether light keeps it away (a Seam Crawler's nature; the Keeper's Chainbound Crawlers are past it, and one a Trial Core called would wait on the rim for ever). */
     public boolean lightShy() {
-        return true;
+        return !getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
     }
 
     public static boolean isBright(Level level, BlockPos pos) {
