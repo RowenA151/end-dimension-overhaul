@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.config.SkyStormConfig;
+import io.github.rowena151.endoverhaul.domain.SkyBanks;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -49,7 +51,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "storms")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -61,6 +63,7 @@ final class SkyLayerTour {
                 case "shoal" -> shoal(sink);
                 case "veil" -> veil(sink);
                 case "thermal" -> thermal(sink);
+                case "storms" -> storms(sink);
                 default -> {}
             }
         }
@@ -307,6 +310,42 @@ final class SkyLayerTour {
             if (k == null) return;
             load(k.x(), k.z(), 144);
             eye(k.x() + 70, k.top() + 24, k.z() + 60, k.x(), k.top() - 8, k.z());
+        });
+    }
+
+    /** The drifting storm banks: wide over the Roost, the same view 30 s on, one from beside, over, under and inside, and gone from under the veil. */
+    private static void storms(VisualPassTour.Sink sink) {
+        sink.add("skyx-storms-wide", List.of(), 420, () -> {
+            SkyLayout.Crag m = mainCrag();
+            load(m.x(), m.z(), 96);
+            eye(m.x() + 150, m.top() + 40, m.z() + 110, m.x(), m.top() - 10, m.z());
+        });
+        sink.add("skyx-storms-later", List.of(), 600, () -> {});
+        sink.add("skyx-storms-round", List.of(), 100, () -> {
+            SkyLayout.Crag m = mainCrag();
+            eye(m.x() + 150, m.top() + 40, m.z() + 110, m.x() + 400, m.top() + 20, m.z() + 300);
+        });
+        bank(sink, "side", 190, 10);
+        bank(sink, "over", 120, 100);
+        bank(sink, "under", 80, -40);
+        bank(sink, "inside", 0, 8);
+        sink.add("skyx-storms-below", List.of(), 160, () -> {
+            SkyLayout.Crag m = mainCrag();
+            eye(m.x() + 60, 130, m.z() + 40, m.x() - 60, 300, m.z());
+        });
+    }
+
+    /** The fullest storm bank near the Roost, from {@code out} blocks beside it and {@code up} over its foot. */
+    private static void bank(VisualPassTour.Sink sink, String name, double out, double up) {
+        sink.add("skyx-storms-" + name, List.of(), 100, () -> {
+            SkyLayout.Crag m = mainCrag();
+            SkyBanks.Bank most = null;
+            for (SkyBanks.Bank b : SkyBanks.near(m.x(), m.z(), 900, end.getGameTime(), SkyStormConfig.params()))
+                if (b.y() > 345 && (most == null || b.weight() * b.lobes() > most.weight() * most.lobes())) most = b;
+            if (most == null) return;
+            double a = most.bearing() + 1.2;
+            EndOverhaul.LOGGER.info("TOUR skyx bank {}", most);
+            eye(most.x() + Math.cos(a) * out, most.y() + up, most.z() + Math.sin(a) * out, most.x() + (out == 0 ? 20 : 0), most.y() + 8, most.z());
         });
     }
 

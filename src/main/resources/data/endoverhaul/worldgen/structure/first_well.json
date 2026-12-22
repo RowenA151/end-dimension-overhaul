@@ -1,5 +1,5 @@
 {
-  "type": "endoverhaul:first_village",
+  "type": "endoverhaul:first_well",
   "biomes": "#minecraft:is_end",
   "step": "surface_structures",
   "spawn_overrides": {},

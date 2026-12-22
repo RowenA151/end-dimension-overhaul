@@ -63,7 +63,7 @@ ${film('wastes_drain','Four drainings in a row, sped up: the pool goes dark and 
 <p>A First hurt by a player phases up to 16 blocks away. Kill one and the well is simply one fewer. They never touch a player’s build: a cairn goes only on the well’s own seeded plots of natural ground, and mobGriefing and claims are obeyed.</p>
 ${hear(['The First speaks','The First arrives'])}`},
 {title:'A day, sped up', html:`
-${film('wastes_day','Forty seconds for one Overworld day, with the mod’s own role models: the Gatherer’s orbs, a rite at the totem, the Mender at the chorus patch and one more block on the totem. Watch the sculk trail grow behind the walkers and the sun and moon turn over the well.')}`},
+${film('wastes_day','Forty seconds for one Overworld day, with the mod’s own role models: the Gatherer’s orbs, a rite at the totem, the Mender at the chorus they planted and one more block on the totem. Watch the sculk trail grow behind the walkers and the sun and moon turn over the well.')}`},
 {title:'Six roles at work', html:`
 <h3>One body, six jobs ${st('Built')}</h3>
 ${tb(['Role','What it does','Numbers'],[
@@ -93,12 +93,11 @@ ${bars([['Even (0)',25,'25%'],['Night (+0.3)',29.5,'29.5%'],['Night, full moon (
 <p class="small">Bars: the chance a Bottle o’ Enchanting brings First Liquid. A well drained four times sits at −0.6, which puts the same bottle at 16%.</p>`},
 {title:'A well site, as built', html:`
 <h3>No houses, only a well ${st('Built')}</h3>
-<p>The First have no villages. A First well site is the well itself and what the First have done round it. It reads as lived in, but it could never sustain anyone, and that is the point. The structure id stayed <code>endoverhaul:first_village</code>.</p>
+<p>The First have no villages. A First well site is the well itself and what the First have done round it. It reads as lived in, but it could never sustain anyone, and that is the point. No houses, no streets. The structure is <code>endoverhaul:first_well</code>.</p>
 ${tb(['Part','What to look for'],[
 ['The well','A 3 by 3 Void Well round its Heart, on an obsidian floor, in a rim of end stone bricks with stones missing and a few stubs still standing'],
 ['The apron','Worn End Stone, cracked paving and a little void slate, fraying out to 5 blocks'],
 ['Starter cairns','One to three stacks 5 to 9 blocks out; the first is the totem, which the rites need'],
-['Chorus patch','Three rows of cut stubs in furrowed End Stone, about 7 to 9 blocks out; on open ground every well has one'],
 ['Fragments','Up to 4 pieces of something older: a broken wall, a fallen purpur pillar, an obsidian slab leaning on crying obsidian, a patch of old paving'],
 ['Markers','Up to 3: a brick pile under a purpur slab, a bone-capped stone, an End Rod waymark'],
 ['Footpaths','Trodden stone and old paving from the rim out to everything (never over a cairn), and sculk where they have stood']])}
