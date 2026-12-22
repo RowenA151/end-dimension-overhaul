@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:where_dragons_go",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:second_skin"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.they_went_for_the_skin.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.they_went_for_the_skin.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "skin_left": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "skin_left"
+      }
+    }
+  }
+}

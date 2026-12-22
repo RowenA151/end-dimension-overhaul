@@ -46,7 +46,8 @@ public final class Rookery {
             // The hollow the fen would sink at the chunk's middle (no mask, full basin): a fen patch's depth only counts on a big, thick island.
             int x = cx * 16 + 8, z = cz * 16 + 8;
             double fen = EndBiomes.fenDepth(l, x, z);
-            if (fen > 0) {
+            // not over a cave biome's way in: the Stack would stand on the shaft's foot and plug it (Dec 22, seed 20261214)
+            if (fen > 0 && !io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l).nearMouth(x, z, 8)) {
                 double[] r = {0};
                 double f = io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(l, x, z, r);
                 d = io.github.rowena151.endoverhaul.terrain.BreathFen.hollow(FenConfig.shape(), fen, f, r[0], 1, 1);

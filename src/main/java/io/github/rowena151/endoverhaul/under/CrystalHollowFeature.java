@@ -332,6 +332,7 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         if (x0 + 16 < ax - far || x0 > ax + far || z0 + 16 < az - far || z0 > az + far) return false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = CaveWalls.crags(level, s, x0, z0, Blocks.AMETHYST_BLOCK.defaultBlockState(), cluster(Direction.UP));
+        any |= CaveLandmarks.place(level, s, x0, z0);
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x7E47L));
         int lo = UnderConfig.ventClustersMin(), n = lo + r.nextInt(UnderConfig.ventClustersMax() - lo + 1);
         for (int i = 0; i < n; i++) {
