@@ -509,12 +509,14 @@ public final class RiftGameTests {
         RiftGates.unlock(end, eyrie, p, wrong);
         h.assertFalse(wrong.isEmpty(), "another island's key was spent");
         h.assertTrue(n.canTravel(id, RiftNetwork.EYRIE_SIDE) == Refusal.CHAINED, "another island's key freed the link");
+        h.assertFalse(AdvancementGameTests.done(h, p, "the_chains_come_off"), "a refused key earned The Chains Come Off");
         ItemStack key = new ItemStack(ModItems.TRIAL_KEY.get());
         key.set(ModRift.KEY_SATELLITE.get(), "0,0,0");
         p.setItemInHand(InteractionHand.MAIN_HAND, key);
         // Used at the Eyrie half, where the player stands held by the chains.
         RiftGates.unlock(end, eyrie, p, key);
         h.assertTrue(key.isEmpty(), "key not spent");
+        h.assertTrue(AdvancementGameTests.done(h, p, "the_chains_come_off"), "freeing the link with a key did not earn The Chains Come Off");
         h.assertTrue(end.getBlockState(eyrie.above()).isAir(), "chains left hanging over the freed half");
         h.assertFalse(end.getBlockState(eyrie).getValue(RiftGateBlock.CHAINED), "keyed half still chained");
         h.assertFalse(end.getBlockState(sat).getValue(RiftGateBlock.BOUND), "partner half still bound");
