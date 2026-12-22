@@ -1,13 +1,13 @@
 package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -63,11 +63,11 @@ public final class AmethystHush {
         long now = level.getGameTime();
         Long until = m.get(key.asLong());
         if (until != null && until > now) {
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.4F, 0.5F);
+            level.playSound(null, pos, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.4F, 0.6F);
             return -1;
         }
         m.put(key.asLong(), now + dullFor);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         level.sendParticles(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 3, 0.4, 0.2, 0.4, 0.5);
         int n = 0;
         double r2 = (double) range * range + 1;

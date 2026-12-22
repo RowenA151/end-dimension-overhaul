@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -20,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -155,7 +155,7 @@ public final class SkyRuntime {
         s.catchUntil = now + SkyConfig.veilCatchTicks();
         s.soft = true;
         p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 24, 0.8, 0.4, 0.8, 0.02);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.6F);
+        p.serverLevel().playSound(null, p.blockPosition(), ModSounds.SKY_CATCH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.veil_catch").withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
@@ -180,7 +180,7 @@ public final class SkyRuntime {
         s.catchUntil = now + SkyConfig.veilCatchTicks();
         ServerLevel l = p.serverLevel();
         for (int i = 0; i < 24; i++) l.sendParticles(new io.github.rowena151.endoverhaul.dragon.MarkParticle(io.github.rowena151.endoverhaul.chain.ChainWard.GOLD, 0.8F), p.getX(), p.getY() - i * 1.5, p.getZ(), 2, 0.05, 0.05, 0.05, 0.0);
-        l.playSound(null, p.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.5F, 0.6F);
+        l.playSound(null, p.blockPosition(), ModSounds.DOMAIN_GROUNDED.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.chained").withStyle(ChatFormatting.DARK_PURPLE), true);
     }
 
@@ -255,7 +255,7 @@ public final class SkyRuntime {
         if (!s.lifted && now - s.gustAt > 100) {
             s.gustAt = now;
             p.serverLevel().sendParticles(ParticleTypes.SMALL_GUST, p.getX(), p.getY() + 0.3, p.getZ(), 4, 0.5, 0.1, 0.5, 0.0);
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.AMBIENT, 0.6F, 0.8F);
+            p.serverLevel().playSound(null, p.blockPosition(), ModSounds.SKY_GUST.get(), SoundSource.AMBIENT, 1.0F, 1.0F);
         }
         s.lifted = true;
         return true;
@@ -372,7 +372,7 @@ public final class SkyRuntime {
         w.setPersistenceRequired();
         w.getPersistentData().putLong(LENT_TAG, level.getGameTime() + SkyConfig.nestRideTicks());
         level.sendParticles(ParticleTypes.END_ROD, nest.getX() + 0.5, nest.getY() + 1.5, nest.getZ() + 0.5, 30, 1.2, 0.8, 1.2, 0.03);
-        level.playSound(null, nest, io.github.rowena151.endoverhaul.registry.ModSounds.ELDER_WYRM_TAME.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
+        level.playSound(null, nest, ModSounds.ELDER_WYRM_TAME.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.nest_taken").withStyle(ChatFormatting.AQUA), true);
         return w;
     }

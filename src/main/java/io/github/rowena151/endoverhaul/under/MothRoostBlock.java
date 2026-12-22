@@ -3,11 +3,11 @@ package io.github.rowena151.endoverhaul.under;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.weather.WeatherMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -164,12 +164,12 @@ public class MothRoostBlock extends Block {
         if (level instanceof ServerLevel sl) {
             if (calm(level, pos)) {
                 Block.popResource(level, pos.below(), new ItemStack(ModPrey.MOTH_DUST.get(), UnderConfig.roostShearDust()));
-                level.playSound(null, pos, SoundEvents.BEEHIVE_SHEAR, SoundSource.BLOCKS, 1.0F, 1.2F);
+                level.playSound(null, pos, ModSounds.NEST_HARVEST.get(), SoundSource.BLOCKS, 1.0F, 1.1F);
                 sl.setBlockAndUpdate(pos, state.setValue(DUST, 0));
             } else {
                 sl.setBlockAndUpdate(pos, state.setValue(DUST, 0));
                 for (ChorusMoth m : scatter(sl, pos)) m.setLastHurtByMob(player);
-                level.playSound(null, pos, SoundEvents.BEEHIVE_EXIT, SoundSource.BLOCKS, 1.0F, 0.8F);
+                level.playSound(null, pos, ModSounds.MOTH_ROOST_SCATTER.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             }
             stack.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand));
         }

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
@@ -49,8 +50,8 @@ public final class LatticeClient {
 
     /** The travel cues the server plays in the Lattice (LatticeTravel): the only sounds there. */
     private static final java.util.Set<net.minecraft.resources.ResourceLocation> TRAVEL_SOUNDS = java.util.Set.of(
-            net.minecraft.sounds.SoundEvents.BEACON_AMBIENT.getLocation(), net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE.getLocation(),
-            net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME.getLocation());
+            ModSounds.LATTICE_RUSH.get().getLocation(), ModSounds.LATTICE_TURN.get().getLocation(),
+            ModSounds.LATTICE_LET_GO.get().getLocation());
 
     private static final java.util.Set<net.minecraft.resources.ResourceLocation> KEEP_LAYERS = java.util.Set.of(
             net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT,

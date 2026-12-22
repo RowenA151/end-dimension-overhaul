@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.block;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.rift.RiftGates;
 import io.github.rowena151.endoverhaul.rift.RiftHalfData;
 import io.github.rowena151.endoverhaul.rift.RiftRegistry;
@@ -11,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.core.registries.Registries;
@@ -61,8 +61,7 @@ public class XpAltarBlock extends Block {
         }
         burn(sl, fuel, cost);
         player.setItemInHand(hand, RiftGates.looseStack(r.value(), d.tuning()));
-        sl.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.5F, 1.0F);
-        sl.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.8F, 1.2F);
+        sl.playSound(null, pos, ModSounds.ALTAR_BIND.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
         return ItemInteractionResult.SUCCESS;
     }
 
@@ -93,8 +92,7 @@ public class XpAltarBlock extends Block {
         burn(sl, fuel, use);
         stack.setDamageValue(Math.max(0, damage - use * per));
         if (use < need) player.displayClientMessage(Component.translatable("message.endoverhaul.altar.part_mended", use, need), true);
-        sl.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.5F, 1.0F);
-        sl.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.8F, 1.2F);
+        sl.playSound(null, pos, ModSounds.ALTAR_BIND.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
         return ItemInteractionResult.SUCCESS;
     }
 

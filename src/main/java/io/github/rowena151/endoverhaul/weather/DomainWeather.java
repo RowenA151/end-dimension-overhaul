@@ -15,6 +15,7 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.mote.VoidMote;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModMotes;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -359,7 +360,7 @@ public final class DomainWeather extends SavedData {
         STATS.strikes++;
         int n = Scorching.scorch(level, Vec3.atBottomCenterOf(at).add(0, -0.5, 0), EndOverhaulConfig.stormScorchRadius());
         STATS.scorched += n;
-        level.playSound(null, at, net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT, net.minecraft.sounds.SoundSource.WEATHER, 2.0F,
+        level.playSound(null, at, ModSounds.WEATHER_STRIKE.get(), net.minecraft.sounds.SoundSource.WEATHER, 2.0F,
                 0.6F + level.random.nextFloat() * 0.2F);
         return n;
     }

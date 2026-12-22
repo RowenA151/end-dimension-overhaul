@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.chain;
 import io.github.rowena151.endoverhaul.config.ChainConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.registry.ModChains;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,7 +12,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -79,7 +79,7 @@ public class ChainShot extends Entity {
         c.fixedTo = fixedTo;
         c.setDeltaMovement(aim(target).subtract(from).normalize().scale(speed));
         level.addFreshEntity(c);
-        level.playSound(null, BlockPos.containing(from), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.6F, 0.6F);
+        level.playSound(null, BlockPos.containing(from), ModSounds.CHAIN_ANCHOR_FIRE.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         return c;
     }
 
@@ -149,7 +149,7 @@ public class ChainShot extends Entity {
             return;
         }
         if (block.getType() != HitResult.Type.MISS) {
-            server.playSound(null, block.getBlockPos(), SoundEvents.CHAIN_HIT, SoundSource.HOSTILE, 1.2F, 0.7F);
+            server.playSound(null, block.getBlockPos(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 1.2F, 0.8F);
             retract(server);
             return;
         }
@@ -161,8 +161,8 @@ public class ChainShot extends Entity {
     /** It caught {@code e}: a player is pulled down (folded, no fall damage); a dragon is chained to the anchor. */
     private void catchIt(ServerLevel server, Entity e) {
         caught = true;
-        server.playSound(null, e.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.8F, 0.5F);
-        server.playSound(null, e.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.5F, 1.6F);
+        server.playSound(null, e.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 1.4F, 0.8F);
+        server.playSound(null, e.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 0.5F, 0.7F);
         int hold;
         if (e instanceof ClusterDragon d && kind() == Kind.ANCHOR && fixedTo != null) {
             hold = ChainConfig.bindTicks();
@@ -184,7 +184,7 @@ public class ChainShot extends Entity {
 
     /** Drawn back: a rattle, and it is gone. */
     private void retract(ServerLevel server) {
-        server.playSound(null, blockPosition(), SoundEvents.CHAIN_FALL, SoundSource.HOSTILE, 0.8F, 0.8F);
+        server.playSound(null, blockPosition(), ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 0.8F, 0.8F);
         discard();
     }
 

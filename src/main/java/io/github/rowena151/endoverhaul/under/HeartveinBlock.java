@@ -4,11 +4,11 @@ import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.domain.HeartRegistry;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -117,7 +117,7 @@ public class HeartveinBlock extends RotatedPillarBlock {
             if (!heartNear(sl, pos)) return ItemInteractionResult.FAIL;
             level.setBlock(pos, state.setValue(SPENT, false), Block.UPDATE_ALL);
             if (!player.getAbilities().instabuild) stack.shrink(1);
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 0.6F);
+            level.playSound(null, pos, ModSounds.HEARTVEIN_PULSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             HeartHollows.onVeinWoken();
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

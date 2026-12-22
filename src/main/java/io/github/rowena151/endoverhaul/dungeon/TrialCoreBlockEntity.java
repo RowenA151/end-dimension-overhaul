@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -23,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -158,7 +158,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         lastTold = -1;
         hazards.lay(sl, worldPosition, t.hazards(), () -> spawnSpot(sl));
         setState(sl, TrialCoreBlock.CoreState.ACTIVE);
-        sl.playSound(null, worldPosition, keyed ? SoundEvents.TRIAL_SPAWNER_OMINOUS_ACTIVATE : SoundEvents.TRIAL_SPAWNER_DETECT_PLAYER, SoundSource.BLOCKS, 1.0F, 1.0F);
+        sl.playSound(null, worldPosition, keyed ? ModSounds.TRIAL_CORE_WAKE_KEYED.get() : ModSounds.TRIAL_CORE_WAKE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         Component name = themeName(t.id());
         for (ServerPlayer p : arenaPlayers(sl))
             p.sendSystemMessage(Component.translatable(keyed ? "message.endoverhaul.dungeon.start_keyed" : "message.endoverhaul.dungeon.start", name, t.waves().size()));
@@ -302,7 +302,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             long left = run.timeLeft(now) / 20;
             boolean last = left < DungeonConfig.lastSeconds();
             if (last && left != lastTold) {
-                sl.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.BLOCKS, 1.5F, left < 10 ? 1.6F : 1.0F);
+                sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_TICK.get(), SoundSource.BLOCKS, 1.5F, left < 10 ? 1.6F : 1.0F);
                 lastTold = left;
             }
             Component clock = Component.translatable("message.endoverhaul.dungeon.clock", run.wave() + 1, run.waves(), String.format("%d:%02d", left / 60, left % 60))
@@ -318,7 +318,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         TrialRun.Outcome o = run.waveCleared(now, rules, owed);
         if (o == TrialRun.Outcome.NEXT_WAVE) {
             nextWaveAt = now + DungeonConfig.waveDelayTicks();
-            sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_SPAWN_ITEM, SoundSource.BLOCKS, 1.0F, 1.2F);
+            sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_WAVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             Component msg = Component.translatable("message.endoverhaul.dungeon.wave", run.wave() + 1, run.waves());
             for (ServerPlayer p : arenaPlayers(sl)) p.displayClientMessage(msg, true);
         } else if (o == TrialRun.Outcome.CLEARED) {
@@ -326,7 +326,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             cleared = true;
             setState(sl, TrialCoreBlock.CoreState.CLEARED);
             sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 12, 0.2, 0.2, 0.2, 0.05);
-            sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+            sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CLEARED.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             pay(sl, owed, swift);
             for (UUID f : run.fighters()) {
                 if (!(sl.getPlayerByUUID(f) instanceof ServerPlayer p)) continue;
@@ -358,7 +358,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         nextWaveAt = -1;
         cleared = false;
         setState(sl, TrialCoreBlock.CoreState.COOLING);
-        sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_CLOSE_SHUTTER, SoundSource.BLOCKS, 1.0F, 0.8F);
+        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         Component msg = Component.translatable("message.endoverhaul.dungeon.failed");
         for (UUID f : run.fighters()) if (sl.getPlayerByUUID(f) instanceof ServerPlayer p) p.sendSystemMessage(msg);
         sync();
@@ -434,7 +434,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 arrivals.add(new Arrival(s.entity(), at, marked, marked + warn, s.lead() && i == 0));
             }
         }
-        if (!arrivals.isEmpty()) sl.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 1.0F, 0.6F);
+        if (!arrivals.isEmpty()) sl.playSound(null, worldPosition, ModSounds.HAZARD_ARM.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
         sync();
     }
 
@@ -511,7 +511,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         if (a.lead()) lead = e.getUUID();
         sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
-        sl.playSound(null, at, SoundEvents.TRIAL_SPAWNER_SPAWN_MOB, SoundSource.HOSTILE, 1.0F, a.lead() ? 0.6F : 1.0F);
+        sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, a.lead() ? 0.6F : 1.0F);
         aim(e, fighters);
     }
 
@@ -531,7 +531,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 le.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, ticks));
                 le.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
             }
-        sl.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2F, 0.8F);
+        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CLOSE.get(), SoundSource.HOSTILE, 1.2F, 0.85F);
         for (ServerPlayer p : arenaPlayers(sl)) p.sendSystemMessage(Component.translatable("message.endoverhaul.dungeon.leader_down"));
     }
 
