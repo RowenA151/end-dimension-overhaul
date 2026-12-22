@@ -78,8 +78,10 @@ class TrialRunTest {
         assertEquals(quiet, ThemeTable.pick(all, "x:grove", false, 0.5));
         assertEquals(List.of(any), ThemeTable.candidates(all, "x:wastes", true));
         for (double u = 0; u < 1; u += 0.05) assertFalse(ThemeTable.pick(all, "x:wastes", false, u) == later, "a hook theme was picked");
-        assertEquals(6, ThemeTable.keyedCount(4, 1.5));
-        assertEquals(3, ThemeTable.keyedCount(3, 1.0));
+        assertEquals(6, ThemeTable.grown(4, 1.5));
+        assertEquals(3, ThemeTable.grown(3, 1.0));
+        assertEquals(3, ThemeTable.squadSize(new ThemeTable.Spawn("a:b", 2, ThemeTable.From.RING, 0, false), 1.4));
+        assertEquals(1, ThemeTable.squadSize(new ThemeTable.Spawn("a:b", 1, ThemeTable.From.BACK, 0, true), 2.1), "a leader comes alone");
     }
 
     @Test
