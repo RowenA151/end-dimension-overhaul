@@ -204,6 +204,30 @@ public class CrawlerGameTests {
         });
     }
 
+    /** Up a chorus stem it goes on foot: it walks to the stem, climbs it steadily with a grip on it, and clings there to chew. */
+    @GameTest(template = "empty5", batch = "crawler_climb", timeoutTicks = 300)
+    public static void aCrawlerClimbsAStemAndClingsToItToChew(GameTestHelper h) {
+        TestChunks.force(h, 2);
+        floor(h);
+        for (int y = 1; y <= 4; y++) h.setBlock(new BlockPos(2, y, 2), Blocks.CHORUS_PLANT.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusPlantBlock.DOWN, true));
+        ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
+        c.dropGoals();
+        BlockPos spot = h.absolutePos(new BlockPos(1, 4, 2));
+        net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(spot);
+        double[] last = {c.getY()};
+        h.onEachTick(() -> {
+            c.moveToward(h.getLevel(), to);
+            h.assertTrue(c.clinging() || c.onGround() || c.getY() < h.absolutePos(new BlockPos(0, 1, 0)).getY() + 0.6, "it left the ground without a grip on the stem, at " + c.position());
+            h.assertTrue(!c.clinging() || c.getY() >= last[0] - 0.01, "it slipped down the stem");
+            last[0] = c.getY();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(c.hops() == 0, "it phased " + c.hops() + " times up a stem it can climb");
+            h.assertTrue(Math.abs(c.getY() - to.y) < 0.1 && c.blockPosition().equals(spot), "it has not climbed there yet: " + c.position());
+            h.assertTrue(c.stalkSide() == net.minecraft.core.Direction.EAST, "it does not face the stem: " + c.stalkSide());
+        });
+    }
+
     /**
      * T22c: stuck at a gap no wider than crawler.teleportGap on its own level (here a wall it cannot pass), the Crawler
      * makes no headway for well past crawler.stuckTicks and still does not phase.
