@@ -621,7 +621,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
         // the Ragwings' nests, laid on the land once their dragons come, and
         // rift outposts: the far halves of the satellites' extra gates (seed-only plans)
         double e = l.settings().endScale();
-        int nest = EndOverhaulConfig.wildNestRadius() + 2;
+        int nest = EndOverhaulConfig.wildNestRadius() + io.github.rowena151.endoverhaul.dragon.RagwingNest.SPREAD;
         for (Cluster cl : l.clustersAround(x / e, z / e, 1)) {
             for (var w : cl.wild()) {
                 double d = Math.hypot(x - w.centerX() * e, z - w.centerZ() * e) - nest;

@@ -56,6 +56,20 @@ final class DragonArrivalSmoke {
                 SmokeTest.require(urns == 1, urns + " urns of plunder in the nest at " + o);
                 for (int dx = -2; dx <= 2; dx++)
                     for (int dz = -2; dz <= 2; dz++) SmokeTest.require(end.getBlockState(o.offset(dx, 2, dz)).isAir(), "in the middle of the nest at " + o + " stands " + end.getBlockState(o.offset(dx, 2, dz)) + " (" + end.getBiome(o).unwrapKey().orElse(null) + ")");
+                // a new dragon takes the nest: what stands stays, what is gone comes back
+                java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+                for (BlockPos p : BlockPos.betweenClosed(o.offset(-18, -6, -18), o.offset(18, 20, 18))) was.put(p.immutable(), end.getBlockState(p));
+                int gone = 0;
+                for (var b : was.entrySet())
+                    if (b.getValue().is(ModChorusWood.CHORUS_WOOD.get()) && b.getKey().hashCode() % 7 == 0) {
+                        end.setBlock(b.getKey(), Blocks.AIR.defaultBlockState(), 2);
+                        gone++;
+                    }
+                SmokeTest.require(gone > 0 && o.equals(WildNest.lay(end, x, z)), "the nest at " + o + " moved when it was laid again");
+                int other = 0;
+                for (var b : was.entrySet()) if (!end.getBlockState(b.getKey()).equals(b.getValue())) other++;
+                SmokeTest.require(other <= gone / 4, other + " blocks differ after the nest at " + o + " was laid again (" + gone + " were taken)");
+                EndOverhaul.LOGGER.info("SMOKE relaid: {} taken, {} differ", gone, other);
                 EndOverhaul.LOGGER.info("SMOKE ragwing nest at {}: {} of {} rim blocks", o, laid, rim);
                 seen++;
             }

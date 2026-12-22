@@ -31,7 +31,7 @@ class RagwingNestTest {
             Set<Long> seen = new HashSet<>();
             for (var c : plan.cells()) {
                 assertTrue(Math.hypot(c.x(), c.z()) > RagwingNest.BARE, "in the middle: " + c);
-                assertTrue(Math.hypot(c.x(), c.z()) < radius + 10 && c.y() >= 0 && c.y() < 9, "far from the nest: " + c);
+                assertTrue(Math.hypot(c.x(), c.z()) <= radius + RagwingNest.SPREAD && c.y() >= 0 && c.y() < 9, "far from the nest: " + c);
                 assertTrue(seen.add(RagwingNest.key(c.x(), c.y(), c.z())), "twice: " + c);
             }
         });

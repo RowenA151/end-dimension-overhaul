@@ -113,7 +113,7 @@ public final class EyrieGen {
     public static boolean onWildNest(long seed, double x0, double z0, double x1, double z1, int margin) {
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
-        double reach = EndOverhaulConfig.wildNestRadius() + 2 + margin;
+        double reach = EndOverhaulConfig.wildNestRadius() + io.github.rowena151.endoverhaul.dragon.RagwingNest.SPREAD + margin;
         for (Domain w : l.domainsAround((x0 + x1) / 2 / e, (z0 + z1) / 2 / e)) {
             if (!w.isWild()) continue;
             double nx = w.centerX() * (double) e, nz = w.centerZ() * (double) e;

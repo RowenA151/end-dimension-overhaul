@@ -31,6 +31,8 @@ public final class RagwingNest {
 
     /** Columns this near the middle stay bare for the dragon. */
     public static final int BARE = 3;
+    /** How far past its radius the nest's farthest ends reach. */
+    public static final int SPREAD = 7;
     /** Half the angle of the low side: over it only one course of the rim lies. */
     static final double WAY = 0.55;
     /** Past this angle from the way in the rim is a course higher: the dragon's back is to it. */
