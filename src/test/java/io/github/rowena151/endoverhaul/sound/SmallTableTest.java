@@ -55,7 +55,7 @@ class SmallTableTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
-    /** A creature that breathes out loud has a chest that shows it, and its rhythm unseen is close to the one seen. */
+    /** Drawn or not, a creature breathes at about the same pace: where the model shows its breath, its row (used unseen) is close to that. */
     @Test
     void breathsMatchTheModel() {
         List<String> bad = new ArrayList<>();

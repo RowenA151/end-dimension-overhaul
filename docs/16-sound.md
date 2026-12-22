@@ -106,7 +106,7 @@ Rowen: the calls are not bad, "they are just so dead between". So every creature
 
 - `sound/SmallTable` has a row per creature: which kinds it has, how often, how far they carry, and the bone that is its mouth. The Keeper, Custodian and Lith have no lungs or voice: only their stone moves. An alert creature holds still, so a herd that goes quiet has heard something.
 - `client/SmallSounds` plays them, on the client only. The life layer says when a breath turns or a twitch starts; one behind you, with no picture to go by, keeps its own time.
-- A herd is a few animals near you, never a wall of noise: only the seven nearest creatures make small sounds, three of a kind, each softer than the one before, and creatures of a kind don't call within 8 ticks of each other. All of it is in the client config, `look.smallSounds`.
+- A herd is a few animals near you, never a wall of noise: only the seven nearest creatures make small sounds, three of a kind, each softer than the one before, and creatures of a kind call at least 8 ticks apart (one waits its turn, no call is lost). All of it is in the client config, `look.smallSounds`.
 - Calls come from the mouth, not from between the feet, and the same take never plays twice running. Each creature's call has three to five more takes than before.
 - Recipes are in `scripts/small_sounds.py` (`mob-sounds.py` renders them with the rest). `SoundAssetsTest` fails for a creature without them. They show no subtitle: they would fill the list and hide the calls that matter.
 - To hear one in the game: `PLAY_AUDIO=1 scripts/play.sh mob_wyrm herd_scutter` stands beside it for half a minute and logs each sound.

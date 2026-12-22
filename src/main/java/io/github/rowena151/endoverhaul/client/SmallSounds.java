@@ -3,7 +3,9 @@ package io.github.rowena151.endoverhaul.client;
 import com.google.common.collect.MapMaker;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Mind;
+import io.github.rowena151.endoverhaul.anim.life.LifeProfile;
 import io.github.rowena151.endoverhaul.anim.life.LifeState;
+import io.github.rowena151.endoverhaul.anim.life.Lives;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.sound.SmallTable;
@@ -14,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -34,11 +35,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.entity.PartEntity;
+import org.joml.Vector3f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.event.GeoRenderEvent;
 
 /**
  * What a creature sounds like between its calls ({@link SmallTable}). A breath goes out as the drawn chest falls and an
@@ -71,14 +77,14 @@ public final class SmallSounds {
         final int[] due = new int[Kind.values().length];
         /** {@code chest}: the model shows its breath. {@code held}: the last quick breath at rest went unheard, or was the one heard. */
         boolean started, moving, turning, chest, held;
+        /** Where its bones were when last drawn, blocks from its place, turned as if it faced south. */
+        final Map<String, Vec3> bones = new HashMap<>();
     }
 
     /** By the very object, as in MotionSounds. */
     private static final Map<Entity, State> STATES = new MapMaker().weakKeys().makeMap();
-    /** Where a bone sits on a creature that faces south, blocks, by creature and bone; learnt from its model as it is drawn. */
-    private static final Map<String, Map<String, Vec3>> BONES = new HashMap<>();
     private static final Map<ResourceLocation, Sound> LAST = new HashMap<>();
-    /** The game time each kind of creature last called. */
+    /** The game time from which another of each kind of creature may call. */
     private static final Map<String, Long> CALLED = new HashMap<>();
     private static List<Entity> heard = List.of();
     private static ClientLevel in;
@@ -86,6 +92,7 @@ public final class SmallSounds {
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
         NeoForge.EVENT_BUS.addListener(SmallSounds::call);
+        NeoForge.EVENT_BUS.addListener((GeoRenderEvent.Entity.Post e) -> place(e));
     }
 
     /** The creature's name in {@link SmallTable}, or null for one that isn't the mod's. */
@@ -100,16 +107,29 @@ public final class SmallSounds {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level != in) {
-            heard = List.of();
+            hush();
+            CALLED.clear();
             in = level;
         }
         if (level == null || mc.isPaused() || !level.tickRateManager().runsNormally()) return;
         if (LookConfig.SMALL_VOLUME.get() <= 0) {
-            heard = List.of();
+            hush();
             return;
         }
         if (level.getGameTime() % 10 == 0) choose(level, mc.gameRenderer.getMainCamera().getPosition());
         for (Entity e : heard) if (!e.isRemoved()) live(e);
+    }
+
+    private static void hush() {
+        heard.forEach(SmallSounds::hush);
+        heard = List.of();
+    }
+
+    /** It is heard no more; when it is again, its sounds start afresh, not all those that came due meanwhile at once. */
+    private static void hush(Entity e) {
+        State s = state(e);
+        s.share = 0;
+        s.started = false;
     }
 
     /** Who is near enough to hear, nearest first. */
@@ -123,7 +143,7 @@ public final class SmallSounds {
             if (d < row.reach()) near.add(new SmallTable.Near<>(e, name, d));
         }
         Map<Entity, Float> now = SmallTable.heard(near, LookConfig.SMALL_VOICES.i(), LookConfig.SMALL_PER_KIND.i(), LookConfig.SMALL_HERD.f());
-        for (Entity e : heard) if (!now.containsKey(e)) state(e).share = 0;
+        for (Entity e : heard) if (!now.containsKey(e)) hush(e);
         now.forEach((e, share) -> state(e).share = share);
         heard = List.copyOf(now.keySet());
     }
@@ -194,8 +214,8 @@ public final class SmallSounds {
         if (e.getPose() != Mind.ALERT && e.getPose() != Mind.DOZING) play(e, name, Kind.FIDGET, s, bone == null ? row.mouth() : bone, 1, 1);
     }
 
-    /** The life layer has just moved {@code e}'s model for this frame. {@code pivot}: where a bone sits on the model at rest, blocks. */
-    static void drawn(Entity e, LifeState life, Function<String, Vec3> pivot) {
+    /** The life layer has just moved {@code e}'s model for this frame. */
+    static void drawn(Entity e, LifeState life) {
         State s = STATES.get(e);
         if (s == null || s.share <= 0) return;
         String name = name(e);
@@ -204,35 +224,51 @@ public final class SmallSounds {
         s.drawn = e.tickCount;
         s.effort = life.effort();
         s.chest = !life.profile().breathes.isEmpty();
-        if (row.mouth() != null) learn(name, row.mouth(), pivot);
         if (row.breath() > 0 && life.breathedOut()) {
             s.due[Kind.BREATH.ordinal()] = e.tickCount + (int) (row.breath() * 20);
             breathe(e, name, row, s);
         }
-        if (life.twitched() != null) {
-            learn(name, life.twitched(), pivot);
-            stir(e, name, row, s, life.twitched());
+        if (life.twitched() != null) stir(e, name, row, s, life.twitched());
+    }
+
+    /** The model as just drawn says where the bones that make sounds are, whatever size, height and pose it was drawn in. */
+    private static void place(GeoRenderEvent.Entity.Post event) {
+        Entity e = event.getEntity();
+        String name = e == null ? null : name(e);
+        SmallTable.Row row = name == null ? null : SmallTable.of(name);
+        if (row == null || e.level().getEntity(e.getId()) != e) return; // a picture of one (the guide, a spawner)
+        State s = state(e);
+        if (row.mouth() != null) place(event, e, s, row.mouth());
+        LifeProfile life = s.share > 0 ? Lives.get(name) : null;
+        if (life != null) for (LifeProfile.Twitch t : life.twitches) place(event, e, s, t.bone());
+    }
+
+    private static void place(GeoRenderEvent.Entity.Post event, Entity e, State s, String bone) {
+        GeoBone b = event.getModel().getBone(bone).orElse(null);
+        if (b == null) return;
+        if (!b.isTrackingMatrices()) { // from the next frame on
+            b.setTrackingMatrices(true);
+            return;
         }
+        Vector3f at = b.getLocalSpaceMatrix().getTranslation(new Vector3f());
+        s.bones.put(bone, new Vec3(at).yRot(yaw(e))); // kept as on one that faces south, for when it has turned away unseen
     }
 
-    private static void learn(String name, String bone, Function<String, Vec3> pivot) {
-        Map<String, Vec3> bones = BONES.computeIfAbsent(name, k -> new HashMap<>());
-        if (bones.containsKey(bone)) return;
-        Vec3 p = pivot.apply(bone);
-        if (p != null) bones.put(bone, new Vec3(-p.x, p.y, -p.z)); // a model looks north, a creature at yaw 0 south
+    /** Which way it faces, radians; a dragon's yaw is its back's. */
+    private static float yaw(Entity e) {
+        return (e instanceof EnderDragon d ? d.getYRot() + 180 : e instanceof LivingEntity l ? l.yBodyRot : e.getYRot()) * Mth.DEG_TO_RAD;
     }
 
-    /** Where {@code bone} of {@code e} is; its eyes, out at its front, if that isn't known. */
-    private static Vec3 place(Entity e, String name, @Nullable String bone) {
+    /** Where {@code bone} of {@code e} is, as last drawn; its eyes, out at its front, if it hasn't been. */
+    private static Vec3 place(Entity e, @Nullable String bone) {
         if (bone == null) return e.getBoundingBox().getCenter();
-        float yaw = (e instanceof LivingEntity l ? l.yBodyRot : e.getYRot()) * Mth.DEG_TO_RAD;
-        Vec3 at = BONES.getOrDefault(name, Map.of()).get(bone);
-        if (at == null) return e.getEyePosition().add(new Vec3(0, 0, e.getBbWidth() * 0.5).yRot(-yaw));
-        return e.position().add(at.scale(e instanceof LivingEntity l ? l.getScale() : 1).yRot(-yaw));
+        State s = STATES.get(e);
+        Vec3 at = s == null ? null : s.bones.get(bone);
+        return at == null ? e.getEyePosition().add(new Vec3(0, 0, e.getBbWidth() * 0.5).yRot(-yaw(e))) : e.position().add(at.yRot(-yaw(e)));
     }
 
     private static void play(Entity e, String name, Kind kind, State s, @Nullable String bone, float volume, float pitch) {
-        Vec3 at = place(e, name, bone);
+        Vec3 at = place(e, bone);
         RandomSource r = e.level().random;
         float young = e instanceof LivingEntity l && l.isBaby() ? 1.3F : 1;
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(EndOverhaul.id("entity." + name + "." + kind.id), e.getSoundSource(),
@@ -243,25 +279,16 @@ public final class SmallSounds {
     /** A sound of one of the mod's creatures is about to play. */
     private static void call(PlaySoundEvent event) {
         SoundInstance sound = event.getSound();
-        if (sound == null || sound instanceof TickableSoundInstance || sound instanceof Placed) return;
+        if (sound == null || sound.isRelative() || sound instanceof TickableSoundInstance || sound instanceof Placed) return;
         ResourceLocation id = sound.getLocation();
         if (!id.getNamespace().equals(EndOverhaul.MODID) || !id.getPath().startsWith("entity.")) return;
         Vec3 at = new Vec3(sound.getX(), sound.getY(), sound.getZ());
         String[] part = id.getPath().split("\\.");
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && part.length == 3 && part[2].equals("ambient") && !sound.isRelative()) { // a herd calls one after the other
-            long now = level.getGameTime();
-            Long last = CALLED.get(part[1]);
-            if (last != null && now >= last && now - last < LookConfig.CALL_GAP.i()) {
-                event.setSound(null);
-                return;
-            }
-            CALLED.put(part[1], now);
-        }
-        if (level != null && part.length == 3 && VOICE.contains(part[2]) && !sound.isRelative()) {
+        if (level != null && part.length == 3 && VOICE.contains(part[2])) {
             Entity who = null;
             double best = 2.25; // the server's word for where it stands is a little ahead of the picture
-            for (Entity e : level.getEntities((Entity) null, AABB.ofSize(at, 4, 4, 4), e -> part[1].equals(name(e)))) {
+            for (Entity e : level.getEntities((Entity) null, AABB.ofSize(at, 4, 4, 4), e -> !(e instanceof PartEntity) && part[1].equals(name(e)))) {
                 double d = e.position().distanceToSqr(at);
                 if (d >= best) continue;
                 best = d;
@@ -269,12 +296,24 @@ public final class SmallSounds {
             }
             if (who != null) {
                 SmallTable.Row row = SmallTable.of(part[1]);
-                if (row != null) at = place(who, part[1], row.mouth());
+                if (row != null) at = place(who, row.mouth());
                 State s = state(who);
                 s.quietTill = who.tickCount + LookConfig.SMALL_QUIET.i();
             }
         }
-        event.setSound(new Placed(sound, at));
+        Placed placed = new Placed(sound, at);
+        int wait = level != null && part.length == 3 && part[2].equals("ambient") ? turn(part[1], level.getGameTime()) : 0;
+        if (wait > 0) Minecraft.getInstance().getSoundManager().playDelayed(placed, wait);
+        event.setSound(wait > 0 ? null : placed);
+    }
+
+    /** Creatures of a kind call one after the other: ticks till {@code creature} may, no call is lost. */
+    private static int turn(String creature, long now) {
+        int gap = LookConfig.CALL_GAP.i();
+        long free = CALLED.getOrDefault(creature, 0L);
+        long at = free > now && free <= now + 5L * gap ? free : now; // the line is too long: it calls out of turn
+        CALLED.put(creature, Math.max(at + gap, Math.min(free, now + 6L * gap)));
+        return (int) (at - now);
     }
 
     /** {@code of}, from {@code at}, with another take than the last time its event played. */

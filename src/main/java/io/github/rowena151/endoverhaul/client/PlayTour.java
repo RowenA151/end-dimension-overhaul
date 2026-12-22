@@ -217,6 +217,8 @@ final class PlayTour {
             cut();
             company.forEach(Entity::discard);
             company.clear();
+            end.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(true, server);
+            onClient(() -> Minecraft.getInstance().options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(1.0));
         });
     }
 
@@ -463,7 +465,7 @@ final class PlayTour {
         double vol = file == null ? 0 : s.getVolume();
         double reach = file == null ? 0 : Math.max(vol, 1) * file.getAttenuationDistance();
         String how = s.getAttenuation() == SoundInstance.Attenuation.NONE || d <= reach ? "heard" : "too far";
-        note("SOUND", String.format("%s %s vol %.2f pitch %.2f dist %.0f %s", s.getLocation(), s.getSource().getName(), vol, file == null ? 0 : s.getPitch(), d, how));
+        note("SOUND", String.format("%s %s vol %.2f pitch %.2f dist %.0f %s at %.1f %.1f %.1f", s.getLocation(), s.getSource().getName(), vol, file == null ? 0 : s.getPitch(), d, how, s.getX(), s.getY(), s.getZ()));
     }
 
     /** The dragon's attack, phase and health, whenever they change. */
