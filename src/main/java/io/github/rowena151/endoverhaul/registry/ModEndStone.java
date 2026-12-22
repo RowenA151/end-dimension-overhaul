@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.registry;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EndFurnaceBlock;
 import io.github.rowena151.endoverhaul.block.EndFurnaceBlockEntity;
+import io.github.rowena151.endoverhaul.block.FirstUrnBlock;
+import io.github.rowena151.endoverhaul.block.FirstUrnBlockEntity;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import java.util.ArrayList;
 import java.util.List;
@@ -93,6 +95,12 @@ public final class ModEndStone {
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EndFurnaceBlockEntity>> END_FURNACE_BLOCK_ENTITY =
             BLOCK_ENTITIES.register("end_furnace", () -> BlockEntityType.Builder.of(EndFurnaceBlockEntity::new, END_FURNACE.get()).build(null));
+
+    // ---- the First's urn: a decorated pot of pale End Stone (scripts/end-urn.py)
+    public static final DeferredBlock<FirstUrnBlock> FIRST_URN = block("first_urn", () -> new FirstUrnBlock(like(Blocks.DECORATED_POT).mapColor(net.minecraft.world.level.material.MapColor.SAND)));
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FirstUrnBlockEntity>> FIRST_URN_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("first_urn", () -> BlockEntityType.Builder.of(FirstUrnBlockEntity::new, FIRST_URN.get()).build(null));
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);

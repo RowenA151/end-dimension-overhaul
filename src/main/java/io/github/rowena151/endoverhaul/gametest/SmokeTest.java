@@ -701,7 +701,7 @@ public final class SmokeTest {
             for (BlockPos q : BlockPos.betweenClosed(v.offset(-4, 0, -2), v.offset(4, 0, 0))) {
                 var bs = end.getBlockState(q);
                 require(!bs.is(net.minecraft.world.level.block.Blocks.CHEST) && !bs.is(net.minecraft.world.level.block.Blocks.BARREL), "Overworld furniture in the Keeper's vault room at " + q);
-                if (bs.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) urns++;
+                if (bs.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) urns++;
             }
             require(urns == 4, urns + " urns round the Keeper's vault at " + v);
             for (BlockPos q : BlockPos.betweenClosed(hallPost.offset(-9, 0, -7), hallPost.offset(9, 7, 7)))
@@ -710,7 +710,7 @@ public final class SmokeTest {
             // The binders' cell off the corridor: its two urns, and a way in from the corridor.
             BlockPos o = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2);
             for (BlockPos q : new BlockPos[] {o.offset(3, 1, 6), o.offset(3, 1, 10)})
-                require(end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.DECORATED_POT), "no urn in the binders' cell at " + q + ": " + end.getBlockState(q));
+                require(end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()), "no urn in the binders' cell at " + q + ": " + end.getBlockState(q));
             for (int x = 4; x <= 10; x++) require(end.getBlockState(o.offset(x, 1, 8)).isAir() && end.getBlockState(o.offset(x, 2, 8)).isAir(), "the way into the binders' cell is blocked at " + o.offset(x, 1, 8));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
                 BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.COCOON);
@@ -2084,7 +2084,7 @@ public final class SmokeTest {
                         rods++;
                         if (st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.UP) up++;
                     }
-                    if (st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) pots++;
+                    if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) pots++;
                 }
                 BlockPos o = court.originForTest();
                 for (int dy = 1; dy <= 14; dy++) if (end.getBlockState(o.below(dy)).isSolid()) ground++;
@@ -3433,7 +3433,7 @@ public final class SmokeTest {
                             for (int y = top; y > top - 40 && y > 8; y--) {
                                 var st = ch.getBlockState(new BlockPos(wx, y, wz));
                                 if (st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get())) puffs++;
-                                if (holds && !found && st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                                if (holds && !found && st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())
                                         && ch.getBlockState(new BlockPos(wx, y - 1, wz)).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP.get())) {
                                     found = true;
                                     EndOverhaul.LOGGER.info("SMOKE Elder Duskcap urn at {} {} {}", wx, y, wz);
@@ -3743,7 +3743,7 @@ public final class SmokeTest {
             require(mouthsOk > 0, String.valueOf(bad));
             int cachesOk = 0;
             for (BlockPos c : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES) {
-                if (!end.getBlockState(c).is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                if (!end.getBlockState(c).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())
                         || !io.github.rowena151.endoverhaul.crawler.SeamCaches.isCache(end.getBlockEntity(c))) {
                     if (bad == null) bad = "no sealed pot at the cache " + c.toShortString() + ": " + end.getBlockState(c);
                     continue;

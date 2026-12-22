@@ -153,7 +153,7 @@ public final class ClientTour {
             else
                 for (BlockPos pot : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES) {
                     var st = end.getBlockState(pot);
-                    if (!st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) continue;
+                    if (!st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) continue;
                     var facing = st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
                     // Caches sit in tight deep cracks: open a viewing room in front of the mark (plain stone only, so its
                     // sacs stay), 1 to 5 blocks out, 3 wide and 3 tall from the mark's level.
