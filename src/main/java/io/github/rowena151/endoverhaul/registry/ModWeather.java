@@ -36,6 +36,10 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
     /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_MOTE = PARTICLES.register("swarm_mote", () -> new SimpleParticleType(false));
+    /** Dust on the open land's wind (Dec 22): it streams the way it is pushed and fades. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_DUST = PARTICLES.register("wind_dust", () -> new SimpleParticleType(false));
+    /** The same over dark ground: ash off the Obsidian Wastes. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_ASH = PARTICLES.register("wind_ash", () -> new SimpleParticleType(false));
     /** Dust a Dragon Storm's wind carries off the ground, and the sparks of its lightning (client/StormGround). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_DUST = PARTICLES.register("storm_dust", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_SPARK = PARTICLES.register("storm_spark", () -> new SimpleParticleType(true));

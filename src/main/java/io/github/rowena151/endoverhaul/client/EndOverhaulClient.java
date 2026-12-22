@@ -184,6 +184,8 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_DUST.get(), sprites -> new StormParticle.Provider(sprites, false));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_SPARK.get(), sprites -> new StormParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
@@ -243,8 +245,11 @@ public final class EndOverhaulClient {
         GroveAmbience.register();
         AmbientBeds.register(); // the biomes' beds make room for the music
         PatchBiomeAmbience.register();
+        OpenAir.register(); // the open biomes: gusts, dust, glints
         KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
+        CaveAir.register(); // docs/21: the cave biomes' air
+        HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();

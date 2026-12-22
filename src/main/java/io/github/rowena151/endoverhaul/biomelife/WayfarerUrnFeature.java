@@ -131,7 +131,7 @@ public class WayfarerUrnFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Whether no structure starts or references lie on this chunk or those round it (their ground stays as built). */
-    static boolean free(WorldGenLevel level, int cx, int cz) {
+    public static boolean free(WorldGenLevel level, int cx, int cz) {
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) {
                 if (!level.hasChunk(cx + i, cz + j)) continue;
