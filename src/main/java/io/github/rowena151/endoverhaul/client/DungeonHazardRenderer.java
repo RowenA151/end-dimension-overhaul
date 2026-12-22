@@ -15,17 +15,20 @@ import org.joml.Matrix4f;
  * Draws an arena's traps, for {@link TrialCoreRenderer}, so a fighter can read them (gallery finding 7, Dec 21: a blink trap was a few specks, a beam a
  * dotted line). A blink trap is a dark well in a bright violet ring with a wall of light standing on it; stepped on, a
  * second ring closes on its middle until it blinks. A pushing beam lights its whole lane on the floor, chevrons running
- * the way it will shove, filling as the shot nears, then stands as a wall of cyan light as it fires.
+ * the way it will shove, filling as the shot nears, then stands as a wall of cyan light as it fires. Cyan is always where
+ * a hit lands (pulses, falls, lifts); a violet ring is only a creature about to step out, a star-gold one the wave's leader.
  */
 final class DungeonHazardRenderer {
-    private static final int VIOLET = 0xB77BFF, PALE = 0xEBDCFF, CYAN = 0x3FE6D2, ICE = 0xC8FFF6, DARK = 0x12061F;
+    private static final int VIOLET = 0xB77BFF, PALE = 0xEBDCFF, CYAN = 0x3FE6D2, ICE = 0xC8FFF6, DARK = 0x12061F, GOLD = 0xF2DA8A;
+    /** Ticks a falling block is in sight before it lands. */
+    private static final float FALL_TICKS = 14;
     private static final int SEGMENTS = 40;
 
     private DungeonHazardRenderer() {}
 
     /** Whether {@code core}'s arena has anything of this to draw. */
     static boolean any(TrialCoreBlockEntity core) {
-        return !core.hazards().traps().isEmpty() || !core.hazards().beams().isEmpty() || !core.hazards().fired().isEmpty();
+        return !core.arrivals().isEmpty() || !core.hazards().strikes().isEmpty() || !core.hazards().traps().isEmpty() || !core.hazards().beams().isEmpty() || !core.hazards().fired().isEmpty();
     }
 
     static void render(TrialCoreBlockEntity core, float partial, PoseStack pose, MultiBufferSource buffers) {
@@ -42,6 +45,91 @@ final class DungeonHazardRenderer {
         for (DungeonHazards.Trap t : h.traps()) ring(glow, m, t, o, now, base);
         for (DungeonHazards.Beam b : h.beams()) lane(glow, m, b, o, now, base);
         for (DungeonHazards.Beam b : h.fired()) shot(glow, m, b, o, now, base);
+        for (TrialCoreBlockEntity.Arrival a : core.arrivals()) arrival(glow, m, a, o, now, base);
+        for (DungeonHazards.Strike s : h.strikes())
+            switch (s.kind()) {
+                case PULSE -> pulse(glow, m, s, o, now, base);
+                case FALL -> fallMark(glow, m, s, o, now, base);
+                case LIFT -> lift(glow, m, s, o, now, base);
+            }
+        // the falling blocks themselves, last: they are drawn from the block atlas
+        for (DungeonHazards.Strike s : h.strikes()) if (s.kind() == DungeonHazards.Kind.FALL) falling(core, s, h.fall(), o, now, base, pose, buffers);
+    }
+
+    /** Where a creature is about to step out: a thin violet ring closing on its spot under a rising thread of light; a leader's is wider, in star-gold. */
+    private static void arrival(VertexConsumer c, Matrix4f m, TrialCoreBlockEntity.Arrival a, Vec3 o, float now, long base) {
+        float all = Math.max(1, a.lands() - a.marked()), f = (now - (a.marked() - base)) / all;
+        if (f < 0) return;
+        f = Mth.clamp(f, 0, 1);
+        float x = (float) (a.at().getX() + 0.5 - o.x), y = (float) (a.at().getY() - o.y) + 0.03F, z = (float) (a.at().getZ() + 0.5 - o.z);
+        float r = a.lead() ? 1.3F : 0.7F, q = r + (1 - f) * 0.9F;
+        int rgb = a.lead() ? GOLD : VIOLET;
+        annulus(c, m, x, y, z, 0, r, rgb, 0.1F + 0.5F * f, rgb, 0.12F * f);
+        arc(c, m, x, y + 0.01F, z, r - 0.07F, r, rgb, 0.9F, 0, 1);
+        arc(c, m, x, y + 0.02F, z, q - 0.08F, q, PALE, 0.35F + 0.6F * f, 0, 1);
+        curtain(c, m, x, y, z, r * 0.9F, 0.3F + 1.3F * f, rgb, 0.45F * f);
+        curtain(c, m, x, y, z, 0.1F, (a.lead() ? 5F : 3F) * f, PALE, 0.7F * f);
+    }
+
+    /** A pulse: rings gathering on the core while it warns, then a low wall of light running out over the floor. */
+    private static void pulse(VertexConsumer c, Matrix4f m, DungeonHazards.Strike s, Vec3 o, float now, long base) {
+        float x = (float) (s.at().x - o.x), y = (float) (s.at().y - o.y) + 0.04F, z = (float) (s.at().z - o.z);
+        float start = (float) DungeonHazards.PULSE_START, h = (float) DungeonConfig.pulseHeight();
+        double front = s.front(now + (double) base);
+        if (front < 0) {
+            float f = Mth.clamp((now - (s.marked() - base)) / Math.max(1, s.lands() - s.marked()), 0, 1);
+            for (int k = 0; k < 3; k++) {
+                float g = (now * 0.05F + k / 3F) % 1, q = start + (1 - g) * 2.2F;
+                arc(c, m, x, y, z, q - 0.1F, q, CYAN, (0.25F + 0.6F * f) * g, 0, 1);
+            }
+            arc(c, m, x, y + 0.01F, z, start - 0.1F, start + 0.12F, ICE, 0.4F + 0.6F * f, 0, 1);
+            curtain(c, m, x, y, z, start, 0.3F + 0.9F * f, CYAN, 0.7F * f);
+            return;
+        }
+        float rim = DungeonConfig.islandRadius() + 1F, q = Math.min(rim, (float) front), a = Mth.clamp((rim - q) / 2F, 0.25F, 1);
+        annulus(c, m, x, y, z, Math.max(0, q - 1.4F), q, CYAN, 0, CYAN, 0.6F * a);
+        arc(c, m, x, y + 0.01F, z, q - 0.12F, q + 0.06F, ICE, a, 0, 1);
+        curtain(c, m, x, y, z, q, h * 1.5F, ICE, 0.9F * a);
+        curtain(c, m, x, y, z, Math.max(0, q - 0.25F), h, CYAN, 0.7F * a);
+    }
+
+    /** Where a loose block will land: a cyan ring filling from its edge to its middle. */
+    private static void fallMark(VertexConsumer c, Matrix4f m, DungeonHazards.Strike s, Vec3 o, float now, long base) {
+        float f = Mth.clamp((now - (s.marked() - base)) / Math.max(1, s.lands() - s.marked()), 0, 1), r = (float) DungeonConfig.fallRadius();
+        float x = (float) (s.at().x - o.x), y = (float) (s.at().y - o.y) + 0.04F, z = (float) (s.at().z - o.z);
+        annulus(c, m, x, y, z, r * (1 - f), r, CYAN, 0.25F, CYAN, 0.55F);
+        arc(c, m, x, y + 0.01F, z, r - 0.1F, r + 0.02F, ICE, 0.95F, 0, 1);
+        curtain(c, m, x, y, z, r, 0.45F, CYAN, 0.5F);
+    }
+
+    /** The loose block on its way down, in the last ticks of its mark. */
+    private static void falling(TrialCoreBlockEntity core, DungeonHazards.Strike s, String block, Vec3 o, float now, long base, PoseStack pose, MultiBufferSource buffers) {
+        float left = s.lands() - base - now;
+        if (left > FALL_TICKS || left < -1 || core.getLevel() == null) return;
+        float up = 0.04F * left * left + 0.1F * left;
+        var state = DungeonHazards.fallState(block);
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(core.getLevel(), net.minecraft.core.BlockPos.containing(s.at().x, s.at().y + up, s.at().z));
+        pose.pushPose();
+        pose.translate(s.at().x - o.x, s.at().y - o.y + up + 0.6, s.at().z - o.z);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float) (s.at().x * 37 % 360)));
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(left * 9));
+        pose.scale(1.2F, 1.2F, 1.2F);
+        pose.translate(-0.5, -0.5, -0.5);
+        net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
+    /** A lift about to go: rings climbing off its spot, faster as it nears; it stands as a column the moment it throws. */
+    private static void lift(VertexConsumer c, Matrix4f m, DungeonHazards.Strike s, Vec3 o, float now, long base) {
+        float f = Mth.clamp((now - (s.marked() - base)) / Math.max(1, s.lands() - s.marked()), 0, 1), r = (float) DungeonConfig.liftRadius();
+        float x = (float) (s.at().x - o.x), y = (float) (s.at().y - o.y) + 0.04F, z = (float) (s.at().z - o.z);
+        annulus(c, m, x, y, z, 0, r, CYAN, 0.05F + 0.5F * f, CYAN, 0.35F);
+        arc(c, m, x, y + 0.01F, z, r - 0.1F, r + 0.02F, ICE, 0.95F, 0, 1);
+        for (int k = 0; k < 3; k++) {
+            float g = (now * (0.03F + 0.05F * f) + k / 3F) % 1;
+            arc(c, m, x, y + g * (0.8F + 2.2F * f), z, r * (0.9F - 0.3F * g) - 0.07F, r * (0.9F - 0.3F * g), ICE, (1 - g) * (0.4F + 0.6F * f), 0, 1);
+        }
+        if (f > 0.9F) curtain(c, m, x, y, z, r * 0.8F, 6F * (f - 0.9F) * 10F, CYAN, 0.8F);
     }
 
     /** How ready a trap is: 0 just spent, 1 armed. */
