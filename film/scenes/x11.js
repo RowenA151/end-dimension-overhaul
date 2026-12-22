@@ -1,5 +1,5 @@
 // Set check for sets/village.js: x11a late afternoon, x11b dusk, x11c early morning. Stand-ins hold the marks.
-for (const s of ['kit','blocks','village']) document.write(`<script src="../film/sets/${s}.js"><\/script>`);
+for (const s of ['kit','blocks','overworld','village']) document.write(`<script src="../film/sets/${s}.js"><\/script>`);
 {
 const {scene, V3, hero} = window.TR, S = window;
 ['village','village_dusk','village_dawn'].forEach((n, k) => scene('x11' + 'abc'[k], {dur:14, flat:.06, get look(){ return Object.assign({}, S.SETS[n].look); },

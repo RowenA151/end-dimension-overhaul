@@ -28,3 +28,21 @@ Narration: `audio/vo/lines.json` holds each line's captions and their times. No 
 `sets/village.js`: Nettlecombe. `SETS.village` (late afternoon), `SETS.village_dusk`, `SETS.village_dawn` are one place in three lights, so marks are the same in all. Test scene: `scenes/x11.js`.
 - `X.vl.hammer.visible`, `X.vl.scarf.visible`: the two hooks in the smithy. `X.vl.night` 0 to 1 lights windows and lanterns; `X.vl.smith` the forge.
 - `X.vl.sun([x, z])` moves the sun's shadows; call it with [4,-50] for the hill, [0,-4] for the green, [0,-20] for the gate.
+`sets/overworld.js`: trees, far hills, clouds, water and plant light for any Overworld set; load after blocks.js.
+`sets/satellite.js` (test scene `scenes/x12.js`): the mod's stronghold. x is the game's x less 11, z the same; z- is out, z+ is in.
+- `SETS.satellite_out`, `SETS.satellite_out_dusk`: the hillside, gatehouse and pillager camp, ground at y 0. Set `X.noCamp = true` before build to leave the camp out.
+- `SETS.satellite`: every room, floors at y 0, the ground outside at y 14. Use `cave:true`. Shoot the mouth from outside with satellite_out.
+- `X.st.lit` 0 to 1 lights the frame, `X.st.eye.visible` is its last Eye, `X.st.fire` 0 to 1 all torches and lanterns.
+- `marks.run`: 40 points from the frame's step to daylight. Doorways and corridor are 3 wide: run two by two, or use `marks.lanes` (x offsets) in single file through doors.
+`sets/arrival.js` (test scene `scenes/x13.js`): the room on the End side, same frame switches. Needs satellite.js.
+
+## The lore saga: `city.js` and `ancient.js`
+Both use `sets/structures.js`, the game's own structure templates (made by `film/blocks.py`; `SET.tpl(X, name, x, y, z, {keep, into})` in kit.js places one). Load: kit, blocks, structures, overworld, satellite (its small frame, for ancient), then the set. Test scenes: `x14a`, `x14b`.
+
+**`SETS.city`**: the End City going up in the clear purple End. Towers and ship seen from +x, everything runs along z.
+- Marks: `lane` (two ends, 24 long, walk along z at x 15), `builders` (five places, facing the towers), `stacks` (tops of the block piles), `ender` (8 blocks out from the lane), `ledge` (the finished tower's roof), `openTop` (middle of the lowest open course), `doorA`, `doorB`, `bridge`, `ship`. `cams`: lane, laneLow, up (looking up the tall tower), ender, wide, ledge, work (level with the open courses), ship.
+- `X.ct.build` 0 to 1 lifts the last courses into place one at a time. `X.ct.set` is the course that landed in this frame, else -1: hang the sound on it.
+
+**`SETS.ancient`**: the game's Ancient City centre with its great empty frame, nearly black. Walk in along +x.
+- Marks: `walk` (16 long, z 0), `threes` and `stop` (where the three start and end), `frame` (its middle), `sill`, `small` and `atSmall` (the First's lit frame beside the way). `cams`: behind, low, inside (from the great frame looking back), small, side.
+- `X.st.lit` is the small frame, 0 to 1. `X.an.wake` 0 to 1 stirs the sculk and the light behind the frame. Use `cave:true` on the scene.

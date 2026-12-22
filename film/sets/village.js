@@ -1,5 +1,5 @@
 // Nettlecombe, the friends' home: a small plains village in a bowl of hills, with a path up to an oak on the hill north of it.
-// One place in three lights: SETS.village (late afternoon), SETS.village_dusk, SETS.village_dawn. Needs kit.js and blocks.js.
+// One place in three lights: SETS.village (late afternoon), SETS.village_dusk, SETS.village_dawn. Needs kit.js, blocks.js and overworld.js.
 // North is -z. The sun goes down in the west (-x). X.vl holds what a scene can change: see build() at the bottom.
 window.SETS = window.SETS || {};
 {
@@ -38,7 +38,8 @@ function build(X, o){
   const chimney = (F, u, v, y0, y1) => { for (let y=y0;y<=y1;y++) F.put(u, y, v, hn(u, y, v) > .7 ? 'mossy_cobblestone' : 'cobblestone'); V.smoke.push(F.v3(u, y1+.2, v)); };
 
   // ---- the green: well, bell, seats ----
-  for (let x=-1;x<=2;x++) for (let z=-1;z<=2;z++){ const rim = x === -1 || x === 2 || z === -1 || z === 2; X.put(x, 0, z, rim ? 'cobblestone' : 'water'); if (!rim){ X.put(x, -1, z, 'water'); X.put(x, -2, z, 'cobblestone'); } if (rim) X.put(x, 1, z, hn(x, z, 5) > .6 ? 'mossy_cobblestone' : 'cobblestone'); }
+  for (let x=-1;x<=2;x++) for (let z=-1;z<=2;z++){ const rim = x === -1 || x === 2 || z === -1 || z === 2; X.put(x, 0, z, rim ? 'cobblestone' : null); if (!rim) X.put(x, -1, z, 'cobblestone'); if (rim) X.put(x, 1, z, hn(x, z, 5) > .6 ? 'mossy_cobblestone' : 'cobblestone'); }
+  SET.water(X, 0, 0, 1, 1, .4);
   for (const [x, z] of [[-1,-1],[2,-1],[-1,2],[2,2]]){ X.put(x, 2, z, 'oak_fence_wall_0'); X.put(x, 3, z, 'oak_fence_wall_0'); }
   for (let x=-1;x<=2;x++) for (let z=-1;z<=2;z++) X.put(x, 4, z, 'spruce_slab_b'); for (let x=0;x<=1;x++) for (let z=0;z<=1;z++) X.put(x, 4, z, 'spruce_planks'); X.put(0, 3, 0, 'lantern_hang'); lamp(V3(0, 2.4, 0), .2, 12);
   X.put(-5, 1, 4, 'spruce_log_x'); X.put(-4, 1, 4, 'spruce_log_x'); X.put(5, 1, 3, 'spruce_stairs_e'); X.put(5, 1, 4, 'spruce_stairs_e'); X.put(-5, 1, -1, 'hay_block_y'); X.put(-5, 1, 0, 'barrel');
@@ -86,10 +87,7 @@ function build(X, o){
   for (const s of [-1, 1]){ for (let y=1;y<=4;y++) X.put(s*3, y, GATE, y < 3 ? 'cobblestone' : 'spruce_log'); X.put(s*2, 1, GATE, s < 0 ? 'spruce_gate_open_wall_e' : 'spruce_gate_open_wall_w'); X.put(s*3, 5, GATE, 'spruce_slab_b'); X.put(s*2, 4, GATE, `spruce_stairs_t${s < 0 ? 'w' : 'e'}`); X.put(s*4, 1, GATE+1, 'bush_plant'); } for (let x=-1;x<=1;x++) X.put(x, 5, GATE, 'spruce_slab_b'); for (const s of [-2, 2]) X.put(s, 5, GATE, 'spruce_slab_b'); X.put(-2, 4, GATE, 'spruce_planks'); X.put(2, 4, GATE, 'spruce_planks'); X.put(-1, 4, GATE, 'spruce_slab_t'); X.put(0, 4, GATE, 'spruce_slab_t'); X.put(1, 4, GATE, 'spruce_slab_t'); X.put(-2, 3, GATE, 'lantern_hang'); X.put(2, 3, GATE, 'lantern_hang'); lamp(V3(0, 2.8, GATE+.6), .24, 13); claim(0, GATE, 5, 3);
 
   // ---- woods on the slopes, the oak on the hill, grass and flowers ----
-  const tree = (x, z, k, big=0) => { const y = high(x, z), log = k + '_log_y', lf = k + '_leaves', h = big ? 6 : k === 'birch' ? 5 + (hn(x,z,1)*2|0) : k === 'spruce' ? 7 + (hn(x,z,1)*4|0) : 4 + (hn(x,z,1)*2|0), L = (a, b, c) => { if (!X.has(a, b, c)) X.put(a, b, c, lf); }; X.put(x, y, z, 'dirt'); for (let i=1;i<=h;i++) X.put(x, y+i, z, log);
-    if (big){ for (const [a, b, c, R] of [[0,8,0,3.6],[-3,7,1,2.8],[3,7,-1,2.9],[0,7,-3,2.6],[1,7,3,2.7],[0,10,0,2.5]]) for (let i=-4;i<=4;i++) for (let j=-3;j<=3;j++) for (let l=-4;l<=4;l++) if (Math.hypot(i, j*1.35, l) < R - .5*hn(x+a+i+j*7, z+c+l, 6)) L(x+a+i, y+b+j, z+c+l); for (let i=1;i<=3;i++){ X.put(x-i, y+6, z, 'oak_log_x'); X.put(x+i, y+6, z, 'oak_log_x'); } for (const [a, b] of [[1,0],[0,1],[-1,0]]) X.put(x+a, y+1, z+b, 'oak_log'); return; }
-    if (k === 'spruce'){ for (let i=2;i<=h+1;i++){ const f = h+1-i, R = i === h+1 ? 0 : i === h ? 1 : (f % 2 ? Math.min(3, 1+f*.36) : Math.min(2, .8+f*.25)); for (let a=-3;a<=3;a++) for (let c=-3;c<=3;c++) if (Math.abs(a)+Math.abs(c) <= R+.6 && Math.max(Math.abs(a), Math.abs(c)) <= R) L(x+a, y+i, z+c); } return; }
-    for (let i=h-2;i<=h+1;i++){ const R = i < h ? 2 : 1; for (let a=-R;a<=R;a++) for (let c=-R;c<=R;c++){ if (Math.abs(a) === R && Math.abs(c) === R && (i > h || hn(x+a+i, z+c, 8) > .4)) continue; L(x+a, y+i, z+c); } } };
+  const tree = (x, z, k, big=0) => SET.tree(X, x, high(x, z), z, k, big);
   const oak = [HILL[0]+4, HILL[1]-3], trees = []; tree(...oak, 'oak', 1);
   for (let i=0;i<1500 && trees.length<120;i++){ const x = Math.round((r()-.5)*2*E), z = Math.round(-88 + r()*(E+80)), d = Math.hypot(x*.92, z-3), hd = Math.hypot(x-HILL[0], z-HILL[1]); if (!X.has(x, high(x,z), z) || d < IN+3 || hd < 13 || near(ROAD, x, z) < 4 || !free(x, z) || z < -34 && z > HILL[1]+4 && Math.abs(x-3) < 15) continue; const wood = SET.vein(x, z+200, 9, 11); if (wood < .42 && r() > .12) continue; if (trees.some(t => Math.hypot(t[0]-x, t[1]-z) < 3.6)) continue; trees.push([x, z]); tree(x, z, z < -50 || x > 40 ? (r() > .35 ? 'spruce' : 'birch') : r() > .3 ? 'oak' : 'birch'); }
   for (const [x, z, k] of [[-8,-11,'oak'],[9,24,'birch'],[-23,2,'oak'],[24,-14,'oak'],[-5,26,'oak']]){ tree(x, z, k); claim(x, z, 1, 1); }
@@ -97,13 +95,12 @@ function build(X, o){
   // flower beds under the house windows
   for (const [u, id] of [[-4,'oxeye_daisy_plant'],[-2,'poppy_plant'],[2,'cornflower_plant'],[4,'poppy_plant'],[5,'bush_plant'],[-5,'bush_plant']]) B.put(u, 1, 5, id);
 
-  // plants take the light of the ground they stand on, as in the game, instead of going black against the sun
-  for (const k in window.BLK.blocks) if (/_plant(_|$)/.test(k) && !/^(campfire|candle|potted)/.test(k)){ const a = W.bgeo(k).geo.attributes.normal; for (let i=0;i<a.count;i++) a.setXYZ(i, 0, 1, 0); a.needsUpdate = true; W.bgeo(k).mat.side = TH.FrontSide; }
+  SET.plants();
 
   // ---- far country: rounded hills in the haze beyond the bowl ----
-  const FH = new TH.InstancedMesh(new TH.BoxGeometry(1,1,1), new TH.MeshLambertMaterial({color:'#ffffff'}), 5200), Mx = new TH.Matrix4(), col = new TH.Color(); let n = 0; for (let x=-240;x<=240 && n<5200;x+=6) for (let z=-260;z<=230;z+=6){ const d = Math.hypot(x*.95, (z+16)*.86); if (d < E+2 || d > 235) continue; const k = SET.vein(x*.3+50, z*.3, 61, 7), h = Math.round(3 + cl((d-E)/70)*13*(.35+k) + k*5); Mx.makeScale(6, 30, 6).setPosition(x, h-15, z); FH.setMatrixAt(n, Mx); FH.setColorAt(n++, col.set(SET.vein(x*.5, z*.5+30, 62, 6) > .55 ? '#46632f' : '#688c46').offsetHSL(0, 0, (hn(x, z, 2)-.5)*.04)); } FH.count = n; FH.receiveShadow = false; X.s.add(FH);
+  SET.farHills(X, {z:-16, R:E+2});
   // flat clouds, as the game has them, sliding slowly by
-  const CM = new TH.MeshBasicMaterial({color:'#ffffff', transparent:true, opacity:.86, depthWrite:true, fog:false}); V.cloudM = CM; const CL = new TH.InstancedMesh(new TH.BoxGeometry(12, 4, 12), CM, 700); let c = 0; for (let x=-26;x<=26;x++) for (let z=-26;z<=26;z++) if (SET.vein(x+7, z, 71, 3.2) > .7 && c < 700) CL.setMatrixAt(c++, Mx.makeTranslation(x*12, 92, z*12-30)); CL.count = c; CL.castShadow = false; X.s.add(CL); V.clouds = CL;
+  V.clouds = SET.flatClouds(X); V.cloudM = V.clouds.material;
   // the map's picture, from the real ground
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(W.bcanvas('v:map/map_background'), 0, 0, 128, 128); const MC = {grass_block:'#7fb238', path_slab:'#976d4d', coarse_dirt:'#976d4d', water:'#4040ff', farmland_slab:'#976d4d'}; for (let i=0;i<56;i++) for (let j=0;j<56;j++){ const x = Math.round((i-27.5)*2.1), z = Math.round((j-27.5)*2.1)-16; let t = null, y = 26; for (;y>-3;y--) if (t = X.cell(x, y, z)) break; if (!t) continue; const f = /leaves/.test(t) ? '#4f7a22' : /stairs|slab_b|planks/.test(t) ? '#815631' : /cobble|stone/.test(t) ? '#707070' : /wheat|hay/.test(t) ? '#d8c038' : /plant/.test(t) ? '#7fb238' : MC[t] || '#7fb238'; let b = high(x, z) > high(x, z-1) ? 1.12 : high(x, z) < high(x, z-1) ? .78 : .95; b *= .92 + .1*hn(i, j, 3); const q = new TH.Color(); q.r = parseInt(f.slice(1,3),16)/255*b; q.g = parseInt(f.slice(3,5),16)/255*b; q.b = parseInt(f.slice(5,7),16)/255*b; g.fillStyle = `rgb(${q.r*255|0},${q.g*255|0},${q.b*255|0})`; g.fillRect(8+i*2, 8+j*2, 2, 2); } const tx = new TH.CanvasTexture(cv); tx.magFilter = TH.NearestFilter; map.material.map = tx; }
   // the sun's shadows follow a point: X.vl.sun([x, z]) before a scene moves away from the green
