@@ -10,8 +10,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -104,8 +106,15 @@ final class TrialModels {
         pose.popPose();
     }
 
-    /** Light: the part's shape in the state's colour, added over what is behind it, never shaded. */
+    /**
+     * Light: the part's shape in the state's colour, added over what is behind it, never shaded. Some packs (Photon) lay it over
+     * what is behind instead, and by its alpha: as strong as the light is, or faint light would cover the crystal in dark.
+     */
     static void glow(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float k) {
-        if (k > 0.004F) draw(buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS)), pose, model, s.r * k, s.g * k, s.b * k, LightTexture.FULL_BRIGHT);
+        if (k <= 0.004F) return;
+        VertexConsumer c = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        float lit = PackGlow.fade(Math.min(1F, k)), alpha = lit == k ? 1F : Math.min(1F, k);
+        for (BakedQuad q : Minecraft.getInstance().getModelManager().getModel(model).getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null))
+            c.putBulkData(pose.last(), q, s.r * lit, s.g * lit, s.b * lit, alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
 }

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
+import javax.annotation.Nullable;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
@@ -38,16 +39,16 @@ final class DungeonHazardRenderer {
         Vec3 o = Vec3.atLowerCornerOf(core.getBlockPos());
         Matrix4f m = pose.last().pose();
         if (!h.traps().isEmpty()) {
-            VertexConsumer dark = buffers.getBuffer(RenderType.endPortal());
-            for (DungeonHazards.Trap t : h.traps()) hole(dark, m, t, o, tick, partial, true);
+            StarWindow dark = StarWindow.of(buffers, m);
+            for (DungeonHazards.Trap t : h.traps()) hole(dark, null, m, t, o, tick, partial);
             VertexConsumer lit = buffers.getBuffer(RenderType.debugQuads());
-            for (DungeonHazards.Trap t : h.traps()) hole(lit, m, t, o, tick, partial, false);
+            for (DungeonHazards.Trap t : h.traps()) hole(null, lit, m, t, o, tick, partial);
         }
         for (DungeonHazards.Strike s : h.strikes()) if (s.kind() == DungeonHazards.Kind.FALL) loose(core, s, h.fall(), o, tick, partial, pose, buffers);
     }
 
-    /** One blink trap's hole: its void ({@code inside}), or the lit pixels of its broken edge. */
-    private static void hole(VertexConsumer c, Matrix4f m, DungeonHazards.Trap t, Vec3 o, long tick, float partial, boolean inside) {
+    /** One blink trap's hole: its void (into {@code inside}), or the lit pixels of its broken edge (into {@code c}). */
+    private static void hole(@Nullable StarWindow inside, @Nullable VertexConsumer c, Matrix4f m, DungeonHazards.Trap t, Vec3 o, long tick, float partial) {
         float r = (float) DungeonConfig.blinkTrapRadius(), spent = t.armedAt() - tick - partial, wind = 0;
         if (spent > 0) r *= 0.2F + 0.6F * Mth.square(Mth.clamp(1 - spent / Math.max(1, DungeonConfig.blinkRearmTicks()), 0, 1));
         else if (t.blinkAt() >= 0) wind = Mth.clamp(1 - (t.blinkAt() - tick - partial) / Math.max(1, DungeonConfig.blinkWindupTicks()), 0, 1);
@@ -59,13 +60,13 @@ final class DungeonHazardRenderer {
                 float d = Mth.sqrt((i + 0.5F) * (i + 0.5F) + (j + 0.5F) * (j + 0.5F)) * px + ragged(t, i, j);
                 if (d > r) continue;
                 boolean edge = d > r - px * (1.2F + wind);
-                if (edge == inside) continue;
+                if (edge == (inside != null)) continue;
                 float x = x0 + i * px, z = z0 + j * px;
-                if (inside) {
-                    c.addVertex(m, x, y + VOID_Y, z);
-                    c.addVertex(m, x, y + VOID_Y, z + px);
-                    c.addVertex(m, x + px, y + VOID_Y, z + px);
-                    c.addVertex(m, x + px, y + VOID_Y, z);
+                if (inside != null) {
+                    inside.corner(x, y + VOID_Y, z, 0, 1, 0);
+                    inside.corner(x, y + VOID_Y, z + px, 0, 1, 0);
+                    inside.corner(x + px, y + VOID_Y, z + px, 0, 1, 0);
+                    inside.corner(x + px, y + VOID_Y, z, 0, 1, 0);
                     continue;
                 }
                 float flicker = 0.55F + 0.35F * Mth.sin((tick % 100_000 + partial) * (0.12F + 0.5F * wind) + i * 1.7F + j * 2.3F);
