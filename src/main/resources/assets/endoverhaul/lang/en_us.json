@@ -1761,5 +1761,19 @@
   "guide.endoverhaul.title.sky_layer": "The Sky Layer",
   "info.endoverhaul.sky_layer": "From y 304 to 447, above the Starveil: stars from below, pale haze from above.\n\nHigh Roost: crags round an Elder Perch over every Eyrie.\nHalos: broken rings round a Fixed Star, far out over the Wastes.\nWyrm Cradle: brood rocks with Wyrm Eggs, highest over the domains.\nStarward Shoals: small islets everywhere else.\n\nUntil you have slain a cluster dragon, its chain pulls you down if you glide up. Then take a Breath Thermal by the Roost of a living dragon (not while it fights), an Elder Wyrm, a Lift Pad on Stormglass, or a Fixed Star you locked. To come down, jump: the veil catches you.",
   "guide.endoverhaul.title.elder_perch": "The Elder Perch",
-  "info.endoverhaul.elder_perch": "The High Roost's landmark: a twisted spire with a nest on top. Use three Dragon Scales on the nest and an Elder Wyrm comes and carries you for a day (steer with a Breathbloom on a Stick). The Old Bones beside it mine into Bone Blocks."
+  "info.endoverhaul.elder_perch": "The High Roost's landmark: a twisted spire with a nest on top. Use three Dragon Scales on the nest and an Elder Wyrm comes and carries you for a day (steer with a Breathbloom on a Stick). The Old Bones beside it mine into Bone Blocks.",
+  "map.endoverhaul.rift_gate": "Rift Gate",
+  "map.endoverhaul.gate.dragon": "Gate to the Eyrie",
+  "map.endoverhaul.gate.back": "Gate Back",
+  "map.endoverhaul.gate.keeper": "Gate to the Keeper",
+  "map.endoverhaul.gate.well": "Gate to a Void Well",
+  "map.endoverhaul.gate.shrine": "Gate to a Rift Shrine",
+  "map.endoverhaul.gate.crypt": "Gate to a Crypt",
+  "map.endoverhaul.gate.dungeon": "Gate to a Dungeon",
+  "map.endoverhaul.threshold_portal": "Threshold Portal",
+  "map.endoverhaul.eyrie_portal": "Eyrie Portal",
+  "map.endoverhaul.cold_doorway": "Cold Doorway",
+  "map.endoverhaul.void_well": "Void Well",
+  "structure.start.endoverhaul.first_village": "First Village",
+  "structure.start.endoverhaul.eyrie_spire": "Eyrie Spire"
 }

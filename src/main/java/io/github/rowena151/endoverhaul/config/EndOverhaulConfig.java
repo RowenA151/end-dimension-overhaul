@@ -2276,6 +2276,7 @@ public final class EndOverhaulConfig {
         SpawnConfig.define(b); // admin command: spawnCommand
         LocateConfig.define(b); // admin command: locateCommand
         LifeCatchupConfig.define(b); // Dec 21 (life catch-up): lifeCatchup
+        MapMarksConfig.define(b); // map mods: mapMarks
         STARTUP_SPEC = b.build();
     }
 
