@@ -88,8 +88,12 @@ public class MobLifeWaterGameTests {
             a.setYRot(0);
             a.swimTo(0, 60);
             b.swimTo(0, 60);
+        });
+        // it bobs, and leaps only from under the surface: ask until the moment is right
+        h.onEachTick(() -> {
+            if (went[0] || h.getTick() < 25) return;
             went[0] = a.breach();
-            for (int i = 0; i < 8; i++) a.pod().follow(); // each has a chance to stay down; ask until it comes
+            if (went[0]) for (int i = 0; i < 8; i++) a.pod().follow(); // each has a chance to stay down; ask until it comes
         });
         double rest = h.absoluteVec(new Vec3(0, 1.8, 0)).y - h.getLevel().getMinBuildHeight();
         h.succeedWhen(() -> {

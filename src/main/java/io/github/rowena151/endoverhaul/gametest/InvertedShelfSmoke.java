@@ -130,7 +130,7 @@ public final class InvertedShelfSmoke {
         EndOverhaul.LOGGER.info("SMOKE Inverted Shelf: {} of {} columns round the spot hang as predicted, {} hang deep", match, asked, deep);
         if (asked == 0 || match < asked * 0.7) throw new AssertionError("only " + match + " of " + asked + " Inverted Shelf columns at " + at[0] + "," + at[1] + " hang as predicted");
         // what hangs from it, and End Stone still the ground on top
-        int vines = 0, rods = 0, endTops = 0, tops = 0, clusters = 0, guarded = 0, prisms = 0;
+        int vines = 0, rods = 0, endTops = 0, tops = 0, clusters = 0, guarded = 0, prisms = 0, veins = 0;
         java.util.List<BlockPos> found = new java.util.ArrayList<>();
         for (int cdx = -1; cdx <= 1; cdx++)
             for (int cdz = -1; cdz <= 1; cdz++) {
@@ -151,6 +151,7 @@ public final class InvertedShelfSmoke {
                                 if (st.getValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN) == 0) found.add(new BlockPos(wx, y, wz));
                             }
                             else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CRYSTAL.get())) prisms++;
+                            else if (st.is(io.github.rowena151.endoverhaul.registry.ModGravity.VEINED_END_STONE.get())) veins++;
                         }
                     }
             }
@@ -168,9 +169,10 @@ public final class InvertedShelfSmoke {
             }
             if (vine) guarded++;
         }
-        EndOverhaul.LOGGER.info("SMOKE Inverted Shelf growth: {} Driftvine blocks, {} End Rod lanterns, {} Upfall Clusters ({} with a vine in reach), {} chandelier prism blocks; tops {} of {} End Stone",
-                vines, rods, clusters, guarded, prisms, endTops, tops);
+        EndOverhaul.LOGGER.info("SMOKE Inverted Shelf growth: {} Driftvine blocks, {} End Rod lanterns, {} Upfall Clusters ({} with a vine in reach), {} chandelier prism blocks, {} veined blocks; tops {} of {} End Stone",
+                vines, rods, clusters, guarded, prisms, veins, endTops, tops);
         if (vines + rods == 0) throw new AssertionError("nothing hangs from the Inverted Shelf at " + at[0] + "," + at[1]);
+        if (clusters > 0 && veins < clusters * 2) throw new AssertionError("only " + veins + " veined blocks round " + clusters + " Upfall Clusters at " + at[0] + "," + at[1]);
         if (clusters > 0 && guarded * 10 < clusters * 8)
             throw new AssertionError("only " + guarded + " of " + clusters + " Upfall Clusters at " + at[0] + "," + at[1] + " have a Driftvine within reach");
         walkable(l, at);

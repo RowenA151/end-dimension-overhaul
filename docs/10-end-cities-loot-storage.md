@@ -18,7 +18,7 @@ Some End Cities have an undercroft (Rowen 2026-12-22: "one repeatable vault room
 
 It is laid out with the city, so it only stands where the island under the base is solid enough to hold it (`undercroft.solidGround`), and then only in some cities (`undercroft.chance`, 0.55; between a third and half of the cities end up with one). Its core brings creatures in within six blocks of itself, because the hall is only fifteen wide. Its two fights are `dungeon_themes/city_undercroft_alive.json` and `_quiet.json`. Admins find one with `/endoverhaul locate undercroft`. Code: `structure/CityUndercroftPiece`.
 
-Elytra remain tied to ships, with the distribution widened slightly: Domain City ships at normal rates, and damaged elytra on crashed Decaying City ships, so the kill is the clean route to flight rather than the only one. The Dragonwing Elytra sits above both.
+Elytra come from Chorus Moths (2026-12-22, docs/12 "Moth Cocoon"). An End Ship carries one that has already happened: in place of vanilla's item frame an open cocoon hangs on the same wall with the finished wings out of it (`EndCities.wings`), whole on a Domain City's ship at vanilla's rate, damaged (`cities.elytraDurability`) on half the crashed Decaying ships. Use it or break it for the wings; a decaying city never crumbles the cocoon or the block it hangs on. A player who finds no city can raise a moth instead, so neither a city nor a kill is the only route to flight. The Dragonwing Elytra sits above both.
 
 ## Loot
 
