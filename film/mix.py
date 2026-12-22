@@ -59,6 +59,8 @@ def main(cfg, out):
     ir = np.random.default_rng(3).standard_normal((int(SR*2.6), 2)).astype('f4') * np.exp(-np.arange(int(SR*2.6))/SR*2.6)[:, None]; ir[:400] = 0
     def low(a, c): F = np.fft.rfft(a, axis=0); f = np.fft.rfftfreq(len(a), 1/SR); return np.fft.irfft(F / np.sqrt(1 + (f/c)**4)[:, None], len(a), axis=0).astype('f4')
     ir = low(ir, 3800); ir /= np.sqrt((ir**2).sum(0)); n = N + len(ir); conv = lambda a: np.fft.irfft(np.fft.rfft(a, n, axis=0) * np.fft.rfft(ir, n, axis=0), n, axis=0)[:N].astype('f4')
+    # blows that land together are held to one ceiling, eased in and out, instead of being cut flat
+    k = SR//200; e = np.abs(fx).max(1); e = np.array([e[max(0, i-4)*k:(i+5)*k].max() for i in range(N//k+1)]) if N else e; g = np.minimum(1, .6/np.maximum(e, 1e-6)); w = np.hanning(9); g = np.convolve(np.pad(g, 4, 'edge'), w/w.sum(), 'valid'); fx = fx * np.interp(np.arange(N), np.arange(len(g))*k, g)[:, None].astype('f4')
     mix = vo + conv(vo) * db(M.get('vo_verb', -17)) + fx * (1 - .2*duck) + conv(fx) * db(M.get('verb', -16)) + mus * (1 - .28*duck)
     if os.environ.get('LEVELS'):  # the layers as they stand in the mix, second by second
         lv = lambda x, i: 20*np.log10(np.sqrt((x[i*SR:(i+1)*SR]**2).mean())+1e-9)
