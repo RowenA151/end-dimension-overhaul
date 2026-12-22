@@ -6,7 +6,7 @@ name: Build
 # test (real world generation on eight seeds) runs on demand instead: see smoke.yml.
 # One run per pushed commit: PRs show the checks of their head commit, so there is no separate pull_request run.
 # A newer push to a branch cancels the older, superseded run; main runs every merge to the end (it writes the
-# Gradle cache). Branches are tested as pushed, not merged with main: scripts/merge/land.sh merges main in first.
+# Gradle cache). Branches are tested as pushed, not merged with main: the merge train does (land.yml).
 # Every job first asks .github/scripts/ci_scope.py what the change can affect: the book, docs and tools skip all of it
 # and edited models, animations and textures skip the game tests. The jobs still run and pass, so the four checks are
 # always there. Anything else, or any doubt, runs everything.

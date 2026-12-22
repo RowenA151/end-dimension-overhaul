@@ -1,0 +1,107 @@
+name: Land
+
+# The merge train. Label a reviewed PR `land`: every labelled PR is merged together (merge drivers settle the shared
+# text, guide and config files), the combination is tested once, and each is squashed into main. If the combination
+# fails, each PR is tested alone: the ones that fail lose the label and get a comment, the first that passes lands, and
+# the rest go again. One train at a time; a label added meanwhile joins the next one. Logic: scripts/merge/train.py.
+#
+# Start it with `scripts/merge/land.sh <pr>`, which adds the label and dispatches this workflow (GitHub blocks
+# pull_request_target by default, and a pull_request run would use the PR's own, maybe stale, copy). The schedule only
+# picks up PRs labelled by hand. The scripts always come from main; PR code only runs in the test jobs, which get a
+# read-only token. Pushes made with the job's token start no other workflows.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+
+concurrency:
+  # A newer waiting run replaces an older waiting one: nothing is lost, as every train takes all labelled PRs.
+  group: land
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: gather
+    runs-on: ubuntu-latest
+    permissions: &write
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      count: ${{ steps.plan.outputs.count }}
+      prs: ${{ steps.plan.outputs.prs }}
+    env: &env
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      # The scripts are copied out first (train.py by hand, the drivers by setup.sh): merging changes the checkout.
+      - &setup
+        name: Set up git
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp scripts/merge/train.py "$RUNNER_TEMP/train.py"
+          bash scripts/merge/setup.sh
+      - id: plan
+        run: python3 "$RUNNER_TEMP/train.py" plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan.json
+
+  test:
+    name: train
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
+
+  land:
+    name: land
+    needs: [plan, test]
+    runs-on: ubuntu-latest
+    permissions: *write
+    env: *env
+    steps:
+      - *checkout
+      - *setup
+      - &fetch-plan
+        uses: actions/download-artifact@v4
+        with:
+          name: plan
+      - run: python3 "$RUNNER_TEMP/train.py" land
+
+  alone:
+    name: 'alone #${{ matrix.pr }}'
+    needs: [plan, test]
+    if: failure() && needs.test.result == 'failure' && needs.plan.outputs.count != '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.plan.outputs.prs) }}
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: land/alone-${{ matrix.pr }}
+
+  verdict:
+    name: sort out
+    needs: [plan, test, alone]
+    if: always() && needs.test.result == 'failure'
+    runs-on: ubuntu-latest
+    permissions: *write
+    env: *env
+    steps:
+      - *checkout
+      - *setup
+      - *fetch-plan
+      - run: python3 "$RUNNER_TEMP/train.py" verdict
