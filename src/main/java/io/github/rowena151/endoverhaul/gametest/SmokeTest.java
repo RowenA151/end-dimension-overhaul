@@ -632,7 +632,7 @@ public final class SmokeTest {
             int steps = 0;
             for (int k = 0; k < plan.steps(); k++) {
                 int[] c = plan.cell(k);
-                if (end.getBlockState(o.offset(c[0], plan.stepY(k), c[1])).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE_STAIRS.get())
+                if (end.getBlockState(o.offset(c[0], plan.stepY(k), c[1])).is(net.minecraft.world.level.block.Blocks.END_STONE_BRICK_STAIRS)
                         && end.getBlockState(o.offset(c[0], plan.stepY(k) + 1, c[1])).isAir()) steps++;
             }
             require(steps == plan.steps(), "only " + steps + " of " + plan.steps() + " steps are clear");
