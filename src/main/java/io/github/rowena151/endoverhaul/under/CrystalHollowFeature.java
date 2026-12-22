@@ -231,8 +231,8 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
             });
     }
 
-    /** Whether a nest pod with its middle at (x, y, z) stands clear of every giant crystal. */
-    private static boolean clear(java.util.List<CaveShapes.Crystal> crystals, double x, double y, double z) {
+    /** Whether a nest pod, or anything as wide, with its middle at (x, y, z) stands clear of every giant crystal. */
+    public static boolean clear(java.util.List<CaveShapes.Crystal> crystals, double x, double y, double z) {
         for (var c : crystals)
             for (double t = 0; t <= c.length(); t += 0.5) {
                 double dx = c.x() + c.ux() * t - x - 0.5, dy = c.y() + c.uy() * t - y, dz = c.z() + c.uz() * t - z - 0.5;
@@ -241,8 +241,12 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    /** {@code nestsMin..Max} nest pods on the floor: a Calcite and amethyst shell, a dark room with two Chime Nests and cobwebs, one way out. */
-    private static void pods(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
+    /** A nest pod: its middle column, the side its way out is on, and its own seed. */
+    public record Pod(int x, int z, Direction door, long seed) {}
+
+    /** The hollow's {@code nestsMin..Max} nest pods, planned from its seed. */
+    public static java.util.List<Pod> podsOf(CaveSites.Site s) {
+        java.util.List<Pod> out = new java.util.ArrayList<>();
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x9E575L));
         var crystals = crystals(s);
         int lo = UnderConfig.crystalNestsMin(), n = lo + r.nextInt(UnderConfig.crystalNestsMax() - lo + 1);
@@ -254,8 +258,17 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
                 pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
                 if (clear(crystals, px, s.floor() + CaveSites.rise(s, px, pz) + 1.5, pz)) break;
             }
-            Direction door = Direction.from2DDataValue(r.nextInt(4));
-            long seed = r.nextLong();
+            out.add(new Pod(px, pz, Direction.from2DDataValue(r.nextInt(4)), r.nextLong()));
+        }
+        return out;
+    }
+
+    /** The nest pods on the floor: a Calcite and amethyst shell, a dark room with two Chime Nests and cobwebs, one way out. */
+    private static void pods(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
+        for (Pod pod : podsOf(s)) {
+            int px = pod.x, pz = pod.z;
+            Direction door = pod.door;
+            long seed = pod.seed;
             int pf = s.floor() + CaveSites.rise(s, px, pz); // the pod stands on the prism at its middle
             for (int dx = -2; dx <= 2; dx++)
                 for (int dz = -2; dz <= 2; dz++) {

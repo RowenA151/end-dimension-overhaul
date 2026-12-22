@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.stray;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.under.CaveShapes;
+import io.github.rowena151.endoverhaul.under.CrystalHollowFeature;
 import io.github.rowena151.endoverhaul.under.WeepingGrottoFeature;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
@@ -25,6 +27,9 @@ public final class StrayDoors {
 
     /** Steps the footprint reaches: to each side of the opening's middle, behind the frame, and in front of it. */
     private static final int SIDE = 3, BEHIND = 2, FRONT = 4;
+
+    /** How much worse a spot under a giant crystal is than an uneven one: more than any unevenness let through. */
+    private static final int CROSSED = 10;
 
     /** A planned doorway: its opening's middle column, the way it faces, and about how high its foot lies. */
     public record Door(int x, int z, Direction face, int y) {
@@ -51,6 +56,9 @@ public final class StrayDoors {
         boolean breach = s.kind().breach() != null;
         boolean stair = !breach && s.kind().form() == CaveSites.Form.PLAIN; // a grotto's terraces leave little level ground far out
         double turn = r.nextDouble() * Math.PI * 2;
+        boolean shards = !breach && s.kind().form() == CaveSites.Form.SHARDS;
+        var pods = shards ? CrystalHollowFeature.podsOf(s) : java.util.List.<CrystalHollowFeature.Pod>of();
+        var crystals = shards ? CrystalHollowFeature.crystals(s) : java.util.List.<CaveShapes.Crystal>of();
         Door best = null;
         int rough = Integer.MAX_VALUE;
         for (int i = 0; i < 96; i++) {
@@ -66,7 +74,10 @@ public final class StrayDoors {
             double wx = cx - x, wz = cz - z;
             Direction face = Math.abs(wx) >= Math.abs(wz) ? (wx > 0 ? Direction.EAST : Direction.WEST) : (wz > 0 ? Direction.SOUTH : Direction.NORTH);
             int lift = breach ? slab(s, x, z, face, t) : room(s, x, z, face);
-            if (lift < 0 || lift >= rough) continue;
+            if (lift < 0 || onPod(pods, x, z, face)) continue;
+            // a giant crystal in the way is cut through only where nothing better is found
+            if (shards && !CrystalHollowFeature.clear(crystals, x + face.getStepX(), 1.5 + ground(s, x, z), z + face.getStepZ())) lift += CROSSED;
+            if (lift >= rough) continue;
             rough = lift;
             best = new Door(x, z, face, 1 + (breach ? CaveSites.slabTop(s) : ground(s, x, z)));
             if (rough == 0) break;
@@ -93,6 +104,15 @@ public final class StrayDoors {
 
     private static int gz(int z, Direction face, int side, int out) {
         return z + face.getClockWise().getStepZ() * side + face.getStepZ() * out;
+    }
+
+    /** Whether the footprint, with a step to spare, runs into a nest pod: the doorway would stand on its roof. */
+    private static boolean onPod(java.util.List<CrystalHollowFeature.Pod> pods, int x, int z, Direction face) {
+        for (var p : pods)
+            for (int side = -SIDE; side <= SIDE; side++)
+                for (int out = -BEHIND; out <= FRONT + 1; out++)
+                    if (Math.abs(gx(x, face, side, out) - p.x()) <= 2 && Math.abs(gz(z, face, side, out) - p.z()) <= 2) return true;
+        return false;
     }
 
     /** Whether the footprint lies in one chunk. */
